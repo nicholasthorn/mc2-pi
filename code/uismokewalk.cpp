@@ -271,6 +271,11 @@ const ScreenAction SCREEN_ACTIONS[] = {
 	{ UiScreen::MpParams, "others", UiAction::MpOthers },
 	{ UiScreen::MpParams, "alone", UiAction::MpAlone },
 	{ UiScreen::MpParams, "mechs", UiAction::MpChooseMechs },
+	{ UiScreen::CampaignSelect, "merc", UiAction::PickMercenary },
+	{ UiScreen::MissionSelection, "champion", UiAction::MercChampion },
+	{ UiScreen::MissionSelection, "jump", UiAction::MercJump },
+	{ UiScreen::MissionSelection, "rival", UiAction::MercRival },
+	{ UiScreen::Mission, "lose", UiAction::LoseMission },
 };
 
 } // namespace
