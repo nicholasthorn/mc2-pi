@@ -200,21 +200,67 @@ frame, with what each director or form is known for, as levers we have
   as the militia's will; the moon as someone watching; Blucher's grey)
   makes later scenes mean more for free.
 
-### Shot grammar for feelings
+### Shot structure: the grammar
 
-| Feeling | Shots | Moves and pace |
+A feeling is made by a handful of choices per shot, and each has a known
+effect. `thorin/staged/grammar.py` names them and turns a beat sheet into
+a board that direct.py solves, so a shot is written as what it is for and
+the camera follows:
+
+| Choice | Values | What it does |
 |---|---|---|
-| Awe, scale | hero low, wide lens; the subject against the sky | slow push or tilt up; long hold |
-| Dread | small subject in a still wide; something in the dark | very slow push in; long silence; hard cut out |
-| Resolve | close, eye level, centred; the cockpit | slow push in, held on the line's last word |
-| Isolation | extreme wide, empty space round the subject | none; long hold |
-| Urgency | short shots, tilted frames, tight | hard cuts, quick pans, overlapping lines |
-| Power shifting | the winner from below, the loser from above | cut between the two |
-| Intimacy | close, long lens (narrow field of view), background soft | still; slow |
-| Reveal | detail first (a beam, a foot), then wide | pan or pull back from the detail |
+| Scale | extreme wide, wide, full, medium, close, extreme close | how much of the subject, so how much of the world: wides say where and how small, closes say who and how much it matters |
+| Height | worm, low, eye, high, bird | below the subject it towers (power, awe); above it, it shrinks (vulnerable, watched); eye level is neutral |
+| Lens | wide (62 degrees), normal (40), long (26) | a wide lens close in stretches space and makes a near thing loom; a long lens far off flattens space, stacks the background behind the subject and isolates it |
+| Side | front, three quarter, profile, back | front confronts; three quarter is the most solid; profile watches; back follows, or shows what the subject sees |
+| Composition | centre, thirds, edge, symmetric | centre is direct and static; thirds with lead room (space on the side it faces) feels natural and going somewhere; edge, small in empty space, isolates; symmetric is order, power, menace |
+| Headroom | tight, normal, loose | tight presses; loose leaves sky, and the subject feels smaller under it |
+| Roll | degrees | a tilted (Dutch) frame: unease, a world off balance (done in the cut; the engine camera has no roll) |
+| Move | hold, drift, push slow, push, push fast, pull, track, tilt up | a push in is attention and rising feeling; a pull out reveals or leaves; a hold is a stare; a tilt up measures height |
+| Length | seconds | long holds weigh and calm; short shots press; a shot is as long as its line needs, shared out by role |
+| Join | cut, dissolve, wipe | a hard cut is now; a dissolve is time and memory; a wipe is the serial's next place |
 
-The solver already takes these as `type`, `side`, `size`, `eye`, `fov`
-and `move`; a feeling can become a preset of them.
+What each feeling asks for, before a director (`FEELINGS`):
+
+| Feeling | Scale | Height | Lens | Side | Composition | Move |
+|---|---|---|---|---|---|---|
+| Calm (the setup) | extreme wide | high | normal | three quarter | thirds, loose | drift |
+| Anticipation | wide | eye | normal | three quarter | thirds | push slow |
+| Awe | full | worm | wide | three quarter | centre, tight | tilt up |
+| Resolve | close | eye | long | three quarter | centre, tight | push slow |
+| Dread | wide | eye | long | profile | edge, loose | push slow |
+| Isolation | extreme wide | high | normal | profile | edge, loose | hold |
+| Urgency | medium | low | wide | three quarter | thirds, roll 9 | track |
+| Menace | full | low | wide | front | symmetric, tight | push slow |
+| Intimacy | close | eye | long | three quarter | thirds | hold |
+| Departure | wide | eye | normal | back | thirds, loose | drift |
+
+### Each director a grammar
+
+A director is a consistent bias over those choices: what they do to
+every shot, what they do at each role of the scene (setup, build, turn,
+release), how they share out time and how they join shots (`DIRECTORS`).
+The same beat sheet through each gives a different board:
+
+| | Every shot | Setup | Turn | Pace | Joins, look |
+|---|---|---|---|---|---|
+| Spielberg | thirds with depth, one step more push | wide, eye level, pushing in | one step lower, wide lens, push | unhurried; the release lingers | 0.8 s dissolves; bloom, warm lights in blue haze |
+| Nolan | dead centre, normal lens, half the move | extreme wide, still | medium, low, square on, slow push | short, even shots | hard cuts; 2.39, cold, hard contrast |
+| Leone | still camera | extreme wide, the lance small at the edge | extreme close, long lens, profile | wides held long, the turn snaps short | hard cuts; 2.39, amber, crushed, grain |
+| Kubrick | symmetric, straight on, wide lens, slow steady push | wide, eye level | full, low | long, even | hard cuts; 1.85, clean, cool |
+| Lucas | centred, never above eye level, tracking | extreme wide (where we are) | full, low | brisk | wipes; rich colour |
+| Noir (Sin City) | still | high, from behind, at the edge | worm, wide lens, tilted 12 degrees | even | hard cuts; black and white, beams pure white |
+
+A beat sheet line (`intro3_beats.toml`) carries only line, words,
+subject, role and feeling, plus `force` for a choice no director may
+change (a story point, such as "we must see all three"). The design stage
+writes the beat sheet; the director is a campaign's (or a scene's) choice.
+
+Limits found on the way: a mech has no eyes, so its tightest readable
+frame is the cockpit and shoulders (the top 30%); tighter is a slab of
+armour. A forest map hides an extreme wide at eye level behind trees:
+wides go high. A long lens needs a clear line over a long way, which
+clearings rarely give.
 
 ### Ways of looking
 
@@ -295,6 +341,35 @@ Made possible on the way:
   disabled). Frames a second apart show each move as it happens: the
   power-up the intro3 beat wants is a sequence of stills.
 
+### Directed five ways (2026-12-01)
+
+intro3's beat sheet through Spielberg, Nolan, Leone, Kubrick and noir
+(`thorin/staged/directors/`, clips and a sheet in `looks_test/directors/`):
+five boards, each solved, shot twice (the second round corrected by the
+first), the best candidate per shot taken by score, cut in the
+director's look. About 5 minutes a director, all headless.
+
+- **The grammar reads.** Without captions the five are told apart at a
+  glance: Kubrick's three mechs in a row dead centre and the Werewolf
+  straight on; Nolan's tiny lance in the trees, then a square-on low
+  medium; Leone's lance lost at the edge of the frame, then a gun barrel
+  filling it; noir's worm's-eye silhouettes, the tilted turn and a bird's
+  eye release; Spielberg's push into the searchlights through the trees.
+- **The forest frames shots by accident.** Spielberg's first two shots
+  look through a trunk in the foreground: good here, but chance. The
+  check scores the subject's fill, not what is in front; a foreground
+  rule (allowed, wanted, or not) belongs in the grammar.
+- **Leone's extreme close-ups are weak** on a mech: armour and a missile
+  box, not a stare. A mech's "eyes" are its cockpit and its guns; the
+  extreme close should pick a part (the cockpit, the gun arm) rather than
+  the top of the height.
+- **Composition is held only roughly.** The score is size and centre, so
+  thirds and edge are where the solver aimed, not checked; and the map's
+  edge (a dark band) showed in Kubrick's low wides.
+- **Pace and joins carry as much as framing.** The same frames with
+  dissolves and a lingering release (Spielberg) against hard cuts and a
+  1.6 s turn (Leone) feel different before the pictures do.
+
 ## Next steps
 
 In order; each is a PR or a commit of its own. The restyle is parked, so
@@ -348,12 +423,12 @@ game.
     under a white flag, outside the fort on mc2_21), then any briefing that
     would read better as a scene. People (Christifori) are not in the
     engine: cut to his portrait or a prompted still for those lines.
-12. **Direction in the board**: a `style` per campaign (the presets in
-    `style_cut.py`, into `build_media.py`) and a `feeling` per scene that
-    fills shot types, sides, sizes and moves from the grammar table; a
-    beat sheet (change, point of view, setup, turn, release, motif)
-    written by the design stage before the board. Then sound: silence, a
-    sting, a drone, as stems under the voices.
+12. **Direction in the board**: done as a prototype (`grammar.py`, a beat
+    sheet and a director to a board). Left: parts as subjects (cockpit,
+    gun arm) for close-ups; checks for composition (thirds, edge, lead
+    room) and for what stands in front; the beat sheet written by the
+    design stage; the director per campaign in `build_media.py`. Then
+    sound: silence, a sting, a drone, as stems under the voices.
 11. **Restyle, if it comes back:** the stages above stay as they are
     (the cut list); two restyles a shot, the full frame then its plate,
     layered by `plate_layers.py` (tried: clean parallax); a `staged` line
