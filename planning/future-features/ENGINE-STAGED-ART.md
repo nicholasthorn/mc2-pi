@@ -406,6 +406,16 @@ minutes, no refusals or limits.
   strip). The model may also draw a film border (Kubrick): trimmed.
 - **Consistency across shots holds within a chat** (palette, sky, paint),
   but the moon wanders from shot to shot.
+- **Smooth moves, captions.** The parallax "jiggled": ffmpeg's zoompan
+  snaps each frame's crop to whole pixels, and two layers snapping apart
+  show it. `cut_clip.py` now warps each layer itself at sub-pixel
+  precision, with the move eased in and out. Captions (each sentence of a
+  line while it plays) are an option of the cut, on or off per film.
+- **Voices need direction too.** Kokoro put odd stress on "While we do,
+  Blucher has to be blind": speaking each sentence on its own with a short
+  pause, or rewording, changes the delivery. And a line cut from its
+  briefing loses its sense ("blind" means his satellite downlink, said in
+  the next line): a staged scene's lines must stand alone.
 
 ## Next steps
 
