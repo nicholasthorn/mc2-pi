@@ -1,0 +1,100 @@
+# The testbed intro's last beats, storyboarded: the airfield, the lance, and
+# Flash's first call. Solved and shot with the campaigns repo's
+# thorin/staged/direct.py (keys: see intro3_board.toml there).
+#
+# Lines: intro2 (narrator, 6.0 s) "Their depot sits on an abandoned
+# airfield, on an island nobody bothers to patrol." intro3 (narrator,
+# 2.6 s) "Tonight, one lance goes in to burn it." radio1 (Flash, 5.5 s)
+# "Flash here. Airfield in sight, no welcome party yet. The hangar is north
+# of the runway."
+#
+# The lance faces north, at the hangar; every camera stays on the west
+# side of that line. For the hangar (a point facing south, towards the
+# lance), the west side is a negative side.
+# mc2_01 is a day map: the lines say "tonight", the light does not (the
+# map's lighting comes with it).
+
+scene = "st_tb"
+hide = [125279]   # the airfield's Nav Marker
+
+[subjects]
+werewolf = 0
+bush_w = 1
+bush_e = 2
+
+[points]          # map buildings (positions from the catalogue); sizes guessed from a shot
+hangar = { x = 3221.0, y = -277.0, height = 40.0, radius = 110.0, rotation = 0.0 }
+
+[heights]         # from the thorin calibration (same units)
+Werewolf = { height = 36.3, radius = 13.2 }
+Bushwacker = { height = 43.4, radius = 19.8 }
+
+[[shot]]
+id = "t1"
+line = "intro2"
+words = "Their depot sits on an abandoned airfield,"
+type = "establishing"
+subject = ["hangar", "werewolf"]
+side = -35
+size = 0.45
+place = [0.5, 0.5]
+variants = [-15, 0, 15]
+seconds = 3.4
+move = { push = 0.10, pan = [0.02, 0.02] }
+feel = "the airfield from above, the hangar and its parked aircraft, the lance small in the open"
+
+[[shot]]
+id = "t2"
+line = "intro2"
+words = "on an island nobody bothers to patrol."
+type = "wide"
+subject = ["werewolf", "bush_w", "bush_e"]
+side = 30
+size = 0.45
+place = [0.5, 0.56]
+variants = [-12, 0, 12]
+seconds = 3.0
+move = { push = 0.04, pan = [0.04, 0.0] }
+feel = "the three in the open, unhurried"
+
+[[shot]]
+id = "t3"
+line = "intro3"
+words = "Tonight, one lance goes in to burn it."
+type = "hero_low"
+subject = ["werewolf"]
+side = 40
+place = [0.45, 0.47]
+variants = [-12, 0, 12]
+seconds = 3.0
+move = { push = 0.04, pan = [0.0, -0.06] }
+feel = "intent: the Werewolf towering over the camera"
+
+[[shot]]
+id = "t4"
+line = "radio1"
+words = "Flash here. Airfield in sight, no welcome party yet."
+type = "medium"
+subject = ["werewolf", "bush_w", "bush_e"]
+side = 155
+size = 0.5
+place = [0.5, 0.6]
+variants = [-12, 0, 12]
+seconds = 3.2
+move = { push = 0.05, pan = [0.03, 0.0] }
+feel = "behind the lance, the hangar ahead of them"
+
+[[shot]]
+id = "t5"
+line = "radio1"
+words = "The hangar is north of the runway."
+type = "wide"
+subject = ["hangar"]
+side = -10
+size = 0.3
+place = [0.5, 0.5]
+eye = 0.6
+variants = [-15, 0, 15]
+seconds = 3.0
+move = { push = 0.06, pan = [0.0, 0.0] }
+feel = "the target, what the lance sees"

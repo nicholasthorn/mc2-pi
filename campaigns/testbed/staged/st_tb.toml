@@ -1,0 +1,50 @@
+# st_tb: a staged scene for the testbed's intro, not a mission anyone plays:
+# the lance (Werewolf, two Bushwackers, olive drab) on the open ground
+# south of the airfield on mc2_01's map, facing the hangar 370 m north.
+# Shot by the campaigns repo's thorin/staged tools (direct.py, stage.sh)
+# from tb_board.toml; st_tb_plate.toml is the same map with the lance away.
+
+[mission]
+id = "st_tb"
+name = "Staged: the airfield"
+map = "mc2_01"
+drop_weight = 300
+resource_points = 0
+summary = "A staged scene for cutscene art."
+briefing = "A staged scene for cutscene art."
+
+# olive drab, 0xAABBGGRR; player units wear the prefs' colours instead
+# (shoot.sh sets them to the same)
+[[unit]]
+side = "player"
+unit = "Werewolf"
+pilot = "pmwflash"
+at = [3221, -650]
+rotation = 180
+paint = [-14658741, -15122374, -12157073]
+
+[[unit]]
+side = "player"
+unit = "Bushwacker"
+pilot = "pmwhacksaw"
+at = [3140, -720]
+rotation = 175
+paint = [-14658741, -15122374, -12157073]
+
+[[unit]]
+side = "player"
+unit = "Bushwacker"
+pilot = "pmwchopper"
+at = [3302, -720]
+rotation = 185
+paint = [-14658741, -15122374, -12157073]
+
+# far away, so the mission never ends while the camera runs; no marker
+[[objective]]
+id = "hold"
+title = "Hold"
+description = "Hold."
+kind = "reach"
+area = [-3000, -3000]
+radius = 100
+marker = false
