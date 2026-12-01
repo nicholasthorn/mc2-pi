@@ -1,6 +1,11 @@
-# Mission and campaign authoring (with skills)
+# Mission and campaign authoring: the engine side
 
-Status: study, nothing built. Written 2026-11-20 from a read of the stock data
+Written 2026-11-20 as a study; the tools have since been built (see "Order
+of work"). Since 2026-12-01 the campaigns themselves, the authoring process
+and its stage-by-stage status live in the private repo
+`nicholasthorn/mc2-campaigns` (`PIPELINE.md` there); this document keeps
+what the engine loads, the engine gaps, and the design of the tools in
+`scripts/`. Written from a read of the stock data
 (`mc2srcdata/campaign`, `mc2srcdata/missions`), `code/logisticsmissioninfo.cpp`,
 `code/objective.*`, `code/missionbriefingscreen.cpp`, the Omnitech work
 (`MOD-COMPAT.md`) and the remaster's editor (`mc2-opengl-remastered/editor`).
@@ -144,194 +149,29 @@ the campaign's main source of consequence.
    separate game folder, see the 2026-11-17 `newcampaign-guard` log entry)
    meets the same question. Decide before the first campaign ships.
 
-## Design guidance (what the skills enforce)
+## The pipeline and its status
 
-Sources, used for facts and structure only; text is paraphrased and cited,
-never copied:
+In the campaigns repo: `PIPELINE.md` (stages, design guidance, what each
+stage has been proved on) and `CLAUDE.md`. The tools each stage uses are
+here:
 
-- **Chaos Campaign** rules (in *Total Chaos* and the *Turning Points* PDFs):
-  campaigns as tracks with objectives, optional objectives and a warchest.
-  Maps onto groups, secondary objectives with `ResourcePoints`, CBills and
-  purchase files.
-- **Turning Points** series: one planet and conflict each, with factions,
-  terrain, and suggested tracks. Close to campaign outlines.
-- **Campaign Operations**: mercenary contracts, salvage rights, repair and
-  morale. Levers for the logistics layer.
-- **Historical** and **Field Manual** books: orders of battle.
-- **Sarna.net**: quick lookup of planets, units, people and dates, with
-  citations back to the books.
+| Stage | Tool here |
+|---|---|
+| Sources, setting bible | `economy.py` (prices for the bible's unit table) |
+| Campaign and mission design | `map_catalogue.py` (`campaigns/maps.json`), `map_survey.py`, `economy.py` |
+| Mission build, static checks | `build_mission.py`, `build_campaign.py`, `validate_campaign.py`, `economy.py` |
+| Media | `build_media.py`, `campaigns/testbed/media/voice.py` |
+| Run checks | `smoke.sh` (with `--autoplay` builds), `trace_mission.py`, `offmap_scan.py` |
+| Package | `campaigns/testbed/install.sh` (the testbed), adb |
 
-Checklist a design must answer:
-
-- **Arc**: premise, stakes, a turn in the middle, an ending that pays off.
-- **Objective variety**: raid, defend, escort, recon, base assault, salvage,
-  withdrawal. No two "destroy everything" missions in a row.
-- **Pacing inside a mission**: contact, escalation (reinforcements on a flag
-  or timer), a twist, the finish. Nav markers and terrain point the way.
-- **Choice and consequence**: at least one branching group; secondary
-  objectives that pay in salvage or money; losses that matter.
-- **Economy curve**: starting CBills, purchase lists that bring in better
-  technology over time, salvage. Most of a campaign's difficulty lives here.
-- **Era coherence**: units, factions, colours and technology right for the
-  date (no Clan units in the Inner Sphere before 3050).
-- **Difficulty**: enemy tonnage against the player's expected tonnage, drop
-  weight, brain mix; easier first missions.
-- **Voice**: briefings in character; radio lines at objective flags.
-
-## The pipeline
-
-Since 2026-12-01 campaign content (`<campaign>/` folders, the sources
-index) and the authoring skills live in the private repo
-`nicholasthorn/mc2-campaigns`; the tools and their tests stay here. Paths
-below that start with `campaigns/thorin/` or name `campaigns/sources.md`
-are in that repo (as `thorin/`, `sources.md`); the testbed stays here as
-the tools' fixture.
-
-Campaign generation runs as stages. Each stage writes files the next one
-reads (in `campaigns/<name>/`), so a person can review, edit or redo any
-stage without redoing the rest, and a later stage's findings can send work
-back to an earlier one (playtest to mission design is the usual loop).
-
-| # | Stage | Input | Output | Done by |
-|---|---|---|---|---|
-| 1 | Sources | The user's BattleTech collection, Sarna | An indexed library the later stages cite | `mc2-lore` |
-| 2 | Setting bible | A conflict or era | `bible.md`: dates, factions, places, people, units mapped to available variants, BV | `mc2-lore` |
-| 3 | Campaign design | Bible, scope | `design.md`: arc on the beat sheet, mission graph, cast, economy curve, difficulty budget; `campaign.fit` | `mc2-campaign-design` |
-| 4 | Mission design | A graph slot | `missions/<m>.md`: map, objectives and flags, forces, triggers, beats, spoken lines, image list | `mc2-mission-design` |
-| 5 | Mission build | Mission spec | `<m>.mission.fit`, `<m>.abl`, brains, purchase file, autoplay brain | `mc2-mission-build` |
-| 6 | Media | Spoken lines, image list, cast | voices, stills and portraits, then movies and radio WAVs | media step (`build_media.sh`) |
-| 7 | Static checks | Built files | Validator report | `validate_campaign.py` |
-| 8 | Run checks | Installed campaign | Smoke, in-game screenshots, autoplay win, UI walk | `mc2-mission-validate` |
-| 9 | Playtest | The campaign, on PC and Quest | Notes: fun, difficulty, bugs; back to 3 or 4 | a person |
-| 10 | Package | A finished campaign | Installed in a game folder or on the Quest; later, a release | `install.sh`, adb, `release.yml` |
-
-### Status
-
-What each stage has been tested on so far, and what is still to do. The
-evidence is the testbed (`campaigns/testbed/`: tb_01 and a one-group
-campaign, PR #178, #187), the media spike (PR #195), and the validator, map
-catalogue and mission builder (PR #198, #199, #200). Tick an item only when
-it ran end to end, and say where.
-
-**1. Sources**
-- [x] Where the user's collection lives, and in what formats
-      (`campaigns/sources.md`: sourcebook PDFs, some scanned; novels as epub)
-- [ ] Index it (and Sarna lookups) so later stages cite page and source.
-      Done by hand for Thorin: a research agent read Sarna (2026-11-30),
-      then the sourcebook's own pages were read (FCW pp. 34-35). Still to
-      do: a searchable index of the scanned books (needs OCR)
-- [x] Copyright rule applied: facts and structure only, paraphrased, cited
-      (`campaigns/thorin/bible.md`)
-
-**2. Setting bible**
-- [x] Bible format (`bible.md`) written and tried on one real conflict:
-      Thorin, Dec 3062 to Feb 3063 (FedCom Civil War)
-- [x] Canon units mapped to the available profiles and variants, gaps listed
-      (no Penetrator or Salamander; stand-ins named)
-- [ ] Battle Value for each variant, from the Master Unit List or Sarna
-- [x] Checked against the sourcebook itself, not only Sarna's summary: it
-      changed the story (the militia wins at the ruins through sabotaged
-      ammunition; the climax is Calenaton Spaceport on Muphrid, not a chase
-      through Ecol City). Lesson: read the primary source before designing
-
-**3. Campaign design**
-- [x] `campaign.fit` by hand: one group, literal `CampaignName`, intro and
-      briefing hooks (testbed)
-- [ ] Arc on the beat sheet, cast with recurring characters and a rival:
-      drafted for Thorin (`campaigns/thorin/design.md`), awaiting the
-      user's review
-- [ ] Mission graph with a branching group (`NumberToComplete < MissionCount`)
-- [ ] Economy curve: CBills, purchase lists over time, salvage. First data
-      point: the testbed's starting cash sized from the lance it is
-      balanced for (testbed finding 19); the builder could compute it
-- [ ] Difficulty budget per mission (enemy BV against expected player BV)
-- [ ] Operation screen of its own (finding 12: the stock one brings its
-      marker position)
-- [ ] Installed under its own name, not `campaign.fit` (finding 18)
-
-**4. Mission design**
-- [x] One mission designed by hand on a reused stock map (tb_01)
-- [x] Spec format: a TOML mission spec (`campaigns/testbed/tb_01.toml`,
-      `tb_02.toml`) that `scripts/build_mission.py` builds (#200)
-- [ ] A design-level `missions/<m>.md` (beats, spoken lines, shot list)
-      that the TOML spec and the media files come from
-- [x] Map catalogue: every stock map's size, buildings with exact
-      positions and part ids, known-passable start points (`campaigns/maps.md`,
-      #199); 42 of 46 maps, no passable regions beyond the starts yet
-- [ ] A reused map's own turrets counted, removed or neutralised (tb_02)
-- [ ] Objective patterns beyond tb_01's (escort, defend, timed, withdrawal,
-      failure conditions)
-
-**5. Mission build**
-- [x] Mission file from the map's blocks plus authored blocks, `[ColorMap]`
-      pointed at the map's textures (`install.sh`)
-- [x] Objectives chained by flags, literal text, a trigger-released wave
-      (`tb_01_wave.abl`), a guard brain
-- [x] Purchase file that actually offers its mechs (finding 6)
-- [x] Generated from a spec rather than written by hand (tb_01, tb_02, #200)
-- [x] Autoplay brain generated from the objective list; tb_01 wins under
-      it (#200)
-- [ ] `campaign.fit` for several missions generated too
-
-**6. Media**
-- [x] Narrated intro (`PreVideo`), briefing (`Video`) and radio calls
-      (`PlayBIK`) built by script, no engine change; the user found
-      narration far more compelling than text (2026-11-30)
-- [x] Intro and first radio call seen on screen (Linux desktop GL)
-- [x] Voice casting: one Kokoro voice per character (`media/cast.txt`,
-      `media/voice.py`: local, CPU, Apache-2.0), any line replaceable by a
-      recording; levels even across lines. Judged by ear on the Quest 3 by
-      the user: "voices are great now" (2026-11-30)
-- [x] Radio calls show the pilot's own stock video clip (static, then the
-      pilot talking, looped), not a still portrait
-- [x] A shot list with an image prompt per shot (`media/shots.txt`); a
-      shot's `art/<shot>.png` replaces its stand-in (checked with a test image)
-- [x] Real art: the testbed intro's three stills made from their prompts
-      in Gemini (one chat, so the style holds), driven through the browser
-      (2026-11-30); the intro uses them
-- [x] Consistent characters and mechs: a look per subject (`media/looks.txt`)
-      and a reference sheet per subject (`media/art/ref/`: Flash, Chopper,
-      Hacksaw, Werewolf, Bushwacker); intro3 remade in a new chat with the
-      mech sheets attached holds both designs. Asking the old chat to "use
-      the sheets above" mixed them up (2026-11-30)
-- [ ] Pilots in a shot from their sheets; art for briefings and portraits
-- [ ] Image list and prompts written by mission design (stage 4); the
-      testbed's are by hand
-- [ ] Briefing pane seen on screen; sound checked by ear on PC and Quest
-- [ ] Pacing: the win call fits before the mission ends (finding 17)
-
-**7. Static checks**
-- [x] `scripts/validate_campaign.py`, test-first against every stock
-      mission: 46 missions, no errors (#198); the builder runs it on
-      everything it builds
-- [x] Counts, references, exact positions, flags, no comments, map textures,
-      movies and sounds
-- [ ] Purchase components, unit profiles and variants, text lengths
-
-**8. Run checks**
-- [x] Smoke: loads and runs without `STOP` (`smoke.sh`)
-- [x] Autoplay: wins headless with every objective logged in order
-      (`--autoplay`, `[OBJECTIVE]`, `[MISSION] ended: won`, also under
-      `--deterministic`)
-- [x] UI walk: New Campaign through purchase to launch
-- [x] In-game screenshot (`-bench`, `MC2_SHOT_FRAME`), looked at by the agent
-- [ ] All of it from one command per campaign, every mission
-- [ ] In CI, on a campaign kept as a fixture
-
-**9. Playtest**
-- [x] Played on a Quest 3: the mission works (found the pink terrain)
-- [x] Narrated media watched and judged by the user
-- [ ] Played by hand on the PC (`HARDWARE-TESTS.md`)
-- [ ] A difficulty pass: too easy, too hard, too short; tuned and replayed
-- [ ] A multi-mission campaign played start to finish
-
-**10. Package**
-- [x] Installed into a WSL game folder (`install.sh`) and pushed to the
-      Quest's stock app by adb
-- [ ] A campaign in its own folder or package that a player can install
-- [ ] Catalyst's fan-content policy checked before anything is published
+Engine hooks the tools rely on: `MC2_DUMP_OBJECTS` and `MC2_OFFMAP_REPORT`
+(`code/mission.cpp`), `MC2_BENCH_DUMP` with `-deterministic`
+(`code/benchdirector.cpp`), `-autoexit`, and the `[OBJECTIVE]` and
+`[MISSION]` log lines.
 
 ## Approach: five skills and a validator
+
+The skills are in the campaigns repo (`.claude/skills/`); as first planned:
 
 | Skill | Input | Output (in `campaigns/<name>/`) |
 |---|---|---|
@@ -385,8 +225,8 @@ context in one pass).
 
 ## Order of work
 
-What is tested and what is left is tracked per stage under "The pipeline"
-above; this is the order the stages get built in.
+The order the tools were built in. What each stage has been proved on is
+tracked in the campaigns repo's `PIPELINE.md`.
 
 1. **Hand-built test mission.** Done 2026-11-20 (`campaigns/testbed/`, branch
    `mission-testbed`): tb_01 on mc2_01's map, three primaries chained by
@@ -432,8 +272,11 @@ above; this is the order the stages get built in.
    known-passable point to walk to first, and "obliterate" for neutral
    buildings. Not yet: `mc2-mission-design` (writing the spec), the
    turret option, more objective kinds (escort, defend, timed).
-5. `mc2-lore` + `mc2-campaign-design`, proved by a three-mission campaign from
-   one canon conflict.
+5. `mc2-lore` + `mc2-campaign-design`, proved by Thorin (2026-11-30 to
+   2026-12-01, PR #202): a five-mission campaign from the FedCom Civil War,
+   built with `build_campaign.py`, every mission won under autoplay, media
+   by `build_media.py`, installed on the Quest 3. The content then moved to
+   `nicholasthorn/mc2-campaigns`.
 
 Media (stage 6) was proved early, out of this order, by the media spike
 (2026-11-29, PR #195): it decides how much of a campaign is spoken, which the
@@ -449,14 +292,10 @@ design skills need to know.
 
 ## Open questions
 
-- Where a second campaign lives (Gaps item 5): its own game folder, or a
-  picker in the campaign dialog?
-- Stock-compatible output only, or allow Omnitech ABL commands and units
-  (bigger palette, runs only on this port and Omnitech)?
+- Where a second campaign lives (Gaps item 5): settled for now, a built
+  campaign is `data/campaign/<id>.fit` and appears in New Campaign next to
+  the stock one.
 - New terrain later: the remaster's editor on Windows, or a port?
-- Which sourcebooks you own as PDFs, for the skills to read locally.
-- Distribution: BattleTech names are Topps/Catalyst trademarks; check
-  Catalyst's fan-content policy before a campaign is published.
-- Images: which generator the user makes the prompted stills in, under what
-  licence, and how characters stay consistent across stills. (Voices are
-  settled: Kokoro, local and Apache-2.0, or recordings.)
+- Gates and walled compounds: put gates and their parent controls in the
+  object dump, so a mission can hand the right controls over (Thorin's
+  th05 found handing both Gate Controls over was not enough).
