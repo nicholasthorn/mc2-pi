@@ -307,6 +307,14 @@ class Build(unittest.TestCase):
         comps = sorted(int(v) for k, v in fit.blocks['Components'].items() if k.startswith('component'))
         self.assertEqual(comps, [7, 25, 155])
 
+    def test_a_mech_with_no_csv_is_an_error_when_the_tree_has_compbas(self):
+        self.t.put('objects/compbas.csv', 'Component Table,Type\n' + ','.join(
+            ['155', 'EnergyWeapon', 'x'] + ['0'] * 20 + ['flamer.tga']) + '\n')
+        self.t.data = vc.DataTree([self.t.root])
+        with self.assertRaises(bm.SpecError) as cm:
+            self.t.build()
+        self.assertIn('objects/werewolf.csv', str(cm.exception))
+
 
 class Errors(unittest.TestCase):
     def setUp(self):

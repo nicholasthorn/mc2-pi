@@ -206,6 +206,10 @@ The validator (`scripts/validate_campaign.py`, unit tested):
   terrain draws pink and nothing in the log or any run says so.
 - Purchase files: every component of every mech on sale is in the
   component list (else the mech is not offered on stock data).
+  `build_mission.py` adds each listed mech's loadout (its first variant's
+  components with an icon in `compbas.csv`) to the stock list, so every
+  mech in `[purchase] mechs` is sold, Clan mechs too: the stock lists name
+  those from mission 18 on but leave them salvage only.
 - Text: length limits per field (8 KB for a FIT string, less where the
   reading code's buffer is smaller).
 - Then: `scripts/smoke.sh --missions "<name>"` (loads, ABL compiles, runs

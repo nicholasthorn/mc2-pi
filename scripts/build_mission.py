@@ -248,8 +248,12 @@ def loadout_components(data, mech, known):
     """The MechLab components of a mech's first variant (rows 26 to 96 of
     objects/<mech>.csv, column 5, as LogisticsVariant reads them)."""
     text = data.read('objects/%s.csv' % mech.lower())
+    if text is None:
+        if known:     # a tree with compbas.csv has every mech's CSV
+            raise SpecError('no objects/%s.csv: the store could not sell it' % mech.lower())
+        return []
     out = []
-    for row in _csv_rows(text or '')[25:96]:
+    for row in _csv_rows(text)[25:96]:
         try:
             cid = int(row[4].strip())
         except (IndexError, ValueError):
@@ -1198,7 +1202,9 @@ def render_purchase(model, data):
     if mechs:
         _source, comps = stock_components(data, mechs)
         # the stock list that names a mech need not cover its loadout, and a
-        # mech is on sale only when all of it is listed (variantOnSale)
+        # mech is on sale only when all of it is listed (variantOnSale). So a
+        # listed mech is always sold, Clan mechs too (stock lists name them
+        # from mission 18 on but leave them salvage only)
         known = mechlab_components(data)
         listed = {int(c) for c in comps}
         for m in mechs:

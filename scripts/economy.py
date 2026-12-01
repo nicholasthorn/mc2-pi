@@ -35,8 +35,7 @@ class EconomyError(Exception):
     pass
 
 
-def _rows(text):
-    return [line.split(',') for line in text.replace('\r', '').split('\n')]
+_rows = bm._csv_rows    # one reader of the objects CSVs
 
 
 def _int(rows, row, col):
