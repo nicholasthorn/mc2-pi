@@ -427,6 +427,66 @@ static void dumpMapObjects (const char* missionName)
 	fflush(stdout);
 }
 
+// MC2_GATE_TRACE=<frames>: every that many frames, each gate's state and its
+// move-map areas ([GATE]), each powered turret's side and its control's
+// ([TURRET]), and each player unit's order and paths ([MOVE]),
+// to see why a unit does not pass a gate (scripts/trace_mission.py's sibling
+// for gates; off by default).
+static void traceGates (void)
+{
+	for (long i = 0; i < ObjectManager->getNumGates(); i++)
+	{
+		GatePtr gate = ObjectManager->getGate(i);
+		if (!gate)
+			continue;
+		GameObjectPtr control = gate->parent ? ObjectManager->getByWatchID(gate->parent) : NULL;
+		printf("[GATE] t=%.1f id=%ld team=%ld control=%ld controlTeam=%ld opened=%d closed=%d reason=%d lockOpen=%d lockClose=%d areas",
+			scenarioTime, gate->getPartId(), gate->getTeamId(), control ? control->getPartId() : 0L,
+			control ? control->getTeamId() : -9L, (int)gate->opened, (int)gate->closed,
+			(int)gate->reasonToOpen, (int)gate->lockedOpen, (int)gate->lockedClose);
+		for (long a = 0; a < gate->numSubAreas0; a++)
+		{
+			long area = gate->subAreas0[a];
+			if (GlobalMoveMap[0] && (area >= 0) && (area < GlobalMoveMap[0]->numAreas))
+				printf(" %ld:t%d:o%d", area, (int)GlobalMoveMap[0]->areas[area].teamID,
+					(int)GlobalMoveMap[0]->areas[area].open);
+		}
+		printf("\n");
+	}
+	for (long i = 0; i < ObjectManager->getNumTurrets(); i++)
+	{
+		TurretPtr turret = ObjectManager->getTurret(i);
+		if (!turret || !turret->parent || turret->isDestroyed())
+			continue;
+		GameObjectPtr control = ObjectManager->getByWatchID(turret->parent);
+		printf("[TURRET] t=%.1f id=%ld team=%ld control=%ld controlTeam=%ld\n", scenarioTime,
+			turret->getPartId(), turret->getTeamId(), control ? control->getPartId() : 0L,
+			control ? control->getTeamId() : -9L);
+	}
+	for (long i = 0; i < ObjectManager->getNumMovers(); i++)
+	{
+		MoverPtr m = ObjectManager->getMover(i);
+		if (!m || (m->getCommanderId() != Commander::home->getId()) || m->isDestroyed() || m->isDisabled())
+			continue;
+		MechWarriorPtr pilot = m->getPilot();
+		if (!pilot)
+			continue;
+		MoveOrders* orders = pilot->getMoveOrders();
+		MovePathPtr p0 = orders->path[0];
+		MovePathPtr p1 = orders->path[1];
+		printf("[MOVE] t=%.1f id=%ld pos=%.0f,%.0f order=%d goal=%.0f,%.0f global=%d/%d path0=%ld/%ld path1=%ld state=%ld",
+			scenarioTime, m->getPartId(), m->getPosition().x, m->getPosition().y,
+			(int)pilot->getCurTacOrder()->code, orders->goalLocation.x, orders->goalLocation.y,
+			(int)orders->curGlobalStep, (int)orders->numGlobalSteps,
+			p0 ? p0->curStep : -1, p0 ? p0->numStepsWhenNotPaused : -1,
+			p1 ? p1->numStepsWhenNotPaused : -1, orders->moveState);
+		for (long g = orders->curGlobalStep; g < orders->numGlobalSteps; g++)
+			printf(" a%d", orders->globalPath[g].thruArea);
+		printf("\n");
+	}
+	fflush(stdout);
+}
+
 long Mission::update (void)
 {
 	if (active)
@@ -446,6 +506,14 @@ long Mission::update (void)
 			reportOffMapUnits(missionFileName);
 			offMapAfterDone = false;	// once per mission, not per process
 		}
+		static long gateTrace = -2;
+		if (gateTrace == -2)
+		{
+			const char* g = getenv("MC2_GATE_TRACE");
+			gateTrace = g ? atol(g) : 0;
+		}
+		if ((gateTrace > 0) && ((turn % gateTrace) == 0))
+			traceGates();
 		static const char* offMapAfter = getenv("MC2_OFFMAP_AFTER");
 		if (offMapAfter && !offMapAfterDone && (scenarioTime >= (float)atof(offMapAfter)))
 		{
