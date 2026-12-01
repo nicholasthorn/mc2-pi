@@ -11,8 +11,8 @@
 # The lance faces north, at the hangar; every camera stays on the west
 # side of that line. For the hangar (a point facing south, towards the
 # lance), the west side is a negative side.
-# mc2_01 is a day map: the lines say "tonight", the light does not (the
-# map's lighting comes with it).
+# mc2_01 is a day map; the scene takes mc2_19's night lighting (st_tb.toml's
+# `lighting`), and its baked daylight terrain wants a day-for-night grade.
 
 scene = "st_tb"
 hide = [125279]   # the airfield's Nav Marker

@@ -166,6 +166,135 @@ stock movie format (MPEG-1 and MP2, 960x540) for the game.
 **7. Check in game.** The movie played where the campaign plays it (the
 intro's PreVideo, the ending), on PC and on the Quest.
 
+## Direction: making a scene land
+
+The pipeline can now put any shot on screen. What makes a cutscene
+compelling is the choice and order of shots, and that has rules a
+storyboard can follow. These are the levers, from the beat down to the
+frame, with what each director or form is known for, as levers we have
+(none of this copies a film; these are ways of looking).
+
+### The beat comes first
+
+- **What changes.** A scene earns its place when something is different
+  at its end: Archer decides, the lance moves, Blucher kneels. Write the
+  change in one line before any shot (the board's `feel` per shot, and a
+  `turn` for the scene).
+- **Whose scene.** One point of view per scene: the lance's (we stand with
+  them, low, close), the enemy's (we watch them from the treeline, long
+  lens, the lance small), or the narrator's (wide, distant, above). Mixing
+  them blurs the feeling.
+- **Setup, turn, release.** Even a 15 s beat has three parts: show where
+  we are (wide, still), turn (the closest, strongest shot, on the key
+  word of the line), let it settle (a wider shot, a held frame, silence).
+- **Contrast does the work.** Scale (a tiny lance in a wide forest, then a
+  mech filling the frame), light (dark, then a searchlight), sound (wind,
+  then a voice), pace (long holds, then quick cuts).
+- **Withhold, then reveal.** Hold the subject back: a beam in the trees,
+  a shadow, a foot, before the whole mech; the last shot answers the
+  first.
+- **Rhythm.** Shot lengths are music: steady for calm, shortening into
+  the turn, a long hold after it. The voice line sets the beat; a cut on
+  the line's key word lands it.
+- **Images that repeat.** A motif across the campaign (the searchlights
+  as the militia's will; the moon as someone watching; Blucher's grey)
+  makes later scenes mean more for free.
+
+### Shot grammar for feelings
+
+| Feeling | Shots | Moves and pace |
+|---|---|---|
+| Awe, scale | hero low, wide lens; the subject against the sky | slow push or tilt up; long hold |
+| Dread | small subject in a still wide; something in the dark | very slow push in; long silence; hard cut out |
+| Resolve | close, eye level, centred; the cockpit | slow push in, held on the line's last word |
+| Isolation | extreme wide, empty space round the subject | none; long hold |
+| Urgency | short shots, tilted frames, tight | hard cuts, quick pans, overlapping lines |
+| Power shifting | the winner from below, the loser from above | cut between the two |
+| Intimacy | close, long lens (narrow field of view), background soft | still; slow |
+| Reveal | detail first (a beam, a foot), then wide | pan or pull back from the detail |
+
+The solver already takes these as `type`, `side`, `size`, `eye`, `fov`
+and `move`; a feeling can become a preset of them.
+
+### Ways of looking
+
+- **Spielberg: wonder and faces.** The reaction before the reveal (a face
+  looking up, then what it sees); slow pushes in; light through haze and
+  backlight (beams, the moon); low angles for awe; long dissolves.
+  Levers: hero low, push, bloom on lights, 0.8 s dissolves. Faces: we have
+  no pilots in the engine; a cockpit close-up or a portrait card stands in.
+- **Lucas: the adventure serial.** Clear geography from wide vistas;
+  balanced, often centred frames; cuts on movement; screen wipes between
+  places; brisk pace; rich colour. Levers: wipes, wides, centred places,
+  short holds, a warm full grade.
+- **Nolan: scale and pressure.** A wide frame (2.39); cold, desaturated,
+  hard contrast; low angles; hard cuts on sound; a ticking clock and
+  cross-cutting between two places; a low drone under the scene. Levers:
+  letterbox, cold grade, hard cuts, slow pushes, cross-cut boards.
+- **Noir and Sin City.** Hard black and white; silhouettes against light;
+  one colour kept; rain; first-person narration in captions. Levers: the
+  noir grade (the beams and moon become pure white against black), mc2_19
+  brings rain, narration boxes.
+- **Comic book.** The page is the camera: panel size is time and weight,
+  a splash panel for the big moment, gutters for time passing, caption
+  boxes for narration; the reader's eye moves left to right, top to
+  bottom. A motion comic glides panel to panel, and parallax inside a
+  panel brings it alive. Levers: page layouts (3 panels a page here), the
+  glide, the comic treatment, caption boxes.
+- **Anime OVA (Osamu Dezaki, Mamoru Oshii).** Born from limited
+  animation, so made for stills: the "postcard memory" (the peak frozen
+  as a painted still), a triple take (the same push repeated, closer each
+  time), split screens, light flares on metal; Oshii's long silent holds
+  of rain and machines at rest. Levers: a freeze-frame treatment, repeated
+  pushes, split panels, holds.
+- **Others worth borrowing.** Ridley Scott (smoke, backlight, machines in
+  silhouette); Kubrick (one-point, symmetric perspective for menace);
+  Leone (extreme close-ups against extreme wides, long stares, then
+  sudden action).
+
+### Generating it
+
+1. **A style per campaign, a feeling per scene.** The board names both; a
+   style is a preset of grade, frame shape, joins, pace and caption style
+   (`style_cut.py`'s `STYLES`), a feeling a preset of shot types, sides,
+   sizes and moves (the table above).
+2. **The design stage writes the beat sheet**: per scene, the change, the
+   point of view, setup, turn and release, the motif; then the board from
+   it, by the grammar. A person approves the board as text, then the cut.
+3. **Sound is half of it.** Silence before the turn, a sting on the
+   reveal, a drone for dread. Music and effects stems are the next lever
+   (radio static and wind exist).
+
+### Tried on intro3 (2026-12-01)
+
+The same five shots cut seven ways (`thorin/staged/style_cut.py`): the
+engine as it is; a painted sky; Nolan (2.39, cold, hard cuts, less move);
+Spielberg (bloom, long dissolves, more push); Lucas (wipes, rich colour);
+noir (black and white, the beams and moon pure white); and comic pages
+(three panels a page, captions, the glide). Painted sky and grades take
+seconds a shot. The comic is the most different, and its panels hide the
+engine's low detail best; noir reads strongly at night; Spielberg's bloom
+suits the searchlights.
+
+Made possible on the way:
+- **Depth with every shot** (`MC2_SHOT_DEPTH=1`, desktop GL): the sky is
+  where the depth is far and joined to the top of the frame; distant
+  ground in the fog colour counts too. The searchlight beams write depth,
+  so behind a beam the plate decides: where the plate is sky and the frame
+  brighter, the painted sky gets the beam's light added back.
+- **A painted sky** (procedural: gradient, cloud, moon, stars), the same
+  on a frame and its plate so the layers match.
+- **Night on a day map**: a spec's `lighting = "mc2_19"` takes that
+  mission's light, fog, sky and weather. The searchlights come on and the
+  units darken, but a day map's terrain has its light baked in and stays
+  bright; a day-for-night grade (as film did it: blue, darker, the lights
+  kept and bloomed) finishes the job.
+- **Poses**: `setMechGesture` now poses live mechs for a free camera:
+  parked (powering down, a crouch), standing (powering up), walking, and
+  fallen forward or back (a fall, then it stands again: it is not
+  disabled). Frames a second apart show each move as it happens: the
+  power-up the intro3 beat wants is a sequence of stills.
+
 ## Next steps
 
 In order; each is a PR or a commit of its own. The restyle is parked, so
@@ -211,16 +340,20 @@ game.
    higher detail settings (detail textures, shadows) are already on. The
    engine's sky is a flat band: a painted sky plate behind the plate's
    sky pixels would lift night scenes.
-9. **Poses.** The mechs only stand. Try the part's `gestureId` (the
-   shutdown and power-up the beat wants, commented out in
-   `Mission::createPartObject`; a parked mech may read as kneeling, for
-   end1's surrender), and orders timed to the shot frame for walking and
-   firing. In engine frames, motion could even be real: shoot a short run
-   of frames per angle instead of one still.
+9. **Poses in the board**: a shot's `pose` (parked, standing, walking,
+   fallen) and a `sequence` (several frames of one angle, a second apart,
+   for a power-up or a fall), cut as a flip-book or stills; firing (an
+   attack order on a target) and walking with movement still to try.
 10. **Stage the other Thorin beats**: intro3 for real, end1 (Blucher's Atlas
     under a white flag, outside the fort on mc2_21), then any briefing that
     would read better as a scene. People (Christifori) are not in the
     engine: cut to his portrait or a prompted still for those lines.
+12. **Direction in the board**: a `style` per campaign (the presets in
+    `style_cut.py`, into `build_media.py`) and a `feeling` per scene that
+    fills shot types, sides, sizes and moves from the grammar table; a
+    beat sheet (change, point of view, setup, turn, release, motif)
+    written by the design stage before the board. Then sound: silence, a
+    sting, a drone, as stems under the voices.
 11. **Restyle, if it comes back:** the stages above stay as they are
     (the cut list); two restyles a shot, the full frame then its plate,
     layered by `plate_layers.py` (tried: clean parallax); a `staged` line

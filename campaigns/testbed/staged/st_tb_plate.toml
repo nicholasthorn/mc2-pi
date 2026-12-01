@@ -11,6 +11,7 @@
 id = "st_tb_plate"
 name = "Staged: the airfield, empty"
 map = "mc2_01"
+lighting = "mc2_19"          # night: mc2_19's light, sky and weather
 drop_weight = 300
 resource_points = 0
 summary = "A staged scene for cutscene art."
