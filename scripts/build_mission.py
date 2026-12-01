@@ -5,7 +5,9 @@ A spec is a TOML file (campaigns/<campaign>/<mission>.toml; example
 campaigns/testbed/tb_01.toml):
 
   [mission]   id, name, map (the stock mission whose map is reused),
-              briefing, summary, drop_weight, resource_points
+              briefing, summary, drop_weight, resource_points, lighting
+              (optional: a stock mission whose light, sky and weather the
+              map takes, e.g. "mc2_19" for night)
   [[unit]]    side ("player" | "enemy"), unit (a stock unit, e.g.
               "Hunchback"), at (a start of the map in the catalogue, or
               [x, y]), pilot (player) or skill ("green" | "regular" |
@@ -149,6 +151,49 @@ def map_blocks(text):
         if keep:
             out.append(line)
     return '\n'.join(out).strip() + '\n'
+
+
+# [Cameras] keys that are the light, not the camera: taken whole from the
+# mission a spec's `lighting` names (night is a low sun: LightDirPitch)
+LIGHT_KEY = re.compile(r'^(Light(Red|Green|Blue|DirPitch|DirYaw)|Ambient|TerrainShadow|DayLight|DayAmbient|'
+                       r'Sunset|Night|DayToNightTime|Fog)')
+
+
+def _blocks(text):
+    """[(name, [lines])] of a FIT text, in order; lines before the first
+    block under the name None."""
+    out, name, lines = [], None, []
+    for line in text.replace('\r', '').split('\n'):
+        if line.startswith('['):
+            out.append((name, lines))
+            name, lines = line.strip()[1:-1], []
+        else:
+            lines.append(line)
+    out.append((name, lines))
+    return out
+
+
+def relight(map_text, light_text):
+    """The map's blocks with another mission's light: its [Cameras] light
+    and fog keys, its [TheSky] and its [Weather]; the map keeps its camera
+    start, zoom limits and terrain."""
+    light = dict(_blocks(light_text))
+    lkeys = {l.split('=')[0].split()[-1]: l for l in light.get('Cameras', [])
+             if '=' in l and LIGHT_KEY.match(l.split('=')[0].split()[-1])}
+    out, seen = [], set()
+    for name, lines in _blocks(map_text):
+        seen.add(name)
+        if name in ('TheSky', 'Weather') and name in light:
+            lines = light[name]
+        elif name == 'Cameras':
+            lines = [lkeys.get(l.split('=')[0].split()[-1], l) if '=' in l else l for l in lines]
+        if name is not None:
+            out.append('[%s]' % name)
+        out.extend(lines)
+    for name in ('TheSky', 'Weather'):
+        if name in light and name not in seen:
+            out += ['[%s]' % name] + light[name]
+    return '\n'.join(out).rstrip('\n') + '\n'
 
 
 def stock_components(data, mechs):
@@ -1114,7 +1159,13 @@ def build(spec_text, data, catalogue, units, autoplay=False):
         for p in model['parts']:
             if p['side'] == 'player':
                 p['brain'] = '%s_autoplay' % mid
-    files['data/missions/%s.fit' % mid] = render_fit(model, map_blocks(stock))
+    blocks = map_blocks(stock)
+    if m.get('lighting'):
+        light = data.read('missions/%s.fit' % m['lighting'])
+        if light is None:
+            raise SpecError('lighting: no missions/%s.fit in the source data' % m['lighting'])
+        blocks = relight(blocks, light)
+    files['data/missions/%s.fit' % mid] = render_fit(model, blocks)
     files['data/missions/%s.abl' % mid] = render_script(mid, model['objectives'])
     files['data/missions/purchase_%s.fit' % mid] = render_purchase(model, data)
     ids = {o['id']: o for o in model['objectives']}
