@@ -99,13 +99,16 @@ def build(text, spec_dir, data, catalogue, units, autoplay=False):
         # the engine needs every Mandatory mission done as well as
         # NumberToComplete (code/logisticsmissioninfo.cpp): a group that
         # needs them all marks them all; a choice marks only those named
+        named = grp.get('mandatory') or []
+        if not isinstance(named, list):
+            raise SpecError('%s: mandatory = ["mission.toml", ...]' % where)
+        named = list(dict.fromkeys(named))
+        for name in named:
+            if name not in by_name:
+                raise SpecError('%s: mandatory %s is not one of its missions' % (where, name))
         if grp['need'] == len(ids):
             grp['mandatory'] = {mid for mid, _map in ids}
         else:
-            named = grp.get('mandatory') or []
-            for name in named:
-                if name not in by_name:
-                    raise SpecError('%s: mandatory %s is not one of its missions' % (where, name))
             if len(named) > grp['need']:
                 raise SpecError('%s: %d mandatory missions but need = %d' % (where, len(named), grp['need']))
             grp['mandatory'] = {by_name[name] for name in named}

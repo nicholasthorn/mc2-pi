@@ -138,6 +138,18 @@ class Campaign(unittest.TestCase):
             self.branch('\nmandatory = ["t1.toml"]')
         self.assertIn('t1.toml', str(cm.exception))
 
+    def test_mandatory_must_be_a_list_and_counts_a_mission_once(self):
+        with self.assertRaises(bm.SpecError) as cm:
+            self.branch('\nmandatory = "t3.toml"')
+        self.assertIn('mandatory = [', str(cm.exception))
+        fit = self.branch('\nmandatory = ["t3.toml", "t3.toml"]')     # once, so within need = 1
+        self.assertEqual(fit.get('Group1Mission1', 'Mandatory'), 'TRUE')
+
+    def test_a_misspelled_mandatory_is_an_error_in_any_group(self):
+        with self.assertRaises(bm.SpecError) as cm:
+            self.build(CAMPAIGN.replace('missions = ["t2.toml"]', 'missions = ["t2.toml"]\nmandatory = ["t9.toml"]'))
+        self.assertIn('t9.toml', str(cm.exception))
+
     def test_a_group_needs_missions(self):
         with self.assertRaises(bm.SpecError) as cm:
             self.build(CAMPAIGN.replace('missions = ["t2.toml"]', 'missions = []'))
