@@ -57,6 +57,26 @@ belongs in commit messages and PRs.
 
 Added 2026-10-31.
 
+- [ ] **A separate repo for campaigns** (the user, 2026-12-01): keep
+      `pi-port` for the engine and its tools, and put campaign content in
+      its own repo (for example `nicholasthorn/mc2-campaigns`, private to
+      start).
+  - Content moves: `campaigns/<name>/` (bible, design, specs, media: Thorin
+    is 21 MB of art and voices, the testbed 14 MB), `campaigns/sources.md`,
+    and the five authoring skills (`mc2-lore`, `mc2-campaign-design`,
+    `mc2-mission-build`, `mc2-campaign-media`, `mc2-mission-validate`).
+    Art and audio under git-lfs, as `mc2srcdata` does.
+  - Tools stay in `pi-port`, with their tests in CI: `build_mission.py`,
+    `build_campaign.py`, `build_media.py`, `validate_campaign.py`,
+    `map_catalogue.py`, `map_survey.py`, `trace_mission.py`, `economy.py`,
+    and the engine hooks they need (`MC2_DUMP_OBJECTS`,
+    `MC2_OFFMAP_REPORT`, `MC2_BENCH_DUMP`). The campaigns repo checks out
+    next to it, like `mc2srcdata`, and names the engine commit it was
+    built and tested with. A small fixture campaign stays here for the
+    tools' tests (the testbed, or less).
+  - Do it before #202 merges, or Thorin's 21 MB lands in `pi-port`'s history
+    for good (the testbed's media is already there).
+
 - [x] **Upgrade Ubuntu on WSL to the current LTS** instead of working around
       what 22.04 lacks (GCC 11, older Mesa, `perf` without libelf, missing
       CMake config files for SDL2_mixer/ttf). Afterwards, check which
