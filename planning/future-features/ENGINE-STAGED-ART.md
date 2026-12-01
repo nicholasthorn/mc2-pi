@@ -6,7 +6,9 @@ comic; at first restyled in the anime style by an image model.
 
 **Status (2026-12-01):** proved end to end on one beat (Thorin's intro3,
 six angles, a 19 s restyled clip), then directed: a storyboard solved into
-camera angles and cut from the engine's own frames. **Decision (the user,
+camera angles, framed by a measure-and-correct loop and cut from the
+engine's own frames; run again on the testbed's airfield (a day map, a
+building as a subject) from its own storyboard. **Decision (the user,
 2026-12-01): the engine-frame cut is good enough; the image-model restyle
 is parked.** It costs minutes of browser work per shot and a site
 subscription, while a scene now goes from storyboard to cut in about a
@@ -92,6 +94,23 @@ subject's size and how much of its box it fills (low: something in front),
 and a cut-off flag; then a sheet, one row per shot, three candidates each.
 Picking is by eye with those numbers: here s1b, s2b, s3c, s4b, s5a.
 
+The framing loop: `solve --fix` takes each candidate's measured error back
+off its targets (size scaled by asked over got, the centre shifted by the
+miss; for a close-up only the top edge, as its bottom is meant to be off)
+and the board is shot again; `best` keeps, per candidate, the round that
+scored better, since a mask that catches a second mech or a lit patch can
+make a correction worse. On the testbed the second round hit the hero
+shot's 0.85 and the medium's 0.50 exactly. Three engine limits surfaced on
+the way, now handled for the free camera: the camera's distance floor of
+110 m (`AltitudeMinimum`; 25 m with `MC2_FREE_CAMERA`), and units culled
+when their base point is off screen, which emptied every close-up of its
+subject (`MC2_DRAW_ALL=1`, made for VR, turns that off; `shoot.sh` sets
+it; no mirrored objects showed in these shots). A subject can also be a
+map building, a `[points]` entry with a position, size and facing (the
+testbed's hangar); the mask cannot measure those (the plate has them too),
+so they are shown and not corrected, and the camera keeps 1.3 radii out of
+any subject.
+
 **3. Rough cut.** `direct.py cut` takes the picks: the engine frame as the
 still, the true clean plate as the ground layer, the frame masked by the
 plate difference as the mechs' layer, and the board's moves and seconds;
@@ -134,19 +153,21 @@ game.
 1. **Land what exists.** #202, then #203 (CI, `/simplify`,
    `/code-review high`). Push the campaigns repo's `staged-art` branch and
    merge it, so the scene, board, scripts and frames are kept.
-2. **Close the loop on framing.** The solver models a unit as a cylinder,
-   which over-reaches close up: the hero-low shot asked 0.85 of the frame
-   height and got 0.60. After the shoot, scale each candidate's distance
-   (and aim) by what `check` measured and reshoot once. Teach `check` that
-   a close-up is meant to be cut off, and ignore far-off lighting changes
-   in the establishing shot's mask.
+2. **Framing, what is left** (the loop itself works, see stage 2): the
+   mask holds every unit and searchlight cone, so a shot of one mech in
+   front of another measures both; a plate per unit (each one alone)
+   would measure the subject alone. Buildings' sizes from the catalogue
+   instead of guesses. The mechs' layer takes a sliver of ground at the
+   horizon with it (seen in the testbed's hero shot): trim the mask to
+   the unit's own pixels.
 3. **The tools in the engine repo:** `scripts/stage_scene.py` (solve,
    write the ABL, build and shoot scene and plate, check, cut list), with
    unit tests for the solver (projection against the calibration numbers)
    and the ABL writer, as `test_build_mission.py` does for missions; the
    board and the scene in one file; calibration once per unit type, kept
    in a table. OpenCV only for the checks and masks (a venv, set up in the
-   media skill).
+   media skill). The scene and board files may sit with their campaign
+   (the testbed's are in `campaigns/testbed/staged/`).
 4. **A `staged` kind in `build_media.py`**: a `full` movie's lines cut from
    a scene's cut list in place of `kenburns`, captioned, into the same
    MPEG-1 movie as the other stills, at 960x540 (the engine frames are
