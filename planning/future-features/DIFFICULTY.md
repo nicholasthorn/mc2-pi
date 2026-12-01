@@ -64,6 +64,41 @@ Autoplay is the instrument, because it is repeatable:
 - Then a person plays each level once and corrects the steps: the test
   lance fights worse than a person, so its "hard" is a person's "medium".
 
+## First sweep (2026-12-01)
+
+Thorin, every mission at each engine level, one fixed-step autoplay run
+each (`-deterministic`, 30 frames a second, up to 1000 s; the test lance
+of three or four mechs). Standing / disabled / destroyed are the player's
+mechs at the end.
+
+| Mission | 0 Green | 1 Regular | 2 Veteran | 3 Elite |
+|---|---|---|---|---|
+| th01 Blind the Eye | won 179 s, 3/0/0 | won 253 s, 2/1/0 | lost, 0/2/1 | lost, 0/3/0 |
+| th02 Payday | won 222 s, 3/0/0 | won 251 s, 3/0/0 | lost at 93 s, 0/3/0 | lost at 93 s, 0/3/0 |
+| th03 The Ruins | won 350 s, 4/0/0 | won 398 s, 3/0/1 | lost, 0/3/1 | lost, 0/3/1 |
+| th04 Calenaton | won 92 s, 4/0/0 | won 193 s, 3/1/0 | lost, 0/2/2 | lost, 0/1/3 |
+| th05 Trojan Horse | won 177 s, 4/0/0 | won 231 s, 4/0/0 | lost at 123 s, 0/3/1 | lost, 0/4/0 |
+
+What it says:
+
+- **The engine's levels are a cliff, not a ladder.** Every mission wins at
+  Green and Regular and loses at Veteran and Elite. The step is the damage
+  ratio: Regular 1 : 1; Veteran 0.75 : 1.25, the enemy 1.67 times as strong
+  relative to the player in one step; Green 1.25 : 0.5, 0.4 times.
+- **Green is a real easy setting:** 15 to 30% faster, nothing lost.
+  **Regular is the tuned baseline,** usually one mech lost or disabled.
+- The test lance plays worse than a person, so a person may well win at
+  Veteran; that is the playtest's question.
+- For four calibrated levels the engine's damage step alone is too coarse.
+  Options: (a) the planned `MinDifficulty` units, so each level adds a set
+  strength (finer, per mission, no engine balance change); (b) a campaign
+  that ships its own `[DifficultySettings]` (stock `gamesys.fit` is global,
+  so this needs an engine hook to read a campaign's override); (c) both.
+
+Next: free-timing runs at Green and Regular for the spread (the fixed-step
+run is one sample); a strength number per unit, to size the `MinDifficulty`
+additions in even steps.
+
 ## Open questions
 
 - A strength formula from the mech files, or MUL BV per variant (manual
