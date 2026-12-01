@@ -139,6 +139,9 @@ def main(argv=None):
     except (EconomyError, bm.SpecError) as e:
         print('economy: %s' % e, file=sys.stderr)
         return 2
+    except OSError as e:
+        print('economy: %s: %s' % (e.filename, e.strerror), file=sys.stderr)
+        return 2
     print('%-6s %21s %15s %10s  %s' % ('id', 'cash (min..max)', 'lance', 'drop', 'cheapest 3 on sale'))
     for r in rows:
         cheap = ('%s %d' % ('+'.join(r['cheapest3']), r['cheapest3_cost'])) if r['cheapest3'] else 'none fits'

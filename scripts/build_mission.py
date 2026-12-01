@@ -309,6 +309,8 @@ def resolve(spec, catalogue, units):
                 raise SpecError('%s: a convoy needs route = [[x, y], ...], 1 to %d points'
                                 % (where, MAX_PATROL_POINTS))
             route = [_point(r, '%s: route' % where) for r in route]
+        if u.get('duds') is not None and brain == 'convoy':
+            raise SpecError('%s: duds is for guard and wave units; a convoy never engages' % where)
         exit_at = None
         if u.get('withdraw') is not None:
             if u.get('exit') is None:

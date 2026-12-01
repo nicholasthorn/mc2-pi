@@ -14,6 +14,9 @@ A unit that never leaves its start is usually in the off-map strip
 (map_survey.py marks it) or walled in; a unit on a move order that never
 moves has a goal it cannot reach (a closed gate, a building's footprint).
 
+The binary given by --mc2 (and its build's libmc2res_64.so) is copied into
+the game directory first.
+
 usage: scripts/trace_mission.py --game-dir DIR --mc2 BUILD/mc2 MISSION [--frames 30000] [--log FILE]
        scripts/trace_mission.py --summarise LOG
 """
@@ -60,10 +63,13 @@ def report(text):
 
 
 def run(game_dir, mc2, mission, frames, log):
+    # the binary (and its resource library) are copied into the game
+    # directory, as smoke.sh does; not when --mc2 is the game's own
     res = os.path.join(os.path.dirname(mc2), 'out', 'res', 'libmc2res_64.so')
-    shutil.copy(mc2, game_dir)
-    if os.path.isfile(res):
-        shutil.copy(res, game_dir)
+    for src in (mc2, res):
+        dst = os.path.join(game_dir, os.path.basename(src))
+        if os.path.isfile(src) and not (os.path.exists(dst) and os.path.samefile(src, dst)):
+            shutil.copy(src, dst)
     opts = os.path.join(game_dir, 'options.cfg')
     if not os.path.isfile(opts):
         shutil.copy(os.path.join(game_dir, 'minprefs.cfg'), opts)

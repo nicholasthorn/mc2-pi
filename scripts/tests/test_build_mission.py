@@ -468,6 +468,11 @@ class Kinds(unittest.TestCase):
         update = abl.split('function update')[1].split('endfunction')[0]
         self.assertGreater(update.index('setTarget(-1, 0);'), update.index('getNextPilotEvent'))
 
+    def test_duds_not_on_a_convoy(self):
+        with self.assertRaises(bm.SpecError) as cm:
+            self.guards(CONVOY + 'duds = "field"\n')
+        self.assertIn('duds', str(cm.exception))
+
     def test_duds_must_name_an_objective(self):
         with self.assertRaises(bm.SpecError) as cm:
             self.guards('brain = "guard"\nduds = "never"\n')
