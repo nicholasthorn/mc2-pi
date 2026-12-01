@@ -89,8 +89,9 @@ The clip, with parallax from engine masks, reads as a motion comic.
   are read as 0xBBGGRR (0xAABBGGRR for `paint`), so the yellow default
   shows as cyan. The shot script sets the prefs to olive drab.
 - **Facing:** `rotation = 180` faces north.
-- **Camera (ABL):** `setCameraPosition([x, y, 0])` is the point looked at
-  (the engine puts it on the ground); `setCameraRotation([tilt, yaw,
+- **Camera (ABL):** `setCameraPosition([x, y, h])` is the point looked at
+  (the engine puts it on the ground and ignores h, except for a free
+  camera, below); `setCameraRotation([tilt, yaw,
   distance])`, tilt above the horizon, yaw 0 putting the camera north of
   that point looking south, 90 west, 180 south; `setCameraZoom(fov)`.
   `SetMovieMode` hides the interface and slides a letterbox in over 5 s
@@ -105,6 +106,12 @@ The clip, with parallax from engine masks, reads as a motion comic.
   (560 as shipped, the engine allows 110). And the check's loop never
   ended when no tilt was high enough (a hang found here): now it stops at
   88 degrees.
+- **Looking up:** with `MC2_FREE_CAMERA=1`, `h` raises the point looked
+  at that far above the ground, and a tilt below zero looks up at it: the
+  Werewolf towering against the sky from 90 m, aiming 25 m up, tilt -15,
+  field of view 60. Below the eye the near plane still cuts a strip of
+  ground and the engine's sky dome shows its edge; the restyle paints over
+  both.
 - **Clean frames:** movie mode now hides unit bars, selection brackets and
   labels (`Appearance::toEye`); before, every player mech had brackets and
   a health bar.
@@ -114,9 +121,16 @@ The clip, with parallax from engine masks, reads as a motion comic.
 - **Layers for free:** a second run of the same scene with the units moved
   away (the clean plate) renders the same terrain and trees pixel for
   pixel; the difference, thresholded, grown and feathered, is a mask of
-  the mechs and their searchlight cones. Scaled to the restyled image it
-  lined up with the repainted mechs within a few pixels (feet slip
-  slightly where the model redrew them lower).
+  the mechs and their searchlight cones. Scaled straight onto the
+  restyled image it sat too high: the model moves things when it repaints
+  (38 px down in the front shot, 55 px and 6% bigger in the close-up, and
+  it reframed the look-up shot by 17%). So `thorin/staged/layers.py`
+  (OpenCV) registers it: SIFT features on and around the mechs in the
+  engine shot, matched in the restyle, a similarity transform fitted with
+  RANSAC (12 to 46 inliers; the side view found only 4 and stayed as it
+  was), then GrabCut against the painting to follow redrawn outlines; the
+  mechs' layer takes the union of the two (GrabCut alone trimmed a missile
+  box off).
 
 ### Restyle
 
@@ -127,16 +141,25 @@ each other angle alone, "repaint it exactly as you painted the first
 image". About a minute each, 1672x941, no refusals. It added a moon,
 cloud, mist and wet ground, and warmed the searchlights; it kept the
 geometry. Low cameras left the picture's lower half empty ground, which the
-model filled with grass and puddles.
+model filled with grass and puddles. The look-up shot, with the engine's
+placeholder sky over half the frame, came back reframed (mechs small, the
+camera pulled back); one follow-up giving the framing in numbers ("fills
+most of the frame height, feet at about 85%") fixed it.
 
 ### Motion comic
 
-`thorin/staged/cut_clip.py` (ffmpeg, ImageMagick): per still a 3 to 4 s
-move (push in, or a pan for the side view); for four of the five the mechs
-are a second layer, masked from the plate, zooming 5 to 7% further than
-the ground, which reads as depth without visible ghosting; 0.4 s
-dissolves; the intro3 narration and Archer's first briefing line over a
-filtered-noise wind bed. 16 s, 1280x720 H.264.
+`thorin/staged/cut_clip.py` (ffmpeg): each still is a camera move, a pan
+and a push. On five of the six shots the mechs are a layer of their own
+(the registered mask as alpha) over the ground with the mechs painted out
+(OpenCV inpainting), and the layers take the move in proportion to their
+nearness: the mechs all of it, the ground 45%, so the mechs slide and grow
+against the ground as the camera tracks or pushes. The first cut (v1)
+only zoomed the mechs' layer further than the ground about the same
+centre, which did not follow the camera's pans, and its unregistered
+masks sat high. The inpainted ground is a smear; it shows only as thin
+slivers at the mechs' edges, and a faint one beside the side view's
+missile box. 0.4 s dissolves; the intro3 narration and Archer's first
+briefing line over a filtered-noise wind bed. 19 s, 1280x720 H.264.
 
 ### Not done
 
@@ -149,6 +172,9 @@ filtered-noise wind bed. 16 s, 1280x720 H.264.
 - Unit-alone or terrain-alone passes inside the engine: the plate
   difference made them unnecessary for parallax. A sky layer was not
   separated (the restyle paints its own sky).
+- A cleaner background layer: asking the image model to paint the same
+  frame without the machines (its own clean plate) would beat inpainting,
+  at the risk of it moving the ground.
 - Only desktop GL under llvmpipe was used; nothing here touches GLES.
 
 ## Design: a `staged` movie kind in build_media.py
@@ -156,27 +182,32 @@ filtered-noise wind bed. 16 s, 1280x720 H.264.
 1. **A scene file** in the campaign (`media/scenes/<scene>.toml`): the
    mission-spec fields that matter (map, units with rotation and paint,
    an optional plate) plus `[[angle]]` entries: look-at point, tilt, yaw,
-   distance, fov, seconds on screen, and the move to make over it (zoom
-   from and to, centre from and to, mechs' extra zoom).
+   distance, fov, look height, seconds on screen, and the 2D move to make
+   over it (start centre and zoom, pan, push).
 2. **`scripts/stage_scene.py`** builds it as a throwaway mission with
    `build_mission.py` (into a scratch game directory), writes the camera
    ABL from the angles (the generated form of `st_intro3.abl`), sets the
    prefs (resolution, paint, AltitudeMinimum), runs one `-bench` run with
    `MC2_FREE_CAMERA=1` and the frame list, then the plate run, and writes
-   `media/staged/<scene>/shot<N>.png`, `plate<N>.png` and `mask<N>.png`.
+   `media/staged/<scene>/shot<N>.png` and `plate<N>.png`.
    Player paint goes through the prefs until the builder can paint player
    units (`resetPaintScheme` reading the part's colours when a flag says
    so).
 3. **Restyle stays by hand** (a site, signed in, through Chrome): the
    files land as `media/staged/<scene>/r<N>.png`; `shots.txt` gets a
    `staged` line per scene with the style reference and the prompt used.
-4. **`movies.txt`**: `th_intro | staged | <scene> | intro1 intro2 intro3`
+4. **Layers** after the restyle: `layers.py`'s registration and GrabCut
+   write `fg<N>.png` and `bg<N>.png` (needs OpenCV; a shot without them
+   is cut as one layer).
+5. **`movies.txt`**: `th_intro | staged | <scene> | intro1 intro2 intro3`
    style rows, or a line written `intro3@<scene>` inside a `full` movie,
    so one cutscene can mix prompted stills and staged angles. The builder
    uses `cut_clip.py`'s segment code (two-layer zoompan with the mask) in
    place of `kenburns` for those lines, with the line's voice setting the
-   length, and keeps captions and the MPEG-1 output as now.
-5. **Checks:** the shot script fails on a frame with no screenshot; a
+   length, and keeps captions and the MPEG-1 output as now. An angle's
+   move (pan, push) lives in the scene file next to its camera, so the 2D
+   move can continue the 3D one.
+6. **Checks:** the shot script fails on a frame with no screenshot; a
    mask covering under 1% or over 60% of the frame is a warning (a unit
    off screen, or the plate run differing).
 
