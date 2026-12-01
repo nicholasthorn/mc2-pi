@@ -1,16 +1,19 @@
-# Engine-staged art: game screenshots restyled into motion-comic cutscenes
+# Engine-staged art: motion-comic cutscenes from the game's own frames
 
-The user's idea (2026-12-01): use the game's own 3D mechs and maps as the
-starting point for campaign art, then restyle them in the anime style, and
-cut the stills into motion-comic cutscenes.
+The user's idea (2026-12-01): use the game's own 3D mechs and maps for
+campaign cutscenes, staged and shot in the engine and cut as a motion
+comic; at first restyled in the anime style by an image model.
 
 **Status (2026-12-01):** proved end to end on one beat (Thorin's intro3,
-six angles, a 19 s clip), then directed: a storyboard solved into camera
-angles and cut as a rough cut from the engine's frames. The engine changes
-are in PR #203.
-Every stage after the engine runs by hand or from prototype scripts in the
-campaigns repo (`thorin/staged/`). Below: the pipeline as it should run,
-what each stage does now, and the next steps to make it a tool.
+six angles, a 19 s restyled clip), then directed: a storyboard solved into
+camera angles and cut from the engine's own frames. **Decision (the user,
+2026-12-01): the engine-frame cut is good enough; the image-model restyle
+is parked.** It costs minutes of browser work per shot and a site
+subscription, while a scene now goes from storyboard to cut in about a
+minute of machine time; the restyle stays documented as an optional pass.
+The engine changes are in PR #203; the tools are prototypes in the
+campaigns repo (`thorin/staged/`). Below: the pipeline, what each stage
+does now, and the next steps to make it a tool.
 
 ## Why
 
@@ -18,7 +21,8 @@ Prompted art (Gemini, ChatGPT) drifts: a mech drawn from a text description
 or a reference sheet is never quite the game's mech, the paint wanders, and
 the ground is nowhere the mission goes. A screenshot of the real models on
 the real map, in the mission's own paint (`paint` in the spec), fixes the
-designs, colours and geography; the image model only changes the look.
+designs, colours and geography; with the restyle parked, the cutscenes
+look like the game the player is playing, which is also consistent.
 
 ## The look: motion comic, animatic
 
@@ -44,23 +48,23 @@ short beat; restyling every frame of a video separately would flicker.
 ## The pipeline
 
 A cutscene line in `movies.txt` that names a staged scene goes through
-seven stages. Each writes files the next reads (in the campaign's
+the stages below. Each writes files the next reads (in the campaign's
 `media/staged/<scene>/`), so any stage can be redone alone. Direction comes
-first and is reviewed twice before anything goes to an image model: as
-text (the storyboard), then as a rough cut of the engine's own frames.
+first and is reviewed twice: as text (the storyboard), then as a cut of
+the engine's own frames, which is now the movie itself. Stages 4 and 5
+(restyle, restyled layers) are parked and optional.
 
 | # | Stage | In | Out | Now | Status |
 |---|---|---|---|---|---|
 | 1 | Storyboard | the lines, the beat, `looks.txt` | board: shots in film terms | by hand (`intro3_board.toml`) | proved |
 | 2 | Solve and shoot | board, scene spec | candidate angles, `shot`, `plate`, candidate sheet | `direct.py solve`, `stage.sh`, `direct.py check` | proved |
 | 3 | Rough cut | picked candidates, moves, voices | an animatic from engine frames | `direct.py cut`, `cut_clip.py --cut` | proved |
-| 4 | Restyle | approved shots, style reference | `r<N>.png` | ChatGPT through Chrome, one chat | proved, manual |
-| 5 | Layers | shot, plate, restyle | `fg<N>.png`, `bg<N>.png`, check sheet | `layers.py` (OpenCV) | proved |
-| 6 | Cut | the rough cut's list, restyled layers | the movie | `cut_clip.py --cut` (H.264) | proved, not yet MPEG-1 |
+| 4 | Restyle (parked) | approved shots, style reference | `r<N>.png` | ChatGPT through Chrome, one chat | proved, manual; parked |
+| 5 | Layers (parked) | shot, plate, restyle | `fg<N>.png`, `bg<N>.png`, check sheet | `layers.py` (OpenCV) | proved; only for a restyle |
+| 6 | Cut | the cut list, engine layers (or restyled ones) | the movie | `cut_clip.py --cut` (H.264) | proved, not yet MPEG-1 |
 | 7 | Check in game | the movie | seen on PC and Quest | | not done |
 
-A person approves the storyboard (1) and the rough cut (3); the rest is
-tools, and the restyle a site in the browser.
+A person approves the storyboard (1) and the cut (3); the rest is tools.
 
 **1. Storyboard.** Written from the lines the cutscene plays under, before
 any staging: per line one to three shots, each in film terms: type
@@ -97,7 +101,7 @@ judge before a single restyle. Changing a shot is a board edit, a 30 s
 shoot and a new cut. The same cut list cuts the final once the stills are
 restyled.
 
-**4. Restyle.** Only the approved shots. One chat per scene: the first
+**4. Restyle (parked).** Only the approved shots. One chat per scene: the first
 with the campaign's style reference (`intro1.png` here) and the shared
 style line, "keep the composition, the camera angle and the machines
 exactly; do not add or remove machines"; each later one alone, "exactly
@@ -106,13 +110,14 @@ one comes back reframed (it did under a big placeholder sky), give the
 framing in numbers. Characters (Christifori) still come from their
 reference sheets.
 
-**5. Layers.** The plate difference is the mechs' mask; registered to the
+**5. Layers (parked, for a restyle only).** The plate difference is the mechs' mask; registered to the
 restyle (SIFT, a RANSAC similarity transform, then GrabCut against the
 painting, the union of the two kept), it cuts the restyle into the mechs
 (`fg`) and the ground with them painted out (`bg`). A check sheet shows
 each mask before and after.
 
-**6. Cut.** The rough cut's list over the restyled layers: on layered
+**6. Cut.** The cut list over the engine layers (the frame masked by the
+plate difference, over the plate itself), or over restyled ones: on layered
 shots the mechs take all of the camera's pan and push and the ground 45%,
 which is the parallax. Dissolves, the voices, captions as now, and the
 stock movie format (MPEG-1 and MP2, 960x540) for the game.
@@ -122,7 +127,9 @@ intro's PreVideo, the ending), on PC and on the Quest.
 
 ## Next steps
 
-In order; each is a PR or a commit of its own.
+In order; each is a PR or a commit of its own. The restyle is parked, so
+the work is making the engine-frame path a tool and getting it into the
+game.
 
 1. **Land what exists.** #202, then #203 (CI, `/simplify`,
    `/code-review high`). Push the campaigns repo's `staged-art` branch and
@@ -133,42 +140,46 @@ In order; each is a PR or a commit of its own.
    (and aim) by what `check` measured and reshoot once. Teach `check` that
    a close-up is meant to be cut off, and ignore far-off lighting changes
    in the establishing shot's mask.
-3. **Board and scene in one file, and the tools in the engine repo:**
-   `scripts/stage_scene.py` (solve, write the ABL, build and shoot scene
-   and plate, check, cut list), unit tests for the solver (projection
-   against the calibration numbers) and the ABL writer, as
-   `test_build_mission.py` does for missions. Calibration once per unit
-   type, kept in a table.
-4. **Paint player units from the spec.** In single player they wear the
+3. **The tools in the engine repo:** `scripts/stage_scene.py` (solve,
+   write the ABL, build and shoot scene and plate, check, cut list), with
+   unit tests for the solver (projection against the calibration numbers)
+   and the ABL writer, as `test_build_mission.py` does for missions; the
+   board and the scene in one file; calibration once per unit type, kept
+   in a table. OpenCV only for the checks and masks (a venv, set up in the
+   media skill).
+4. **A `staged` kind in `build_media.py`**: a `full` movie's lines cut from
+   a scene's cut list in place of `kenburns`, captioned, into the same
+   MPEG-1 movie as the other stills, at 960x540 (the engine frames are
+   1600x896, plenty).
+5. **Watch it in game** (stage 7): intro3's staged cut as Thorin's intro
+   movie, on PC and on the Quest.
+6. **Paint player units from the spec.** In single player they wear the
    prefs' colours and ignore `paint`: a builder flag, or a part key the
    engine honours, so a scene needs no prefs editing. Document the
    0xAABBGGRR order in `build_mission.py`'s docstring.
-5. **`scripts/stage_layers.py`**: `layers.py` in the engine repo, OpenCV
-   optional (a venv, set up in the media skill), a unit test on a
-   synthetic pair of known shift and scale; warnings for a mask under 1%
-   or over 60% of the frame, or under 12 inliers.
-6. **A `staged` kind in `build_media.py`**: a `full` movie's lines cut from
-   a scene's cut list in place of `kenburns`, captioned, into the same
-   MPEG-1 movie as prompted stills. Then stage 7: watch it in game, PC and
-   Quest.
-7. **Direction help:** a short shot vocabulary and the editing rules in
-   the media skill, with intro3's board as the example; `check` to flag a
-   cut that breaks them (screen side, size change, angle change).
-   Storyboard drafting from the lines is a design-stage job for
-   `/mc2-campaign-media`.
-8. **Restyle prompts in `shots.txt`**: a `staged` line per scene with the
-   reference and prompts used. Try asking the model for each frame
-   without the machines, as a clean background in place of the inpaint.
+7. **Direction help:** the shot vocabulary and editing rules in the media
+   skill, with intro3's board as the example; `check` to flag a cut that
+   breaks them (screen side, size change, angle change). Storyboard
+   drafting from the lines is a job for `/mc2-campaign-media`.
+8. **The engine look, cheaply:** a grade in the cut (contrast, a colour
+   cast per scene, grain, a vignette) instead of a restyle; the engine's
+   higher detail settings (detail textures, shadows) are already on. The
+   engine's sky is a flat band: a painted sky plate behind the plate's
+   sky pixels would lift night scenes.
 9. **Poses.** The mechs only stand. Try the part's `gestureId` (the
    shutdown and power-up the beat wants, commented out in
    `Mission::createPartObject`; a parked mech may read as kneeling, for
    end1's surrender), and orders timed to the shot frame for walking and
-   firing.
-10. **Stage the other Thorin beats**: intro3 for real (Christifori from
-    his sheet), end1 (Blucher's Atlas under a white flag, outside the fort
-    on mc2_21), then any briefing that would read better as a scene.
-11. **Motion on stills**: muzzle flashes, a searchlight sweep, smoke, as
-    overlays placed from the engine's own frame.
+   firing. In engine frames, motion could even be real: shoot a short run
+   of frames per angle instead of one still.
+10. **Stage the other Thorin beats**: intro3 for real, end1 (Blucher's Atlas
+    under a white flag, outside the fort on mc2_21), then any briefing that
+    would read better as a scene. People (Christifori) are not in the
+    engine: cut to his portrait or a prompted still for those lines.
+11. **Restyle, if it comes back:** the stages above stay as they are
+    (`layers.py`, the cut list); a `staged` line in `shots.txt` per scene
+    with the prompts used, and the model asked for a machine-free frame
+    as the clean background.
 
 ## Proof of concept (2026-12-01): it works
 
