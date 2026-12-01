@@ -13,7 +13,8 @@ Setup, once (WSL or Linux; about 340 MB):
     curl -LO https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/voices-v1.0.bin
     (both into ~/kokoro)
 
-usage: ~/kokoro/venv/bin/python voice.py [--kokoro DIR] [--only ID ...]
+usage: ~/kokoro/venv/bin/python voice.py [--kokoro DIR] [--only ID ...] [--dir MEDIA_DIR]
+  (--dir campaigns/thorin/media speaks another campaign's lines)
 """
 
 import argparse
@@ -53,10 +54,13 @@ def main():
     ap.add_argument('--kokoro', default=os.path.expanduser('~/kokoro'),
                     help='directory with kokoro-v1.0.onnx and voices-v1.0.bin')
     ap.add_argument('--only', nargs='*', help='line ids to speak (default: all)')
+    ap.add_argument('--dir', default=HERE,
+                    help='media directory with cast.txt and lines.txt (default: the testbed\'s); '
+                         'the wavs go to its voice/')
     args = ap.parse_args()
 
-    cast = read_cast(os.path.join(HERE, 'cast.txt'))
-    lines = table(os.path.join(HERE, 'lines.txt'), 3)
+    cast = read_cast(os.path.join(args.dir, 'cast.txt'))
+    lines = table(os.path.join(args.dir, 'lines.txt'), 3)
     for lid, speaker, _ in lines:
         if speaker not in cast:
             sys.exit('lines.txt: %s: no %s in cast.txt' % (lid, speaker))
@@ -67,7 +71,7 @@ def main():
     import soundfile
     from kokoro_onnx import Kokoro
     kokoro = Kokoro(os.path.join(args.kokoro, 'kokoro-v1.0.onnx'), os.path.join(args.kokoro, 'voices-v1.0.bin'))
-    out = os.path.join(HERE, 'voice')
+    out = os.path.join(args.dir, 'voice')
     os.makedirs(out, exist_ok=True)
     for lid, speaker, text in lines:
         if args.only and lid not in args.only:
