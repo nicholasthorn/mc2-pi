@@ -31,7 +31,9 @@ final_video, an objective's radio ("<movie>").
 
 usage: scripts/build_media.py --media DIR --src-data DIR --catalogue maps.json
            --game-dir DIR [--only MOVIE ...] [--keep DIR]
-Needs ffmpeg, ffprobe and ImageMagick (magick).
+Needs ffmpeg, ffprobe, ImageMagick (magick) and Pillow (python3-pil). Camera
+moves are drawn frame by frame at sub-pixel precision with Pillow: ffmpeg's
+zoompan rounds each frame's crop to whole pixels, and a slow pan jitters.
 """
 
 import argparse
@@ -157,15 +159,35 @@ def focus(model, oid):
 NEAR_BG = 0.45   # a staged shot's ground takes this share of its camera move; the mechs all of it
 
 
-def zoom_move(n, size, z0, z1, c0, c1, up=4):
-    """ffmpeg filter for n frames of a still: scaled to fill up times the
-    frame, then zoomed from z0 to z1 while its centre moves from c0 to c1
-    (fractions of the image)."""
-    w, h = size
-    return ("scale={uw}:{uh}:force_original_aspect_ratio=increase,crop={uw}:{uh},"
-            "zoompan=z='{z0}+({z1}-{z0})*on/{n}':x='iw*({x0}+({x1}-{x0})*on/{n})-iw/zoom/2':"
-            "y='ih*({y0}+({y1}-{y0})*on/{n})-ih/zoom/2':d={n}:s={w}x{h}:fps={fps}").format(
-        uw=w * up, uh=h * up, z0=z0, z1=z1, n=n, x0=c0[0], x1=c1[0], y0=c0[1], y1=c1[1], w=w, h=h, fps=FPS)
+def move_view(t, src, size, z0, z1, c0, c1):
+    """The camera at t (0 to 1) of a move over a still of src (w, h)
+    pixels: the still scaled to cover the frame `size`, then zoomed from z0
+    to z1 while its centre moves from c0 to c1 (fractions of the image),
+    the centre held where the frame stays inside the image. Returns Pillow's
+    AFFINE data, which maps a frame pixel to an image pixel; nothing is
+    rounded, so the move is smooth."""
+    (w, h), (W, H) = src, size
+    z = z0 + (z1 - z0) * t
+    s = max(float(W) / w, float(H) / h) * z     # frame pixels per image pixel
+    half = (min(0.5, W / (2.0 * s * w)), min(0.5, H / (2.0 * s * h)))
+    c = [min(max(a + (b - a) * t, m), 1.0 - m) for a, b, m in zip(c0, c1, half)]
+    return (1.0 / s, 0.0, c[0] * w - W / (2.0 * s), 0.0, 1.0 / s, c[1] * h - H / (2.0 * s))
+
+
+def move_frames(img, n, size, z0, z1, c0, c1):
+    """n frames (Pillow images) of the still img moved as move_view says,
+    linearly over the n frames."""
+    from PIL import Image
+    w, h = img.size
+    # shrink once with a proper filter, so each frame's warp only enlarges:
+    # a warp that shrinks skips pixels and the detail shimmers
+    pre = min(1.0, max(float(size[0]) / w, float(size[1]) / h) * min(z0, z1))
+    src = img if pre >= 1.0 else img.resize((max(1, round(w * pre)), max(1, round(h * pre))), Image.LANCZOS)
+    kx, ky = src.size[0] / float(w), src.size[1] / float(h)
+    for i in range(n):
+        a, b, c, d, e, f = move_view(i / float(n), (w, h), size, z0, z1, c0, c1)
+        yield src.transform(size, Image.AFFINE, (a * kx, b * kx, c * kx, d * ky, e * ky, f * ky),
+                            resample=Image.BICUBIC)
 
 
 def layer_move(shot, k):
@@ -263,18 +285,32 @@ class Builder:
     def kenburns(self, img, out, secs, size, z0, z1, c0, c1, cap=None):
         """A still, zoomed from z0 to z1 while its centre moves from c0 to
         c1 (fractions of the image), with a caption along the bottom."""
-        w, h = size
+        from PIL import Image
         n = int(secs * FPS + 0.5)
-        vf = zoom_move(n, size, z0, z1, c0, c1)
-        fade = 'fade=t=in:st=0:d=0.3,fade=t=out:st=%.3f:d=0.3,format=yuv420p' % (secs - 0.3)
+        self.encode(move_frames(Image.open(img).convert('RGB'), n, size, z0, z1, c0, c1), out, secs, size, cap)
+
+    def encode(self, frames, out, secs, size, cap):
+        """Frames (Pillow RGB images) into a video segment, with the
+        caption along the bottom and a fade at each end."""
+        w, h = size
+        args, f = [], '[0]'
         if cap:
-            png = self.caption_png(cap, size, out + '.cap.png')
-            run(['ffmpeg', '-v', 'error', '-y', '-loop', '1', '-i', img, '-loop', '1', '-i', png,
-                 '-filter_complex', '[0]%s[bg];[bg][1]overlay=(W-w)/2:H-h-%d:shortest=1,%s' % (vf, h // 14, fade),
-                 '-frames:v', str(n), '-r', str(FPS), out])
-        else:
-            run(['ffmpeg', '-v', 'error', '-y', '-loop', '1', '-i', img, '-vf', vf + ',' + fade,
-                 '-frames:v', str(n), '-r', str(FPS), out])
+            args = ['-i', self.caption_png(cap, size, out + '.cap.png')]
+            f = '[0][1]overlay=(W-w)/2:H-h-%d,' % (h // 14)
+        f += 'fade=t=in:st=0:d=0.3,fade=t=out:st=%.3f:d=0.3,format=yuv420p' % (secs - 0.3)
+        with tempfile.TemporaryFile() as err:
+            enc = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24',
+                                    '-s', '%dx%d' % (w, h), '-r', str(FPS), '-i', '-'] + args +
+                                   ['-filter_complex', f, '-r', str(FPS), out], stdin=subprocess.PIPE, stderr=err)
+            try:
+                for frame in frames:
+                    enc.stdin.write(frame.tobytes())
+            except BrokenPipeError:
+                pass
+            enc.stdin.close()
+            if enc.wait():
+                err.seek(0)
+                raise MediaError('ffmpeg failed: %s' % err.read().decode('utf-8', 'replace').strip()[-600:])
 
     def mpg(self, out, ids):
         """Join the segments and their audio; encode as the stock movies."""
@@ -323,39 +359,26 @@ class Builder:
         the ground (bg, the clean plate) NEAR_BG of it, which is the
         parallax; the line's length shared between its shots in proportion
         to theirs; hard cuts, then the caption and fades as for a still."""
-        w, h = size
-        segs = []
         # frames per shot, the last taking the remainder so the line's video
         # is as long as its voice
         total = int(secs * FPS + 0.5)
         counts = [max(1, int(t * FPS + 0.5)) for t in share(secs, [s['secs'] for s in shots])]
         counts[-1] = max(1, total - sum(counts[:-1]))
-        for i, (s, n) in enumerate(zip(shots, counts)):
-            seg = '%s.%d.mp4' % (out, i)
-            img = lambda name: os.path.join(d, '%s%d.png' % (name, s['num']))
-            fg = zoom_move(n, size, *layer_move(s, 1.0), up=2)
-            if s['layered']:
-                bg = zoom_move(n, size, *layer_move(s, NEAR_BG), up=2)
-                run(['ffmpeg', '-v', 'error', '-y', '-loop', '1', '-i', img('bg'), '-loop', '1', '-i', img('fg'),
-                     '-filter_complex',
-                     '[0]%s[bg];[1]split[c][a];[c]format=rgb24,%s,format=rgba[fc];[a]alphaextract,%s,format=gray[fa];'
-                     '[fc][fa]alphamerge[f];[bg][f]overlay=0:0:shortest=1,format=yuv420p' % (bg, fg, fg),
-                     '-frames:v', str(n), '-r', str(FPS), seg])
-            else:
-                run(['ffmpeg', '-v', 'error', '-y', '-loop', '1', '-i', img('r'), '-vf', fg + ',format=yuv420p',
-                     '-frames:v', str(n), '-r', str(FPS), seg])
-            segs.append(seg)
-        args = []
-        for seg in segs:
-            args += ['-i', seg]
-        f = '%sconcat=n=%d:v=1:a=0' % (''.join('[%d:v]' % i for i in range(len(segs))), len(segs))
-        fade = 'fade=t=in:st=0:d=0.3,fade=t=out:st=%.3f:d=0.3,format=yuv420p' % (secs - 0.3)
-        if cap:
-            args += ['-i', self.caption_png(cap, size, out + '.cap.png')]
-            f += '[v];[v][%d]overlay=(W-w)/2:H-h-%d,%s' % (len(segs), h // 14, fade)
-        else:
-            f += ',' + fade
-        run(['ffmpeg', '-v', 'error', '-y'] + args + ['-filter_complex', f, '-r', str(FPS), out])
+        self.encode(self.staged_frames(d, shots, counts, size), out, secs, size, cap)
+
+    def staged_frames(self, d, shots, counts, size):
+        from PIL import Image
+        for s, n in zip(shots, counts):
+            def img(name):
+                return Image.open(os.path.join(d, '%s%d.png' % (name, s['num'])))
+            if not s['layered']:
+                for frame in move_frames(img('r').convert('RGB'), n, size, *layer_move(s, 1.0)):
+                    yield frame
+                continue
+            bg = move_frames(img('bg').convert('RGBA'), n, size, *layer_move(s, NEAR_BG))
+            fg = move_frames(img('fg').convert('RGBA'), n, size, *layer_move(s, 1.0))
+            for b, f in zip(bg, fg):
+                yield Image.alpha_composite(b, f).convert('RGB')
 
     def full(self, m):
         cut = self.staged_cut(m)
@@ -496,6 +519,11 @@ def main(argv=None):
         if not shutil.which(tool):
             print('build_media: needs %s' % tool, file=sys.stderr)
             return 2
+    try:
+        import PIL  # noqa: F401
+    except ImportError:
+        print('build_media: needs Pillow (python3-pil)', file=sys.stderr)
+        return 2
     try:
         with open(os.path.join(args.media, 'lines.txt'), encoding='utf-8') as f:
             line_ids = {lid for lid, _s, _t in table(f.read(), 3, 'lines.txt')}

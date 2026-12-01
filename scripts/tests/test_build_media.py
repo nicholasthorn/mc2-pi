@@ -69,10 +69,34 @@ class StagedMoves(unittest.TestCase):
         self.assertLess(gz1, z1)
         self.assertLess(gc1[0] - 0.5, c1[0] - 0.5)
 
-    def test_zoom_move_filter(self):
-        f = bmd.zoom_move(72, (960, 540), 1.0, 1.1, (0.5, 0.5), (0.6, 0.5), up=2)
-        self.assertIn('scale=1920:1080', f)
-        self.assertIn('d=72:s=960x540', f)
+    @staticmethod
+    def seen(view, x, y):
+        """The image pixel a frame pixel shows, under Pillow AFFINE data."""
+        a, b, c, d, e, f = view
+        return (a * x + b * y + c, d * x + e * y + f)
+
+    def test_the_frame_centre_shows_the_view_centre(self):
+        # a 1920x1920 still in a 960x540 frame: covered at 0.5, zoomed 1.2
+        v = bmd.move_view(0.0, (1920, 1920), (960, 540), 1.2, 1.2, (0.55, 0.6), (0.55, 0.6))
+        x, y = self.seen(v, 480, 270)
+        self.assertAlmostEqual(x, 0.55 * 1920)
+        self.assertAlmostEqual(y, 0.6 * 1920)
+        self.assertAlmostEqual(v[0], 1 / (0.5 * 1.2))
+
+    def test_a_slow_pan_moves_by_fractions_of_a_pixel(self):
+        # zoompan rounded each frame to whole pixels: the jitter
+        size, src = (512, 512), (2048, 2048)
+        xs = [self.seen(bmd.move_view(i / 100.0, src, size, 2.0, 2.0, (0.5, 0.5), (0.501, 0.5)), 256, 256)[0]
+              for i in range(3)]
+        step = xs[1] - xs[0]
+        self.assertAlmostEqual(step, 2048 * 0.001 / 100)
+        self.assertAlmostEqual(xs[2] - xs[1], step)
+
+    def test_the_view_stays_inside_the_image(self):
+        # centre asked at the corner: held where the frame's edge meets the image's
+        v = bmd.move_view(1.0, (1000, 1000), (500, 500), 2.0, 2.0, (0.5, 0.5), (0.0, 1.0))
+        self.assertAlmostEqual(self.seen(v, 0, 0)[0], 0.0)
+        self.assertAlmostEqual(self.seen(v, 500, 500)[1], 1000.0)
 
 
 class MapGeometry(unittest.TestCase):
