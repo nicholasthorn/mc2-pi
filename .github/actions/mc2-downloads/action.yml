@@ -3,7 +3,10 @@
 # GitHub every time: those downloads fail now and then (HTTP 618), and CMake does
 # not retry an HTTP error. Sets MC2_DOWNLOAD_DIR, which the first configure reads.
 # The key follows cmake/mc2_gns.cmake, so a new version is fetched once (with
-# retries, cmake/mc2_fetch.cmake) and saved; an older cache seeds it.
+# retries, cmake/mc2_fetch.cmake) and saved; an older cache seeds it. Windows
+# checks the file out with CRLF, so it hashes to a key, and a cache, of its own.
+# When jobs of one run all miss, one saves and the rest warn "Unable to reserve
+# cache": harmless.
 name: Third-party source archives
 description: Restores and saves MC2_DOWNLOAD_DIR from CI's cache and sets the variable
 runs:

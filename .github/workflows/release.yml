@@ -221,6 +221,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           lfs: false
+      - uses: ./.github/actions/mc2-downloads   # GNS sources, cached (the data tools pull it in)
       # the same key as smoke.yml, so a data build there is reused here
       - name: Cache key
         id: key
