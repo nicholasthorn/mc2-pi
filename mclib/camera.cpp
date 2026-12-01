@@ -2414,6 +2414,10 @@ void Camera::setCameraOrigin (void)
 			{
 				//bool isLOS = CameraLineOfSight(actualPosition,position);
 				bool isLOS = actualPosition.z > (land->getTerrainElevation(actualPosition) + 75.0f);
+				// straight down and still too low (a short altitude over rising
+				// ground): take it, or this loop never ends
+				if (localAngle >= MAX_PERSPECTIVE)
+					isLOS = true;
 				if (!isLOS)
 				{
 					//Try moving closer to get above terrain.

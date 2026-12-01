@@ -457,7 +457,10 @@ inline GameObjectPtr getCamObject (long partId, bool existsOnly)
 }
 
 long cameraLineChanged = 0;
-bool useLOSAngle = true;
+// MC2_FREE_CAMERA=1 starts with the check off (as Ctrl+Alt+[ does): staged
+// cutscene shots (planning/future-features/ENGINE-STAGED-ART.md) put the
+// camera near the ground, where the check would tilt it up
+bool useLOSAngle = !(getenv("MC2_FREE_CAMERA") && getenv("MC2_FREE_CAMERA")[0] == '1');
 //---------------------------------------------------------------------------
 long GameCamera::update (void)
 {
@@ -492,6 +495,10 @@ long GameCamera::update (void)
 	float altitudePercent = (cameraAltitude - AltitudeMinimum) / (testMax - AltitudeMinimum);
 	Camera::NearPlaneDistance = MinNearPlane + ((MaxNearPlane - MinNearPlane) * altitudePercent);
 	Camera::FarPlaneDistance = MinFarPlane + ((MaxFarPlane - MinFarPlane) * altitudePercent);
+	//a free camera (no LOS check) can sit near the ground, nearer than the
+	//100 to 400 m near plane, which would clip the ground in front of it
+	if (!useLOSAngle)
+		Camera::NearPlaneDistance = -20.0f;
 	
 	if (userInput->getKeyDown(KEY_LBRACKET) && userInput->ctrl() && userInput->alt() && !userInput->shift())
 	{
