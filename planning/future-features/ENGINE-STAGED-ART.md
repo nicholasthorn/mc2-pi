@@ -1,8 +1,14 @@
-# Engine-staged art: game screenshots restyled into cutscene stills
+# Engine-staged art: game screenshots restyled into motion-comic cutscenes
 
 The user's idea (2026-12-01): use the game's own 3D mechs and maps as the
-starting point for campaign art, then restyle them in the anime style, for
-stills and possibly cutscene video.
+starting point for campaign art, then restyle them in the anime style, and
+cut the stills into motion-comic cutscenes.
+
+**Status (2026-12-01):** proved end to end on one beat (Thorin's intro3,
+six angles, a 19 s clip); the engine changes it needed are in PR #203.
+Every stage after the engine runs by hand or from prototype scripts in the
+campaigns repo (`thorin/staged/`). Below: the pipeline as it should run,
+what each stage does now, and the next steps to make it a tool.
 
 ## Why
 
@@ -11,30 +17,6 @@ or a reference sheet is never quite the game's mech, the paint wanders, and
 the ground is nowhere the mission goes. A screenshot of the real models on
 the real map, in the mission's own paint (`paint` in the spec), fixes the
 designs, colours and geography; the image model only changes the look.
-
-## What exists already
-
-- **Placing units:** `scripts/build_mission.py` puts any unit at an exact
-  position, rotation, variant and paint.
-- **A camera:** mission ABL has `setCameraPosition`, `setCameraRotation`,
-  `setCameraZoom`, `setCameraLookObject`, `setMovieMode` (`code/ablmc2.cpp`).
-- **Screenshots, headless:** `scripts/bench.sh --scenario` runs scripted
-  scenes with timed screenshots (`bench/README.md`); runs work under Xvfb and
-  llvmpipe (`scripts/smoke.sh`).
-- **Restyling:** ChatGPT through Chrome took attached images and kept the
-  subjects (intro3, end1: `thorin/media/shots.txt` in the campaigns repo).
-
-## Sketch
-
-1. A shot spec: map, units (placement, pose, paint), camera (position,
-   target, zoom), time of day if the map has it; built as a throwaway
-   mission with a script that sets movie mode, frames the camera, holds
-   the units, and quits after the screenshot.
-2. Screenshot at a high resolution, no interface.
-3. Restyle: the screenshot attached, the shared style line, "keep the
-   composition and the machines exactly; repaint in this style"; characters
-   still come from their reference sheets.
-4. `scripts/build_media.py` takes the result as `art/<line>.png` as now.
 
 ## The look: motion comic, animatic
 
@@ -57,11 +39,118 @@ every frame), and it extends what `scripts/build_media.py` already does
 An image-to-video model could animate a single restyled keyframe for a
 short beat; restyling every frame of a video separately would flicker.
 
+## The pipeline
+
+A cutscene line in `movies.txt` that names a staged scene goes through seven
+stages. Each writes files the next reads (in the campaign's
+`media/staged/<scene>/`), so any stage can be redone alone: a new angle
+costs a 20 s engine run and one restyle, not a new chat.
+
+| # | Stage | In | Out | Now | Status |
+|---|---|---|---|---|---|
+| 1 | Shot list | the beat (design stage), `looks.txt` | scene file: map, units, angles | by hand (`st_intro3.toml` and `.abl`) | proved |
+| 2 | Stage and shoot | scene file | `shot<N>.png`, `plate<N>.png` | `build_mission.py`, a hand-written camera ABL, `shoot.sh` | proved |
+| 3 | Pick angles | the shots | the angles kept | a contact sheet, looked at | proved |
+| 4 | Restyle | shots, style reference, prompt | `r<N>.png` | ChatGPT through Chrome, one chat | proved, manual |
+| 5 | Layers | shot, plate, restyle | `fg<N>.png`, `bg<N>.png`, check sheet | `layers.py` (OpenCV) | proved |
+| 6 | Cut | stills, layers, moves, voices | the movie | `cut_clip.py` (H.264 mp4) | proved, not yet MPEG-1 |
+| 7 | Check in game | the movie | seen on PC and Quest | | not done |
+
+**1. Shot list.** What the beat shows (who, where, doing what), from the
+design and `looks.txt`, as a scene file: the map (its lighting comes with
+it: mc2_19 is night), each unit with position, rotation and paint, and
+each angle with look-at point and height, tilt, yaw, distance, field of
+view, seconds on screen and the 2D move to make over the still (start
+centre and zoom, pan, push). Rules learnt: yaw 0 puts the camera north of
+the point looking south; `rotation = 180` faces north; map buildings stay
+in shot (look away from them); a low camera's lower half is empty ground,
+so aim beyond the units to lower them in frame.
+
+**2. Stage and shoot.** The scene built as a throwaway mission (the units,
+a far-away unmarked objective so it never ends, movie mode, the angles two
+seconds apart in its script) in a scratch game directory set for staging
+(1600x1280 so the letterbox leaves 16:9, detail on, `AltitudeMinimum`
+110, the player paint in the prefs). One `-bench` run with
+`MC2_FREE_CAMERA=1` and `MC2_SHOT_FRAME=<list>` shoots every angle; a
+second run with the units moved away shoots the clean plate. About 20 s
+for both under llvmpipe.
+
+**3. Pick angles.** A contact sheet of shot against plate; reshoot with
+changed angles until the framing works (six rounds here: a tree in front
+of the camera, a map marker in shot, the camera's own limits).
+
+**4. Restyle.** One chat per scene: the first angle with the campaign's
+style reference (`intro1.png` here) and the shared style line, "keep the
+composition, the camera angle and the machines exactly; do not add or
+remove machines"; each later angle alone, "exactly as you painted the
+first image". Download with the site's button. When a shot comes back
+reframed (it did under a big placeholder sky), give the framing in
+numbers. Characters (Christifori) still come from their reference sheets.
+
+**5. Layers.** The plate difference is the mechs' mask; registered to the
+restyle (SIFT, a RANSAC similarity transform, then GrabCut against the
+painting, the union of the two kept), it cuts the restyle into the mechs
+(`fg`) and the ground with them painted out (`bg`). A check sheet shows
+each mask before and after.
+
+**6. Cut.** Per angle, the move over the still: on layered shots the mechs
+take all of the camera's pan and push and the ground 45%, which is the
+parallax. Dissolves between angles, the lines' voices (their lengths set
+the shot lengths), captions as now, and the stock movie format (MPEG-1 and
+MP2, 960x540) for the game.
+
+**7. Check in game.** The movie played where the campaign plays it (the
+intro's PreVideo, the ending), on PC and on the Quest.
+
+## Next steps
+
+In order; each is a PR or a commit of its own.
+
+1. **Land what exists.** #202, then #203 (CI, `/simplify`,
+   `/code-review high`). Push the campaigns repo's `staged-art` branch and
+   merge it, so the scene, scripts and frames are kept.
+2. **Paint player units from the spec.** In single player they wear the
+   prefs' colours and ignore `paint`: a builder flag, or a part key the
+   engine honours, so a scene's paint needs no prefs editing. Document
+   the 0xAABBGGRR order in `build_mission.py`'s docstring.
+3. **Scene file and `scripts/stage_scene.py`** (engine repo, unit tests on
+   the generated ABL as `test_build_mission.py` does): read
+   `media/scenes/<scene>.toml`, build the scene and its plate with
+   `build_mission.py`, write the camera ABL from the angles, set up a
+   scratch game directory, run both shots, write `shot`, `plate` and the
+   contact sheet. Replaces the hand-written ABL and `shoot.sh`.
+4. **`scripts/stage_layers.py`**: `layers.py` moved to the engine repo,
+   OpenCV an optional dependency (a venv, set up in the media skill), with
+   a unit test on a synthetic pair of known shift and scale. Warn when a
+   mask covers under 1% or over 60% of the frame, or registration finds
+   fewer than 12 inliers.
+5. **A `staged` kind in `build_media.py`**: a `full` movie's line written
+   `intro3@<scene>` (or `@<scene>:<angle>`) is cut from the staged stills
+   with `cut_clip.py`'s layered move in place of `kenburns`, at the line's
+   voice length, captioned, into the same MPEG-1 movie as prompted stills.
+   Then stage 7: watch it in game, PC and Quest.
+6. **Restyle prompts in `shots.txt`**: a `staged` line per scene with the
+   reference and the prompts used, so a restyle can be redone the same
+   way. Try asking the model for each frame without the machines, as a
+   clean background in place of the smeared inpaint.
+7. **Poses.** The mechs only stand. Try the part's `gestureId` (the
+   shutdown and power-up the beat wants, commented out in
+   `Mission::createPartObject`; a parked mech may also read as kneeling,
+   for end1's surrender), and move or attack orders timed to the shot
+   frame for walking and firing.
+8. **Stage the other Thorin beats**: intro3 for real (Christifori added
+   from his sheet), end1 (Blucher's Atlas under a white flag, outside the
+   fort on mc2_21), then any briefing that would read better as a scene.
+9. **Motion on stills**: muzzle flashes, a searchlight sweep, smoke, as
+   overlays placed from the engine's own frame (where the light is).
+
 ## Proof of concept (2026-12-01): it works
 
 Thorin's intro3 beat (the militia lance, Werewolf and two Bushwackers in
 olive drab, in a forest clearing the night before the revolt), staged,
-shot from five angles, restyled and cut into a 16 s motion-comic clip.
+shot from five angles, restyled and cut into a 16 s motion-comic clip;
+a second pass added a sixth angle looking up, registered the layer masks
+and moved the layers with the camera (19 s).
 The scene, scripts, frames before and after, and the clip are in the
 campaigns repo, `thorin/staged/` (branch `staged-art`), with the recipe.
 
@@ -176,40 +265,6 @@ briefing line over a filtered-noise wind bed. 19 s, 1280x720 H.264.
   frame without the machines (its own clean plate) would beat inpainting,
   at the risk of it moving the ground.
 - Only desktop GL under llvmpipe was used; nothing here touches GLES.
-
-## Design: a `staged` movie kind in build_media.py
-
-1. **A scene file** in the campaign (`media/scenes/<scene>.toml`): the
-   mission-spec fields that matter (map, units with rotation and paint,
-   an optional plate) plus `[[angle]]` entries: look-at point, tilt, yaw,
-   distance, fov, look height, seconds on screen, and the 2D move to make
-   over it (start centre and zoom, pan, push).
-2. **`scripts/stage_scene.py`** builds it as a throwaway mission with
-   `build_mission.py` (into a scratch game directory), writes the camera
-   ABL from the angles (the generated form of `st_intro3.abl`), sets the
-   prefs (resolution, paint, AltitudeMinimum), runs one `-bench` run with
-   `MC2_FREE_CAMERA=1` and the frame list, then the plate run, and writes
-   `media/staged/<scene>/shot<N>.png` and `plate<N>.png`.
-   Player paint goes through the prefs until the builder can paint player
-   units (`resetPaintScheme` reading the part's colours when a flag says
-   so).
-3. **Restyle stays by hand** (a site, signed in, through Chrome): the
-   files land as `media/staged/<scene>/r<N>.png`; `shots.txt` gets a
-   `staged` line per scene with the style reference and the prompt used.
-4. **Layers** after the restyle: `layers.py`'s registration and GrabCut
-   write `fg<N>.png` and `bg<N>.png` (needs OpenCV; a shot without them
-   is cut as one layer).
-5. **`movies.txt`**: `th_intro | staged | <scene> | intro1 intro2 intro3`
-   style rows, or a line written `intro3@<scene>` inside a `full` movie,
-   so one cutscene can mix prompted stills and staged angles. The builder
-   uses `cut_clip.py`'s segment code (two-layer zoompan with the mask) in
-   place of `kenburns` for those lines, with the line's voice setting the
-   length, and keeps captions and the MPEG-1 output as now. An angle's
-   move (pan, push) lives in the scene file next to its camera, so the 2D
-   move can continue the 3D one.
-6. **Checks:** the shot script fails on a frame with no screenshot; a
-   mask covering under 1% or over 60% of the frame is a warning (a unit
-   off screen, or the plate run differing).
 
 ## Open questions
 
