@@ -84,7 +84,10 @@ When you can only build one locally, say which ones were not built.
 - The network transport (GameNetworkingSockets, protobuf, BoringSSL) is not a
   system package: `cmake/mc2_gns.cmake` builds pinned, hash-checked sources as
   separate projects at build time, so the game's flags stay out of them.
-  `-DMC2_NET=OFF` leaves it out. A new GNS version means checking
+  `-DMC2_NET=OFF` leaves it out. Each archive is fetched with retries
+  (`cmake/mc2_fetch.cmake`) into `MC2_DOWNLOAD_DIR`, which CI caches
+  (`.github/actions/mc2-downloads`): a job that builds the game uses that
+  action after its checkout. A new GNS version means checking
   `cmake/mc2_gns_boringssl_patch.cmake`, and its Windows backend is BCrypt.
 - Linux: system packages (`libsdl2-dev`, `libsdl2-mixer-dev`, `libsdl2-ttf-dev`,
   `zlib1g-dev`, `libglew-dev` / `libgles-dev`). `cmake/FindSDL2_*.cmake` fall back
