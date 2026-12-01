@@ -12,7 +12,8 @@ building as a subject) from its own storyboard. **Decision (the user,
 2026-12-01): the engine-frame cut is good enough; the image-model restyle
 is parked.** It costs minutes of browser work per shot and a site
 subscription, while a scene now goes from storyboard to cut in about a
-minute of machine time; the restyle stays documented as an optional pass.
+minute of machine time; the restyle stays documented as an optional pass,
+and a layered restyle (below) makes its parallax clean when it is used.
 The engine changes are in PR #203; the tools are prototypes in the
 campaigns repo (`thorin/staged/`). Below: the pipeline, what each stage
 does now, and the next steps to make it a tool.
@@ -132,8 +133,24 @@ reference sheets.
 **5. Layers (parked, for a restyle only).** The plate difference is the mechs' mask; registered to the
 restyle (SIFT, a RANSAC similarity transform, then GrabCut against the
 painting, the union of the two kept), it cuts the restyle into the mechs
-(`fg`) and the ground with them painted out (`bg`). A check sheet shows
-each mask before and after.
+(`fg`). For the ground (`bg`), restyle the engine's clean plate too, in
+the same chat ("the same picture without the machines"), and register it
+to the full restyle (`plate_layers.py`); inpainting the mechs out of the
+full restyle (`layers.py`) is the fallback, and smears. A check sheet
+shows each mask before and after.
+
+Tried on intro3's wide shot (2026-12-01): the restyled plate matched the
+full restyle almost exactly outside the mechs (384 of 489 features in
+agreement, a 2 px shift, 0.2% scale; a mean difference of 7 in 255, 1%
+of pixels off by more than 40; the heat map lights only the mechs and
+their beams). Under the same camera move the inpainted ground showed dark
+smears beside the mechs; the restyled plate showed clean ground. The
+plate lacks the searchlights' pools of light on the ground, which travel
+with the mechs' layer (the mask holds the beams). Cost: two restyles a
+shot instead of one. More layers (a tree in front of the mechs) come the
+same way: a plate with the near objects hidden (`setObjectHidden`), or the
+engine's depth buffer saved with the screenshot (desktop GL only; GLES
+cannot read depth back), each layer restyled in the same chat.
 
 **6. Cut.** `scripts/build_media.py`: a `full` movie in `movies.txt` whose
 detail names a staged cut (a directory in the media directory, from
@@ -205,9 +222,9 @@ game.
     would read better as a scene. People (Christifori) are not in the
     engine: cut to his portrait or a prompted still for those lines.
 11. **Restyle, if it comes back:** the stages above stay as they are
-    (`layers.py`, the cut list); a `staged` line in `shots.txt` per scene
-    with the prompts used, and the model asked for a machine-free frame
-    as the clean background.
+    (the cut list); two restyles a shot, the full frame then its plate,
+    layered by `plate_layers.py` (tried: clean parallax); a `staged` line
+    in `shots.txt` per scene with the prompts used.
 
 ## Proof of concept (2026-12-01): it works
 
