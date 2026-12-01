@@ -36,9 +36,26 @@ designs, colours and geography; the image model only changes the look.
    still come from their reference sheets.
 4. `scripts/build_media.py` takes the result as `art/<line>.png` as now.
 
-Video: restyle a few keyframes of a staged camera move and pan or crossfade
-between them, or give a restyled keyframe to an image-to-video model;
-restyling every frame separately would flicker.
+## The look: motion comic, animatic
+
+The user's chosen aesthetic for cutscenes (2026-12-01): a motion comic or
+animatic, not full animation. Strong, consistent keyframes and camera work
+carry it, which is what staging gives (the same mechs, paint and ground in
+every frame), and it extends what `scripts/build_media.py` already does
+(pans and zooms over stills, captions, radio cards):
+
+- **Cuts between angles** of one staged scene: several camera positions,
+  the same units, restyled with the same style line and references.
+- **Parallax:** split a restyled still into layers (sky, background,
+  mechs, foreground) and move them at different speeds; the engine can
+  render the layers separately (units alone, terrain alone) so the masks
+  come free.
+- **Small motion on a still:** muzzle flashes, smoke, a searchlight sweep,
+  a cockpit light, as overlays.
+- **Panels:** a comic-page layout for briefings, with the map as one panel.
+
+An image-to-video model could animate a single restyled keyframe for a
+short beat; restyling every frame of a video separately would flicker.
 
 ## Open questions
 
