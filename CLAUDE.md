@@ -288,6 +288,11 @@ Invoke the matching skill before working in its area:
 - `/mc2-renderer`: desktop GL and GLES backends, `graphics.h`, textures, shaders, frame flow
 - `/mc2-file-formats`: File/FST/packet/FIT/CSV, path handling, data tools, `mc2srcdata`
 - `/mc2-backport`: porting a fix from `mc2-opengl-remastered` into this repo
+- Campaign authoring (`planning/future-features/MISSION-AUTHORING.md`), in
+  order: `/mc2-lore` (sources, setting bible), `/mc2-campaign-design`
+  (missions, maps, economy), `/mc2-mission-build` (specs, builders,
+  validator), `/mc2-campaign-media` (voices, art, movies),
+  `/mc2-mission-validate` (autoplay, traces, tuning, the Quest)
 
 General-purpose skills (TDD, code review, debugging, planning) come from
 `~/.claude/skills` and apply here as well.
