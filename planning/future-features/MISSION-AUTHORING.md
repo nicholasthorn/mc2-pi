@@ -301,13 +301,18 @@ design skills need to know.
   the object dump (`[OBJECT] gate`, `[PARENT]` by the parent's map cell)
   and the catalogue (`parent`). On mc2_21 that named the east gate's Gate
   Control and the separate Turret Control powering the gatehouse's seven
-  turrets; handing over both Gate Controls and that Turret Control
-  (`defect`) silenced the gatehouse, and the lance reached the east gate
-  (fixed-step autoplay, 262 s). Not solved: it never goes through. Its move
-  order to the headquarters inside stays on, unmoving, with every path
-  search found. A gate opens only when a friendly unit touches it
-  (`GateType::handleCollision`), so the likely cause is the local move
-  path refusing the closed gate's cells before the unit gets there, for a
-  gate that changed side mid-mission. Next: dump gate states and the
-  move map's gate areas during a run, and compare with a stock mission
-  where the player owns a gate from the start.
+  turrets. Solved (2026-12-01): the lance first reached the east gate and
+  never went through. `MC2_GATE_TRACE=<frames>` (`code/mission.cpp`)
+  prints each gate's side and its control's (`[GATE]`), each powered
+  turret's (`[TURRET]`) and the player units' move orders (`[MOVE]`); it
+  showed the controls never changed side. The cause was a stock bug: the
+  ABL `objectChangeSides` called `GameObject::setTeam`, a no-op no class
+  overrides, so it changed nothing for any object (no stock mission calls
+  it; only the `orders.abi` helpers). It now calls `setTeamId`. With that,
+  `defect` turns both Gate Controls and their gates to the player at
+  Blucher's fall (210 s), the east gate opens, and the lance takes the
+  headquarters (fixed-step autoplay, won at 280 s).
+- A reused map's own turrets: `[mission] neutral = [{building, near}]`
+  puts a Turret Control on no side (team -1) when the mission starts; its
+  turrets follow it and fire on no one until someone captures it. Use the
+  catalogue's `parent` to find the control that powers a group of turrets.
