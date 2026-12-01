@@ -135,6 +135,8 @@ UserHeapPtr				AblSymbolHeap = NULL;
 
 extern bool				GeneralAlarm;
 extern bool 			friendlyDestroyed;
+extern bool				useLOSAngle;			//code/gamecam.cpp: false for a free camera
+extern float			cameraLookHeight;		//mclib/camera.cpp
 extern bool 			enemyDestroyed;
 extern bool 			invulnerableON;		//Used for tutorials so mechs can take damage, but look like they are taking damage!  Otherwise, I'd just use NOPAIN!!
 
@@ -5420,6 +5422,10 @@ void execSetCameraPosition(void) {
 	
  	if (eye)
 		eye->setPosition(result,false);
+
+	//The engine puts the point on the ground and ignores z, except for a free
+	//camera (MC2_FREE_CAMERA, staged shots), which looks at a point z above it
+	cameraLookHeight = useLOSAngle ? 0.0f : camPos[2];
 }
 
 //*****************************************************************************

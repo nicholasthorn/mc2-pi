@@ -2161,6 +2161,10 @@ void Camera::setOrthogonal(void)
 }
 
 extern bool useLOSAngle;
+// A free camera's look-at point this high above the ground (ABL
+// setCameraPosition's z, code/ablmc2.cpp): a low camera tilted below the
+// horizon looks up at the mechs. Zero for every other camera.
+float cameraLookHeight = 0.0f;
 extern float	worldUnitsPerMeter;
 Stuff::Vector3D actualPosition;
 
@@ -2405,6 +2409,8 @@ void Camera::setCameraOrigin (void)
 			translation.x += -cameraShift.x;
 			translation.z += cameraShift.y;
 			translation.y += cameraShiftZ;
+			if (!useLOSAngle)
+				translation.y += cameraLookHeight;
 			
 			actualPosition.x = -translation.x;
 			actualPosition.y = translation.z;
