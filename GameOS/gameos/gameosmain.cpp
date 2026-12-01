@@ -139,6 +139,22 @@ static std::string bench_output_path(const char* name, const char* ext)
     return base + "_" + name + ext;
 }
 
+// MC2_SHOT_FRAME's frames: "n" or "n1,n2,..."; anything that is not a
+// number ends the list
+static std::vector<long> parse_shot_frames(const char* text)
+{
+    std::vector<long> frames;
+    while(text && *text) {
+        char* end = NULL;
+        const long f = strtol(text, &end, 10);
+        if(end == text)
+            break;
+        frames.push_back(f);
+        text = (*end == ',') ? end + 1 : NULL;
+    }
+    return frames;
+}
+
 // Reads back the frame just drawn (before swap) and writes it as a TGA.
 static void bench_capture(const std::string& name)
 {
@@ -831,10 +847,15 @@ int main(int argc, char** argv)
 		uint64_t render_tick = timing::gettickcount();
         // MC2_SHOT_FRAME=n (with -bench): a screenshot of frame n of the run
         // (headset frames in VR), named "shot", for missions without a bench
-        // scenario
-        static const long shot_frame = getenv("MC2_SHOT_FRAME") ? atol(getenv("MC2_SHOT_FRAME")) : -1;
-        if(g_bench && g_gameplay_started && frame_count == shot_frame)
-            g_bench_shot = "shot";
+        // scenario. A list, n1,n2,...: one each, named "shot<n>" (staged
+        // cutscene art, planning/future-features/ENGINE-STAGED-ART.md).
+        static const std::vector<long> shot_frames = parse_shot_frames(getenv("MC2_SHOT_FRAME"));
+        if(g_bench && g_gameplay_started) {
+            for(long f : shot_frames) {
+                if(f == frame_count)
+                    g_bench_shot = shot_frames.size() == 1 ? std::string("shot") : "shot" + std::to_string(f);
+            }
+        }
         gos_xr::hudFrame(run_logic);
         draw_screen();
 		uint64_t capture_ticks = 0;
