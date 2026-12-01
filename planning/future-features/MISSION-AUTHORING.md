@@ -180,6 +180,13 @@ Checklist a design must answer:
 
 ## The pipeline
 
+Since 2026-12-01 campaign content (`<campaign>/` folders, the sources
+index) and the authoring skills live in the private repo
+`nicholasthorn/mc2-campaigns`; the tools and their tests stay here. Paths
+below that start with `campaigns/thorin/` or name `campaigns/sources.md`
+are in that repo (as `thorin/`, `sources.md`); the testbed stays here as
+the tools' fixture.
+
 Campaign generation runs as stages. Each stage writes files the next one
 reads (in `campaigns/<name>/`), so a person can review, edit or redo any
 stage without redoing the rest, and a later stage's findings can send work

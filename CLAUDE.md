@@ -89,8 +89,9 @@ python3 scripts/validate_campaign.py --root ../mc2game-testbed --root ../mc2srcd
 python3 scripts/map_catalogue.py --src-data ../mc2srcdata --game-dir ../mc2game --out campaigns/maps --allow-undumped "ai_glenn m0101 mc2_demo objtest"
 # Build a mission from a spec (TOML) into a game dir; validates it; --autoplay for headless test runs
 python3 scripts/build_mission.py --spec campaigns/testbed/tb_01.toml --src-data ../mc2srcdata --catalogue campaigns/maps.json --out ../mc2game-testbed
-# Build a whole campaign (every mission spec it names, plus data/campaign/<id>.fit); validates it
-python3 scripts/build_campaign.py --campaign campaigns/thorin/campaign.toml --src-data ../mc2srcdata --catalogue campaigns/maps.json --out ../mc2game-thorin
+# Build a whole campaign (every mission spec it names, plus data/campaign/<id>.fit); validates it.
+# Campaign content lives in its own repo, nicholasthorn/mc2-campaigns, checked out next to this one
+python3 scripts/build_campaign.py --campaign ../mc2-campaigns/thorin/campaign.toml --src-data ../mc2srcdata --catalogue campaigns/maps.json --out ../mc2game-thorin
 
 # Game data from an alariq/mc2srcdata checkout (platform independent; copy to the Pi)
 scripts/build_gamedata.sh --src-data ../mc2srcdata --build-dir build --out ../mc2game [--no-movies]
@@ -288,11 +289,13 @@ Invoke the matching skill before working in its area:
 - `/mc2-renderer`: desktop GL and GLES backends, `graphics.h`, textures, shaders, frame flow
 - `/mc2-file-formats`: File/FST/packet/FIT/CSV, path handling, data tools, `mc2srcdata`
 - `/mc2-backport`: porting a fix from `mc2-opengl-remastered` into this repo
-- Campaign authoring (`planning/future-features/MISSION-AUTHORING.md`), in
-  order: `/mc2-lore` (sources, setting bible), `/mc2-campaign-design`
-  (missions, maps, economy), `/mc2-mission-build` (specs, builders,
-  validator), `/mc2-campaign-media` (voices, art, movies),
-  `/mc2-mission-validate` (autoplay, traces, tuning, the Quest)
+- Campaign authoring (`planning/future-features/MISSION-AUTHORING.md`):
+  the content and the five authoring skills (`/mc2-lore`,
+  `/mc2-campaign-design`, `/mc2-mission-build`, `/mc2-campaign-media`,
+  `/mc2-mission-validate`) live in the private repo
+  `nicholasthorn/mc2-campaigns`, checked out as `../mc2-campaigns`. The
+  tools they run stay here, in `scripts/` with tests in CI; a tool change
+  is made here first.
 
 General-purpose skills (TDD, code review, debugging, planning) come from
 `~/.claude/skills` and apply here as well.

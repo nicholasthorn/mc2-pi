@@ -22,7 +22,7 @@ designs, colours and geography; the image model only changes the look.
   scenes with timed screenshots (`bench/README.md`); runs work under Xvfb and
   llvmpipe (`scripts/smoke.sh`).
 - **Restyling:** ChatGPT through Chrome took attached images and kept the
-  subjects (intro3, end1: `campaigns/thorin/media/shots.txt`).
+  subjects (intro3, end1: `thorin/media/shots.txt` in the campaigns repo).
 
 ## Sketch
 

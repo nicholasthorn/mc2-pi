@@ -57,7 +57,7 @@ belongs in commit messages and PRs.
 
 Added 2026-10-31.
 
-- [ ] **A separate repo for campaigns** (the user, 2026-12-01): keep
+- [x] **A separate repo for campaigns** (the user, 2026-12-01): keep
       `pi-port` for the engine and its tools, and put campaign content in
       its own repo (for example `nicholasthorn/mc2-campaigns`, private to
       start).
@@ -76,6 +76,11 @@ Added 2026-10-31.
     tools' tests (the testbed, or less).
   - Do it before #202 merges, or Thorin's 21 MB lands in `pi-port`'s history
     for good (the testbed's media is already there).
+  - 2026-12-01: done. `nicholasthorn/mc2-campaigns` (private, git-lfs for
+    art, audio and movies) holds `thorin/`, `sources.md` and the five
+    skills, which call `../mc2/scripts/`. #202's branch was rewritten with
+    that content filtered out of every commit (27 commits became 21), so it
+    carries only the tools, their tests and the engine docs.
 
 - [x] **Upgrade Ubuntu on WSL to the current LTS** instead of working around
       what 22.04 lacks (GCC 11, older Mesa, `perf` without libelf, missing

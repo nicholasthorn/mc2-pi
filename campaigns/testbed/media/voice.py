@@ -14,7 +14,7 @@ Setup, once (WSL or Linux; about 340 MB):
     (both into ~/kokoro)
 
 usage: ~/kokoro/venv/bin/python voice.py [--kokoro DIR] [--only ID ...] [--dir MEDIA_DIR]
-  (--dir campaigns/thorin/media speaks another campaign's lines)
+  (--dir ../mc2-campaigns/thorin/media speaks another campaign's lines)
 """
 
 import argparse
