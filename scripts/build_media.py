@@ -206,10 +206,14 @@ def share(total, weights):
 
 
 #---------------------------------------------------------------- tools
+def failed(tool, stderr):
+    return MediaError('%s failed: %s' % (tool, stderr.decode('utf-8', 'replace').strip()[-600:]))
+
+
 def run(cmd):
     r = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     if r.returncode:
-        raise MediaError('%s failed: %s' % (cmd[0], r.stderr.decode('utf-8', 'replace').strip()[-600:]))
+        raise failed(cmd[0], r.stderr)
     return r.stdout.decode('utf-8', 'replace')
 
 
@@ -310,7 +314,7 @@ class Builder:
                 pass   # ffmpeg stopped: its own message follows
             if enc.wait():
                 err.seek(0)
-                raise MediaError('ffmpeg failed: %s' % err.read().decode('utf-8', 'replace').strip()[-600:])
+                raise failed('ffmpeg', err.read())
 
     def mpg(self, out, ids):
         """Join the segments and their audio; encode as the stock movies."""
@@ -372,13 +376,13 @@ class Builder:
             def img(name):
                 return Image.open(os.path.join(d, '%s%d.png' % (name, s['num'])))
             if not s['layered']:
-                for frame in move_frames(img('r').convert('RGB'), n, size, *layer_move(s, 1.0)):
-                    yield frame
+                yield from move_frames(img('r').convert('RGB'), n, size, *layer_move(s, 1.0))
                 continue
-            bg = move_frames(img('bg').convert('RGBA'), n, size, *layer_move(s, NEAR_BG))
+            bg = move_frames(img('bg').convert('RGB'), n, size, *layer_move(s, NEAR_BG))
             fg = move_frames(img('fg').convert('RGBA'), n, size, *layer_move(s, 1.0))
             for b, f in zip(bg, fg):
-                yield Image.alpha_composite(b, f).convert('RGB')
+                b.paste(f, (0, 0), f)   # the mechs over the ground, by their alpha
+                yield b
 
     def full(self, m):
         cut = self.staged_cut(m)

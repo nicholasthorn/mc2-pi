@@ -184,27 +184,13 @@ static void bench_capture(const std::string& name)
     // depth back.
     static const bool depth = envFlagEnabled(getenv("MC2_SHOT_DEPTH"));
     if(depth) {
-        std::vector<float> z((size_t)w * h);
-        glPixelStorei(GL_PACK_ALIGNMENT, 4);
-        glReadPixels(0, 0, w, h, GL_DEPTH_COMPONENT, GL_FLOAT, z.data());
+        std::vector<uint16_t> z((size_t)w * h);
+        glPixelStorei(GL_PACK_ALIGNMENT, 1);
+        glReadPixels(0, 0, w, h, GL_DEPTH_COMPONENT, GL_UNSIGNED_SHORT, z.data());
         glPixelStorei(GL_PACK_ALIGNMENT, pack);
         const std::string dpath = bench_output_path((name + "_depth").c_str(), ".pgm");
-        FILE* f = fopen(dpath.c_str(), "wb");
-        if(f) {
-            fprintf(f, "P5\n%d %d\n65535\n", w, h);
-            std::vector<uint8_t> row((size_t)w * 2);
-            for(int y = h - 1; y >= 0; --y) {
-                for(int x = 0; x < w; ++x) {
-                    const float v = z[(size_t)y * w + x];
-                    const unsigned d = (unsigned)((v < 0.0f ? 0.0f : (v > 1.0f ? 1.0f : v)) * 65535.0f + 0.5f);
-                    row[2 * x] = (uint8_t)(d >> 8);
-                    row[2 * x + 1] = (uint8_t)(d & 0xff);
-                }
-                fwrite(row.data(), 1, row.size(), f);
-            }
-            fclose(f);
+        if(writePGM16(dpath.c_str(), w, h, z.data()))
             printf("[BENCH] depth %s\n", dpath.c_str());
-        }
         else
             printf("[BENCH] ERROR: cannot write %s\n", dpath.c_str());
     }

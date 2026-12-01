@@ -87,7 +87,8 @@ def main():
         voice, speed = cast[speaker]
         # the b* voices are British: speak them with British phonemes
         lang = 'en-gb' if voice.startswith('b') else 'en-us'
-        parts = ([p for p in re.split(r'(?<=[.!?])\s+', text) if p] if args.gap > 0 else []) or [text]
+        parts = re.split(r'(?<=[.!?])\s+', text) if args.gap > 0 else [text]
+        parts = [p for p in parts if p] or [text]
         spoken = []
         for i, part in enumerate(parts):
             samples, rate = kokoro.create(part, voice=voice, speed=speed, lang=lang)

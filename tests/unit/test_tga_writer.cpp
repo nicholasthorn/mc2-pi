@@ -10,6 +10,7 @@
 #include "utils/tga_writer.h"
 
 #include <cstdio>
+#include <string>
 #include <vector>
 
 static std::vector<uint8_t> readAll(const char* path)
@@ -54,6 +55,25 @@ TEST_CASE("writes the header and BGR pixels in row order")
 	};
 	for (size_t i = 0; i < sizeof(expected); ++i)
 		CHECK(d[18 + i] == expected[i]);
+}
+
+TEST_CASE("writes a 16-bit PGM big-endian, top row first")
+{
+	// 2x2, bottom row first: bottom 0x0102, 0x0304; top 0xA0B0, 0xFFFF
+	const uint16_t v[] = { 0x0102, 0x0304, 0xA0B0, 0xFFFF };
+	const char* path = "test_pgm_writer_scratch.pgm";
+	REQUIRE(writePGM16(path, 2, 2, v));
+
+	const std::vector<uint8_t> d = readAll(path);
+	remove(path);
+	const char header[] = "P5\n2 2\n65535\n";
+	const size_t n = sizeof(header) - 1;
+	REQUIRE(d.size() == n + 8);
+	CHECK(std::string(d.begin(), d.begin() + n) == header);
+	const uint8_t expected[] = { 0xA0, 0xB0, 0xFF, 0xFF, 0x01, 0x02, 0x03, 0x04 };
+	for (size_t i = 0; i < sizeof(expected); ++i)
+		CHECK(d[n + i] == expected[i]);
+	CHECK_FALSE(writePGM16("no_such_dir/x.pgm", 1, 1, v));
 }
 
 TEST_CASE("refuses an empty image and an unwritable path")

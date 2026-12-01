@@ -7728,7 +7728,6 @@ void execSetMechGesture (void) {
 	long state = ABLi_popInteger();
 
 	GameObjectPtr obj = getObject(partId);
-	//a staged cutscene shot (MC2_FREE_CAMERA) poses live mechs too
 	if (!obj || (obj->getObjectClass() != BATTLEMECH) || !(obj->isDisabled() || freeCamera) ||
 		(state < MECH_STATE_PARKED) || (state > MECH_STATE_LIMPING_RIGHT) || !obj->getAppearance())
 		return;

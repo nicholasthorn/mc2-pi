@@ -141,30 +141,13 @@ def unit_table(data):
     return table
 
 
-def map_blocks(text):
-    """The map's own blocks of a stock mission file, as written."""
-    out, keep = [], False
-    for line in text.replace('\r', '').split('\n'):
-        if line.startswith('['):
-            name = line.strip()[1:-1]
-            keep = name in MAP_BLOCKS or (name.startswith('Forest') and name[6:].isdigit())
-        if keep:
-            out.append(line)
-    return '\n'.join(out).strip() + '\n'
-
-
-# [Cameras] keys that are the light, not the camera: taken whole from the
-# mission a spec's `lighting` names (night is a low sun: LightDirPitch)
-LIGHT_KEY = re.compile(r'^(Light(Red|Green|Blue|DirPitch|DirYaw)|Ambient|TerrainShadow|DayLight|DayAmbient|'
-                       r'Sunset|Night|DayToNightTime|Fog)')
-
-
 def _blocks(text):
     """[(name, [lines])] of a FIT text, in order; lines before the first
-    block under the name None; the file's FITini and FITend left out."""
+    block under the name None; the file's FITini and FITend left out (stock
+    has "FitEnd" too)."""
     out, name, lines = [], None, []
     for line in text.replace('\r', '').split('\n'):
-        if line.strip() in ('FITini', 'FITend'):
+        if line.strip().lower() in ('fitini', 'fitend'):
             continue
         if line.startswith('['):
             out.append((name, lines))
@@ -175,21 +158,41 @@ def _blocks(text):
     return out
 
 
+def map_blocks(text):
+    """The map's own blocks of a stock mission file, as written."""
+    out = []
+    for name, lines in _blocks(text):
+        if name in MAP_BLOCKS or (name and name.startswith('Forest') and name[6:].isdigit()):
+            out += ['[%s]' % name] + lines
+    return '\n'.join(out).strip() + '\n'
+
+
+# [Cameras] keys that are the light, not the camera: taken whole from the
+# mission a spec's `lighting` names (night is a low sun: LightDirPitch)
+LIGHT_KEY = re.compile(r'^(light(red|green|blue|dirpitch|diryaw)|ambient|terrainshadow|daylight|dayambient|'
+                       r'sunset|night|daytonighttime|fog)')
+
+
+def _key(line):
+    """A FIT line's key, lower case (the engine ignores case), or None."""
+    m = vc.LINE.match(line)
+    return m.group(3).lower() if m else None
+
+
 def relight(map_text, light_text):
     """The map's blocks with another mission's light: its [Cameras] light
     and fog keys, its [TheSky] and its [Weather]; the map keeps its camera
     start, zoom limits and terrain."""
     light = dict(_blocks(light_text))
-    lkeys = {l.split('=')[0].split()[-1]: l for l in light.get('Cameras', [])
-             if '=' in l and LIGHT_KEY.match(l.split('=')[0].split()[-1])}
+    lkeys = {_key(l): l for l in light.get('Cameras', []) if LIGHT_KEY.match(_key(l) or '')}
     out, seen = [], set()
     for name, lines in _blocks(map_text):
         seen.add(name)
         if name in ('TheSky', 'Weather') and name in light:
             lines = light[name]
         elif name == 'Cameras':
-            have = {l.split('=')[0].split()[-1] for l in lines if '=' in l}
-            lines = [lkeys.get(l.split('=')[0].split()[-1], l) if '=' in l else l for l in lines]
+            have = {_key(l) for l in lines}
+            lines = [lkeys.get(_key(l), l) for l in lines]
             # light keys the map has none of (four stock maps lack the
             # terrain shadow colour), after its last key
             end = max([i + 1 for i, l in enumerate(lines) if l.strip()] or [0])
