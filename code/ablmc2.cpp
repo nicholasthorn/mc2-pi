@@ -137,6 +137,7 @@ extern bool				GeneralAlarm;
 extern bool 			friendlyDestroyed;
 extern bool				useLOSAngle;			//code/gamecam.cpp: false for a free camera
 extern float			cameraLookHeight;		//mclib/camera.cpp
+void setObjectHidden (GameObjectPtr obj, bool hidden);	//code/objmgr.cpp
 extern bool 			enemyDestroyed;
 extern bool 			invulnerableON;		//Used for tutorials so mechs can take damage, but look like they are taking damage!  Otherwise, I'd just use NOPAIN!!
 
@@ -2232,6 +2233,28 @@ void execObjectSuicide (void) {
 	}
 }
 			
+//***************************************************************************
+
+void execSetObjectHidden (void) {
+
+	//---------------------------------------------------------------------
+	//	SetObjectHidden
+	//		Keeps a building or terrain object out of the world render, or
+	//		puts it back: staged cutscene shots hide a map's own markers.
+	//		It stays in play; not saved.
+	//		PARAMS:	integer			object id
+	//				boolean			true = hidden
+	//		RETURN:	NONE
+	//---------------------------------------------------------------------
+
+	long objectId = ABLi_popInteger();
+	bool hidden = ABLi_popBoolean();
+
+	GameObjectPtr object = getObject(objectId);
+	if (object)
+		setObjectHidden(object, hidden);
+}
+
 //***************************************************************************
 
 void execObjectCreate (void) {
@@ -7822,6 +7845,7 @@ void initABL (void) {
 	ABLi_addFunction("distancetoobject", false, "ii", "r", execDistanceToObject);
 	ABLi_addFunction("distancetoposition", false, "iR", "r", execDistanceToPosition);
 	ABLi_addFunction("objectsuicide", false, "i", NULL, execObjectSuicide);
+	ABLi_addFunction("setobjecthidden", false, "ib", NULL, execSetObjectHidden);
 	ABLi_addFunction("objectcreate", false, "i", "i", execObjectCreate);
 	ABLi_addFunction("objectexists", false, "i", "i", execObjectExists);
 	ABLi_addFunction("objectstatus", false, "i", "i", execObjectStatus);

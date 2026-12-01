@@ -104,6 +104,12 @@
 #include"mission.h"
 #endif
 
+#include<algorithm>
+#include<vector>
+
+// objects kept out of the world render: setObjectHidden() below
+static std::vector<GameObjectPtr> hiddenObjects;
+
 #define BRIDGE_OBJTYPE				448
 #define MINE1						60
 #define MINE2						251
@@ -1333,6 +1339,7 @@ void GameObjectManager::addObject (ObjDataLoader *objData, long& curTerrainObjec
 
 void GameObjectManager::destroy (void) 
 {
+	hiddenObjects.clear();
 	//--------------------------------------------------------------
 	// Free 'em all up!!
 	long i=0;
@@ -1460,6 +1467,24 @@ void GameObjectManager::destroy (void)
 }
 
 //---------------------------------------------------------------------------
+// Objects a mission script keeps out of the world render (setObjectHidden,
+// code/ablmc2.cpp): a staged cutscene shot hides a map's own marker or a
+// building in the way. Cleared with the object manager (hiddenObjects, at
+// the top of this file); not saved.
+
+void setObjectHidden (GameObjectPtr obj, bool hidden) {
+
+	std::vector<GameObjectPtr>::iterator it = std::find(hiddenObjects.begin(), hiddenObjects.end(), obj);
+	if (hidden && (it == hiddenObjects.end()))
+		hiddenObjects.push_back(obj);
+	else if (!hidden && (it != hiddenObjects.end()))
+		hiddenObjects.erase(it);
+}
+
+static bool objectHidden (GameObjectPtr obj) {
+
+	return !hiddenObjects.empty() && (std::find(hiddenObjects.begin(), hiddenObjects.end(), obj) != hiddenObjects.end());
+}
 
 void GameObjectManager::render (bool terrain, bool movers, bool other) {
 
@@ -1514,7 +1539,7 @@ void GameObjectManager::render (bool terrain, bool movers, bool other) {
 				long objIndex = Terrain::objBlockInfo[terrainBlock].firstHandle;
 				for (long terrainObj = 0; terrainObj < numObjs; terrainObj++, objIndex++) 
 				{
-					if (objList[objIndex] &&
+					if (objList[objIndex] && !objectHidden(objList[objIndex]) &&
 						(gos_IsVR() ? Terrain::objVertexDrawn[objList[objIndex]->getVertexNum()] : Terrain::objVertexActive[objList[objIndex]->getVertexNum()]))
 					{
 						objList[objIndex]->render();
@@ -1645,7 +1670,7 @@ void GameObjectManager::renderShadows (bool terrain, bool movers, bool other) {
 				long objIndex = Terrain::objBlockInfo[terrainBlock].firstHandle;
 				for (long terrainObj = 0; terrainObj < numObjs; terrainObj++, objIndex++) 
 				{
-					if (objList[objIndex] &&
+					if (objList[objIndex] && !objectHidden(objList[objIndex]) &&
 						(gos_IsVR() ? Terrain::objVertexDrawn[objList[objIndex]->getVertexNum()] : Terrain::objVertexActive[objList[objIndex]->getVertexNum()])) 
 					{
 						objList[objIndex]->renderShadows();
