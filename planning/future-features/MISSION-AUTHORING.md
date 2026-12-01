@@ -296,6 +296,18 @@ design skills need to know.
   campaign is `data/campaign/<id>.fit` and appears in New Campaign next to
   the stock one.
 - New terrain later: the remaster's editor on Windows, or a port?
-- Gates and walled compounds: put gates and their parent controls in the
-  object dump, so a mission can hand the right controls over (Thorin's
-  th05 found handing both Gate Controls over was not enough).
+- Gates and walled compounds (Thorin's th05, the storm of Blucher's fort
+  on mc2_21). Done: gates and the parent of every gate and turret are in
+  the object dump (`[OBJECT] gate`, `[PARENT]` by the parent's map cell)
+  and the catalogue (`parent`). On mc2_21 that named the east gate's Gate
+  Control and the separate Turret Control powering the gatehouse's seven
+  turrets; handing over both Gate Controls and that Turret Control
+  (`defect`) silenced the gatehouse, and the lance reached the east gate
+  (fixed-step autoplay, 262 s). Not solved: it never goes through. Its move
+  order to the headquarters inside stays on, unmoving, with every path
+  search found. A gate opens only when a friendly unit touches it
+  (`GateType::handleCollision`), so the likely cause is the local move
+  path refusing the closed gate's cells before the unit gets there, for a
+  gate that changed side mid-mission. Next: dump gate states and the
+  move map's gate areas during a run, and compare with a stock mission
+  where the player owns a gate from the start.
