@@ -45,10 +45,13 @@ float Appearance::eyeShift (void)
 	return eye ? eye->overlayShiftX(screenPos.w) : 0.0f;
 }
 
+extern bool freeCamera;		//camera.cpp: MC2_FREE_CAMERA
+
 bool Appearance::toEye (float& x, float& y)
 {
-	// movie mode (cutscenes, staged shots): no bars, brackets or labels
-	if (Camera::inMovieMode)
+	// a staged cutscene shot (movie mode with MC2_FREE_CAMERA): no bars,
+	// brackets or labels; stock cutscenes keep theirs
+	if (Camera::inMovieMode && freeCamera)
 		return false;
 	if (eye && eye->hidesOverlays())
 		return eye->overlayToEye(screenPos, x, y);

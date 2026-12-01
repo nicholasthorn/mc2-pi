@@ -325,8 +325,12 @@ class Builder:
         to theirs; hard cuts, then the caption and fades as for a still."""
         w, h = size
         segs = []
-        for i, (s, t) in enumerate(zip(shots, share(secs, [s['secs'] for s in shots]))):
-            n = max(1, int(t * FPS + 0.5))
+        # frames per shot, the last taking the remainder so the line's video
+        # is as long as its voice
+        total = int(secs * FPS + 0.5)
+        counts = [max(1, int(t * FPS + 0.5)) for t in share(secs, [s['secs'] for s in shots])]
+        counts[-1] = max(1, total - sum(counts[:-1]))
+        for i, (s, n) in enumerate(zip(shots, counts)):
             seg = '%s.%d.mp4' % (out, i)
             img = lambda name: os.path.join(d, '%s%d.png' % (name, s['num']))
             fg = zoom_move(n, size, *layer_move(s, 1.0), up=2)

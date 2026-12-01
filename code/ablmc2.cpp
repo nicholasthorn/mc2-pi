@@ -2250,7 +2250,9 @@ void execSetObjectHidden (void) {
 	bool hidden = ABLi_popBoolean();
 
 	GameObjectPtr object = getObject(objectId);
-	if (object)
+	if (object && object->isMover())
+		PAUSE(("setObjectHidden: %ld is a unit; only buildings and terrain objects hide", objectId));
+	else if (object)
 		setObjectHidden(object, hidden);
 }
 
