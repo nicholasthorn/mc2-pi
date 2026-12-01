@@ -63,7 +63,7 @@ the engine's own frames, which is now the movie itself. Stages 4 and 5
 | 3 | Rough cut | picked candidates, moves, voices | an animatic from engine frames | `direct.py cut`, `cut_clip.py --cut` | proved |
 | 4 | Restyle (parked) | approved shots, style reference | `r<N>.png` | ChatGPT through Chrome, one chat | proved, manual; parked |
 | 5 | Layers (parked) | shot, plate, restyle | `fg<N>.png`, `bg<N>.png`, check sheet | `layers.py` (OpenCV) | proved; only for a restyle |
-| 6 | Cut | the cut list, engine layers (or restyled ones) | the movie | `cut_clip.py --cut` (H.264) | proved, not yet MPEG-1 |
+| 6 | Cut | the cut list, engine layers (or restyled ones) | the movie | `scripts/build_media.py` (a full movie's detail names the cut) | built: MPEG-1 as the stock movies |
 | 7 | Check in game | the movie | seen on PC and Quest | | not done |
 
 A person approves the storyboard (1) and the cut (3); the rest is tools.
@@ -135,7 +135,12 @@ painting, the union of the two kept), it cuts the restyle into the mechs
 (`fg`) and the ground with them painted out (`bg`). A check sheet shows
 each mask before and after.
 
-**6. Cut.** The cut list over the engine layers (the frame masked by the
+**6. Cut.** `scripts/build_media.py`: a `full` movie in `movies.txt` whose
+detail names a staged cut (a directory in the media directory, from
+`direct.py cut`) makes the lines that cut plays under from its shots, the
+line's voice length shared between them, captioned as stills are; the
+other lines stay stills, so one movie mixes both (Thorin's `th_intro`:
+intro1 and intro2 painted, intro3 staged). The cut list over the engine layers (the frame masked by the
 plate difference, over the plate itself), or over restyled ones: on layered
 shots the mechs take all of the camera's pan and push and the ground 45%,
 which is the parallax. Dissolves, the voices, captions as now, and the
@@ -150,9 +155,9 @@ In order; each is a PR or a commit of its own. The restyle is parked, so
 the work is making the engine-frame path a tool and getting it into the
 game.
 
-1. **Land what exists.** #202, then #203 (CI, `/simplify`,
-   `/code-review high`). Push the campaigns repo's `staged-art` branch and
-   merge it, so the scene, board, scripts and frames are kept.
+1. **Land what exists.** #202, then #203 (`/simplify` and
+   `/code-review high` done and fixed, 2026-12-01). Merge the campaigns
+   repo's `staged-art` branch (pushed).
 2. **Framing, what is left** (the loop itself works, see stage 2): the
    mask holds every unit and searchlight cone, so a shot of one mech in
    front of another measures both; a plate per unit (each one alone)
@@ -168,12 +173,14 @@ game.
    in a table. OpenCV only for the checks and masks (a venv, set up in the
    media skill). The scene and board files may sit with their campaign
    (the testbed's are in `campaigns/testbed/staged/`).
-4. **A `staged` kind in `build_media.py`**: a `full` movie's lines cut from
-   a scene's cut list in place of `kenburns`, captioned, into the same
-   MPEG-1 movie as the other stills, at 960x540 (the engine frames are
-   1600x896, plenty).
-5. **Watch it in game** (stage 7): intro3's staged cut as Thorin's intro
-   movie, on PC and on the Quest.
+4. **Watch it in game** (stage 7): Thorin's `th_intro` now builds with
+   intro3 staged; play the campaign's start on PC and on the Quest. A
+   painted still cutting to engine frames is a change of look: the
+   campaign's stills may want staging too, or a grade to meet halfway.
+5. **The free camera's depth range:** the near plane is 20 m and the far
+   plane stays about 61.5 km; no flicker showed under llvmpipe, but on a
+   16-bit depth buffer (GLES) distant decals may z-fight. Pull the far
+   plane in for a free camera if they do.
 6. **Paint player units from the spec.** In single player they wear the
    prefs' colours and ignore `paint`: a builder flag, or a part key the
    engine honours, so a scene needs no prefs editing. Document the
@@ -263,9 +270,10 @@ The clip, with parallax from engine masks, reads as a motion comic.
   building or terrain object out of the world render (it stays in play;
   not saved): mc2_19's Extraction Marker, part 71257 in the catalogue, is
   gone from a camera pointed straight at it.
-- **Clean frames:** movie mode now hides unit bars, selection brackets and
-  labels (`Appearance::toEye`); before, every player mech had brackets and
-  a health bar.
+- **Clean frames:** movie mode with `MC2_FREE_CAMERA` hides unit bars,
+  selection brackets and labels (`Appearance::toEye`); before, every player
+  mech had brackets and a health bar. Stock cutscenes keep theirs (a
+  tutorial may point at a unit that way).
 - **Shots:** `MC2_SHOT_FRAME` takes a list (`210,270,...`), one TGA per
   frame, so one `-bench` run (fixed step, deterministic) shoots every
   angle: about 12 s under llvmpipe for seven angles at 1600x1280.
