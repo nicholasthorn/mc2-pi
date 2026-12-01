@@ -136,6 +136,7 @@ UserHeapPtr				AblSymbolHeap = NULL;
 extern bool				GeneralAlarm;
 extern bool 			friendlyDestroyed;
 extern float			cameraLookHeight;		//mclib/camera.cpp
+extern bool				freeCamera;				//mclib/camera.cpp: MC2_FREE_CAMERA
 void setObjectHidden (GameObjectPtr obj, bool hidden);	//code/objmgr.cpp
 extern bool 			enemyDestroyed;
 extern bool 			invulnerableON;		//Used for tutorials so mechs can take damage, but look like they are taking damage!  Otherwise, I'd just use NOPAIN!!
@@ -7712,7 +7713,8 @@ void execSetMechGesture (void) {
 
 	//-----------------------------------------------------
 	//	SET MECH GESTURE (Omnitech): poses a disabled mech;
-	//		ignored for others. The id is taken as a mech state
+	//		ignored for others, except with MC2_FREE_CAMERA (staged
+	//		cutscene shots), which poses any mech. The id is taken as a mech state
 	//		goal (MECH_STATE_*: 7 fallen forward, 8 fallen
 	//		backward): Omnitech documents "7 (fallen backward)",
 	//		which matches the states, not the gesture table (where
@@ -7726,7 +7728,8 @@ void execSetMechGesture (void) {
 	long state = ABLi_popInteger();
 
 	GameObjectPtr obj = getObject(partId);
-	if (!obj || (obj->getObjectClass() != BATTLEMECH) || !obj->isDisabled() ||
+	//a staged cutscene shot (MC2_FREE_CAMERA) poses live mechs too
+	if (!obj || (obj->getObjectClass() != BATTLEMECH) || !(obj->isDisabled() || freeCamera) ||
 		(state < MECH_STATE_PARKED) || (state > MECH_STATE_LIMPING_RIGHT) || !obj->getAppearance())
 		return;
 	obj->getAppearance()->setGestureGoal(state);
