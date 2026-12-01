@@ -491,6 +491,21 @@ class Kinds(unittest.TestCase):
         self.assertIn('if ((not defected1) and (checkObjectiveStatus(1) == 1)) then', script)
         self.assertIn('objectChangeSides(122301, 0);', script)
 
+    def test_neutral_buildings_start_on_no_side(self):
+        # a reused map's own Turret Control, set to no side (-1) when the
+        # mission starts: its turrets follow it and fire on no one
+        self.fit(SPEC.replace('briefing = "Go."\n', 'briefing = "Go."\n'
+                              'neutral = [{building = "Hangar", near = [450, 650]}]\n', 1))
+        script = self.files['data/missions/t1.abl']
+        init = script[script.index('function init;'):script.index('endfunction;')]
+        self.assertIn('objectChangeSides(122301, -1);', init)
+
+    def test_neutral_needs_a_building_with_a_part_id(self):
+        with self.assertRaises(bm.SpecError) as cm:
+            self.t.build(SPEC.replace('briefing = "Go."\n', 'briefing = "Go."\n'
+                                      'neutral = [{building = "Nothing", near = [0, 0]}]\n', 1))
+        self.assertIn('Nothing', str(cm.exception))
+
     def test_defect_needs_a_building_with_a_part_id(self):
         with self.assertRaises(bm.SpecError) as cm:
             self.t.build(SPEC.replace('after = "field"\n', 'after = "field"\n'
