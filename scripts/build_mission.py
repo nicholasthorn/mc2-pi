@@ -161,9 +161,11 @@ LIGHT_KEY = re.compile(r'^(Light(Red|Green|Blue|DirPitch|DirYaw)|Ambient|Terrain
 
 def _blocks(text):
     """[(name, [lines])] of a FIT text, in order; lines before the first
-    block under the name None."""
+    block under the name None; the file's FITini and FITend left out."""
     out, name, lines = [], None, []
     for line in text.replace('\r', '').split('\n'):
+        if line.strip() in ('FITini', 'FITend'):
+            continue
         if line.startswith('['):
             out.append((name, lines))
             name, lines = line.strip()[1:-1], []
@@ -186,7 +188,12 @@ def relight(map_text, light_text):
         if name in ('TheSky', 'Weather') and name in light:
             lines = light[name]
         elif name == 'Cameras':
+            have = {l.split('=')[0].split()[-1] for l in lines if '=' in l}
             lines = [lkeys.get(l.split('=')[0].split()[-1], l) if '=' in l else l for l in lines]
+            # light keys the map has none of (four stock maps lack the
+            # terrain shadow colour), after its last key
+            end = max([i + 1 for i, l in enumerate(lines) if l.strip()] or [0])
+            lines[end:end] = [v for k, v in lkeys.items() if k not in have]
         if name is not None:
             out.append('[%s]' % name)
         out.extend(lines)

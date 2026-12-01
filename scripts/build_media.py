@@ -305,9 +305,9 @@ class Builder:
             try:
                 for frame in frames:
                     enc.stdin.write(frame.tobytes())
+                enc.stdin.close()
             except BrokenPipeError:
-                pass
-            enc.stdin.close()
+                pass   # ffmpeg stopped: its own message follows
             if enc.wait():
                 err.seek(0)
                 raise MediaError('ffmpeg failed: %s' % err.read().decode('utf-8', 'replace').strip()[-600:])
