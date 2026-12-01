@@ -47,6 +47,9 @@ float Appearance::eyeShift (void)
 
 bool Appearance::toEye (float& x, float& y)
 {
+	// movie mode (cutscenes, staged shots): no bars, brackets or labels
+	if (Camera::inMovieMode)
+		return false;
 	if (eye && eye->hidesOverlays())
 		return eye->overlayToEye(screenPos, x, y);
 	x += eyeShift();
