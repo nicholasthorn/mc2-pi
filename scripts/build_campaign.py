@@ -8,7 +8,10 @@ A campaign spec is a TOML file (campaigns/<campaign>/campaign.toml):
               Campaign next to the stock one), name, cbills (starting
               C-Bills), final_video
   [[group]]   missions (mission spec files, relative to the campaign spec),
-              need (how many to complete; default all), pre_video (full
+              need (how many to complete; default all; fewer makes a
+              choice, its missions optional), mandatory (in a choice,
+              the mission spec files that must be played anyway, at
+              most need of them), pre_video (full
               screen, before the group), video (mission selection's pane),
               operation (the operation screen; default the stock first
               one), tune
@@ -46,7 +49,9 @@ def render_campaign(c, groups):
         # Video must be there, even empty (LogisticsMissionInfo asserts)
         out += ['st Video = %s' % bm._str(grp.get('video', '')), 'l Tune = %d' % grp.get('tune', 22), '']
         for k, mid in enumerate(ids):
-            out += ['[Group%dMission%d]' % (g, k), '', 'st FileName = %s' % bm._str(mid), 'b Mandatory = TRUE',
+            mandatory = 'TRUE' if mid in grp['mandatory'] else 'FALSE'
+            out += ['[Group%dMission%d]' % (g, k), '', 'st FileName = %s' % bm._str(mid),
+                    'b Mandatory = %s' % mandatory,
                     'st PurchaseFile = %s' % bm._str('purchase_%s' % mid), 'b PlayLogistics = 1',
                     'b PlaySalvage = 1', 'b PlayPilotPromotion = 1', 'b PlayPurchasing = 1',
                     'b PlaySelection = 0', '']
@@ -70,7 +75,7 @@ def build(text, spec_dir, data, catalogue, units, autoplay=False):
         names = grp.get('missions') or []
         if not names:
             raise SpecError('%s has no missions' % where)
-        ids = []
+        ids, by_name = [], {}
         for name in names:
             path = os.path.join(spec_dir, name)
             if not os.path.isfile(path):
@@ -86,10 +91,24 @@ def build(text, spec_dir, data, catalogue, units, autoplay=False):
             seen[mid] = where
             files.update(mfiles)
             ids.append((mid, model['mission']['map']))
+            by_name[name] = mid
         grp = dict(grp)
         grp['need'] = int(bm._number(grp, 'need', len(ids), where))
         if not 1 <= grp['need'] <= len(ids):
             raise SpecError('%s: need must be 1 to %d' % (where, len(ids)))
+        # the engine needs every Mandatory mission done as well as
+        # NumberToComplete (code/logisticsmissioninfo.cpp): a group that
+        # needs them all marks them all; a choice marks only those named
+        if grp['need'] == len(ids):
+            grp['mandatory'] = {mid for mid, _map in ids}
+        else:
+            named = grp.get('mandatory') or []
+            for name in named:
+                if name not in by_name:
+                    raise SpecError('%s: mandatory %s is not one of its missions' % (where, name))
+            if len(named) > grp['need']:
+                raise SpecError('%s: %d mandatory missions but need = %d' % (where, len(named), grp['need']))
+            grp['mandatory'] = {by_name[name] for name in named}
         groups.append((grp, ids))
     if not groups:
         raise SpecError('no [[group]]')

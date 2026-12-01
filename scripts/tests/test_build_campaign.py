@@ -102,6 +102,42 @@ class Campaign(unittest.TestCase):
         self.assertEqual(status, 2)
         self.assertFalse(os.path.exists(out))
 
+    def test_a_full_group_is_mandatory(self):
+        files, _ = self.build()
+        fit = vc.parse_fit(files['data/campaign/thor.fit'], 'thor')
+        self.assertEqual(fit.get('Group0Mission0', 'Mandatory'), 'TRUE')
+
+    def branch(self, extra=''):
+        # group 1 a branch: play one of t2 and t3
+        self.spec('t3.toml', SPEC.replace('id = "t1"', 'id = "t3"'))
+        text = CAMPAIGN.replace('missions = ["t2.toml"]', 'missions = ["t2.toml", "t3.toml"]\nneed = 1' + extra)
+        files, _ = self.build(text)
+        return vc.parse_fit(files['data/campaign/thor.fit'], 'thor')
+
+    def test_a_branch_makes_its_missions_optional(self):
+        # the engine needs every Mandatory mission of a group done as well
+        # as NumberToComplete (LogisticsMissionInfo), as the stock campaign's
+        # choice groups mark theirs FALSE
+        fit = self.branch()
+        self.assertEqual(fit.get('Group1', 'NumberToComplete'), '1')
+        self.assertEqual(fit.get('Group1Mission0', 'Mandatory'), 'FALSE')
+        self.assertEqual(fit.get('Group1Mission1', 'Mandatory'), 'FALSE')
+
+    def test_a_branch_can_name_its_mandatory_missions(self):
+        fit = self.branch('\nmandatory = ["t3.toml"]')
+        self.assertEqual(fit.get('Group1Mission0', 'Mandatory'), 'FALSE')
+        self.assertEqual(fit.get('Group1Mission1', 'Mandatory'), 'TRUE')
+
+    def test_more_mandatory_missions_than_needed_is_an_error(self):
+        with self.assertRaises(bm.SpecError) as cm:
+            self.branch('\nmandatory = ["t2.toml", "t3.toml"]')
+        self.assertIn('mandatory', str(cm.exception))
+
+    def test_a_mandatory_mission_must_be_in_the_group(self):
+        with self.assertRaises(bm.SpecError) as cm:
+            self.branch('\nmandatory = ["t1.toml"]')
+        self.assertIn('t1.toml', str(cm.exception))
+
     def test_a_group_needs_missions(self):
         with self.assertRaises(bm.SpecError) as cm:
             self.build(CAMPAIGN.replace('missions = ["t2.toml"]', 'missions = []'))
