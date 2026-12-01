@@ -895,7 +895,8 @@ long Building::update (void)
 		// if building recaptured play a sound
 		if ( (ObjectManager->getByWatchID(parent)->getTeamId() != Team::home->getId()) && (turn > 5) && (getTeamId() != -1))
 			soundSystem->playBettySample(BETTY_BUILDING_RECAPTURED);
-		setTeamId(ObjectManager->getByWatchID(parent)->getTeam()->getId(),false);
+		// getTeamId(), not getTeam()->getId(): a parent on no side has no Team
+		setTeamId(ObjectManager->getByWatchID(parent)->getTeamId(),false);
 	}
 
 	//-----------------------------------------------

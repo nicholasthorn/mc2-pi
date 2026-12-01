@@ -2079,8 +2079,11 @@ void execObjectChangeSides (void) {
 		}
 	else {
 		object = getObject(objectId);
+		// setTeam() is a no-op that no class overrides, so the stock call
+		// never changed anything; setTeamId() is what each object type
+		// implements (buildings, turrets, gates).
 		if (object)
-			object->setTeam(Team::teams[newObjectSide]);
+			object->setTeamId(newObjectSide, false);
 	}
 }
 
