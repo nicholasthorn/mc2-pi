@@ -285,6 +285,28 @@ class Build(unittest.TestCase):
         files, _ = self.t.build()
         self.assertIn('l Component1 = 25', files['data/missions/purchase_t1.fit'])
 
+    def test_purchase_components_cover_each_mechs_loadout(self):
+        # a mech is on sale only when every MechLab component of its loadout
+        # is listed (variantOnSale); the stock list that names the werewolf
+        # may not cover it. Components with no icon (engine, ammo) never
+        # count (LogisticsComponent::init)
+        def comp(cid, kind, icon):
+            return ','.join([str(cid), kind, 'x'] + ['0'] * 20 + [icon])
+        self.t.put('objects/compbas.csv', '\n'.join(
+            ['Component Table,Type', comp(1, 'Engine', ''), comp(7, 'Weapon', 'w.tga'),
+             comp(155, 'EnergyWeapon', 'flamer.tga'), comp(201, 'Ammo', '0')]) + '\n')
+        rows = ['x,,,,'] * 97
+        rows[25] = 'Item0MasterId,91,-1,-1,1,Fusion Engine'
+        rows[26] = 'Item1MasterId,20,-1,-1,155,Flamer Array'
+        rows[27] = 'Item2MasterId,20,-1,-1,201,Ammo'
+        rows[28] = 'Item3MasterId,94,-1,-1,255,EMPTY!'
+        self.t.put('objects/werewolf.csv', '\n'.join(rows) + '\n')
+        self.t.data = vc.DataTree([self.t.root])     # it indexes the files it is given
+        files, _ = self.t.build()
+        fit = vc.parse_fit(files['data/missions/purchase_t1.fit'], 'p')
+        comps = sorted(int(v) for k, v in fit.blocks['Components'].items() if k.startswith('component'))
+        self.assertEqual(comps, [7, 25, 155])
+
 
 class Errors(unittest.TestCase):
     def setUp(self):

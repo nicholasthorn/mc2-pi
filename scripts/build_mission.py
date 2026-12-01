@@ -226,6 +226,39 @@ def stock_components(data, mechs):
     raise SpecError('no stock purchase file sells all of %s' % ', '.join(sorted(want)))
 
 
+def _csv_rows(text):
+    return [line.split(',') for line in text.replace('\r', '').split('\n')]
+
+
+def mechlab_components(data):
+    """Ids of the components the store and MechLab know: compbas.csv rows
+    with an icon (column 24); the engine, actuators and ammo have none and
+    LogisticsComponent::init drops them."""
+    text = data.read('objects/compbas.csv')
+    ids = set()
+    for row in _csv_rows(text or '')[1:]:
+        if len(row) > 23 and row[0].strip().isdigit():
+            icon = row[23].strip().strip('"')
+            if icon and icon[0] != '0':
+                ids.add(int(row[0]))
+    return ids
+
+
+def loadout_components(data, mech, known):
+    """The MechLab components of a mech's first variant (rows 26 to 96 of
+    objects/<mech>.csv, column 5, as LogisticsVariant reads them)."""
+    text = data.read('objects/%s.csv' % mech.lower())
+    out = []
+    for row in _csv_rows(text or '')[25:96]:
+        try:
+            cid = int(row[4].strip())
+        except (IndexError, ValueError):
+            continue
+        if cid in known and cid not in out:
+            out.append(cid)
+    return out
+
+
 #---------------------------------------------------------------- resolving
 def _ident(value, what):
     if not isinstance(value, str) or not IDENT.match(value):
@@ -1164,6 +1197,15 @@ def render_purchase(model, data):
     out = ['FITini', '', '[Components]', '', 'b AllComponents = False', '']
     if mechs:
         _source, comps = stock_components(data, mechs)
+        # the stock list that names a mech need not cover its loadout, and a
+        # mech is on sale only when all of it is listed (variantOnSale)
+        known = mechlab_components(data)
+        listed = {int(c) for c in comps}
+        for m in mechs:
+            for c in loadout_components(data, m, known):
+                if c not in listed:
+                    listed.add(c)
+                    comps.append(str(c))
         out += ['l Component%d = %s' % (i, c) for i, c in enumerate(comps)]
     out += ['', '[Mechs]', '']
     out += ['st Mech%d = %s' % (i, _str(mm)) for i, mm in enumerate(mechs)]
