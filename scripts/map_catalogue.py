@@ -47,6 +47,9 @@ OBJECT_LINE = re.compile(r'^\[OBJECT\] (\w+) type=(-?\d+) class=(-?\d+) team=(-?
 # [OFFMAP] lines (code/mission.cpp, reportOffMapUnits): one per unit, then a count
 OFFMAP_LINE = re.compile(r'^\[OFFMAP\] .+?: (?:.*starts off the map at (-?\d+) (-?\d+) |\d+ unit)')
 OFFMAP_TOLERANCE = 1.0    # the report rounds positions to the metre
+# [PARENT] lines: the map cell of the building that controls a gate or
+# powers a turret (the engine resolves it later, by that cell)
+PARENT_LINE = re.compile(r'^\[PARENT\] id=(-?\d+) row=(\d+) col=(\d+)')
 MAP_LINE = re.compile(r'^\[MAP\] (\S+) side=([\d.]+) vertices=(\d+) buildings=(\d+) turrets=(\d+)')
 
 
@@ -122,8 +125,12 @@ def parse_dump(text):
     """The [MAP] and [OBJECT] lines of a run with MC2_DUMP_OBJECTS=1, or None.
     'expected' is the [MAP] line's building and turret counts: stderr can
     land inside a buffered stdout line and spoil it, so a short list shows."""
-    side, objects, seen, expected, offmap = None, [], False, None, None
+    side, objects, seen, expected, offmap, parents = None, [], False, None, None, {}
     for line in text.replace('\r', '').split('\n'):
+        m = PARENT_LINE.match(line)
+        if m:
+            parents[int(m.group(1))] = (int(m.group(2)), int(m.group(3)))
+            continue
         m = OFFMAP_LINE.match(line)
         if m:
             # MC2_OFFMAP_REPORT: a unit standing in the strip along the
@@ -147,6 +154,11 @@ def parse_dump(text):
                 # the part id ABL orders take (coreAttack); older dumps lack it
                 obj['id'] = int(m.group(9))
             objects.append(obj)
+    by_cell = {(o['row'], o['col']): o for o in objects if o['kind'] == 'building' and o.get('id') is not None}
+    for obj in objects:
+        parent = by_cell.get(parents.get(obj.get('id')))
+        if parent:
+            obj['parent'] = parent['id']
     return {'side': side, 'objects': objects, 'expected': expected, 'offmap': offmap} if seen else None
 
 

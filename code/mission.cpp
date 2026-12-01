@@ -375,10 +375,12 @@ static void reportOffMapUnits (const char* missionName, const char* tag = "OFFMA
 //----------------------------------------------------------------------------------
 // class Mission
 //---------------------------------------------------------------------------
-// MC2_DUMP_OBJECTS: one line per building and turret, as the objectives find
-// them, and the map's size. Read by scripts/map_catalogue.py. id is the part
-// id ABL orders take (coreAttack): computing it from the cell misses buildings
-// keyed by another of their cells.
+// MC2_DUMP_OBJECTS: one line per building, turret and gate, as the objectives
+// find them, and the map's size. Read by scripts/map_catalogue.py. id is the
+// part id ABL orders take (coreAttack): computing it from the cell misses
+// buildings keyed by another of their cells. A [PARENT] line names the cell
+// of the building that controls a gate or powers a turret (its parent): a
+// gate opens for whoever holds its control (gate.cpp).
 static void dumpObject (const char* kind, GameObjectPtr obj)
 {
 	if (!obj)
@@ -391,15 +393,37 @@ static void dumpObject (const char* kind, GameObjectPtr obj)
 		obj->getPosition().x, obj->getPosition().y, row, col, obj->getPartId(), name ? name : "");
 }
 
+// The parent's map cell (row in the high word, column in the low), as the
+// object stores it: the object looks its parent up on its first update,
+// after this dump, so the watch id is not set yet.
+static void dumpParent (GameObjectPtr obj, DWORD parentId)
+{
+	if (obj && (parentId != 0xffffffff) && (parentId != 0))
+		printf("[PARENT] id=%ld row=%lu col=%lu\n", obj->getPartId(),
+			(unsigned long)(parentId >> 16), (unsigned long)(parentId & 0x0000ffff));
+}
+
 static void dumpMapObjects (const char* missionName)
 {
-	printf("[MAP] %s side=%.1f vertices=%ld buildings=%ld turrets=%ld\n", missionName,
+	printf("[MAP] %s side=%.1f vertices=%ld buildings=%ld turrets=%ld gates=%ld\n", missionName,
 		Terrain::worldUnitsMapSide, Terrain::realVerticesMapSide,
-		ObjectManager->getNumBuildings(), ObjectManager->getNumTurrets());
+		ObjectManager->getNumBuildings(), ObjectManager->getNumTurrets(), ObjectManager->getNumGates());
 	for (long i = 0; i < ObjectManager->getNumBuildings(); i++)
 		dumpObject("building", ObjectManager->getBuilding(i));
 	for (long i = 0; i < ObjectManager->getNumTurrets(); i++)
-		dumpObject("turret", ObjectManager->getTurret(i));
+	{
+		TurretPtr turret = ObjectManager->getTurret(i);
+		dumpObject("turret", turret);
+		if (turret)
+			dumpParent(turret, turret->parentId);
+	}
+	for (long i = 0; i < ObjectManager->getNumGates(); i++)
+	{
+		GatePtr gate = ObjectManager->getGate(i);
+		dumpObject("gate", gate);
+		if (gate)
+			dumpParent(gate, gate->parentId);
+	}
 	fflush(stdout);
 }
 
