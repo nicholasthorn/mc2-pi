@@ -135,7 +135,6 @@ UserHeapPtr				AblSymbolHeap = NULL;
 
 extern bool				GeneralAlarm;
 extern bool 			friendlyDestroyed;
-extern bool				useLOSAngle;			//code/gamecam.cpp: false for a free camera
 extern float			cameraLookHeight;		//mclib/camera.cpp
 void setObjectHidden (GameObjectPtr obj, bool hidden);	//code/objmgr.cpp
 extern bool 			enemyDestroyed;
@@ -5446,9 +5445,9 @@ void execSetCameraPosition(void) {
  	if (eye)
 		eye->setPosition(result,false);
 
-	//The engine puts the point on the ground and ignores z, except for a free
-	//camera (MC2_FREE_CAMERA, staged shots), which looks at a point z above it
-	cameraLookHeight = useLOSAngle ? 0.0f : camPos[2];
+	//z: how high above the ground a free camera (MC2_FREE_CAMERA) looks;
+	//other cameras look at the ground and ignore it
+	cameraLookHeight = camPos[2];
 }
 
 //*****************************************************************************

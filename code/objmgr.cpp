@@ -107,7 +107,9 @@
 #include<algorithm>
 #include<vector>
 
-// objects kept out of the world render: setObjectHidden() below
+// Objects a mission script keeps out of the world render (a staged
+// cutscene shot hides a map's own marker); cleared with the object
+// manager, not saved
 static std::vector<GameObjectPtr> hiddenObjects;
 
 #define BRIDGE_OBJTYPE				448
@@ -1467,14 +1469,10 @@ void GameObjectManager::destroy (void)
 }
 
 //---------------------------------------------------------------------------
-// Objects a mission script keeps out of the world render (setObjectHidden,
-// code/ablmc2.cpp): a staged cutscene shot hides a map's own marker or a
-// building in the way. Cleared with the object manager (hiddenObjects, at
-// the top of this file); not saved.
-
+// ABL setObjectHidden (code/ablmc2.cpp)
 void setObjectHidden (GameObjectPtr obj, bool hidden) {
 
-	std::vector<GameObjectPtr>::iterator it = std::find(hiddenObjects.begin(), hiddenObjects.end(), obj);
+	auto it = std::find(hiddenObjects.begin(), hiddenObjects.end(), obj);
 	if (hidden && (it == hiddenObjects.end()))
 		hiddenObjects.push_back(obj);
 	else if (!hidden && (it != hiddenObjects.end()))
@@ -1483,7 +1481,7 @@ void setObjectHidden (GameObjectPtr obj, bool hidden) {
 
 static bool objectHidden (GameObjectPtr obj) {
 
-	return !hiddenObjects.empty() && (std::find(hiddenObjects.begin(), hiddenObjects.end(), obj) != hiddenObjects.end());
+	return std::find(hiddenObjects.begin(), hiddenObjects.end(), obj) != hiddenObjects.end();
 }
 
 void GameObjectManager::render (bool terrain, bool movers, bool other) {

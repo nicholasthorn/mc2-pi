@@ -24,6 +24,7 @@
 #include "utils/args_file.h"
 
 #include <signal.h>
+#include <algorithm>
 #include <string>
 #include <vector>
 
@@ -850,12 +851,9 @@ int main(int argc, char** argv)
         // scenario. A list, n1,n2,...: one each, named "shot<n>" (staged
         // cutscene art, planning/future-features/ENGINE-STAGED-ART.md).
         static const std::vector<long> shot_frames = parse_shot_frames(getenv("MC2_SHOT_FRAME"));
-        if(g_bench && g_gameplay_started) {
-            for(long f : shot_frames) {
-                if(f == frame_count)
-                    g_bench_shot = shot_frames.size() == 1 ? std::string("shot") : "shot" + std::to_string(f);
-            }
-        }
+        if(g_bench && g_gameplay_started &&
+           std::find(shot_frames.begin(), shot_frames.end(), frame_count) != shot_frames.end())
+            g_bench_shot = shot_frames.size() == 1 ? std::string("shot") : "shot" + std::to_string(frame_count);
         gos_xr::hudFrame(run_logic);
         draw_screen();
 		uint64_t capture_ticks = 0;
