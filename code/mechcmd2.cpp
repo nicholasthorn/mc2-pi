@@ -136,6 +136,7 @@ bool useLeftRightMouseProfile = true; // if false, use old style commands
 bool justResaveAllMaps = false;
 extern bool useWaterInterestTexture;
 extern bool useShadows;
+extern bool useLOSAngle;		//code/gamecam.cpp: false for a free camera
 
 extern bool aborted;
 bool gotBombData = false;
@@ -1297,8 +1298,11 @@ void __stdcall InitializeGameEngine()
 				if (result != NO_ERR)
 					Camera::AltitudeMinimum = 560.0f;
 
-				if (Camera::AltitudeMinimum < 110.0f)
-					Camera::AltitudeMinimum = 110.0f;
+				//a free camera (MC2_FREE_CAMERA, staged cutscene shots) may come
+				//as close as its 20 m near plane allows
+				const float altitudeFloor = useLOSAngle ? 110.0f : 25.0f;
+				if (Camera::AltitudeMinimum < altitudeFloor)
+					Camera::AltitudeMinimum = altitudeFloor;
 
 				result = systemFile->readIdFloat("AltitudeMaximumHi",Camera::AltitudeMaximumHi);
 				if (result != NO_ERR)
