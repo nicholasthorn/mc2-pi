@@ -370,6 +370,43 @@ director's look. About 5 minutes a director, all headless.
   dissolves and a lingering release (Spielberg) against hard cuts and a
   1.6 s turn (Leone) feel different before the pictures do.
 
+### Restyled five ways (2026-12-01)
+
+The five directed cuts through ChatGPT, one chat per director, the look
+in the prompt instead of a grade (`thorin/staged/llm_cut.py`; frames,
+clips and a sheet, engine against restyle, in `looks_test/llm/`). Parallax
+is a director's choice: Spielberg and Kubrick move the camera into depth,
+so their shots were restyled twice (the frame, then "the same picture
+without the machines") and cut as layers; Nolan, Leone and noir hold
+still or read as panels, so their shots are single pictures moving as a
+whole. 35 images, five agents side by side in one Chrome, about 35
+minutes, no refusals or limits.
+
+- **The restyle is where the director's look lives.** Spielberg's gold
+  beams in blue mist and light through the clouds, Nolan's cold real
+  steel, Leone's amber metal and dusk, Kubrick's teal order, noir's ink,
+  rain and red lights: each is far past what a grade does to the engine's
+  frames, and the five are as far apart as the directors.
+- **The framing survives.** Every image kept its shot's composition, the
+  mechs' places and poses, and the camera; the directors' choices (the
+  edge, the symmetry, the tilt, the worm's eye) all came through.
+- **It rescues the weak shots.** Leone's extreme close-ups, slabs of
+  armour in the engine, read as weathered gun barrels and cockpit glass;
+  the low-detail models become machines. The model also adds what the
+  look implies (rain and a moon for noir, puddles and mist for Spielberg)
+  and turns stubby arms into cannon.
+- **Registration is weak on painted styles.** Feature matching found the
+  engine frame in the restyle for about half the shots (photographic
+  looks best); the rest fall back to a centre crop, which works because
+  the model paints the whole frame at its shape and keeps the layout.
+  Restyled plates rarely match their frame by features, so the layers
+  meet where the model kept both alike: Spielberg's parallax is clean,
+  Kubrick's shows faint ghosts where the beams cross the trees. One fit
+  stretched the edge of a frame (Spielberg's close-up, a smeared top
+  strip). The model may also draw a film border (Kubrick): trimmed.
+- **Consistency across shots holds within a chat** (palette, sky, paint),
+  but the moon wanders from shot to shot.
+
 ## Next steps
 
 In order; each is a PR or a commit of its own. The restyle is parked, so
