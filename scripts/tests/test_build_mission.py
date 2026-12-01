@@ -439,6 +439,51 @@ class Kinds(unittest.TestCase):
             self.t.build(SPEC)
         self.assertIn('approach', str(cm.exception))
 
+    def test_defect_turns_buildings_on_success(self):
+        # when "hangar" succeeds, the mission script hands the named
+        # building to the player's team (a Gate Control: its gates follow)
+        fit, _ = self.fit(SPEC.replace('after = "field"\n', 'after = "field"\n'
+                                       'defect = [{building = "Hangar", near = [450, 650]}]\n', 1))
+        script = self.files['data/missions/t1.abl']
+        self.assertIn('if ((not defected1) and (checkObjectiveStatus(1) == 1)) then', script)
+        self.assertIn('objectChangeSides(122301, 0);', script)
+
+    def test_defect_needs_a_building_with_a_part_id(self):
+        with self.assertRaises(bm.SpecError) as cm:
+            self.t.build(SPEC.replace('after = "field"\n', 'after = "field"\n'
+                                      'defect = [{building = "Nothing", near = [0, 0]}]\n', 1))
+        self.assertIn('Nothing', str(cm.exception))
+
+    def test_duds_stop_a_unit_firing(self):
+        # from the objective on, no target priorities and no target: the
+        # unit keeps moving but its sabotaged ammunition never fires
+        spec = SPEC.replace('release = "hangar"\ntarget = "field"\n',
+                            'release = "hangar"\ntarget = "field"\nduds = "hangar"\n')
+        fit, _ = self.fit(spec)
+        self.assertEqual(fit.get('Warrior3', 'Brain'), 't1_wave_hangar_field_wave_duds')
+        abl = self.files['data/missions/warriors/t1_wave_hangar_field_wave_duds.abl']
+        self.assertIn('if ((not duds) and (checkObjectiveStatus(1) == 1)) then', abl)
+        self.assertIn('setTargetPriority(1, TARGET_PRIORITY_NONE, 0, 0, 0);', abl)
+        # cleared after the pilot events, which could pick a target again
+        update = abl.split('function update')[1].split('endfunction')[0]
+        self.assertGreater(update.index('setTarget(-1, 0);'), update.index('getNextPilotEvent'))
+
+    def test_duds_must_name_an_objective(self):
+        with self.assertRaises(bm.SpecError) as cm:
+            self.guards('brain = "guard"\nduds = "never"\n')
+        self.assertIn('not an objective', str(cm.exception))
+
+    def test_capture_building(self):
+        # a building's team changes to the captor's (a Gate Control then
+        # opens its gates for the player: code/gate.cpp)
+        fit, _ = self.fit(SPEC.replace('kind = "destroy_building"', 'kind = "capture_building"'), autoplay=True)
+        b = 'Team0Objective1Condition0'
+        self.assertEqual(fit.get(b, 'ConditionSpeciesString'), 'CaptureSpecificStructure')
+        self.assertEqual(fit.get(b, 'ConditionSpecies'), '15')
+        self.assertEqual(fit.get(b, 'CellX'), '40')
+        auto = self.files['data/missions/warriors/t1_autoplay.abl']
+        self.assertIn('coreMoveTo(approach1, 0);\n\t\tcoreCapture(122301, 0);', auto)
+
     def test_a_deadline_cannot_go_on_a_protect(self):
         # the engine fails an objective only when all its failure conditions
         # succeed: a deadline would need the building lost as well

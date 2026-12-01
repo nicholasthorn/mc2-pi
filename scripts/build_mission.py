@@ -16,22 +16,27 @@ campaigns/testbed/tb_01.toml):
               ignoring contacts; release optional), withdraw + exit (any
               enemy: when that objective succeeds, it walks to exit and
               withdraws, counting as fled once out of the player's view),
-              rotation, variant
+              duds (guard, wave: from when that objective succeeds its
+              ammunition is sabotaged and it never fires), rotation, variant
               (VariantNumber), paint ("player" | "enemy" | [base,
               highlight1, highlight2]); a group's units share one brain,
-              so the same route, exit, release and withdraw
+              so the same route, exit, release, withdraw and duds
   [[objective]] id, title, description, kind ("reach" | "destroy_building"
-              | "destroy_units" | "capture_units" | "drive_off" |
-              "protect"), area + radius (reach), building + near
-              (destroy_building, protect: the building of that name nearest
-              the point), units (destroy_units, capture_units, drive_off
+              | "capture_building" | "destroy_units" | "capture_units" |
+              "drive_off" | "protect"), area + radius (reach), building +
+              near (destroy_building, capture_building, protect: the
+              building of that name nearest the point; a captured Gate
+              Control opens its gates for the player), approach (a
+              passable point to walk to first; default the nearest start), units (destroy_units, capture_units, drive_off
               (destroyed or fled), protect: a group), until (protect: it
               succeeds when that objective does, and fails if what it
               protects is destroyed first; for a group, only when all of
               it is), deadline (seconds: the objective fails once the
               mission has run that long), after (shown once that objective
               succeeds), secondary, marker, reward, message, radio (a movie
-              for the comms window)
+              for the comms window), defect ([{building, near}, ...]: on
+              success those buildings change to the player's side; a Gate
+              Control's gates then open for the player)
   [purchase]  mechs, pilots
 
 Positions come from the map catalogue (campaigns/maps.json,
@@ -74,7 +79,11 @@ COLORS = {'player': (-16711936, -16760832, -16760832),
           ('enemy', 1): (-16760704, -79310, -79310),
           ('enemy', 2): (-1944008, -2968202, -10342144)}
 MAP_BLOCKS = ('Cameras', 'Water', 'Terrain', 'Weather', 'TheSky', 'ColorMap')
-KINDS = ('reach', 'destroy_building', 'destroy_units', 'capture_units', 'drive_off', 'protect')
+KINDS = ('reach', 'destroy_building', 'capture_building', 'destroy_units', 'capture_units', 'drive_off',
+         'protect')
+# kinds that name one building, and its condition (condition_species_type)
+BUILDING_KINDS = {'destroy_building': (4, 'DestroySpecificStructure'),
+                  'capture_building': (15, 'CaptureSpecificStructure')}
 # kinds that name a group of enemy units, and the condition each unit gets
 # (condition_species_type in code/objective.h)
 GROUP_KINDS = {'destroy_units': (3, 'DestroySpecificEnemyUnit'),
@@ -310,6 +319,7 @@ def resolve(spec, catalogue, units):
                       'group': _ident(u.get('group', side), '%s: group' % where),
                       'release': u.get('release'), 'target': u.get('target'),
                       'route': route, 'withdraw': u.get('withdraw'), 'exit': exit_at,
+                      'duds': u.get('duds'),
                       'variant': variant, 'colors': colors,
                       'rotation': float(_number(u, 'rotation', 180 if side == 'player' else 0, where))})
     if not any(p['side'] == 'player' for p in parts):
@@ -336,7 +346,16 @@ def resolve(spec, catalogue, units):
               'description': o.get('description', o.get('title', oid)),
               'secondary': bool(o.get('secondary', False)), 'marker': bool(o.get('marker', True)),
               'reward': int(_number(o, 'reward', 0, where)), 'message': o.get('message'), 'radio': o.get('radio'),
-              'after': o.get('after'), 'until': o.get('until'), 'deadline': None}
+              'after': o.get('after'), 'until': o.get('until'), 'deadline': None, 'defect': []}
+        # buildings handed to the player when this objective succeeds
+        for k, dfc in enumerate(o.get('defect') or []):
+            if not isinstance(dfc, dict):
+                raise SpecError('%s: defect = [{building = "...", near = [x, y]}, ...]' % where)
+            b = _building(entry, dfc, '%s: defect %d' % (where, k + 1), m['map'])
+            if b['part_id'] is None:
+                raise SpecError('%s: defect %d: the catalogue has no part id for the %s (rebuild it)'
+                                % (where, k + 1, b['building']))
+            ob['defect'].append(b)
         if o.get('deadline') is not None:
             ob['deadline'] = float(_number(o, 'deadline', 0, where))
             if ob['deadline'] <= 0:
@@ -358,7 +377,7 @@ def resolve(spec, catalogue, units):
             else:
                 ob['targets'] = _group(parts, o, where)
                 ob['x'], ob['y'] = _centre(ob['targets'])
-        elif kind == 'destroy_building':
+        elif kind in BUILDING_KINDS:
             b = _building(entry, o, where, m['map'])
             ob.update(b)
             # where to stand to attack it: the spec's approach point, or the
@@ -395,15 +414,15 @@ def resolve(spec, catalogue, units):
     shared = {}
     for p in parts:
         keys = {'wave': ('release', 'target'), 'convoy': ('release',) if p['release'] else ()}.get(p['brain'], ())
-        for key in keys + (('withdraw',) if p['withdraw'] else ()):
+        for key in keys + tuple(k for k in ('withdraw', 'duds') if p[k]):
             if p[key] not in ids:
                 raise SpecError('%s %s: %s %s is not an objective' % (p['unit'], p['group'], key, p[key]))
         # a group's brain is one script: its units share its route and exit
         if p['side'] == 'enemy':
-            mine = (p['route'], p['exit'], p['release'], p['withdraw'])
+            mine = (p['route'], p['exit'], p['release'], p['withdraw'], p['duds'])
             if shared.setdefault(brain_name(p), mine) != mine:
-                raise SpecError('units of group %s share one brain: give them the same route, exit, release '
-                                'and withdraw' % p['group'])
+                raise SpecError('units of group %s share one brain: give them the same route, exit, release, '
+                                'withdraw and duds' % p['group'])
     return {'mission': m, 'map': entry, 'parts': parts, 'objectives': objectives,
             'purchase': spec.get('purchase') or {}}
 
@@ -506,8 +525,8 @@ def render_objective(o, released):
         conditions.append(_species(18, 'MoveAnyUnitToArea') +
                           ['f TargetCenterX = %s' % _f(o['x']), 'f TargetCenterY = %s' % _f(o['y']),
                            'f TargetRadius = %s' % _f(o['radius'])])
-    elif o['kind'] == 'destroy_building':
-        conditions.append(_species(4, 'DestroySpecificStructure') + _structure(o))
+    elif o['kind'] in BUILDING_KINDS:
+        conditions.append(_species(*BUILDING_KINDS[o['kind']]) + _structure(o))
     elif o['kind'] == 'protect':
         # the engine fails an objective when all its failure conditions
         # succeed, so a group is lost only when every unit in it is
@@ -562,6 +581,8 @@ def brain_name(p):
         name = 'wave_%s_%s' % (p['release'], p['target'])
     if p.get('withdraw'):
         name += '_withdraw' if p['brain'] == 'convoy' else '_%s_withdraw' % p['group']
+    if p.get('duds'):
+        name += '_duds' if (p['brain'] == 'convoy' or p.get('withdraw')) else '_%s_duds' % p['group']
     return name
 
 
@@ -664,6 +685,30 @@ endstate;
 ''')
 
 
+def _duds(d):
+    """The duds pieces of a brain: (vars, init, update check, after the
+    pilot events). d = (objective index, objective id) or None. From the
+    objective's success the unit's ammunition is sabotaged: it has no
+    target priorities and its target is cleared every update (after the
+    pilot events, which could pick one), so it moves but never fires."""
+    if not d:
+        return '', '', '', ''
+    return ('		static boolean			duds;\n', '		duds = false;\n',
+            '''		if ((not duds) and (checkObjectiveStatus(%d) == 1)) then
+			duds = true;
+			setTargetPriority(0, TARGET_PRIORITY_NONE, 0, 0, 0);
+			setTargetPriority(1, TARGET_PRIORITY_NONE, 0, 0, 0);
+		endif;
+''' % d[0], '''		if (duds) then
+			setTarget(-1, 0);
+		endif;
+''')
+
+
+def _dnote(d):
+    return '' if not d else '\n// From objective %d (%s) its ammunition is sabotaged: it never fires.' % d
+
+
 def _wnote(w):
     return '' if not w else '\n// When objective %d (%s) succeeds it leaves by (%.0f, %.0f) and withdraws.' % (
         w[0], w[1], w[2][0], w[2][1])
@@ -678,17 +723,18 @@ def _patrol(state, points):
 CRITERIA = 'CONTACT_CRITERIA_ENEMY + CONTACT_CRITERIA_VISUAL_OR_SENSOR + CONTACT_CRITERIA_NOT_DISABLED'
 
 
-def render_guard(name, radius=400, withdraw=None):
+def render_guard(name, radius=400, withdraw=None, duds=None):
     wv, wi, wu, ws = _withdraw(withdraw)
+    dv, di, du, da = _duds(duds)
     return """// %(name)s: generated by scripts/build_mission.py. Holds its start
-// position and engages any enemy mover within %(radius)d m.%(wnote)s
+// position and engages any enemy mover within %(radius)d m.%(wnote)s%(dnote)s
 fsm %(name)s;
 	var
 		static WorldPosition		startPosition;
 		static integer			AttackStateHandle;
 		static integer			numFunctionalWeapons;
 		static integer[20]		weaponList;
-%(wv)s
+%(wv)s%(dv)s
 function init;
 	code
 		getObjectPosition(-1, startPosition);
@@ -696,10 +742,10 @@ function init;
 		setTargetPriority(1, TARGET_PRIORITY_MOVER, 0, %(radius)d, %(crit)s);
 		setTargetPriority(2, TARGET_PRIORITY_NONE, 0, 0, 0);
 		AttackStateHandle = getStateHandle("attack");
-%(wi)sendfunction;
+%(wi)s%(di)sendfunction;
 
 function update : integer;
-%(vars)s%(wu)s%(events)s		return(0);
+%(vars)s%(wu)s%(du)s%(events)s%(da)s		return(0);
 endfunction;
 
 %(common)s
@@ -713,14 +759,16 @@ endstate;
 endfsm.
 """ % {'name': name, 'radius': radius, 'engage': int(radius * 1.5), 'crit': CRITERIA,
        'vars': UPDATE_VARS, 'events': PILOT_EVENTS, 'common': COMMON,
-       'wv': wv, 'wi': wi, 'wu': wu, 'ws': ws, 'wnote': _wnote(withdraw)}
+       'wv': wv, 'wi': wi, 'wu': wu, 'ws': ws, 'wnote': _wnote(withdraw),
+       'dv': dv, 'di': di, 'du': du, 'da': da, 'dnote': _dnote(duds)}
 
 
-def render_wave(name, release_index, release_id, tx, ty, withdraw=None):
+def render_wave(name, release_index, release_id, tx, ty, withdraw=None, duds=None):
     wv, wi, wu, ws = _withdraw(withdraw)
+    dv, di, du, da = _duds(duds)
     return """// %(name)s: generated by scripts/build_mission.py. Holds its start
 // position (fighting back if attacked) until objective %(index)d (%(rid)s)
-// succeeds, then marches on (%(tx).0f, %(ty).0f), engaging movers within 800 m.%(wnote)s
+// succeeds, then marches on (%(tx).0f, %(ty).0f), engaging movers within 800 m.%(wnote)s%(dnote)s
 fsm %(name)s;
 	var
 		static WorldPosition		startPosition;
@@ -730,7 +778,7 @@ fsm %(name)s;
 		static integer			AttackStateHandle;
 		static integer			numFunctionalWeapons;
 		static integer[20]		weaponList;
-%(wv)s
+%(wv)s%(dv)s
 function init;
 	code
 		getObjectPosition(-1, startPosition);
@@ -748,7 +796,7 @@ function init;
 		attackPatrolState[6] = %(crit)s;
 		attackPatrolPath[0, 0] = %(tx).1f;
 		attackPatrolPath[0, 1] = %(ty).1f;
-%(wi)sendfunction;
+%(wi)s%(di)sendfunction;
 
 function update : integer;
 %(vars)s%(wu)s		if ((not released) and (checkObjectiveStatus(%(index)d) == 1)) then
@@ -756,7 +804,7 @@ function update : integer;
 			setTargetPriority(1, TARGET_PRIORITY_MOVER, 0, 800, %(crit)s);
 			trans moveIn;
 		endif;
-%(events)s		return(0);
+%(du)s%(events)s%(da)s		return(0);
 endfunction;
 
 %(common)s
@@ -790,14 +838,16 @@ endstate;
 endfsm.
 """ % {'name': name, 'index': release_index, 'rid': release_id, 'tx': tx, 'ty': ty, 'crit': CRITERIA,
        'vars': UPDATE_VARS, 'events': PILOT_EVENTS, 'common': COMMON,
-       'wv': wv, 'wi': wi, 'wu': wu, 'ws': ws, 'wnote': _wnote(withdraw)}
+       'wv': wv, 'wi': wi, 'wu': wu, 'ws': ws, 'wnote': _wnote(withdraw),
+       'dv': dv, 'di': di, 'du': du, 'da': da, 'dnote': _dnote(duds)}
 
 
-def render_convoy(name, route, release=None, withdraw=None):
+def render_convoy(name, route, release=None, withdraw=None, duds=None):
     """Drives its route once, from the first point, ignoring contacts, then
     stops at the end. Unarmed units (trucks) are fine: no weapons check.
     release = (objective index, id) or None (drives at once)."""
     wv, wi, wu, ws = _withdraw(withdraw)
+    dv, di, du, da = _duds(duds)
     points = ''.join('		convoyPath[%d, 0] = %.1f;\n		convoyPath[%d, 1] = %.1f;\n' % (k, x, k, y)
                      for k, (x, y) in enumerate(route))
     if release:
@@ -817,10 +867,10 @@ fsm %(name)s;
 		static boolean			released;
 		static PatrolState		convoyState;
 		static PatrolPath			convoyPath;
-%(wv)s
+%(wv)s%(dv)s
 function init;
 	code
-%(start)s%(patrol)s%(points)s%(wi)sendfunction;
+%(start)s%(patrol)s%(points)s%(wi)s%(di)sendfunction;
 
 function update : integer;
 	code
@@ -850,7 +900,8 @@ endstate;
 endfsm.
 """ % {'name': name, 'when': when, 'n': len(route), 'start': start, 'check': check,
        'patrol': _patrol('convoyState', len(route)), 'points': points,
-       'wv': wv, 'wi': wi, 'wu': wu, 'ws': ws, 'wnote': _wnote(withdraw)}
+       'wv': wv, 'wi': wi, 'wu': wu, 'ws': ws, 'wnote': _wnote(withdraw),
+       'dv': dv, 'di': di, 'du': du, 'da': da, 'dnote': _dnote(duds)}
 
 
 def render_autoplay(name, objectives):
@@ -906,7 +957,7 @@ def render_autoplay(name, objectives):
                      '		resetOrders(1);\n		trans %s;' % (k, k, nxt))
             checks.append('		if ((stage == %d) and (checkObjectiveStatus(%d) == 1)) then\n'
                           '			stage = %d;\n			trans %s;\n		endif;' % (k, o['index'], k + 1, nxt))
-        elif o['kind'] == 'destroy_building':
+        elif o['kind'] in BUILDING_KINDS:
             # the building's part id from the catalogue's dump; the cell
             # formula (older catalogues) names nothing for some buildings
             target = (str(o['part_id']) if o.get('part_id') is not None
@@ -920,9 +971,10 @@ def render_autoplay(name, objectives):
             ax, ay = o.get('approach') or (o['x'], o['y'])
             inits.append('		approach%d[0] = %.1f;\n		approach%d[1] = %.1f;\n		approach%d[2] = 0;'
                          % (k, ax, k, ay, k))
-            order = ('		coreMoveTo(approach%d, 0);\n'
-                     '		coreAttack(%s, TACORDER_PARAM_PURSUE + TACORDER_PARAM_OBLITERATE);\n'
-                     '		resetOrders(1);\n		trans %s;' % (k, target, nxt))
+            act = ('coreCapture(%s, 0)' % target if o['kind'] == 'capture_building'
+                   else 'coreAttack(%s, TACORDER_PARAM_PURSUE + TACORDER_PARAM_OBLITERATE)' % target)
+            order = ('		coreMoveTo(approach%d, 0);\n		%s;\n'
+                     '		resetOrders(1);\n		trans %s;' % (k, act, nxt))
             # move on as soon as the objective succeeds: a destroyed building
             # no longer exists, so the attack order would find nothing and
             # fall back to fighting whatever enemy is near
@@ -943,7 +995,7 @@ def render_autoplay(name, objectives):
     last = len(steps) - 1
     decls = ''.join('		static WorldPosition		point%d;\n' % k for k in range(len(steps)))
     decls += ''.join('		static WorldPosition		approach%d;\n' % k
-                     for k, o in enumerate(steps) if o['kind'] == 'destroy_building')
+                     for k, o in enumerate(steps) if o['kind'] in BUILDING_KINDS)
     decls += ''.join('		static PatrolState		patrolState%d;\n		static PatrolPath		patrolPath%d;\n' % (k, k)
                      for k, o in enumerate(steps) if o['kind'] == 'reach')
     return """// %(name)s: generated by scripts/build_mission.py, test only (build
@@ -1001,7 +1053,19 @@ endfsm.
        'checks': '\n'.join(checks), 'states': '\n'.join(states), 'last': max(last, 0)}
 
 
-def render_script(mid):
+def render_script(mid, objectives=()):
+    """The mission's script. An objective's defect buildings change to the
+    player's side (team 0) when it succeeds: a Gate Control's gates follow
+    their control's team (code/gate.cpp) and open for the player."""
+    turns = [o for o in objectives if o.get('defect')]
+    decls = ''.join('\t\tstatic boolean\t\tdefected%d;\n' % o['index'] for o in turns)
+    inits = ''.join('\t\tdefected%d = false;\n' % o['index'] for o in turns)
+    code = ''
+    for o in turns:
+        code += '\t\tif ((not defected%d) and (checkObjectiveStatus(%d) == 1)) then\n' % (o['index'], o['index'])
+        code += '\t\t\tdefected%d = true;\n' % o['index']
+        code += ''.join('\t\t\tobjectChangeSides(%d, 0);\n' % b['part_id'] for b in o['defect'])
+        code += '\t\tendif;\n'
     return """// %s: mission script, generated by scripts/build_mission.py. Win and
 // loss come from the objectives and the engine (all player units down).
 module %s : integer;
@@ -1009,16 +1073,16 @@ module %s : integer;
 		#include_ "misconst.abi"
 	var
 		static integer		ScenarioResult;
-
+%s
 function init;
 	code
 		ScenarioResult = PLAYING;
-endfunction;
+%sendfunction;
 
 	code
-		return (ScenarioResult);
+%s		return (ScenarioResult);
 endmodule.
-""" % (mid, mid)
+""" % (mid, mid, decls, inits, code)
 
 
 def render_purchase(model, data):
@@ -1051,7 +1115,7 @@ def build(spec_text, data, catalogue, units, autoplay=False):
             if p['side'] == 'player':
                 p['brain'] = '%s_autoplay' % mid
     files['data/missions/%s.fit' % mid] = render_fit(model, map_blocks(stock))
-    files['data/missions/%s.abl' % mid] = render_script(mid)
+    files['data/missions/%s.abl' % mid] = render_script(mid, model['objectives'])
     files['data/missions/purchase_%s.fit' % mid] = render_purchase(model, data)
     ids = {o['id']: o for o in model['objectives']}
     for p in model['parts']:
@@ -1062,14 +1126,15 @@ def build(spec_text, data, catalogue, units, autoplay=False):
         if path in files:
             continue
         w = (ids[p['withdraw']]['index'], p['withdraw'], p['exit']) if p['withdraw'] else None
+        d = (ids[p['duds']]['index'], p['duds']) if p['duds'] else None
         if p['brain'] == 'guard':
-            files[path] = render_guard(name, withdraw=w)
+            files[path] = render_guard(name, withdraw=w, duds=d)
         elif p['brain'] == 'convoy':
             r = (ids[p['release']]['index'], p['release']) if p['release'] else None
             files[path] = render_convoy(name, p['route'], r, w)
         else:
             t = ids[p['target']]
-            files[path] = render_wave(name, ids[p['release']]['index'], p['release'], t['x'], t['y'], w)
+            files[path] = render_wave(name, ids[p['release']]['index'], p['release'], t['x'], t['y'], w, d)
     try:
         files['data/missions/warriors/%s_autoplay.abl' % mid] = render_autoplay('%s_autoplay' % mid,
                                                                                 model['objectives'])
