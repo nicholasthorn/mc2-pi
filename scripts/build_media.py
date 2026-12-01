@@ -15,7 +15,11 @@ and this script makes, in a game directory:
   data/sound/<movie>.wav    a radio call's sound, which the comms window plays
 
 Full-screen shots use art/<line>.png when it exists, else a stand-in from
-stock art. Briefings are the mission's own map (textures/<map>.burnin.tga)
+stock art; a full movie whose detail names a staged cut (a directory in the
+media directory, from the staged tools' `direct.py cut`: cut.json and its
+engine frames) takes the lines that cut plays under from it, each shot's
+camera move with the mechs over the clean plate as parallax
+(planning/future-features/ENGINE-STAGED-ART.md). Briefings are the mission's own map (textures/<map>.burnin.tga)
 with the player's drop point and numbered markers for its objectives,
 placed from the mission spec through build_mission.py, so they match the
 mission. Radio calls show a card with the speaker's name and the pilot's
@@ -88,6 +92,8 @@ def parse_movies(text, line_ids):
         if not shots:
             raise MediaError('%s: no lines' % where)
         m = {'name': name, 'kind': kind, 'shots': shots}
+        if kind == 'full' and detail not in ('', '-'):
+            m['staged'] = detail
         if kind == 'brief':
             m['spec'] = detail
         elif kind == 'radio':
@@ -145,6 +151,36 @@ def focus(model, oid):
         if o['id'] == oid:
             return (o['x'], o['y'])
     raise MediaError('%s: no objective %s' % (model['mission']['id'], oid))
+
+
+#---------------------------------------------------------------- moves
+NEAR_BG = 0.45   # a staged shot's ground takes this share of its camera move; the mechs all of it
+
+
+def zoom_move(n, size, z0, z1, c0, c1, up=4):
+    """ffmpeg filter for n frames of a still: scaled to fill up times the
+    frame, then zoomed from z0 to z1 while its centre moves from c0 to c1
+    (fractions of the image)."""
+    w, h = size
+    return ("scale={uw}:{uh}:force_original_aspect_ratio=increase,crop={uw}:{uh},"
+            "zoompan=z='{z0}+({z1}-{z0})*on/{n}':x='iw*({x0}+({x1}-{x0})*on/{n})-iw/zoom/2':"
+            "y='ih*({y0}+({y1}-{y0})*on/{n})-ih/zoom/2':d={n}:s={w}x{h}:fps={fps}").format(
+        uw=w * up, uh=h * up, z0=z0, z1=z1, n=n, x0=c0[0], x1=c1[0], y0=c0[1], y1=c1[1], w=w, h=h, fps=FPS)
+
+
+def layer_move(shot, k):
+    """(z0, z1, c0, c1) for a layer taking the share k of a staged shot's
+    camera move (cut.json: zoom, centre, pan, push)."""
+    c0 = tuple(shot['centre'])
+    c1 = (c0[0] + shot['pan'][0] * k, c0[1] + shot['pan'][1] * k)
+    return shot['zoom'], shot['zoom'] + shot['push'] * k, c0, c1
+
+
+def share(total, weights):
+    """total split in proportion to weights (a line's length between its
+    staged shots)."""
+    s = float(sum(weights))
+    return [total * w / s for w in weights]
 
 
 #---------------------------------------------------------------- tools
@@ -216,22 +252,23 @@ class Builder:
         rows.append(row)
         return '\n'.join(rows)
 
+    def caption_png(self, cap, size, out):
+        """The caption as a translucent box of white text."""
+        w, h = size
+        run(['magick', '-background', 'rgba(0,0,0,0.55)', '-fill', 'white', '-font', self.font,
+             '-pointsize', str(min(h // 18, w // 32)), '-interline-spacing', '3', 'label:' + cap,
+             '-bordercolor', 'rgba(0,0,0,0.55)', '-border', '8', out])
+        return out
+
     def kenburns(self, img, out, secs, size, z0, z1, c0, c1, cap=None):
         """A still, zoomed from z0 to z1 while its centre moves from c0 to
         c1 (fractions of the image), with a caption along the bottom."""
         w, h = size
         n = int(secs * FPS + 0.5)
-        zp = ("zoompan=z='{z0}+({z1}-{z0})*on/{n}':x='iw*({x0}+({x1}-{x0})*on/{n})-iw/zoom/2':"
-              "y='ih*({y0}+({y1}-{y0})*on/{n})-ih/zoom/2':d={n}:s={w}x{h}:fps={fps}").format(
-            z0=z0, z1=z1, n=n, x0=c0[0], x1=c1[0], y0=c0[1], y1=c1[1], w=w, h=h, fps=FPS)
-        vf = 'scale=%d:%d:force_original_aspect_ratio=increase,crop=%d:%d,%s' % (w * 4, h * 4, w * 4, h * 4, zp)
+        vf = zoom_move(n, size, z0, z1, c0, c1)
         fade = 'fade=t=in:st=0:d=0.3,fade=t=out:st=%.3f:d=0.3,format=yuv420p' % (secs - 0.3)
         if cap:
-            fs = min(h // 18, w // 32)
-            png = out + '.cap.png'
-            run(['magick', '-background', 'rgba(0,0,0,0.55)', '-fill', 'white', '-font', self.font,
-                 '-pointsize', str(fs), '-interline-spacing', '3', 'label:' + cap,
-                 '-bordercolor', 'rgba(0,0,0,0.55)', '-border', '8', png])
+            png = self.caption_png(cap, size, out + '.cap.png')
             run(['ffmpeg', '-v', 'error', '-y', '-loop', '1', '-i', img, '-loop', '1', '-i', png,
                  '-filter_complex', '[0]%s[bg];[bg][1]overlay=(W-w)/2:H-h-%d:shortest=1,%s' % (vf, h // 14, fade),
                  '-frames:v', str(n), '-r', str(FPS), out])
@@ -258,12 +295,73 @@ class Builder:
                  '-flatten', out])
         return out
 
+    def staged_cut(self, m):
+        """A full movie's staged cut (detail: its directory in the media
+        directory, from direct.py cut): its shots grouped by the line they
+        play under, or None."""
+        if not m.get('staged'):
+            return None
+        d = os.path.join(self.media, m['staged'])
+        try:
+            with open(os.path.join(d, 'cut.json')) as f:
+                cut = json.load(f)
+        except OSError:
+            raise MediaError('%s: no staged cut %s/cut.json' % (m['name'], d))
+        lines = {}
+        for s in cut['shots']:
+            if 'line' not in s:
+                raise MediaError('%s: %s/cut.json: shot %s has no line (cut it again with direct.py cut)' %
+                                 (m['name'], d, s.get('num')))
+            lines.setdefault(s['line'], []).append(s)
+        if not any(lid in lines for lid, _ in m['shots']):
+            raise MediaError('%s: the staged cut plays under none of its lines' % m['name'])
+        return d, lines
+
+    def staged(self, d, shots, out, secs, size, cap):
+        """A line from staged shots: each one's camera move (cut.json) over
+        its engine frame, the mechs' layer (fg) taking all of the move and
+        the ground (bg, the clean plate) NEAR_BG of it, which is the
+        parallax; the line's length shared between its shots in proportion
+        to theirs; hard cuts, then the caption and fades as for a still."""
+        w, h = size
+        segs = []
+        for i, (s, t) in enumerate(zip(shots, share(secs, [s['secs'] for s in shots]))):
+            n = max(1, int(t * FPS + 0.5))
+            seg = '%s.%d.mp4' % (out, i)
+            img = lambda name: os.path.join(d, '%s%d.png' % (name, s['num']))
+            fg = zoom_move(n, size, *layer_move(s, 1.0), up=2)
+            if s['layered']:
+                bg = zoom_move(n, size, *layer_move(s, NEAR_BG), up=2)
+                run(['ffmpeg', '-v', 'error', '-y', '-loop', '1', '-i', img('bg'), '-loop', '1', '-i', img('fg'),
+                     '-filter_complex',
+                     '[0]%s[bg];[1]split[c][a];[c]format=rgb24,%s,format=rgba[fc];[a]alphaextract,%s,format=gray[fa];'
+                     '[fc][fa]alphamerge[f];[bg][f]overlay=0:0:shortest=1,format=yuv420p' % (bg, fg, fg),
+                     '-frames:v', str(n), '-r', str(FPS), seg])
+            else:
+                run(['ffmpeg', '-v', 'error', '-y', '-loop', '1', '-i', img('r'), '-vf', fg + ',format=yuv420p',
+                     '-frames:v', str(n), '-r', str(FPS), seg])
+            segs.append(seg)
+        args = []
+        for seg in segs:
+            args += ['-i', seg]
+        f = '%sconcat=n=%d:v=1:a=0' % (''.join('[%d:v]' % i for i in range(len(segs))), len(segs))
+        fade = 'fade=t=in:st=0:d=0.3,fade=t=out:st=%.3f:d=0.3,format=yuv420p' % (secs - 0.3)
+        if cap:
+            args += ['-i', self.caption_png(cap, size, out + '.cap.png')]
+            f += '[v];[v][%d]overlay=(W-w)/2:H-h-%d,%s' % (len(segs), h // 14, fade)
+        else:
+            f += ',' + fade
+        run(['ffmpeg', '-v', 'error', '-y'] + args + ['-filter_complex', f, '-r', str(FPS), out])
+
     def full(self, m):
+        cut = self.staged_cut(m)
         for lid, _ in m['shots']:
             secs = duration(self.narration(lid))
             art = os.path.join(self.media, 'art', lid + '.png')
             cap = self.caption(lid, 52)
-            if os.path.isfile(art):
+            if cut and lid in cut[1]:
+                self.staged(cut[0], cut[1][lid], self.p(lid + '.v.mp4'), secs, SIZES['full'], cap)
+            elif os.path.isfile(art):
                 self.kenburns(art, self.p(lid + '.v.mp4'), secs, SIZES['full'], 1.0, 1.12, (0.5, 0.5),
                               (0.5, 0.47), cap)
             else:

@@ -33,6 +33,11 @@ class Movies(unittest.TestCase):
         self.assertEqual((movies[2]['card'], movies[2]['clip']), ('FLASH', 'flash1'))
         self.assertIsNone(movies[3]['clip'])
 
+    def test_staged_cut(self):
+        movies = bmd.parse_movies('m | full | staged/intro | intro1 intro2\nn | full | - | intro1\n', LINES)
+        self.assertEqual(movies[0]['staged'], 'staged/intro')
+        self.assertNotIn('staged', movies[1])
+
     def test_errors(self):
         for text, msg in (('m | odd | - | intro1\n', 'kind'),
                           ('m | full | - | nope\n', 'nope'),
@@ -43,6 +48,31 @@ class Movies(unittest.TestCase):
             with self.assertRaises(bmd.MediaError) as cm:
                 bmd.parse_movies(text, LINES)
             self.assertIn(msg, str(cm.exception), text)
+
+
+class StagedMoves(unittest.TestCase):
+    SHOT = {'num': 1, 'secs': 3.0, 'layered': True, 'zoom': 1.08, 'centre': [0.5, 0.5],
+            'pan': [0.04, -0.02], 'push': 0.10, 'line': 'intro1'}
+
+    def test_a_line_shared_between_its_shots(self):
+        parts = bmd.share(6.0, [3.2, 2.6, 3.0])
+        self.assertAlmostEqual(sum(parts), 6.0)
+        self.assertAlmostEqual(parts[0] / parts[1], 3.2 / 2.6)
+
+    def test_the_mechs_take_the_whole_move_the_ground_less(self):
+        z0, z1, c0, c1 = bmd.layer_move(self.SHOT, 1.0)
+        self.assertEqual((z0, c0), (1.08, (0.5, 0.5)))
+        self.assertAlmostEqual(z1, 1.18)
+        self.assertAlmostEqual(c1[0], 0.54)
+        self.assertAlmostEqual(c1[1], 0.48)
+        _, gz1, _, gc1 = bmd.layer_move(self.SHOT, bmd.NEAR_BG)
+        self.assertLess(gz1, z1)
+        self.assertLess(gc1[0] - 0.5, c1[0] - 0.5)
+
+    def test_zoom_move_filter(self):
+        f = bmd.zoom_move(72, (960, 540), 1.0, 1.1, (0.5, 0.5), (0.6, 0.5), up=2)
+        self.assertIn('scale=1920:1080', f)
+        self.assertIn('d=72:s=960x540', f)
 
 
 class MapGeometry(unittest.TestCase):
