@@ -95,9 +95,14 @@ What it says:
   that ships its own `[DifficultySettings]` (stock `gamesys.fit` is global,
   so this needs an engine hook to read a campaign's override); (c) both.
 
-Next: free-timing runs at Green and Regular for the spread (the fixed-step
-run is one sample); a strength number per unit, to size the `MinDifficulty`
-additions in even steps.
+Free timing at Green, two runs of each mission (`smoke.sh`): all ten won,
+close to the fixed-step times (th01 186 and 190 s, th02 222 and 223 s, th03
+322 and 360 s, th04 124 and 161 s, th05 187 and 194 s). Regular in free
+timing had already won every mission in the earlier smoke runs. The spread
+is small, so one fixed-step run per level is a fair first measure.
+
+Paused here (2026-12-01) until the user's playthrough: next, a strength
+number per unit, to size the `MinDifficulty` additions in even steps.
 
 ## Open questions
 
