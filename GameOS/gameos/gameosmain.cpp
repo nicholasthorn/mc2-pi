@@ -22,6 +22,7 @@
 #include "utils/frame_stats.h"
 #include "utils/tga_writer.h"
 #include "utils/args_file.h"
+#include "utils/str_bounded.h"
 
 #include <signal.h>
 #include <algorithm>
@@ -176,6 +177,38 @@ static void bench_capture(const std::string& name)
         printf("[BENCH] screenshot %s\n", path.c_str());
     else
         printf("[BENCH] ERROR: cannot write %s\n", path.c_str());
+#ifndef MC2_GLES
+    // MC2_SHOT_DEPTH=1: the depth buffer too, <name>_depth.pgm, 16-bit, top
+    // row first: masks for staged cutscene shots (the sky is where nothing
+    // was drawn; layers by distance). Desktop GL only: GLES cannot read
+    // depth back.
+    static const bool depth = envFlagEnabled(getenv("MC2_SHOT_DEPTH"));
+    if(depth) {
+        std::vector<float> z((size_t)w * h);
+        glPixelStorei(GL_PACK_ALIGNMENT, 4);
+        glReadPixels(0, 0, w, h, GL_DEPTH_COMPONENT, GL_FLOAT, z.data());
+        glPixelStorei(GL_PACK_ALIGNMENT, pack);
+        const std::string dpath = bench_output_path((name + "_depth").c_str(), ".pgm");
+        FILE* f = fopen(dpath.c_str(), "wb");
+        if(f) {
+            fprintf(f, "P5\n%d %d\n65535\n", w, h);
+            std::vector<uint8_t> row((size_t)w * 2);
+            for(int y = h - 1; y >= 0; --y) {
+                for(int x = 0; x < w; ++x) {
+                    const float v = z[(size_t)y * w + x];
+                    const unsigned d = (unsigned)((v < 0.0f ? 0.0f : (v > 1.0f ? 1.0f : v)) * 65535.0f + 0.5f);
+                    row[2 * x] = (uint8_t)(d >> 8);
+                    row[2 * x + 1] = (uint8_t)(d & 0xff);
+                }
+                fwrite(row.data(), 1, row.size(), f);
+            }
+            fclose(f);
+            printf("[BENCH] depth %s\n", dpath.c_str());
+        }
+        else
+            printf("[BENCH] ERROR: cannot write %s\n", dpath.c_str());
+    }
+#endif
     fflush(stdout);
 }
 
