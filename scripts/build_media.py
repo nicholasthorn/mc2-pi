@@ -30,13 +30,16 @@ pre_video ("<movie>.bik") and video ("<movie>"), the campaign's
 final_video, an objective's radio ("<movie>").
 
 usage: scripts/build_media.py --media DIR --src-data DIR --catalogue maps.json
-           --game-dir DIR [--only MOVIE ...] [--keep DIR]
+           --game-dir DIR [--only MOVIE ...] [--keep DIR] [--jobs N]
+Movies are built side by side, one a process (--jobs, default every CPU;
+--jobs 1 builds them one after another in this process).
 Needs ffmpeg, ffprobe, ImageMagick (magick) and Pillow (python3-pil). Camera
 moves are drawn frame by frame at sub-pixel precision with Pillow: ffmpeg's
 zoompan rounds each frame's crop to whole pixels, and a slow pan jitters.
 """
 
 import argparse
+import concurrent.futures
 import json
 import os
 import shutil
@@ -256,13 +259,14 @@ class Builder:
         return out
 
     def radio_audio(self, lid):
-        """Band-limited and compressed, a hiss bed, a squelch at each end."""
+        """Band-limited and compressed, a hiss bed, a squelch at each end;
+        the noise seeded, so a build is the same every time."""
         out, src = self.p(lid + '.a.wav'), self.voice(lid)
         d = duration(src) + 0.6
         run(['ffmpeg', '-v', 'error', '-y', '-i', src,
-             '-f', 'lavfi', '-i', 'anoisesrc=color=white:amplitude=0.25:duration=0.12:sample_rate=44100',
-             '-f', 'lavfi', '-i', 'anoisesrc=color=pink:amplitude=0.02:sample_rate=44100',
-             '-f', 'lavfi', '-i', 'anoisesrc=color=white:amplitude=0.25:duration=0.15:sample_rate=44100',
+             '-f', 'lavfi', '-i', 'anoisesrc=color=white:amplitude=0.25:duration=0.12:sample_rate=44100:seed=1',
+             '-f', 'lavfi', '-i', 'anoisesrc=color=pink:amplitude=0.02:sample_rate=44100:seed=2',
+             '-f', 'lavfi', '-i', 'anoisesrc=color=white:amplitude=0.25:duration=0.15:sample_rate=44100:seed=3',
              '-filter_complex',
              '[0]aresample=44100,highpass=f=350,lowpass=f=3000,acompressor=threshold=0.1:ratio=6:makeup=3,'
              'volume=1.4[v];[1]highpass=f=1500[s1];[3]highpass=f=1500[s2];[s1][v][s2]concat=n=3:v=0:a=1[c];'
@@ -537,6 +541,43 @@ def check_focus(movies, campaign_dir, catalogue, src_data):
                 focus(model, oid)
 
 
+def in_order(fn, items, jobs, initializer=None, initargs=()):
+    """fn(item) for each item, yielded in the items' order. With jobs > 1
+    they run in that many processes (fn and the items must pickle); the
+    first error is raised and the work not started is dropped."""
+    if jobs <= 1 or len(items) <= 1:
+        if initializer:
+            initializer(*initargs)
+        for item in items:
+            yield fn(item)
+        return
+    with concurrent.futures.ProcessPoolExecutor(min(jobs, len(items)), initializer=initializer,
+                                                initargs=initargs) as pool:
+        futures = [pool.submit(fn, item) for item in items]
+        try:
+            for f in futures:
+                yield f.result()
+        finally:
+            for f in futures:
+                f.cancel()
+
+
+# a worker's builder settings, set once per process (the catalogue is large)
+_job = {}
+
+
+def _start(media, src_data, catalogue, game_dir, campaign_dir, work):
+    _job.update(media=media, src=src_data, cat=catalogue, game=game_dir, campaign=campaign_dir, work=work)
+
+
+def _build(m):
+    """One movie, in its own scratch directory: movies share no files."""
+    work = os.path.join(_job['work'], m['name'])
+    os.makedirs(work, exist_ok=True)
+    b = Builder(_job['media'], _job['src'], _job['cat'], _job['game'], work)
+    return b.build(m, _job['campaign'])
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     ap.add_argument('--media', required=True, help='the campaign media directory (movies.txt, lines.txt, voice/)')
@@ -545,6 +586,8 @@ def main(argv=None):
     ap.add_argument('--game-dir', required=True)
     ap.add_argument('--only', nargs='*', help='movies to build (default: all)')
     ap.add_argument('--keep', help='also keep the slides, maps and audio here, to look at')
+    ap.add_argument('--jobs', type=int, default=os.cpu_count() or 1,
+                    help='movies built at once (default: every CPU)')
     args = ap.parse_args(argv)
     for tool in ('ffmpeg', 'ffprobe', 'magick', 'fc-match'):
         if not shutil.which(tool):
@@ -567,16 +610,17 @@ def main(argv=None):
             catalogue = {e['name'].lower(): e for e in json.load(f)}
         campaign_dir = os.path.dirname(os.path.abspath(args.media.rstrip('/')))
         check_focus(movies, campaign_dir, catalogue, args.src_data)
+        todo = [m for m in movies if not args.only or m['name'] in args.only]
         with tempfile.TemporaryDirectory() as work:
-            b = Builder(args.media, args.src_data, catalogue, args.game_dir, work)
-            for m in movies:
-                if not args.only or m['name'] in args.only:
-                    print(b.build(m, campaign_dir))
+            for line in in_order(_build, todo, args.jobs, _start,
+                                 (args.media, args.src_data, catalogue, args.game_dir, campaign_dir, work)):
+                print(line, flush=True)
             if args.keep:
                 os.makedirs(args.keep, exist_ok=True)
-                for name in os.listdir(work):
-                    if name.endswith(('.png', '.a.wav')):
-                        shutil.copy(os.path.join(work, name), args.keep)
+                for d, _dirs, names in os.walk(work):
+                    for name in names:
+                        if name.endswith(('.png', '.a.wav')):
+                            shutil.copy(os.path.join(d, name), args.keep)
     except (MediaError, bm.SpecError) as e:
         print('build_media: %s' % e, file=sys.stderr)
         return 2
