@@ -42,6 +42,7 @@
 
 #include"render_heuristics.h"
 #include"utils/stereo.h"
+#include"utils/str_bounded.h"
 #include"utils/vr_eye.h"
 #include"floathelp.h"
 
@@ -2161,6 +2162,17 @@ void Camera::setOrthogonal(void)
 }
 
 extern bool useLOSAngle;
+// MC2_FREE_CAMERA=1: a camera for staged cutscene shots
+// (planning/future-features/ENGINE-STAGED-ART.md) that can sit near the
+// ground: no tilt-up check to start with (code/gamecam.cpp; Ctrl+Alt+[
+// still toggles it), a 20 m near plane (gamecam.cpp), a 25 m distance
+// floor (code/mechcmd2.cpp) and a raised look-at point (below). Defined in
+// mclib so the tools that link it need nothing of their own.
+bool freeCamera = envFlagEnabled(getenv("MC2_FREE_CAMERA"));
+// A free camera's look-at point this high above the ground (ABL
+// setCameraPosition's z, code/ablmc2.cpp): a low camera tilted below the
+// horizon looks up at the mechs. Other cameras ignore it.
+float cameraLookHeight = 0.0f;
 extern float	worldUnitsPerMeter;
 Stuff::Vector3D actualPosition;
 
@@ -2405,6 +2417,8 @@ void Camera::setCameraOrigin (void)
 			translation.x += -cameraShift.x;
 			translation.z += cameraShift.y;
 			translation.y += cameraShiftZ;
+			if (freeCamera)
+				translation.y += cameraLookHeight;
 			
 			actualPosition.x = -translation.x;
 			actualPosition.y = translation.z;
@@ -2414,6 +2428,10 @@ void Camera::setCameraOrigin (void)
 			{
 				//bool isLOS = CameraLineOfSight(actualPosition,position);
 				bool isLOS = actualPosition.z > (land->getTerrainElevation(actualPosition) + 75.0f);
+				// straight down and still too low (a short altitude over rising
+				// ground): take it, or this loop never ends
+				if (localAngle >= MAX_PERSPECTIVE)
+					isLOS = true;
 				if (!isLOS)
 				{
 					//Try moving closer to get above terrain.
