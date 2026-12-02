@@ -13,12 +13,17 @@ Setup, once (WSL or Linux; about 340 MB):
     curl -LO https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/voices-v1.0.bin
     (both into ~/kokoro)
 
-usage: ~/kokoro/venv/bin/python voice.py [--kokoro DIR] [--only ID ...] [--dir MEDIA_DIR]
+Each sentence is spoken on its own and the sentences joined with a short
+pause (--gap): Kokoro reading two sentences in one breath stresses words
+oddly ("While we DO, Blucher...").
+
+usage: ~/kokoro/venv/bin/python voice.py [--kokoro DIR] [--only ID ...] [--dir MEDIA_DIR] [--gap S]
   (--dir ../mc2-campaigns/thorin/media speaks another campaign's lines)
 """
 
 import argparse
 import os
+import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -57,6 +62,8 @@ def main():
     ap.add_argument('--dir', default=HERE,
                     help='media directory with cast.txt and lines.txt (default: the testbed\'s); '
                          'the wavs go to its voice/')
+    ap.add_argument('--gap', type=float, default=0.35,
+                    help='seconds of silence between sentences (0: the whole line in one breath)')
     args = ap.parse_args()
 
     cast = read_cast(os.path.join(args.dir, 'cast.txt'))
@@ -68,6 +75,7 @@ def main():
     if unknown:
         sys.exit('--only: no line %s in lines.txt' % ', '.join(sorted(unknown)))
 
+    import numpy
     import soundfile
     from kokoro_onnx import Kokoro
     kokoro = Kokoro(os.path.join(args.kokoro, 'kokoro-v1.0.onnx'), os.path.join(args.kokoro, 'voices-v1.0.bin'))
@@ -79,7 +87,15 @@ def main():
         voice, speed = cast[speaker]
         # the b* voices are British: speak them with British phonemes
         lang = 'en-gb' if voice.startswith('b') else 'en-us'
-        samples, rate = kokoro.create(text, voice=voice, speed=speed, lang=lang)
+        parts = re.split(r'(?<=[.!?])\s+', text) if args.gap > 0 else [text]
+        parts = [p for p in parts if p] or [text]
+        spoken = []
+        for i, part in enumerate(parts):
+            samples, rate = kokoro.create(part, voice=voice, speed=speed, lang=lang)
+            if i:
+                spoken.append(numpy.zeros(int(args.gap * rate), samples.dtype))
+            spoken.append(samples)
+        samples = numpy.concatenate(spoken)
         soundfile.write(os.path.join(out, lid + '.wav'), samples, rate, subtype='PCM_16')
         print('%-8s %-8s %-11s %.1fs' % (lid, speaker, voice, len(samples) / rate))
 

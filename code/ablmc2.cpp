@@ -135,6 +135,9 @@ UserHeapPtr				AblSymbolHeap = NULL;
 
 extern bool				GeneralAlarm;
 extern bool 			friendlyDestroyed;
+extern float			cameraLookHeight;		//mclib/camera.cpp
+extern bool				freeCamera;				//mclib/camera.cpp: MC2_FREE_CAMERA
+void setObjectHidden (GameObjectPtr obj, bool hidden);	//code/objmgr.cpp
 extern bool 			enemyDestroyed;
 extern bool 			invulnerableON;		//Used for tutorials so mechs can take damage, but look like they are taking damage!  Otherwise, I'd just use NOPAIN!!
 
@@ -2230,6 +2233,30 @@ void execObjectSuicide (void) {
 	}
 }
 			
+//***************************************************************************
+
+void execSetObjectHidden (void) {
+
+	//---------------------------------------------------------------------
+	//	SetObjectHidden
+	//		Keeps a building or terrain object out of the world render, or
+	//		puts it back: staged cutscene shots hide a map's own markers.
+	//		It stays in play; not saved.
+	//		PARAMS:	integer			object id
+	//				boolean			true = hidden
+	//		RETURN:	NONE
+	//---------------------------------------------------------------------
+
+	long objectId = ABLi_popInteger();
+	bool hidden = ABLi_popBoolean();
+
+	GameObjectPtr object = getObject(objectId);
+	if (object && object->isMover())
+		PAUSE(("setObjectHidden: %ld is a unit; only buildings and terrain objects hide", objectId));
+	else if (object)
+		setObjectHidden(object, hidden);
+}
+
 //***************************************************************************
 
 void execObjectCreate (void) {
@@ -5420,6 +5447,10 @@ void execSetCameraPosition(void) {
 	
  	if (eye)
 		eye->setPosition(result,false);
+
+	//z: how high above the ground a free camera (MC2_FREE_CAMERA) looks;
+	//other cameras look at the ground and ignore it
+	cameraLookHeight = camPos[2];
 }
 
 //*****************************************************************************
@@ -7682,7 +7713,8 @@ void execSetMechGesture (void) {
 
 	//-----------------------------------------------------
 	//	SET MECH GESTURE (Omnitech): poses a disabled mech;
-	//		ignored for others. The id is taken as a mech state
+	//		ignored for others, except with MC2_FREE_CAMERA (staged
+	//		cutscene shots), which poses any mech. The id is taken as a mech state
 	//		goal (MECH_STATE_*: 7 fallen forward, 8 fallen
 	//		backward): Omnitech documents "7 (fallen backward)",
 	//		which matches the states, not the gesture table (where
@@ -7696,7 +7728,7 @@ void execSetMechGesture (void) {
 	long state = ABLi_popInteger();
 
 	GameObjectPtr obj = getObject(partId);
-	if (!obj || (obj->getObjectClass() != BATTLEMECH) || !obj->isDisabled() ||
+	if (!obj || (obj->getObjectClass() != BATTLEMECH) || !(obj->isDisabled() || freeCamera) ||
 		(state < MECH_STATE_PARKED) || (state > MECH_STATE_LIMPING_RIGHT) || !obj->getAppearance())
 		return;
 	obj->getAppearance()->setGestureGoal(state);
@@ -7816,6 +7848,7 @@ void initABL (void) {
 	ABLi_addFunction("distancetoobject", false, "ii", "r", execDistanceToObject);
 	ABLi_addFunction("distancetoposition", false, "iR", "r", execDistanceToPosition);
 	ABLi_addFunction("objectsuicide", false, "i", NULL, execObjectSuicide);
+	ABLi_addFunction("setobjecthidden", false, "ib", NULL, execSetObjectHidden);
 	ABLi_addFunction("objectcreate", false, "i", "i", execObjectCreate);
 	ABLi_addFunction("objectexists", false, "i", "i", execObjectExists);
 	ABLi_addFunction("objectstatus", false, "i", "i", execObjectStatus);

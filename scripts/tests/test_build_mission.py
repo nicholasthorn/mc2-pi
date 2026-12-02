@@ -176,6 +176,49 @@ class Tree:
         return out
 
 
+class Relight(unittest.TestCase):
+    DAY = ("[Cameras]\nf PositionX = 2228.9\nuc LightRed = 255\nuc NightLightRed = 64\n"
+           "f LightDirPitch = 50.0\nul FogColor = 14802644\nl UserMax = 500\n\n"
+           "[TheSky]\nl SkyNumber = 4\n\n[Weather]\nf StartingRainLevel = 0.0\n\n[Terrain]\nl UserMin = 0\n")
+    NIGHT = ("[Cameras]\nf PositionX = 430.4\nuc LightRed = 200\nuc NightLightRed = 32\n"
+             "f LightDirPitch = 0.0\nul FogColor = 789553\nl UserMax = 650\n\n"
+             "[TheSky]\nl SkyNumber = 3\n\n[Weather]\nf StartingRainLevel = 3.0\n")
+
+    def test_light_sky_and_weather_from_the_other_mission(self):
+        out = bm.relight(self.DAY, self.NIGHT)
+        for line in ('uc LightRed = 200', 'uc NightLightRed = 32', 'f LightDirPitch = 0.0',
+                     'ul FogColor = 789553', 'l SkyNumber = 3', 'f StartingRainLevel = 3.0'):
+            self.assertIn(line, out)
+
+    def test_the_map_keeps_its_camera_start_and_terrain(self):
+        out = bm.relight(self.DAY, self.NIGHT)
+        for line in ('f PositionX = 2228.9', 'l UserMax = 500', '[Terrain]', 'l UserMin = 0'):
+            self.assertIn(line, out)
+        self.assertNotIn('430.4', out)
+
+    def test_light_keys_the_map_lacks_are_added(self):
+        # four stock maps have no terrain shadow colour keys
+        out = bm.relight(self.DAY, self.NIGHT.replace('[TheSky]', 'b TerrainShadowColorEnabled = TRUE\n\n[TheSky]'))
+        cameras = out.split('[TheSky]')[0]
+        self.assertIn('b TerrainShadowColorEnabled = TRUE', cameras)
+
+    def test_the_light_mission_file_end_is_not_copied(self):
+        # a light mission whose last block is [Weather]: its FITend stays out
+        out = bm.relight(self.DAY + '[Script]\nst ScenarioScript = "x"\n',
+                         'FITini\n' + self.NIGHT + 'FITend\n')
+        self.assertNotIn('FIT', out)
+        self.assertIn('[Script]', out)
+
+    def test_a_spec_names_a_stock_mission_for_its_lighting(self):
+        t = Tree(self)
+        t.put('missions/night.fit', 'FITini\n' + self.NIGHT + 'FITend\n')
+        t.data = vc.DataTree([t.root])
+        files, _ = t.build(SPEC.replace('map = "stock"', 'map = "stock"\nlighting = "night"'))
+        self.assertIn('l SkyNumber = 3', files['data/missions/t1.fit'])
+        with self.assertRaises(bm.SpecError):
+            t.build(SPEC.replace('map = "stock"', 'map = "stock"\nlighting = "nope"'))
+
+
 class Build(unittest.TestCase):
     def setUp(self):
         self.t = Tree(self)
