@@ -195,9 +195,12 @@ What it found:
     in the mission; with `PlayPurchasing` on, the lance has to be bought.
     The testbed's 50,000 C-Bills bought one Werewolf and made the mission
     too hard (the user, on the Quest, 2026-11-30). A mech's price is its
-    `ChassisC-Bills` (row 11 of `objects/<mech>.csv`) plus its components'
-    C-Bills: Werewolf 30 t 29,450, Flea 30 t 19,400, Hunchback 50 t 35,750,
-    Bushwacker 55 t 54,550. Now 150,000 C-Bills (the intended Werewolf and
-    two Bushwackers, 140 t, cost 138,550) and the Hunchback on sale as a
-    cheaper medium; the 190 t drop weight takes any three of them. Size
+    `ChassisC-Bills` (row 11 of `objects/<mech>.csv`) plus each component's
+    cost from `objects/compbas.csv` (`LogisticsVariant::getCost`;
+    `scripts/economy.py` computes it): Werewolf 30 t 42,250, Flea 30 t
+    25,100, Hunchback 50 t 47,250, Bushwacker 55 t 57,050. (Corrected
+    2026-12-01: the first count summed the mech files' own item rows and
+    came out low, so 150,000 could not buy the intended Werewolf and two
+    Bushwackers, 156,350.) Now 160,000 C-Bills and the Hunchback on sale as
+    a cheaper medium; the 190 t drop weight takes any three of them. Size
     starting cash from the prices of the lance the mission is balanced for.

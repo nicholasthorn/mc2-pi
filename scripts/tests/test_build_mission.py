@@ -4,7 +4,9 @@
 Run: python3 -m unittest discover -s scripts/tests
 """
 
+import copy
 import os
+import re
 import sys
 import tempfile
 import unittest
@@ -151,6 +153,7 @@ class Tree:
         self.put('missions/stock.abl', 'module stock;')
         self.put('textures/stock.burnin.tga', 'tga')
         self.data = vc.DataTree([self.root])
+        self.catalogue = copy.deepcopy(CATALOGUE)    # a test may change its copy
 
     def put(self, rel, text):
         path = os.path.join(self.root, *rel.split('/'))
@@ -159,7 +162,7 @@ class Tree:
             f.write(text)
 
     def build(self, spec=SPEC, autoplay=False):
-        return bm.build(spec, self.data, CATALOGUE, bm.unit_table(self.data), autoplay)
+        return bm.build(spec, self.data, self.catalogue, bm.unit_table(self.data), autoplay)
 
     def write(self, files):
         out = os.path.join(self.dir.name, 'out')
@@ -302,6 +305,258 @@ class Errors(unittest.TestCase):
         files, _ = self.t.build(far.replace('near = [-2900, 50]', 'near = [-2900, 50]\napproach = [-2800, 0]'),
                                 autoplay=True)
         self.assertIn('approach1[0] = -2800.0', files['data/missions/warriors/t1_autoplay.abl'])
+
+
+CONVOY = 'brain = "convoy"\nroute = [[400, 400], [600, 700]]\n'
+PROTECT = '[[objective]]\nid = "keep"\nkind = "protect"\nbuilding = "Hangar"\nnear = [450, 650]\n'
+
+
+class Kinds(unittest.TestCase):
+    """The objective kinds and options the Thorin campaign needs."""
+
+    def setUp(self):
+        self.t = Tree(self)
+
+    def fit(self, spec, autoplay=False):
+        files, model = self.t.build(spec, autoplay=autoplay)
+        self.files = files
+        return vc.parse_fit(files['data/missions/t1.fit'], 't1'), model
+
+    def test_capture_units_names_each_unit(self):
+        fit, _ = self.fit(SPEC.replace('kind = "destroy_units"\nunits = "guards"',
+                                       'kind = "capture_units"\nunits = "guards"'))
+        b = 'Team0Objective3Condition0'
+        self.assertEqual(fit.get(b, 'ConditionSpeciesString'), 'CaptureSpecificUnit')
+        self.assertEqual(fit.get(b, 'ConditionSpecies'), '14')
+        self.assertEqual(fit.get(b, 'PositionX'), '900.000000')
+
+    def test_drive_off_counts_dead_or_fled(self):
+        fit, _ = self.fit(SPEC.replace('kind = "destroy_units"\nunits = "guards"',
+                                       'kind = "drive_off"\nunits = "guards"'))
+        b = 'Team0Objective3Condition0'
+        self.assertEqual(fit.get(b, 'ConditionSpeciesString'), 'DeadOrFledSpecificEnemyUnit')
+        self.assertEqual(fit.get(b, 'ConditionSpecies'), '13')
+
+    def test_a_deadline_is_a_failure_condition_on_time(self):
+        fit, _ = self.fit(SPEC.replace('near = [450, 650]', 'near = [450, 650]\ndeadline = 300'))
+        self.assertEqual(fit.get('Team0Objective1', 'NumFailureConditions'), '1')
+        b = 'Team0Objective1FailureCondition0'
+        self.assertEqual(fit.get(b, 'FailureConditionSpeciesString'), 'ElapsedMissionTime')
+        self.assertEqual(fit.get(b, 'FailureConditionSpecies'), '23')
+        self.assertEqual(fit.get(b, 'Time'), '300.000000')
+
+    def test_protect_a_building_until_an_objective(self):
+        # succeeds when "wave" succeeds (its flag), fails if the Hangar falls first
+        fit, _ = self.fit(SPEC.replace('[purchase]', PROTECT + 'until = "wave"\nsecondary = true\n\n[purchase]'))
+        b = 'Team0Objective4'
+        self.assertEqual(fit.get(b + 'Condition0', 'ConditionSpeciesString'), 'BooleanFlagIsSet')
+        self.assertEqual(fit.get(b + 'Condition0', 'FlagID'), 'wave')
+        self.assertEqual(fit.get(b + 'FailureCondition0', 'FailureConditionSpeciesString'), 'DestroySpecificStructure')
+        self.assertEqual(fit.get(b + 'FailureCondition0', 'CellX'), '40')
+        # the objective it waits on sets the flag
+        self.assertEqual(fit.get('Team0Objective2Action0', 'FlagID'), 'wave')
+        issues = vc.check_mission(vc.DataTree([self.t.write(self.files), self.t.root]), 't1')
+        self.assertEqual([str(i) for i in issues], [])
+
+    def test_protect_needs_until(self):
+        with self.assertRaises(bm.SpecError) as cm:
+            self.t.build(SPEC.replace('[purchase]', PROTECT + 'secondary = true\n\n[purchase]'))
+        self.assertIn('until', str(cm.exception))
+
+    def test_variant_and_paint(self):
+        fit, _ = self.fit(SPEC.replace('at = 0\n', 'at = 0\nvariant = 2\npaint = "enemy"\n', 1))
+        self.assertEqual(fit.get('Part1', 'VariantNumber'), '2')
+        self.assertEqual(fit.get('Part1', 'BaseColor'), str(bm.COLORS[('enemy', 1)][0]))
+
+    def test_part_ids_follow_the_group_blocks(self):
+        # 512 + commander * 16 * 12 + group * 12 + mate (calcPartId)
+        _, model = self.fit(SPEC)
+        self.assertEqual(bm.part_ids(model['parts']), [512, 512 + 192, 512 + 192 + 12])
+
+    def guards(self, keys):
+        return self.fit(SPEC.replace('group = "guards"\nbrain = "guard"\n', 'group = "guards"\n' + keys))
+
+    def test_convoy_drives_its_route_and_ignores_contacts(self):
+        fit, _ = self.guards(CONVOY)
+        self.assertEqual(fit.get('Warrior2', 'Brain'), 't1_convoy_guards')
+        abl = self.files['data/missions/warriors/t1_convoy_guards.abl']
+        self.assertIn('convoyPath[1, 0] = 600.0', abl)
+        self.assertIn('convoyState[1] = 2', abl)
+        self.assertIn('convoyState[4] = 0', abl)          # from the first point, not the nearest
+        self.assertIn('corePatrol(convoyState, convoyPath, -1)', abl)
+        self.assertNotIn('trans noWeapons', abl)          # trucks carry no weapons
+        self.assertIn('released = true;', abl.split('function update')[0])
+
+    def test_convoy_released_by_an_objective(self):
+        self.guards(CONVOY + 'release = "field"\n')
+        abl = self.files['data/missions/warriors/t1_convoy_guards.abl']
+        self.assertIn('checkObjectiveStatus(0) == 1', abl)
+        self.assertNotIn('released = true;', abl.split('function update')[0])
+
+    def test_convoy_needs_a_route(self):
+        with self.assertRaises(bm.SpecError) as cm:
+            self.guards('brain = "convoy"\n')
+        self.assertIn('route', str(cm.exception))
+
+    def test_a_group_shares_one_route(self):
+        spec = SPEC.replace('group = "guards"\nbrain = "guard"\n', 'group = "guards"\n' + CONVOY)
+        spec = spec.replace('[[objective]]', '[[unit]]\nside = "enemy"\nunit = "Harasser"\nat = 3\n'
+                            'group = "guards"\nbrain = "convoy"\nroute = [[1, 1]]\n\n[[objective]]', 1)
+        with self.assertRaises(bm.SpecError) as cm:
+            self.t.build(spec)
+        self.assertIn('group guards', str(cm.exception))
+
+    def test_withdraw_on_an_objective(self):
+        fit, _ = self.guards('brain = "guard"\nwithdraw = "hangar"\nexit = [0, 10]\n')
+        self.assertEqual(fit.get('Warrior2', 'Brain'), 't1_guard_guards_withdraw')
+        abl = self.files['data/missions/warriors/t1_guard_guards_withdraw.abl']
+        self.assertIn('checkObjectiveStatus(1) == 1', abl)
+        self.assertIn('exitPath[0, 1] = 10.0', abl)
+        self.assertIn('corePatrol(exitState, exitPath, -1)', abl)
+        self.assertIn('orderWithdraw;', abl)
+
+    def test_a_convoy_can_withdraw_too(self):
+        self.guards(CONVOY + 'withdraw = "field"\nexit = [0, 0]\n')
+        self.assertIn('orderWithdraw;', self.files['data/missions/warriors/t1_convoy_guards_withdraw.abl'])
+
+    def test_withdraw_needs_an_exit_and_an_objective(self):
+        with self.assertRaises(bm.SpecError) as cm:
+            self.guards('brain = "guard"\nwithdraw = "hangar"\n')
+        self.assertIn('exit', str(cm.exception))
+        with self.assertRaises(bm.SpecError) as cm:
+            self.guards('brain = "guard"\nwithdraw = "nothing"\nexit = [0, 0]\n')
+        self.assertIn('not an objective', str(cm.exception))
+
+    def test_an_off_map_start_is_refused(self):
+        self.t.catalogue['stock']['starts'][1]['offmap'] = True
+        with self.assertRaises(bm.SpecError) as cm:
+            self.t.build(SPEC)
+        self.assertIn('off-map', str(cm.exception))
+
+    def test_the_default_approach_skips_off_map_starts(self):
+        self.t.catalogue['stock']['starts'][3]['offmap'] = True    # the one by the Hangar
+        with self.assertRaises(bm.SpecError) as cm:
+            self.t.build(SPEC)
+        self.assertIn('approach', str(cm.exception))
+
+    def test_defect_turns_buildings_on_success(self):
+        # when "hangar" succeeds, the mission script hands the named
+        # building to the player's team (a Gate Control: its gates follow)
+        fit, _ = self.fit(SPEC.replace('after = "field"\n', 'after = "field"\n'
+                                       'defect = [{building = "Hangar", near = [450, 650]}]\n', 1))
+        script = self.files['data/missions/t1.abl']
+        self.assertIn('if ((not defected1) and (checkObjectiveStatus(1) == 1)) then', script)
+        self.assertIn('objectChangeSides(122301, 0);', script)
+
+    def test_defect_needs_a_building_with_a_part_id(self):
+        with self.assertRaises(bm.SpecError) as cm:
+            self.t.build(SPEC.replace('after = "field"\n', 'after = "field"\n'
+                                      'defect = [{building = "Nothing", near = [0, 0]}]\n', 1))
+        self.assertIn('Nothing', str(cm.exception))
+
+    def test_duds_stop_a_unit_firing(self):
+        # from the objective on, no target priorities and no target: the
+        # unit keeps moving but its sabotaged ammunition never fires
+        spec = SPEC.replace('release = "hangar"\ntarget = "field"\n',
+                            'release = "hangar"\ntarget = "field"\nduds = "hangar"\n')
+        fit, _ = self.fit(spec)
+        self.assertEqual(fit.get('Warrior3', 'Brain'), 't1_wave_hangar_field_wave_duds')
+        abl = self.files['data/missions/warriors/t1_wave_hangar_field_wave_duds.abl']
+        self.assertIn('if ((not duds) and (checkObjectiveStatus(1) == 1)) then', abl)
+        self.assertIn('setTargetPriority(1, TARGET_PRIORITY_NONE, 0, 0, 0);', abl)
+        # cleared after the pilot events, which could pick a target again
+        update = abl.split('function update')[1].split('endfunction')[0]
+        self.assertGreater(update.index('setTarget(-1, 0);'), update.index('getNextPilotEvent'))
+
+    def test_duds_not_on_a_convoy(self):
+        with self.assertRaises(bm.SpecError) as cm:
+            self.guards(CONVOY + 'duds = "field"\n')
+        self.assertIn('duds', str(cm.exception))
+
+    def test_duds_must_name_an_objective(self):
+        with self.assertRaises(bm.SpecError) as cm:
+            self.guards('brain = "guard"\nduds = "never"\n')
+        self.assertIn('not an objective', str(cm.exception))
+
+    def test_capture_building(self):
+        # a building's team changes to the captor's (a Gate Control then
+        # opens its gates for the player: code/gate.cpp)
+        fit, _ = self.fit(SPEC.replace('kind = "destroy_building"', 'kind = "capture_building"'), autoplay=True)
+        b = 'Team0Objective1Condition0'
+        self.assertEqual(fit.get(b, 'ConditionSpeciesString'), 'CaptureSpecificStructure')
+        self.assertEqual(fit.get(b, 'ConditionSpecies'), '15')
+        self.assertEqual(fit.get(b, 'CellX'), '40')
+        auto = self.files['data/missions/warriors/t1_autoplay.abl']
+        self.assertIn('coreMoveTo(approach1, 0);\n\t\tcoreCapture(122301, 0);', auto)
+
+    def test_a_deadline_cannot_go_on_a_protect(self):
+        # the engine fails an objective only when all its failure conditions
+        # succeed: a deadline would need the building lost as well
+        with self.assertRaises(bm.SpecError) as cm:
+            self.t.build(SPEC.replace('[purchase]', PROTECT + 'until = "wave"\ndeadline = 60\nsecondary = true\n\n'
+                                      '[purchase]'))
+        self.assertIn('deadline', str(cm.exception))
+
+    def test_a_group_shares_one_withdraw(self):
+        spec = SPEC.replace('group = "guards"\nbrain = "guard"\n',
+                            'group = "guards"\nbrain = "guard"\nwithdraw = "hangar"\nexit = [0, 0]\n')
+        spec = spec.replace('[[objective]]', '[[unit]]\nside = "enemy"\nunit = "Harasser"\nat = 3\n'
+                            'group = "guards"\nbrain = "guard"\nwithdraw = "field"\nexit = [0, 0]\n\n'
+                            '[[objective]]', 1)
+        with self.assertRaises(bm.SpecError) as cm:
+            self.t.build(spec)
+        self.assertIn('withdraw', str(cm.exception))
+
+    def test_too_many_enemy_groups(self):
+        # part ids hold 16 group blocks per commander (calcPartId)
+        extra = ''.join('[[unit]]\nside = "enemy"\nunit = "Harasser"\nat = [%d, 100]\ngroup = "g%d"\n\n'
+                        % (10 * k, k) for k in range(15))
+        with self.assertRaises(bm.SpecError) as cm:
+            self.t.build(SPEC.replace('[[objective]]', extra + '[[objective]]', 1))
+        self.assertIn('16', str(cm.exception))
+
+    def test_autoplay_needs_something_to_play(self):
+        spec = SPEC.replace('kind = "reach"\narea = [300, 300]\n',
+                            'kind = "reach"\narea = [300, 300]\nsecondary = true\n')
+        for oid in ('hangar', 'wave'):
+            spec = spec.replace('id = "%s"\n' % oid, 'id = "%s"\nsecondary = true\n' % oid)
+        spec = spec.replace('[purchase]', PROTECT + 'until = "wave"\n\n[purchase]')
+        with self.assertRaises(bm.SpecError) as cm:
+            self.t.build(spec, autoplay=True)
+        self.assertIn('autoplay', str(cm.exception))
+
+    def test_no_on_map_start_to_approach_from(self):
+        for s in self.t.catalogue['stock']['starts']:
+            s['offmap'] = True
+        spec = SPEC.replace('at = 0\n', 'at = [100, 200]\n', 1).replace('at = 1\n', 'at = [900, 950]\n')
+        with self.assertRaises(bm.SpecError) as cm:
+            self.t.build(spec.replace('at = 2\n', 'at = [950, 900]\n'))
+        self.assertIn('approach', str(cm.exception))
+        self.assertIn('no on-map start', str(cm.exception))
+
+    def test_autoplay_fits_the_engines_state_limit(self):
+        # nine states per fsm (MAX_STATE_HANDLES_PER_MODULE 10, handle 0
+        # unused): one state per objective, captures and approaches inside it
+        self.fit(SPEC.replace('kind = "destroy_units"\nunits = "wave"', 'kind = "capture_units"\nunits = "wave"'),
+                 autoplay=True)
+        auto = self.files['data/missions/warriors/t1_autoplay.abl']
+        self.assertLessEqual(len(re.findall(r'^state ', auto, re.M)), bm.MAX_FSM_STATES)
+        self.assertNotIn('state s1a', auto)
+        self.assertIn('state start;', auto)
+
+    def test_autoplay_refuses_more_objectives_than_states(self):
+        extra = ''.join('[[objective]]\nid = "r%d"\nkind = "reach"\narea = [%d, 300]\n\n' % (k, 100 * k)
+                        for k in range(4))
+        with self.assertRaises(bm.SpecError) as cm:
+            self.t.build(SPEC.replace('[purchase]', extra + '[purchase]'), autoplay=True)
+        self.assertIn('autoplay', str(cm.exception))
+        files, _ = self.t.build(SPEC.replace('[purchase]', extra + '[purchase]'))   # fine without autoplay
+        self.assertNotIn('data/missions/warriors/t1_autoplay.abl', files)
+
+    def test_autoplay_captures_by_part_id(self):
+        self.fit(SPEC.replace('kind = "destroy_units"\nunits = "wave"', 'kind = "capture_units"\nunits = "wave"'),
+                 autoplay=True)
+        self.assertIn('coreCapture(%d, 0)' % (512 + 192 + 12), self.files['data/missions/warriors/t1_autoplay.abl'])
 
 
 class Defaults(unittest.TestCase):
