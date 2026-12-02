@@ -46,6 +46,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import zlib
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import build_mission as bm  # noqa: E402
@@ -260,13 +261,16 @@ class Builder:
 
     def radio_audio(self, lid):
         """Band-limited and compressed, a hiss bed, a squelch at each end;
-        the noise seeded, so a build is the same every time."""
+        the noise seeded from the line, so a build is the same every time
+        and no two calls sound alike."""
         out, src = self.p(lid + '.a.wav'), self.voice(lid)
         d = duration(src) + 0.6
+        seed = zlib.crc32(lid.encode()) & 0x7fffffff
         run(['ffmpeg', '-v', 'error', '-y', '-i', src,
-             '-f', 'lavfi', '-i', 'anoisesrc=color=white:amplitude=0.25:duration=0.12:sample_rate=44100:seed=1',
-             '-f', 'lavfi', '-i', 'anoisesrc=color=pink:amplitude=0.02:sample_rate=44100:seed=2',
-             '-f', 'lavfi', '-i', 'anoisesrc=color=white:amplitude=0.25:duration=0.15:sample_rate=44100:seed=3',
+             '-f', 'lavfi', '-i', 'anoisesrc=color=white:amplitude=0.25:duration=0.12:sample_rate=44100:seed=%d' % seed,
+             '-f', 'lavfi', '-i', 'anoisesrc=color=pink:amplitude=0.02:sample_rate=44100:seed=%d' % (seed + 1),
+             '-f', 'lavfi', '-i',
+             'anoisesrc=color=white:amplitude=0.25:duration=0.15:sample_rate=44100:seed=%d' % (seed + 2),
              '-filter_complex',
              '[0]aresample=44100,highpass=f=350,lowpass=f=3000,acompressor=threshold=0.1:ratio=6:makeup=3,'
              'volume=1.4[v];[1]highpass=f=1500[s1];[3]highpass=f=1500[s2];[s1][v][s2]concat=n=3:v=0:a=1[c];'
@@ -551,8 +555,8 @@ def in_order(fn, items, jobs, initializer=None, initargs=()):
         for item in items:
             yield fn(item)
         return
-    with concurrent.futures.ProcessPoolExecutor(min(jobs, len(items)), initializer=initializer,
-                                                initargs=initargs) as pool:
+    n = min(jobs, len(items), 61 if os.name == 'nt' else jobs)   # Windows' most
+    with concurrent.futures.ProcessPoolExecutor(n, initializer=initializer, initargs=initargs) as pool:
         futures = [pool.submit(fn, item) for item in items]
         try:
             for f in futures:
@@ -585,7 +589,7 @@ def main(argv=None):
     ap.add_argument('--catalogue', required=True, help='maps.json from scripts/map_catalogue.py')
     ap.add_argument('--game-dir', required=True)
     ap.add_argument('--only', nargs='*', help='movies to build (default: all)')
-    ap.add_argument('--keep', help='also keep the slides, maps and audio here, to look at')
+    ap.add_argument('--keep', help='also keep the slides, maps and audio here (a folder a movie), to look at')
     ap.add_argument('--jobs', type=int, default=os.cpu_count() or 1,
                     help='movies built at once (default: every CPU)')
     args = ap.parse_args(argv)
@@ -616,11 +620,12 @@ def main(argv=None):
                                  (args.media, args.src_data, catalogue, args.game_dir, campaign_dir, work)):
                 print(line, flush=True)
             if args.keep:
-                os.makedirs(args.keep, exist_ok=True)
-                for d, _dirs, names in os.walk(work):
-                    for name in names:
+                for m in todo:   # a folder each: movies may make files of the same name
+                    src, dst = os.path.join(work, m['name']), os.path.join(args.keep, m['name'])
+                    os.makedirs(dst, exist_ok=True)
+                    for name in os.listdir(src):
                         if name.endswith(('.png', '.a.wav')):
-                            shutil.copy(os.path.join(d, name), args.keep)
+                            shutil.copy(os.path.join(src, name), dst)
     except (MediaError, bm.SpecError) as e:
         print('build_media: %s' % e, file=sys.stderr)
         return 2
