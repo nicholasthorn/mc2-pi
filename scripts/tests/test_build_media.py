@@ -107,6 +107,19 @@ class StagedMoves(unittest.TestCase):
         self.assertAlmostEqual(self.seen(v, 500, 500)[1], 1000.0)
 
 
+class InOrder(unittest.TestCase):
+    """Movies built side by side come back in the list's order, and the
+    first error stops the build."""
+    def test_results_in_order(self):
+        for jobs in (1, 3):
+            self.assertEqual(list(bmd.in_order(abs, [-3, 1, -2, 5], jobs)), [3, 1, 2, 5])
+
+    def test_an_error_is_raised(self):
+        for jobs in (1, 2):
+            with self.assertRaises(ValueError):
+                list(bmd.in_order(int, ['1', 'x', '2'], jobs))
+
+
 class MapGeometry(unittest.TestCase):
     def test_world_to_pixel(self):
         # a 12800 m map on a 1280 px image: 10 m a pixel, y up
