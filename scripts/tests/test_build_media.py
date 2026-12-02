@@ -50,6 +50,14 @@ class Movies(unittest.TestCase):
             self.assertIn(msg, str(cm.exception), text)
 
 
+class Captions(unittest.TestCase):
+    def test_label_text_is_escaped(self):
+        # ImageMagick's label: expands % escapes and reads a file for a leading @
+        self.assertEqual(bmd.label_text('Armour at 50%, hold'), 'Armour at 50%%, hold')
+        self.assertEqual(bmd.label_text('@home'), '\\@home')
+        self.assertEqual(bmd.label_text('plain'), 'plain')
+
+
 class StagedMoves(unittest.TestCase):
     SHOT = {'num': 1, 'secs': 3.0, 'layered': True, 'zoom': 1.08, 'centre': [0.5, 0.5],
             'pan': [0.04, -0.02], 'push': 0.10, 'line': 'intro1'}

@@ -155,6 +155,13 @@ def focus(model, oid):
     raise MediaError('%s: no objective %s' % (model['mission']['id'], oid))
 
 
+def label_text(text):
+    """Text for ImageMagick's label:, which expands % escapes and reads a
+    file when the text starts with @."""
+    text = text.replace('%', '%%')
+    return '\\' + text if text.startswith('@') else text
+
+
 #---------------------------------------------------------------- moves
 NEAR_BG = 0.45   # a staged shot's ground takes this share of its camera move; the mechs all of it
 
@@ -282,7 +289,7 @@ class Builder:
         """The caption as a translucent box of white text."""
         w, h = size
         run(['magick', '-background', 'rgba(0,0,0,0.55)', '-fill', 'white', '-font', self.font,
-             '-pointsize', str(min(h // 18, w // 32)), '-interline-spacing', '3', 'label:' + cap,
+             '-pointsize', str(min(h // 18, w // 32)), '-interline-spacing', '3', 'label:' + label_text(cap),
              '-bordercolor', 'rgba(0,0,0,0.55)', '-border', '8', out])
         return out
 
@@ -441,7 +448,8 @@ class Builder:
         data = vc.DataTree([self.src])
         model = bm.resolve(spec, self.cat, bm.unit_table(data))
         img, side = self.brief_map(model, m['name'])
-        frac = lambda xy: tuple(min(max(v / 1.0, 0.05), 0.95)  # noqa: E731
+        # fractions of the map image; move_view keeps the frame inside it
+        frac = lambda xy: tuple(min(max(v, 0.0), 1.0)  # noqa: E731
                                 for v in ((xy[0] + side / 2) / side, (side / 2 - xy[1]) / side))
         marks = markers(model)
         # a shot with no focus frames the whole operation, not the whole map
@@ -510,6 +518,25 @@ class Builder:
         return '%-10s %-5s %5.1fs %8d bytes' % (m['name'], m['kind'], duration(out), os.path.getsize(out))
 
 
+def check_focus(movies, campaign_dir, catalogue, src_data):
+    """Every brief's line@objective names an objective of its mission,
+    checked before any movie is built."""
+    units = None
+    for m in movies:
+        if m['kind'] != 'brief' or not any(oid for _lid, oid in m['shots']):
+            continue
+        path = os.path.join(campaign_dir, m['spec'])
+        if not os.path.isfile(path):
+            raise MediaError('%s: no mission spec %s' % (m['name'], m['spec']))
+        if units is None:
+            units = bm.unit_table(vc.DataTree([src_data]))
+        with open(path, encoding='utf-8') as f:
+            model = bm.resolve(bm.load_spec(f.read()), catalogue, units)
+        for _lid, oid in m['shots']:
+            if oid:
+                focus(model, oid)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     ap.add_argument('--media', required=True, help='the campaign media directory (movies.txt, lines.txt, voice/)')
@@ -538,9 +565,10 @@ def main(argv=None):
             raise MediaError('--only: no movie %s in movies.txt' % ', '.join(sorted(unknown)))
         with open(args.catalogue) as f:
             catalogue = {e['name'].lower(): e for e in json.load(f)}
+        campaign_dir = os.path.dirname(os.path.abspath(args.media.rstrip('/')))
+        check_focus(movies, campaign_dir, catalogue, args.src_data)
         with tempfile.TemporaryDirectory() as work:
             b = Builder(args.media, args.src_data, catalogue, args.game_dir, work)
-            campaign_dir = os.path.dirname(os.path.abspath(args.media.rstrip('/')))
             for m in movies:
                 if not args.only or m['name'] in args.only:
                     print(b.build(m, campaign_dir))
