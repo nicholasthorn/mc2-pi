@@ -580,7 +580,8 @@ long Gate::setTeamId (long _teamId, bool setup)
 										  0x0000007f, 0x0000007f,
 										  0x0000007f, 0x0000007f};
 
-	if (turn > 10)
+	// a control on no side (-1) makes its gates follow: no highlight for -1
+	if ((turn > 10) && (teamId > -1) && (teamId < 8))
 		appearance->flashBuilding(5.0,0.5,highLight[teamId]);
 
 	setSubAreasTeamId(_teamId);

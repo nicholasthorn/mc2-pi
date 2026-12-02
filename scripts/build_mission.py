@@ -7,7 +7,10 @@ campaigns/testbed/tb_01.toml):
   [mission]   id, name, map (the stock mission whose map is reused),
               briefing, summary, drop_weight, resource_points, lighting
               (optional: a stock mission whose light, sky and weather the
-              map takes, e.g. "mc2_19" for night)
+              map takes, e.g. "mc2_19" for night), neutral
+              ([{building, near}, ...]: those buildings start on no side,
+              so a reused map's own Turret Control leaves its turrets
+              silent until someone captures it)
   [[unit]]    side ("player" | "enemy"), unit (a stock unit, e.g.
               "Hunchback"), at (a start of the map in the catalogue, or
               [x, y]), pilot (player) or skill ("green" | "regular" |
@@ -223,6 +226,43 @@ def stock_components(data, mechs):
     raise SpecError('no stock purchase file sells all of %s' % ', '.join(sorted(want)))
 
 
+def _csv_rows(text):
+    return [line.split(',') for line in text.replace('\r', '').split('\n')]
+
+
+def mechlab_components(data):
+    """Ids of the components the store and MechLab know: compbas.csv rows
+    with an icon (column 24); the engine, actuators and ammo have none and
+    LogisticsComponent::init drops them."""
+    text = data.read('objects/compbas.csv')
+    ids = set()
+    for row in _csv_rows(text or '')[1:]:
+        if len(row) > 23 and row[0].strip().isdigit():
+            icon = row[23].strip().strip('"')
+            if icon and icon[0] != '0':
+                ids.add(int(row[0]))
+    return ids
+
+
+def loadout_components(data, mech, known):
+    """The MechLab components of a mech's first variant (rows 26 to 96 of
+    objects/<mech>.csv, column 5, as LogisticsVariant reads them)."""
+    text = data.read('objects/%s.csv' % mech.lower())
+    if text is None:
+        if known:     # a tree with compbas.csv has every mech's CSV
+            raise SpecError('no objects/%s.csv: the store could not sell it' % mech.lower())
+        return []
+    out = []
+    for row in _csv_rows(text)[25:96]:
+        try:
+            cid = int(row[4].strip())
+        except (IndexError, ValueError):
+            continue
+        if cid in known and cid not in out:
+            out.append(cid)
+    return out
+
+
 #---------------------------------------------------------------- resolving
 def _ident(value, what):
     if not isinstance(value, str) or not IDENT.match(value):
@@ -253,6 +293,21 @@ def _building(entry, o, where, mapname):
     b = min(named, key=lambda b: (b['x'] - nx) ** 2 + (b['y'] - ny) ** 2)
     return {'x': b['x'], 'y': b['y'], 'row': b['row'], 'col': b['col'], 'part_id': b.get('id'),
             'team': b['team'] if b['team'] >= 0 else 1, 'building': b['name']}
+
+
+def _owned_buildings(entry, items, where, mapname):
+    """[{building, near}, ...] (defect, neutral) as buildings with part ids,
+    which the mission script changes sides with objectChangeSides."""
+    out = []
+    for k, item in enumerate(items or []):
+        if not isinstance(item, dict):
+            raise SpecError('%s = [{building = "...", near = [x, y]}, ...]' % where)
+        b = _building(entry, item, '%s %d' % (where, k + 1), mapname)
+        if b['part_id'] is None:
+            raise SpecError('%s %d: the catalogue has no part id for the %s (rebuild it)'
+                            % (where, k + 1, b['building']))
+        out.append(b)
+    return out
 
 
 def _group(parts, o, where):
@@ -390,6 +445,8 @@ def resolve(spec, catalogue, units):
                 raise SpecError('more player units than stock pilots: name each unit\'s pilot')
             p['pilot'] = spare.pop(0)
 
+    neutral = _owned_buildings(entry, m.get('neutral'), '[mission] neutral', m['map'])
+
     objectives, ids = [], {}
     for i, o in enumerate(spec.get('objective') or []):
         oid = _ident(o.get('id') or 'objective%d' % i, 'objective id')
@@ -405,14 +462,7 @@ def resolve(spec, catalogue, units):
               'reward': int(_number(o, 'reward', 0, where)), 'message': o.get('message'), 'radio': o.get('radio'),
               'after': o.get('after'), 'until': o.get('until'), 'deadline': None, 'defect': []}
         # buildings handed to the player when this objective succeeds
-        for k, dfc in enumerate(o.get('defect') or []):
-            if not isinstance(dfc, dict):
-                raise SpecError('%s: defect = [{building = "...", near = [x, y]}, ...]' % where)
-            b = _building(entry, dfc, '%s: defect %d' % (where, k + 1), m['map'])
-            if b['part_id'] is None:
-                raise SpecError('%s: defect %d: the catalogue has no part id for the %s (rebuild it)'
-                                % (where, k + 1, b['building']))
-            ob['defect'].append(b)
+        ob['defect'] = _owned_buildings(entry, o.get('defect'), '%s: defect' % where, m['map'])
         if o.get('deadline') is not None:
             ob['deadline'] = float(_number(o, 'deadline', 0, where))
             if ob['deadline'] <= 0:
@@ -480,7 +530,7 @@ def resolve(spec, catalogue, units):
             if shared.setdefault(brain_name(p), mine) != mine:
                 raise SpecError('units of group %s share one brain: give them the same route, exit, release, '
                                 'withdraw and duds' % p['group'])
-    return {'mission': m, 'map': entry, 'parts': parts, 'objectives': objectives,
+    return {'mission': m, 'map': entry, 'parts': parts, 'objectives': objectives, 'neutral': neutral,
             'purchase': spec.get('purchase') or {}}
 
 
@@ -1110,13 +1160,16 @@ endfsm.
        'checks': '\n'.join(checks), 'states': '\n'.join(states), 'last': max(last, 0)}
 
 
-def render_script(mid, objectives=()):
-    """The mission's script. An objective's defect buildings change to the
-    player's side (team 0) when it succeeds: a Gate Control's gates follow
-    their control's team (code/gate.cpp) and open for the player."""
+def render_script(mid, objectives=(), neutral=()):
+    """The mission's script. Neutral buildings start on no side (team -1); an
+    objective's defect buildings change to the player's side (team 0) when it
+    succeeds. Gates and turrets follow their control's team (code/gate.cpp,
+    turret.cpp): a player-owned Gate Control opens its gates for the player,
+    and a neutral Turret Control's turrets fire on no one."""
     turns = [o for o in objectives if o.get('defect')]
     decls = ''.join('\t\tstatic boolean\t\tdefected%d;\n' % o['index'] for o in turns)
-    inits = ''.join('\t\tdefected%d = false;\n' % o['index'] for o in turns)
+    inits = ''.join('\t\tobjectChangeSides(%d, -1);\n' % b['part_id'] for b in neutral)
+    inits += ''.join('\t\tdefected%d = false;\n' % o['index'] for o in turns)
     code = ''
     for o in turns:
         code += '\t\tif ((not defected%d) and (checkObjectiveStatus(%d) == 1)) then\n' % (o['index'], o['index'])
@@ -1148,6 +1201,17 @@ def render_purchase(model, data):
     out = ['FITini', '', '[Components]', '', 'b AllComponents = False', '']
     if mechs:
         _source, comps = stock_components(data, mechs)
+        # the stock list that names a mech need not cover its loadout, and a
+        # mech is on sale only when all of it is listed (variantOnSale). So a
+        # listed mech is always sold, Clan mechs too (stock lists name them
+        # from mission 18 on but leave them salvage only)
+        known = mechlab_components(data)
+        listed = {int(c) for c in comps}
+        for m in mechs:
+            for c in loadout_components(data, m, known):
+                if c not in listed:
+                    listed.add(c)
+                    comps.append(str(c))
         out += ['l Component%d = %s' % (i, c) for i, c in enumerate(comps)]
     out += ['', '[Mechs]', '']
     out += ['st Mech%d = %s' % (i, _str(mm)) for i, mm in enumerate(mechs)]
@@ -1178,7 +1242,7 @@ def build(spec_text, data, catalogue, units, autoplay=False):
             raise SpecError('lighting: no missions/%s.fit in the source data' % m['lighting'])
         blocks = relight(blocks, light)
     files['data/missions/%s.fit' % mid] = render_fit(model, blocks)
-    files['data/missions/%s.abl' % mid] = render_script(mid, model['objectives'])
+    files['data/missions/%s.abl' % mid] = render_script(mid, model['objectives'], model['neutral'])
     files['data/missions/purchase_%s.fit' % mid] = render_purchase(model, data)
     ids = {o['id']: o for o in model['objectives']}
     for p in model['parts']:

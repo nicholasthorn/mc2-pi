@@ -430,6 +430,17 @@ class Campaign(unittest.TestCase):
         issues = self.check(CAMPAIGN.replace('l NumberToComplete = 1', 'l NumberToComplete = 2'))
         self.assertIn('NumberToComplete', messages(errors(issues)))
 
+    def test_a_branch_cannot_make_every_mission_mandatory(self):
+        # the engine needs every Mandatory mission done as well as
+        # NumberToComplete: two mandatory missions and NumberToComplete = 1
+        # make the player play both (code/logisticsmissioninfo.cpp)
+        two = CAMPAIGN.replace('l MissionCount = 1', 'l MissionCount = 2').replace(
+            'st PurchaseFile = "buy1"\n',
+            'st PurchaseFile = "buy1"\nb Mandatory = TRUE\n\n[Group0Mission1]\nst FileName = "m1"\n'
+            'st PurchaseFile = "buy1"\nb Mandatory = TRUE\n')
+        self.assertIn('Mandatory', messages(errors(self.check(two))))
+        self.assertNotIn('Mandatory', messages(errors(self.check(two.replace('b Mandatory = TRUE\n', 'b Mandatory = FALSE\n', 1)))))
+
     def test_missions_are_checked_too(self):
         issues = self.check(edit=lambda t: os.remove(os.path.join(t.root, 'missions', 'm1.pak')))
         self.assertIn('m1.pak', messages(errors(issues)))
