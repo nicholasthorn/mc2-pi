@@ -249,7 +249,7 @@ void Part::Save (FitIniFilePtr file, long partNum)
 	file->writeIdULong("VariantNum",variantNum);
 }
 
-void Mission::save (const char *saveFileName)
+bool Mission::save (const char *saveFileName)
 {
 	//Check for sufficient hard Drive space on drive game is running from
 	char currentPath[1024];
@@ -257,8 +257,22 @@ void Mission::save (const char *saveFileName)
 	__int64 driveSpace = gos_GetDriveFreeSpace(currentPath);
 	if (driveSpace < (5 * 1024 * 1024))
 	{
+		printf("[SAVE] not enough free space to save %s\n", saveFileName);
 		soundSystem->playDigitalSample(INVALID_GUI);
-		return;
+		return false;
+	}
+
+	//Open the Save File first. The writes below end the game on the first
+	// packet that fails, so a file that cannot be created (one the game may
+	// not write, say) must stop the save here.
+	PacketFile saveFile;
+	long result = saveFile.create((char *)saveFileName);
+	if (result != NO_ERR)
+	{
+		printf("[SAVE] could not create %s (error %ld): not saved\n", saveFileName, result);
+		fflush(stdout);
+		soundSystem->playDigitalSample(INVALID_GUI);
+		return false;
 	}
 
 	// wolfman-MC2X's airlift is not saved: its cargo goes down first
@@ -281,11 +295,6 @@ void Mission::save (const char *saveFileName)
 	//Get the campaign name for the campaign we are currently playing.
 	EString campaignName = LogisticsData::instance->getCampaignName();
 	const char *cmpName = campaignName.Data();
-
-	//Open the Save File.
-	// Assume path is correct when we get here.
-	PacketFile saveFile;
-	long result = saveFile.create((char *)saveFileName);
 
 	loadProgress = 1.0f;
 
@@ -515,6 +524,7 @@ void Mission::save (const char *saveFileName)
 	LoadScreen::yProgressLoc = oldYLoc;
 
 	userInput->mouseOn();
+	return true;
 }
 
 //----------------------------------------------------------------------------------------------------

@@ -379,7 +379,7 @@ class Mission
 		static void initializeStatistics();
 
 		void load (const char *filename);
-		void save (const char *filename);
+		bool save (const char *filename);
 
 		bool isActive (void)
 		{
