@@ -121,6 +121,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           lfs: false
+      - uses: ./.github/actions/mc2-downloads   # GNS sources, cached
       - name: Install dependencies
         run: |
           sudo apt-get update -qq
@@ -174,6 +175,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           lfs: false  # 3rdparty.zip is only needed on Windows
+      - uses: ./.github/actions/mc2-downloads   # GNS sources, cached
       - name: Install dependencies
         run: |
           sudo apt-get update -qq
@@ -219,6 +221,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           lfs: false
+      - uses: ./.github/actions/mc2-downloads   # GNS sources, cached
       - name: Install dependencies
         run: brew install ninja ccache sdl2 sdl2_mixer sdl2_ttf glew
       - uses: hendrikmuhs/ccache-action@v1.2
@@ -305,6 +308,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           lfs: false
+      - uses: ./.github/actions/mc2-downloads   # GNS sources, cached
       # Fetch the LFS-stored 3rdparty.zip only when it changes, to stay within
       # the repo's free LFS bandwidth.
       - name: 3rdparty.zip LFS id

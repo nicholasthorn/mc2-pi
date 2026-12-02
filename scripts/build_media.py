@@ -15,7 +15,11 @@ and this script makes, in a game directory:
   data/sound/<movie>.wav    a radio call's sound, which the comms window plays
 
 Full-screen shots use art/<line>.png when it exists, else a stand-in from
-stock art. Briefings are the mission's own map (textures/<map>.burnin.tga)
+stock art; a full movie whose detail names a staged cut (a directory in the
+media directory, from the staged tools' `direct.py cut`: cut.json and its
+engine frames) takes the lines that cut plays under from it, each shot's
+camera move with the mechs over the clean plate as parallax
+(planning/future-features/ENGINE-STAGED-ART.md). Briefings are the mission's own map (textures/<map>.burnin.tga)
 with the player's drop point and numbered markers for its objectives,
 placed from the mission spec through build_mission.py, so they match the
 mission. Radio calls show a card with the speaker's name and the pilot's
@@ -27,7 +31,9 @@ final_video, an objective's radio ("<movie>").
 
 usage: scripts/build_media.py --media DIR --src-data DIR --catalogue maps.json
            --game-dir DIR [--only MOVIE ...] [--keep DIR]
-Needs ffmpeg, ffprobe and ImageMagick (magick).
+Needs ffmpeg, ffprobe, ImageMagick (magick) and Pillow (python3-pil). Camera
+moves are drawn frame by frame at sub-pixel precision with Pillow: ffmpeg's
+zoompan rounds each frame's crop to whole pixels, and a slow pan jitters.
 """
 
 import argparse
@@ -88,6 +94,8 @@ def parse_movies(text, line_ids):
         if not shots:
             raise MediaError('%s: no lines' % where)
         m = {'name': name, 'kind': kind, 'shots': shots}
+        if kind == 'full' and detail not in ('', '-'):
+            m['staged'] = detail
         if kind == 'brief':
             m['spec'] = detail
         elif kind == 'radio':
@@ -154,11 +162,65 @@ def label_text(text):
     return '\\' + text if text.startswith('@') else text
 
 
+#---------------------------------------------------------------- moves
+NEAR_BG = 0.45   # a staged shot's ground takes this share of its camera move; the mechs all of it
+
+
+def move_view(t, src, size, z0, z1, c0, c1):
+    """The camera at t (0 to 1) of a move over a still of src (w, h)
+    pixels: the still scaled to cover the frame `size`, then zoomed from z0
+    to z1 while its centre moves from c0 to c1 (fractions of the image),
+    the centre held where the frame stays inside the image. Returns Pillow's
+    AFFINE data, which maps a frame pixel to an image pixel; nothing is
+    rounded, so the move is smooth."""
+    (w, h), (W, H) = src, size
+    z = z0 + (z1 - z0) * t
+    s = max(float(W) / w, float(H) / h) * z     # frame pixels per image pixel
+    half = (min(0.5, W / (2.0 * s * w)), min(0.5, H / (2.0 * s * h)))
+    c = [min(max(a + (b - a) * t, m), 1.0 - m) for a, b, m in zip(c0, c1, half)]
+    return (1.0 / s, 0.0, c[0] * w - W / (2.0 * s), 0.0, 1.0 / s, c[1] * h - H / (2.0 * s))
+
+
+def move_frames(img, n, size, z0, z1, c0, c1):
+    """n frames (Pillow images) of the still img moved as move_view says,
+    linearly over the n frames."""
+    from PIL import Image
+    w, h = img.size
+    # shrink once with a proper filter, so each frame's warp only enlarges:
+    # a warp that shrinks skips pixels and the detail shimmers
+    pre = min(1.0, max(float(size[0]) / w, float(size[1]) / h) * min(z0, z1))
+    src = img if pre >= 1.0 else img.resize((max(1, round(w * pre)), max(1, round(h * pre))), Image.LANCZOS)
+    kx, ky = src.size[0] / float(w), src.size[1] / float(h)
+    for i in range(n):
+        a, b, c, d, e, f = move_view(i / float(n), (w, h), size, z0, z1, c0, c1)
+        yield src.transform(size, Image.AFFINE, (a * kx, b * kx, c * kx, d * ky, e * ky, f * ky),
+                            resample=Image.BICUBIC)
+
+
+def layer_move(shot, k):
+    """(z0, z1, c0, c1) for a layer taking the share k of a staged shot's
+    camera move (cut.json: zoom, centre, pan, push)."""
+    c0 = tuple(shot['centre'])
+    c1 = (c0[0] + shot['pan'][0] * k, c0[1] + shot['pan'][1] * k)
+    return shot['zoom'], shot['zoom'] + shot['push'] * k, c0, c1
+
+
+def share(total, weights):
+    """total split in proportion to weights (a line's length between its
+    staged shots)."""
+    s = float(sum(weights))
+    return [total * w / s for w in weights]
+
+
 #---------------------------------------------------------------- tools
+def failed(tool, stderr):
+    return MediaError('%s failed: %s' % (tool, stderr.decode('utf-8', 'replace').strip()[-600:]))
+
+
 def run(cmd):
     r = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     if r.returncode:
-        raise MediaError('%s failed: %s' % (cmd[0], r.stderr.decode('utf-8', 'replace').strip()[-600:]))
+        raise failed(cmd[0], r.stderr)
     return r.stdout.decode('utf-8', 'replace')
 
 
@@ -223,28 +285,43 @@ class Builder:
         rows.append(row)
         return '\n'.join(rows)
 
+    def caption_png(self, cap, size, out):
+        """The caption as a translucent box of white text."""
+        w, h = size
+        run(['magick', '-background', 'rgba(0,0,0,0.55)', '-fill', 'white', '-font', self.font,
+             '-pointsize', str(min(h // 18, w // 32)), '-interline-spacing', '3', 'label:' + label_text(cap),
+             '-bordercolor', 'rgba(0,0,0,0.55)', '-border', '8', out])
+        return out
+
     def kenburns(self, img, out, secs, size, z0, z1, c0, c1, cap=None):
         """A still, zoomed from z0 to z1 while its centre moves from c0 to
         c1 (fractions of the image), with a caption along the bottom."""
-        w, h = size
+        from PIL import Image
         n = int(secs * FPS + 0.5)
-        zp = ("zoompan=z='{z0}+({z1}-{z0})*on/{n}':x='iw*({x0}+({x1}-{x0})*on/{n})-iw/zoom/2':"
-              "y='ih*({y0}+({y1}-{y0})*on/{n})-ih/zoom/2':d={n}:s={w}x{h}:fps={fps}").format(
-            z0=z0, z1=z1, n=n, x0=c0[0], x1=c1[0], y0=c0[1], y1=c1[1], w=w, h=h, fps=FPS)
-        vf = 'scale=%d:%d:force_original_aspect_ratio=increase,crop=%d:%d,%s' % (w * 4, h * 4, w * 4, h * 4, zp)
-        fade = 'fade=t=in:st=0:d=0.3,fade=t=out:st=%.3f:d=0.3,format=yuv420p' % (secs - 0.3)
+        self.encode(move_frames(Image.open(img).convert('RGB'), n, size, z0, z1, c0, c1), out, secs, size, cap)
+
+    def encode(self, frames, out, secs, size, cap):
+        """Frames (Pillow RGB images) into a video segment, with the
+        caption along the bottom and a fade at each end."""
+        w, h = size
+        args, f = [], '[0]'
         if cap:
-            fs = min(h // 18, w // 32)
-            png = out + '.cap.png'
-            run(['magick', '-background', 'rgba(0,0,0,0.55)', '-fill', 'white', '-font', self.font,
-                 '-pointsize', str(fs), '-interline-spacing', '3', 'label:' + label_text(cap),
-                 '-bordercolor', 'rgba(0,0,0,0.55)', '-border', '8', png])
-            run(['ffmpeg', '-v', 'error', '-y', '-loop', '1', '-i', img, '-loop', '1', '-i', png,
-                 '-filter_complex', '[0]%s[bg];[bg][1]overlay=(W-w)/2:H-h-%d:shortest=1,%s' % (vf, h // 14, fade),
-                 '-frames:v', str(n), '-r', str(FPS), out])
-        else:
-            run(['ffmpeg', '-v', 'error', '-y', '-loop', '1', '-i', img, '-vf', vf + ',' + fade,
-                 '-frames:v', str(n), '-r', str(FPS), out])
+            args = ['-i', self.caption_png(cap, size, out + '.cap.png')]
+            f = '[0][1]overlay=(W-w)/2:H-h-%d,' % (h // 14)
+        f += 'fade=t=in:st=0:d=0.3,fade=t=out:st=%.3f:d=0.3,format=yuv420p' % (secs - 0.3)
+        with tempfile.TemporaryFile() as err:
+            enc = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24',
+                                    '-s', '%dx%d' % (w, h), '-r', str(FPS), '-i', '-'] + args +
+                                   ['-filter_complex', f, '-r', str(FPS), out], stdin=subprocess.PIPE, stderr=err)
+            try:
+                for frame in frames:
+                    enc.stdin.write(frame.tobytes())
+                enc.stdin.close()
+            except BrokenPipeError:
+                pass   # ffmpeg stopped: its own message follows
+            if enc.wait():
+                err.seek(0)
+                raise failed('ffmpeg', err.read())
 
     def mpg(self, out, ids):
         """Join the segments and their audio; encode as the stock movies."""
@@ -265,12 +342,64 @@ class Builder:
                  '-flatten', out])
         return out
 
+    def staged_cut(self, m):
+        """A full movie's staged cut (detail: its directory in the media
+        directory, from direct.py cut): its shots grouped by the line they
+        play under, or None."""
+        if not m.get('staged'):
+            return None
+        d = os.path.join(self.media, m['staged'])
+        try:
+            with open(os.path.join(d, 'cut.json')) as f:
+                cut = json.load(f)
+        except OSError:
+            raise MediaError('%s: no staged cut %s/cut.json' % (m['name'], d))
+        lines = {}
+        for s in cut['shots']:
+            if 'line' not in s:
+                raise MediaError('%s: %s/cut.json: shot %s has no line (cut it again with direct.py cut)' %
+                                 (m['name'], d, s.get('num')))
+            lines.setdefault(s['line'], []).append(s)
+        if not any(lid in lines for lid, _ in m['shots']):
+            raise MediaError('%s: the staged cut plays under none of its lines' % m['name'])
+        return d, lines
+
+    def staged(self, d, shots, out, secs, size, cap):
+        """A line from staged shots: each one's camera move (cut.json) over
+        its engine frame, the mechs' layer (fg) taking all of the move and
+        the ground (bg, the clean plate) NEAR_BG of it, which is the
+        parallax; the line's length shared between its shots in proportion
+        to theirs; hard cuts, then the caption and fades as for a still."""
+        # frames per shot, the last taking the remainder so the line's video
+        # is as long as its voice
+        total = int(secs * FPS + 0.5)
+        counts = [max(1, int(t * FPS + 0.5)) for t in share(secs, [s['secs'] for s in shots])]
+        counts[-1] = max(1, total - sum(counts[:-1]))
+        self.encode(self.staged_frames(d, shots, counts, size), out, secs, size, cap)
+
+    def staged_frames(self, d, shots, counts, size):
+        from PIL import Image
+        for s, n in zip(shots, counts):
+            def img(name):
+                return Image.open(os.path.join(d, '%s%d.png' % (name, s['num'])))
+            if not s['layered']:
+                yield from move_frames(img('r').convert('RGB'), n, size, *layer_move(s, 1.0))
+                continue
+            bg = move_frames(img('bg').convert('RGB'), n, size, *layer_move(s, NEAR_BG))
+            fg = move_frames(img('fg').convert('RGBA'), n, size, *layer_move(s, 1.0))
+            for b, f in zip(bg, fg):
+                b.paste(f, (0, 0), f)   # the mechs over the ground, by their alpha
+                yield b
+
     def full(self, m):
+        cut = self.staged_cut(m)
         for lid, _ in m['shots']:
             secs = duration(self.narration(lid))
             art = os.path.join(self.media, 'art', lid + '.png')
             cap = self.caption(lid, 52)
-            if os.path.isfile(art):
+            if cut and lid in cut[1]:
+                self.staged(cut[0], cut[1][lid], self.p(lid + '.v.mp4'), secs, SIZES['full'], cap)
+            elif os.path.isfile(art):
                 self.kenburns(art, self.p(lid + '.v.mp4'), secs, SIZES['full'], 1.0, 1.12, (0.5, 0.5),
                               (0.5, 0.47), cap)
             else:
@@ -319,7 +448,7 @@ class Builder:
         data = vc.DataTree([self.src])
         model = bm.resolve(spec, self.cat, bm.unit_table(data))
         img, side = self.brief_map(model, m['name'])
-        # fractions of the map image; zoompan keeps the frame inside it
+        # fractions of the map image; move_view keeps the frame inside it
         frac = lambda xy: tuple(min(max(v, 0.0), 1.0)  # noqa: E731
                                 for v in ((xy[0] + side / 2) / side, (side / 2 - xy[1]) / side))
         marks = markers(model)
@@ -421,6 +550,11 @@ def main(argv=None):
         if not shutil.which(tool):
             print('build_media: needs %s' % tool, file=sys.stderr)
             return 2
+    try:
+        import PIL  # noqa: F401
+    except ImportError:
+        print('build_media: needs Pillow (python3-pil)', file=sys.stderr)
+        return 2
     try:
         with open(os.path.join(args.media, 'lines.txt'), encoding='utf-8') as f:
             line_ids = {lid for lid, _s, _t in table(f.read(), 3, 'lines.txt')}

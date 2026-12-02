@@ -33,6 +33,11 @@ class Movies(unittest.TestCase):
         self.assertEqual((movies[2]['card'], movies[2]['clip']), ('FLASH', 'flash1'))
         self.assertIsNone(movies[3]['clip'])
 
+    def test_staged_cut(self):
+        movies = bmd.parse_movies('m | full | staged/intro | intro1 intro2\nn | full | - | intro1\n', LINES)
+        self.assertEqual(movies[0]['staged'], 'staged/intro')
+        self.assertNotIn('staged', movies[1])
+
     def test_errors(self):
         for text, msg in (('m | odd | - | intro1\n', 'kind'),
                           ('m | full | - | nope\n', 'nope'),
@@ -51,6 +56,55 @@ class Captions(unittest.TestCase):
         self.assertEqual(bmd.label_text('Armour at 50%, hold'), 'Armour at 50%%, hold')
         self.assertEqual(bmd.label_text('@home'), '\\@home')
         self.assertEqual(bmd.label_text('plain'), 'plain')
+
+
+class StagedMoves(unittest.TestCase):
+    SHOT = {'num': 1, 'secs': 3.0, 'layered': True, 'zoom': 1.08, 'centre': [0.5, 0.5],
+            'pan': [0.04, -0.02], 'push': 0.10, 'line': 'intro1'}
+
+    def test_a_line_shared_between_its_shots(self):
+        parts = bmd.share(6.0, [3.2, 2.6, 3.0])
+        self.assertAlmostEqual(sum(parts), 6.0)
+        self.assertAlmostEqual(parts[0] / parts[1], 3.2 / 2.6)
+
+    def test_the_mechs_take_the_whole_move_the_ground_less(self):
+        z0, z1, c0, c1 = bmd.layer_move(self.SHOT, 1.0)
+        self.assertEqual((z0, c0), (1.08, (0.5, 0.5)))
+        self.assertAlmostEqual(z1, 1.18)
+        self.assertAlmostEqual(c1[0], 0.54)
+        self.assertAlmostEqual(c1[1], 0.48)
+        _, gz1, _, gc1 = bmd.layer_move(self.SHOT, bmd.NEAR_BG)
+        self.assertLess(gz1, z1)
+        self.assertLess(gc1[0] - 0.5, c1[0] - 0.5)
+
+    @staticmethod
+    def seen(view, x, y):
+        """The image pixel a frame pixel shows, under Pillow AFFINE data."""
+        a, b, c, d, e, f = view
+        return (a * x + b * y + c, d * x + e * y + f)
+
+    def test_the_frame_centre_shows_the_view_centre(self):
+        # a 1920x1920 still in a 960x540 frame: covered at 0.5, zoomed 1.2
+        v = bmd.move_view(0.0, (1920, 1920), (960, 540), 1.2, 1.2, (0.55, 0.6), (0.55, 0.6))
+        x, y = self.seen(v, 480, 270)
+        self.assertAlmostEqual(x, 0.55 * 1920)
+        self.assertAlmostEqual(y, 0.6 * 1920)
+        self.assertAlmostEqual(v[0], 1 / (0.5 * 1.2))
+
+    def test_a_slow_pan_moves_by_fractions_of_a_pixel(self):
+        # zoompan rounded each frame to whole pixels: the jitter
+        size, src = (512, 512), (2048, 2048)
+        xs = [self.seen(bmd.move_view(i / 100.0, src, size, 2.0, 2.0, (0.5, 0.5), (0.501, 0.5)), 256, 256)[0]
+              for i in range(3)]
+        step = xs[1] - xs[0]
+        self.assertAlmostEqual(step, 2048 * 0.001 / 100)
+        self.assertAlmostEqual(xs[2] - xs[1], step)
+
+    def test_the_view_stays_inside_the_image(self):
+        # centre asked at the corner: held where the frame's edge meets the image's
+        v = bmd.move_view(1.0, (1000, 1000), (500, 500), 2.0, 2.0, (0.5, 0.5), (0.0, 1.0))
+        self.assertAlmostEqual(self.seen(v, 0, 0)[0], 0.0)
+        self.assertAlmostEqual(self.seen(v, 500, 500)[1], 1000.0)
 
 
 class MapGeometry(unittest.TestCase):
