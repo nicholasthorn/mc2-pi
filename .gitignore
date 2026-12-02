@@ -86,3 +86,5 @@ __pycache__/
 # (scripts/map_catalogue.py makes them in about a minute); maps.md is kept
 campaigns/maps.json
 campaigns/maps-logs/
+# CI's cache of the network transport's source archives (.github/actions/mc2-downloads)
+.mc2-downloads/
