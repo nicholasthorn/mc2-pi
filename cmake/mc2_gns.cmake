@@ -34,23 +34,27 @@ set(MC2_DOWNLOAD_DIR "${_gns_download_default}" CACHE PATH
     "Folder for the network transport's source archives, kept between builds")
 file(MAKE_DIRECTORY "${MC2_DOWNLOAD_DIR}")
 
-# One archive (name: its file in MC2_DOWNLOAD_DIR): ExternalProject_Add's
-# download arguments in _gns_dl, and the archive kept for mc2_gns_prefetch
-function(mc2_gns_archive url hash name)
+# target's archive (name: its file in MC2_DOWNLOAD_DIR): ExternalProject_Add's
+# download arguments in _gns_dl, and the archive kept under the target's name for
+# mc2_gns_prefetch
+function(mc2_gns_archive target url hash name)
     set(_gns_dl URL ${url} URL_HASH SHA256=${hash}
         DOWNLOAD_DIR "${MC2_DOWNLOAD_DIR}" DOWNLOAD_NAME ${name} PARENT_SCOPE)
-    set(_gns_dl_fetch -DURL=${url} -DSHA256=${hash} "-DFILE=${MC2_DOWNLOAD_DIR}/${name}" PARENT_SCOPE)
-    set(_gns_dl_name ${name} PARENT_SCOPE)
+    set(_gns_fetch_${target} -DURL=${url} -DSHA256=${hash}
+        "-DFILE=${MC2_DOWNLOAD_DIR}/${name}" PARENT_SCOPE)
 endfunction()
 
-# Fetches the archive mc2_gns_archive last named, with retries, before target's
-# download step, which then finds it in place (mc2_fetch.cmake)
+# Fetches target's archive (mc2_gns_archive), with retries, before its download
+# step, which then finds it in place (mc2_fetch.cmake)
 set(_gns_fetch_script "${CMAKE_CURRENT_LIST_DIR}/mc2_fetch.cmake")
 function(mc2_gns_prefetch target)
+    if(NOT DEFINED _gns_fetch_${target})
+        message(FATAL_ERROR "mc2_gns_prefetch: no mc2_gns_archive for ${target}")
+    endif()
     ExternalProject_Add_Step(${target} prefetch
-        COMMAND ${CMAKE_COMMAND} ${_gns_dl_fetch} -P "${_gns_fetch_script}"
+        COMMAND ${CMAKE_COMMAND} ${_gns_fetch_${target}} -P "${_gns_fetch_script}"
         DEPENDERS download
-        COMMENT "Fetching ${_gns_dl_name}")
+        COMMENT "Fetching the ${target} sources")
 endfunction()
 
 set(_gns_args
@@ -103,7 +107,7 @@ if(CMAKE_CROSSCOMPILING)
         set(_gns_protoc_exe protoc)
     endif()
     get_filename_component(_gns_protoc_name ${_gns_protoc_url} NAME)
-    mc2_gns_archive(${_gns_protoc_url} ${_gns_protoc_hash} ${_gns_protoc_name})
+    mc2_gns_archive(mc2_gns_protoc ${_gns_protoc_url} ${_gns_protoc_hash} ${_gns_protoc_name})
     ExternalProject_Add(mc2_gns_protoc
         ${_gns_dl}
         DOWNLOAD_NO_EXTRACT FALSE
@@ -116,7 +120,7 @@ if(CMAKE_CROSSCOMPILING)
     set(_gns_protoc_dep mc2_gns_protoc)
 endif()
 
-mc2_gns_archive(https://github.com/protocolbuffers/protobuf/releases/download/v21.12/protobuf-cpp-3.21.12.tar.gz
+mc2_gns_archive(mc2_gns_protobuf https://github.com/protocolbuffers/protobuf/releases/download/v21.12/protobuf-cpp-3.21.12.tar.gz
     4eab9b524aa5913c6fffb20b2a8abf5ef7f95a80bc0701f3a6dbb4c607f73460 protobuf-cpp-3.21.12.tar.gz)
 ExternalProject_Add(mc2_gns_protobuf
     ${_gns_dl}
@@ -133,7 +137,7 @@ if(MSVC)
 else()
     # only libcrypto, and only by hand: its install rule wants everything built
     set(_gns_crypto_lib "${_gns_lib}/libcrypto.a")
-    mc2_gns_archive(https://github.com/google/boringssl/archive/refs/tags/0.20260929.0.tar.gz
+    mc2_gns_archive(mc2_gns_boringssl https://github.com/google/boringssl/archive/refs/tags/0.20260929.0.tar.gz
         04da9ba0664e0a7f028e961c38d604f2cc6dac852a84ca0e51dc1fa051d4c8fe boringssl-0.20260929.0.tar.gz)
     ExternalProject_Add(mc2_gns_boringssl
         ${_gns_dl}
@@ -154,7 +158,7 @@ else()
     list(APPEND _gns_libs "${_gns_crypto_lib}")
 endif()
 
-mc2_gns_archive(https://github.com/ValveSoftware/GameNetworkingSockets/archive/refs/tags/v1.6.1.tar.gz
+mc2_gns_archive(mc2_gns_library https://github.com/ValveSoftware/GameNetworkingSockets/archive/refs/tags/v1.6.1.tar.gz
     4091ddcb5285134d5d0e97385ae4792b828e5b103c8ae2c79652dc7d177366d9 GameNetworkingSockets-1.6.1.tar.gz)
 ExternalProject_Add(mc2_gns_library
     ${_gns_dl}
