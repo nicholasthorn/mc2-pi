@@ -77,6 +77,15 @@ class StagedMoves(unittest.TestCase):
         self.assertLess(gz1, z1)
         self.assertLess(gc1[0] - 0.5, c1[0] - 0.5)
 
+    def test_the_ground_takes_its_own_move_when_the_shot_gives_one(self):
+        # an arc: the mechs hold, the ground slides the other way
+        arc = dict(self.SHOT, pan=[0.015, 0.0], push=0.02, bg_push=0.0, bg_pan=[-0.07, 0.0])
+        z0, z1, c0, c1 = bmd.ground_move(arc)
+        self.assertEqual((z0, z1, c0), (1.08, 1.08, (0.5, 0.5)))
+        self.assertAlmostEqual(c1[0], 0.43)
+        # without one, the NEAR_BG share of the mechs' move
+        self.assertEqual(bmd.ground_move(self.SHOT), bmd.layer_move(self.SHOT, bmd.NEAR_BG))
+
     @staticmethod
     def seen(view, x, y):
         """The image pixel a frame pixel shows, under Pillow AFFINE data."""

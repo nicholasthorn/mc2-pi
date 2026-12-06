@@ -209,14 +209,15 @@ the camera follows:
 
 | Choice | Values | What it does |
 |---|---|---|
-| Scale | extreme wide, wide, full, medium, close, extreme close | how much of the subject, so how much of the world: wides say where and how small, closes say who and how much it matters |
+| Scale | extreme wide, wide, full, medium, close, extreme close, insert | how much of the subject, so how much of the world: wides say where and how small, closes say who and how much it matters; an insert is a detail (the arms and weapons, cut top and bottom) |
 | Height | worm, low, eye, high, bird | below the subject it towers (power, awe); above it, it shrinks (vulnerable, watched); eye level is neutral |
 | Lens | wide (62 degrees), normal (40), long (26) | a wide lens close in stretches space and makes a near thing loom; a long lens far off flattens space, stacks the background behind the subject and isolates it |
 | Side | front, three quarter, profile, back | front confronts; three quarter is the most solid; profile watches; back follows, or shows what the subject sees |
-| Composition | centre, thirds, edge, symmetric | centre is direct and static; thirds with lead room (space on the side it faces) feels natural and going somewhere; edge, small in empty space, isolates; symmetric is order, power, menace |
+| Composition | centre, thirds, edge, symmetric, depth | centre is direct and static; thirds with lead room (space on the side it faces) feels natural and going somewhere; edge, small in negative space, isolates; symmetric is order, power, menace; depth looks past a near unit at the subject (the camera stands behind it), which layers the frame and withholds |
 | Headroom | tight, normal, loose | tight presses; loose leaves sky, and the subject feels smaller under it |
 | Roll | degrees | a tilted (Dutch) frame: unease, a world off balance (done in the cut; the engine camera has no roll) |
-| Move | hold, drift, push slow, push, push fast, pull, track, tilt up | a push in is attention and rising feeling; a pull out reveals or leaves; a hold is a stare; a tilt up measures height |
+| Light | any, back, front, side, silhouette | where the sun (or moon) is: the camera looks into it for rim light and a dark face, a silhouette darkens the subject to a shape (in the cut); from the map's `LightDirYaw`, the camera facing it at rotation `LightDirYaw + 135` (the engine's sunset tint); overrides the side |
+| Move | hold, drift, push slow, push, push fast, pull, track, pan, tilt up, reveal, arc, crane up, crane down, dolly zoom | a push in is attention and rising feeling; a pull out reveals or leaves; a hold is a stare; a tilt up measures height; a reveal pans from beside the subject onto it; an arc swings round it (it holds, the ground slides the other way); a crane rises or sinks; a dolly zoom holds the subject while the ground swells behind it (vertigo, unease). A camera that turns (pan, tilt) moves both layers together; one that travels gives the ground less of the move than the mechs (parallax), and an arc or dolly zoom gives the ground a move of its own (`bg_push`, `bg_pan` in cut.json) |
 | Length | seconds | long holds weigh and calm; short shots press; a shot is as long as its line needs, shared out by role |
 | Join | cut, dissolve, wipe | a hard cut is now; a dissolve is time and memory; a wipe is the serial's next place |
 
@@ -234,6 +235,39 @@ What each feeling asks for, before a director (`FEELINGS`):
 | Menace | full | low | wide | front | symmetric, tight | push slow |
 | Intimacy | close | eye | long | three quarter | thirds | hold |
 | Departure | wide | eye | normal | back | thirds, loose | drift |
+| Power | full | low | wide | three quarter | centre, tight | crane down |
+| Vulnerability | wide | high | normal | three quarter | edge, loose | pull |
+| Tension | close | eye | long | three quarter | thirds, tight | push slow |
+| Unease | full | eye | wide | three quarter | edge, roll 7 | dolly zoom |
+| Energy | medium | low | wide | three quarter | thirds | arc |
+| Chaos | medium | low | wide | front | edge, tight, roll 14 | push fast |
+| Mystery | wide | eye | long | back | depth | hold |
+| Revelation | full | eye | normal | three quarter | thirds | reveal |
+| Objectivity | wide | eye | normal | profile | centre | hold |
+| Subjectivity | medium | eye | normal | back | thirds | push slow |
+| Elegance | full | eye | normal | front | symmetric | crane up |
+| Melancholy | extreme wide | high | long | back | edge, loose, backlit | pull |
+
+The second twelve follow the intents of
+[scene.p10node.org](https://scene.p10node.org/intents) (what the audience
+should feel, worked back to the shot), as far as an engine still and a 2D
+move over it can play them. A feeling keeps the choices that make it
+(`keep`: the reveal of a revelation, the foreground of a mystery, the
+roll of chaos) whatever the director's habits.
+
+Kinds of shot (`KINDS`), set on a beat, keep their grammar whoever
+directs: an **insert** (a detail cut into the scene: the arms, side on,
+eye level) and a **reaction** (the one a moment happens to: close, long
+lens, still).
+
+Two cutting rules hold on every board. The **180-degree rule**: the
+camera stays on the subject's left, so screen direction holds (only
+`light` and `depth` place it elsewhere). The **30-degree rule**: two shots
+of the same subject cut together change size by two steps or swing 30
+degrees or more, or the cut reads as a jump; `continuity()` swings the
+second 35 degrees, or on a symmetric frame cuts in along the axis. It
+found jump cuts in three of the six directors' intro3 boards (Spielberg's,
+Lucas's and Kubrick's first two shots were the same frame twice).
 
 ### Each director a grammar
 
@@ -253,14 +287,22 @@ The same beat sheet through each gives a different board:
 
 A beat sheet line (`intro3_beats.toml`) carries only line, words,
 subject, role and feeling, plus `force` for a choice no director may
-change (a story point, such as "we must see all three"). The design stage
+change (a story point, such as "we must see all three"), `kind` and
+`foreground` (the unit a depth shot looks past). The sheet's `sun` is the
+map's light direction. `intro3_intents.toml` is intro3 again through the
+new choices. The design stage
 writes the beat sheet; the director is a campaign's (or a scene's) choice.
 
 Limits found on the way: a mech has no eyes, so its tightest readable
 frame is the cockpit and shoulders (the top 30%); tighter is a slab of
 armour. A forest map hides an extreme wide at eye level behind trees:
 wides go high. A long lens needs a clear line over a long way, which
-clearings rarely give.
+clearings rarely give. The new moves are 2D moves over one engine frame
+and its plate, so an arc or a crane is the look of one (the layers
+sliding against each other), not the camera travelling: a mech does not
+turn to show its other side. The real thing is a camera path in the
+shot's ABL (interpolated per frame) and every frame shot, which the engine
+can already do (`MC2_SHOT_FRAME` takes a list); not built.
 
 ### Ways of looking
 

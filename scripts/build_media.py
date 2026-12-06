@@ -209,6 +209,17 @@ def layer_move(shot, k):
     return shot['zoom'], shot['zoom'] + shot['push'] * k, c0, c1
 
 
+def ground_move(shot):
+    """(z0, z1, c0, c1) for a staged shot's ground (bg): its own move when
+    the cut gives one (bg_push, bg_pan: an arc, a dolly zoom, a pan or
+    tilt that moves everything together), else NEAR_BG of the mechs'."""
+    if 'bg_push' not in shot:
+        return layer_move(shot, NEAR_BG)
+    c0 = tuple(shot['centre'])
+    return (shot['zoom'], shot['zoom'] + shot['bg_push'], c0,
+            (c0[0] + shot['bg_pan'][0], c0[1] + shot['bg_pan'][1]))
+
+
 def share(total, weights):
     """total split in proportion to weights (a line's length between its
     staged shots)."""
@@ -376,7 +387,7 @@ class Builder:
         """A line from staged shots: each one's camera move (cut.json) over
         its engine frame, the mechs' layer (fg) taking all of the move and
         the ground (bg, the clean plate) NEAR_BG of it, which is the
-        parallax; the line's length shared between its shots in proportion
+        parallax, or its own move (ground_move); the line's length shared between its shots in proportion
         to theirs; hard cuts, then the caption and fades as for a still."""
         # frames per shot, the last taking the remainder so the line's video
         # is as long as its voice
@@ -393,7 +404,7 @@ class Builder:
             if not s['layered']:
                 yield from move_frames(img('r').convert('RGB'), n, size, *layer_move(s, 1.0))
                 continue
-            bg = move_frames(img('bg').convert('RGB'), n, size, *layer_move(s, NEAR_BG))
+            bg = move_frames(img('bg').convert('RGB'), n, size, *ground_move(s))
             fg = move_frames(img('fg').convert('RGBA'), n, size, *layer_move(s, 1.0))
             for b, f in zip(bg, fg):
                 b.paste(f, (0, 0), f)   # the mechs over the ground, by their alpha
