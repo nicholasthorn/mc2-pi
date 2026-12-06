@@ -1,6 +1,8 @@
 #include "mclib.h"
 #include "mercmode.h"
 
+#include <utils/replace_open.h>
+
 #include <cstdio>
 
 namespace {
@@ -54,7 +56,7 @@ bool writeContract(const MercContract& contract)
 
 	FullPathFileName path;
 	path.init(savePath, contract.fileName.c_str(), ".fit", true);
-	FILE* out = fopen(path, "wb");
+	FILE* out = fopenReplacing(path, "wb");
 	if (!out) {
 		PAUSE(("Mercenary: cannot write %s", (const char*)path));
 		return false;
