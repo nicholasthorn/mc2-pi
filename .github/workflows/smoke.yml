@@ -122,6 +122,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           lfs: false
+      - uses: ./.github/actions/mc2-downloads   # GNS sources, cached (the data tools pull it in)
       # Rebuild only when mc2srcdata or the data tools change. Data is
       # platform independent, so the arm64 job reuses this cache. The tools
       # link all of mclib (with mlr, stuff, gosfx) and GameOS, so all of it
@@ -194,6 +195,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           lfs: false
+      - uses: ./.github/actions/mc2-downloads   # GNS sources, cached
       - name: Install dependencies
         run: |
           sudo apt-get update -qq

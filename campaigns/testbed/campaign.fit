@@ -3,7 +3,7 @@ FITini
 [Campaign]
 
 l GroupCount = 1
-l CBills = 50000
+l CBills = 160000
 st CampaignName = "Testbed"
 st FinalVideo = ""
 
@@ -12,7 +12,8 @@ st FinalVideo = ""
 l NumberToComplete = 1
 l MissionCount = 1
 st OperationFile = "MCL_CM_op1_1"
-st Video = ""
+st PreVideo = "tb_intro.bik"
+st Video = "tb_brief"
 l Tune = 22
 
 [Group0Mission0]

@@ -20,6 +20,7 @@ The first build also downloads and compiles the network transport's libraries
 (GameNetworkingSockets, protobuf, BoringSSL: pinned versions, `cmake/mc2_gns.cmake`),
 which needs no packages but is slow on a Pi. For a build with no network, or without
 them, configure with `-DMC2_NET=OFF`.
+Each download is retried; to keep the archives between build directories, set `MC2_DOWNLOAD_DIR` (a CMake option, or the environment variable at the first configure) to a folder of your own.
 
 ```
 mkdir build64 && cd build64

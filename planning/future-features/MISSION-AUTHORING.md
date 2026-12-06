@@ -1,6 +1,11 @@
-# Mission and campaign authoring (with skills)
+# Mission and campaign authoring: the engine side
 
-Status: study, nothing built. Written 2026-11-20 from a read of the stock data
+Written 2026-11-20 as a study; the tools have since been built (see "Order
+of work"). Since 2026-12-01 the campaigns themselves, the authoring process
+and its stage-by-stage status live in the private repo
+`nicholasthorn/mc2-campaigns` (`PIPELINE.md` there); this document keeps
+what the engine loads, the engine gaps, and the design of the tools in
+`scripts/`. Written from a read of the stock data
 (`mc2srcdata/campaign`, `mc2srcdata/missions`), `code/logisticsmissioninfo.cpp`,
 `code/objective.*`, `code/missionbriefingscreen.cpp`, the Omnitech work
 (`MOD-COMPAT.md`) and the remaster's editor (`mc2-opengl-remastered/editor`).
@@ -32,7 +37,13 @@ Out (for now):
 
 - New terrain. Needs an editor; see "Gaps" item 1 and open questions.
 - New unit types, models or textures.
-- Voice acting and movies. Text messages and `"STANDIN"` stand in.
+- Recorded voice acting and filmed or rendered movies. Narration and stills
+  built by script are in: the media spike (2026-11-29,
+  `campaigns/testbed/media/`, findings 14 to 18 in its README) makes an
+  intro, a briefing and radio calls from spoken lines and still images with
+  ffmpeg, played through the stock hooks (`PreVideo`, `Video`, `PlayBIK`)
+  with no engine change. The media skill writes the lines and picks the
+  images; a person chooses the voice and image providers.
 - Multiplayer missions.
 
 ## Affected areas
@@ -138,41 +149,29 @@ the campaign's main source of consequence.
    separate game folder, see the 2026-11-17 `newcampaign-guard` log entry)
    meets the same question. Decide before the first campaign ships.
 
-## Design guidance (what the skills enforce)
+## The pipeline and its status
 
-Sources, used for facts and structure only; text is paraphrased and cited,
-never copied:
+In the campaigns repo: `PIPELINE.md` (stages, design guidance, what each
+stage has been proved on) and `CLAUDE.md`. The tools each stage uses are
+here:
 
-- **Chaos Campaign** rules (in *Total Chaos* and the *Turning Points* PDFs):
-  campaigns as tracks with objectives, optional objectives and a warchest.
-  Maps onto groups, secondary objectives with `ResourcePoints`, CBills and
-  purchase files.
-- **Turning Points** series: one planet and conflict each, with factions,
-  terrain, and suggested tracks. Close to campaign outlines.
-- **Campaign Operations**: mercenary contracts, salvage rights, repair and
-  morale. Levers for the logistics layer.
-- **Historical** and **Field Manual** books: orders of battle.
-- **Sarna.net**: quick lookup of planets, units, people and dates, with
-  citations back to the books.
+| Stage | Tool here |
+|---|---|
+| Sources, setting bible | `economy.py` (prices for the bible's unit table) |
+| Campaign and mission design | `map_catalogue.py` (`campaigns/maps.json`), `map_survey.py`, `economy.py` |
+| Mission build, static checks | `build_mission.py`, `build_campaign.py`, `validate_campaign.py`, `economy.py` |
+| Media | `build_media.py`, `campaigns/testbed/media/voice.py` |
+| Run checks | `smoke.sh` (with `--autoplay` builds), `trace_mission.py`, `offmap_scan.py` |
+| Package | `campaigns/testbed/install.sh` (the testbed), adb |
 
-Checklist a design must answer:
-
-- **Arc**: premise, stakes, a turn in the middle, an ending that pays off.
-- **Objective variety**: raid, defend, escort, recon, base assault, salvage,
-  withdrawal. No two "destroy everything" missions in a row.
-- **Pacing inside a mission**: contact, escalation (reinforcements on a flag
-  or timer), a twist, the finish. Nav markers and terrain point the way.
-- **Choice and consequence**: at least one branching group; secondary
-  objectives that pay in salvage or money; losses that matter.
-- **Economy curve**: starting CBills, purchase lists that bring in better
-  technology over time, salvage. Most of a campaign's difficulty lives here.
-- **Era coherence**: units, factions, colours and technology right for the
-  date (no Clan units in the Inner Sphere before 3050).
-- **Difficulty**: enemy tonnage against the player's expected tonnage, drop
-  weight, brain mix; easier first missions.
-- **Voice**: briefings in character; radio lines at objective flags.
+Engine hooks the tools rely on: `MC2_DUMP_OBJECTS` and `MC2_OFFMAP_REPORT`
+(`code/mission.cpp`), `MC2_BENCH_DUMP` with `-deterministic`
+(`code/benchdirector.cpp`), `-autoexit`, and the `[OBJECTIVE]` and
+`[MISSION]` log lines.
 
 ## Approach: five skills and a validator
+
+The skills are in the campaigns repo (`.claude/skills/`); as first planned:
 
 | Skill | Input | Output (in `campaigns/<name>/`) |
 |---|---|---|
@@ -198,8 +197,10 @@ The validator (`scripts/validate_campaign.py`, unit tested):
   objective condition's `PositionX`/`PositionY` equals a part's start
   position or a building's position exactly (that is how the engine finds
   them; an unmatched building leaves a null for `Status()`); every flag that
-  activates an objective is set somewhere; no comment lines (the FIT reader
-  has none, and finds block names in them); a reused map's textures are
+  activates an objective is set somewhere; every line is read as the engine
+  reads it (blocks and keys only from the first character, keys with the type
+  prefix the code reads them with, no string line starting with `[`;
+  comments are harmless); a reused map's textures are
   found: `[ColorMap] ColorMapName` (or else the `.pak`'s name) has a
   `textures/<name>.tga`, `.burnin.tga` or `.burnin.jpg`. Without it the
   terrain draws pink and nothing in the log or any run says so.
@@ -224,6 +225,9 @@ context in one pass).
 
 ## Order of work
 
+The order the tools were built in. What each stage has been proved on is
+tracked in the campaigns repo's `PIPELINE.md`.
+
 1. **Hand-built test mission.** Done 2026-11-20 (`campaigns/testbed/`, branch
    `mission-testbed`): tb_01 on mc2_01's map, three primaries chained by
    flags, a relief lance released by a trigger, a secondary, literal text, a
@@ -233,12 +237,50 @@ context in one pass).
    into the validator above. It also found and fixed a crash at the end of
    every won `-mission` run. Not yet played by a person.
 2. **Validator**, test-first against stock missions (all must pass) and broken
-   fixtures.
-3. **Map catalogue** for stock maps.
+   fixtures. Built 2026-11-30 (`scripts/validate_campaign.py`, branch
+   `campaign-validator`; 39 tests in `scripts/tests/`): counts, references,
+   unit positions, flags, comment lines, map textures (a reused map's pink
+   terrain is an error that names the fix), movies and sounds. All 46 stock
+   missions and both stock campaigns pass with no errors; `install.sh` runs
+   it on what it installs. Not yet: buildings named by objectives (needs the
+   map catalogue), unit profiles and variants, purchase components, text
+   lengths.
+3. **Map catalogue** for stock maps. Built 2026-11-30 (branch `map-catalogue`):
+   `scripts/map_catalogue.py` writes `campaigns/maps.md` and `maps.json` from
+   each mission file (size, sky, rain, water, color map, part starts with
+   team and unit, nav markers, the buildings its objectives name) and an
+   engine dump (`MC2_DUMP_OBJECTS=1`, `code/mission.cpp`: every building and
+   turret with type, name, team, exact position and map cell, as objectives
+   see them). The dump settled the cell convention: an objective's `CellX`
+   is the map row, `CellY` the column. Not yet: passable regions beyond the
+   known starts, a picture of each map.
 4. `mc2-mission-design` + `mc2-mission-build` + `mc2-mission-validate`, proved
-   by rebuilding the test mission from a spec.
-5. `mc2-lore` + `mc2-campaign-design`, proved by a three-mission campaign from
-   one canon conflict.
+   by rebuilding the test mission from a spec. Builder done 2026-11-30
+   (`scripts/build_mission.py`, branch `mission-builder`): a TOML spec
+   (`campaigns/testbed/tb_01.toml`, `tb_02.toml`) of units at catalogue
+   starts, objectives (reach, destroy a building by name near a point,
+   destroy a group) with `after` chaining, guard and wave brains from
+   templates, a purchase list whose components come from a stock list that
+   sells the same mechs, and an autoplay brain. tb_01 built from its spec
+   validates, wins under autoplay and looks right in game. tb_02, on mc2_03's
+   map, validates and its chain works (depot, released reserve), and a
+   fixed-step run wins; free runs do not always, because **a reused map keeps
+   its own turrets on their stock teams** (five enemy turrets near tb_02's
+   route): mission design must count them, and a spec option to remove or
+   neutralise them is the next builder feature. Also found: ABL attack
+   orders need a building's real part id (now in the catalogue), a
+   known-passable point to walk to first, and "obliterate" for neutral
+   buildings. Not yet: `mc2-mission-design` (writing the spec), the
+   turret option, more objective kinds (escort, defend, timed).
+5. `mc2-lore` + `mc2-campaign-design`, proved by Thorin (2026-11-30 to
+   2026-12-01, PR #202): a five-mission campaign from the FedCom Civil War,
+   built with `build_campaign.py`, every mission won under autoplay, media
+   by `build_media.py`, installed on the Quest 3. The content then moved to
+   `nicholasthorn/mc2-campaigns`.
+
+Media (stage 6) was proved early, out of this order, by the media spike
+(2026-11-29, PR #195): it decides how much of a campaign is spoken, which the
+design skills need to know.
 
 ## Verification
 
@@ -250,12 +292,10 @@ context in one pass).
 
 ## Open questions
 
-- Where a second campaign lives (Gaps item 5): its own game folder, or a
-  picker in the campaign dialog?
-- Stock-compatible output only, or allow Omnitech ABL commands and units
-  (bigger palette, runs only on this port and Omnitech)?
+- Where a second campaign lives (Gaps item 5): settled for now, a built
+  campaign is `data/campaign/<id>.fit` and appears in New Campaign next to
+  the stock one.
 - New terrain later: the remaster's editor on Windows, or a port?
-- Which sourcebooks you own as PDFs, for the skills to read locally.
-- Distribution: BattleTech names are Topps/Catalyst trademarks; check
-  Catalyst's fan-content policy before a campaign is published.
-- Voice: text only, or generated voice lines (cost, quality, licensing)?
+- Gates and walled compounds: put gates and their parent controls in the
+  object dump, so a mission can hand the right controls over (Thorin's
+  th05 found handing both Gate Controls over was not enough).

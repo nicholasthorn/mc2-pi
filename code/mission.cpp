@@ -49,6 +49,14 @@
 #include"objmgr.h"
 #endif
 
+#ifndef BLDNG_H
+#include"bldng.h"
+#endif
+
+#ifndef TURRET_H
+#include"turret.h"
+#endif
+
 #ifndef MOVER_H
 #include"mover.h"
 #endif
@@ -327,8 +335,75 @@ float forcedFrameRate = -1.0f;
 extern bool 			invulnerableON;		//Used for tutorials so mechs can take damage, but look like they are taking damage!  Otherwise, I'd just use NOPAIN!!
 
 #define DEFAULT_SKY			1
+
+//----------------------------------------------------------------------------------
+// MC2_OFFMAP_REPORT=1 (scripts/offmap_scan.py): on a mission's first frame,
+// one [OFFMAP] line for each unit standing in the off-map strip along the
+// map's edge, where units wait to come on. A unit there that never gets
+// out can leave an objective that needs it impossible. With
+// MC2_OFFMAP_AFTER=<seconds>, the same list again (as [OFFMAP-AFTER])
+// once that much mission time has passed: who is still there.
+static bool offMapAfterDone = false;
+static void reportOffMapUnits (const char* missionName, const char* tag = "OFFMAP")
+{
+	static const char* report = getenv("MC2_OFFMAP_REPORT");
+	if (!report || (report[0] != '1') || !ObjectManager || !GameMap || !land)
+		return;
+	long count = 0;
+	for (long i = 0; i < ObjectManager->getNumMovers(); i++)
+	{
+		MoverPtr mover = ObjectManager->getMover(i);
+		if (!mover || !mover->getExists() || mover->isDestroyed())
+			continue;
+		int row = 0, col = 0;
+		land->worldToCell(mover->getPosition(), row, col);
+		if (!GameMap->inBounds(row, col) || !GameMap->getOffMap(row, col))
+			continue;
+		const char* side = "enemy";
+		if (mover->getCommanderId() == Commander::home->getId())
+			side = "player";
+		else if (Team::home && Team::home->isFriendly(mover->getTeam()))
+			side = "ally";
+		printf("[%s] %s: %s, %s (team %ld, commander %ld), starts off the map at %.0f %.0f (cell %d,%d)\n",
+			tag, missionName, mover->getName(), side, (long)mover->getTeamId(), (long)mover->getCommanderId(),
+			mover->getPosition().x, mover->getPosition().y, row, col);
+		count++;
+	}
+	printf("[%s] %s: %ld unit(s) start off the map\n", tag, missionName, count);
+	fflush(stdout);
+}
+
 //----------------------------------------------------------------------------------
 // class Mission
+//---------------------------------------------------------------------------
+// MC2_DUMP_OBJECTS: one line per building and turret, as the objectives find
+// them, and the map's size. Read by scripts/map_catalogue.py. id is the part
+// id ABL orders take (coreAttack): computing it from the cell misses buildings
+// keyed by another of their cells.
+static void dumpObject (const char* kind, GameObjectPtr obj)
+{
+	if (!obj)
+		return;
+	int row = 0, col = 0;
+	obj->getCellPosition(row, col);
+	const char* name = obj->getName();
+	printf("[OBJECT] %s type=%ld class=%d team=%ld x=%.6f y=%.6f row=%d col=%d id=%ld name=\"%s\"\n",
+		kind, obj->getTypeHandle(), (int)obj->getObjectClass(), obj->getTeamId(),
+		obj->getPosition().x, obj->getPosition().y, row, col, obj->getPartId(), name ? name : "");
+}
+
+static void dumpMapObjects (const char* missionName)
+{
+	printf("[MAP] %s side=%.1f vertices=%ld buildings=%ld turrets=%ld\n", missionName,
+		Terrain::worldUnitsMapSide, Terrain::realVerticesMapSide,
+		ObjectManager->getNumBuildings(), ObjectManager->getNumTurrets());
+	for (long i = 0; i < ObjectManager->getNumBuildings(); i++)
+		dumpObject("building", ObjectManager->getBuilding(i));
+	for (long i = 0; i < ObjectManager->getNumTurrets(); i++)
+		dumpObject("turret", ObjectManager->getTurret(i));
+	fflush(stdout);
+}
+
 long Mission::update (void)
 {
 	if (active)
@@ -341,6 +416,18 @@ long Mission::update (void)
 		{
 			gos_MarkGameplayStarted(missionFileName);
 			gameplayMarked = true;
+			// For the map catalogue (scripts/map_catalogue.py): every building
+			// and turret as objectives see them (exact positions and cells)
+			if (getenv("MC2_DUMP_OBJECTS"))
+				dumpMapObjects(missionFileName);
+			reportOffMapUnits(missionFileName);
+			offMapAfterDone = false;	// once per mission, not per process
+		}
+		static const char* offMapAfter = getenv("MC2_OFFMAP_AFTER");
+		if (offMapAfter && !offMapAfterDone && (scenarioTime >= (float)atof(offMapAfter)))
+		{
+			offMapAfterDone = true;
+			reportOffMapUnits(missionFileName, "OFFMAP-AFTER");
 		}
 
 		// before any brain or the mission script runs this frame
@@ -916,6 +1003,15 @@ static void vrPickWorld (MissionInterfaceManager *missionGui)
 	float best = 0.0f;
 	bool hit = vr_controls::rayHitsGround(o,d,vrGroundHeight,NULL,32.0f,8000.0f,best);
 	Stuff::Vector3D target(o[0] + best * d[0], o[1] + best * d[1], o[2] + best * d[2]);
+	// how far along the ray the pointer's dot is drawn: where it hit, except
+	// on a unit, where it is level with the unit's centre (the ray's nearest
+	// point to it), not on the pick sphere up to 7 m in front of it
+	float shown = best;
+	// the smallest unit sphere: a medium mech's (half of 10 to 12 m, times
+	// 1.2), about 7 m. Small units at their own size were hard to hit. The
+	// nearest sphere along the ray wins, so a big one does not hide a unit
+	// in front of it.
+	const float kMinPickRadius = 30.0f * 1.2f;
 	for (long i=0;i<ObjectManager->getNumMovers();i++)
 	{
 		MoverPtr mover = ObjectManager->getMover(i);
@@ -934,9 +1030,10 @@ static void vrPickWorld (MissionInterfaceManager *missionGui)
 		{
 			const float lo[3] = {corner0.x, corner0.y, corner0.z};
 			const float hi[3] = {corner1.x, corner1.y, corner1.z};
-			// no smaller than the old vehicle sphere (about 3 m): small units
-			// stay easy to point at, and the aim point is the box's centre
-			vr_controls::boxPickSphere(lo,hi,12.0f * 1.2f,c,radius);
+			// no smaller than a mech's sphere (below): infantry, power armour
+			// and light vehicles are as easy to point at as a medium mech,
+			// and the aim point is still the box's centre
+			vr_controls::boxPickSphere(lo,hi,kMinPickRadius,c,radius);
 		}
 		else
 		{
@@ -946,6 +1043,8 @@ static void vrPickWorld (MissionInterfaceManager *missionGui)
 			c[1] = position.y;
 			c[2] = position.z + halfHeight;
 			radius = halfHeight * 1.2f;
+			if (radius < kMinPickRadius)
+				radius = kMinPickRadius;
 		}
 		float distance = 0.0f;
 		if (vr_controls::rayHitsSphere(o,d,c,radius,distance) && (!hit || (distance < best)))
@@ -953,6 +1052,8 @@ static void vrPickWorld (MissionInterfaceManager *missionGui)
 			hit = true;
 			best = distance;
 			target = Stuff::Vector3D(c[0],c[1],c[2]);
+			const float alongToCentre = (c[0] - o[0]) * d[0] + (c[1] - o[1]) * d[1] + (c[2] - o[2]) * d[2];
+			shown = (alongToCentre > distance) ? alongToCentre : distance;
 		}
 	}
 	// buildings: a ray meeting a wall must stop there, or the point it picks is
@@ -974,6 +1075,7 @@ static void vrPickWorld (MissionInterfaceManager *missionGui)
 		{
 			hit = true;
 			best = distance;
+			shown = distance;
 			target = aimAt;
 		}
 	}
@@ -997,7 +1099,7 @@ static void vrPickWorld (MissionInterfaceManager *missionGui)
 		return;
 	}
 	gos_SetVRWorldPointer(true,screen.x / Environment.screenWidth,screen.y / Environment.screenHeight,
-		best / unitsPerMetre);
+		shown / unitsPerMetre);
 	vrPickValid = true;
 	vrPickPoint = target;
 }

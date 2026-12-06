@@ -1,0 +1,23 @@
+# The network transport's source archives (protobuf, BoringSSL, GNS: see
+# cmake/mc2_gns.cmake), kept in CI's cache so a build does not fetch them from
+# GitHub every time: those downloads fail now and then (HTTP 618), and CMake does
+# not retry an HTTP error. Sets MC2_DOWNLOAD_DIR, which the first configure reads.
+# The key follows cmake/mc2_gns.cmake, so a new version is fetched once (with
+# retries, cmake/mc2_fetch.cmake) and saved. No restore-keys: an older cache would
+# carry its old archives into every new one. Windows checks the file out with
+# CRLF, so it hashes to a key, and a cache, of its own.
+# When jobs of one run all miss, one saves and the rest warn "Unable to reserve
+# cache": harmless.
+name: Third-party source archives
+description: Restores and saves MC2_DOWNLOAD_DIR from CI's cache and sets the variable
+runs:
+  using: composite
+  steps:
+    # relative, and the workspace read at run time: in a container job (the Pi
+    # release build) github.workspace is the host's path, not the container's
+    - uses: actions/cache@v6
+      with:
+        path: .mc2-downloads
+        key: mc2-downloads-${{ hashFiles('cmake/mc2_gns.cmake') }}
+    - shell: bash
+      run: echo "MC2_DOWNLOAD_DIR=$GITHUB_WORKSPACE/.mc2-downloads" >> "$GITHUB_ENV"

@@ -35,3 +35,23 @@ bool writeTGA24(const char* path, int width, int height, const uint8_t* rgba)
 	}
 	return (fclose(f) == 0) && ok;
 }
+
+bool writePGM16(const char* path, int width, int height, const uint16_t* values)
+{
+	if (width <= 0 || height <= 0)
+		return false;
+	FILE* f = fopen(path, "wb");
+	if (!f)
+		return false;
+	bool ok = fprintf(f, "P5\n%d %d\n65535\n", width, height) > 0;
+	std::vector<uint8_t> row((size_t)width * 2);
+	for (int y = height - 1; ok && y >= 0; --y) {
+		const uint16_t* src = values + (size_t)y * width;
+		for (int x = 0; x < width; ++x) {
+			row[2 * x] = (uint8_t)(src[x] >> 8);
+			row[2 * x + 1] = (uint8_t)(src[x] & 0xFF);
+		}
+		ok = fwrite(row.data(), 1, row.size(), f) == row.size();
+	}
+	return (fclose(f) == 0) && ok;
+}

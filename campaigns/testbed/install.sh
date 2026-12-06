@@ -3,7 +3,7 @@
 # campaign) into a built game directory as loose files, which File::open
 # finds before mission.fst. See planning/future-features/MISSION-AUTHORING.md.
 #
-# usage: campaigns/testbed/install.sh --src-data DIR --game-dir DIR [--campaign] [--autoplay]
+# usage: campaigns/testbed/install.sh --src-data DIR --game-dir DIR [--campaign] [--autoplay] [--media]
 #   --src-data DIR  alariq/mc2srcdata checkout (the map's stock mission and .pak)
 #   --game-dir DIR  built game data (from scripts/build_gamedata.sh); use a copy:
 #                   --campaign replaces its data/campaign/campaign.fit
@@ -11,6 +11,10 @@
 #   --autoplay      test only: the player's units run tb_autoplay instead of
 #                   PBrain and play the objectives themselves, so a headless
 #                   run (smoke.sh --frames N) walks the objective chain
+#   --media         also build the intro, briefing and radio calls
+#                   (media/build_media.sh; needs ffmpeg and ImageMagick).
+#                   Without them the mission plays silently: a missing movie
+#                   is skipped
 set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -18,6 +22,7 @@ SRC_DATA=""
 GAME_DIR=""
 CAMPAIGN=0
 AUTOPLAY=0
+MEDIA=0
 MAP_MISSION="mc2_01"   # the stock mission whose map tb_01 reuses
 NAME="tb_01"
 
@@ -27,6 +32,7 @@ while [ $# -gt 0 ]; do
         --game-dir) GAME_DIR="$2"; shift 2 ;;
         --campaign) CAMPAIGN=1; shift ;;
         --autoplay) AUTOPLAY=1; shift ;;
+        --media)    MEDIA=1; shift ;;
         -h|--help)  sed -n '2,/^set/p' "$0" | sed '$d'; exit 0 ;;
         *) echo "install: unknown option $1" >&2; exit 2 ;;
     esac
@@ -41,8 +47,9 @@ mkdir -p "$MISSIONS/warriors" "$GAME_DIR/data/campaign"
 cp "$SRC_DATA/missions/$MAP_MISSION.pak" "$MISSIONS/$NAME.pak"
 
 # The mission file: the map's own blocks from the stock mission, then the
-# authored blocks with their // notes removed (the FIT reader has no comment
-# syntax: it searches the raw text for block and key names).
+# authored blocks with their // notes removed (harmless to the engine, which
+# reads blocks and keys only from the start of a line, but kept out of the
+# installed file).
 {
     tr -d '\r' < "$SRC_DATA/missions/$MAP_MISSION.fit" | awk '
         /^\[/ { keep = ($0 ~ /^\[(Cameras|Water|Terrain|Weather|TheSky|ColorMap)\]$/ || $0 ~ /^\[Forest[0-9]+\]$/) }
@@ -76,4 +83,15 @@ if [ "$CAMPAIGN" = 1 ]; then
     cp "$HERE/campaign.fit" "$GAME_DIR/data/campaign/campaign.fit"
 fi
 
+if [ "$MEDIA" = 1 ]; then
+    bash "$HERE/media/build_media.sh" --src-data "$SRC_DATA" --game-dir "$GAME_DIR"
+fi
+
 echo "installed $NAME into $GAME_DIR"
+
+# Check what was installed (stage 7 of the pipeline): the game folder first,
+# then the source data for what the mission reuses.
+REPO="$(cd "$HERE/../.." && pwd)"
+CHECK=(--mission "$NAME")
+[ "$CAMPAIGN" = 1 ] && CHECK=(--campaign "$GAME_DIR/data/campaign/campaign.fit")
+python3 "$REPO/scripts/validate_campaign.py" --root "$GAME_DIR" --root "$SRC_DATA" "${CHECK[@]}"
