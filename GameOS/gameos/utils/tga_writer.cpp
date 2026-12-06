@@ -1,4 +1,5 @@
 #include "tga_writer.h"
+#include "replace_open.h"
 
 #include <cstdio>
 #include <vector>
@@ -18,7 +19,7 @@ bool writeTGA24(const char* path, int width, int height, const uint8_t* rgba)
 	header[15] = (uint8_t)(height >> 8);
 	header[16] = 24;
 
-	FILE* f = fopen(path, "wb");
+	FILE* f = fopenReplacing(path, "wb");
 	if (!f)
 		return false;
 
@@ -40,7 +41,7 @@ bool writePGM16(const char* path, int width, int height, const uint16_t* values)
 {
 	if (width <= 0 || height <= 0)
 		return false;
-	FILE* f = fopen(path, "wb");
+	FILE* f = fopenReplacing(path, "wb");
 	if (!f)
 		return false;
 	bool ok = fprintf(f, "P5\n%d %d\n65535\n", width, height) > 0;

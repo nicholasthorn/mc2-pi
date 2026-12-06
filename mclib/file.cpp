@@ -57,6 +57,7 @@
 
 #include "platform_str.h"
 #include<utils/str_bounded.h>
+#include<utils/replace_open.h>
 
 //-----------------
 // Static Variables
@@ -259,7 +260,8 @@ long File::open (const char* fName, FileMode _mode, long numChild, bool doNotLow
 	if (fileMode == CREATE)
 	{
 		// sebi: changed _creat to this, because otherwise non binary file is created which is wrong
-		handle = _open(fileName, _O_CREAT | _O_TRUNC | _O_BINARY | _O_RDWR, _S_IREAD | _S_IWRITE);
+		// a file in the way that cannot be written (a save restored with adb) is replaced
+		handle = openReplacing(fileName, _O_CREAT | _O_TRUNC | _O_BINARY | _O_RDWR, _S_IREAD | _S_IWRITE);
 		if (handle == INVALID_HANDLE_VALUE)
 		{
 			lastError = errno;
@@ -611,6 +613,9 @@ long File::createWithCase(const char* fName )
 	//_fmode = _O_BINARY;
 
 	handle = _creat(fileName,_S_IWRITE);
+	// a file in the way that cannot be written (a save restored with adb) is replaced
+	if (handle == INVALID_HANDLE_VALUE && removeUnwritableFile(fileName, errno))
+		handle = _creat(fileName,_S_IWRITE);
 	if (handle == INVALID_HANDLE_VALUE)
 	{
 		lastError = errno;

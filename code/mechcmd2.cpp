@@ -86,6 +86,7 @@ extern CPrefs prefs;
 
 #include "platform_str.h"
 #include<utils/str_bounded.h>
+#include<utils/replace_open.h>
 
 //------------------------------------------------------------------------------------------------------------
 // MechCmdr2 Global Instances of Things
@@ -2041,7 +2042,7 @@ void __stdcall AppSuspending()
 	if (!fileExists(path))
 		return;
 	resumeFile(path, sizeof(path), "resume.txt");
-	FILE* f = fopen(path, "wb");
+	FILE* f = fopenReplacing(path, "wb");
 	if (f)
 	{
 		fputs(mission->getMissionFileName(), f);
