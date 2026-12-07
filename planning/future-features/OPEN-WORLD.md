@@ -815,8 +815,8 @@ on the ground the contract got, or turns it back into an assault:
 | Job | What is asked | What it needs | How the engine does it |
 |---|---|---|---|
 | Assault | Destroy the lance | nothing | `DestroyAllEnemyUnits`, as before |
-| Bounty | Kill the lance's leader; the escorts are a bonus if they die first | a start pair | `DestroySpecificEnemyUnit` on the first enemy unit (a veteran), found by where it starts |
-| Defend | Raiders march on the garrison: destroy them, lost if the whole garrison is | a start pair with a bystanders' point, a garrison on the world | the raiders' brain marches after 50 s; the failure conditions are one `DeadOrFledSpecificEnemyUnit` per garrison unit |
+| Bounty | Kill the lance's leader; the escorts are a bonus | a start pair | `DestroySpecificEnemyUnit` on the first enemy unit (a veteran), found by where it starts |
+| Defend | Raiders march on the garrison: destroy them, lost if the whole garrison is | a start pair with a bystanders' point, a garrison on the world | the raiders' brain marches after 80 s; the failure conditions are one `DeadOrFledSpecificEnemyUnit` per garrison unit |
 | Sweep | Visit two or three nav points; the lance comes for you once you reach one (or after five minutes) | two of the map's civilian spots 900 or more from the start | a primary `MoveAnyUnitToArea` per point, no marker on the enemy |
 | Demolition | Destroy a building the lance guards; the lance is a bonus | a surveyed building 250 to 1,200 from the enemy and 1,200 or more from the player | `DestroySpecificStructure`, found by its position |
 
@@ -838,10 +838,10 @@ Three things the engine decided:
   done when the unit is dead or on the player's team, so used on the garrison
   it failed the job in the first frame. `DeadOrFledSpecificEnemyUnit` has no
   such clause.
-- **The mission ends with its primary objectives.** So a bonus (the escorts,
-  the defenders) pays only if it is done before the job, and the briefing says
-  that. A sweep's nav points are primary, so a lance that kills the raiders
-  early still walks the rest.
+- **The mission ends with its primary objectives.** At first that meant a
+  bounty ended the moment the leader died (see "After the first play" below:
+  every contract now ends at the drop zone). A sweep's nav points are primary,
+  so a lance that kills the raiders early still walks the rest.
 
 Demolition targets come from the survey: `scripts/map_poi.py` writes each
 map's buildings of thirteen kinds to `mercstarts.txt` (ammo dumps, fuel tanks,
@@ -865,6 +865,42 @@ extraction with the dropship pickup, salvage recovery. Nobody has destroyed a
 demolition target in play yet, and the balance of a defence (how long the
 garrison lasts, whether 50 s is enough to get there) needs a person
 (`planning/HARDWARE-TESTS.md`).
+
+### After the first play of the jobs (2026-12-07)
+
+Two jobs were played on the Quest: a defence (lost at 71 s on the first try,
+the garrison gone 21 s after the raiders marched; won on the second) and a
+bounty (over at 41 s). No error in the log. What came back, and what changed:
+
+- **A job ended the moment its target died, with no chance to look round.**
+  Every contract now has a last primary objective, "Return to the drop zone":
+  a unit within 400 of where the lance started, open only once every other
+  primary objective is done (`AllPreviousPrimaryObjectivesMustBeComplete`),
+  as the stock missions end at a dust-off point. Until the lance walks back
+  the map is its own, and a bonus can be earned after the job, not only
+  before it. A lance that never left the drop zone ends the job where it
+  stands.
+- **The garrison stood right next to the enemy.** The survey put it a walk of
+  1,100 to 1,700 from the enemy; now 2,000 to 3,200, and 1,800 or more in a
+  straight line. All 144 pairs still have a place for it. The raiders of a
+  defence wait 80 s, not 50.
+- **Night is hard to read; rain is fine.** A contract never changed the light:
+  the dark comes from the map (mc2_05 is lit as night, and was one job in
+  three on the first world). A world now lists its `NightMaps`, and a night
+  map that is rolled is kept one time in four, a day map of the world taken
+  otherwise. Rain stays at one job in five.
+- **Hard to tell what is what.** An objective's marker is a number (primary)
+  or a letter on the minimap; nothing is drawn in the world. Now marked: the
+  drop zone, the defenders of a demolition (they stand apart from the
+  building), and every place someone will speak (a hidden objective, so it
+  has a letter on the map but no line in the list). Not marked: a bounty's
+  escorts (they stand on the job's own marker) and a sweep's raiders (nobody
+  knows where they are).
+- **The minimap's view outline was garbled on the tabletop.** The outline is
+  the game camera's screen corners on the ground, and on the tabletop that
+  camera looks straight down from high up at a wide angle, which says nothing
+  of what is on the table. In tabletop mode the minimap now draws the square
+  round the terrain the table shows. Built, not seen in a headset yet.
 
 ### Order
 

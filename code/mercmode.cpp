@@ -157,6 +157,7 @@ bool MercMode::init(FitIniFile& campaign)
 		w.shopFile = readString(campaign, "Shop");
 		w.operationFile = readString(campaign, "OperationFile");
 		w.maps = mercParseList(readString(campaign, "Maps"));
+		w.nightMaps = mercParseList(readString(campaign, "NightMaps"));
 		w.enemies = mercParseUnits(readString(campaign, "Enemies"));
 		w.champions = mercParseUnits(readString(campaign, "Champions"));
 		w.garrison = mercParseUnits(readString(campaign, "Garrison"));

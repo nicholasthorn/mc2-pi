@@ -236,19 +236,27 @@ class Pairs(unittest.TestCase):
         b = mp.start_pairs(self.entry, self.pois, self.areas, lo=800, hi=1500)
         self.assertEqual(a, b)
 
-    def test_a_pair_has_a_place_for_bystanders_near_the_enemy(self):
-        pairs = mp.start_pairs(self.entry, self.pois, self.areas, lo=800, hi=1500,
-                               turret_gap=300, per_target=4)
+    def test_a_pair_has_a_place_for_bystanders_a_walk_from_the_enemy(self):
+        # a field big enough for the walk: 100 x 100 cells, the same site in its middle
+        areas = open_field(100, 100)
+        entry = {'name': 'field', 'side': 10000.0, 'objects': [
+            obj('Headquarters', 5050, 5050), obj('Barracks', 5150, 5050), obj('Depot', 5050, 5150),
+            obj('Laser Turret', 5450, 5050, kind='turret')], 'starts': [], 'nav': []}
+        pois = mp.find_pois(entry)
+        mp.anchor_pois(pois, areas)
+        pairs = mp.start_pairs(entry, pois, areas, lo=800, hi=1500, turret_gap=300, per_target=4)
         self.assertTrue(pairs)
+        # far enough that the two do not read as one camp
+        self.assertGreaterEqual(mp.NPC_GAP, 1800.0)
         for p in pairs:
             self.assertIsNotNone(p['npc'])
             nx, ny = p['npc']
-            walk = self.areas.path_length((nx, ny), tuple(p['enemy']))
+            walk = areas.path_length((nx, ny), tuple(p['enemy']))
             self.assertTrue(mp.NPC_NEAR <= walk <= mp.NPC_FAR)
             self.assertGreaterEqual(mp._dist(nx, ny, p['enemy'][0], p['enemy'][1]), mp.NPC_GAP)
             self.assertGreaterEqual(mp._dist(nx, ny, p['player'][0], p['player'][1]), mp.NPC_FROM_PLAYER)
-            self.assertGreaterEqual(mp._dist(nx, ny, 2450, 2050), 300)
-            self.assertTrue(mp.clear_ground(self.areas, nx, ny, mp.ENEMY_CLEAR))
+            self.assertGreaterEqual(mp._dist(nx, ny, 5450, 5050), 300)
+            self.assertTrue(mp.clear_ground(areas, nx, ny, mp.ENEMY_CLEAR))
 
     def test_the_fit_file_gives_six_numbers_with_bystanders_and_four_without(self):
         pairs = [{'player': [1.0, 2.0], 'enemy': [3.0, 4.0], 'npc': [5.0, 6.0], 'walk': 9.0, 'target': 'a'},

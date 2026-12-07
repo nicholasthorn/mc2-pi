@@ -654,7 +654,7 @@ TEST_SUITE("Merc")
 		// the garrison waits for the link-up; civilians have nothing to fight with
 		CHECK(has(block(fit, "Warrior4"), "st Brain = \"merc_garrison\""));
 		CHECK(has(block(fit, "Warrior5"), "st Brain = \"dredattack01\""));
-		CHECK(has(block(fit, "Team0Objectives"), "ul NumObjectives = 2"));
+		CHECK(has(block(fit, "Team0Objectives"), "ul NumObjectives = 3"));
 		const std::string link = block(fit, "Team0Objective1");
 		CHECK(has(link, "ul Priority = 2"));
 		CHECK(has(link, "MarkerX = 3600"));
@@ -670,8 +670,8 @@ TEST_SUITE("Merc")
 		// civilians alone: nobody to link up with
 		c.garrison.clear();
 		const std::string quiet = mercBuildContractFit(kSource, c, &start);
-		CHECK(has(block(quiet, "Team0Objectives"), "ul NumObjectives = 1"));
-		CHECK(block(quiet, "Team0Objective1").empty());
+		CHECK(has(block(quiet, "Team0Objectives"), "ul NumObjectives = 2"));
+		CHECK(has(block(quiet, "Team0Objective1"), "Return to the drop zone"));
 		CHECK(has(block(quiet, "Commander2Group:0"), "Mates = 4,5,0"));
 		// the enemy's own group is untouched
 		CHECK(has(block(fit, "Commander1Group:0"), "Mates = 2,3,0"));
@@ -821,10 +821,11 @@ TEST_SUITE("Merc")
 		CHECK(has(block(fit, "Commander2Group:0"), "Mates = 4,5,0"));
 		CHECK(has(block(fit, "Commander2Group:1"), "Mates = 6,0"));
 		// one hidden place to walk to: the crowd with nobody to speak has none
-		CHECK(has(block(fit, "Team0Objectives"), "ul NumObjectives = 2"));
+		CHECK(has(block(fit, "Team0Objectives"), "ul NumObjectives = 3"));
 		const std::string talk = block(fit, "Team0Objective1");
 		CHECK(has(talk, "b HiddenTrigger = TRUE"));
-		CHECK(has(talk, "b DisplayMarker = FALSE"));
+		// marked on the map, though it is not in the list of objectives
+		CHECK(has(talk, "b DisplayMarker = TRUE"));
 		CHECK(has(talk, "ul Priority = 2"));
 		CHECK(has(talk, "ul ResourcePoints = 0"));
 		CHECK(has(talk, "ul NumActions = 1"));
@@ -835,7 +836,8 @@ TEST_SUITE("Merc")
 		const std::string say = block(fit, "Team0Objective1Action0");
 		CHECK(has(say, "DisplayTextMessage"));
 		CHECK(has(say, "st Message = \"Old Benno: Mind the 'good' fence.\""));
-		CHECK(block(fit, "Team0Objective2").empty());
+		CHECK(has(block(fit, "Team0Objective2"), "Return to the drop zone"));
+		CHECK(block(fit, "Team0Objective3").empty());
 		CHECK(has(block(fit, "Team0Objective0"), "b HiddenTrigger = FALSE"));
 	}
 
@@ -907,9 +909,10 @@ TEST_SUITE("Merc")
 	{
 		MercContract c = testContract();
 		const std::string fit = mercBuildContractFit(kSource, c);
-		CHECK(has(block(fit, "Team0Objectives").c_str(), "NumObjectives = 1"));
+		CHECK(has(block(fit, "Team0Objectives").c_str(), "NumObjectives = 2"));
 		CHECK_FALSE(has(fit, "Gone"));
-		CHECK_FALSE(has(fit, "[Team0Objective1]"));
+		CHECK(has(block(fit, "Team0Objective1"), "Return to the drop zone"));
+		CHECK_FALSE(has(fit, "[Team0Objective2]"));
 		const std::string obj = block(fit, "Team0Objective0");
 		CHECK(has(obj.c_str(), "Hold the line"));
 		CHECK(has(obj.c_str(), "b TitleUseResourceString = FALSE"));
@@ -1171,7 +1174,7 @@ TEST_SUITE("Merc")
 		CHECK(has(block(fit, "Warrior2"), "st Profile = \"PMWVeteran\""));
 		CHECK(has(block(fit, "Warrior3"), "st Profile = \"PMWGreen\""));
 		// the escorts are a bonus, not the job
-		CHECK(has(block(fit, "Team0Objectives"), "ul NumObjectives = 2"));
+		CHECK(has(block(fit, "Team0Objectives"), "ul NumObjectives = 3"));
 		const std::string bonus = block(fit, "Team0Objective1");
 		CHECK(has(bonus, "ul Priority = 2"));
 		CHECK(has(bonus, "ul ResourcePoints = " + std::to_string(c.pay / 4)));
@@ -1183,7 +1186,7 @@ TEST_SUITE("Merc")
 
 		// nobody to call escorts
 		c.lance.resize(1);
-		CHECK(has(block(mercBuildContractFit(kSource, c, &start), "Team0Objectives"), "ul NumObjectives = 1"));
+		CHECK(has(block(mercBuildContractFit(kSource, c, &start), "Team0Objectives"), "ul NumObjectives = 2"));
 	}
 
 	TEST_CASE("a defence brings the raiders to the garrison")
@@ -1215,7 +1218,7 @@ TEST_SUITE("Merc")
 			// where to march, and when: read before the stock cells, which end the reading
 			CHECK(has(block(fit, "Warrior" + id + "Cell1"), "l Cell = 30\nl MemType = 1\nf Value = 3000.000000"));
 			CHECK(has(block(fit, "Warrior" + id + "Cell2"), "l Cell = 31\nl MemType = 1\nf Value = -900.000000"));
-			CHECK(has(block(fit, "Warrior" + id + "Cell3"), "l Cell = 32\nl MemType = 1\nf Value = 50.000000"));
+			CHECK(has(block(fit, "Warrior" + id + "Cell3"), "l Cell = 32\nl MemType = 1\nf Value = 80.000000"));
 			CHECK(has(block(fit, "Warrior" + id + "Cell4"), "l Cell = 33\nl MemType = 1\nf Value = -1.000000"));
 			CHECK(has(block(fit, "Warrior" + id + "Cell5"), "l Cell = 34\nl MemType = 1\nf Value = -1.000000"));
 			CHECK(has(block(fit, "Warrior" + id + "Cell6"), "l Cell = 9\n"));
@@ -1226,7 +1229,7 @@ TEST_SUITE("Merc")
 		CHECK(has(block(fit, "Warrior5"), "st Brain = \"merc_enemy\""));
 		CHECK(has(block(fit, "Warrior6"), "st Brain = \"dredattack01\""));
 		CHECK(has(block(fit, "Warrior4"), "l NumCells = 3"));
-		CHECK(has(block(fit, "Team0Objectives"), "ul NumObjectives = 1"));
+		CHECK(has(block(fit, "Team0Objectives"), "ul NumObjectives = 2"));
 		const std::string job = block(fit, "Team0Objective0");
 		CHECK(has(job, "ul NumConditions = 1"));
 		CHECK(has(job, "ul NumFailureConditions = 2"));
@@ -1275,7 +1278,7 @@ TEST_SUITE("Merc")
 		const std::string fit = mercBuildContractFit(kSource, c, &start);
 		REQUIRE_FALSE(fit.empty());
 		// the job, the link-up (which the garrison's brain watches at index 1), then the nav points
-		CHECK(has(block(fit, "Team0Objectives"), "ul NumObjectives = 4"));
+		CHECK(has(block(fit, "Team0Objectives"), "ul NumObjectives = 5"));
 		const std::string job = block(fit, "Team0Objective0");
 		CHECK(has(job, "st Title = \"Destroy the raiders\""));
 		CHECK(has(job, "b DisplayMarker = FALSE"));
@@ -1341,7 +1344,10 @@ TEST_SUITE("Merc")
 		CHECK(has(blow, "f PositionX = 4000.000000\nf PositionY = -600.000000\nul CellX = 166\nul CellY = 123\nul Commander = 1\n"));
 		// its guards stay where they are, and are a bonus even when there is one
 		CHECK(has(block(fit, "Warrior2"), "st Brain = \"merc_enemy\""));
-		CHECK(has(block(fit, "Team0Objective1"), "Bonus: destroy the defenders first"));
+		CHECK(has(block(fit, "Team0Objective1"), "Bonus: destroy the defenders"));
+		// they stand apart from the building, so they have a marker of their own
+		CHECK(has(block(fit, "Team0Objective1"), "b DisplayMarker = TRUE"));
+		CHECK(has(block(fit, "Team0Objective1"), "f MarkerX = 4000.000000\nf MarkerY = 0.000000"));
 		CHECK(has(block(fit, "Team0Objective1Condition0"), "DestroyAllEnemyUnits"));
 	}
 
@@ -1380,5 +1386,85 @@ TEST_SUITE("Merc")
 		CHECK(has(block(mercBuildContractFit(kSource, c, &start), "Team0Objective0Condition0"), "DestroyAllEnemyUnits"));
 		c.mark = "Red Anneke";
 		CHECK(has(block(mercBuildContractFit(kSource, c), "Team0Objective0Condition0"), "DestroyAllEnemyUnits"));
+	}
+
+	TEST_CASE("every contract ends at the drop zone, once the job is done")
+	{
+		const MercStart start = jobStart();
+		for (int job = MERC_JOB_ASSAULT; job < MERC_JOB_COUNT; job++) {
+			MercContract c = testContract();
+			c.job = static_cast<MercJob>(job);
+			c.mark = "Red Anneke";
+			c.garrison = mercParseUnits("45:Werewolf");
+			c.waypoints = {spotAt(0.0f, 1000.0f), spotAt(0.0f, 2000.0f)};
+			REQUIRE(mercParseTarget("4000,-600,166,123,1,Ammo Dump", c.target));
+			const std::string fit = mercBuildContractFit(kSource, c, &start);
+			REQUIRE_FALSE(fit.empty());
+			// the last objective of the file
+			const std::string count = block(fit, "Team0Objectives");
+			const long last = atol(count.c_str() + count.find('=') + 1) - 1;
+			REQUIRE(last >= 1);
+			const std::string name = "Team0Objective" + std::to_string(last);
+			const std::string home = block(fit, name);
+			CHECK(has(home, "st Title = \"Return to the drop zone\""));
+			// primary, and closed until every primary objective before it is done
+			CHECK(has(home, "ul Priority = 1"));
+			CHECK(has(home, "b AllPreviousPrimaryObjectivesMustBeComplete = TRUE"));
+			CHECK(has(home, "b HiddenTrigger = FALSE"));
+			CHECK(has(home, "b DisplayMarker = TRUE"));
+			CHECK(has(home, "ul ResourcePoints = 0"));
+			CHECK(has(home, "ul NumActions = 0"));
+			// where the lance was dropped
+			const std::string reach = block(fit, name + "Condition0");
+			CHECK(has(reach, "MoveAnyUnitToArea"));
+			CHECK(has(reach, "f TargetCenterX = 0.000000\nf TargetCenterY = 0.000000\nf TargetRadius = 400.000000"));
+			// nothing else waits on the others
+			for (long i = 1; i < last; i++)
+				CHECK(has(block(fit, "Team0Objective" + std::to_string(i)), "b AllPreviousPrimaryObjectivesMustBeComplete = FALSE"));
+		}
+		// without a start pair it is where the stock mission started the player
+		const std::string stock = mercBuildContractFit(kSource, testContract());
+		CHECK(has(block(stock, "Team0Objective1Condition0"), "f TargetCenterX = 100.000000\nf TargetCenterY = 100.000000"));
+	}
+
+	TEST_CASE("a night map comes up less often than a day map")
+	{
+		MercWorld w = testWorld();
+		w.nightMaps = {"mc2_05"};
+		const MercWorld plain = testWorld();
+		long night = 0, plainNight = 0, changed = 0;
+		MercState state;
+		for (state.contractsDone = 0; state.contractsDone < 300; state.contractsDone++) {
+			const MercContract c = mercRollContract(state, w, 0);
+			const MercContract before = mercRollContract(state, plain, 0);
+			CHECK(std::find(w.maps.begin(), w.maps.end(), c.map) != w.maps.end());
+			CHECK(c.fileName == "merc_c0_" + c.map);
+			CHECK(mercRollContract(state, w, 0).map == c.map);
+			night += c.map == "mc2_05" ? 1 : 0;
+			plainNight += before.map == "mc2_05" ? 1 : 0;
+			// only a night pick is ever changed, and the rest of the roll is as it was
+			if (c.map != before.map) {
+				changed++;
+				CHECK(before.map == "mc2_05");
+			}
+			CHECK(c.pay == before.pay);
+			CHECK(c.lance.size() == before.lance.size());
+			CHECK(c.job == before.job);
+		}
+		CHECK(plainNight >= 70);
+		CHECK(night >= 8);
+		CHECK(night <= plainNight / 2);
+		CHECK(changed == plainNight - night);
+
+		// a world of night maps only still has work
+		w.nightMaps = w.maps;
+		state.contractsDone = 0;
+		CHECK_FALSE(mercRollContract(state, w, 0).map.empty());
+		// and the rival's fight follows the same rule
+		w.nightMaps = {"mc2_05"};
+		long rivalNight = 0;
+		for (state.contractsDone = 0; state.contractsDone < 300; state.contractsDone++)
+			rivalNight += mercRollRivalContract(state, {w}, testRival(), 1).map == "mc2_05" ? 1 : 0;
+		CHECK(rivalNight <= 50);
 	}
 }

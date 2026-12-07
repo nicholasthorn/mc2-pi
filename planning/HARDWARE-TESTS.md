@@ -241,8 +241,17 @@ Renderers: **GL** is a desktop GL build (`MC2_GLES=OFF`), **GLES** a GLES build
       the garrison, there is time to get there, and losing the whole garrison
       loses the job; a sweep's raiders show up after the first nav point and
       the job needs every nav point; a demolition's building can be targeted
-      and destroyed, and that ends the job. Say whether a rainy job looks and
-      runs right in the headset, and whether any job is too easy or too hard.
+      and destroyed. Say whether a rainy job looks and runs right in the
+      headset, and whether any job is too easy or too hard. Since the first
+      play: a finished job ends only when a unit is back at the drop zone
+      (marked on the minimap, the last objective in the list); the garrison
+      stands well away from the enemy; night maps are rare; the places where
+      locals speak have letters on the minimap.
+- [ ] **Tabletop: the minimap's view outline.** (draft PR #121, Quest,
+      tabletop view) In a mission the outline on the minimap should be a
+      square round the part of the map the table shows, moving as the view is
+      panned, not a garbled or oversized shape. Check it in the full VR view
+      too, where it should be as before.
 - [ ] **Mercenary contracts: civilians around the map, and named leaders.**
       (`future-features/OPEN-WORLD.md`, GL) `merc/data` now also holds
       `missions/warriors/merc_civ_rounds.abl` and `merc_civ_shuttle.abl`.

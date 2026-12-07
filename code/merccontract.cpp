@@ -248,6 +248,31 @@ const char* mercJobName(MercJob job)
 	return job >= 0 && job < MERC_JOB_COUNT ? kNames[job] : "";
 }
 
+// The map of a contract. A night map is hard to read, so it is kept one time
+// in four and a day map of the world is taken otherwise: from a stream of its
+// own, so the rest of the contract rolls as it did.
+static std::string pickMap(const MercWorld& world, Rng& rng, const MercState& state, long slot)
+{
+	if (world.maps.empty())
+		return "";
+	const std::string& map = world.maps[rng.pick(world.maps.size())];
+	const auto isNight = [&](const std::string& name) {
+		return std::find(world.nightMaps.begin(), world.nightMaps.end(), name) != world.nightMaps.end();
+	};
+	if (!isNight(map))
+		return map;
+	std::vector<std::string> day;
+	for (const std::string& name : world.maps)
+		if (!isNight(name))
+			day.push_back(name);
+	Rng night(state.seed ^ 0x6d2b79f5u,
+		static_cast<uint32_t>(state.contractsDone) * 7u + static_cast<uint32_t>(state.world) * 131u,
+		static_cast<uint32_t>(slot));
+	if (day.empty() || night.pick(MERC_NIGHT_ONE_IN) == 0)
+		return map;
+	return day[night.pick(day.size())];
+}
+
 MercContract mercRollContract(const MercState& state, const MercWorld& world, long slot)
 {
 	static const char* const kJobs[] = {
@@ -270,8 +295,7 @@ MercContract mercRollContract(const MercState& state, const MercWorld& world, lo
 
 	MercContract c;
 	c.champion = slot == 2 && mercChampionAvailable(state, world);
-	if (!world.maps.empty())
-		c.map = world.maps[rng.pick(world.maps.size())];
+	c.map = pickMap(world, rng, state, slot);
 	c.fileName = std::string(kContractPrefix) + std::to_string(slot) + "_" + c.map;
 
 	const long tier = std::max(1L, world.tier);
@@ -354,8 +378,7 @@ MercContract mercRollRivalContract(const MercState& state, const std::vector<Mer
 
 	MercContract c;
 	c.rival = true;
-	if (!world.maps.empty())
-		c.map = world.maps[rng.pick(world.maps.size())];
+	c.map = pickMap(world, rng, state, slot);
 	c.fileName = std::string(kContractPrefix) + std::to_string(slot) + "_" + c.map;
 	c.title = "Rival: " + rival.name;
 
@@ -666,7 +689,7 @@ void mercSettleJob(MercContract& c, const MercState& state, const MercWorld& wor
 		c.mark = kMarks[rng.pick(sizeof(kMarks) / sizeof(kMarks[0]))];
 		title = "Bounty: " + c.mark;
 		brief = "The guild has posted a bounty on " + c.mark + ", last seen leading a lance on " + world.name
-			+ ". Kill the leader. The escorts are worth a bonus if they die first, nothing more.";
+			+ ". Kill the leader. The escorts are worth a bonus, nothing more.";
 	}
 
 	c.job = job;
@@ -1111,6 +1134,8 @@ std::string mercBuildContractFit(const std::string& sourceFit, const MercContrac
 		long reward;
 		long priority;
 		Condition condition;
+		bool marker;				// a number (primary) or letter on the map
+		bool last;					// open only once every primary objective before it is done
 	};
 	std::vector<Goal> goals;
 	if (linksUp) {
@@ -1119,11 +1144,11 @@ std::string mercBuildContractFit(const std::string& sourceFit, const MercContrac
 			"Reach the garrison and it will join your attack.",
 			(named ? contract.garrisonCommander : std::string("Garrison"))
 				+ ": Good to see friendly armour. We are with you: lead on.",
-			start->npcX, start->npcY, contract.pay / 10, 2, reachArea(start->npcX, start->npcY, MERC_LINKUP_RADIUS)});
+			start->npcX, start->npcY, contract.pay / 10, 2, reachArea(start->npcX, start->npcY, MERC_LINKUP_RADIUS), true, false});
 	} else if (leaderTalks) {
 		goals.push_back({"", "", contract.civilianLeader
 				+ ": Keep the shooting away from my people and we will stay out of your way.",
-			start->npcX, start->npcY, 0, 2, reachArea(start->npcX, start->npcY, MERC_TALK_RADIUS)});
+			start->npcX, start->npcY, 0, 2, reachArea(start->npcX, start->npcY, MERC_TALK_RADIUS), true, false});
 	}
 	if (job == MERC_JOB_SWEEP) {
 		static const char* const kNavNames[] = {"Alpha", "Beta", "Gamma", "Delta"};
@@ -1131,19 +1156,26 @@ std::string mercBuildContractFit(const std::string& sourceFit, const MercContrac
 			const MercSpot& w = contract.waypoints[i];
 			const std::string name = std::string("Nav ") + kNavNames[i % (sizeof(kNavNames) / sizeof(kNavNames[0]))];
 			goals.push_back({"Sweep " + name, "Bring a unit to " + name + ".", "", w.x, w.y, 0, 1,
-				reachArea(w.x, w.y, MERC_TALK_RADIUS)});
+				reachArea(w.x, w.y, MERC_TALK_RADIUS), true, false});
 		}
 	} else if ((job == MERC_JOB_BOUNTY && numEnemy > 1) || job == MERC_JOB_DEMOLITION) {
-		// the mission ends with the job, so this pays only if it is done first
+		// The lance of a bounty stands where the job's own marker is; the
+		// defenders of a building stand apart from it, so they get one.
 		const bool bounty = job == MERC_JOB_BOUNTY;
-		goals.push_back({bounty ? "Bonus: destroy the escorts first" : "Bonus: destroy the defenders first",
-			"Destroy every enemy unit before the job is done.", "", spotX, spotY, contract.pay / 4, 2, destroyAll});
+		goals.push_back({bounty ? "Bonus: destroy the escorts" : "Bonus: destroy the defenders",
+			"Destroy every enemy unit before you leave.", "", spotX, spotY, contract.pay / 4, 2, destroyAll,
+			!bounty, false});
 	}
 	for (const MercCrowd& crowd : contract.crowds) {
 		if (!crowd.units.empty() && !crowd.voice.name.empty())
 			goals.push_back({"", "", crowd.voice.name + ": " + crowd.voice.line, crowd.x, crowd.y, 0, 2,
-				reachArea(crowd.x, crowd.y, MERC_TALK_RADIUS)});
+				reachArea(crowd.x, crowd.y, MERC_TALK_RADIUS), true, false});
 	}
+	// Last, the way home, as the stock missions end: the job done, the lance
+	// walks back to where it was dropped, with the map its own until then.
+	const float homeX = start ? start->playerX : px, homeY = start ? start->playerY : py;
+	goals.push_back({"Return to the drop zone", "Bring a unit back to where the lance was dropped.", "",
+		homeX, homeY, 0, 1, reachArea(homeX, homeY, MERC_DUSTOFF_RADIUS), true, true});
 
 	out += "[Team0Objectives]\nul NumObjectives = " + std::to_string(1 + goals.size()) + "\n\n";
 	out += "[Team0Objective0]\n" + objectiveText + "\n";
@@ -1152,16 +1184,14 @@ std::string mercBuildContractFit(const std::string& sourceFit, const MercContrac
 	for (size_t i = 0; i < goals.size(); i++) {
 		const Goal& g = goals[i];
 		const bool hidden = g.title.empty();
-		// a bonus for the whole lance has no one place to mark
-		const bool marked = !hidden && g.condition.species == 18;
 		const std::string name = "Team0Objective" + std::to_string(i + 1);
 		const std::string x = formatFloat(num, sizeof(num), g.x);
 		const std::string y = formatFloat(num, sizeof(num), g.y);
 		out += "[" + name + "]\nst Title = " + quoted(hidden ? g.message : g.title) + "\nb TitleUseResourceString = FALSE"
 			"\nst Description = " + quoted(g.description) + "\nb DescriptionUseResourceString = FALSE"
 			"\nul Priority = " + std::to_string(g.priority) + "\nul ResourcePoints = " + std::to_string(g.reward)
-			+ "\nb PreviousPrimaryObjectiveMustBeComplete = FALSE\nb AllPreviousPrimaryObjectivesMustBeComplete = FALSE"
-			"\nb DisplayMarker = " + (marked ? "TRUE" : "FALSE") + "\nf MarkerX = " + x + "\nf MarkerY = " + y
+			+ "\nb PreviousPrimaryObjectiveMustBeComplete = FALSE\nb AllPreviousPrimaryObjectivesMustBeComplete = "
+			+ (g.last ? "TRUE" : "FALSE") + "\nb DisplayMarker = " + (g.marker ? "TRUE" : "FALSE") + "\nf MarkerX = " + x + "\nf MarkerY = " + y
 			+ "\nb HiddenTrigger = " + (hidden ? "TRUE" : "FALSE") + "\nb ActivateOnFlag = FALSE\nst ActivateFlagID = \"0\""
 			"\nb ResetStatusOnFlag = FALSE\nst ResetStatusFlagID = \"\""
 			"\nul NumConditions = 1\nul NumActions = " + (g.message.empty() ? "0" : "1")

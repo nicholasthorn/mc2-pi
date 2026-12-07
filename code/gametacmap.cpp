@@ -253,6 +253,23 @@ void GameTacMap::render()
 	eye->inverseProjectZ( nScreen, world );
 	worldToTacMap( world, corners[3] );
 
+	//VR on the tabletop: the game camera looks straight down from high up, so
+	//its screen's corners say nothing of what is on the table. Show the table:
+	//the square round the terrain it draws about the point the camera looks at
+	//(Camera::setCameraOrigin).
+	if (gos_GetVRTabletop())
+	{
+		const float radius = 0.5f * (float)Terrain::visibleVerticesPerSide * Terrain::worldUnitsPerVertex;
+		static const float kSides[4][2] = {{-1.0f, 1.0f}, {-1.0f, -1.0f}, {1.0f, -1.0f}, {1.0f, 1.0f}};
+		for (int corner = 0; corner < 4; corner++)
+		{
+			world = eye->getPosition();
+			world.x += kSides[corner][0] * radius;
+			world.y += kSides[corner][1] * radius;
+			worldToTacMap( world, corners[corner] );
+		}
+	}
+
 	corners[0].argb = 0xffffffff;
 	corners[1].argb = 0xffffffff;
 	corners[2].argb = 0xffffffff;

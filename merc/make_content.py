@@ -31,7 +31,7 @@ WORLDS = [
          x=48, y=196, color=(120, 200, 120), faction="the Chaos March",
          desc="A battered frontier world, and a good place to start.",
          champ="Sergeant Major Kell", shop="Purchase03", req=0, cost=0, tier=1,
-         maps="mc2_02,mc2_03,mc2_05", enemies="48:Raven,46:Wolfhound,16:Hunchback,45:Werewolf",
+         maps="mc2_02,mc2_03,mc2_05", night="mc2_05", enemies="48:Raven,46:Wolfhound,16:Hunchback,45:Werewolf",
          champs="16:Hunchback,874:Bushwacker,18:Catapult",
          garrison="v123:Vedette,v118:Harasser,v145:ArmoredCar",
          civilians="v219:Ambulance,v150:CargoTruck,v148:FuelTruck,v181:Jeep,v238:TroopTransport"),
@@ -233,6 +233,7 @@ st ChampionName = "{w['champ']}"
 st Shop = "{w['shop']}"
 st OperationFile = "mcl_merc_op{n}"
 st Maps = "{w['maps']}"
+st NightMaps = "{w.get('night', '')}"
 st Enemies = "{w['enemies']}"
 st Champions = "{w['champs']}"
 st Garrison = "{w['garrison']}"

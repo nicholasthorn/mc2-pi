@@ -44,6 +44,7 @@ struct MercWorld {
 	std::string shopFile;			// purchase file offered here, without path or extension
 	std::string operationFile;		// star map view of this world
 	std::vector<std::string> maps;	// stock missions whose terrain contracts use
+	std::vector<std::string> nightMaps;	// those of them lit as night: offered less often
 	std::vector<MercUnit> enemies;
 	std::vector<MercUnit> champions;
 	std::vector<MercUnit> garrison;		// the client's own troops, on some jobs
@@ -206,6 +207,10 @@ long mercPickStart(const MercState& state, long slot, long count);
 // "Name|line"; false unless both parts are there
 bool mercParseVoice(const std::string& text, MercVoice& voice);
 
+// a night map is kept one time in this many (mercRollContract)
+const long MERC_NIGHT_ONE_IN = 4;
+// how close a unit comes to the drop zone to end a finished job
+const float MERC_DUSTOFF_RADIUS = 400.0f;
 // how close the lance comes before a local speaks, or the garrison joins it
 const float MERC_TALK_RADIUS = 300.0f;
 const float MERC_LINKUP_RADIUS = 400.0f;
@@ -234,7 +239,7 @@ const float MERC_TARGET_NEAR = 250.0f;
 const float MERC_TARGET_FAR = 1200.0f;
 // how long the raiders of a defence wait before they march (so the lance can
 // get to the garrison), and how long those of a sweep wait if nobody finds them
-const float MERC_RAID_DELAY = 50.0f;
+const float MERC_RAID_DELAY = 80.0f;
 const float MERC_SWEEP_DELAY = 300.0f;
 
 // Makes the rolled job playable on the ground the contract got: `start` is its
