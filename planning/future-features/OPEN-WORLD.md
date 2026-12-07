@@ -637,6 +637,53 @@ cuts an area off is out of reach.
   (`teamRelationsForSP`, `code/mission.cpp`), and that enemies do or do not
   shoot neutrals as wanted.
 
+### The maps we have, and the survey (2026-12-07)
+
+| Set | Maps | Surveyed | Notes |
+|---|---|---|---|
+| Stock | 46 | 42 | 24 campaign, 12 multiplayer, 5 tutorial, e3demo; 4 test maps do not load (`ai_glenn`, `m0101`, `mc2_demo`, `objtest`) |
+| Omnitech | 101 | 101 | includes the 28 Clan Wars maps; up to 23,040 units a side |
+| MC2X | 33 | 33 | 7 sandbox maps and a dummy, plus the 25 of the `reap3` pack; up to 38,400 a side |
+| Total | 180 | 176 | by file; how many share terrain under different missions is not counted |
+
+Surveyed means catalogued (`scripts/map_catalogue.py`: every building, turret
+and start) and graphed (`scripts/map_poi.py`). Omnitech and MC2X are not ours
+to ship: their results sit outside this repo, in the campaigns checkout
+(`surveys/`, uncommitted), and only the stock summary is here
+(`campaigns/pois.md`).
+
+### Points of interest and what can be walked
+
+`scripts/map_poi.py` turns a catalogued map into a small graph:
+
+- **Points**: sites (buildings and turrets within 350 units of each other;
+  walls left out; a lone ordinary building dropped, a lone notable one kept),
+  the stock starts in groups, and nav markers.
+- **Links**: for every pair, the straight-line distance, whether the pair can
+  be walked (`open`), only through a closed gate (`gated`) or not at all
+  (`no`), and the length of the walk.
+- **Starts**: `map_poi.py ... starts MAP X Y MIN MAX` lists passable points
+  whose walk to a target is within a range, for random starts.
+
+The walkable part comes from the engine: `MC2_DUMP_AREAS=1` prints the ground
+level of the baked path graph (each cell's area, the areas, the doors) on a
+mission's first frame. The walk is measured door to door, so it is an estimate.
+
+What the survey shows:
+
+| Set | Sites per map (median) | All points walkable | Some gated | Some cut off |
+|---|---|---|---|---|
+| Stock (42) | 15 | 21 maps | 8 | 14 |
+| Omnitech (101) | 12 | 64 | 8 | 32 |
+| MC2X (33) | 29 | 9 | 2 | 24 |
+
+A walk is typically 1.1 times the straight line (1.4 to 1.9 at the 90th
+percentile), so straight-line distance is a fair first guess, but about four
+maps in ten have at least one point that cannot be reached on foot: random
+starts without the graph would strand the player there. Not yet checked: why
+each cut-off point is cut off (an island, a walled yard, water), and whether
+the site labels read well.
+
 ### Order
 
 1. No new tool: unused corners of the maps, night and weather, more job types
