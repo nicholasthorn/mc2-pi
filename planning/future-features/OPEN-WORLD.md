@@ -625,8 +625,17 @@ cuts an area off is out of reach.
   alongside, neutral traffic and civilians, the client's own garrison to
   protect, and the rival's lance present as a third party. The builder already
   has the pieces (sides, `protect`, `convoy`, `withdraw`); what is missing is a
-  neutral or allied side in the spec and a check of how many teams the engine
-  takes.
+  neutral or allied side in the spec.
+  **Chosen first (2026-12-07): both** allies and garrisons, and neutral
+  civilians. The engine has room: 8 teams (`MAX_TEAMS`, `code/dteam.h`), and
+  its built-in relations table (`code/team.cpp`) already makes team 2 neutral
+  to the player's team 0, with every other pairing an enemy. So civilians go
+  on team 2; allies and garrisons go on the player's team under another
+  commander (each `[PartN]` names a team and a commander), the way stock
+  missions field friendly units the player does not control. To check when
+  building: that single-player keeps that table
+  (`teamRelationsForSP`, `code/mission.cpp`), and that enemies do or do not
+  shoot neutrals as wanted.
 
 ### Order
 
