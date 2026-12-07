@@ -205,15 +205,15 @@ Renderers: **GL** is a desktop GL build (`MC2_GLES=OFF`), **GLES** a GLES build
       ideally on the Pi.
 - [ ] **Helicopter dust cloud** (`mech3d.cpp`) draws with the plain matrix,
       unlike the water wake next to it. Check whether it looks wrong.
-- [ ] **Mercenary mode: is it fun?** (`future-features/OPEN-WORLD.md`, GL) Copy
+- [x] **Mercenary mode: is it fun?** (`future-features/OPEN-WORLD.md`, GL) Copy
       `merc/data` over the game's `data`, then New Campaign, "Mercenary Company
       (test)". Buy a lance, play contracts, beat the licence fight, jump. Headless
       walks cover the screens and one bench fight the win, but nobody has played
       it: judge the pay, prices and lance sizes, whether enemies come at you, and
       whether the contract and repair lines read well.
       Played 2026-12-06 on the Quest 3 (six contracts won, star map and jumps
-      "work pretty well"); the pay, prices, lance sizes and the rival are still
-      to be judged.
+      "work pretty well"). Judged 2026-12-07: repetitive quickly, money not
+      noticed, difficulty about right, the rival liked (`OPEN-WORLD.md`).
 
 - [ ] **Selection groups** (branch `spec/selection-groups`), stock and Omnitech,
       any renderer. Every icon shows a 1 at the right end of its strip at the

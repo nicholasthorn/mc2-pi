@@ -692,9 +692,19 @@ contracts on the same maps get repetitive.
 
 **First playtest (2026-12-06, Quest 3).** Nicholas played six contracts across the
 worlds, all won, with no error in `mc2.log`. His verdict: the mode "works pretty
-well", naming the star map and the jumps. Not yet judged: pay and prices, lance
-sizes, repetition, and the rival. So the phase 1 gate ("is this fun?") is passed
-far enough to go on to the economy rules.
+well", naming the star map and the jumps. So the phase 1 gate ("is this fun?") is
+passed. His answers on the four open points (2026-12-07), and what follows:
+
+| Point | Answer | What follows |
+|---|---|---|
+| Repetition | Contracts felt repetitive quickly | **The first thing to fix.** One job type on reused maps wears thin within six contracts, as the survey warned of MW5. More job types come before more economy |
+| Money | Not noticed | The economy has no bite yet: nothing forces a choice. Upkeep per jump and pay against salvage are what would make it matter, second in line |
+| Difficulty | About right | Leave lance sizes and the fixed tiers as they are for now |
+| The rival | Seen and liked | Worth building on: the fight log quoted in briefings, and a rival who shows up on more than one contract type |
+
+So the order after the slice is: job variety (defend, raid a building, escort,
+extract with the dropship pickup), then the economy rules, then more of the rival.
+Story arcs as priority contracts also work against repetition.
 
 ## Decisions
 
