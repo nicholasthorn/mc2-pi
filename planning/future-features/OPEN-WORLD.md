@@ -690,6 +690,12 @@ Campaign, then "Mercenary Company (test)". Only 3 worlds and 1 job type (destroy
 lance) so far. To be judged by playing: pay and prices, lance sizes, and whether
 contracts on the same maps get repetitive.
 
+**First playtest (2026-12-06, Quest 3).** Nicholas played six contracts across the
+worlds, all won, with no error in `mc2.log`. His verdict: the mode "works pretty
+well", naming the star map and the jumps. Not yet judged: pay and prices, lance
+sizes, repetition, and the rival. So the phase 1 gate ("is this fun?") is passed
+far enough to go on to the economy rules.
+
 ## Decisions
 
 - **Tone: Pokemon-like first** (2026-11-04). Pilots get injured rather than die, and
