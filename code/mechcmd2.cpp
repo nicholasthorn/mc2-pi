@@ -2037,8 +2037,8 @@ void __stdcall AppSuspending()
 		return;
 	char path[1024];
 	resumeFile(path, sizeof(path), "resume.ims");
-	mission->save(path);
-	if (!fileExists(path))
+	// a save that failed may leave an older resume.ims there
+	if (!mission->save(path) || !fileExists(path))
 		return;
 	resumeFile(path, sizeof(path), "resume.txt");
 	FILE* f = fopen(path, "wb");

@@ -615,7 +615,9 @@ long Mission::update (void)
 			//save("data" PATH_SEPARATOR "savegame" PATH_SEPARATOR "testgame.ims");
             char savegame_path[1024];
             S_snprintf(savegame_path, sizeof(savegame_path)/sizeof(savegame_path[0]), "%s" PATH_SEPARATOR "testgame.ims", savePath);
-			save(savegame_path);
+			// the game has no resource string for this, so plain English
+			if (!save(savegame_path) && missionInterface->getControlGui())
+				missionInterface->getControlGui()->setChatText("", "Save failed", 0x00ffffff, 0);
 			saveInMissionSave = false;
 		}
 
