@@ -763,17 +763,20 @@ handheld role-playing game do. Built as an experiment on ordinary contracts
 (never a licence fight or the rival's):
 
 - **Where.** The survey tool now also writes each map's civilian spots to
-  `mercstarts.txt` (`NumSpots`, `SpotN`): open ground (six cells each way)
+  `mercstarts.txt` (`NumSpots`, `SpotN`): open ground (eight cells each way)
   beside the map's sites and nav markers, at least 600 units apart, the bigger
-  sites first, up to ten a map (the nine contract maps have 2 to 10).
+  sites first, at least 900 units from any turret, up to ten a map (the nine
+  contract maps have 1 to 10; mc2_17 has one).
 - **Who and how many.** `mercRollCrowds` picks one to three spots and puts one
   to three of the world's civilian vehicles at each, from its own random
-  stream (the fight and the bystanders roll as before). Spots within 900 units
-  of the enemy, or on the player's start or the bystanders' point, stay empty.
+  stream (the fight and the bystanders roll as before). Spots within 1,250 units
+  of the enemy, or within 700 of the player's start or the bystanders' point,
+  stay empty (so no local speaks before the lance has moved).
 - **Doing what.** Each vehicle gets one of three things to do: stay parked,
   drive a small circuit (`merc_civ_rounds`), or shuttle to a point 200 units
   north and back (`merc_civ_shuttle`). The brains are static files, so their
-  routes are set from where the vehicle starts.
+  routes are set from where the vehicle starts. `merc/make_content.py` writes
+  them, and `merc_enemy`, from the mission builder's brain code.
 - **Talking.** Each world lists eight locals in `merc.fit` (`LocalN =
   "Name|line"`). One per crowd says their line in the comms window when any of
   the player's units comes within 300 units: a hidden objective

@@ -22,12 +22,17 @@ struct MercVoice {
 	std::string line;
 };
 
+// One of a crowd, and what it is doing (a warrior script): parked unless told otherwise.
+struct MercCivilian {
+	MercUnit unit;
+	std::string brain = "dredattack01";
+};
+
 // Civilians going about their day at one of a map's quiet spots, away from the job.
 struct MercCrowd {
 	float x = 0.0f;
 	float y = 0.0f;
-	std::vector<MercUnit> units;
-	std::vector<std::string> brains;	// one per unit: what it is doing (a warrior script)
+	std::vector<MercCivilian> units;
 	MercVoice voice;					// said once, when the lance comes within MERC_TALK_RADIUS
 };
 
@@ -170,10 +175,18 @@ bool mercParseSpot(const std::string& text, MercSpot& spot);
 // "Name|line"; false unless both parts are there
 bool mercParseVoice(const std::string& text, MercVoice& voice);
 
-// how close the lance comes before a local speaks, and how far a crowd keeps
-// from where the enemy starts (its brain goes for what is within 750)
+// how close the lance comes before a local speaks, or the garrison joins it
 const float MERC_TALK_RADIUS = 300.0f;
-const float MERC_CROWD_FROM_ENEMY = 900.0f;
+const float MERC_LINKUP_RADIUS = 400.0f;
+// A crowd keeps out of the fight. The enemy's brain (merc_enemy, written by
+// merc/make_content.py) goes for armed units within 750; both groups stand up
+// to 128 from their point and a civilian drives up to 200 from where it stands.
+// The engine does not target the unarmed, so this is for stray fire and traffic.
+const float MERC_CROWD_FROM_ENEMY = 1250.0f;
+// And it is clear of the player's start and the bystanders' point: each group
+// stands up to 192 from its point, a civilian drives 200 more, and a local
+// must not speak (MERC_TALK_RADIUS) before the lance has moved.
+const float MERC_CROWD_CLEARANCE = 700.0f;
 
 // The civilians of an ordinary job: one to three of the map's spots, one to
 // three vehicles at each, each doing something of its own, and one local per

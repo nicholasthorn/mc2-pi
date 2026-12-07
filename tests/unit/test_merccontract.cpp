@@ -646,6 +646,13 @@ TEST_SUITE("Merc")
 		CHECK(spot.y == doctest::Approx(-340.0f));
 		CHECK_FALSE(mercParseSpot("120.5", spot));
 		CHECK_FALSE(mercParseSpot("1,2,3", spot));
+		CHECK_FALSE(mercParseSpot("abc,def", spot));
+		CHECK_FALSE(mercParseSpot("1,2,", spot));
+		CHECK_FALSE(mercParseSpot("nan,2", spot));
+		CHECK_FALSE(mercParseSpot("1,inf", spot));
+		MercStart start;
+		CHECK_FALSE(mercParseStart("1,2,3,4,", start));
+		CHECK_FALSE(mercParseStart("1,2,3,4,5,6,7", start));
 		MercVoice voice;
 		CHECK(mercParseVoice("Old Benno| Third lance this month, and it is only Tuesday.", voice));
 		CHECK(voice.name == "Old Benno");
@@ -667,9 +674,10 @@ TEST_SUITE("Merc")
 		}
 		MercStart start;
 		REQUIRE(mercParseStart("0,0,3000,0,2000,1200", start));
-		// one on the enemy, one on the player, one on the bystanders, five free
+		// one on the enemy, one where the lance would set its local off at once,
+		// one on the bystanders, five free
 		std::vector<MercSpot> spots;
-		for (const char* text : {"3100,100", "50,50", "2100,1300", "-2000,0", "0,2500", "0,-2500", "1500,-1500", "-1500,1500"}) {
+		for (const char* text : {"3100,100", "450,0", "2100,1300", "-2000,0", "0,2500", "0,-2500", "1500,-1500", "-1500,1500"}) {
 			MercSpot spot;
 			REQUIRE(mercParseSpot(text, spot));
 			spots.push_back(spot);
@@ -691,13 +699,14 @@ TEST_SUITE("Merc")
 				CHECK(crowd.voice.name == again[i].voice.name);
 				CHECK(crowd.units.size() >= 1);
 				CHECK(crowd.units.size() <= 3);
-				CHECK(crowd.brains.size() == crowd.units.size());
-				for (const std::string& brain : crowd.brains)
-					moving += brain == "dredattack01" ? 0 : 1;
+				for (const MercCivilian& civilian : crowd.units) {
+					CHECK(civilian.unit.vehicle);
+					moving += civilian.brain == "dredattack01" ? 0 : 1;
+				}
 				// clear of the fight, the player's start and the bystanders
 				CHECK(std::hypot(crowd.x - 3000.0f, crowd.y) >= MERC_CROWD_FROM_ENEMY);
-				CHECK(std::hypot(crowd.x, crowd.y) >= 400.0f);
-				CHECK(std::hypot(crowd.x - 2000.0f, crowd.y - 1200.0f) >= 400.0f);
+				CHECK(std::hypot(crowd.x, crowd.y) >= MERC_CROWD_CLEARANCE);
+				CHECK(std::hypot(crowd.x - 2000.0f, crowd.y - 1200.0f) >= MERC_CROWD_CLEARANCE);
 				CHECK_FALSE(crowd.voice.line.empty());
 				for (size_t k = 0; k < i; k++) {
 					CHECK((crowds[k].x != crowd.x || crowds[k].y != crowd.y));
@@ -736,15 +745,20 @@ TEST_SUITE("Merc")
 		MercCrowd crowd;
 		crowd.x = -1500.0f;
 		crowd.y = 700.0f;
-		crowd.units = mercParseUnits("v181:Jeep,v150:CargoTruck");
-		crowd.brains = {"merc_civ_rounds", "merc_civ_shuttle"};
+		const auto civilian = [](const char* unit, const char* brain) {
+			MercCivilian c;
+			c.unit = mercParseUnits(unit)[0];
+			if (brain)
+				c.brain = brain;
+			return c;
+		};
+		crowd.units = {civilian("v181:Jeep", "merc_civ_rounds"), civilian("v150:CargoTruck", "merc_civ_shuttle")};
 		crowd.voice.name = "Old Benno";
 		crowd.voice.line = "Mind the \"good\" fence.";
 		MercCrowd quiet;
 		quiet.x = 900.0f;
 		quiet.y = 900.0f;
-		quiet.units = mercParseUnits("v219:Ambulance");
-		quiet.brains = {"dredattack01"};
+		quiet.units = {civilian("v219:Ambulance", nullptr)};	// parked unless told otherwise
 		c.crowds = {crowd, quiet};
 		MercStart start;
 		REQUIRE(mercParseStart("1000,2000,3000,-500", start));
@@ -800,7 +814,14 @@ TEST_SUITE("Merc")
 		MercState state;
 		for (long done = 0; done < 40; done++) {
 			state.contractsDone = done;
-			const MercContract c = mercRollContract(state, w, 0);
+			MercContract c = mercRollContract(state, w, 0);
+			// a crowd as well: the garrison's brain watches objective 1, so the link-up stays first
+			MercCrowd crowd;
+			crowd.units.resize(1);
+			crowd.units[0].unit = w.civilians[0];
+			crowd.voice.name = "Ann";
+			crowd.voice.line = "One.";
+			c.crowds.push_back(crowd);
 			const std::string fit = mercBuildContractFit(kSource, c, &start);
 			REQUIRE_FALSE(fit.empty());
 			const std::string first = block(fit, "Team0Objective1");
@@ -811,7 +832,7 @@ TEST_SUITE("Merc")
 				CHECK(has(first, "st Title = \"Link up with Lieutenant Sandoval\""));
 				CHECK(has(first, "b HiddenTrigger = FALSE"));
 				CHECK(has(block(fit, "Team0Objective1Action0"), "st Message = \"Lieutenant Sandoval: "));
-				CHECK(block(fit, "Team0Objective2").empty());
+				CHECK(has(block(fit, "Team0Objective2Action0"), "st Message = \"Ann: One.\""));
 			} else if (!c.civilians.empty()) {
 				sawCivilians = true;
 				CHECK(c.civilianLeader == "Mayor Karras");
@@ -819,7 +840,7 @@ TEST_SUITE("Merc")
 				CHECK(has(block(fit, "Team0Objective1Condition0"), "TargetCenterX = 3600.0"));
 				CHECK(has(block(fit, "Team0Objective1Action0"), "st Message = \"Mayor Karras: "));
 			} else {
-				CHECK(first.empty());
+				CHECK(has(block(fit, "Team0Objective1Action0"), "st Message = \"Ann: One.\""));
 			}
 		}
 		CHECK(sawGarrison);

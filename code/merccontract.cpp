@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <cmath>
 #include <cstdlib>
 #include <cstring>
 
@@ -463,17 +464,18 @@ long mercCBillsAfterJob(long cBills, long repairs, bool hasMechs)
 	return hasMechs ? left : std::max(left, MERC_GROUNDED_STAKE);
 }
 
-bool mercParseStart(const std::string& text, MercStart& start)
+// "1, 2.5,-3": how many numbers, -1 if there are more than max or anything
+// else is in the text (a trailing comma, a word, a value that is not finite)
+static int parseFloats(const std::string& text, float* values, int max)
 {
-	float values[6];
 	int count = 0;
 	const char* p = text.c_str();
-	while (count < 6) {
+	for (;;) {
 		char* end = nullptr;
-		values[count] = std::strtof(p, &end);
-		if (end == p)
-			return false;
-		count++;
+		const float value = std::strtof(p, &end);
+		if (end == p || !std::isfinite(value) || count == max)
+			return -1;
+		values[count++] = value;
 		p = end;
 		while (*p == ' ')
 			p++;
@@ -481,7 +483,14 @@ bool mercParseStart(const std::string& text, MercStart& start)
 			break;
 		p++;
 	}
-	if (*p || (count != 4 && count != 6))
+	return *p ? -1 : count;
+}
+
+bool mercParseStart(const std::string& text, MercStart& start)
+{
+	float values[6];
+	const int count = parseFloats(text, values, 6);
+	if (count != 4 && count != 6)
 		return false;
 	start.playerX = values[0];
 	start.playerY = values[1];
@@ -506,11 +515,11 @@ long mercPickStart(const MercState& state, long slot, long count)
 
 bool mercParseSpot(const std::string& text, MercSpot& spot)
 {
-	const std::vector<std::string> items = mercParseList(text);
-	if (items.size() != 2)
+	float values[2];
+	if (parseFloats(text, values, 2) != 2)
 		return false;
-	spot.x = static_cast<float>(std::atof(items[0].c_str()));
-	spot.y = static_cast<float>(std::atof(items[1].c_str()));
+	spot.x = values[0];
+	spot.y = values[1];
 	return true;
 }
 
@@ -531,14 +540,14 @@ std::vector<MercCrowd> mercRollCrowds(const MercState& state, const MercWorld& w
 	if (contract.champion || contract.rival || world.civilians.empty())
 		return out;
 
-	const auto apart = [](float ax, float ay, float bx, float by, float gap) {
-		return (ax - bx) * (ax - bx) + (ay - by) * (ay - by) >= gap * gap;
+	const auto apart = [](const MercSpot& s, float x, float y, float gap) {
+		return (s.x - x) * (s.x - x) + (s.y - y) * (s.y - y) >= gap * gap;
 	};
 	std::vector<MercSpot> open;
 	for (const MercSpot& s : spots) {
-		if (apart(s.x, s.y, start.enemyX, start.enemyY, MERC_CROWD_FROM_ENEMY)
-			&& apart(s.x, s.y, start.playerX, start.playerY, 400.0f)
-			&& (!start.hasNpc || apart(s.x, s.y, start.npcX, start.npcY, 400.0f)))
+		if (apart(s, start.enemyX, start.enemyY, MERC_CROWD_FROM_ENEMY)
+			&& apart(s, start.playerX, start.playerY, MERC_CROWD_CLEARANCE)
+			&& (!start.hasNpc || apart(s, start.npcX, start.npcY, MERC_CROWD_CLEARANCE)))
 			open.push_back(s);
 	}
 
@@ -557,8 +566,10 @@ std::vector<MercCrowd> mercRollCrowds(const MercState& state, const MercWorld& w
 		open.erase(open.begin() + static_cast<std::ptrdiff_t>(at));
 		const size_t count = 1 + rng.pick(3);
 		for (size_t k = 0; k < count; k++) {
-			crowd.units.push_back(world.civilians[rng.pick(world.civilians.size())]);
-			crowd.brains.push_back(kDoing[rng.pick(sizeof(kDoing) / sizeof(kDoing[0]))]);
+			MercCivilian civilian;
+			civilian.unit = world.civilians[rng.pick(world.civilians.size())];
+			civilian.brain = kDoing[rng.pick(sizeof(kDoing) / sizeof(kDoing[0]))];
+			crowd.units.push_back(civilian);
 		}
 		if (!voices.empty()) {
 			// nobody says their piece twice on one job
@@ -569,6 +580,17 @@ std::vector<MercCrowd> mercRollCrowds(const MercState& state, const MercWorld& w
 		out.push_back(crowd);
 	}
 	return out;
+}
+
+// A pilot with the three cells the stock missions give dredattack01, which the
+// brains used here (all from the same guard brain) read the same way.
+static std::string warriorBlock(const std::string& id, const std::string& profile, const std::string& brain)
+{
+	return "[Warrior" + id + "]\nst Profile = " + quoted(profile) + "\nst Brain = " + quoted(brain)
+		+ "\nl NumCells = 3\nl NumStaticVars = 0\n\n"
+		"[Warrior" + id + "Cell0]\nl Cell = 2\nl MemType = 1\nf Value = 150.000000\n\n"
+		"[Warrior" + id + "Cell1]\nl Cell = 9\nl MemType = 0\nf Value = 0.000000\n\n"
+		"[Warrior" + id + "Cell2]\nl Cell = 28\nl MemType = 0\nf Value = 0.000000\n\n";
 }
 
 std::string mercBuildContractFit(const std::string& sourceFit, const MercContract& contract,
@@ -695,12 +717,8 @@ std::string mercBuildContractFit(const std::string& sourceFit, const MercContrac
 		const MercUnit& unit = contract.lance[static_cast<size_t>(i)];
 		const float* off = kOffsets[static_cast<size_t>(i) % numOffsets];
 		// merc_enemy goes for any enemy within 150 m (750 units); the stock dredattack01
-		// only answers fire. The cells are as the stock missions give that brain.
-		out += "[Warrior" + id + "]\nst Profile = " + quoted(contract.pilotProfile)
-			+ "\nst Brain = \"merc_enemy\"\nl NumCells = 3\nl NumStaticVars = 0\n\n";
-		out += "[Warrior" + id + "Cell0]\nl Cell = 2\nl MemType = 1\nf Value = 150.000000\n\n";
-		out += "[Warrior" + id + "Cell1]\nl Cell = 9\nl MemType = 0\nf Value = 0.000000\n\n";
-		out += "[Warrior" + id + "Cell2]\nl Cell = 28\nl MemType = 0\nf Value = 0.000000\n\n";
+		// only answers fire
+		out += warriorBlock(id, contract.pilotProfile, "merc_enemy");
 		out += "[Part" + id + "]\nul ObjectNumber = " + std::to_string(unit.objectNumber)
 			+ "\nul ControlType = 2\nb PlayerPart = FALSE\nc MyIcon = 0\nc TeamID = 1\nc CommanderID = 1\nul Pilot = " + id;
 		out += std::string("\nf PositionX = ") + formatFloat(num, sizeof(num), spotX + off[0]);
@@ -720,11 +738,7 @@ std::string mercBuildContractFit(const std::string& sourceFit, const MercContrac
 	const auto bystander = [&](long index, const MercUnit& unit, float x, float y,
 		const std::string& brain, const char* colour) {
 		const std::string id = std::to_string(numPlayer + numEnemy + index + 1);
-		out += "[Warrior" + id + "]\nst Profile = \"PMWGreen\"\nst Brain = " + quoted(brain)
-			+ "\nl NumCells = 3\nl NumStaticVars = 0\n\n";
-		out += "[Warrior" + id + "Cell0]\nl Cell = 2\nl MemType = 1\nf Value = 150.000000\n\n";
-		out += "[Warrior" + id + "Cell1]\nl Cell = 9\nl MemType = 0\nf Value = 0.000000\n\n";
-		out += "[Warrior" + id + "Cell2]\nl Cell = 28\nl MemType = 0\nf Value = 0.000000\n\n";
+		out += warriorBlock(id, "PMWGreen", brain);
 		out += "[Part" + id + "]\nul ObjectNumber = " + std::to_string(unit.objectNumber)
 			+ "\nul ControlType = 2\nb PlayerPart = FALSE\nc MyIcon = 0\nc TeamID = 0\nc CommanderID = 2\nul Pilot = " + id;
 		out += std::string("\nf PositionX = ") + formatFloat(num, sizeof(num), x);
@@ -739,6 +753,15 @@ std::string mercBuildContractFit(const std::string& sourceFit, const MercContrac
 	};
 	static const char* const kGarrisonColour = "-2790912";
 	static const char* const kCivilianColour = "-3618616";
+	// groups are read in order until one is missing: the bystanders, then each crowd
+	std::string groups;
+	long group = 0;
+	const auto addGroup = [&](long firstIndex, long size) {
+		groups += "[Commander2Group:" + std::to_string(group++) + "]\nl[12] Mates = "
+			+ matesLine(numPlayer + numEnemy + firstIndex + 1, size) + "\n\n";
+	};
+	if (numOther)
+		addGroup(0, numOther);
 	for (long i = 0; i < numOther; i++) {
 		const float* off = kOffsets[static_cast<size_t>(i) % numOffsets];
 		// the garrison engages what its side has found; civilians have no weapons to use
@@ -746,30 +769,20 @@ std::string mercBuildContractFit(const std::string& sourceFit, const MercContrac
 		bystander(i, others[static_cast<size_t>(i)], start->npcX + off[0], start->npcY + off[1],
 			armed ? "merc_garrison" : "dredattack01", armed ? kGarrisonColour : kCivilianColour);
 	}
-	long crowdIndex = numOther;
+	long next = numOther;
 	for (const MercCrowd& crowd : contract.crowds) {
+		if (crowd.units.empty())
+			continue;
+		addGroup(next, static_cast<long>(crowd.units.size()));
 		for (size_t i = 0; i < crowd.units.size(); i++) {
 			const float* off = kOffsets[i % numOffsets];
-			bystander(crowdIndex++, crowd.units[i], crowd.x + off[0], crowd.y + off[1],
-				i < crowd.brains.size() ? crowd.brains[i] : std::string("dredattack01"), kCivilianColour);
+			bystander(next++, crowd.units[i].unit, crowd.x + off[0], crowd.y + off[1], crowd.units[i].brain, kCivilianColour);
 		}
 	}
 
 	out += "[Commander0Group:0]\nl[12] Mates = " + matesLine(1, numPlayer) + "\n\n";
 	out += "[Commander1Group:0]\nl[12] Mates = " + matesLine(numPlayer + 1, numEnemy) + "\n\n";
-	// groups are read in order until one is missing: the bystanders, then each crowd
-	long group = 0;
-	if (numOther)
-		out += "[Commander2Group:" + std::to_string(group++) + "]\nl[12] Mates = "
-			+ matesLine(numPlayer + numEnemy + 1, numOther) + "\n\n";
-	long crowdFirst = numPlayer + numEnemy + numOther + 1;
-	for (const MercCrowd& crowd : contract.crowds) {
-		const long size = static_cast<long>(crowd.units.size());
-		if (!size)
-			continue;
-		out += "[Commander2Group:" + std::to_string(group++) + "]\nl[12] Mates = " + matesLine(crowdFirst, size) + "\n\n";
-		crowdFirst += size;
-	}
+	out += groups;
 
 	std::string objectiveText = objective->text;
 	setValue(objectiveText, "st", "Title", quoted(contract.title));
@@ -807,11 +820,12 @@ std::string mercBuildContractFit(const std::string& sourceFit, const MercContrac
 	};
 	std::vector<Reach> reaches;
 	if (numOther > 0 && !contract.garrison.empty()) {
-		const std::string who = contract.garrisonCommander.empty() ? "the garrison" : contract.garrisonCommander;
-		reaches.push_back({"Link up with " + who, "Reach the garrison and it will join your attack.",
-			(contract.garrisonCommander.empty() ? "Garrison" : contract.garrisonCommander)
+		const bool named = !contract.garrisonCommander.empty();
+		reaches.push_back({"Link up with " + (named ? contract.garrisonCommander : std::string("the garrison")),
+			"Reach the garrison and it will join your attack.",
+			(named ? contract.garrisonCommander : std::string("Garrison"))
 				+ ": Good to see friendly armour. We are with you: lead on.",
-			start->npcX, start->npcY, 400.0f, contract.pay / 10});
+			start->npcX, start->npcY, MERC_LINKUP_RADIUS, contract.pay / 10});
 	} else if (numOther > 0 && !contract.civilianLeader.empty()) {
 		reaches.push_back({"", "", contract.civilianLeader
 				+ ": Keep the shooting away from my people and we will stay out of your way.",

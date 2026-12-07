@@ -16,6 +16,14 @@ std::string readString(FitIniFile& file, const char* key)
 	return buffer;
 }
 
+// the value of "<name><i>", as lists are written: Start0, Start1, ...
+std::string readNumbered(FitIniFile& file, const char* name, long i)
+{
+	char key[32];
+	snprintf(key, sizeof(key), "%s%ld", name, i);
+	return readString(file, key);
+}
+
 long readLong(FitIniFile& file, const char* key, long fallback)
 {
 	long value = fallback;
@@ -67,10 +75,8 @@ bool pickStart(const MercState& state, const MercContract& contract, long slot, 
 		}
 		const long numSpots = readLong(file, "NumSpots", 0);
 		for (long i = 0; i < numSpots; i++) {
-			char key[32];
-			sprintf(key, "Spot%ld", i);
 			MercSpot spot;
-			if (mercParseSpot(readString(file, key), spot))
+			if (mercParseSpot(readNumbered(file, "Spot", i), spot))
 				spots.push_back(spot);
 		}
 	}
@@ -150,10 +156,8 @@ bool MercMode::init(FitIniFile& campaign)
 		w.civilianLeader = readString(campaign, "CivilianLeader");
 		const long numLocals = readLong(campaign, "NumLocals", 0);
 		for (long k = 0; k < numLocals; k++) {
-			char key[32];
-			sprintf(key, "Local%ld", k);
 			MercVoice voice;
-			if (mercParseVoice(readString(campaign, key), voice))
+			if (mercParseVoice(readNumbered(campaign, "Local", k), voice))
 				w.locals.push_back(voice);
 		}
 		w.requiredLicences = readLong(campaign, "RequiredLicences", 0);

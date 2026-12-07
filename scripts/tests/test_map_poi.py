@@ -253,7 +253,7 @@ class Pairs(unittest.TestCase):
     def test_the_fit_file_gives_six_numbers_with_bystanders_and_four_without(self):
         pairs = [{'player': [1.0, 2.0], 'enemy': [3.0, 4.0], 'npc': [5.0, 6.0], 'walk': 9.0, 'target': 'a'},
                  {'player': [1.0, 2.0], 'enemy': [3.0, 4.0], 'npc': None, 'walk': 9.0, 'target': 'a'}]
-        text = mp.render_starts_fit([('m', pairs)])
+        text = mp.render_starts_fit([('m', pairs, [])])
         self.assertIn('st Start0 = "1.0,2.0,3.0,4.0,5.0,6.0"', text)
         self.assertIn('st Start1 = "1.0,2.0,3.0,4.0"', text)
 
@@ -270,17 +270,21 @@ class Pairs(unittest.TestCase):
         (ax, ay), (bx, by) = spots
         self.assertGreaterEqual(mp._dist(ax, ay, bx, by), mp.SPOT_GAP)
         self.assertEqual(len(mp.civilian_spots(pois, self.areas, limit=1)), 1)
+        # the headquarters has a turret beside it: nobody waits there
+        safe = mp.civilian_spots(pois, self.areas, turrets=[(2450, 2050)])
+        self.assertEqual(len(safe), 1)
+        self.assertGreaterEqual(mp._dist(safe[0][0], safe[0][1], 2450, 2050), 900.0)
 
     def test_the_fit_file_lists_a_maps_spots(self):
         pairs = [{'player': [1.0, 2.0], 'enemy': [3.0, 4.0], 'npc': None, 'walk': 9.0, 'target': 'a'}]
-        text = mp.render_starts_fit([('m', pairs, [[10.0, 20.0], [30.0, -40.0]]), ('n', pairs)])
+        text = mp.render_starts_fit([('m', pairs, [[10.0, 20.0], [30.0, -40.0]]), ('n', pairs, [])])
         self.assertIn('l NumSpots = 2', text)
         self.assertIn('st Spot1 = "30.0,-40.0"', text)
         self.assertIn('l NumSpots = 0', text)
 
     def test_the_fit_file_lists_each_map(self):
         pairs = mp.start_pairs(self.entry, self.pois, self.areas, lo=800, hi=1500, per_target=2)
-        text = mp.render_starts_fit([('field', pairs), ('empty', [])])
+        text = mp.render_starts_fit([('field', pairs, []), ('empty', [], [])])
         self.assertTrue(text.startswith('FITini'))
         self.assertIn('[field]', text)
         self.assertIn('l NumStarts = %d' % len(pairs), text)

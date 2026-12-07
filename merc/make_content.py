@@ -1,4 +1,5 @@
-"""Writes merc/data: the star map art, its operation files and the campaign file.
+"""Writes merc/data: the star map art, its operation files, the campaign file
+and the warrior brains of its contracts (merc_garrison.abl is kept by hand).
 Run with Pillow when they change; the output is committed (argv: repo root)."""
 import math
 import pathlib
@@ -7,6 +8,9 @@ import struct
 import sys
 
 from PIL import Image, ImageDraw, ImageFont
+
+sys.path.insert(0, str(pathlib.Path(sys.argv[1]) / "scripts"))
+import build_mission as bm  # noqa: E402
 
 ROOT = pathlib.Path(sys.argv[1]) / "merc" / "data"
 (ROOT / "art").mkdir(parents=True, exist_ok=True)
@@ -244,4 +248,59 @@ l Tier = {w['tier']}
 """
 out += "FITend\n"
 (ROOT / "campaign" / "merc.fit").write_text(out, newline="\n")
+
+# ---- warrior brains
+# A brain measures in metres and a map in fifths of a metre. The distances the
+# rest keeps from these: NPC_GAP and SPOT_CLEAR in scripts/map_poi.py,
+# MERC_CROWD_FROM_ENEMY in code/merccontract.h.
+ENEMY_REACH = 150       # metres: 750 map units
+CIVILIAN_ROUTE = 200    # map units a civilian drives from where it stands, at most
+BRAINS = ROOT / "missions" / "warriors"
+BRAINS.mkdir(parents=True, exist_ok=True)
+(BRAINS / "merc_enemy.abl").write_text(
+    "// The enemy lance of a mercenary contract (code/merccontract.cpp), written by\n"
+    "// merc/make_content.py. The stock dredattack01 only answers fire; this one\n"
+    "// comes at you. %d m is %d map units.\n" % (ENEMY_REACH, ENEMY_REACH * 5)
+    + bm.render_guard("merc_enemy", radius=ENEMY_REACH), newline="\n")
+
+
+def civilian_brain(name, what, kind, points):
+    """A civilian driving a route set from where it starts, ignoring contacts:
+    the file is the same on every map."""
+    assert all(abs(x) <= CIVILIAN_ROUTE and abs(y) <= CIVILIAN_ROUTE for x, y in points)
+
+    def at(axis, offset):
+        return "startPosition[%d]" % axis + (" %s %.1f" % ("+" if offset > 0 else "-", abs(offset)) if offset else "")
+    path = "".join("\t\twayPath[%d, 0] = %s;\n\t\twayPath[%d, 1] = %s;\n" % (k, at(0, x), k, at(1, y))
+                   for k, (x, y) in enumerate(points))
+    return """// %(name)s: a civilian of a mercenary contract's crowd (code/merccontract.cpp),
+// written by merc/make_content.py. %(what)s
+// The points are set from where it starts, so one file serves every map; the
+// survey keeps open ground round a civilian spot (SPOT_CLEAR, scripts/map_poi.py).
+fsm %(name)s;
+	var
+		static WorldPosition		startPosition;
+		static PatrolState		wayState;
+		static PatrolPath			wayPath;
+
+function init;
+	code
+		getObjectPosition(-1, startPosition);
+%(patrol)s%(path)sendfunction;
+
+state start;
+	code
+		corePatrol(wayState, wayPath, -1);
+endstate;
+
+endfsm.
+""" % {"name": name, "what": what, "patrol": bm._patrol("wayState", len(points), kind, 1000), "path": path}
+
+
+(BRAINS / "merc_civ_rounds.abl").write_text(civilian_brain(
+    "merc_civ_rounds", "Drives a small circuit round where it started.",
+    "PATROL_TYPE_LOOPING", [(0, 0), (100, 0), (100, 100), (0, 100)]), newline="\n")
+(BRAINS / "merc_civ_shuttle.abl").write_text(civilian_brain(
+    "merc_civ_shuttle", "Drives back and forth between where it started and a point north of it.",
+    "PATROL_TYPE_LINEAR", [(0, 0), (0, -CIVILIAN_ROUTE)]), newline="\n")
 print("wrote", sorted(p.name for p in ROOT.rglob("*") if p.is_file()))
