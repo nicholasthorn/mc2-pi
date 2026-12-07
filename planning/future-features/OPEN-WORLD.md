@@ -555,6 +555,7 @@ with a stronger company should feel different.
 - **Job variety is the real gap.** The slice has one job type. Escort, raid,
   defend, recon and salvage recovery matter more than a bigger star map, given
   what reviewers said of MW5's generated missions.
+  (Five job types since 2026-12-07: "Five kinds of job, and rain" below.)
 - **Deniable jobs** (an idea credited to Starsector, which the survey did not
   cover, so this is unchecked): less pay, no loss of standing, more risk. One
   flag on a contract, and a good fit for a conspiracy arc.
@@ -802,6 +803,67 @@ again gets nothing); civilians do not react to the fight (they neither flee
 nor stop); nothing marks a crowd on the map except its grey vehicles; and the
 lines are not tied to the place (a clinic line can be said beside a fuel
 depot). Whether it reads as "lived in" needs a person playing it
+(`planning/HARDWARE-TESTS.md`).
+
+### Five kinds of job, and rain (built 2026-12-07)
+
+Until now every contract was the same job: destroy the lance where it stands.
+A contract now rolls one of five (its own random stream, so the lance, the pay
+and the bystanders roll as they did), and `mercSettleJob` makes it playable
+on the ground the contract got, or turns it back into an assault:
+
+| Job | What is asked | What it needs | How the engine does it |
+|---|---|---|---|
+| Assault | Destroy the lance | nothing | `DestroyAllEnemyUnits`, as before |
+| Bounty | Kill the lance's leader; the escorts are a bonus if they die first | a start pair | `DestroySpecificEnemyUnit` on the first enemy unit (a veteran), found by where it starts |
+| Defend | Raiders march on the garrison: destroy them, lost if the whole garrison is | a start pair with a bystanders' point, a garrison on the world | the raiders' brain marches after 50 s; the failure conditions are one `DeadOrFledSpecificEnemyUnit` per garrison unit |
+| Sweep | Visit two or three nav points; the lance comes for you once you reach one (or after five minutes) | two of the map's civilian spots 900 or more from the start | a primary `MoveAnyUnitToArea` per point, no marker on the enemy |
+| Demolition | Destroy a building the lance guards; the lance is a bonus | a surveyed building 250 to 1,200 from the enemy and 1,200 or more from the player | `DestroySpecificStructure`, found by its position |
+
+About two rolls in ten are an assault and two each of the others; a licence
+fight and the rival's fight stay what they were. One job in five is fought in
+rain (the settings of the two stock missions that have it); the briefing says
+so. Night is left alone: the sky is a number in the mission file, but the
+light is baked into the terrain, so a night sky over a day map looks wrong.
+
+Three things the engine decided:
+
+- **One brain serves every contract.** A brain is a file, and a contract
+  cannot write one per job. `merc_raider` reads where to march and when from
+  the pilot's memory cells, which the mission file sets per unit. The engine
+  stops reading a pilot's cells at the first integer cell written the way the
+  stock missions write it (`f Value`, which the integer reader does not find),
+  so the contract's cells are real numbers and come before those.
+- **"Destroy" counts a friend as captured.** `DestroySpecificEnemyUnit` is
+  done when the unit is dead or on the player's team, so used on the garrison
+  it failed the job in the first frame. `DeadOrFledSpecificEnemyUnit` has no
+  such clause.
+- **The mission ends with its primary objectives.** So a bonus (the escorts,
+  the defenders) pays only if it is done before the job, and the briefing says
+  that. A sweep's nav points are primary, so a lance that kills the raiders
+  early still walks the rest.
+
+Demolition targets come from the survey: `scripts/map_poi.py` writes each
+map's buildings of thirteen kinds to `mercstarts.txt` (ammo dumps, fuel tanks,
+generators, factories, sensor towers, headquarters and the like: kinds the
+stock missions themselves have the player destroy, so they are known to take
+damage). Pipes, dropships and turrets are left out.
+
+Checked headless: a bounty ends in a win when the leader dies; a defence is
+lost when the raiders (who marched at 50 s) finish the garrison with the
+player standing still; a sweep's raiders march on the first nav point when it
+is reached and the job stays open for the other points; a demolition loads
+with its building found. All 144 start pairs of the nine maps were run with a
+job each (bounty, defend, sweep, demolition in turn): all loaded clean, no
+objective decided in the first frames. Bounty fits every pair, defend 35 of
+36 tried, sweep 32 of 36, demolition 11 of 36 (few pairs have such a building
+near the enemy), so demolitions are the rarest job on the board.
+
+Not done: escort (the engine does not target unarmed units, so a convoy is in
+no danger; it needs armed escorts worth attacking, or a change to targeting),
+extraction with the dropship pickup, salvage recovery. Nobody has destroyed a
+demolition target in play yet, and the balance of a defence (how long the
+garrison lasts, whether 50 s is enough to get there) needs a person
 (`planning/HARDWARE-TESTS.md`).
 
 ### Order

@@ -264,6 +264,107 @@ BRAINS.mkdir(parents=True, exist_ok=True)
     + bm.render_guard("merc_enemy", radius=ENEMY_REACH), newline="\n")
 
 
+# The cells a contract hands merc_raider (kRaid... in code/merccontract.cpp).
+RAID_TARGET_X, RAID_TARGET_Y, RAID_DELAY, RAID_FIRST_GOAL, RAID_LAST_GOAL = 30, 31, 32, 33, 34
+RAID_REACH = 800        # metres it goes for an enemy once it marches, as the waves of build_mission.py
+
+
+def raider_brain(name):
+    """The enemy of a job where the fight comes to the player: one file for
+    every contract, told where to go and when through its memory cells."""
+    return """// %(name)s: the enemy lance of a mercenary contract that comes to the fight
+// (code/merccontract.cpp), written by merc/make_content.py. It holds its
+// start as merc_enemy does until it is time to march: after the seconds in
+// cell %(delay)d, or as soon as one of the objectives from cell %(first)d to cell %(last)d is
+// done (-1 for none). Then it marches on the point in cells %(tx)d and %(ty)d, going
+// for any enemy within %(reach)d m, and holds there. The contract writes the cells.
+fsm %(name)s;
+	var
+		static WorldPosition		startPosition;
+		static WorldPosition		raidTarget;
+		static PatrolState		attackPatrolState;
+		static PatrolPath			attackPatrolPath;
+		static boolean			released;
+		static real				marchTime;
+		static integer			firstGoal;
+		static integer			lastGoal;
+		static integer			AttackStateHandle;
+		static integer			numFunctionalWeapons;
+		static integer[20]		weaponList;
+
+function init;
+	code
+		getObjectPosition(-1, startPosition);
+		raidTarget[0] = getRealMemory(%(tx)d);
+		raidTarget[1] = getRealMemory(%(ty)d);
+		raidTarget[2] = 0.0;
+		marchTime = getRealMemory(%(delay)d);
+		firstGoal = round(getRealMemory(%(first)d));
+		lastGoal = round(getRealMemory(%(last)d));
+		setTargetPriority(0, TARGET_PRIORITY_CURTARGET, -1, %(engage)d, %(crit)s);
+		setTargetPriority(1, TARGET_PRIORITY_MOVER, 0, %(hold)d, %(crit)s);
+		setTargetPriority(2, TARGET_PRIORITY_NONE, 0, 0, 0);
+		AttackStateHandle = getStateHandle("attack");
+		released = false;
+%(patrol)s		attackPatrolPath[0, 0] = raidTarget[0];
+		attackPatrolPath[0, 1] = raidTarget[1];
+endfunction;
+
+function update : integer;
+%(vars)s		if (not released) then
+			if (getTime > marchTime) then
+				released = true;
+			endif;
+			if (firstGoal >= 0) then
+				for goal = firstGoal to lastGoal do
+					if (checkObjectiveStatus(goal) == 1) then
+						released = true;
+					endif;
+				endfor;
+			endif;
+			if (released) then
+				setTargetPriority(1, TARGET_PRIORITY_MOVER, 0, %(reach)d, %(crit)s);
+				trans moveIn;
+			endif;
+		endif;
+%(events)s		return(0);
+endfunction;
+
+%(common)s
+state moveIn;
+	code
+		update;
+		corePatrol(attackPatrolState, attackPatrolPath, AttackStateHandle);
+		resetOrders(1);
+		trans holdTarget;
+endstate;
+
+state holdTarget;
+	code
+		update;
+		coreGuard(raidTarget, -1, AttackStateHandle);
+		resetOrders(1);
+endstate;
+
+state start;
+	code
+		update;
+		coreGuard(startPosition, -1, AttackStateHandle);
+		resetOrders(1);
+endstate;
+
+endfsm.
+""" % {"name": name, "tx": RAID_TARGET_X, "ty": RAID_TARGET_Y, "delay": RAID_DELAY,
+       "first": RAID_FIRST_GOAL, "last": RAID_LAST_GOAL, "reach": RAID_REACH,
+       "hold": ENEMY_REACH, "engage": int(ENEMY_REACH * 1.5), "crit": bm.CRITERIA,
+       "vars": bm.UPDATE_VARS.replace("\tcode\n", "\t\tinteger\t\tgoal;\n\tcode\n", 1),
+       "events": bm.PILOT_EVENTS, "common": bm.COMMON,
+       "patrol": bm._patrol("attackPatrolState", 1)}
+
+
+(BRAINS / "merc_raider.abl").write_text(raider_brain("merc_raider"), newline="\n")
+
+
 def civilian_brain(name, what, kind, points):
     """A civilian driving a route set from where it starts, ignoring contacts:
     the file is the same on every map."""

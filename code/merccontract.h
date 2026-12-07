@@ -78,6 +78,36 @@ struct MercRival {
 	std::vector<MercUnit> mechs;
 };
 
+// What a contract asks for. Every kind but the assault needs something from the
+// map survey, so mercSettleJob turns it back into an assault where that is missing.
+enum MercJob {
+	MERC_JOB_ASSAULT,		// destroy the enemy lance where it stands
+	MERC_JOB_BOUNTY,		// kill its leader: the escorts are a bonus
+	MERC_JOB_DEFEND,		// the lance marches on the garrison: lost if the garrison is
+	MERC_JOB_SWEEP,			// visit the nav points: the lance comes for you once you start
+	MERC_JOB_DEMOLITION,	// destroy a building the lance guards: the lance is a bonus
+	MERC_JOB_COUNT
+};
+const char* mercJobName(MercJob job);
+
+// A building worth a demolition job (mercstarts.txt, "x,y,row,col,team,name").
+struct MercTarget {
+	float x = 0.0f;
+	float y = 0.0f;
+	long row = 0;
+	long col = 0;
+	long team = -1;
+	std::string name;
+};
+bool mercParseTarget(const std::string& text, MercTarget& target);
+
+// A quiet spot of a map where civilians can be (mercstarts.txt, "x,y").
+struct MercSpot {
+	float x = 0.0f;
+	float y = 0.0f;
+};
+bool mercParseSpot(const std::string& text, MercSpot& spot);
+
 const long MERC_RIVAL_FIGHTS_TO_END = 3;
 // jobs and jumps before the rival comes back
 const long MERC_RIVAL_COOLDOWN = 3;
@@ -103,6 +133,13 @@ struct MercContract {
 	long resourcePoints = 0;
 	bool champion = false;
 	bool rival = false;
+	// What is asked. mercRollContract sets the kind it would like and the
+	// weather; mercSettleJob fills in the rest, or falls back to an assault.
+	MercJob job = MERC_JOB_ASSAULT;
+	bool rain = false;
+	std::string mark;					// bounty: who the lance's leader is
+	MercTarget target;					// demolition
+	std::vector<MercSpot> waypoints;	// sweep
 };
 
 // parses "48:Raven,v123:Vedette" (v: a vehicle); entries without a number are dropped
@@ -166,12 +203,6 @@ bool mercParseStart(const std::string& text, MercStart& start);
 // state and slot, -1 when there are none
 long mercPickStart(const MercState& state, long slot, long count);
 
-// A quiet spot of a map where civilians can be (mercstarts.txt, "x,y").
-struct MercSpot {
-	float x = 0.0f;
-	float y = 0.0f;
-};
-bool mercParseSpot(const std::string& text, MercSpot& spot);
 // "Name|line"; false unless both parts are there
 bool mercParseVoice(const std::string& text, MercVoice& voice);
 
@@ -195,6 +226,25 @@ const float MERC_CROWD_CLEARANCE = 700.0f;
 // empty, and a licence or rival fight has no crowds.
 std::vector<MercCrowd> mercRollCrowds(const MercState& state, const MercWorld& world,
 	const MercContract& contract, long slot, const MercStart& start, const std::vector<MercSpot>& spots);
+
+// A job is not worth walking this little, and the building of a demolition
+// job stands between these distances from the lance that guards it.
+const float MERC_WAYPOINT_FROM_START = 900.0f;
+const float MERC_TARGET_NEAR = 250.0f;
+const float MERC_TARGET_FAR = 1200.0f;
+// how long the raiders of a defence wait before they march (so the lance can
+// get to the garrison), and how long those of a sweep wait if nobody finds them
+const float MERC_RAID_DELAY = 50.0f;
+const float MERC_SWEEP_DELAY = 300.0f;
+
+// Makes the rolled job playable on the ground the contract got: `start` is its
+// start pair (nullptr without one), `spots` and `targets` the map's quiet spots
+// and buildings. Sets the title, the briefing and what the job needs (the
+// garrison of a defence, the nav points of a sweep, the building of a
+// demolition, the name on a bounty). A job the ground cannot hold becomes an
+// assault, as rolled. The same for the same state and slot.
+void mercSettleJob(MercContract& contract, const MercState& state, const MercWorld& world, long slot,
+	const MercStart* start, const std::vector<MercSpot>& spots, const std::vector<MercTarget>& targets);
 
 // The text of a mission file for the contract: the terrain settings and player
 // units of the stock mission, with its enemies, objectives and script replaced.

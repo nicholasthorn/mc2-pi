@@ -282,6 +282,27 @@ class Pairs(unittest.TestCase):
         self.assertIn('st Spot1 = "30.0,-40.0"', text)
         self.assertIn('l NumSpots = 0', text)
 
+    def test_demolition_targets_are_buildings_the_stock_missions_destroy(self):
+        entry = {'objects': [
+            {'kind': 'building', 'name': 'Ammo Dump', 'x': -1130.666504, 'y': 704.0, 'row': 166, 'col': 123, 'team': -1},
+            {'kind': 'building', 'name': 'Light Wall', 'x': 1.0, 'y': 2.0, 'row': 1, 'col': 2, 'team': 1},
+            {'kind': 'building', 'name': 'Three-Way Pipe', 'x': 1.0, 'y': 2.0, 'row': 1, 'col': 2, 'team': -1},
+            {'kind': 'turret', 'name': 'Power Generator', 'x': 1.0, 'y': 2.0, 'row': 1, 'col': 2, 'team': 1},
+            {'kind': 'building', 'name': 'Headquarters', 'x': 50.0, 'y': 60.0, 'row': 7, 'col': 8, 'team': 1}]}
+        targets = mp.demolition_targets(entry)
+        self.assertEqual(targets, [[-1130.666504, 704.0, 166, 123, -1, 'Ammo Dump'],
+                                   [50.0, 60.0, 7, 8, 1, 'Headquarters']])
+        self.assertEqual(len(mp.demolition_targets(entry, limit=1)), 1)
+        self.assertEqual(mp.demolition_targets({}), [])
+
+    def test_the_fit_file_lists_a_maps_targets(self):
+        pairs = [{'player': [1.0, 2.0], 'enemy': [3.0, 4.0], 'npc': None, 'walk': 9.0, 'target': 'a'}]
+        text = mp.render_starts_fit([('m', pairs, [], [[-1130.666504, 704.0, 166, 123, -1, 'Ammo Dump']]),
+                                     ('n', pairs, [])])
+        self.assertIn('l NumTargets = 1', text)
+        self.assertIn('st Target0 = "-1130.666504,704.000000,166,123,-1,Ammo Dump"', text)
+        self.assertIn('l NumTargets = 0', text)
+
     def test_the_fit_file_lists_each_map(self):
         pairs = mp.start_pairs(self.entry, self.pois, self.areas, lo=800, hi=1500, per_target=2)
         text = mp.render_starts_fit([('field', pairs, []), ('empty', [], [])])

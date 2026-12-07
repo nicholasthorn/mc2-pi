@@ -233,6 +233,16 @@ Renderers: **GL** is a desktop GL build (`MC2_GLES=OFF`), **GLES** a GLES build
       the enemy; civilian vehicles sit near the fight and can be hit. Judge
       whether it adds anything, whether the garrison is too strong or too weak,
       and whether losing civilians should cost something.
+- [ ] **Mercenary contracts: the five kinds of job, and rain.** (draft PR #121)
+      Take jobs off the board until each kind has come up: "Bounty: <name>",
+      "Hold the line", "Sweep the area", "Destroy the <building>", and the
+      plain assault. Check: a bounty ends when the leader dies, and pays the
+      bonus only if the escorts died first; in a defence the raiders come to
+      the garrison, there is time to get there, and losing the whole garrison
+      loses the job; a sweep's raiders show up after the first nav point and
+      the job needs every nav point; a demolition's building can be targeted
+      and destroyed, and that ends the job. Say whether a rainy job looks and
+      runs right in the headset, and whether any job is too easy or too hard.
 - [ ] **Mercenary contracts: civilians around the map, and named leaders.**
       (`future-features/OPEN-WORLD.md`, GL) `merc/data` now also holds
       `missions/warriors/merc_civ_rounds.abl` and `merc_civ_shuttle.abl`.

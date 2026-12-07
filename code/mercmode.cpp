@@ -54,9 +54,10 @@ std::string readWholeFile(const char* path)
 // The start pair this contract uses on its map, from the survey's file beside
 // the campaign file. False when the file, the map or the pair is not there:
 // the contract then starts where the stock mission did. spots: the map's
-// quiet places for civilians, from the same file.
+// quiet places for civilians and targets: its buildings worth a demolition
+// job, both from the same file.
 bool pickStart(const MercState& state, const MercContract& contract, long slot, MercStart& start,
-	std::vector<MercSpot>& spots)
+	std::vector<MercSpot>& spots, std::vector<MercTarget>& targets)
 {
 	FullPathFileName path;
 	path.init(campaignPath, "mercstarts", ".txt");
@@ -79,6 +80,12 @@ bool pickStart(const MercState& state, const MercContract& contract, long slot, 
 			if (mercParseSpot(readNumbered(file, "Spot", i), spot))
 				spots.push_back(spot);
 		}
+		const long numTargets = readLong(file, "NumTargets", 0);
+		for (long i = 0; i < numTargets; i++) {
+			MercTarget target;
+			if (mercParseTarget(readNumbered(file, "Target", i), target))
+				targets.push_back(target);
+		}
 	}
 	file.close();
 	return found;
@@ -92,7 +99,9 @@ bool writeContract(const MercState& state, const MercWorld& world, const MercCon
 	MercContract contract = rolled;
 	MercStart start;
 	std::vector<MercSpot> spots;
-	const bool varied = pickStart(state, contract, slot, start, spots);
+	std::vector<MercTarget> targets;
+	const bool varied = pickStart(state, contract, slot, start, spots, targets);
+	mercSettleJob(contract, state, world, slot, varied ? &start : nullptr, spots, targets);
 	if (varied)
 		contract.crowds = mercRollCrowds(state, world, contract, slot, start, spots);
 	const std::string fit = mercBuildContractFit(readWholeFile(source), contract, varied ? &start : nullptr);

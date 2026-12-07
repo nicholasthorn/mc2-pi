@@ -225,6 +225,29 @@ void mercChampionBeaten(MercState& state, const MercWorld& world)
 		state.licences = world.tier;
 }
 
+// the sentences a briefing has about who else is on the map
+static const char* const kCiviliansText = " Civilian vehicles are caught in the area.";
+static std::string garrisonText(const MercContract& c)
+{
+	return c.garrisonCommander.empty()
+		? " The local garrison is still holding nearby: link up and it will fight beside you."
+		: " " + c.garrisonCommander + " is still holding nearby with the local garrison: link up and they will fight beside you.";
+}
+
+// the stream a contract's job comes from: mercRollContract and mercSettleJob each take their own
+static Rng jobRng(const MercState& state, long slot, uint32_t salt = 0)
+{
+	return Rng(state.seed ^ 0x51ed270bu ^ salt,
+		static_cast<uint32_t>(state.contractsDone) * 7u + static_cast<uint32_t>(state.world) * 131u,
+		static_cast<uint32_t>(slot));
+}
+
+const char* mercJobName(MercJob job)
+{
+	static const char* const kNames[] = {"assault", "bounty", "defend", "sweep", "demolition"};
+	return job >= 0 && job < MERC_JOB_COUNT ? kNames[job] : "";
+}
+
 MercContract mercRollContract(const MercState& state, const MercWorld& world, long slot)
 {
 	static const char* const kJobs[] = {
@@ -283,17 +306,23 @@ MercContract mercRollContract(const MercState& state, const MercWorld& world, lo
 			for (size_t i = 0; i < count; i++)
 				c.garrison.push_back(world.garrison[others.pick(world.garrison.size())]);
 			c.garrisonCommander = world.garrisonCommander;
-			c.blurb += world.garrisonCommander.empty()
-				? " The local garrison is still holding nearby: link up and it will fight beside you."
-				: " " + world.garrisonCommander + " is still holding nearby with the local garrison: link up and they will fight beside you.";
+			c.blurb += garrisonText(c);
 		}
 		if ((kind == 2 || kind == 3) && !world.civilians.empty()) {
 			const size_t count = 2 + others.pick(3);
 			for (size_t i = 0; i < count; i++)
 				c.civilians.push_back(world.civilians[others.pick(world.civilians.size())]);
 			c.civilianLeader = world.civilianLeader;
-			c.blurb += " Civilian vehicles are caught in the area.";
+			c.blurb += kCiviliansText;
 		}
+
+		// what is asked and the weather: again a stream of their own
+		Rng jobs = jobRng(state, slot);
+		// an assault is still the commonest job
+		static const MercJob kKinds[] = {MERC_JOB_ASSAULT, MERC_JOB_ASSAULT, MERC_JOB_BOUNTY, MERC_JOB_BOUNTY,
+			MERC_JOB_DEFEND, MERC_JOB_DEFEND, MERC_JOB_SWEEP, MERC_JOB_SWEEP, MERC_JOB_DEMOLITION, MERC_JOB_DEMOLITION};
+		c.job = kKinds[jobs.pick(sizeof(kKinds) / sizeof(kKinds[0]))];
+		c.rain = jobs.pick(5) == 0;
 	}
 	return c;
 }
@@ -523,6 +552,136 @@ bool mercParseSpot(const std::string& text, MercSpot& spot)
 	return true;
 }
 
+bool mercParseTarget(const std::string& text, MercTarget& target)
+{
+	// five numbers, then the name: anything but a comma
+	size_t comma = 0;
+	for (int i = 0; i < 5; i++) {
+		comma = text.find(',', comma);
+		if (comma == std::string::npos)
+			return false;
+		comma++;
+	}
+	float v[5];
+	const std::string name = trim(text.substr(comma));
+	if (name.empty() || name.find(',') != std::string::npos || parseFloats(text.substr(0, comma - 1), v, 5) != 5)
+		return false;
+	target.x = v[0];
+	target.y = v[1];
+	target.row = static_cast<long>(v[2]);
+	target.col = static_cast<long>(v[3]);
+	target.team = static_cast<long>(v[4]);
+	target.name = name;
+	return true;
+}
+
+static float distance(float ax, float ay, float bx, float by)
+{
+	return std::sqrt((ax - bx) * (ax - bx) + (ay - by) * (ay - by));
+}
+
+void mercSettleJob(MercContract& c, const MercState& state, const MercWorld& world, long slot,
+	const MercStart* start, const std::vector<MercSpot>& spots, const std::vector<MercTarget>& targets)
+{
+	if (c.champion || c.rival)
+		return;
+
+	Rng rng = jobRng(state, slot, 0x2545f491u);
+	const long tier = std::max(1L, world.tier);
+	std::string title, brief;
+	bool garrisonLinksUp = true;
+
+	// every job but the assault is placed by the survey: without a pair the
+	// enemies stand where the stock mission had them, and may be moved from there
+	MercJob job = start ? c.job : MERC_JOB_ASSAULT;
+	if (job == MERC_JOB_DEFEND) {
+		if (!start->hasNpc || world.garrison.empty()) {
+			job = MERC_JOB_ASSAULT;
+		} else {
+			// a garrison worth defending, whatever the roll gave
+			const size_t wanted = 2 + (tier > 2 ? 1 : 0);
+			while (c.garrison.size() < wanted)
+				c.garrison.push_back(world.garrison[rng.pick(world.garrison.size())]);
+			c.garrisonCommander = world.garrisonCommander;
+			const std::string who = c.garrisonCommander.empty() ? std::string("The local garrison") : c.garrisonCommander;
+			title = "Hold the line";
+			brief = who + " is dug in on " + world.name + " with a raiding lance on the way. Get to the garrison"
+				" and destroy the raiders when they come: the job is lost if the garrison is.";
+			garrisonLinksUp = false;
+		}
+	}
+	if (job == MERC_JOB_SWEEP) {
+		// spots that are a walk from the start, each the nearest to the one before
+		std::vector<MercSpot> far;
+		for (const MercSpot& spot : spots)
+			if (distance(spot.x, spot.y, start->playerX, start->playerY) >= MERC_WAYPOINT_FROM_START)
+				far.push_back(spot);
+		const size_t wanted = std::min(far.size(), static_cast<size_t>(2 + rng.pick(2)));
+		float x = start->playerX, y = start->playerY;
+		for (size_t n = 0; n < wanted; n++) {
+			size_t best = 0;
+			for (size_t i = 1; i < far.size(); i++)
+				if (distance(far[i].x, far[i].y, x, y) < distance(far[best].x, far[best].y, x, y))
+					best = i;
+			c.waypoints.push_back(far[best]);
+			x = far[best].x;
+			y = far[best].y;
+			far.erase(far.begin() + static_cast<long>(best));
+		}
+		if (c.waypoints.size() < 2) {
+			c.waypoints.clear();
+			job = MERC_JOB_ASSAULT;
+		} else {
+			title = "Sweep the area";
+			brief = "Raiders have been hitting traffic on " + world.name + " and nobody can say from where."
+				" Sweep the nav points and destroy the lance when it shows itself.";
+		}
+	}
+	if (job == MERC_JOB_DEMOLITION) {
+		const MercTarget* best = nullptr;
+		float bestDistance = 0.0f;
+		for (const MercTarget& t : targets) {
+			const float d = distance(t.x, t.y, start->enemyX, start->enemyY);
+			// near the lance that guards it, and not where the player starts
+			if (d < MERC_TARGET_NEAR || d > MERC_TARGET_FAR
+				|| distance(t.x, t.y, start->playerX, start->playerY) < MERC_TARGET_FAR)
+				continue;
+			if (!best || d < bestDistance) {
+				best = &t;
+				bestDistance = d;
+			}
+		}
+		if (!best) {
+			job = MERC_JOB_ASSAULT;
+		} else {
+			c.target = *best;
+			title = "Destroy the " + c.target.name;
+			brief = "The raiders on " + world.name + " are working out of the " + c.target.name
+				+ " they hold. Destroy it. The lance guarding it is worth a bonus, nothing more.";
+		}
+	}
+	if (job == MERC_JOB_BOUNTY) {
+		static const char* const kMarks[] = {"Red Anneke", "Colonel Voss", "the Widowmaker", "Jarl Okonkwo",
+			"Mad Tamsin", "Captain Brakk", "the Surgeon", "Old Ironside"};
+		c.mark = kMarks[rng.pick(sizeof(kMarks) / sizeof(kMarks[0]))];
+		title = "Bounty: " + c.mark;
+		brief = "The guild has posted a bounty on " + c.mark + ", last seen leading a lance on " + world.name
+			+ ". Kill the leader. The escorts are worth a bonus if they die first, nothing more.";
+	}
+
+	c.job = job;
+	if (job != MERC_JOB_ASSAULT) {
+		c.title = title;
+		c.blurb = brief + " Client: " + world.faction + ".";
+		if (!c.garrison.empty() && garrisonLinksUp)
+			c.blurb += garrisonText(c);
+		if (!c.civilians.empty())
+			c.blurb += kCiviliansText;
+	}
+	if (c.rain)
+		c.blurb += " Forecast: heavy rain.";
+}
+
 bool mercParseVoice(const std::string& text, MercVoice& voice)
 {
 	const size_t bar = text.find('|');
@@ -582,15 +741,36 @@ std::vector<MercCrowd> mercRollCrowds(const MercState& state, const MercWorld& w
 	return out;
 }
 
+// A number a contract hands to a brain: the brain reads it with getRealMemory.
+struct BrainCell {
+	long cell;
+	float value;
+};
+// the cells merc_raider reads (merc/make_content.py writes the brain)
+const long kRaidTargetX = 30;
+const long kRaidTargetY = 31;
+const long kRaidDelay = 32;			// seconds before it marches, whatever else happens
+const long kRaidFirstGoal = 33;		// it marches when any objective from this one...
+const long kRaidLastGoal = 34;		// ...to this one is done: -1 for none
+
 // A pilot with the three cells the stock missions give dredattack01, which the
-// brains used here (all from the same guard brain) read the same way.
-static std::string warriorBlock(const std::string& id, const std::string& profile, const std::string& brain)
+// brains used here (all from the same guard brain) read the same way. The
+// engine stops reading a pilot's cells at the first integer one written as the
+// stock missions write it ("f Value"), so the contract's own come before those.
+static std::string warriorBlock(const std::string& id, const std::string& profile, const std::string& brain,
+	const std::vector<BrainCell>& cells = std::vector<BrainCell>())
 {
-	return "[Warrior" + id + "]\nst Profile = " + quoted(profile) + "\nst Brain = " + quoted(brain)
-		+ "\nl NumCells = 3\nl NumStaticVars = 0\n\n"
-		"[Warrior" + id + "Cell0]\nl Cell = 2\nl MemType = 1\nf Value = 150.000000\n\n"
-		"[Warrior" + id + "Cell1]\nl Cell = 9\nl MemType = 0\nf Value = 0.000000\n\n"
-		"[Warrior" + id + "Cell2]\nl Cell = 28\nl MemType = 0\nf Value = 0.000000\n\n";
+	char num[32];
+	std::string out = "[Warrior" + id + "]\nst Profile = " + quoted(profile) + "\nst Brain = " + quoted(brain)
+		+ "\nl NumCells = " + std::to_string(3 + cells.size()) + "\nl NumStaticVars = 0\n\n"
+		"[Warrior" + id + "Cell0]\nl Cell = 2\nl MemType = 1\nf Value = 150.000000\n\n";
+	size_t n = 1;
+	for (const BrainCell& c : cells)
+		out += "[Warrior" + id + "Cell" + std::to_string(n++) + "]\nl Cell = " + std::to_string(c.cell)
+			+ "\nl MemType = 1\nf Value = " + formatFloat(num, sizeof(num), c.value) + "\n\n";
+	out += "[Warrior" + id + "Cell" + std::to_string(n) + "]\nl Cell = 9\nl MemType = 0\nf Value = 0.000000\n\n"
+		"[Warrior" + id + "Cell" + std::to_string(n + 1) + "]\nl Cell = 28\nl MemType = 0\nf Value = 0.000000\n\n";
+	return out;
 }
 
 std::string mercBuildContractFit(const std::string& sourceFit, const MercContract& contract,
@@ -663,6 +843,13 @@ std::string mercBuildContractFit(const std::string& sourceFit, const MercContrac
 			setValue(text, "l", "AdditionalCBills", "0");
 			setValue(text, "f", "TimeLimit", "-1.000000");
 		}
+		if (contract.rain && b.name == "Weather") {
+			// as the stock missions that have rain set it
+			setValue(text, "ul", "MaxRainDrops", "500");
+			setValue(text, "f", "StartingRainLevel", "3.000000");
+			setValue(text, "l", "ChanceOfRain", "100");
+			setValue(text, "f", "BaseLighteningChance", "0.040000");
+		}
 		if (start && b.name == "Cameras") {
 			// the view opens on the lance, not on the stock mission's start
 			setValue(text, "f", "PositionX", formatFloat(num, sizeof(num), start->playerX));
@@ -687,6 +874,33 @@ std::string mercBuildContractFit(const std::string& sourceFit, const MercContrac
 	for (const MercCrowd& crowd : contract.crowds)
 		numCrowd += static_cast<long>(crowd.units.size());
 	const std::string numUnits = std::to_string(numPlayer + numEnemy + numOther + numCrowd);
+
+	// What is asked. A job the contract has no ground for (mercSettleJob sees to
+	// it that there is none) is built as an assault.
+	MercJob job = contract.job;
+	if (!start || (job == MERC_JOB_BOUNTY && contract.mark.empty())
+		|| (job == MERC_JOB_DEFEND && (numOther == 0 || contract.garrison.empty()))
+		|| (job == MERC_JOB_SWEEP && contract.waypoints.empty())
+		|| (job == MERC_JOB_DEMOLITION && contract.target.name.empty()))
+		job = MERC_JOB_ASSAULT;
+	// Who waits at the bystanders' point: a garrison to link up with (it fights
+	// from the start when the job is to defend it), or the civilians' leader.
+	const bool linksUp = numOther > 0 && !contract.garrison.empty() && job != MERC_JOB_DEFEND;
+	const bool leaderTalks = numOther > 0 && contract.garrison.empty() && !contract.civilianLeader.empty();
+	// the objectives a sweep adds come after that one
+	const long firstExtraGoal = 1 + ((linksUp || leaderTalks) ? 1 : 0);
+
+	// Raiders come to the fight: at the garrison after a wait, or at the first
+	// nav point once the lance has reached any of them.
+	std::vector<BrainCell> raid;
+	if (job == MERC_JOB_DEFEND) {
+		raid = {{kRaidTargetX, start->npcX}, {kRaidTargetY, start->npcY}, {kRaidDelay, MERC_RAID_DELAY},
+			{kRaidFirstGoal, -1.0f}, {kRaidLastGoal, -1.0f}};
+	} else if (job == MERC_JOB_SWEEP) {
+		raid = {{kRaidTargetX, contract.waypoints[0].x}, {kRaidTargetY, contract.waypoints[0].y},
+			{kRaidDelay, MERC_SWEEP_DELAY}, {kRaidFirstGoal, static_cast<float>(firstExtraGoal)},
+			{kRaidLastGoal, static_cast<float>(firstExtraGoal + static_cast<long>(contract.waypoints.size()) - 1)}};
+	}
 	out += "[Warriors]\nul NumWarriors = " + numUnits + "\n\n";
 	out += "[Parts]\nul NumParts = " + numUnits + "\n\n";
 
@@ -717,8 +931,9 @@ std::string mercBuildContractFit(const std::string& sourceFit, const MercContrac
 		const MercUnit& unit = contract.lance[static_cast<size_t>(i)];
 		const float* off = kOffsets[static_cast<size_t>(i) % numOffsets];
 		// merc_enemy goes for any enemy within 150 m (750 units); the stock dredattack01
-		// only answers fire
-		out += warriorBlock(id, contract.pilotProfile, "merc_enemy");
+		// only answers fire. The leader with a price on their head is no recruit.
+		out += warriorBlock(id, job == MERC_JOB_BOUNTY && i == 0 ? "PMWVeteran" : contract.pilotProfile,
+			raid.empty() ? "merc_enemy" : "merc_raider", raid);
 		out += "[Part" + id + "]\nul ObjectNumber = " + std::to_string(unit.objectNumber)
 			+ "\nul ControlType = 2\nb PlayerPart = FALSE\nc MyIcon = 0\nc TeamID = 1\nc CommanderID = 1\nul Pilot = " + id;
 		out += std::string("\nf PositionX = ") + formatFloat(num, sizeof(num), spotX + off[0]);
@@ -766,8 +981,10 @@ std::string mercBuildContractFit(const std::string& sourceFit, const MercContrac
 		const float* off = kOffsets[static_cast<size_t>(i) % numOffsets];
 		// the garrison engages what its side has found; civilians have no weapons to use
 		const bool armed = static_cast<size_t>(i) < contract.garrison.size();
+		// merc_garrison waits for the link-up; a garrison under attack fights as the enemy does
 		bystander(i, others[static_cast<size_t>(i)], start->npcX + off[0], start->npcY + off[1],
-			armed ? "merc_garrison" : "dredattack01", armed ? kGarrisonColour : kCivilianColour);
+			!armed ? "dredattack01" : linksUp ? "merc_garrison" : "merc_enemy",
+			armed ? kGarrisonColour : kCivilianColour);
 	}
 	long next = numOther;
 	for (const MercCrowd& crowd : contract.crowds) {
@@ -784,82 +1001,177 @@ std::string mercBuildContractFit(const std::string& sourceFit, const MercContrac
 	out += "[Commander1Group:0]\nl[12] Mates = " + matesLine(numPlayer + 1, numEnemy) + "\n\n";
 	out += groups;
 
+	// conditions, as the lines after the species of a condition block
+	const auto position = [&](float x, float y) {
+		std::string text = std::string("f PositionX = ") + formatFloat(num, sizeof(num), x);
+		return text + "\nf PositionY = " + formatFloat(num, sizeof(num), y) + "\n";
+	};
+	struct Condition {
+		int species;
+		const char* name;
+		std::string text;
+	};
+	const Condition destroyAll = {0, "DestroyAllEnemyUnits", ""};
+	// The engine finds the unit by where it starts. "Destroy" also counts a unit
+	// on the player's team (as captured), so the loss of a friend is "dead or fled".
+	const auto destroyUnit = [&](float x, float y) {
+		return Condition{3, "DestroySpecificEnemyUnit", position(x, y) + "ul Commander = 1\n"};
+	};
+	const auto lostUnit = [&](float x, float y) {
+		return Condition{13, "DeadOrFledSpecificEnemyUnit", position(x, y) + "ul Commander = 2\n"};
+	};
+	const auto reachArea = [&](float x, float y, float radius) {
+		std::string text = std::string("f TargetCenterX = ") + formatFloat(num, sizeof(num), x);
+		text += std::string("\nf TargetCenterY = ") + formatFloat(num, sizeof(num), y);
+		return Condition{18, "MoveAnyUnitToArea", text + "\nf TargetRadius = " + formatFloat(num, sizeof(num), radius) + "\n"};
+	};
+	const auto conditionBlocks = [](const std::string& objectiveName, const std::vector<Condition>& list, bool failure) {
+		const std::string kind = failure ? "FailureCondition" : "Condition";
+		std::string text;
+		for (size_t i = 0; i < list.size(); i++)
+			text += "[" + objectiveName + kind + std::to_string(i) + "]\nul " + kind + "Species = "
+				+ std::to_string(list[i].species) + "\nst " + kind + "SpeciesString = " + quoted(list[i].name)
+				+ "\n" + list[i].text + "\n";
+		return text;
+	};
+
+	// The job itself: the first objective, the only one the mission needs.
+	std::string jobTitle = contract.title;
+	std::vector<Condition> jobConditions = {destroyAll};
+	std::vector<Condition> jobFailures;
+	float markerX = spotX, markerY = spotY;
+	bool marker = true;
+	switch (job) {
+		case MERC_JOB_BOUNTY:
+			// the leader is the first of the lance, on the spot itself
+			jobTitle = "Kill " + contract.mark;
+			jobConditions = {destroyUnit(spotX, spotY)};
+			break;
+		case MERC_JOB_DEFEND: {
+			// lost when the last of the garrison is: a failure needs every one of its conditions
+			jobTitle = "Destroy the raiders before the garrison falls";
+			const long numGarrison = std::min(numOther, static_cast<long>(contract.garrison.size()));
+			for (long i = 0; i < numGarrison; i++) {
+				const float* off = kOffsets[static_cast<size_t>(i) % numOffsets];
+				jobFailures.push_back(lostUnit(start->npcX + off[0], start->npcY + off[1]));
+			}
+			markerX = start->npcX;
+			markerY = start->npcY;
+			break;
+		}
+		case MERC_JOB_SWEEP:
+			// nobody knows where the raiders are
+			jobTitle = "Destroy the raiders";
+			marker = false;
+			break;
+		case MERC_JOB_DEMOLITION: {
+			std::string text = position(contract.target.x, contract.target.y);
+			text += "ul CellX = " + std::to_string(contract.target.row) + "\nul CellY = " + std::to_string(contract.target.col)
+				+ "\nul Commander = " + std::to_string(contract.target.team) + "\n";
+			jobConditions = {Condition{4, "DestroySpecificStructure", text}};
+			markerX = contract.target.x;
+			markerY = contract.target.y;
+			break;
+		}
+		default:
+			break;
+	}
+
 	std::string objectiveText = objective->text;
-	setValue(objectiveText, "st", "Title", quoted(contract.title));
+	setValue(objectiveText, "st", "Title", quoted(jobTitle));
 	setValue(objectiveText, "b", "TitleUseResourceString", "FALSE");
-	setValue(objectiveText, "st", "Description", quoted(contract.title));
+	setValue(objectiveText, "st", "Description", quoted(jobTitle));
 	setValue(objectiveText, "b", "DescriptionUseResourceString", "FALSE");
 	setValue(objectiveText, "ul", "ResourcePoints", std::to_string(contract.pay));
-	// the only objective, so primary and open from the start, whatever the source's was
+	// primary and open from the start, whatever the source's was
 	setValue(objectiveText, "ul", "Priority", "1");
 	setValue(objectiveText, "b", "PreviousPrimaryObjectiveMustBeComplete", "FALSE");
 	setValue(objectiveText, "b", "AllPreviousPrimaryObjectivesMustBeComplete", "FALSE");
 	setValue(objectiveText, "b", "HiddenTrigger", "FALSE");
 	setValue(objectiveText, "b", "ActivateOnFlag", "FALSE");
 	setValue(objectiveText, "b", "ResetStatusOnFlag", "FALSE");
-	setValue(objectiveText, "b", "DisplayMarker", "TRUE");
-	setValue(objectiveText, "f", "MarkerX", formatFloat(num, sizeof(num), spotX));
-	setValue(objectiveText, "f", "MarkerY", formatFloat(num, sizeof(num), spotY));
-	setValue(objectiveText, "ul", "NumConditions", "1");
+	setValue(objectiveText, "b", "DisplayMarker", marker ? "TRUE" : "FALSE");
+	setValue(objectiveText, "f", "MarkerX", formatFloat(num, sizeof(num), markerX));
+	setValue(objectiveText, "f", "MarkerY", formatFloat(num, sizeof(num), markerY));
+	setValue(objectiveText, "ul", "NumConditions", std::to_string(jobConditions.size()));
 	setValue(objectiveText, "ul", "NumActions", "0");
-	setValue(objectiveText, "ul", "NumFailureConditions", "0");
+	setValue(objectiveText, "ul", "NumFailureConditions", std::to_string(jobFailures.size()));
 	setValue(objectiveText, "ul", "NumFailureActions", "0");
 
-	// Objectives after the first are places the lance can walk to. The garrison
-	// waits for the first of them (its brain, merc_garrison, watches objective
-	// 1): left to itself it attacks at once and is gone before the player
-	// arrives. The rest are hidden: someone there speaks when the lance comes by.
-	struct Reach {
+	// The objectives after the first. The garrison waits for the first of them
+	// (its brain, merc_garrison, watches objective 1): left to itself it attacks
+	// at once and is gone before the player arrives. Then what the job adds, and
+	// last the hidden ones: someone there speaks when the lance comes by.
+	struct Goal {
 		std::string title;			// "" for a hidden one
 		std::string description;
-		std::string message;
+		std::string message;		// said when it is done, "" for nothing
 		float x;
 		float y;
-		float radius;
 		long reward;
+		long priority;
+		Condition condition;
 	};
-	std::vector<Reach> reaches;
-	if (numOther > 0 && !contract.garrison.empty()) {
+	std::vector<Goal> goals;
+	if (linksUp) {
 		const bool named = !contract.garrisonCommander.empty();
-		reaches.push_back({"Link up with " + (named ? contract.garrisonCommander : std::string("the garrison")),
+		goals.push_back({"Link up with " + (named ? contract.garrisonCommander : std::string("the garrison")),
 			"Reach the garrison and it will join your attack.",
 			(named ? contract.garrisonCommander : std::string("Garrison"))
 				+ ": Good to see friendly armour. We are with you: lead on.",
-			start->npcX, start->npcY, MERC_LINKUP_RADIUS, contract.pay / 10});
-	} else if (numOther > 0 && !contract.civilianLeader.empty()) {
-		reaches.push_back({"", "", contract.civilianLeader
+			start->npcX, start->npcY, contract.pay / 10, 2, reachArea(start->npcX, start->npcY, MERC_LINKUP_RADIUS)});
+	} else if (leaderTalks) {
+		goals.push_back({"", "", contract.civilianLeader
 				+ ": Keep the shooting away from my people and we will stay out of your way.",
-			start->npcX, start->npcY, MERC_TALK_RADIUS, 0});
+			start->npcX, start->npcY, 0, 2, reachArea(start->npcX, start->npcY, MERC_TALK_RADIUS)});
+	}
+	if (job == MERC_JOB_SWEEP) {
+		static const char* const kNavNames[] = {"Alpha", "Beta", "Gamma", "Delta"};
+		for (size_t i = 0; i < contract.waypoints.size(); i++) {
+			const MercSpot& w = contract.waypoints[i];
+			const std::string name = std::string("Nav ") + kNavNames[i % (sizeof(kNavNames) / sizeof(kNavNames[0]))];
+			goals.push_back({"Sweep " + name, "Bring a unit to " + name + ".", "", w.x, w.y, 0, 1,
+				reachArea(w.x, w.y, MERC_TALK_RADIUS)});
+		}
+	} else if ((job == MERC_JOB_BOUNTY && numEnemy > 1) || job == MERC_JOB_DEMOLITION) {
+		// the mission ends with the job, so this pays only if it is done first
+		const bool bounty = job == MERC_JOB_BOUNTY;
+		goals.push_back({bounty ? "Bonus: destroy the escorts first" : "Bonus: destroy the defenders first",
+			"Destroy every enemy unit before the job is done.", "", spotX, spotY, contract.pay / 4, 2, destroyAll});
 	}
 	for (const MercCrowd& crowd : contract.crowds) {
 		if (!crowd.units.empty() && !crowd.voice.name.empty())
-			reaches.push_back({"", "", crowd.voice.name + ": " + crowd.voice.line, crowd.x, crowd.y, MERC_TALK_RADIUS, 0});
+			goals.push_back({"", "", crowd.voice.name + ": " + crowd.voice.line, crowd.x, crowd.y, 0, 2,
+				reachArea(crowd.x, crowd.y, MERC_TALK_RADIUS)});
 	}
 
-	out += "[Team0Objectives]\nul NumObjectives = " + std::to_string(1 + reaches.size()) + "\n\n";
+	out += "[Team0Objectives]\nul NumObjectives = " + std::to_string(1 + goals.size()) + "\n\n";
 	out += "[Team0Objective0]\n" + objectiveText + "\n";
-	out += "[Team0Objective0Condition0]\nul ConditionSpecies = 0\nst ConditionSpeciesString = \"DestroyAllEnemyUnits\"\n\n";
-	for (size_t i = 0; i < reaches.size(); i++) {
-		const Reach& r = reaches[i];
-		const bool hidden = r.title.empty();
+	out += conditionBlocks("Team0Objective0", jobConditions, false);
+	out += conditionBlocks("Team0Objective0", jobFailures, true);
+	for (size_t i = 0; i < goals.size(); i++) {
+		const Goal& g = goals[i];
+		const bool hidden = g.title.empty();
+		// a bonus for the whole lance has no one place to mark
+		const bool marked = !hidden && g.condition.species == 18;
 		const std::string name = "Team0Objective" + std::to_string(i + 1);
-		const std::string x = formatFloat(num, sizeof(num), r.x);
-		const std::string y = formatFloat(num, sizeof(num), r.y);
-		out += "[" + name + "]\nst Title = " + quoted(hidden ? r.message : r.title) + "\nb TitleUseResourceString = FALSE"
-			"\nst Description = " + quoted(r.description) + "\nb DescriptionUseResourceString = FALSE"
-			"\nul Priority = 2\nul ResourcePoints = " + std::to_string(r.reward)
+		const std::string x = formatFloat(num, sizeof(num), g.x);
+		const std::string y = formatFloat(num, sizeof(num), g.y);
+		out += "[" + name + "]\nst Title = " + quoted(hidden ? g.message : g.title) + "\nb TitleUseResourceString = FALSE"
+			"\nst Description = " + quoted(g.description) + "\nb DescriptionUseResourceString = FALSE"
+			"\nul Priority = " + std::to_string(g.priority) + "\nul ResourcePoints = " + std::to_string(g.reward)
 			+ "\nb PreviousPrimaryObjectiveMustBeComplete = FALSE\nb AllPreviousPrimaryObjectivesMustBeComplete = FALSE"
-			"\nb DisplayMarker = " + (hidden ? "FALSE" : "TRUE") + "\nf MarkerX = " + x + "\nf MarkerY = " + y
+			"\nb DisplayMarker = " + (marked ? "TRUE" : "FALSE") + "\nf MarkerX = " + x + "\nf MarkerY = " + y
 			+ "\nb HiddenTrigger = " + (hidden ? "TRUE" : "FALSE") + "\nb ActivateOnFlag = FALSE\nst ActivateFlagID = \"0\""
 			"\nb ResetStatusOnFlag = FALSE\nst ResetStatusFlagID = \"\""
-			"\nul NumConditions = 1\nul NumActions = 1\nul NumFailureConditions = 0\nul NumFailureActions = 0"
+			"\nul NumConditions = 1\nul NumActions = " + (g.message.empty() ? "0" : "1")
+			+ "\nul NumFailureConditions = 0\nul NumFailureActions = 0"
 			"\nst ObjectiveModel = \"\"\nl ModelType = 0\nl BaseColor = -1\nl HighlightColor = -1\nl HighlightColor2 = -1"
 			"\nul ModelID Version = 2\nl ModelID = -1\nf ModelScale = 1.000000\n\n";
-		out += "[" + name + "Condition0]\nul ConditionSpecies = 18\nst ConditionSpeciesString = \"MoveAnyUnitToArea\""
-			"\nf TargetCenterX = " + x + "\nf TargetCenterY = " + y
-			+ "\nf TargetRadius = " + formatFloat(num, sizeof(num), r.radius) + "\n\n";
-		out += "[" + name + "Action0]\nul ActionSpecies = 2\nst ActionSpeciesString = \"DisplayTextMessage\""
-			"\nst Message = " + quoted(r.message) + "\n\n";
+		out += conditionBlocks(name, {g.condition}, false);
+		if (!g.message.empty())
+			out += "[" + name + "Action0]\nul ActionSpecies = 2\nst ActionSpeciesString = \"DisplayTextMessage\""
+				"\nst Message = " + quoted(g.message) + "\n\n";
 	}
 	for (int team = 1; team < 8; team++)
 		out += "[Team" + std::to_string(team) + "Objectives]\nul NumObjectives = 0\n\n";

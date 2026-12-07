@@ -90,7 +90,46 @@ MercContract testContract()
 	c.pay = 90000;
 	c.dropWeight = 200;
 	c.resourcePoints = 12000;
+	// the tests of the mission file say which job they build
+	c.job = MERC_JOB_ASSAULT;
+	c.rain = false;
 	return c;
+}
+
+// a world with everything a job can ask for, and ground to match
+MercWorld jobWorld()
+{
+	MercWorld w = testWorld();
+	w.garrison = mercParseUnits("v123:Vedette,45:Werewolf");
+	w.civilians = mercParseUnits("v219:Ambulance");
+	w.garrisonCommander = "Lieutenant Sandoval";
+	return w;
+}
+
+MercStart jobStart()
+{
+	MercStart start;
+	REQUIRE(mercParseStart("0,0,4000,0,3000,-900", start));
+	return start;
+}
+
+MercSpot spotAt(float x, float y)
+{
+	MercSpot spot;
+	spot.x = x;
+	spot.y = y;
+	return spot;
+}
+
+// the first state from `from` on whose slot 0 rolls this job
+MercState stateRolling(MercJob job, long from = 0)
+{
+	MercState state;
+	for (state.contractsDone = from; state.contractsDone < from + 400; state.contractsDone++)
+		if (mercRollContract(state, jobWorld(), 0).job == job)
+			return state;
+	FAIL("no contract rolled the job");
+	return state;
 }
 
 } // namespace
@@ -815,6 +854,8 @@ TEST_SUITE("Merc")
 		for (long done = 0; done < 40; done++) {
 			state.contractsDone = done;
 			MercContract c = mercRollContract(state, w, 0);
+			// as an assault: the other jobs have objectives of their own, tested with them
+			c.job = MERC_JOB_ASSAULT;
 			// a crowd as well: the garrison's brain watches objective 1, so the link-up stays first
 			MercCrowd crowd;
 			crowd.units.resize(1);
@@ -985,5 +1026,359 @@ TEST_SUITE("Merc")
 		const std::string fit = mercBuildContractFit(crlf, testContract());
 		REQUIRE_FALSE(fit.empty());
 		CHECK(has(block(fit, "Part1").c_str(), "Werewolf"));
+	}
+
+	TEST_CASE("a contract rolls every kind of job, the same each time")
+	{
+		const MercWorld w = jobWorld();
+		long seen[MERC_JOB_COUNT] = {};
+		long rain = 0;
+		MercState state;
+		for (state.contractsDone = 0; state.contractsDone < 200; state.contractsDone++) {
+			const MercContract c = mercRollContract(state, w, 0);
+			REQUIRE(c.job >= 0);
+			REQUIRE(c.job < MERC_JOB_COUNT);
+			seen[c.job]++;
+			rain += c.rain ? 1 : 0;
+			CHECK(mercRollContract(state, w, 0).job == c.job);
+			CHECK(mercRollContract(state, w, 0).rain == c.rain);
+		}
+		for (int job = 0; job < MERC_JOB_COUNT; job++)
+			CHECK(seen[job] >= 20);
+		CHECK(rain >= 20);
+		CHECK(rain <= 80);
+		CHECK(std::string(mercJobName(MERC_JOB_SWEEP)) == "sweep");
+		CHECK(std::string(mercJobName(MERC_JOB_COUNT)).empty());
+
+		// a licence fight is a fight, in any weather the map has
+		state.contractsDone = 0;
+		const MercContract champion = mercRollContract(state, w, 2);
+		REQUIRE(champion.champion);
+		CHECK(champion.job == MERC_JOB_ASSAULT);
+		CHECK_FALSE(champion.rain);
+	}
+
+	TEST_CASE("a demolition target parses only when it is whole")
+	{
+		MercTarget t;
+		REQUIRE(mercParseTarget("-1130.5, 704,166,123,-1,Ammo Dump", t));
+		CHECK(t.x == doctest::Approx(-1130.5f));
+		CHECK(t.y == doctest::Approx(704.0f));
+		CHECK(t.row == 166);
+		CHECK(t.col == 123);
+		CHECK(t.team == -1);
+		CHECK(t.name == "Ammo Dump");
+		CHECK_FALSE(mercParseTarget("", t));
+		CHECK_FALSE(mercParseTarget("1,2,3,4,5", t));
+		CHECK_FALSE(mercParseTarget("1,2,3,4,5,", t));
+		CHECK_FALSE(mercParseTarget("1,2,3,4,Ammo Dump", t));
+		CHECK_FALSE(mercParseTarget("1,2,x,4,5,Ammo Dump", t));
+		CHECK_FALSE(mercParseTarget("1,2,3,4,5,Ammo,Dump", t));
+	}
+
+	TEST_CASE("a job the ground cannot hold is settled as an assault")
+	{
+		const MercWorld w = jobWorld();
+		const MercStart start = jobStart();
+		const std::vector<MercSpot> noSpots;
+		const std::vector<MercTarget> noTargets;
+		for (int job = MERC_JOB_BOUNTY; job < MERC_JOB_COUNT; job++) {
+			const MercState state = stateRolling(static_cast<MercJob>(job));
+			const MercContract rolled = mercRollContract(state, w, 0);
+			// without a start pair nothing but an assault can be placed
+			MercContract c = rolled;
+			mercSettleJob(c, state, w, 0, nullptr, noSpots, noTargets);
+			CHECK(c.job == MERC_JOB_ASSAULT);
+			CHECK(c.title == rolled.title);
+			CHECK(has(c.blurb, rolled.blurb));
+			CHECK(has(c.blurb, "Forecast: heavy rain.") == rolled.rain);
+		}
+
+		MercStart bare = start;
+		bare.hasNpc = false;
+		MercState state = stateRolling(MERC_JOB_DEFEND);
+		MercContract c = mercRollContract(state, w, 0);
+		mercSettleJob(c, state, w, 0, &bare, noSpots, noTargets);
+		CHECK(c.job == MERC_JOB_ASSAULT);
+		MercWorld noGarrison = w;
+		noGarrison.garrison.clear();
+		c = mercRollContract(state, noGarrison, 0);
+		mercSettleJob(c, state, noGarrison, 0, &start, noSpots, noTargets);
+		CHECK(c.job == MERC_JOB_ASSAULT);
+
+		// one spot, or spots on the start, are no sweep
+		state = stateRolling(MERC_JOB_SWEEP);
+		c = mercRollContract(state, w, 0);
+		mercSettleJob(c, state, w, 0, &start, {spotAt(100.0f, 100.0f), spotAt(-200.0f, 0.0f), spotAt(2000.0f, 2000.0f)},
+			noTargets);
+		CHECK(c.job == MERC_JOB_ASSAULT);
+		CHECK(c.waypoints.empty());
+
+		// a building too far from the lance, on top of it, or by the player's start
+		state = stateRolling(MERC_JOB_DEMOLITION);
+		c = mercRollContract(state, w, 0);
+		std::vector<MercTarget> targets(3);
+		REQUIRE(mercParseTarget("6000,0,1,1,-1,Ammo Dump", targets[0]));
+		REQUIRE(mercParseTarget("4100,0,1,1,-1,Ammo Dump", targets[1]));
+		REQUIRE(mercParseTarget("500,0,1,1,-1,Ammo Dump", targets[2]));
+		mercSettleJob(c, state, w, 0, &start, noSpots, targets);
+		CHECK(c.job == MERC_JOB_ASSAULT);
+		CHECK(c.target.name.empty());
+
+		// and the licence fight stays what it is
+		state = MercState();
+		c = mercRollContract(state, w, 2);
+		c.job = MERC_JOB_BOUNTY;
+		const std::string title = c.title;
+		mercSettleJob(c, state, w, 0, &start, noSpots, noTargets);
+		CHECK(c.title == title);
+		CHECK(c.mark.empty());
+	}
+
+	TEST_CASE("a bounty is on the lance's leader")
+	{
+		const MercWorld w = jobWorld();
+		const MercStart start = jobStart();
+		const MercState state = stateRolling(MERC_JOB_BOUNTY);
+		MercContract c = mercRollContract(state, w, 0);
+		mercSettleJob(c, state, w, 0, &start, {}, {});
+		REQUIRE(c.job == MERC_JOB_BOUNTY);
+		REQUIRE_FALSE(c.mark.empty());
+		CHECK(c.title == "Bounty: " + c.mark);
+		CHECK(has(c.blurb, c.mark));
+		CHECK(has(c.blurb, "Client: Steiner."));
+		MercContract again = mercRollContract(state, w, 0);
+		mercSettleJob(again, state, w, 0, &start, {}, {});
+		CHECK(again.mark == c.mark);
+
+		c.garrison.clear();
+		c.civilians.clear();
+		c.lance = mercParseUnits("48:Raven,46:Wolfhound");
+		const std::string fit = mercBuildContractFit(kSource, c, &start);
+		REQUIRE_FALSE(fit.empty());
+		const std::string job = block(fit, "Team0Objective0");
+		CHECK(has(job, "st Title = \"Kill " + c.mark + "\""));
+		CHECK(has(job, "ul NumConditions = 1"));
+		CHECK(has(job, "ul NumFailureConditions = 0"));
+		const std::string kill = block(fit, "Team0Objective0Condition0");
+		CHECK(has(kill, "ul ConditionSpecies = 3"));
+		CHECK(has(kill, "DestroySpecificEnemyUnit"));
+		// the leader is the first enemy part, and stands where the condition looks
+		const std::string leader = block(fit, "Part2");
+		CHECK(has(leader, "f PositionX = 4000.000000"));
+		CHECK(has(kill, "f PositionX = 4000.000000"));
+		CHECK(has(kill, "f PositionY = 0.000000"));
+		CHECK(has(block(fit, "Warrior2"), "st Profile = \"PMWVeteran\""));
+		CHECK(has(block(fit, "Warrior3"), "st Profile = \"PMWGreen\""));
+		// the escorts are a bonus, not the job
+		CHECK(has(block(fit, "Team0Objectives"), "ul NumObjectives = 2"));
+		const std::string bonus = block(fit, "Team0Objective1");
+		CHECK(has(bonus, "ul Priority = 2"));
+		CHECK(has(bonus, "ul ResourcePoints = " + std::to_string(c.pay / 4)));
+		CHECK(has(bonus, "b DisplayMarker = FALSE"));
+		CHECK(has(bonus, "b HiddenTrigger = FALSE"));
+		CHECK(has(bonus, "ul NumActions = 0"));
+		CHECK(has(block(fit, "Team0Objective1Condition0"), "DestroyAllEnemyUnits"));
+		CHECK(block(fit, "Team0Objective1Action0").empty());
+
+		// nobody to call escorts
+		c.lance.resize(1);
+		CHECK(has(block(mercBuildContractFit(kSource, c, &start), "Team0Objectives"), "ul NumObjectives = 1"));
+	}
+
+	TEST_CASE("a defence brings the raiders to the garrison")
+	{
+		const MercWorld w = jobWorld();
+		const MercStart start = jobStart();
+		const MercState state = stateRolling(MERC_JOB_DEFEND);
+		MercContract c = mercRollContract(state, w, 0);
+		mercSettleJob(c, state, w, 0, &start, {}, {});
+		REQUIRE(c.job == MERC_JOB_DEFEND);
+		// a garrison even when the roll had none
+		CHECK(c.garrison.size() >= 2);
+		CHECK(c.garrisonCommander == "Lieutenant Sandoval");
+		CHECK(c.title == "Hold the line");
+		CHECK(has(c.blurb, "Lieutenant Sandoval is dug in on Tarsus"));
+		CHECK_FALSE(has(c.blurb, "link up"));
+
+		c.garrison = mercParseUnits("v123:Vedette,45:Werewolf");
+		c.civilians = mercParseUnits("v219:Ambulance");
+		c.lance = mercParseUnits("48:Raven,46:Wolfhound");
+		const std::string fit = mercBuildContractFit(kSource, c, &start);
+		REQUIRE_FALSE(fit.empty());
+		// parts: 1 the player, 2 and 3 the raiders, 4 and 5 the garrison, 6 the ambulance
+		for (int raider = 2; raider <= 3; raider++) {
+			const std::string id = std::to_string(raider);
+			const std::string pilot = block(fit, "Warrior" + id);
+			CHECK(has(pilot, "st Brain = \"merc_raider\""));
+			CHECK(has(pilot, "l NumCells = 8"));
+			// where to march, and when: read before the stock cells, which end the reading
+			CHECK(has(block(fit, "Warrior" + id + "Cell1"), "l Cell = 30\nl MemType = 1\nf Value = 3000.000000"));
+			CHECK(has(block(fit, "Warrior" + id + "Cell2"), "l Cell = 31\nl MemType = 1\nf Value = -900.000000"));
+			CHECK(has(block(fit, "Warrior" + id + "Cell3"), "l Cell = 32\nl MemType = 1\nf Value = 50.000000"));
+			CHECK(has(block(fit, "Warrior" + id + "Cell4"), "l Cell = 33\nl MemType = 1\nf Value = -1.000000"));
+			CHECK(has(block(fit, "Warrior" + id + "Cell5"), "l Cell = 34\nl MemType = 1\nf Value = -1.000000"));
+			CHECK(has(block(fit, "Warrior" + id + "Cell6"), "l Cell = 9\n"));
+			CHECK(has(block(fit, "Warrior" + id + "Cell7"), "l Cell = 28\n"));
+		}
+		// the garrison fights from the start: there is nothing to link up with
+		CHECK(has(block(fit, "Warrior4"), "st Brain = \"merc_enemy\""));
+		CHECK(has(block(fit, "Warrior5"), "st Brain = \"merc_enemy\""));
+		CHECK(has(block(fit, "Warrior6"), "st Brain = \"dredattack01\""));
+		CHECK(has(block(fit, "Warrior4"), "l NumCells = 3"));
+		CHECK(has(block(fit, "Team0Objectives"), "ul NumObjectives = 1"));
+		const std::string job = block(fit, "Team0Objective0");
+		CHECK(has(job, "ul NumConditions = 1"));
+		CHECK(has(job, "ul NumFailureConditions = 2"));
+		CHECK(has(job, "f MarkerX = 3000.000000"));
+		CHECK(has(job, "f MarkerY = -900.000000"));
+		CHECK(has(block(fit, "Team0Objective0Condition0"), "DestroyAllEnemyUnits"));
+		// lost when both of the garrison are: each failure condition is one of its units
+		for (int n = 0; n < 2; n++) {
+			const std::string lost = block(fit, "Team0Objective0FailureCondition" + std::to_string(n));
+			// not "destroy": that also counts a unit on the player's team, as captured
+			CHECK(has(lost, "ul FailureConditionSpecies = 13"));
+			CHECK(has(lost, "st FailureConditionSpeciesString = \"DeadOrFledSpecificEnemyUnit\""));
+			const std::string part = block(fit, "Part" + std::to_string(4 + n));
+			const size_t x = part.find("f PositionX = "), y = part.find("f PositionY = ");
+			REQUIRE(x != std::string::npos);
+			CHECK(has(lost, part.substr(x, part.find('\n', x) - x)));
+			CHECK(has(lost, part.substr(y, part.find('\n', y) - y)));
+		}
+		CHECK(block(fit, "Team0Objective0FailureCondition2").empty());
+	}
+
+	TEST_CASE("a sweep visits the nearest spots in turn and draws the raiders out")
+	{
+		const MercWorld w = jobWorld();
+		const MercStart start = jobStart();
+		const MercState state = stateRolling(MERC_JOB_SWEEP);
+		MercContract c = mercRollContract(state, w, 0);
+		// one on the start, the others at 1000, 2000 and 5000 from it
+		const std::vector<MercSpot> spots = {spotAt(5000.0f, 0.0f), spotAt(300.0f, 0.0f), spotAt(0.0f, 2000.0f),
+			spotAt(0.0f, 1000.0f)};
+		mercSettleJob(c, state, w, 0, &start, spots, {});
+		REQUIRE(c.job == MERC_JOB_SWEEP);
+		REQUIRE(c.waypoints.size() >= 2);
+		REQUIRE(c.waypoints.size() <= 3);
+		CHECK(c.waypoints[0].y == doctest::Approx(1000.0f));
+		CHECK(c.waypoints[1].y == doctest::Approx(2000.0f));
+		if (c.waypoints.size() == 3)
+			CHECK(c.waypoints[2].x == doctest::Approx(5000.0f));
+		CHECK(c.title == "Sweep the area");
+
+		c.waypoints.resize(2);
+		c.garrison = mercParseUnits("45:Werewolf");
+		c.garrisonCommander = "Lieutenant Sandoval";
+		c.civilians.clear();
+		c.lance = mercParseUnits("48:Raven");
+		const std::string fit = mercBuildContractFit(kSource, c, &start);
+		REQUIRE_FALSE(fit.empty());
+		// the job, the link-up (which the garrison's brain watches at index 1), then the nav points
+		CHECK(has(block(fit, "Team0Objectives"), "ul NumObjectives = 4"));
+		const std::string job = block(fit, "Team0Objective0");
+		CHECK(has(job, "st Title = \"Destroy the raiders\""));
+		CHECK(has(job, "b DisplayMarker = FALSE"));
+		CHECK(has(block(fit, "Team0Objective1"), "Link up with Lieutenant Sandoval"));
+		CHECK(has(block(fit, "Warrior3"), "st Brain = \"merc_garrison\""));
+		const std::string alpha = block(fit, "Team0Objective2"), beta = block(fit, "Team0Objective3");
+		CHECK(has(alpha, "st Title = \"Sweep Nav Alpha\""));
+		CHECK(has(beta, "st Title = \"Sweep Nav Beta\""));
+		for (const std::string& nav : {alpha, beta}) {
+			CHECK(has(nav, "ul Priority = 1"));
+			CHECK(has(nav, "b DisplayMarker = TRUE"));
+			CHECK(has(nav, "b HiddenTrigger = FALSE"));
+			CHECK(has(nav, "ul NumActions = 0"));
+		}
+		CHECK(has(alpha, "f MarkerY = 1000.000000"));
+		CHECK(has(block(fit, "Team0Objective2Condition0"), "f TargetCenterY = 1000.000000"));
+		CHECK(has(block(fit, "Team0Objective3Condition0"), "f TargetCenterY = 2000.000000"));
+		// the raiders march on the first nav point once any of the two is reached
+		const std::string pilot = block(fit, "Warrior2");
+		CHECK(has(pilot, "st Brain = \"merc_raider\""));
+		CHECK(has(block(fit, "Warrior2Cell1"), "l Cell = 30\nl MemType = 1\nf Value = 0.000000"));
+		CHECK(has(block(fit, "Warrior2Cell2"), "l Cell = 31\nl MemType = 1\nf Value = 1000.000000"));
+		CHECK(has(block(fit, "Warrior2Cell3"), "f Value = 300.000000"));
+		CHECK(has(block(fit, "Warrior2Cell4"), "l Cell = 33\nl MemType = 1\nf Value = 2.000000"));
+		CHECK(has(block(fit, "Warrior2Cell5"), "l Cell = 34\nl MemType = 1\nf Value = 3.000000"));
+
+		// without a garrison the nav points move up
+		c.garrison.clear();
+		const std::string alone = mercBuildContractFit(kSource, c, &start);
+		CHECK(has(block(alone, "Team0Objective1"), "st Title = \"Sweep Nav Alpha\""));
+		CHECK(has(block(alone, "Warrior2Cell4"), "f Value = 1.000000"));
+		CHECK(has(block(alone, "Warrior2Cell5"), "f Value = 2.000000"));
+	}
+
+	TEST_CASE("a demolition names the nearest building the lance guards")
+	{
+		const MercWorld w = jobWorld();
+		const MercStart start = jobStart();
+		const MercState state = stateRolling(MERC_JOB_DEMOLITION);
+		MercContract c = mercRollContract(state, w, 0);
+		std::vector<MercTarget> targets(3);
+		REQUIRE(mercParseTarget("4000,1000,10,20,-1,Power Generator", targets[0]));
+		REQUIRE(mercParseTarget("4000,-600,166,123,1,Ammo Dump", targets[1]));
+		REQUIRE(mercParseTarget("4050,0,1,1,-1,Hangar", targets[2]));
+		mercSettleJob(c, state, w, 0, &start, {}, targets);
+		REQUIRE(c.job == MERC_JOB_DEMOLITION);
+		CHECK(c.target.name == "Ammo Dump");
+		CHECK(c.title == "Destroy the Ammo Dump");
+		CHECK(has(c.blurb, "working out of the Ammo Dump they hold"));
+
+		c.garrison.clear();
+		c.civilians.clear();
+		c.lance = mercParseUnits("48:Raven");
+		const std::string fit = mercBuildContractFit(kSource, c, &start);
+		REQUIRE_FALSE(fit.empty());
+		const std::string job = block(fit, "Team0Objective0");
+		CHECK(has(job, "st Title = \"Destroy the Ammo Dump\""));
+		CHECK(has(job, "f MarkerX = 4000.000000"));
+		CHECK(has(job, "f MarkerY = -600.000000"));
+		const std::string blow = block(fit, "Team0Objective0Condition0");
+		CHECK(has(blow, "ul ConditionSpecies = 4"));
+		CHECK(has(blow, "DestroySpecificStructure"));
+		CHECK(has(blow, "f PositionX = 4000.000000\nf PositionY = -600.000000\nul CellX = 166\nul CellY = 123\nul Commander = 1\n"));
+		// its guards stay where they are, and are a bonus even when there is one
+		CHECK(has(block(fit, "Warrior2"), "st Brain = \"merc_enemy\""));
+		CHECK(has(block(fit, "Team0Objective1"), "Bonus: destroy the defenders first"));
+		CHECK(has(block(fit, "Team0Objective1Condition0"), "DestroyAllEnemyUnits"));
+	}
+
+	TEST_CASE("rain is set as the stock missions set it, and only when rolled")
+	{
+		const std::string source = std::string(kSource).replace(std::string(kSource).find("[Script]"), 0,
+			"[Weather]\nul MaxRainDrops = 0\nf StartingRainLevel = 0.000000\nl ChanceOfRain = 0\nf BaseLighteningChance = 0.000000\n\n");
+		MercContract c = testContract();
+		const std::string dry = block(mercBuildContractFit(source, c), "Weather");
+		CHECK(has(dry, "ul MaxRainDrops = 0"));
+		CHECK(has(dry, "l ChanceOfRain = 0"));
+		c.rain = true;
+		const std::string wet = block(mercBuildContractFit(source, c), "Weather");
+		CHECK(has(wet, "ul MaxRainDrops = 500"));
+		CHECK(has(wet, "f StartingRainLevel = 3.000000"));
+		CHECK(has(wet, "l ChanceOfRain = 100"));
+		CHECK(has(wet, "f BaseLighteningChance = 0.040000"));
+	}
+
+	TEST_CASE("a job with nothing to build it from is built as an assault")
+	{
+		const MercStart start = jobStart();
+		for (int job = MERC_JOB_DEFEND; job < MERC_JOB_COUNT; job++) {
+			MercContract c = testContract();
+			c.job = static_cast<MercJob>(job);
+			const std::string fit = mercBuildContractFit(kSource, c, &start);
+			REQUIRE_FALSE(fit.empty());
+			CHECK(has(block(fit, "Team0Objective0Condition0"), "DestroyAllEnemyUnits"));
+			CHECK(has(block(fit, "Team0Objective0"), "ul NumFailureConditions = 0"));
+			CHECK(has(block(fit, "Warrior2"), "st Brain = \"merc_enemy\""));
+			CHECK(has(block(fit, "Team0Objective0"), "b DisplayMarker = TRUE"));
+		}
+		// and any job without a start pair
+		MercContract c = testContract();
+		c.job = MERC_JOB_BOUNTY;
+		CHECK(has(block(mercBuildContractFit(kSource, c, &start), "Team0Objective0Condition0"), "DestroyAllEnemyUnits"));
+		c.mark = "Red Anneke";
+		CHECK(has(block(mercBuildContractFit(kSource, c), "Team0Objective0Condition0"), "DestroyAllEnemyUnits"));
 	}
 }

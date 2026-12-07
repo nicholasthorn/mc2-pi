@@ -1,0 +1,146 @@
+// merc_raider: the enemy lance of a mercenary contract that comes to the fight
+// (code/merccontract.cpp), written by merc/make_content.py. It holds its
+// start as merc_enemy does until it is time to march: after the seconds in
+// cell 32, or as soon as one of the objectives from cell 33 to cell 34 is
+// done (-1 for none). Then it marches on the point in cells 30 and 31, going
+// for any enemy within 800 m, and holds there. The contract writes the cells.
+fsm merc_raider;
+	var
+		static WorldPosition		startPosition;
+		static WorldPosition		raidTarget;
+		static PatrolState		attackPatrolState;
+		static PatrolPath			attackPatrolPath;
+		static boolean			released;
+		static real				marchTime;
+		static integer			firstGoal;
+		static integer			lastGoal;
+		static integer			AttackStateHandle;
+		static integer			numFunctionalWeapons;
+		static integer[20]		weaponList;
+
+function init;
+	code
+		getObjectPosition(-1, startPosition);
+		raidTarget[0] = getRealMemory(30);
+		raidTarget[1] = getRealMemory(31);
+		raidTarget[2] = 0.0;
+		marchTime = getRealMemory(32);
+		firstGoal = round(getRealMemory(33));
+		lastGoal = round(getRealMemory(34));
+		setTargetPriority(0, TARGET_PRIORITY_CURTARGET, -1, 225, CONTACT_CRITERIA_ENEMY + CONTACT_CRITERIA_VISUAL_OR_SENSOR + CONTACT_CRITERIA_NOT_DISABLED);
+		setTargetPriority(1, TARGET_PRIORITY_MOVER, 0, 150, CONTACT_CRITERIA_ENEMY + CONTACT_CRITERIA_VISUAL_OR_SENSOR + CONTACT_CRITERIA_NOT_DISABLED);
+		setTargetPriority(2, TARGET_PRIORITY_NONE, 0, 0, 0);
+		AttackStateHandle = getStateHandle("attack");
+		released = false;
+		attackPatrolState[0] = PATROL_TYPE_LINEAR;
+		attackPatrolState[1] = 1;
+		attackPatrolState[2] = 1;
+		attackPatrolState[3] = PATROL_DIRECTION_FORWARD;
+		attackPatrolState[4] = 0;
+		attackPatrolState[5] = -1;
+		attackPatrolState[6] = CONTACT_CRITERIA_ENEMY + CONTACT_CRITERIA_VISUAL_OR_SENSOR + CONTACT_CRITERIA_NOT_DISABLED;
+		attackPatrolPath[0, 0] = raidTarget[0];
+		attackPatrolPath[0, 1] = raidTarget[1];
+endfunction;
+
+function update : integer;
+	var
+		boolean		processingPilotEvents;
+		integer		pilotEventID;
+		integer[20]		pilotEventParams;
+		integer		curTarget;
+		integer		curStateHandle;
+		integer		goal;
+	code
+		curStateHandle = getCurrentStateHandle;
+		numFunctionalWeapons = getWeapons(weaponList, 1);
+		if (numFunctionalWeapons == 0) then
+			trans noWeapons;
+		endif;
+		if (not released) then
+			if (getTime > marchTime) then
+				released = true;
+			endif;
+			if (firstGoal >= 0) then
+				for goal = firstGoal to lastGoal do
+					if (checkObjectiveStatus(goal) == 1) then
+						released = true;
+					endif;
+				endfor;
+			endif;
+			if (released) then
+				setTargetPriority(1, TARGET_PRIORITY_MOVER, 0, 800, CONTACT_CRITERIA_ENEMY + CONTACT_CRITERIA_VISUAL_OR_SENSOR + CONTACT_CRITERIA_NOT_DISABLED);
+				trans moveIn;
+			endif;
+		endif;
+		processingPilotEvents = TRUE;
+		while (processingPilotEvents) do
+			pilotEventID = getNextPilotEvent(pilotEventParams);
+			if (pilotEventID == PILOT_EVENT_NONE) then
+				processingPilotEvents = FALSE;
+			else
+				switch (pilotEventID)
+					case PILOT_EVENT_TARGETED:
+						curTarget = getTarget(-1);
+						if (curStateHandle <> AttackStateHandle) then
+							if ((numFunctionalWeapons > 0) and (curTarget == 0)) then
+								coreAttack(pilotEventParams[0], TACORDER_PARAM_PURSUE);
+								setState(AttackStateHandle);
+							endif;
+						endif;
+						endcase;
+					case PILOT_EVENT_ATTACK_ORDER:
+						curTarget = getTarget(-1);
+						if (curStateHandle <> AttackStateHandle) then
+							if ((numFunctionalWeapons > 0) and (curTarget == 0)) then
+								coreAttack(pilotEventParams[0], TACORDER_PARAM_PURSUE);
+								setState(AttackStateHandle);
+							endif;
+						endif;
+						endcase;
+				endswitch;
+			endif;
+		endwhile;
+		return(0);
+endfunction;
+
+state noWeapons;
+	code
+		if (objectClass(-1) == 2) then
+			coreEject;
+		else
+			corePower(false);
+		endif;
+endstate;
+
+state attack;
+	code
+		update;
+		coreAttack(0, TACORDER_PARAM_PURSUE);
+		resetOrders(1);
+		transBack;
+endstate;
+
+state moveIn;
+	code
+		update;
+		corePatrol(attackPatrolState, attackPatrolPath, AttackStateHandle);
+		resetOrders(1);
+		trans holdTarget;
+endstate;
+
+state holdTarget;
+	code
+		update;
+		coreGuard(raidTarget, -1, AttackStateHandle);
+		resetOrders(1);
+endstate;
+
+state start;
+	code
+		update;
+		coreGuard(startPosition, -1, AttackStateHandle);
+		resetOrders(1);
+endstate;
+
+endfsm.
