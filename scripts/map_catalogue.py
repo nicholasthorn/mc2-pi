@@ -298,7 +298,8 @@ def game_dir_problem(game_dir):
 def dump_mission(game_dir, name, log_path, frames=3, timeout=180):
     """Run a mission headless with MC2_DUMP_OBJECTS=1; the log text."""
     env = dict(os.environ, LIBGL_ALWAYS_SOFTWARE='1', SDL_AUDIODRIVER='dummy',
-               MC2_STOP_EXITS='1', MC2_DUMP_OBJECTS='1', MC2_OFFMAP_REPORT='1')
+               MC2_STOP_EXITS='1', MC2_DUMP_OBJECTS='1', MC2_OFFMAP_REPORT='1',
+               MC2_DUMP_AREAS='1')     # the areas are for scripts/map_poi.py
     cmd = ['xvfb-run', '-a', '-s', '-screen 0 800x600x24',
            './mc2', '-mission', name, '-autoexit', str(frames)]
     try:
