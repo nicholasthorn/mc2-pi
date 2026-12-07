@@ -43,12 +43,39 @@ std::string readWholeFile(const char* path)
 	return text;
 }
 
+// The start pair this contract uses on its map, from the survey's file beside
+// the campaign file. False when the file, the map or the pair is not there:
+// the contract then starts where the stock mission did.
+bool pickStart(const MercState& state, const MercContract& contract, long slot, MercStart& start)
+{
+	FullPathFileName path;
+	path.init(campaignPath, "mercstarts", ".txt");
+	FitIniFile file;
+	if (file.open(path) != NO_ERR)
+		return false;
+	bool found = false;
+	if (file.seekBlock(contract.map.c_str()) == NO_ERR) {
+		const long pick = mercPickStart(state, slot, readLong(file, "NumStarts", 0));
+		if (pick >= 0) {
+			char key[32];
+			sprintf(key, "Start%ld", pick);
+			found = mercParseStart(readString(file, key), start);
+			if (!found)
+				PAUSE(("Mercenary: bad %s for %s in mercstarts.txt", key, contract.map.c_str()));
+		}
+	}
+	file.close();
+	return found;
+}
+
 // false on a stock mission that gave no contract, so the board can skip it
-bool writeContract(const MercContract& contract)
+bool writeContract(const MercState& state, const MercContract& contract, long slot)
 {
 	FullPathFileName source;
 	source.init(missionPath, contract.map.c_str(), ".fit");
-	const std::string fit = mercBuildContractFit(readWholeFile(source), contract);
+	MercStart start;
+	const bool varied = pickStart(state, contract, slot, start);
+	const std::string fit = mercBuildContractFit(readWholeFile(source), contract, varied ? &start : nullptr);
 	if (fit.empty()) {
 		PAUSE(("Mercenary: no contract can be made from mission %s", contract.map.c_str()));
 		return false;
@@ -134,7 +161,7 @@ const std::vector<MercMode::Entry>& MercMode::rebuild(long cBills)
 			? mercRollRivalContract(state, worlds, rival, slot)
 			: mercRollContract(state, world(), slot);
 		Entry e;
-		if (writeContract(contract)) {
+		if (writeContract(state, contract, slot)) {
 			e.fileName = contract.fileName;
 			e.champion = contract.champion;
 			e.rival = contract.rival;

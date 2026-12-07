@@ -214,6 +214,13 @@ Renderers: **GL** is a desktop GL build (`MC2_GLES=OFF`), **GLES** a GLES build
       Played 2026-12-06 on the Quest 3 (six contracts won, star map and jumps
       "work pretty well"). Judged 2026-12-07: repetitive quickly, money not
       noticed, difficulty about right, the rival liked (`OPEN-WORLD.md`).
+- [ ] **Mercenary contracts: do the varied starts play well?**
+      (`future-features/OPEN-WORLD.md`, GL) With `merc/data` copied over the
+      game's `data` (it now holds `campaign/mercstarts.txt`), play several
+      contracts on the same world. Each should open somewhere new, with the
+      camera on your lance and the marker on the enemy. Judge: a start too close
+      to a base or its turrets, a walk that is too long or dull, enemies that
+      never find you, and whether the same map now feels different.
 
 - [ ] **Selection groups** (branch `spec/selection-groups`), stock and Omnitech,
       any renderer. Every icon shows a 1 at the right end of its strip at the

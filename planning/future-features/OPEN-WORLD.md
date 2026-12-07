@@ -684,6 +684,31 @@ starts without the graph would strand the player there. Not yet checked: why
 each cut-off point is cut off (an island, a walled yard, water), and whether
 the site labels read well.
 
+### Contracts start in different places (built 2026-12-07)
+
+The first use of the graph. `map_poi.py --starts-fit` writes
+`merc/data/campaign/mercstarts.txt`: for each of the nine contract maps, 16
+pairs of player start and enemy position. A pair is:
+
+- the enemy at a site or a stock enemy start, the bigger places first;
+- the player on ground a walk of 1,500 to 3,500 units away, reachable without
+  opening a gate, at least 900 units from every turret on the map;
+- for one enemy position, up to three player starts from different sides;
+- clear ground round both (6 cells each way for the player, 4 for the enemy)
+  and nothing within 8 cells of the map's edge.
+
+The game picks a pair from the contract's state and slot
+(`mercPickStart`, `code/merccontract.cpp`), so a save still holds only the
+state, and puts the player's units, the camera, the enemy lance and the
+objective marker there. A map with no pairs, or a game without the file,
+starts as before. The file is `.txt` because every `.fit` in the campaign
+folder is listed as a campaign.
+
+Checked headless: all 144 pairs load with no unit moved by the
+reachability fix-up and none off the map, and the mercenary walk
+(31 screens) passes. Not checked: whether the starts play well (too close to
+a base, dull ground, a long walk), which needs playing.
+
 ### Order
 
 1. No new tool: unused corners of the maps, night and weather, more job types

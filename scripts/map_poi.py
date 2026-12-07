@@ -24,6 +24,7 @@ Writes <out>.json (per map: points, links) and <out>.md (a summary).
 usage: scripts/map_poi.py --catalogue campaigns/maps.json --out campaigns/pois
            [--logs DIR] [--maps "a b"]
        scripts/map_poi.py --catalogue FILE --logs DIR starts MAP X Y MIN MAX
+       scripts/map_poi.py --catalogue FILE --logs DIR --maps "a b" --starts-fit FILE
   --logs DIR   <map>.log files from scripts/map_catalogue.py (run with a game
                that has MC2_DUMP_AREAS); without it, step 1 only
   starts       passable points whose walk to (X, Y) is MIN to MAX long
@@ -417,6 +418,127 @@ def start_candidates(areas, target, lo, hi, step=4):
     return sorted(out, key=lambda t: t[2])
 
 
+#------------------------------------------------------------- start pairs
+PLAYER_CLEAR = 6        # cells of open ground each way round a player start
+ENEMY_CLEAR = 4         # and round where the enemy lance stands
+EDGE_CELLS = 8          # nothing this close to the map's edge
+
+
+def clear_ground(areas, x, y, cells):
+    """Every cell within `cells` of (x, y) is ground of one area group, away
+    from the map's edge: room for a lance to stand."""
+    rc = areas.cell_of(x, y)
+    if rc is None:
+        return False
+    row, col = rc
+    if not (EDGE_CELLS <= row < areas.height - EDGE_CELLS and EDGE_CELLS <= col < areas.width - EDGE_CELLS):
+        return False
+    home = areas.grid[row][col]
+    if not areas.usable(home):
+        return False
+    for r in range(row - cells, row + cells + 1):
+        for c in range(col - cells, col + cells + 1):
+            a = areas.grid[r][c]
+            if not areas.usable(a) or (a != home and areas.reach(a, home) != 'open'):
+                return False
+    return True
+
+
+def _clear_near(areas, x, y, cells, reach=12):
+    """(x, y) if it is clear ground, else the nearest clear cell centre."""
+    if clear_ground(areas, x, y, cells):
+        return (x, y)
+    rc = areas.cell_of(x, y)
+    if rc is None:
+        return None
+    best = None
+    for r in range(rc[0] - reach, rc[0] + reach + 1):
+        for c in range(rc[1] - reach, rc[1] + reach + 1):
+            if not (0 <= r < areas.height and 0 <= c < areas.width):
+                continue
+            cx, cy = areas.centre(r, c)
+            d = _dist(x, y, cx, cy)
+            if (best is None or d < best[0]) and clear_ground(areas, cx, cy, cells):
+                best = (d, cx, cy)
+    return None if best is None else (best[1], best[2])
+
+
+def _spread(sides):
+    """The eighths of the compass that have candidates, the fullest first and
+    then each time the one farthest round from those already taken."""
+    left = sorted(sides, key=lambda k: (-len(sides[k]), k))
+    order = [left.pop(0)] if left else []
+    while left:
+        nxt = max(left, key=lambda k: (min(min((k - o) % 8, (o - k) % 8) for o in order),
+                                       len(sides[k]), -k))
+        left.remove(nxt)
+        order.append(nxt)
+    return order
+
+
+def start_pairs(entry, pois, areas, lo=1500.0, hi=3500.0, turret_gap=900.0,
+                per_target=3, limit=16):
+    """Where a contract can put the two sides: [{'player': [x, y], 'enemy':
+    [x, y], 'walk': length, 'target': point id}]. The enemy stands at a site
+    or a stock enemy start; the player on clear ground a walk of lo to hi
+    away, out of reach of the map's turrets, from a different side each time."""
+    turrets = [(o['x'], o['y']) for o in entry.get('objects', []) if o['kind'] == 'turret']
+    targets = [p for p in pois if p.get('anchor') and (
+        p['kind'] == 'site' or (p['kind'] == 'start' and not p.get('player')))]
+    # the bigger places first: they are what a contract is about
+    targets.sort(key=lambda p: (-(p.get('buildings', 0) + p.get('turrets', 0) + p.get('units', 0)), p['id']))
+    per_map = []
+    for t in targets:
+        enemy = _clear_near(areas, t['anchor'][0], t['anchor'][1], ENEMY_CLEAR)
+        if enemy is None:
+            continue
+        found = []
+        for x, y, walk in start_candidates(areas, enemy, lo, hi):
+            if any(_dist(x, y, tx, ty) < turret_gap for tx, ty in turrets):
+                continue
+            if not clear_ground(areas, x, y, PLAYER_CLEAR):
+                continue
+            found.append((x, y, walk))
+        # one from each side of the target, then a second round, and so on
+        sides = {}
+        for x, y, walk in found:
+            angle = math.atan2(y - enemy[1], x - enemy[0])
+            sides.setdefault(int((angle + math.pi) / (math.pi / 4)) % 8, []).append((x, y, walk))
+        picked = []
+        for rank in range(per_target):
+            for side in _spread(sides):
+                if rank < len(sides[side]) and len(picked) < per_target:
+                    mid = sorted(sides[side], key=lambda c: (c[2], c[0], c[1]))
+                    picked.append(mid[(len(mid) // 2 + rank) % len(mid)])
+        per_map.append([{'player': [x, y], 'enemy': [enemy[0], enemy[1]], 'walk': walk,
+                         'target': t['id']} for x, y, walk in picked])
+    # round robin over the targets, so a short list still covers several places
+    out = []
+    for rank in range(per_target):
+        for group in per_map:
+            if rank < len(group) and len(out) < limit:
+                out.append(group[rank])
+    return out
+
+
+def render_starts_fit(maps):
+    """The file the mercenary mode reads (code/mercmode.cpp): per map, pairs
+    of player start and enemy position. maps: [(name, pairs)]."""
+    out = ['FITini', '',
+           '// Where a mercenary contract can start the two sides on each map: player x, y,',
+           '// enemy x, y. Generated by scripts/map_poi.py from the map survey; do not edit.', '']
+    for name, pairs in maps:
+        if not pairs:
+            continue
+        out += ['[%s]' % name, 'l NumStarts = %d' % len(pairs)]
+        for i, p in enumerate(pairs):
+            out.append('st Start%d = "%.1f,%.1f,%.1f,%.1f"' % (
+                i, p['player'][0], p['player'][1], p['enemy'][0], p['enemy'][1]))
+        out.append('')
+    out += ['FITend', '']
+    return '\n'.join(out)
+
+
 #------------------------------------------------------------------- output
 def survey(entry, log_text=None):
     pois = find_pois(entry)
@@ -475,6 +597,8 @@ def main(argv=None):
     ap.add_argument('--out')
     ap.add_argument('--logs')
     ap.add_argument('--maps', default='')
+    ap.add_argument('--starts-fit', help='also write the start pairs of --maps (in that order) '
+                    'for the mercenary mode, e.g. merc/data/campaign/mercstarts.txt')
     ap.add_argument('query', nargs='*', help='starts MAP X Y MIN MAX')
     args = ap.parse_args(argv)
     with open(args.catalogue) as f:
@@ -492,6 +616,25 @@ def main(argv=None):
         for px, py, d in picks:
             print('%.0f %.0f  walk %.0f' % (px, py, d))
         print('%d candidates' % len(picks))
+        return 0
+    if args.starts_fit:
+        if not args.logs or not args.maps:
+            ap.error('--starts-fit needs --logs and --maps')
+        by_name = {e['name'].lower(): e for e in entries}
+        maps = []
+        for name in args.maps.split():
+            entry = by_name.get(name.lower())
+            areas = parse_areas(_read_log(args.logs, name) or '')
+            if entry is None or areas is None:
+                print('map_poi: %s is not in the catalogue or has no area dump' % name, file=sys.stderr)
+                return 1
+            pois = find_pois(entry)
+            anchor_pois(pois, areas)
+            pairs = start_pairs(entry, pois, areas)
+            print('%s: %d start pairs' % (name, len(pairs)))
+            maps.append((name.lower(), pairs))
+        with open(args.starts_fit, 'w', newline='') as f:
+            f.write(render_starts_fit(maps))
         return 0
     if not args.out:
         ap.error('--out is required')

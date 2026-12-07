@@ -2,6 +2,9 @@
 
 #include "merccontract.h"
 
+#include <algorithm>
+#include <cmath>
+#include <cstdlib>
 #include <cstring>
 
 namespace {
@@ -411,6 +414,91 @@ TEST_SUITE("Merc")
 			const size_t at = s.find(key);
 			return s.substr(at, s.find('\n', at) - at);
 		};
+		CHECK((line(a, "PositionX") != line(b, "PositionX") || line(a, "PositionY") != line(b, "PositionY")));
+	}
+
+	TEST_CASE("a start pair parses from four numbers and nothing else")
+	{
+		MercStart s;
+		CHECK(mercParseStart("-1344.0,1002.7, -2112.0,3221.3", s));
+		CHECK(s.playerX == doctest::Approx(-1344.0f));
+		CHECK(s.playerY == doctest::Approx(1002.7f));
+		CHECK(s.enemyX == doctest::Approx(-2112.0f));
+		CHECK(s.enemyY == doctest::Approx(3221.3f));
+		CHECK_FALSE(mercParseStart("", s));
+		CHECK_FALSE(mercParseStart("1,2,3", s));
+		CHECK_FALSE(mercParseStart("1,2,3,x", s));
+		CHECK_FALSE(mercParseStart("1,2,3,4,5", s));
+	}
+
+	TEST_CASE("the start picked depends only on the state and slot, and moves between jobs")
+	{
+		MercState state;
+		CHECK(mercPickStart(state, 0, 0) == -1);
+		CHECK(mercPickStart(state, 0, -3) == -1);
+		CHECK(mercPickStart(state, 0, 1) == 0);
+		std::vector<long> seen;
+		for (long done = 0; done < 12; done++) {
+			state.contractsDone = done;
+			const long pick = mercPickStart(state, 1, 16);
+			CHECK(pick >= 0);
+			CHECK(pick < 16);
+			CHECK(pick == mercPickStart(state, 1, 16));
+			if (std::find(seen.begin(), seen.end(), pick) == seen.end())
+				seen.push_back(pick);
+		}
+		CHECK(seen.size() >= 4);
+	}
+
+	TEST_CASE("a start pair moves both sides, the marker and the camera")
+	{
+		std::string source = kSource;
+		source.replace(source.find("[Water]"), 0,
+			"[Cameras]\nf ProjectionAngle = 41.5\nf PositionX = 100.0\nf PositionY = 100.0\n\n");
+		MercStart start;
+		start.playerX = 1000.0f;
+		start.playerY = 2000.0f;
+		start.enemyX = 3000.0f;
+		start.enemyY = -500.0f;
+		const std::string fit = mercBuildContractFit(source, testContract(), &start);
+		const auto number = [](const std::string& s, const char* key) {
+			const size_t at = s.find(key);
+			REQUIRE(at != std::string::npos);
+			return static_cast<float>(atof(s.c_str() + s.find('=', at) + 1));
+		};
+		const std::string player = block(fit, "Part1");
+		CHECK(std::fabs(number(player, "PositionX") - 1000.0f) <= 200.0f);
+		CHECK(std::fabs(number(player, "PositionY") - 2000.0f) <= 200.0f);
+		CHECK(has(block(fit, "Part2").c_str(), "PositionX = 3000"));
+		CHECK(has(block(fit, "Part2").c_str(), "PositionY = -500"));
+		const std::string obj = block(fit, "Team0Objective0");
+		CHECK(has(obj.c_str(), "MarkerX = 3000"));
+		CHECK(has(obj.c_str(), "MarkerY = -500"));
+		const std::string cam = block(fit, "Cameras");
+		CHECK(number(cam, "PositionX") == doctest::Approx(1000.0f));
+		CHECK(number(cam, "PositionY") == doctest::Approx(2000.0f));
+		CHECK(has(cam.c_str(), "ProjectionAngle"));
+	}
+
+	TEST_CASE("with a start pair the player's units stand apart")
+	{
+		// a second player unit: the source's first enemy changes sides
+		std::string source = kSource;
+		const size_t part2 = source.find("[Part2]");
+		source.replace(source.find("PlayerPart = FALSE", part2), 18, "PlayerPart = TRUE");
+		MercStart start;
+		start.playerX = 1000.0f;
+		start.playerY = 2000.0f;
+		start.enemyX = 3000.0f;
+		start.enemyY = -500.0f;
+		const std::string fit = mercBuildContractFit(source, testContract(), &start);
+		const auto line = [](const std::string& s, const char* key) {
+			const size_t at = s.find(key);
+			return s.substr(at, s.find('\n', at) - at);
+		};
+		const std::string a = block(fit, "Part1"), b = block(fit, "Part2");
+		CHECK(has(a.c_str(), "PlayerPart = TRUE"));
+		CHECK(has(b.c_str(), "PlayerPart = TRUE"));
 		CHECK((line(a, "PositionX") != line(b, "PositionX") || line(a, "PositionY") != line(b, "PositionY")));
 	}
 

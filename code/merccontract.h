@@ -111,11 +111,30 @@ std::vector<uint8_t> mercReachableCells(const std::vector<uint8_t>& passable, lo
 bool mercNearestCell(const std::vector<uint8_t>& cells, long width, long height, long row, long col,
 	long& outRow, long& outCol);
 
+// Where a contract starts the two sides, so the same map plays differently
+// from job to job. The pairs come from the map survey (scripts/map_poi.py,
+// merc/data/campaign/mercstarts.txt): clear ground, a walk apart.
+struct MercStart {
+	float playerX = 0.0f;
+	float playerY = 0.0f;
+	float enemyX = 0.0f;
+	float enemyY = 0.0f;
+};
+
+// parses "playerX,playerY,enemyX,enemyY"; false unless it is exactly four numbers
+bool mercParseStart(const std::string& text, MercStart& start);
+// which of a map's `count` pairs this contract uses: the same for the same
+// state and slot, -1 when there are none
+long mercPickStart(const MercState& state, long slot, long count);
+
 // The text of a mission file for the contract: the terrain settings and player
 // units of the stock mission, with its enemies, objectives and script replaced.
-// Enemies start at the spot farthest from the player that the mission used;
-// Mission::init moves any the player could not walk to. Returns "" if the source has no player units,
-// enemies or objective to work from.
-std::string mercBuildContractFit(const std::string& sourceFit, const MercContract& contract);
+// With a start pair the player's units, the camera and the enemies go where it
+// says. Without one the player starts where the mission did and the enemies at
+// the spot farthest from there that the mission used. Either way Mission::init
+// moves any enemy the player could not walk to. Returns "" if the source has
+// no player units, enemies or objective to work from.
+std::string mercBuildContractFit(const std::string& sourceFit, const MercContract& contract,
+	const MercStart* start = nullptr);
 
 #endif

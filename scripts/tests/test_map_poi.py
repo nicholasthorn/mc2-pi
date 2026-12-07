@@ -183,5 +183,71 @@ class Starts(unittest.TestCase):
         self.assertEqual(mp.start_candidates(areas, (550, 50), 50, 400), [])
 
 
+def open_field(width, height, blocked=()):
+    """An area dump of one open area, cell 100, with some cells blocked."""
+    lines = ['[AREAMAP] field level=0 width=%d height=%d cell=100.000000 x0=50.000000 y0=%d.000000 '
+             'areas=1 doors=0' % (width, height, height * 100 - 50),
+             '[AREA] 0 type=0 open=1 offmap=0 team=-1']
+    for r in range(height):
+        lines.append('[AREAROW] %d %s' % (r, ' '.join(
+            '%d*1' % (-1 if (r, c) in blocked else 0) for c in range(width))))
+    lines.append('[AREAMAP-END] rows=%d' % height)
+    return mp.parse_areas('\n'.join(lines))
+
+
+class Pairs(unittest.TestCase):
+    def setUp(self):
+        # 40 x 40 cells of 100: one site in the middle, a turret beside it
+        self.areas = open_field(40, 40, blocked={(5, 5)})
+        self.entry = {'name': 'field', 'side': 4000.0, 'objects': [
+            obj('Headquarters', 2050, 2050), obj('Barracks', 2150, 2050), obj('Depot', 2050, 2150),
+            obj('Laser Turret', 2450, 2050, kind='turret')], 'starts': [], 'nav': []}
+        self.pois = mp.find_pois(self.entry)
+        mp.anchor_pois(self.pois, self.areas)
+
+    def test_clear_ground_needs_every_cell_around(self):
+        self.assertTrue(mp.clear_ground(self.areas, 2050, 2050, 3))
+        # cell (5, 5) is blocked: centre (550, 3450)
+        self.assertFalse(mp.clear_ground(self.areas, 650, 3450, 2))
+        # too near the edge of the map
+        self.assertFalse(mp.clear_ground(self.areas, 50, 50, 2))
+
+    def test_pairs_keep_their_distance_and_stay_clear_of_turrets(self):
+        pairs = mp.start_pairs(self.entry, self.pois, self.areas, lo=800, hi=1500,
+                               turret_gap=700, per_target=4)
+        self.assertTrue(pairs)
+        self.assertLessEqual(len(pairs), 4)
+        for p in pairs:
+            self.assertTrue(800 <= p['walk'] <= 1500)
+            self.assertGreaterEqual(mp._dist(p['player'][0], p['player'][1], 2450, 2050), 700)
+            self.assertTrue(mp.clear_ground(self.areas, p['player'][0], p['player'][1], mp.PLAYER_CLEAR))
+            self.assertTrue(mp.clear_ground(self.areas, p['enemy'][0], p['enemy'][1], mp.ENEMY_CLEAR))
+
+    def test_pairs_for_one_target_come_from_different_sides(self):
+        pairs = mp.start_pairs(self.entry, self.pois, self.areas, lo=800, hi=1500,
+                               turret_gap=0, per_target=4)
+        self.assertEqual(len(pairs), 4)
+        ex, ey = pairs[0]['enemy']
+        quadrants = {(p['player'][0] > ex, p['player'][1] > ey) for p in pairs}
+        self.assertGreaterEqual(len(quadrants), 3)
+
+    def test_the_same_input_gives_the_same_pairs(self):
+        a = mp.start_pairs(self.entry, self.pois, self.areas, lo=800, hi=1500)
+        b = mp.start_pairs(self.entry, self.pois, self.areas, lo=800, hi=1500)
+        self.assertEqual(a, b)
+
+    def test_the_fit_file_lists_each_map(self):
+        pairs = mp.start_pairs(self.entry, self.pois, self.areas, lo=800, hi=1500, per_target=2)
+        text = mp.render_starts_fit([('field', pairs), ('empty', [])])
+        self.assertTrue(text.startswith('FITini'))
+        self.assertIn('[field]', text)
+        self.assertIn('l NumStarts = %d' % len(pairs), text)
+        self.assertIn('st Start0 = "', text)
+        self.assertNotIn('[empty]', text)
+        first = text.split('st Start0 = "')[1].split('"')[0].split(',')
+        self.assertEqual(len(first), 4)
+        self.assertAlmostEqual(float(first[0]), pairs[0]['player'][0], places=1)
+
+
 if __name__ == '__main__':
     unittest.main()

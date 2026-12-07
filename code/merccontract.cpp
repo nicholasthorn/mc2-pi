@@ -440,7 +440,46 @@ long mercCBillsAfterJob(long cBills, long repairs, bool hasMechs)
 	return hasMechs ? left : std::max(left, MERC_GROUNDED_STAKE);
 }
 
-std::string mercBuildContractFit(const std::string& sourceFit, const MercContract& contract)
+bool mercParseStart(const std::string& text, MercStart& start)
+{
+	float values[4];
+	const char* p = text.c_str();
+	for (int i = 0; i < 4; i++) {
+		char* end = nullptr;
+		values[i] = std::strtof(p, &end);
+		if (end == p)
+			return false;
+		p = end;
+		while (*p == ' ')
+			p++;
+		if (i < 3) {
+			if (*p != ',')
+				return false;
+			p++;
+		}
+	}
+	if (*p)
+		return false;
+	start.playerX = values[0];
+	start.playerY = values[1];
+	start.enemyX = values[2];
+	start.enemyY = values[3];
+	return true;
+}
+
+long mercPickStart(const MercState& state, long slot, long count)
+{
+	if (count < 1)
+		return -1;
+	// its own stream: adding start pairs must not change what a contract is
+	Rng rng(state.seed ^ 0x5bd1e995u,
+		static_cast<uint32_t>(state.contractsDone) * 7u + static_cast<uint32_t>(state.world) * 131u,
+		static_cast<uint32_t>(slot));
+	return static_cast<long>(rng.pick(static_cast<size_t>(count)));
+}
+
+std::string mercBuildContractFit(const std::string& sourceFit, const MercContract& contract,
+	const MercStart* start)
 {
 	std::string source = sourceFit;
 	source.erase(std::remove(source.begin(), source.end(), '\r'), source.end());
@@ -480,6 +519,11 @@ std::string mercBuildContractFit(const std::string& sourceFit, const MercContrac
 			haveSpot = true;
 		}
 	}
+	if (start) {
+		spotX = start->enemyX;
+		spotY = start->enemyY;
+		haveSpot = true;
+	}
 	const Block* objective = findBlock(blocks, "Team0Objective0");
 	const Block* settings = findBlock(blocks, "MissionSettings");
 	if (!haveSpot || !objective || !settings)
@@ -504,6 +548,11 @@ std::string mercBuildContractFit(const std::string& sourceFit, const MercContrac
 			setValue(text, "l", "AdditionalCBills", "0");
 			setValue(text, "f", "TimeLimit", "-1.000000");
 		}
+		if (start && b.name == "Cameras") {
+			// the view opens on the lance, not on the stock mission's start
+			setValue(text, "f", "PositionX", formatFloat(num, sizeof(num), start->playerX));
+			setValue(text, "f", "PositionY", formatFloat(num, sizeof(num), start->playerY));
+		}
 		out += "[" + b.name + "]\n" + text + "\n";
 	}
 
@@ -520,6 +569,14 @@ std::string mercBuildContractFit(const std::string& sourceFit, const MercContrac
 		setValue(warrior, "l", "NumCells", "0");
 		std::string part = playerParts[static_cast<size_t>(i)]->text;
 		setValue(part, "ul", "Pilot", id);
+		if (start) {
+			// three rows of four, 128 apart: the survey keeps this much ground clear
+			static const float kColumns[] = {-64.0f, 64.0f, -192.0f, 192.0f};
+			static const float kRows[] = {0.0f, 128.0f, -128.0f};
+			const size_t n = static_cast<size_t>(i) % 12;
+			setValue(part, "f", "PositionX", formatFloat(num, sizeof(num), start->playerX + kColumns[n % 4]));
+			setValue(part, "f", "PositionY", formatFloat(num, sizeof(num), start->playerY + kRows[n / 4]));
+		}
 		out += "[Warrior" + id + "]\n" + warrior + "\n[Part" + id + "]\n" + part + "\n";
 	}
 
