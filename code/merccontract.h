@@ -13,6 +13,7 @@
 struct MercUnit {
 	long objectNumber = 0;
 	std::string csvFile;
+	bool vehicle = false;			// written "v123:Vedette": a vehicle's control data and profile
 };
 
 struct MercWorld {
@@ -25,6 +26,8 @@ struct MercWorld {
 	std::vector<std::string> maps;	// stock missions whose terrain contracts use
 	std::vector<MercUnit> enemies;
 	std::vector<MercUnit> champions;
+	std::vector<MercUnit> garrison;		// the client's own troops, on some jobs
+	std::vector<MercUnit> civilians;	// unarmed traffic caught in the area, on some jobs
 	long requiredLicences = 0;		// licences held before you can jump here
 	long jumpCost = 0;
 	long tier = 1;					// sets contract size and pay
@@ -63,6 +66,11 @@ struct MercContract {
 	std::string blurb;
 	std::string pilotProfile;
 	std::vector<MercUnit> lance;
+	// Bystanders, on the player's side but not under orders (as the stock
+	// missions field allies and ambulances: team 0, commander 2). They need a
+	// place to stand from the start pair, so a contract without one has none.
+	std::vector<MercUnit> garrison;
+	std::vector<MercUnit> civilians;
 	long pay = 0;
 	long dropWeight = 0;
 	long resourcePoints = 0;
@@ -70,7 +78,7 @@ struct MercContract {
 	bool rival = false;
 };
 
-// parses "48:Raven,46:Wolfhound"; entries without a number are dropped
+// parses "48:Raven,v123:Vedette" (v: a vehicle); entries without a number are dropped
 std::vector<MercUnit> mercParseUnits(const std::string& text);
 std::vector<std::string> mercParseList(const std::string& text);
 
@@ -119,9 +127,13 @@ struct MercStart {
 	float playerY = 0.0f;
 	float enemyX = 0.0f;
 	float enemyY = 0.0f;
+	bool hasNpc = false;			// room near the enemy for a garrison or civilians
+	float npcX = 0.0f;
+	float npcY = 0.0f;
 };
 
-// parses "playerX,playerY,enemyX,enemyY"; false unless it is exactly four numbers
+// parses "playerX,playerY,enemyX,enemyY" and optionally ",npcX,npcY"; false
+// unless it is exactly four or six numbers
 bool mercParseStart(const std::string& text, MercStart& start);
 // which of a map's `count` pairs this contract uses: the same for the same
 // state and slot, -1 when there are none

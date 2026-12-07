@@ -236,6 +236,26 @@ class Pairs(unittest.TestCase):
         b = mp.start_pairs(self.entry, self.pois, self.areas, lo=800, hi=1500)
         self.assertEqual(a, b)
 
+    def test_a_pair_has_a_place_for_bystanders_near_the_enemy(self):
+        pairs = mp.start_pairs(self.entry, self.pois, self.areas, lo=800, hi=1500,
+                               turret_gap=300, per_target=4)
+        self.assertTrue(pairs)
+        for p in pairs:
+            self.assertIsNotNone(p['npc'])
+            nx, ny = p['npc']
+            walk = self.areas.path_length((nx, ny), tuple(p['enemy']))
+            self.assertTrue(mp.NPC_NEAR <= walk <= mp.NPC_FAR)
+            self.assertGreaterEqual(mp._dist(nx, ny, p['player'][0], p['player'][1]), mp.NPC_FROM_PLAYER)
+            self.assertGreaterEqual(mp._dist(nx, ny, 2450, 2050), 300)
+            self.assertTrue(mp.clear_ground(self.areas, nx, ny, mp.ENEMY_CLEAR))
+
+    def test_the_fit_file_gives_six_numbers_with_bystanders_and_four_without(self):
+        pairs = [{'player': [1.0, 2.0], 'enemy': [3.0, 4.0], 'npc': [5.0, 6.0], 'walk': 9.0, 'target': 'a'},
+                 {'player': [1.0, 2.0], 'enemy': [3.0, 4.0], 'npc': None, 'walk': 9.0, 'target': 'a'}]
+        text = mp.render_starts_fit([('m', pairs)])
+        self.assertIn('st Start0 = "1.0,2.0,3.0,4.0,5.0,6.0"', text)
+        self.assertIn('st Start1 = "1.0,2.0,3.0,4.0"', text)
+
     def test_the_fit_file_lists_each_map(self):
         pairs = mp.start_pairs(self.entry, self.pois, self.areas, lo=800, hi=1500, per_target=2)
         text = mp.render_starts_fit([('field', pairs), ('empty', [])])
@@ -245,7 +265,7 @@ class Pairs(unittest.TestCase):
         self.assertIn('st Start0 = "', text)
         self.assertNotIn('[empty]', text)
         first = text.split('st Start0 = "')[1].split('"')[0].split(',')
-        self.assertEqual(len(first), 4)
+        self.assertIn(len(first), (4, 6))
         self.assertAlmostEqual(float(first[0]), pairs[0]['player'][0], places=1)
 
 

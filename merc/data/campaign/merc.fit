@@ -2,6 +2,7 @@ FITini
 
 // The mercenary mode's worlds: planning/future-features/OPEN-WORLD.md.
 // Enemies and Champions are ObjectNumber:CSV name, as in a mission's [PartN].
+// Garrison and Civilians (v: a vehicle) turn up on some jobs, on your side but not yours to order.
 
 [Campaign]
 
@@ -38,6 +39,8 @@ st OperationFile = "mcl_merc_op0"
 st Maps = "mc2_02,mc2_03,mc2_05"
 st Enemies = "48:Raven,46:Wolfhound,16:Hunchback,45:Werewolf"
 st Champions = "16:Hunchback,874:Bushwacker,18:Catapult"
+st Garrison = "v123:Vedette,v118:Harasser,v145:ArmoredCar"
+st Civilians = "v219:Ambulance,v150:CargoTruck,v148:FuelTruck,v181:Jeep,v238:TroopTransport"
 l RequiredLicences = 0
 l JumpCost = 0
 l Tier = 1
@@ -53,6 +56,8 @@ st OperationFile = "mcl_merc_op1"
 st Maps = "mc2_09,mc2_11,mc2_12"
 st Enemies = "874:Bushwacker,18:Catapult,47:Hollander,50:Jaegermech,15:Uller"
 st Champions = "58:Zeus,18:Catapult,50:Jaegermech,52:Madcat"
+st Garrison = "v123:Vedette,v121:Partisan,45:Werewolf,48:Raven"
+st Civilians = "v219:Ambulance,v150:CargoTruck,v148:FuelTruck,v181:Jeep,v238:TroopTransport"
 l RequiredLicences = 1
 l JumpCost = 20000
 l Tier = 2
@@ -68,6 +73,8 @@ st OperationFile = "mcl_merc_op2"
 st Maps = "mc2_17,mc2_19,mc2_22"
 st Enemies = "58:Zeus,49:Highlander,52:Madcat,54:Vulture,51:Atlas"
 st Champions = "51:Atlas,49:Highlander,52:Madcat,875:Bloodasp"
+st Garrison = "v121:Partisan,16:Hunchback,874:Bushwacker,18:Catapult"
+st Civilians = "v219:Ambulance,v150:CargoTruck,v148:FuelTruck,v181:Jeep,v238:TroopTransport"
 l RequiredLicences = 2
 l JumpCost = 40000
 l Tier = 3

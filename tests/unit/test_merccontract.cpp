@@ -67,7 +67,7 @@ const char* const kSource =
 	"[Script]\nst ScenarioScript = \"mc2_03\"\n\n"
 	"FITend \n";
 
-bool has(const std::string& text, const char* what)
+bool has(const std::string& text, const std::string& what)
 {
 	return text.find(what) != std::string::npos;
 }
@@ -500,6 +500,157 @@ TEST_SUITE("Merc")
 		CHECK(has(a.c_str(), "PlayerPart = TRUE"));
 		CHECK(has(b.c_str(), "PlayerPart = TRUE"));
 		CHECK((line(a, "PositionX") != line(b, "PositionX") || line(a, "PositionY") != line(b, "PositionY")));
+	}
+
+	TEST_CASE("a unit marked v is a vehicle")
+	{
+		const std::vector<MercUnit> units = mercParseUnits("v219:Ambulance,45:Werewolf, v0:Bad,v:None");
+		REQUIRE(units.size() == 2);
+		CHECK(units[0].vehicle);
+		CHECK(units[0].objectNumber == 219);
+		CHECK(units[0].csvFile == "Ambulance");
+		CHECK_FALSE(units[1].vehicle);
+	}
+
+	TEST_CASE("a start can carry a place for bystanders")
+	{
+		MercStart s;
+		CHECK(mercParseStart("1,2,3,4", s));
+		CHECK_FALSE(s.hasNpc);
+		CHECK(mercParseStart("1,2,3,4,5.5,-6", s));
+		CHECK(s.hasNpc);
+		CHECK(s.npcX == doctest::Approx(5.5f));
+		CHECK(s.npcY == doctest::Approx(-6.0f));
+		CHECK_FALSE(mercParseStart("1,2,3,4,5,6,7", s));
+	}
+
+	TEST_CASE("some jobs have a garrison or civilians, and the fight itself is unchanged")
+	{
+		MercWorld plain = testWorld();
+		plain.champions.clear();
+		MercWorld busy = plain;
+		busy.garrison = mercParseUnits("v123:Vedette,45:Werewolf");
+		busy.civilians = mercParseUnits("v219:Ambulance,v150:CargoTruck");
+		long withGarrison = 0, withCivilians = 0, quiet = 0;
+		MercState state;
+		for (long done = 0; done < 40; done++) {
+			state.contractsDone = done;
+			const MercContract a = mercRollContract(state, plain, 0), b = mercRollContract(state, busy, 0);
+			CHECK(a.garrison.empty());
+			CHECK(a.civilians.empty());
+			CHECK(a.title == b.title);
+			CHECK(a.map == b.map);
+			CHECK(a.pay == b.pay);
+			CHECK(a.lance.size() == b.lance.size());
+			CHECK(b.garrison.size() <= 3);
+			CHECK(b.civilians.size() <= 4);
+			const MercContract again = mercRollContract(state, busy, 0);
+			CHECK(again.garrison.size() == b.garrison.size());
+			CHECK(again.civilians.size() == b.civilians.size());
+			CHECK(again.blurb == b.blurb);
+			withGarrison += b.garrison.empty() ? 0 : 1;
+			withCivilians += b.civilians.empty() ? 0 : 1;
+			quiet += (b.garrison.empty() && b.civilians.empty()) ? 1 : 0;
+			if (!b.garrison.empty())
+				CHECK(has(b.blurb, "garrison"));
+			if (!b.civilians.empty())
+				CHECK(has(b.blurb, "ivilian"));
+		}
+		CHECK(withGarrison >= 5);
+		CHECK(withCivilians >= 5);
+		CHECK(quiet >= 5);
+	}
+
+	TEST_CASE("a licence fight and the rival's fight are duels: nobody else is there")
+	{
+		MercWorld w = testWorld();
+		w.garrison = mercParseUnits("v123:Vedette");
+		w.civilians = mercParseUnits("v219:Ambulance");
+		MercState state;
+		for (long done = 0; done < 20; done++) {
+			state.contractsDone = done;
+			const MercContract champion = mercRollContract(state, w, 2);
+			REQUIRE(champion.champion);
+			CHECK(champion.garrison.empty());
+			CHECK(champion.civilians.empty());
+			const MercContract fight = mercRollRivalContract(state, {w}, testRival(), 1);
+			CHECK(fight.garrison.empty());
+			CHECK(fight.civilians.empty());
+		}
+	}
+
+	TEST_CASE("bystanders stand at their place, on the player's side but not under orders")
+	{
+		MercContract c = testContract();
+		c.lance = mercParseUnits("48:Raven,46:Wolfhound");
+		c.garrison = mercParseUnits("45:Werewolf");
+		c.civilians = mercParseUnits("v219:Ambulance,v150:CargoTruck");
+		MercStart start;
+		CHECK(mercParseStart("1000,2000,3000,-500,3600,-900", start));
+		const std::string fit = mercBuildContractFit(kSource, c, &start);
+		// one player, two enemies, three bystanders
+		CHECK(has(fit, "ul NumWarriors = 6"));
+		CHECK(has(fit, "ul NumParts = 6"));
+		const auto number = [](const std::string& s, const char* key) {
+			const size_t at = s.find(key);
+			REQUIRE(at != std::string::npos);
+			return static_cast<float>(atof(s.c_str() + s.find('=', at) + 1));
+		};
+		for (int part = 4; part <= 6; part++) {
+			const std::string p = block(fit, "Part" + std::to_string(part));
+			CHECK(has(p, "b PlayerPart = FALSE"));
+			CHECK(has(p, "c TeamID = 0"));
+			CHECK(has(p, "c CommanderID = 2"));
+			CHECK(std::fabs(number(p, "PositionX") - 3600.0f) <= 200.0f);
+			CHECK(std::fabs(number(p, "PositionY") + 900.0f) <= 200.0f);
+			CHECK_FALSE(block(fit, "Warrior" + std::to_string(part)).empty());
+		}
+		const std::string mech = block(fit, "Part4"), truck = block(fit, "Part5");
+		CHECK(has(mech, "st CSVFile = \"Werewolf\""));
+		CHECK(has(mech, "ul ControlDataType = 1"));
+		CHECK(has(truck, "st CSVFile = \"Ambulance\""));
+		CHECK(has(truck, "ul ControlDataType = 2"));
+		CHECK(has(truck, "st ObjectProfile = \"pv20500\""));
+		CHECK(has(block(fit, "Commander2Group:0"), "Mates = 4,5,6,0"));
+		// the garrison waits for the link-up; civilians have nothing to fight with
+		CHECK(has(block(fit, "Warrior4"), "st Brain = \"merc_garrison\""));
+		CHECK(has(block(fit, "Warrior5"), "st Brain = \"dredattack01\""));
+		CHECK(has(block(fit, "Team0Objectives"), "ul NumObjectives = 2"));
+		const std::string link = block(fit, "Team0Objective1");
+		CHECK(has(link, "ul Priority = 2"));
+		CHECK(has(link, "MarkerX = 3600"));
+		CHECK(has(link, "ul ResourcePoints = 9000"));
+		const std::string reach = block(fit, "Team0Objective1Condition0");
+		CHECK(has(reach, "MoveAnyUnitToArea"));
+		CHECK(has(reach, "TargetCenterX = 3600"));
+		CHECK(has(reach, "TargetCenterY = -900"));
+		// the job itself is still the first objective and the only primary one
+		CHECK(has(block(fit, "Team0Objective0"), "ul Priority = 1"));
+		CHECK(has(block(fit, "Team0Objective0Condition0"), "DestroyAllEnemyUnits"));
+
+		// civilians alone: nobody to link up with
+		c.garrison.clear();
+		const std::string quiet = mercBuildContractFit(kSource, c, &start);
+		CHECK(has(block(quiet, "Team0Objectives"), "ul NumObjectives = 1"));
+		CHECK(block(quiet, "Team0Objective1").empty());
+		CHECK(has(block(quiet, "Commander2Group:0"), "Mates = 4,5,0"));
+		// the enemy's own group is untouched
+		CHECK(has(block(fit, "Commander1Group:0"), "Mates = 2,3,0"));
+	}
+
+	TEST_CASE("without a place for them there are no bystanders")
+	{
+		MercContract c = testContract();
+		c.garrison = mercParseUnits("45:Werewolf");
+		c.civilians = mercParseUnits("v219:Ambulance");
+		const long expected = 1 + static_cast<long>(c.lance.size());
+		MercStart start;
+		CHECK(mercParseStart("1000,2000,3000,-500", start));
+		const std::string placed = mercBuildContractFit(kSource, c, &start);
+		CHECK(has(placed, ("ul NumParts = " + std::to_string(expected) + "\n").c_str()));
+		CHECK_FALSE(has(placed, "Commander2Group"));
+		const std::string stock = mercBuildContractFit(kSource, c);
+		CHECK(has(stock, ("ul NumParts = " + std::to_string(expected) + "\n").c_str()));
 	}
 
 	TEST_CASE("objectives become one paid job with no resource strings")

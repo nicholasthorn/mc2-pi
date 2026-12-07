@@ -709,6 +709,40 @@ reachability fix-up and none off the map, and the mercenary walk
 (31 screens) passes. Not checked: whether the starts play well (too close to
 a base, dull ground, a long walk), which needs playing.
 
+### Garrisons and civilians on contracts (built 2026-12-07)
+
+Some ordinary contracts now have other people on the map (a quarter each:
+nobody, a garrison, civilians, both; never on a licence fight or the rival's).
+Each world lists its `Garrison` and `Civilians` in `merc.fit` (`v` marks a
+vehicle). They stand at a third point of the start pair, a walk of 400 to 900
+units from the enemy and at least 800 from the player's start; 129 of the 144
+pairs have room for one, and a pair without gets nobody.
+
+What the engine made of the plan:
+
+- **Civilians are not on a neutral team.** The win condition
+  (`CDestroyAllEnemyUnits`) counts every unit that is not on the player's
+  team, so neutrals on team 2 would have to die for the job to end. Both kinds
+  are on the player's team under commander 2, exactly as the stock missions
+  field allies and ambulances: the enemy shoots them, the player cannot order
+  them, and the job does not count them.
+- **The stock brain never attacks first.** `dredattack01`, which contract
+  enemies use, only answers fire: in a trace the enemy lance stood 250 units
+  from the player's for two minutes. A garrison with it would be scenery.
+- **A garrison that engages on sight is gone before the player arrives** (both
+  its vehicles destroyed within a minute in a trace). So its own brain,
+  `merc_garrison`, waits for a second, secondary objective: "Link up with the
+  garrison" (reach its marker; a tenth of the pay). From then on it attacks any
+  enemy within 1,500 units, and the enemy's return fire reaches the civilians.
+- Civilians are unarmed vehicles with the stock brain: they stay where they are.
+
+Checked headless: every pair loads with bystanders (no unit moved or off the
+map); with the player far away nobody moves; with the player at the garrison
+the link-up completes, the garrison attacks, and the job is won with civilians
+still alive. Not built: civilians that move (a convoy needs a route), a
+reward or penalty tied to who survives, enemies that come at the player, and
+the rival as a third party.
+
 ### Order
 
 1. No new tool: unused corners of the maps, night and weather, more job types

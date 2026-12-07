@@ -17,17 +17,23 @@ WORLDS = [
          desc="A battered frontier world, and a good place to start.",
          champ="Sergeant Major Kell", shop="Purchase03", req=0, cost=0, tier=1,
          maps="mc2_02,mc2_03,mc2_05", enemies="48:Raven,46:Wolfhound,16:Hunchback,45:Werewolf",
-         champs="16:Hunchback,874:Bushwacker,18:Catapult"),
+         champs="16:Hunchback,874:Bushwacker,18:Catapult",
+         garrison="v123:Vedette,v118:Harasser,v145:ArmoredCar",
+         civilians="v219:Ambulance,v150:CargoTruck,v148:FuelTruck,v181:Jeep,v238:TroopTransport"),
     dict(name="Galatea", x=128, y=112, color=(120, 170, 255), faction="the Mercenary Guild",
          desc="The old hiring hall of the Inner Sphere, where better money means better enemies.",
          champ="Captain Oriel Voss", shop="Purchase12", req=1, cost=20000, tier=2,
          maps="mc2_09,mc2_11,mc2_12", enemies="874:Bushwacker,18:Catapult,47:Hollander,50:Jaegermech,15:Uller",
-         champs="58:Zeus,18:Catapult,50:Jaegermech,52:Madcat"),
+         champs="58:Zeus,18:Catapult,50:Jaegermech,52:Madcat",
+         garrison="v123:Vedette,v121:Partisan,45:Werewolf,48:Raven",
+         civilians="v219:Ambulance,v150:CargoTruck,v148:FuelTruck,v181:Jeep,v238:TroopTransport"),
     dict(name="Outreach", x=208, y=40, color=(255, 190, 110), faction="the Dragoons",
          desc="Home of the best mercenaries alive, and they will test you.",
          champ="Colonel Hask", shop="Purchase22", req=2, cost=40000, tier=3,
          maps="mc2_17,mc2_19,mc2_22", enemies="58:Zeus,49:Highlander,52:Madcat,54:Vulture,51:Atlas",
-         champs="51:Atlas,49:Highlander,52:Madcat,875:Bloodasp"),
+         champs="51:Atlas,49:Highlander,52:Madcat,875:Bloodasp",
+         garrison="v121:Partisan,16:Hunchback,874:Bushwacker,18:Catapult",
+         civilians="v219:Ambulance,v150:CargoTruck,v148:FuelTruck,v181:Jeep,v238:TroopTransport"),
 ]
 
 # ---- art: 256x256 with the same stars every run
@@ -155,6 +161,7 @@ out = """FITini
 
 // The mercenary mode's worlds: planning/future-features/OPEN-WORLD.md.
 // Enemies and Champions are ObjectNumber:CSV name, as in a mission's [PartN].
+// Garrison and Civilians (v: a vehicle) turn up on some jobs, on your side but not yours to order.
 
 [Campaign]
 
@@ -189,6 +196,8 @@ st OperationFile = "mcl_merc_op{n}"
 st Maps = "{w['maps']}"
 st Enemies = "{w['enemies']}"
 st Champions = "{w['champs']}"
+st Garrison = "{w['garrison']}"
+st Civilians = "{w['civilians']}"
 l RequiredLicences = {w['req']}
 l JumpCost = {w['cost']}
 l Tier = {w['tier']}

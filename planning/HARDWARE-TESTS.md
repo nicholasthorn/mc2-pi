@@ -221,6 +221,15 @@ Renderers: **GL** is a desktop GL build (`MC2_GLES=OFF`), **GLES** a GLES build
       camera on your lance and the marker on the enemy. Judge: a start too close
       to a base or its turrets, a walk that is too long or dull, enemies that
       never find you, and whether the same map now feels different.
+- [ ] **Mercenary contracts: garrisons and civilians.**
+      (`future-features/OPEN-WORLD.md`, GL) `merc/data` now also holds
+      `missions/warriors/merc_garrison.abl`. About half the ordinary contracts
+      say in their briefing that a garrison is holding or that civilians are in
+      the area. Check: the second objective "Link up with the garrison" shows
+      with its marker; reaching it completes it and the garrison then goes for
+      the enemy; civilian vehicles sit near the fight and can be hit. Judge
+      whether it adds anything, whether the garrison is too strong or too weak,
+      and whether losing civilians should cost something.
 
 - [ ] **Selection groups** (branch `spec/selection-groups`), stock and Omnitech,
       any renderer. Every icon shows a 1 at the right end of its strip at the
