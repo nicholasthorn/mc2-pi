@@ -1,0 +1,32 @@
+// merc_civ_shuttle: a civilian of a mercenary contract's crowd (code/merccontract.cpp),
+// written by merc/make_content.py. Drives back and forth between where it started and a point north of it.
+// The points are set from where it starts, so one file serves every map; the
+// survey keeps open ground round a civilian spot (SPOT_CLEAR, scripts/map_poi.py).
+fsm merc_civ_shuttle;
+	var
+		static WorldPosition		startPosition;
+		static PatrolState		wayState;
+		static PatrolPath			wayPath;
+
+function init;
+	code
+		getObjectPosition(-1, startPosition);
+		wayState[0] = PATROL_TYPE_LINEAR;
+		wayState[1] = 2;
+		wayState[2] = 1000;
+		wayState[3] = PATROL_DIRECTION_FORWARD;
+		wayState[4] = 0;
+		wayState[5] = -1;
+		wayState[6] = CONTACT_CRITERIA_ENEMY + CONTACT_CRITERIA_VISUAL_OR_SENSOR + CONTACT_CRITERIA_NOT_DISABLED;
+		wayPath[0, 0] = startPosition[0];
+		wayPath[0, 1] = startPosition[1];
+		wayPath[1, 0] = startPosition[0];
+		wayPath[1, 1] = startPosition[1] - 200.0;
+endfunction;
+
+state start;
+	code
+		corePatrol(wayState, wayPath, -1);
+endstate;
+
+endfsm.

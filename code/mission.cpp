@@ -18,6 +18,7 @@
 
 #ifndef MISSION_H
 #include"mission.h"
+#include"mercmode.h"
 #endif
 
 //#ifndef MOVE_H
@@ -487,6 +488,46 @@ static void traceGates (void)
 	fflush(stdout);
 }
 
+// MC2_DUMP_AREAS: the ground level of the baked long-range path graph: every
+// cell's area (run-length, one line a row; negative is blocked), every area
+// and every door between two areas. Read by scripts/map_poi.py, which works
+// out what can be walked to from where.
+static void dumpMapAreas (const char* missionName)
+{
+	GlobalMapPtr map = GlobalMoveMap[0];
+	if (!map || !map->areaMap || !land || map->badLoad || (map->width < 1) || (map->height < 1))
+		return;
+	Stuff::Vector3D origin;
+	land->cellToWorld(0, 0, origin);
+	printf("[AREAMAP] %s level=0 width=%d height=%d cell=%.6f x0=%.6f y0=%.6f areas=%d doors=%d\n",
+		missionName, map->width, map->height, Terrain::worldUnitsPerCell, origin.x, origin.y,
+		map->numAreas, map->numDoors);
+	for (int i = 0; i < map->numAreas; i++)
+		printf("[AREA] %d type=%d open=%d offmap=%d team=%d\n", i, (int)map->areas[i].type,
+			map->areas[i].open ? 1 : 0, map->areas[i].offMap ? 1 : 0, (int)map->areas[i].teamID);
+	for (int i = 0; i < map->numDoors; i++)
+		printf("[DOOR] %d row=%d col=%d len=%d dir=%d a0=%d a1=%d open=%d team=%d\n", i,
+			(int)map->doors[i].row, (int)map->doors[i].col, (int)map->doors[i].length,
+			(int)map->doors[i].direction[0], (int)map->doors[i].area[0], (int)map->doors[i].area[1],
+			map->doors[i].open ? 1 : 0, (int)map->doors[i].teamID);
+	for (int r = 0; r < map->height; r++)
+	{
+		printf("[AREAROW] %d", r);
+		const short* row = &map->areaMap[(size_t)r * map->width];
+		for (int c = 0; c < map->width; )
+		{
+			int run = 1;
+			while ((c + run < map->width) && (row[c + run] == row[c]))
+				run++;
+			printf(" %d*%d", (int)row[c], run);
+			c += run;
+		}
+		printf("\n");
+	}
+	printf("[AREAMAP-END] rows=%d\n", map->height);
+	fflush(stdout);
+}
+
 long Mission::update (void)
 {
 	if (active)
@@ -503,6 +544,8 @@ long Mission::update (void)
 			// and turret as objectives see them (exact positions and cells)
 			if (getenv("MC2_DUMP_OBJECTS"))
 				dumpMapObjects(missionFileName);
+			if (getenv("MC2_DUMP_AREAS"))
+				dumpMapAreas(missionFileName);
 			reportOffMapUnits(missionFileName);
 			offMapAfterDone = false;	// once per mission, not per process
 		}
@@ -2088,6 +2131,46 @@ bool IsGateOpen (int objectWID) {
 }
 
 //----------------------------------------------------------------------------
+// A contract's enemies start at spots picked without the map (merccontract.cpp), which
+// may be behind a wall or across water: put any the player cannot reach on the nearest
+// ground they can. Destroying them all is the only way to win.
+static void mercMoveUnreachableEnemies (PartPtr parts, long numParts)
+{
+	const long width = GameMap->getWidth(), height = GameMap->getHeight();
+	std::vector<uint8_t> passable(width * height, 0);
+	for (long r = 0; r < height; r++)
+		for (long c = 0; c < width; c++)
+			passable[r * width + c] = GameMap->getPassable(r, c) ? 1 : 0;
+
+	std::vector<uint8_t> reachable;
+	for (long i = 1; i <= numParts && reachable.empty(); i++)
+		if (parts[i].commanderID == 0) {
+			int row = 0, col = 0;
+			long startR = 0, startC = 0;
+			land->worldToCell(parts[i].position, row, col);
+			if (mercNearestCell(passable, width, height, row, col, startR, startC))
+				reachable = mercReachableCells(passable, width, height, startR, startC);
+		}
+	if (reachable.empty())
+		return;
+
+	long moved = 0;
+	for (long i = 1; i <= numParts; i++) {
+		if (parts[i].commanderID == 0)
+			continue;
+		int row = 0, col = 0;
+		long toR = 0, toC = 0;
+		land->worldToCell(parts[i].position, row, col);
+		if (!mercNearestCell(reachable, width, height, row, col, toR, toC) || (toR == row && toC == col))
+			continue;
+		const float z = parts[i].position.z;
+		land->cellToWorld((int)toR, (int)toC, parts[i].position);
+		parts[i].position.z = z;
+		moved++;
+	}
+	printf("[MERC] moved %ld of %ld units to reachable ground\n", moved, numParts);
+}
+
 void Mission::init (const char *missionName, long loadType, long dropZoneID, Stuff::Vector3D* dropZoneList, char commandersToLoad[8][3], long numMoversPerCommander)
 {
 	neverEndingStory = false;
@@ -2369,14 +2452,14 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, Stu
 	strncpy(missionFileName,missionName,79);
 
 	FullPathFileName missionFileName;
-	missionFileName.init(missionPath,missionName,".fit");
+	mercMissionFitPath(missionFileName,missionName);
 
 	duration = 60;
 	
 	missionFile = new FitIniFile;
 	gosASSERT(missionFile != NULL);
 	
-	result = missionFile->open(missionFileName);
+	result = mercOpenMissionFit(*missionFile,missionName);
 	if (result != NO_ERR)
 		STOP(("Unable to open Mission File %s",missionFileName));
 
@@ -2645,7 +2728,7 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, Stu
 	// Start the Terrain System
 
 	FullPathFileName terrainFileName;
-	terrainFileName.init( missionPath, missionName, ".pak" ); 
+	terrainFileName.init( missionPath, mercMissionTerrain(missionName), ".pak" ); 
 
 	PacketFile pakFile;
 	result = pakFile.open( terrainFileName );
@@ -3221,6 +3304,9 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, Stu
 
 	//-------------------------
 	// Load the mech objects...
+	if (mercIsContractName(missionName))
+		mercMoveUnreachableEnemies(parts, numParts);
+
 	long curMech = 0;
 	long curVehicle = 0;
 	for (long t = 0; t < 8; t++)

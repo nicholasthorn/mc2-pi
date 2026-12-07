@@ -205,6 +205,46 @@ Renderers: **GL** is a desktop GL build (`MC2_GLES=OFF`), **GLES** a GLES build
       ideally on the Pi.
 - [ ] **Helicopter dust cloud** (`mech3d.cpp`) draws with the plain matrix,
       unlike the water wake next to it. Check whether it looks wrong.
+- [x] **Mercenary mode: is it fun?** (`future-features/OPEN-WORLD.md`, GL) Copy
+      `merc/data` over the game's `data`, then New Campaign, "Mercenary Company
+      (test)". Buy a lance, play contracts, beat the licence fight, jump. Headless
+      walks cover the screens and one bench fight the win, but nobody has played
+      it: judge the pay, prices and lance sizes, whether enemies come at you, and
+      whether the contract and repair lines read well.
+      Played 2026-12-06 on the Quest 3 (six contracts won, star map and jumps
+      "work pretty well"). Judged 2026-12-07: repetitive quickly, money not
+      noticed, difficulty about right, the rival liked (`OPEN-WORLD.md`).
+- [ ] **Mercenary contracts: do the varied starts play well?**
+      (`future-features/OPEN-WORLD.md`, GL) With `merc/data` copied over the
+      game's `data` (it now holds `campaign/mercstarts.txt`), play several
+      contracts on the same world. Each should open somewhere new, with the
+      camera on your lance and the marker on the enemy. Judge: a start too close
+      to a base or its turrets, a walk that is too long or dull, enemies that
+      never find you, and whether the same map now feels different.
+- [ ] **Mercenary contracts: garrisons and civilians.**
+      (`future-features/OPEN-WORLD.md`, GL) `merc/data` now also holds
+      `missions/warriors/merc_garrison.abl` and `merc_enemy.abl`. Contract
+      enemies now come at you once you are within 750 units (they used to wait
+      to be shot): judge whether that distance feels right. About half the
+      ordinary contracts
+      say in their briefing that a garrison is holding or that civilians are in
+      the area. Check: the second objective "Link up with the garrison" shows
+      with its marker; reaching it completes it and the garrison then goes for
+      the enemy; civilian vehicles sit near the fight and can be hit. Judge
+      whether it adds anything, whether the garrison is too strong or too weak,
+      and whether losing civilians should cost something.
+- [ ] **Mercenary contracts: civilians around the map, and named leaders.**
+      (`future-features/OPEN-WORLD.md`, GL) `merc/data` now also holds
+      `missions/warriors/merc_civ_rounds.abl` and `merc_civ_shuttle.abl`.
+      Ordinary contracts have one to three small groups of grey civilian
+      vehicles beside the map's sites, some parked, some driving about. Walk a
+      unit up to a group (within 300 units): one line from a named local shows
+      in the comms window, once. A garrison's objective names its commander,
+      who speaks on link-up. Judge: does the map feel lived in or just
+      cluttered; are the lines noticed at all in the comms window; are there
+      too many or too few; do the moving vehicles get in the way of the lance
+      or of the fight; is grey against orange enough to tell civilians from
+      the garrison.
 
 - [ ] **Selection groups** (branch `spec/selection-groups`), stock and Omnitech,
       any renderer. Every icon shows a 1 at the right end of its strip at the

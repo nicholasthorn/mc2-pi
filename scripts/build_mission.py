@@ -821,10 +821,11 @@ def _wnote(w):
         w[0], w[1], w[2][0], w[2][1])
 
 
-def _patrol(state, points):
-    """Init lines for a one-pass PatrolState from the first point (corebrain.abx)."""
+def _patrol(state, points, kind='PATROL_TYPE_LINEAR', cycles=1):
+    """Init lines for a PatrolState from the first point (corebrain.abx): one
+    pass along the points unless told otherwise."""
     return ''.join('		%s[%d] = %s;\n' % (state, k, v) for k, v in enumerate(
-        ('PATROL_TYPE_LINEAR', points, 1, 'PATROL_DIRECTION_FORWARD', 0, -1, CRITERIA)))
+        (kind, points, cycles, 'PATROL_DIRECTION_FORWARD', 0, -1, CRITERIA)))
 
 
 CRITERIA = 'CONTACT_CRITERIA_ENEMY + CONTACT_CRITERIA_VISUAL_OR_SENSOR + CONTACT_CRITERIA_NOT_DISABLED'

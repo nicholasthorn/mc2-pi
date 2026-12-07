@@ -89,7 +89,7 @@ has that could carry it.
 | Contract negotiation, repair bills, lasting damage | BattleTech (2018) | Choose money against salvage rights; a damaged mech costs money and time. PCGamesN's review singled out this management layer |
 | **Named enemies who remember you** | Middle-earth: Shadow of Mordor (Nemesis) | **The idea most worth stealing.** An enemy commander who escapes returns promoted, in better mechs, with a taunt about the last fight. It gives generated contracts a story, and needs only a small save table |
 | A branching route under pressure | FTL, Slay the Spire | Jump routes with visible risks and rewards; a faction war front moves as you delay |
-| Conflict zones that shift | MechWarrior 5: Mercenaries | Fronts on the star map, which change the contracts on offer |
+| Conflict zones | MechWarrior 5: Mercenaries | Regions of the star map with a fixed tier; the survey below found they do not move |
 | Faction standing that closes doors | Mount and Blade, Fallout: New Vegas | Working for Steiner raises prices on Davion worlds and later brings hit squads |
 | "See it, go there" | Breath of the Wild, Elden Ring | Landmarks visible on a zone map; capturing a sensor tower reveals nearby sites and optional fights |
 | Rest points with a price | Elden Ring sites of grace, Darkest Dungeon | A field repair camp saves and repairs, but brings the patrols back |
@@ -302,6 +302,516 @@ Two ways to play eras, and they combine:
 Writing has to be our own: stories and characters written for this mode, with no
 text from novels, sourcebooks or wikis.
 
+## Home base: the jumpship, and the dropship that lands
+
+Decided 2026-11-29 (see "Decisions"). The company lives on a jumpship between
+missions, and a dropship carries the lance down to each world and back. Catalyst
+Game Labs' latest BattleTech game uses the jumpship as its home base; the
+metaphor is all that is copied. Our ship, names, writing and art are our own.
+
+**The jumpship is the hub.** The star map, the contract board and the logistics
+screens (mech bay, lab, pilots, purchasing) become decks of one ship, not separate
+menus: level A in "Shops on the map", a painted screen with hot spots. It needs no
+engine work, and jumping between worlds (already in the slice) is the jumpship's
+one verb.
+
+**Base building is upgrading the ship.** Modules bought with C-Bills, each mostly a
+number in the pure rules of `code/merccontract.cpp`, so unit-testable:
+
+| Module | Effect |
+|---|---|
+| Repair bay | Cheaper repair bills; later, faster repairs once damage carries over |
+| Hangar | More mechs kept in reserve |
+| Barracks | More pilots, better ones in the hiring pool |
+| Med bay | Injured pilots recover sooner |
+| Drive refit | Cheaper jumps |
+| Dropship cradle | A bigger dropship (below) |
+
+Each module has an upkeep per jump, so the economy has a reason to keep taking
+contracts. Building inside a mission stays out: buildings and their pathing are
+baked into each map's `.pak`, and nothing places one at runtime. Deployable
+defences are the in-mission version, through support units that already exist
+(the guard tower is an immobile unit, not a building).
+
+**The dropship is the link to each mission.**
+
+- **Capacity is the lance limit.** Missions already have a drop weight
+  (`dropWeight`); the dropship sets it, along with the number of mech slots.
+  Upgrading the dropship is how the company fields heavier lances.
+- **Deploy** is the mission start, at the player's start point.
+- **Pickup** is a new way to end a mission: reach the landing zone and hold it.
+  That gives contracts a second shape (raid, then extract), and lets a retreat
+  count as a partial result instead of a loss. It needs a named outcome for
+  "extracted", which phase 4 needs anyway.
+
+In VR the jumpship's bridge is the natural place for the holotable star map
+(`planning/future-features/VR-TABLETOP.md`).
+
+## Option: exploring a world, RPG style
+
+Raised 2026-11-29, not decided. Instead of (or as well as) a contract board, the
+dropship lands on a world and the lance explores it: sites to find, people to
+meet, optional fights, and a reason to come back.
+
+What works on stock 120-vertex maps today, with no engine risk:
+
+- **An exploration contract.** One zone holds several optional sites (a cache, a
+  downed dropship, a pirate camp, a sensor tower), each a trigger area or a
+  building objective in the generated FIT. Capturing a sensor tower reveals the
+  others on the map, the "see it, go there" idea from "From modern games".
+- **Patrols and ambushes** from dormant units woken by trigger areas, tougher
+  further from the landing zone.
+- **Returning to the dropship** ends the visit with what was found: pickup
+  above. A world remembers its found sites in the save.
+- **People and choices between visits**, as text on the board (a contact offers a
+  job, a rumour points at a site), the way contract text already carries the
+  rival's news. No dialogue screen is needed for that.
+
+What it would need beyond that:
+
+- **A world bigger than one map** means phase 6 (240-vertex zones, a map
+  builder), the high-risk part of this study.
+- **Talking to people in a mission** needs the in-mission pause dialog from
+  "Shops on the map", and a real dialogue system is new UI on top of that.
+- **Content.** Exploration lives on hand-placed sites and writing far more than
+  contracts do; it leans on the authoring work in
+  `planning/future-features/MISSION-AUTHORING.md`.
+
+It sits well with the jumpship: the jumpship is the hub, a world is a place the
+dropship visits, and a visit is either a contract or an exploration. Sensible
+order: exploration contracts on stock maps after phase 2, and a whole explorable
+world only if phase 6 happens.
+
+## Survey: what the best games in each category do
+
+Done 2026-11-29, to copy proven loops instead of inventing them. Research was
+by web search and page reads. Several big review sites and the game wikis refused
+automated reads, so points marked *(summary)* rest on search-result summaries of
+the page, not the page itself, and mechanics numbers from wikis need checking in
+the game before anyone balances against them. No developer postmortem was found
+for most of these games; the exceptions are linked.
+
+"Needs here" says what our code would need, using the split in "The existing
+pieces".
+
+### Mercenary company management
+
+| Game | What to copy | Needs here |
+|---|---|---|
+| HBS BattleTech (2018) | A choice before each contract between pay and salvage, with salvage as priority picks plus a random share. Contracts are built from hand-made maps, a few generic templates and written flavour, which is our generator's design already ([Game Developer Q&A](https://www.gamedeveloper.com/design/q-a-building-and-balancing-i-battletech-i-s-procedural-missions)). Attrition, not enemy scaling, keeps lucky loot from breaking balance (same). Retreat pays a part fee (same) | A slider on the board; salvage screen exists, its share is new. Retreat pay needs the pickup outcome |
+| Battle Brothers | Contracts that branch and remember: fewer carts saved means less pay and fewer offers, a betrayed employer sets an ambush later ([dev blog 61](https://battlebrothersgame.com/?p=7430)). Haggling over an advance against payment on completion, where pushing too hard ends the talk ([dev blog 95](https://www.moddb.com/news/dev-blog-95-contract-changes)). Ambitions as medium-term goals ([RPGWatch](https://rpgwatch.com/articles/battle-brothers-review-411.html)) | Contract outcomes kept in the save (like the rival's); an advance is a rule in `merccontract.cpp` |
+| Jagged Alliance 2 | Hire contracts that come up for renewal; an unhappy pilot asks for more or leaves ([Turn Based Lovers](https://turnbasedlovers.com/review/jagged-alliance-2-cult-classic-review/)). Personalities with rules: a pilot refuses to sign while you employ one they hate | Pilot wages and a renewal rule; hiring is phase 3 |
+| MechWarrior 5 | Conflict zones are **fixed** regions along faction borders, each with a reputation level that sets difficulty, pay and tonnage. Repairs at the front cost more and take longer (from +20% cost at the easiest zone to +300% at the hardest), and front markets are thin, so the loop is front for money, hub for repairs ([Sarna](https://cfw.sarna.net/wiki/Conflict_Zones)). Faction standing moves prices by up to 25% *(summary)* | A tier and a repair markup per world in `merc.fit`; prices by standing in the shop |
+
+Warnings from the same games: reputation that buys nothing concrete is ignored
+(the BattleTech developers said so of their own *(summary)*), and MW5's career
+mode was faulted for repetitive generated missions *(summary)*. So standing must
+change prices or which contracts appear, and contracts need the branching above.
+
+### The mobile home base
+
+| Game | What to copy | Needs here |
+|---|---|---|
+| HBS BattleTech, the Argo | Every module gives a bonus **and** raises the monthly bill, shown in one monthly report with a spending level the player sets (Spartan to Extravagant) that trades cost against morale ([Gaming Trend](https://gamingtrend.com/reviews/mechs-mayhem-and-death-from-above-battletech-review/)). The ship is captured as a derelict in a story mission and restored for the rest of the game ([Sarna](https://www.sarna.net/wiki/BattleTech_(Video_Game)/Capture_the_Argo)). Its rooms are its menus. Mechs in storage cost no upkeep | Upkeep per jump (our unit of time) in the merc rules; a hub screen; a "capture the jumpship" contract could open the mode |
+| XCOM 2, the Avenger | Wreckage to clear before a module can go in, which paces the building ([Worthplaying](https://worthplaying.com/article/2016/2/5/reviews/98362-pc-review-xcom-2/)). A few named staff assigned to jobs | Sealed decks as a state per deck; staff could be techs from the existing pilot pool, or left out |
+| FTL | Each jump costs fuel and lets a threat advance, so routes are planned ([Game Rant](https://gamerant.com/ftl-faster-than-light-reviews/)). FTL's designers cut anything that did not serve the feeling of being a captain ([postmortem](https://www.gamedeveloper.com/design/designing-without-a-pitch---an-em-ftl-em-postmortem)) | Jump cost exists; the threat should be soft here (creditors, a faction's heat), not run-ending |
+| Darkest Dungeon, the hamlet | Recovery takes a unit out of the next mission, so a bench is needed and the med bay matters ([Tampere Playlab](https://blogs.tuni.fi/playlab/game-reviews/darkest-dungeon-stress-disease-and-desperation/)). Each building upgrades with its own kind of loot ([wiki](https://darkestdungeon.wiki.gg/wiki/Hamlet)) | Injured pilots sitting out a contract: a rule, pilot screens exist. Module parts as salvage is possible later |
+
+The Argo's documented weakness: the tree is short and finished early, top morale
+modules do nothing once morale is capped, and extra mech bays felt pointless when
+only four mechs deploy (Steam threads, player opinion). So every module needs a
+reason all game, the hangar must matter because the dropship and the bench
+matter, and the bigger dropship is the late sink.
+
+### Exploring a world
+
+| Game | What to copy | Needs here |
+|---|---|---|
+| Mount & Blade II: Bannerlord | Sites and parties appear within sight range, and a skill (Scouting) widens it and finds hidden camps ([fextralife](https://mountandblade2bannerlord.wiki.fextralife.com/Eye+For+Ambush)). Criticised: a big, plain map where travel is busywork ([TheSixthAxis](https://www.thesixthaxis.com/2022/11/22/mount-blade-2-bannerlord-review/)) | Sensor towers and a scout mech as the skill; fog of war exists |
+| Wasteland 3 | Every encounter is named first, with choices: evade (a skill check), ambush first, fight, talk ([Gamepressure](https://www.gamepressure.com/wasteland-3/events-what-is-a-random-event/z8d95f)). Game Informer still found random encounters mostly annoying ([review](https://gameinformer.com/review/wasteland-3/wasteland-3-review-a-cold-day-in-hell)). Areas opened by upgrading the vehicle | A choice on the board before a patrol fight; some worlds closed until the dropship is upgraded |
+| Kenshi | A few named, permanent world states (a pirate base destroyed, raids fall), told by rumour ([wiki](https://kenshi.wiki/w/World_States)). Criticised for little worth finding | A short list of world flags in the save, each tied to a site |
+| Breath of the Wild | Important places are tall and seen from afar, and towers were placed where testers got bored ([Nintendo Life on the CEDEC 2017 talk](https://www.nintendolife.com/news/2017/10/zelda_breath_of_the_wilds_ingenious_design_is_all_about_triangles_apparently)) | Each site marked by something tall (a mast, smoke, a wreck), with small sites between |
+
+### Rivals and story from systems
+
+**Shadow of Mordor's Nemesis system.** Each enemy keeps a small record (rank, power,
+strengths, weaknesses, scars), a lucky killer is promoted, and survivors taunt
+the player about the last fight ([Digital Trends](https://www.digitaltrends.com/gaming/middle-earth-shadow-mordor-review/)).
+The developers note that it works only while the player can lose: it fails when
+the player steamrolls ([Game Developer](https://www.gamedeveloper.com/design/upgrading-the-nemesis-system-for-i-middle-earth-shadow-of-war-i-)),
+and it was simplified once by cutting faction morale ratings
+([Game Informer](https://www.gameinformer.com/b/news/archive/2015/01/20/shadow-of-mordor-s-nemesis-system-was-once-a-bit-more-complicated.aspx)).
+What to copy: a log entry per fight, quoted in the next briefing, and a rival who
+improves on a win. The slice's rival already does a version of this.
+
+**Patent: a design note, not legal advice.** Warner Bros. holds US 10,926,179
+on the Nemesis system, granted 23 February 2021
+([Patent Arcade](https://www.patentarcade.com/2021/02/warner-brothers-granted-patent-for-nemesis-system-from-middle-earth-video-games.html)),
+with expiry reported as 2035 or August 2036
+([TechRadar](https://www.techradar.com/gaming/shadow-of-mordors-nemesis-system-will-remain-warner-bros-property-until-2036)).
+As summarised there, the main claim concerns an interaction with one hostile
+character changing the parameters of a second, with the player told what changed.
+The slice's single rival, changed by fights with the player, looks further from
+that than a roster where one enemy's fate promotes another. Before rivals grow
+into a hierarchy, someone should read the actual claims. Nobody here has.
+
+### Campaigns that span eras
+
+| Game | What to copy | Needs here |
+|---|---|---|
+| Crusader Kings III | Two kinds of progress: what dies with a person (traits, skills) and what the dynasty keeps (legacy perks bought with renown) ([ACOUP](https://acoup.blog/2022/09/16/collections-teaching-paradox-crusader-kings-iii-part-i-making-it-personal/)) | Pilots mortal across an era jump; a company legacy kept in the save |
+| Total War: Warhammer III | Late-game crises (invasions) to stop a won campaign turning into a slog, with timing the player can set *(summary, PC Gamer)*. GameSpot faulted campaigns won hours before they end *(summary)* | Era crises fit the timeline: the Clan invasion, a civil war. Contract tables per era |
+| Massive Chalice | Veterans retire to found houses whose heirs inherit traits; a famous hero's weapon becomes a family relic. Reviewers named the bloodline its best feature ([Wikipedia](https://en.wikipedia.org/wiki/Massive_Chalice)); some found the middle a slog | A retired pilot trains a recruit; a named heirloom mech |
+| Fire Emblem: Genealogy of the Holy War | An explicit inheritance rule with a fallback: a missing heir is replaced by a weaker substitute, never a lost campaign ([Fire Emblem Wiki](https://www.fireemblemwiki.org/wiki/Inheritance)) | The dynasty's handover needs a default heir |
+
+### RTS campaigns with a strategic layer (closest to MC2)
+
+| Game | What to copy | Needs here |
+|---|---|---|
+| Dawn of War II: Chaos Rising | Four named squads instead of an army, levelling and looting gear; a corruption meter per squad, fed by choices, picks the traitor ([VideoGamer](https://www.videogamer.com/reviews/warhammer-40000-dawn-of-war-ii-chaos-rising-review)). The base game was faulted for reused maps and repeated missions ([Wikipedia](https://en.wikipedia.org/wiki/Warhammer_40,000:_Dawn_of_War_II)) | A drift value per pilot (loyalty, greed) in the save, with a payoff such as desertion |
+| Company of Heroes 2: Ardennes Assault | Company strength carries between battles; reinforcing costs veterancy; beaten enemies fall back and reinforce neighbours, so the order of attacks matters ([TheSixthAxis](https://www.thesixthaxis.com/2014/11/17/company-of-heroes-2-ardennes-assault-review/)). Criticised: permanent loss with no manual save felt unfair | Carried damage is phase 2; the gentle failure rule already answers the criticism |
+| MechCommander (1998) | A bonus for dropping under the weight limit, and salvage at the heart of the economy ([Wikipedia](https://en.wikipedia.org/wiki/MechCommander)) | Drop weight exists; the bonus is one rule |
+
+### What this changes in the plan
+
+The surveyed games agree on a few things, and they reorder phases 2 and 3:
+
+1. **Everything costs upkeep, and time is jumps.** Modules, mechs in service and
+   pilots raise a bill paid per jump (the Argo, Battle Brothers). This is the
+   spine of the jumpship and the reason to keep taking contracts.
+2. **The contract choice is pay against salvage**, made on the board before the
+   drop (BattleTech). MC2's salvage makes it cheap.
+3. **Losses carry over, with a way back** (Ardennes Assault, Fire Emblem):
+   damage and injured pilots sit out the next drop, the bench and the med bay
+   matter, and the guild's stake stays the floor.
+4. **Worlds have a tier and a repair markup** (MW5): money at the front, repairs
+   at the hub, and standing that changes prices.
+5. **Contracts remember** (Battle Brothers, Kenshi): outcomes change later offers
+   and set world flags; the rival quotes the last fight (Nemesis).
+6. **Cheap rules first:** the under-weight bonus (MechCommander) and the advance
+   (Battle Brothers) are a few lines each in `merccontract.cpp`, unit-testable.
+
+Left for later: exploration encounters with a choice (Wasteland 3), legacy and
+heirs for the dynasty (CK3, Massive Chalice), late-game era crises (Total War),
+and pilot drift (Chaos Rising).
+
+## Story arcs as priority contracts, and a second opinion
+
+Added 2026-12-06, from notes by another agent that Nicholas brought in. Most of
+them matched this study (a persistent company, a contract board, pay against
+salvage, upkeep, standing, tiers). What they add, and where this study differs:
+
+### Adopted: story arcs sit on the board
+
+Authored story reaches the player as **priority contracts** among the generated
+ones, the way HBS BattleTech's Flashpoints do: short chains of hand-made
+missions, each opened by the one before. The player takes ordinary jobs between
+them to pay for repairs and better mechs, so the story is followed, not forced.
+
+This is where the mode meets the campaign authoring pipeline, which now exists
+on `pi-port` (`scripts/build_mission.py`, `build_campaign.py`,
+`validate_campaign.py`, and the authoring skills kept with the campaign
+content):
+
+- The sandbox gives a reason to play between story beats.
+- The pipeline gives what generated contracts lack: missions with a voice.
+- The game side is small. An arc is a list of authored missions; each sets a
+  flag on a win, and the board offers the next one, marked as priority, on the
+  world the arc names. The flags are world state in the save, the same kind
+  "Contracts remember" needs.
+
+Arc content follows the same rule as any campaign: it is not kept in this
+repo, and stock alone must still be a complete mode, so the board works with no
+arc installed.
+
+So phase 4 moves up, to follow the economy rules of phase 2. It no longer
+waits for the jumpship screens.
+
+### Rejected: contracts tuned to the company's strength
+
+The notes suggest generating contracts to match the company's current strength.
+HBS BattleTech chose not to scale enemies to the player and let attrition do
+the balancing (the Game Developer Q&A in the survey). Scaling makes progress
+pointless, since a better lance only meets a better enemy. Difficulty here comes
+from a fixed tier per world: an easy world stays easy, and coming back to it
+with a stronger company should feel different.
+
+### Shrunk to fit
+
+- **Front lines that move.** A simulated front is state to save, balance and
+  explain, and the survey found that even MechWarrior 5's zones are fixed. The
+  small version: a short list of named world flags, each tied to a contract and
+  told as a rumour (a raided fuel depot means lighter patrols on the next
+  world). This is the Kenshi entry in the survey.
+- **A generated living sector.** Nothing can be generated by a language model
+  while the game runs: it must work offline and on the Pi. The generator is a
+  tool that writes a sector pack ahead of time (worlds, contract templates,
+  arcs), checked by `validate_campaign.py` before anyone plays it.
+
+### Noted for later
+
+- **Contract expiry, and dropping while damaged**, once damage carries over.
+  Time counts in jumps, like upkeep: an offer lasts a number of jumps.
+- **Job variety is the real gap.** The slice has one job type. Escort, raid,
+  defend, recon and salvage recovery matter more than a bigger star map, given
+  what reviewers said of MW5's generated missions.
+- **Deniable jobs** (an idea credited to Starsector, which the survey did not
+  cover, so this is unchecked): less pay, no loss of standing, more risk. One
+  flag on a contract, and a good fit for a conspiracy arc.
+- **Holding territory** (Jagged Alliance 2's sectors and militia) is left out:
+  it is a different game unless the company is meant to own ground.
+
+## Making the same maps feel different (2026-12-07)
+
+The first playtest found contracts repetitive quickly, and the user's reading
+is that the maps are the cause: the same ground, used the same way. This
+section records what a stock map allows. Read from the code; the building
+changes are not tested yet.
+
+### How a map is laid out
+
+| File | Holds | Changeable |
+|---|---|---|
+| `<name>.pak` | Terrain heights and textures, the baked movement grid, and the list of placed buildings, walls, turrets and trees | The object list by a tool; the terrain only by the editor |
+| `<name>.fit` | Units and starts, teams, objectives, nav markers, forests, sky, weather, light, water, cameras | Freely: text, already generated |
+
+The object list is one packet of the `.pak`: a count, then one 40-byte record
+per object (type, position, rotation, damage, team, parent link, two padding
+ints), read by `GameObjectManager::countTerrainObjects` (`code/objmgr.cpp`).
+A script can rewrite it without the editor.
+
+### What can vary
+
+Already supported by `scripts/build_mission.py`, so free for contracts once the
+board uses the pipeline:
+
+- **Where the fight is.** Stock maps are large and each stock mission uses a
+  fraction; a contract can start in another corner.
+- **Who is there.** Units, skill, numbers, waves, convoys, guards, withdrawals.
+- **What the job is.** Reach, destroy or capture a building, destroy or capture
+  units, drive off, protect; deadlines and chained objectives.
+- **Light and weather.** A map takes another mission's sky: night, fog, rain.
+- **Who owns what.** Buildings and turrets change side; a captured gate control
+  opens its gates.
+
+With a new tool that rewrites the object packet:
+
+- **Remove a building**, best by marking it already destroyed (the damage
+  field), so it shows as rubble.
+- **Change a building's team.**
+- **Add a building**: it renders and can be targeted, named by an objective and
+  captured.
+
+Not without the editor: terrain shape, textures, roads, water bodies, cliffs.
+
+### The catch: movement is baked
+
+The movement grid lives in the `.pak` and is not derived from the buildings at
+load. A deleted record leaves its footprint blocked (an invisible obstacle); a
+building destroyed in play does open its cells (`TerrainObject::markMoveMap`),
+hence "already destroyed" over deletion. An added building probably does not
+block movement, so units would walk through it; the likely fix is to mark
+footprints at load. The long-range path graph is baked too, so anything that
+cuts an area off is out of reach.
+
+### Decided (2026-12-07)
+
+- **Added and removed buildings are tied to the mission**: resources, and things
+  to capture or destroy (a depot to raid, a turret line, a resource building to
+  hold). No set dressing for its own sake.
+- **No added walls.** This also avoids the baked path graph problem.
+- **Add NPCs**: units on the map that are neither the player's lance nor the
+  enemy to kill. Not yet specified; candidates are allied units fighting
+  alongside, neutral traffic and civilians, the client's own garrison to
+  protect, and the rival's lance present as a third party. The builder already
+  has the pieces (sides, `protect`, `convoy`, `withdraw`); what is missing is a
+  neutral or allied side in the spec.
+  **Chosen first (2026-12-07): both** allies and garrisons, and neutral
+  civilians. The engine has room: 8 teams (`MAX_TEAMS`, `code/dteam.h`), and
+  its built-in relations table (`code/team.cpp`) already makes team 2 neutral
+  to the player's team 0, with every other pairing an enemy. So civilians go
+  on team 2; allies and garrisons go on the player's team under another
+  commander (each `[PartN]` names a team and a commander), the way stock
+  missions field friendly units the player does not control. To check when
+  building: that single-player keeps that table
+  (`teamRelationsForSP`, `code/mission.cpp`), and that enemies do or do not
+  shoot neutrals as wanted.
+
+### The maps we have, and the survey (2026-12-07)
+
+| Set | Maps | Surveyed | Notes |
+|---|---|---|---|
+| Stock | 46 | 42 | 24 campaign, 12 multiplayer, 5 tutorial, e3demo; 4 test maps do not load (`ai_glenn`, `m0101`, `mc2_demo`, `objtest`) |
+| Omnitech | 101 | 101 | includes the 28 Clan Wars maps; up to 23,040 units a side |
+| MC2X | 33 | 33 | 7 sandbox maps and a dummy, plus the 25 of the `reap3` pack; up to 38,400 a side |
+| Total | 180 | 176 | by file; how many share terrain under different missions is not counted |
+
+Surveyed means catalogued (`scripts/map_catalogue.py`: every building, turret
+and start) and graphed (`scripts/map_poi.py`). Omnitech and MC2X are not ours
+to ship: their results sit outside this repo, in the campaigns checkout
+(`surveys/`, uncommitted), and only the stock summary is here
+(`campaigns/pois.md`).
+
+### Points of interest and what can be walked
+
+`scripts/map_poi.py` turns a catalogued map into a small graph:
+
+- **Points**: sites (buildings and turrets within 350 units of each other;
+  walls left out; a lone ordinary building dropped, a lone notable one kept),
+  the stock starts in groups, and nav markers.
+- **Links**: for every pair, the straight-line distance, whether the pair can
+  be walked (`open`), only through a closed gate (`gated`) or not at all
+  (`no`), and the length of the walk.
+- **Starts**: `map_poi.py ... starts MAP X Y MIN MAX` lists passable points
+  whose walk to a target is within a range, for random starts.
+
+The walkable part comes from the engine: `MC2_DUMP_AREAS=1` prints the ground
+level of the baked path graph (each cell's area, the areas, the doors) on a
+mission's first frame. The walk is measured door to door, so it is an estimate.
+
+What the survey shows:
+
+| Set | Sites per map (median) | All points walkable | Some gated | Some cut off |
+|---|---|---|---|---|
+| Stock (42) | 15 | 21 maps | 8 | 14 |
+| Omnitech (101) | 12 | 64 | 8 | 32 |
+| MC2X (33) | 29 | 9 | 2 | 24 |
+
+A walk is typically 1.1 times the straight line (1.4 to 1.9 at the 90th
+percentile), so straight-line distance is a fair first guess, but about four
+maps in ten have at least one point that cannot be reached on foot: random
+starts without the graph would strand the player there. Not yet checked: why
+each cut-off point is cut off (an island, a walled yard, water), and whether
+the site labels read well.
+
+### Contracts start in different places (built 2026-12-07)
+
+The first use of the graph. `map_poi.py --starts-fit` writes
+`merc/data/campaign/mercstarts.txt`: for each of the nine contract maps, 16
+pairs of player start and enemy position. A pair is:
+
+- the enemy at a site or a stock enemy start, the bigger places first;
+- the player on ground a walk of 1,500 to 3,500 units away, reachable without
+  opening a gate, at least 900 units from every turret on the map;
+- for one enemy position, up to three player starts from different sides;
+- clear ground round both (6 cells each way for the player, 4 for the enemy)
+  and nothing within 8 cells of the map's edge.
+
+The game picks a pair from the contract's state and slot
+(`mercPickStart`, `code/merccontract.cpp`), so a save still holds only the
+state, and puts the player's units, the camera, the enemy lance and the
+objective marker there. A map with no pairs, or a game without the file,
+starts as before. The file is `.txt` because every `.fit` in the campaign
+folder is listed as a campaign.
+
+Checked headless: all 144 pairs load with no unit moved by the
+reachability fix-up and none off the map, and the mercenary walk
+(31 screens) passes. Not checked: whether the starts play well (too close to
+a base, dull ground, a long walk), which needs playing.
+
+### Garrisons and civilians on contracts (built 2026-12-07)
+
+Some ordinary contracts now have other people on the map (a quarter each:
+nobody, a garrison, civilians, both; never on a licence fight or the rival's).
+Each world lists its `Garrison` and `Civilians` in `merc.fit` (`v` marks a
+vehicle). They stand at a third point of the start pair, a walk of 1,100 to
+1,700 units from the enemy (and at least 1,100 in a straight line) and at
+least 800 from the player's start; 141 of the 144 pairs have room for one, and
+a pair without gets nobody.
+
+What the engine made of the plan:
+
+- **Civilians are not on a neutral team.** The win condition
+  (`CDestroyAllEnemyUnits`) counts every unit that is not on the player's
+  team, so neutrals on team 2 would have to die for the job to end. Both kinds
+  are on the player's team under commander 2, exactly as the stock missions
+  field allies and ambulances: the enemy shoots them, the player cannot order
+  them, and the job does not count them.
+- **The stock brain never attacks first.** `dredattack01`, which contract
+  enemies use, only answers fire: in a trace the enemy lance stood 250 units
+  from the player's for two minutes. A garrison with it would be scenery.
+- **A garrison that engages on sight is gone before the player arrives** (both
+  its vehicles destroyed within a minute in a trace). So its own brain,
+  `merc_garrison`, waits for a second, secondary objective: "Link up with the
+  garrison" (reach its marker; a tenth of the pay). From then on it attacks any
+  enemy it or its side can see, wherever that is on the map.
+- Civilians are unarmed vehicles with the stock brain: they stay where they are.
+  The engine does not pick unarmed units as targets (`TARGET_PRIORITY_MOVER`
+  adds `CONTACT_CRITERIA_ARMED`), so only stray fire hurts them.
+- **Contract enemies now attack on sight** (2026-12-07). Their brain is
+  `merc_enemy` (the mission builder's guard brain): it goes for any armed
+  enemy within 150 m and still answers fire from farther off.
+- **A brain's radius is in metres, a map's positions are in units of a fifth
+  of a metre** (`GameObject::distanceFrom` multiplies by `metersPerWorldUnit`,
+  0.2). The first try gave the enemy a radius of 350, which is 1,750 units:
+  with the player far away it walked 850 units to the waiting garrison and
+  destroyed it. Hence 150 m (750 units) and the 1,100 unit gap above.
+
+Checked headless: every pair loads with bystanders (no unit moved or off the
+map); with the player far away nobody moves and the garrison is untouched;
+with the player 500 units from the enemy the enemy attacks first and the job
+is won with the garrison never involved; with the player at the garrison the
+link-up completes, the garrison joins the fight, and the civilians are still
+alive at the end. Not built: a reward or penalty tied to who survives, and the
+rival as a third party.
+
+### A lived-in map: civilians with something to say (experiment, 2026-12-07)
+
+The idea from the playtest notes: a world that feels lived in, with civilians
+"just messing around" who talk to you when you walk up, as the townsfolk of a
+handheld role-playing game do. Built as an experiment on ordinary contracts
+(never a licence fight or the rival's):
+
+- **Where.** The survey tool now also writes each map's civilian spots to
+  `mercstarts.txt` (`NumSpots`, `SpotN`): open ground (eight cells each way)
+  beside the map's sites and nav markers, at least 600 units apart, the bigger
+  sites first, at least 900 units from any turret, up to ten a map (the nine
+  contract maps have 1 to 10; mc2_17 has one).
+- **Who and how many.** `mercRollCrowds` picks one to three spots and puts one
+  to three of the world's civilian vehicles at each, from its own random
+  stream (the fight and the bystanders roll as before). Spots within 1,250 units
+  of the enemy, or within 700 of the player's start or the bystanders' point,
+  stay empty (so no local speaks before the lance has moved).
+- **Doing what.** Each vehicle gets one of three things to do: stay parked,
+  drive a small circuit (`merc_civ_rounds`), or shuttle to a point 200 units
+  north and back (`merc_civ_shuttle`). The brains are static files, so their
+  routes are set from where the vehicle starts. `merc/make_content.py` writes
+  them, and `merc_enemy`, from the mission builder's brain code.
+- **Talking.** Each world lists eight locals in `merc.fit` (`LocalN =
+  "Name|line"`). One per crowd says their line in the comms window when any of
+  the player's units comes within 300 units: a hidden objective
+  (`HiddenTrigger`, `MoveAnyUnitToArea`, a `DisplayTextMessage` action), so
+  nothing shows in the objective list and nobody speaks twice on one job.
+- **Allies and civilians are told apart**, by name, colour and behaviour
+  rather than by a separate side in the engine. Each world names a
+  `GarrisonCommander` and a `CivilianLeader`. The briefing and the link-up
+  objective use the commander's name ("Link up with Lieutenant Imre
+  Sandoval") and the commander speaks when the lance arrives; the leader
+  speaks for civilians caught at the bystanders' point when there is no
+  garrison there. Garrison units stay orange; every civilian is now grey.
+  Both are still team 0 under commander 2: a third commander for civilians
+  was not tried, because the engine gives it nothing to do that the colour
+  and the brains do not already.
+
+Checked headless (Linux desktop GL): in traces on mc2_03 and mc2_05 the line
+fires with the lance beside the crowd, the circuit and shuttle vehicles move
+and the parked one stays; all 144 start pairs load clean with rolled crowds (1 to 3 groups each, 682 civilian vehicles in all, none moved or off the map, no script errors), and the UI walk passes.
+
+What it is not, yet: the lines are text only and each is said once (walking up
+again gets nothing); civilians do not react to the fight (they neither flee
+nor stop); nothing marks a crowd on the map except its grey vehicles; and the
+lines are not tied to the place (a clinic line can be said beside a fuel
+depot). Whether it reads as "lived in" needs a person playing it
+(`planning/HARDWARE-TESTS.md`).
+
+### Order
+
+1. No new tool: unused corners of the maps, night and weather, more job types
+   (matches "job variety first" from the playtest).
+2. NPCs in generated contracts.
+3. The object packet tool, for mission buildings only, with a spike first:
+   add one and remove one on a stock map and see what movement does.
+
 ## Approach: phases
 
 Each phase can ship and be judged alone. Sizes: S is a few PRs, M is a feature of
@@ -312,8 +822,8 @@ weeks, L is a large one. They are rough and depend on the spikes.
 | 0 | Spikes | Numbers and yes/no answers below | None | S |
 | 1 | **Star map and contracts** | First playable: jump between worlds, take generated jobs on stock maps | Low | M |
 | 2 | **Consequences** | Lasting damage, repair bills, wages, faction standing, the Nemesis-style rival | Low | M |
-| 3 | Town and shops | Town screens, shop stock per world, hiring, licences, arena ladder | Low | M |
-| 4 | Authored story | Hand-written arcs on world graphs; branching on named outcomes | Medium | M |
+| 3 | Jumpship and shops | Jumpship hub screen and modules, dropship capacity, pickup, shop stock per world, hiring, arena ladder | Low | M |
+| 4 | Authored story | Arcs as priority contracts on the board, built with the campaign pipeline; branching on named outcomes. Comes after phase 2, before phase 3 (2026-12-06) | Medium | M |
 | 5 | Eras | Era data, tech table, start selection | Low | M, plus writing |
 | 6 | Big zones | 240 vertex support, map builder, stitched maps, zone travel | **High** | L |
 | 7 | In-world extras | Walk-in buildings, pause dialog, patrols, moving fronts, dynasty | Medium | M each |
@@ -323,8 +833,7 @@ weeks, L is a large one. They are rough and depend on the spikes.
 1. **Load time.** It is unmeasured (`planning/QUALITY-ROADMAP.md:217`). Time mission
    to mission on desktop and on the Pi. This decides how often the player can bear a
    zone change, and so much of the design.
-2. **Fix `MAX_GLOBAL_PATH` and the pilot off-by-one**, whatever else is decided.
-3. **Map builder.** Can `MOVE_buildData` run as a command-line tool in `data_tools/`,
+2. **Map builder.** Can `MOVE_buildData` run as a command-line tool in `data_tools/`,
    and does the remaster's editor save a format this tree loads?
 4. **One stitched 240 map**, loaded and played with stock AI. Measure RAM and frame
    time on llvmpipe, then the Pi.
@@ -407,19 +916,70 @@ In VR, the star map could be a holotable, which fits the tabletop direction in
   Pokemon link is only inspiration. No formal fan-work policy turned up in a quick
   search, so this is a working assumption and not legal advice.
 
+## What the first slice built and found
+
+Built (2026-11-04): worlds in `merc/data/campaign/merc.fit`, pure rules in
+`code/merccontract.cpp`, game glue in `code/mercmode.cpp` and small hooks in the
+logistics code. It departs from the plan above in a few ways:
+
+- **The star map is the mission selection screen**, with an operation file per world:
+  worlds and contracts are its buttons, and Next on a world makes the jump. No new
+  screen was needed.
+- **Generated missions go in the save directory**, named `merc_c<slot>_<map>`, which
+  also names the stock mission whose terrain they load.
+- **`mc2_gencon.abl` already existed:** a generic script Microsoft shipped for this
+  sort of mission. With the `dredattack01` brain, contracts need no new scripts.
+- **No spawn sidecar is needed:** enemies start at the mission's own enemy start point
+  farthest from the player, and `Mission::init` moves any the player could not walk to.
+- **Damage is a repair bill, not carried damage**, to test the loop first. In phase 2.
+
+Measured: a mission start took 2 to 8 s in total including game startup, on llvmpipe
+in WSL, with other work running. That is noisy, and the Pi is still to be measured.
+
+To try it, from a game directory with `merc/data` copied over its `data/`: New
+Campaign, then "Mercenary Company (test)". Only 3 worlds and 1 job type (destroy the
+lance) so far. To be judged by playing: pay and prices, lance sizes, and whether
+contracts on the same maps get repetitive.
+
+**First playtest (2026-12-06, Quest 3).** Nicholas played six contracts across the
+worlds, all won, with no error in `mc2.log`. His verdict: the mode "works pretty
+well", naming the star map and the jumps. So the phase 1 gate ("is this fun?") is
+passed. His answers on the four open points (2026-12-07), and what follows:
+
+| Point | Answer | What follows |
+|---|---|---|
+| Repetition | Contracts felt repetitive quickly | **The first thing to fix.** One job type on reused maps wears thin within six contracts, as the survey warned of MW5. More job types come before more economy |
+| Money | Not noticed | The economy has no bite yet: nothing forces a choice. Upkeep per jump and pay against salvage are what would make it matter, second in line |
+| Difficulty | About right | Leave lance sizes and the fixed tiers as they are for now |
+| The rival | Seen and liked | Worth building on: the fight log quoted in briefings, and a rival who shows up on more than one contract type |
+
+So the order after the slice is: job variety (defend, raid a building, escort,
+extract with the dropship pickup), then the economy rules, then more of the rival.
+Story arcs as priority contracts also work against repetition.
+
+## Decisions
+
+- **Tone: Pokemon-like first** (2026-11-04). Pilots get injured rather than die, and
+  a lost mech can be bought back. Harsh rules can become a difficulty option later.
+- **Progress: gated by licences** (2026-11-04). Three worlds in the first slice, with
+  a champion fight unlocking the next.
+- **Home base: a jumpship, with a dropship to deploy and pick up** (2026-11-29).
+  Base building is upgrading the ship's modules between missions, not building
+  inside missions. See "Home base: the jumpship, and the dropship that lands".
+- **Story: arcs as priority contracts on the board** (2026-12-06), built with the
+  campaign pipeline, beside the generated jobs.
+- **Difficulty: a fixed tier per world, no scaling to the company** (2026-12-06).
+
 ## Open questions
 
-1. **Who is the player?** Pokemon-like (a friendly route with a collecting focus and
-   gentle failure), or BattleTech-like (harsh money and permanent loss)? Could be
-   a difficulty choice, but the tone and first impressions need one lead.
-2. **Is it free roam from the start, or Pokemon's gated progress through licences?**
-   I lean to gated: it gives a clear goal and limits how much must be balanced.
-3. **How much story writing is wanted, and by whom?** It sets the size of phase 4.
-4. **Is Pi playability a hard requirement for big zones?** If only desktop has to
+1. **How much story writing is wanted, and by whom?** It sets the size of phase 4.
+   For now: minimal text drafted by the agent, for Nicholas to edit.
+2. **Is Pi playability a hard requirement for big zones?** If only desktop has to
    run them, phase 6 gets a lot easier.
-5. **Which era second?** I would pick the Clan Invasion, since the chassis exist.
-6. **Fate of the stock campaign in this mode?** Carver V could appear as a world that
+3. **Which era second?** I would pick the Clan Invasion, since the chassis exist.
+4. **Fate of the stock campaign in this mode?** Carver V could appear as a world that
    starts the stock story, which is a nice touch but ties story state to the sandbox.
+   For now: separate.
 
 ## Sources
 
