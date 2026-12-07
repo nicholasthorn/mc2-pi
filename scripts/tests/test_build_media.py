@@ -77,6 +77,40 @@ class StagedMoves(unittest.TestCase):
         self.assertLess(gz1, z1)
         self.assertLess(gc1[0] - 0.5, c1[0] - 0.5)
 
+    # an arc as direct.py cuts it: the mechs hold, the ground slides the
+    # other way, zoomed in enough (room_zoom) for the slide to fit
+    ARC = dict(SHOT, zoom=1.183, pan=[0.015, 0.0], push=0.02, bg_push=0.0, bg_pan=[-0.07, 0.0])
+
+    def test_the_ground_takes_its_own_move_when_the_shot_gives_one(self):
+        z0, z1, c0, c1 = bmd.ground_move(self.ARC)
+        self.assertEqual((z0, z1, c0), (1.183, 1.183, (0.5, 0.5)))
+        self.assertAlmostEqual(c1[0], 0.43)
+        # without one, the NEAR_BG share of the mechs' move
+        self.assertEqual(bmd.ground_move(self.SHOT), bmd.layer_move(self.SHOT, bmd.NEAR_BG))
+
+    def test_a_ground_move_with_one_part_missing_takes_it_as_none(self):
+        pan_only = dict(self.SHOT, bg_pan=[-0.07, 0.0])
+        self.assertEqual(bmd.ground_move(pan_only), (1.08, 1.08, (0.5, 0.5), (0.43, 0.5)))
+        push_only = dict(self.SHOT, bg_push=0.2)
+        z0, z1, c0, c1 = bmd.ground_move(push_only)
+        self.assertAlmostEqual(z1, 1.28)
+        self.assertEqual((z0, c0, c1), (1.08, (0.5, 0.5), (0.5, 0.5)))
+
+    def test_a_ground_move_that_fits_the_still_passes(self):
+        bmd.check_room((1280, 720), (1280, 720), bmd.ground_move(self.ARC), 'arc')
+
+    def test_a_ground_move_that_would_stop_part_way_is_refused(self):
+        # at zoom 1.08 a 16:9 still over a 16:9 frame leaves the centre
+        # 0.5 - 0.5 / 1.08 = 0.037 of travel: a 0.07 slide would stall
+        tight = dict(self.ARC, zoom=1.08)
+        with self.assertRaises(bmd.MediaError):
+            bmd.check_room((1280, 720), (1280, 720), bmd.ground_move(tight), 'arc')
+
+    def test_a_ground_pulled_back_past_the_still_is_refused(self):
+        pull = dict(self.SHOT, bg_push=-0.2, bg_pan=[0.0, 0.0])
+        with self.assertRaises(bmd.MediaError):
+            bmd.check_room((1280, 720), (1280, 720), bmd.ground_move(pull), 'pull')
+
     @staticmethod
     def seen(view, x, y):
         """The image pixel a frame pixel shows, under Pillow AFFINE data."""
