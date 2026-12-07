@@ -16,6 +16,21 @@ struct MercUnit {
 	bool vehicle = false;			// written "v123:Vedette": a vehicle's control data and profile
 };
 
+// A local with something to say when the lance comes by: "Name|line" in the campaign file.
+struct MercVoice {
+	std::string name;
+	std::string line;
+};
+
+// Civilians going about their day at one of a map's quiet spots, away from the job.
+struct MercCrowd {
+	float x = 0.0f;
+	float y = 0.0f;
+	std::vector<MercUnit> units;
+	std::vector<std::string> brains;	// one per unit: what it is doing (a warrior script)
+	MercVoice voice;					// said once, when the lance comes within MERC_TALK_RADIUS
+};
+
 struct MercWorld {
 	std::string name;
 	std::string faction;
@@ -28,6 +43,9 @@ struct MercWorld {
 	std::vector<MercUnit> champions;
 	std::vector<MercUnit> garrison;		// the client's own troops, on some jobs
 	std::vector<MercUnit> civilians;	// unarmed traffic caught in the area, on some jobs
+	std::string garrisonCommander;		// who speaks for the garrison
+	std::string civilianLeader;			// and for the civilians caught near the fight
+	std::vector<MercVoice> locals;		// the people met around the map
 	long requiredLicences = 0;		// licences held before you can jump here
 	long jumpCost = 0;
 	long tier = 1;					// sets contract size and pay
@@ -71,6 +89,10 @@ struct MercContract {
 	// place to stand from the start pair, so a contract without one has none.
 	std::vector<MercUnit> garrison;
 	std::vector<MercUnit> civilians;
+	std::string garrisonCommander;
+	std::string civilianLeader;
+	// From mercRollCrowds once the start pair is known: mercRollContract leaves it empty.
+	std::vector<MercCrowd> crowds;
 	long pay = 0;
 	long dropWeight = 0;
 	long resourcePoints = 0;
@@ -138,6 +160,28 @@ bool mercParseStart(const std::string& text, MercStart& start);
 // which of a map's `count` pairs this contract uses: the same for the same
 // state and slot, -1 when there are none
 long mercPickStart(const MercState& state, long slot, long count);
+
+// A quiet spot of a map where civilians can be (mercstarts.txt, "x,y").
+struct MercSpot {
+	float x = 0.0f;
+	float y = 0.0f;
+};
+bool mercParseSpot(const std::string& text, MercSpot& spot);
+// "Name|line"; false unless both parts are there
+bool mercParseVoice(const std::string& text, MercVoice& voice);
+
+// how close the lance comes before a local speaks, and how far a crowd keeps
+// from where the enemy starts (its brain goes for what is within 750)
+const float MERC_TALK_RADIUS = 300.0f;
+const float MERC_CROWD_FROM_ENEMY = 900.0f;
+
+// The civilians of an ordinary job: one to three of the map's spots, one to
+// three vehicles at each, each doing something of its own, and one local per
+// spot with a line for the lance. The same for the same state and slot. Spots
+// near the enemy, on the player's start or on the bystanders' place are left
+// empty, and a licence or rival fight has no crowds.
+std::vector<MercCrowd> mercRollCrowds(const MercState& state, const MercWorld& world,
+	const MercContract& contract, long slot, const MercStart& start, const std::vector<MercSpot>& spots);
 
 // The text of a mission file for the contract: the terrain settings and player
 // units of the stock mission, with its enemies, objectives and script replaced.

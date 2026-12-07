@@ -638,6 +638,194 @@ TEST_SUITE("Merc")
 		CHECK(has(block(fit, "Commander1Group:0"), "Mates = 2,3,0"));
 	}
 
+	TEST_CASE("a spot is two numbers and a voice is a name and a line")
+	{
+		MercSpot spot;
+		CHECK(mercParseSpot("120.5, -340", spot));
+		CHECK(spot.x == doctest::Approx(120.5f));
+		CHECK(spot.y == doctest::Approx(-340.0f));
+		CHECK_FALSE(mercParseSpot("120.5", spot));
+		CHECK_FALSE(mercParseSpot("1,2,3", spot));
+		MercVoice voice;
+		CHECK(mercParseVoice("Old Benno| Third lance this month, and it is only Tuesday.", voice));
+		CHECK(voice.name == "Old Benno");
+		CHECK(voice.line == "Third lance this month, and it is only Tuesday.");
+		CHECK_FALSE(mercParseVoice("no bar here", voice));
+		CHECK_FALSE(mercParseVoice("|a line with nobody to say it", voice));
+		CHECK_FALSE(mercParseVoice("Somebody|", voice));
+	}
+
+	TEST_CASE("crowds are a few civilians at a few quiet spots, the same every time")
+	{
+		MercWorld w = testWorld();
+		w.champions.clear();
+		w.civilians = mercParseUnits("v219:Ambulance,v150:CargoTruck,v181:Jeep");
+		for (const char* text : {"Ann|One.", "Bo|Two.", "Cy|Three.", "Di|Four."}) {
+			MercVoice voice;
+			REQUIRE(mercParseVoice(text, voice));
+			w.locals.push_back(voice);
+		}
+		MercStart start;
+		REQUIRE(mercParseStart("0,0,3000,0,2000,1200", start));
+		// one on the enemy, one on the player, one on the bystanders, five free
+		std::vector<MercSpot> spots;
+		for (const char* text : {"3100,100", "50,50", "2100,1300", "-2000,0", "0,2500", "0,-2500", "1500,-1500", "-1500,1500"}) {
+			MercSpot spot;
+			REQUIRE(mercParseSpot(text, spot));
+			spots.push_back(spot);
+		}
+		long sizes[4] = {0, 0, 0, 0}, moving = 0;
+		MercState state;
+		for (long done = 0; done < 30; done++) {
+			state.contractsDone = done;
+			const MercContract c = mercRollContract(state, w, 0);
+			const std::vector<MercCrowd> crowds = mercRollCrowds(state, w, c, 0, start, spots);
+			const std::vector<MercCrowd> again = mercRollCrowds(state, w, c, 0, start, spots);
+			REQUIRE(crowds.size() >= 1);
+			REQUIRE(crowds.size() <= 3);
+			REQUIRE(again.size() == crowds.size());
+			sizes[crowds.size()]++;
+			for (size_t i = 0; i < crowds.size(); i++) {
+				const MercCrowd& crowd = crowds[i];
+				CHECK(crowd.x == again[i].x);
+				CHECK(crowd.voice.name == again[i].voice.name);
+				CHECK(crowd.units.size() >= 1);
+				CHECK(crowd.units.size() <= 3);
+				CHECK(crowd.brains.size() == crowd.units.size());
+				for (const std::string& brain : crowd.brains)
+					moving += brain == "dredattack01" ? 0 : 1;
+				// clear of the fight, the player's start and the bystanders
+				CHECK(std::hypot(crowd.x - 3000.0f, crowd.y) >= MERC_CROWD_FROM_ENEMY);
+				CHECK(std::hypot(crowd.x, crowd.y) >= 400.0f);
+				CHECK(std::hypot(crowd.x - 2000.0f, crowd.y - 1200.0f) >= 400.0f);
+				CHECK_FALSE(crowd.voice.line.empty());
+				for (size_t k = 0; k < i; k++) {
+					CHECK((crowds[k].x != crowd.x || crowds[k].y != crowd.y));
+					CHECK(crowds[k].voice.name != crowd.voice.name);
+				}
+			}
+		}
+		// the number changes from job to job, and some of them are driving about
+		CHECK(sizes[1] > 0);
+		CHECK(sizes[2] > 0);
+		CHECK(sizes[3] > 0);
+		CHECK(moving > 10);
+
+		// nowhere to be, nobody to be there, or a duel: no crowds
+		const MercContract job = mercRollContract(state, w, 0);
+		CHECK(mercRollCrowds(state, w, job, 0, start, {}).empty());
+		CHECK(mercRollCrowds(state, w, job, 0, start, {spots[0], spots[1], spots[2]}).empty());
+		MercContract duel = job;
+		duel.rival = true;
+		CHECK(mercRollCrowds(state, w, duel, 0, start, spots).empty());
+		MercWorld empty = w;
+		empty.civilians.clear();
+		CHECK(mercRollCrowds(state, empty, job, 0, start, spots).empty());
+		// without locals the civilians are still there, with nothing to say
+		MercWorld silent = w;
+		silent.locals.clear();
+		const std::vector<MercCrowd> mute = mercRollCrowds(state, silent, job, 0, start, spots);
+		REQUIRE_FALSE(mute.empty());
+		CHECK(mute[0].voice.name.empty());
+	}
+
+	TEST_CASE("a crowd stands at its spot, in grey, and its local speaks when the lance comes by")
+	{
+		MercContract c = testContract();
+		c.lance = mercParseUnits("48:Raven,46:Wolfhound");
+		MercCrowd crowd;
+		crowd.x = -1500.0f;
+		crowd.y = 700.0f;
+		crowd.units = mercParseUnits("v181:Jeep,v150:CargoTruck");
+		crowd.brains = {"merc_civ_rounds", "merc_civ_shuttle"};
+		crowd.voice.name = "Old Benno";
+		crowd.voice.line = "Mind the \"good\" fence.";
+		MercCrowd quiet;
+		quiet.x = 900.0f;
+		quiet.y = 900.0f;
+		quiet.units = mercParseUnits("v219:Ambulance");
+		quiet.brains = {"dredattack01"};
+		c.crowds = {crowd, quiet};
+		MercStart start;
+		REQUIRE(mercParseStart("1000,2000,3000,-500", start));
+		const std::string fit = mercBuildContractFit(kSource, c, &start);
+		// one player, two enemies, three civilians
+		CHECK(has(fit, "ul NumWarriors = 6"));
+		CHECK(has(fit, "ul NumParts = 6"));
+		const std::string jeep = block(fit, "Part4"), truck = block(fit, "Part5"), ambulance = block(fit, "Part6");
+		CHECK(has(jeep, "st CSVFile = \"Jeep\""));
+		CHECK(has(jeep, "c TeamID = 0"));
+		CHECK(has(jeep, "c CommanderID = 2"));
+		CHECK(has(jeep, "f PositionX = -1500.0"));
+		CHECK(has(jeep, "f PositionY = 700.0"));
+		CHECK(has(jeep, "ul BaseColor = -3618616"));
+		CHECK(has(truck, "f PositionX = -1372.0"));
+		CHECK(has(ambulance, "f PositionX = 900.0"));
+		CHECK(has(block(fit, "Warrior4"), "st Brain = \"merc_civ_rounds\""));
+		CHECK(has(block(fit, "Warrior5"), "st Brain = \"merc_civ_shuttle\""));
+		CHECK(has(block(fit, "Warrior6"), "st Brain = \"dredattack01\""));
+		// each crowd is its own group
+		CHECK(has(block(fit, "Commander2Group:0"), "Mates = 4,5,0"));
+		CHECK(has(block(fit, "Commander2Group:1"), "Mates = 6,0"));
+		// one hidden place to walk to: the crowd with nobody to speak has none
+		CHECK(has(block(fit, "Team0Objectives"), "ul NumObjectives = 2"));
+		const std::string talk = block(fit, "Team0Objective1");
+		CHECK(has(talk, "b HiddenTrigger = TRUE"));
+		CHECK(has(talk, "b DisplayMarker = FALSE"));
+		CHECK(has(talk, "ul Priority = 2"));
+		CHECK(has(talk, "ul ResourcePoints = 0"));
+		CHECK(has(talk, "ul NumActions = 1"));
+		const std::string reach = block(fit, "Team0Objective1Condition0");
+		CHECK(has(reach, "MoveAnyUnitToArea"));
+		CHECK(has(reach, "TargetCenterX = -1500.0"));
+		CHECK(has(reach, "TargetRadius = 300.0"));
+		const std::string say = block(fit, "Team0Objective1Action0");
+		CHECK(has(say, "DisplayTextMessage"));
+		CHECK(has(say, "st Message = \"Old Benno: Mind the 'good' fence.\""));
+		CHECK(block(fit, "Team0Objective2").empty());
+		CHECK(has(block(fit, "Team0Objective0"), "b HiddenTrigger = FALSE"));
+	}
+
+	TEST_CASE("the garrison's commander and the civilians' leader have names and speak")
+	{
+		MercWorld w = testWorld();
+		w.champions.clear();
+		w.garrison = mercParseUnits("v123:Vedette");
+		w.civilians = mercParseUnits("v219:Ambulance");
+		w.garrisonCommander = "Lieutenant Sandoval";
+		w.civilianLeader = "Mayor Karras";
+		MercStart start;
+		REQUIRE(mercParseStart("1000,2000,3000,-500,3600,-900", start));
+		bool sawGarrison = false, sawCivilians = false;
+		MercState state;
+		for (long done = 0; done < 40; done++) {
+			state.contractsDone = done;
+			const MercContract c = mercRollContract(state, w, 0);
+			const std::string fit = mercBuildContractFit(kSource, c, &start);
+			REQUIRE_FALSE(fit.empty());
+			const std::string first = block(fit, "Team0Objective1");
+			if (!c.garrison.empty()) {
+				sawGarrison = true;
+				CHECK(c.garrisonCommander == "Lieutenant Sandoval");
+				CHECK(has(c.blurb, "Lieutenant Sandoval is still holding nearby"));
+				CHECK(has(first, "st Title = \"Link up with Lieutenant Sandoval\""));
+				CHECK(has(first, "b HiddenTrigger = FALSE"));
+				CHECK(has(block(fit, "Team0Objective1Action0"), "st Message = \"Lieutenant Sandoval: "));
+				CHECK(block(fit, "Team0Objective2").empty());
+			} else if (!c.civilians.empty()) {
+				sawCivilians = true;
+				CHECK(c.civilianLeader == "Mayor Karras");
+				CHECK(has(first, "b HiddenTrigger = TRUE"));
+				CHECK(has(block(fit, "Team0Objective1Condition0"), "TargetCenterX = 3600.0"));
+				CHECK(has(block(fit, "Team0Objective1Action0"), "st Message = \"Mayor Karras: "));
+			} else {
+				CHECK(first.empty());
+			}
+		}
+		CHECK(sawGarrison);
+		CHECK(sawCivilians);
+	}
+
 	TEST_CASE("without a place for them there are no bystanders")
 	{
 		MercContract c = testContract();

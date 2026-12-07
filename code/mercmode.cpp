@@ -45,8 +45,10 @@ std::string readWholeFile(const char* path)
 
 // The start pair this contract uses on its map, from the survey's file beside
 // the campaign file. False when the file, the map or the pair is not there:
-// the contract then starts where the stock mission did.
-bool pickStart(const MercState& state, const MercContract& contract, long slot, MercStart& start)
+// the contract then starts where the stock mission did. spots: the map's
+// quiet places for civilians, from the same file.
+bool pickStart(const MercState& state, const MercContract& contract, long slot, MercStart& start,
+	std::vector<MercSpot>& spots)
 {
 	FullPathFileName path;
 	path.init(campaignPath, "mercstarts", ".txt");
@@ -63,18 +65,30 @@ bool pickStart(const MercState& state, const MercContract& contract, long slot, 
 			if (!found)
 				PAUSE(("Mercenary: bad %s for %s in mercstarts.txt", key, contract.map.c_str()));
 		}
+		const long numSpots = readLong(file, "NumSpots", 0);
+		for (long i = 0; i < numSpots; i++) {
+			char key[32];
+			sprintf(key, "Spot%ld", i);
+			MercSpot spot;
+			if (mercParseSpot(readString(file, key), spot))
+				spots.push_back(spot);
+		}
 	}
 	file.close();
 	return found;
 }
 
 // false on a stock mission that gave no contract, so the board can skip it
-bool writeContract(const MercState& state, const MercContract& contract, long slot)
+bool writeContract(const MercState& state, const MercWorld& world, const MercContract& rolled, long slot)
 {
 	FullPathFileName source;
-	source.init(missionPath, contract.map.c_str(), ".fit");
+	source.init(missionPath, rolled.map.c_str(), ".fit");
+	MercContract contract = rolled;
 	MercStart start;
-	const bool varied = pickStart(state, contract, slot, start);
+	std::vector<MercSpot> spots;
+	const bool varied = pickStart(state, contract, slot, start, spots);
+	if (varied)
+		contract.crowds = mercRollCrowds(state, world, contract, slot, start, spots);
 	const std::string fit = mercBuildContractFit(readWholeFile(source), contract, varied ? &start : nullptr);
 	if (fit.empty()) {
 		PAUSE(("Mercenary: no contract can be made from mission %s", contract.map.c_str()));
@@ -132,6 +146,16 @@ bool MercMode::init(FitIniFile& campaign)
 		w.champions = mercParseUnits(readString(campaign, "Champions"));
 		w.garrison = mercParseUnits(readString(campaign, "Garrison"));
 		w.civilians = mercParseUnits(readString(campaign, "Civilians"));
+		w.garrisonCommander = readString(campaign, "GarrisonCommander");
+		w.civilianLeader = readString(campaign, "CivilianLeader");
+		const long numLocals = readLong(campaign, "NumLocals", 0);
+		for (long k = 0; k < numLocals; k++) {
+			char key[32];
+			sprintf(key, "Local%ld", k);
+			MercVoice voice;
+			if (mercParseVoice(readString(campaign, key), voice))
+				w.locals.push_back(voice);
+		}
 		w.requiredLicences = readLong(campaign, "RequiredLicences", 0);
 		w.jumpCost = readLong(campaign, "JumpCost", 0);
 		w.tier = readLong(campaign, "Tier", 1);
@@ -163,7 +187,7 @@ const std::vector<MercMode::Entry>& MercMode::rebuild(long cBills)
 			? mercRollRivalContract(state, worlds, rival, slot)
 			: mercRollContract(state, world(), slot);
 		Entry e;
-		if (writeContract(state, contract, slot)) {
+		if (writeContract(state, world(), contract, slot)) {
 			e.fileName = contract.fileName;
 			e.champion = contract.champion;
 			e.rival = contract.rival;

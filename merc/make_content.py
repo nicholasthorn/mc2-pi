@@ -13,21 +13,54 @@ ROOT = pathlib.Path(sys.argv[1]) / "merc" / "data"
 (ROOT / "campaign").mkdir(parents=True, exist_ok=True)
 
 WORLDS = [
-    dict(name="Carver V", x=48, y=196, color=(120, 200, 120), faction="the Chaos March",
+    dict(name="Carver V", commander="Lieutenant Imre Sandoval", leader="Mayor Odette Karras",
+         locals=[
+             "Old Benno|Third lance through here this month. The last one still owes me for the fuel.",
+             "Dr. Ama Reyes|If you must fight, fight away from the clinic. I have no beds left.",
+             "Tomas the hauler|Road is fine as far as the ridge. After that it is pirates and potholes.",
+             "Mirri|Is that a real BattleMech? My brother says they fall over if you push them.",
+             "Foreman Dask|We are pulling the last of the harvest out today. Give us an hour.",
+             "Sister Calla|We pray for whoever wins. It saves time.",
+             "Jax the scrapper|Anything you knock down out there, I get first look at.",
+             "Constable Ruiz|Six deputies and one rifle that works. You are the law today.",
+         ],
+         x=48, y=196, color=(120, 200, 120), faction="the Chaos March",
          desc="A battered frontier world, and a good place to start.",
          champ="Sergeant Major Kell", shop="Purchase03", req=0, cost=0, tier=1,
          maps="mc2_02,mc2_03,mc2_05", enemies="48:Raven,46:Wolfhound,16:Hunchback,45:Werewolf",
          champs="16:Hunchback,874:Bushwacker,18:Catapult",
          garrison="v123:Vedette,v118:Harasser,v145:ArmoredCar",
          civilians="v219:Ambulance,v150:CargoTruck,v148:FuelTruck,v181:Jeep,v238:TroopTransport"),
-    dict(name="Galatea", x=128, y=112, color=(120, 170, 255), faction="the Mercenary Guild",
+    dict(name="Galatea", commander="Captain Rhea Montano", leader="Guildmaster Soren Pike",
+         locals=[
+             "Agent Lowell|Unsigned and looking for work? No? Pity. Take my card anyway.",
+             "Sgt. Okafor, retired|Twenty years in the cockpit. Watch your heat and never trust a quiet ridge.",
+             "Dispatcher Wen|Guild traffic control. Keep your lance off the freight road and we stay friends.",
+             "Pell the bookmaker|I have you at three to one. Do not make me look clever.",
+             "Nadia of the Lucky Seventh|We lost the bidding on this job. Try not to enjoy it too much.",
+             "Mechanic Ortiz|Bring it back in one piece and I charge half. Nobody ever does.",
+             "Recruit Harlan|First week on Galatea. Is it always like this?",
+             "Old Mother Tiber|Mercenaries. You all look the same from down here, and you all pay late.",
+         ],
+         x=128, y=112, color=(120, 170, 255), faction="the Mercenary Guild",
          desc="The old hiring hall of the Inner Sphere, where better money means better enemies.",
          champ="Captain Oriel Voss", shop="Purchase12", req=1, cost=20000, tier=2,
          maps="mc2_09,mc2_11,mc2_12", enemies="874:Bushwacker,18:Catapult,47:Hollander,50:Jaegermech,15:Uller",
          champs="58:Zeus,18:Catapult,50:Jaegermech,52:Madcat",
          garrison="v123:Vedette,v121:Partisan,45:Werewolf,48:Raven",
          civilians="v219:Ambulance,v150:CargoTruck,v148:FuelTruck,v181:Jeep,v238:TroopTransport"),
-    dict(name="Outreach", x=208, y=40, color=(255, 190, 110), faction="the Dragoons",
+    dict(name="Outreach", commander="Major Dietrich Aoki", leader="Proctor Lena Ashby",
+         locals=[
+             "Range Officer Sato|This is a live range. The Dragoons are scoring you whether you like it or not.",
+             "Cadet Brandt|We were told to observe and not get in the way. Observing, sir.",
+             "Quartermaster Iwu|Every round fired out there comes off a ledger. Today it is yours.",
+             "Tech Sergeant Maro|The gait is off on your lead machine. Left actuator. You are welcome.",
+             "Instructor Dahl|I have failed better pilots than you for less. Carry on.",
+             "Hauler Pim|Parts run for the proving ground. If I am late, they will blame you.",
+             "Elder Thane|Three generations of us have watched lances go up this road. Few come back proud.",
+             "Medic Lund|Standing by. I would rather stay bored, if it is all the same to you.",
+         ],
+         x=208, y=40, color=(255, 190, 110), faction="the Dragoons",
          desc="Home of the best mercenaries alive, and they will test you.",
          champ="Colonel Hask", shop="Purchase22", req=2, cost=40000, tier=3,
          maps="mc2_17,mc2_19,mc2_22", enemies="58:Zeus,49:Highlander,52:Madcat,54:Vulture,51:Atlas",
@@ -162,6 +195,8 @@ out = """FITini
 // The mercenary mode's worlds: planning/future-features/OPEN-WORLD.md.
 // Enemies and Champions are ObjectNumber:CSV name, as in a mission's [PartN].
 // Garrison and Civilians (v: a vehicle) turn up on some jobs, on your side but not yours to order.
+// GarrisonCommander and CivilianLeader speak for them; the Locals ("Name|line") are met
+// around the map and say their line when your lance comes by.
 
 [Campaign]
 
@@ -198,6 +233,10 @@ st Enemies = "{w['enemies']}"
 st Champions = "{w['champs']}"
 st Garrison = "{w['garrison']}"
 st Civilians = "{w['civilians']}"
+st GarrisonCommander = "{w['commander']}"
+st CivilianLeader = "{w['leader']}"
+l NumLocals = {len(w['locals'])}
+{chr(10).join('st Local%d = "%s"' % (k, l) for k, l in enumerate(w['locals']))}
 l RequiredLicences = {w['req']}
 l JumpCost = {w['cost']}
 l Tier = {w['tier']}

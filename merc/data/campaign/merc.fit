@@ -3,6 +3,8 @@ FITini
 // The mercenary mode's worlds: planning/future-features/OPEN-WORLD.md.
 // Enemies and Champions are ObjectNumber:CSV name, as in a mission's [PartN].
 // Garrison and Civilians (v: a vehicle) turn up on some jobs, on your side but not yours to order.
+// GarrisonCommander and CivilianLeader speak for them; the Locals ("Name|line") are met
+// around the map and say their line when your lance comes by.
 
 [Campaign]
 
@@ -41,6 +43,17 @@ st Enemies = "48:Raven,46:Wolfhound,16:Hunchback,45:Werewolf"
 st Champions = "16:Hunchback,874:Bushwacker,18:Catapult"
 st Garrison = "v123:Vedette,v118:Harasser,v145:ArmoredCar"
 st Civilians = "v219:Ambulance,v150:CargoTruck,v148:FuelTruck,v181:Jeep,v238:TroopTransport"
+st GarrisonCommander = "Lieutenant Imre Sandoval"
+st CivilianLeader = "Mayor Odette Karras"
+l NumLocals = 8
+st Local0 = "Old Benno|Third lance through here this month. The last one still owes me for the fuel."
+st Local1 = "Dr. Ama Reyes|If you must fight, fight away from the clinic. I have no beds left."
+st Local2 = "Tomas the hauler|Road is fine as far as the ridge. After that it is pirates and potholes."
+st Local3 = "Mirri|Is that a real BattleMech? My brother says they fall over if you push them."
+st Local4 = "Foreman Dask|We are pulling the last of the harvest out today. Give us an hour."
+st Local5 = "Sister Calla|We pray for whoever wins. It saves time."
+st Local6 = "Jax the scrapper|Anything you knock down out there, I get first look at."
+st Local7 = "Constable Ruiz|Six deputies and one rifle that works. You are the law today."
 l RequiredLicences = 0
 l JumpCost = 0
 l Tier = 1
@@ -58,6 +71,17 @@ st Enemies = "874:Bushwacker,18:Catapult,47:Hollander,50:Jaegermech,15:Uller"
 st Champions = "58:Zeus,18:Catapult,50:Jaegermech,52:Madcat"
 st Garrison = "v123:Vedette,v121:Partisan,45:Werewolf,48:Raven"
 st Civilians = "v219:Ambulance,v150:CargoTruck,v148:FuelTruck,v181:Jeep,v238:TroopTransport"
+st GarrisonCommander = "Captain Rhea Montano"
+st CivilianLeader = "Guildmaster Soren Pike"
+l NumLocals = 8
+st Local0 = "Agent Lowell|Unsigned and looking for work? No? Pity. Take my card anyway."
+st Local1 = "Sgt. Okafor, retired|Twenty years in the cockpit. Watch your heat and never trust a quiet ridge."
+st Local2 = "Dispatcher Wen|Guild traffic control. Keep your lance off the freight road and we stay friends."
+st Local3 = "Pell the bookmaker|I have you at three to one. Do not make me look clever."
+st Local4 = "Nadia of the Lucky Seventh|We lost the bidding on this job. Try not to enjoy it too much."
+st Local5 = "Mechanic Ortiz|Bring it back in one piece and I charge half. Nobody ever does."
+st Local6 = "Recruit Harlan|First week on Galatea. Is it always like this?"
+st Local7 = "Old Mother Tiber|Mercenaries. You all look the same from down here, and you all pay late."
 l RequiredLicences = 1
 l JumpCost = 20000
 l Tier = 2
@@ -75,6 +99,17 @@ st Enemies = "58:Zeus,49:Highlander,52:Madcat,54:Vulture,51:Atlas"
 st Champions = "51:Atlas,49:Highlander,52:Madcat,875:Bloodasp"
 st Garrison = "v121:Partisan,16:Hunchback,874:Bushwacker,18:Catapult"
 st Civilians = "v219:Ambulance,v150:CargoTruck,v148:FuelTruck,v181:Jeep,v238:TroopTransport"
+st GarrisonCommander = "Major Dietrich Aoki"
+st CivilianLeader = "Proctor Lena Ashby"
+l NumLocals = 8
+st Local0 = "Range Officer Sato|This is a live range. The Dragoons are scoring you whether you like it or not."
+st Local1 = "Cadet Brandt|We were told to observe and not get in the way. Observing, sir."
+st Local2 = "Quartermaster Iwu|Every round fired out there comes off a ledger. Today it is yours."
+st Local3 = "Tech Sergeant Maro|The gait is off on your lead machine. Left actuator. You are welcome."
+st Local4 = "Instructor Dahl|I have failed better pilots than you for less. Carry on."
+st Local5 = "Hauler Pim|Parts run for the proving ground. If I am late, they will blame you."
+st Local6 = "Elder Thane|Three generations of us have watched lances go up this road. Few come back proud."
+st Local7 = "Medic Lund|Standing by. I would rather stay bored, if it is all the same to you."
 l RequiredLicences = 2
 l JumpCost = 40000
 l Tier = 3

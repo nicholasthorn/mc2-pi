@@ -1,0 +1,48 @@
+// merc_civ_rounds: a civilian of a mercenary contract's crowd (code/merccontract.cpp).
+// Drives a small circuit round where it started, ignoring contacts.
+// The points are set from where it starts, so one file serves every map; the
+// survey keeps six cells of open ground round a civilian spot (scripts/map_poi.py).
+fsm merc_civ_rounds;
+	var
+		static WorldPosition		startPosition;
+		static PatrolState		wayState;
+		static PatrolPath			wayPath;
+
+function init;
+	code
+		getObjectPosition(-1, startPosition);
+		wayState[0] = PATROL_TYPE_LOOPING;
+		wayState[1] = 4;
+		wayState[2] = 1000;
+		wayState[3] = PATROL_DIRECTION_FORWARD;
+		wayState[4] = 0;
+		wayState[5] = -1;
+		wayState[6] = CONTACT_CRITERIA_ENEMY + CONTACT_CRITERIA_VISUAL_OR_SENSOR + CONTACT_CRITERIA_NOT_DISABLED;
+		wayPath[0, 0] = startPosition[0] + 0.0;
+		wayPath[0, 1] = startPosition[1] + 0.0;
+		wayPath[1, 0] = startPosition[0] + 100.0;
+		wayPath[1, 1] = startPosition[1] + 0.0;
+		wayPath[2, 0] = startPosition[0] + 100.0;
+		wayPath[2, 1] = startPosition[1] + 100.0;
+		wayPath[3, 0] = startPosition[0] + 0.0;
+		wayPath[3, 1] = startPosition[1] + 100.0;
+endfunction;
+
+function update : integer;
+	code
+		return(0);
+endfunction;
+
+state parked;
+	code
+		update;
+endstate;
+
+state start;
+	code
+		update;
+		corePatrol(wayState, wayPath, -1);
+		trans parked;
+endstate;
+
+endfsm.

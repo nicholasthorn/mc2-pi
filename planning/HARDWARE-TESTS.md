@@ -233,6 +233,18 @@ Renderers: **GL** is a desktop GL build (`MC2_GLES=OFF`), **GLES** a GLES build
       the enemy; civilian vehicles sit near the fight and can be hit. Judge
       whether it adds anything, whether the garrison is too strong or too weak,
       and whether losing civilians should cost something.
+- [ ] **Mercenary contracts: civilians around the map, and named leaders.**
+      (`future-features/OPEN-WORLD.md`, GL) `merc/data` now also holds
+      `missions/warriors/merc_civ_rounds.abl` and `merc_civ_shuttle.abl`.
+      Ordinary contracts have one to three small groups of grey civilian
+      vehicles beside the map's sites, some parked, some driving about. Walk a
+      unit up to a group (within 300 units): one line from a named local shows
+      in the comms window, once. A garrison's objective names its commander,
+      who speaks on link-up. Judge: does the map feel lived in or just
+      cluttered; are the lines noticed at all in the comms window; are there
+      too many or too few; do the moving vehicles get in the way of the lance
+      or of the fight; is grey against orange enough to tell civilians from
+      the garrison.
 
 - [ ] **Selection groups** (branch `spec/selection-groups`), stock and Omnitech,
       any renderer. Every icon shows a 1 at the right end of its strip at the

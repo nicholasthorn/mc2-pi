@@ -257,6 +257,27 @@ class Pairs(unittest.TestCase):
         self.assertIn('st Start0 = "1.0,2.0,3.0,4.0,5.0,6.0"', text)
         self.assertIn('st Start1 = "1.0,2.0,3.0,4.0"', text)
 
+    def test_civilian_spots_are_clear_ground_by_the_sites_and_apart(self):
+        entry = dict(self.entry)
+        entry['objects'] = self.entry['objects'] + [
+            obj('Farm', 3050, 950), obj('Barn', 3150, 950), obj('Silo', 3050, 1050)]
+        pois = mp.find_pois(entry)
+        mp.anchor_pois(pois, self.areas)
+        spots = mp.civilian_spots(pois, self.areas)
+        self.assertEqual(len(spots), 2)
+        for x, y in spots:
+            self.assertTrue(mp.clear_ground(self.areas, x, y, mp.SPOT_CLEAR))
+        (ax, ay), (bx, by) = spots
+        self.assertGreaterEqual(mp._dist(ax, ay, bx, by), mp.SPOT_GAP)
+        self.assertEqual(len(mp.civilian_spots(pois, self.areas, limit=1)), 1)
+
+    def test_the_fit_file_lists_a_maps_spots(self):
+        pairs = [{'player': [1.0, 2.0], 'enemy': [3.0, 4.0], 'npc': None, 'walk': 9.0, 'target': 'a'}]
+        text = mp.render_starts_fit([('m', pairs, [[10.0, 20.0], [30.0, -40.0]]), ('n', pairs)])
+        self.assertIn('l NumSpots = 2', text)
+        self.assertIn('st Spot1 = "30.0,-40.0"', text)
+        self.assertIn('l NumSpots = 0', text)
+
     def test_the_fit_file_lists_each_map(self):
         pairs = mp.start_pairs(self.entry, self.pois, self.areas, lo=800, hi=1500, per_target=2)
         text = mp.render_starts_fit([('field', pairs), ('empty', [])])

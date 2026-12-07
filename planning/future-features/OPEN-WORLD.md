@@ -755,6 +755,52 @@ link-up completes, the garrison joins the fight, and the civilians are still
 alive at the end. Not built: a reward or penalty tied to who survives, and the
 rival as a third party.
 
+### A lived-in map: civilians with something to say (experiment, 2026-12-07)
+
+The idea from the playtest notes: a world that feels lived in, with civilians
+"just messing around" who talk to you when you walk up, as the townsfolk of a
+handheld role-playing game do. Built as an experiment on ordinary contracts
+(never a licence fight or the rival's):
+
+- **Where.** The survey tool now also writes each map's civilian spots to
+  `mercstarts.txt` (`NumSpots`, `SpotN`): open ground (six cells each way)
+  beside the map's sites and nav markers, at least 600 units apart, the bigger
+  sites first, up to ten a map (the nine contract maps have 2 to 10).
+- **Who and how many.** `mercRollCrowds` picks one to three spots and puts one
+  to three of the world's civilian vehicles at each, from its own random
+  stream (the fight and the bystanders roll as before). Spots within 900 units
+  of the enemy, or on the player's start or the bystanders' point, stay empty.
+- **Doing what.** Each vehicle gets one of three things to do: stay parked,
+  drive a small circuit (`merc_civ_rounds`), or shuttle to a point 200 units
+  north and back (`merc_civ_shuttle`). The brains are static files, so their
+  routes are set from where the vehicle starts.
+- **Talking.** Each world lists eight locals in `merc.fit` (`LocalN =
+  "Name|line"`). One per crowd says their line in the comms window when any of
+  the player's units comes within 300 units: a hidden objective
+  (`HiddenTrigger`, `MoveAnyUnitToArea`, a `DisplayTextMessage` action), so
+  nothing shows in the objective list and nobody speaks twice on one job.
+- **Allies and civilians are told apart**, by name, colour and behaviour
+  rather than by a separate side in the engine. Each world names a
+  `GarrisonCommander` and a `CivilianLeader`. The briefing and the link-up
+  objective use the commander's name ("Link up with Lieutenant Imre
+  Sandoval") and the commander speaks when the lance arrives; the leader
+  speaks for civilians caught at the bystanders' point when there is no
+  garrison there. Garrison units stay orange; every civilian is now grey.
+  Both are still team 0 under commander 2: a third commander for civilians
+  was not tried, because the engine gives it nothing to do that the colour
+  and the brains do not already.
+
+Checked headless (Linux desktop GL): in traces on mc2_03 and mc2_05 the line
+fires with the lance beside the crowd, the circuit and shuttle vehicles move
+and the parked one stays; all 144 start pairs load clean with rolled crowds (1 to 3 groups each, 682 civilian vehicles in all, none moved or off the map, no script errors), and the UI walk passes.
+
+What it is not, yet: the lines are text only and each is said once (walking up
+again gets nothing); civilians do not react to the fight (they neither flee
+nor stop); nothing marks a crowd on the map except its grey vehicles; and the
+lines are not tied to the place (a clinic line can be said beside a fuel
+depot). Whether it reads as "lived in" needs a person playing it
+(`planning/HARDWARE-TESTS.md`).
+
 ### Order
 
 1. No new tool: unused corners of the maps, night and weather, more job types

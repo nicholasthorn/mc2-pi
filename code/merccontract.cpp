@@ -281,12 +281,16 @@ MercContract mercRollContract(const MercState& state, const MercWorld& world, lo
 			const size_t count = 1 + others.pick(2) + (tier > 2 ? 1 : 0);
 			for (size_t i = 0; i < count; i++)
 				c.garrison.push_back(world.garrison[others.pick(world.garrison.size())]);
-			c.blurb += " The local garrison is still holding nearby: link up and it will fight beside you.";
+			c.garrisonCommander = world.garrisonCommander;
+			c.blurb += world.garrisonCommander.empty()
+				? " The local garrison is still holding nearby: link up and it will fight beside you."
+				: " " + world.garrisonCommander + " is still holding nearby with the local garrison: link up and they will fight beside you.";
 		}
 		if ((kind == 2 || kind == 3) && !world.civilians.empty()) {
 			const size_t count = 2 + others.pick(3);
 			for (size_t i = 0; i < count; i++)
 				c.civilians.push_back(world.civilians[others.pick(world.civilians.size())]);
+			c.civilianLeader = world.civilianLeader;
 			c.blurb += " Civilian vehicles are caught in the area.";
 		}
 	}
@@ -500,6 +504,73 @@ long mercPickStart(const MercState& state, long slot, long count)
 	return static_cast<long>(rng.pick(static_cast<size_t>(count)));
 }
 
+bool mercParseSpot(const std::string& text, MercSpot& spot)
+{
+	const std::vector<std::string> items = mercParseList(text);
+	if (items.size() != 2)
+		return false;
+	spot.x = static_cast<float>(std::atof(items[0].c_str()));
+	spot.y = static_cast<float>(std::atof(items[1].c_str()));
+	return true;
+}
+
+bool mercParseVoice(const std::string& text, MercVoice& voice)
+{
+	const size_t bar = text.find('|');
+	if (bar == std::string::npos)
+		return false;
+	voice.name = trim(text.substr(0, bar));
+	voice.line = trim(text.substr(bar + 1));
+	return !voice.name.empty() && !voice.line.empty();
+}
+
+std::vector<MercCrowd> mercRollCrowds(const MercState& state, const MercWorld& world,
+	const MercContract& contract, long slot, const MercStart& start, const std::vector<MercSpot>& spots)
+{
+	std::vector<MercCrowd> out;
+	if (contract.champion || contract.rival || world.civilians.empty())
+		return out;
+
+	const auto apart = [](float ax, float ay, float bx, float by, float gap) {
+		return (ax - bx) * (ax - bx) + (ay - by) * (ay - by) >= gap * gap;
+	};
+	std::vector<MercSpot> open;
+	for (const MercSpot& s : spots) {
+		if (apart(s.x, s.y, start.enemyX, start.enemyY, MERC_CROWD_FROM_ENEMY)
+			&& apart(s.x, s.y, start.playerX, start.playerY, 400.0f)
+			&& (!start.hasNpc || apart(s.x, s.y, start.npcX, start.npcY, 400.0f)))
+			open.push_back(s);
+	}
+
+	// its own stream again: the fight and the bystanders roll as they did
+	Rng rng(state.seed ^ 0x7f4a7c15u,
+		static_cast<uint32_t>(state.contractsDone) * 7u + static_cast<uint32_t>(state.world) * 131u,
+		static_cast<uint32_t>(slot));
+	static const char* const kDoing[] = {"dredattack01", "merc_civ_rounds", "merc_civ_shuttle"};
+	std::vector<MercVoice> voices = world.locals;
+	const size_t places = 1 + rng.pick(3);
+	for (size_t i = 0; i < places && !open.empty(); i++) {
+		const size_t at = rng.pick(open.size());
+		MercCrowd crowd;
+		crowd.x = open[at].x;
+		crowd.y = open[at].y;
+		open.erase(open.begin() + static_cast<std::ptrdiff_t>(at));
+		const size_t count = 1 + rng.pick(3);
+		for (size_t k = 0; k < count; k++) {
+			crowd.units.push_back(world.civilians[rng.pick(world.civilians.size())]);
+			crowd.brains.push_back(kDoing[rng.pick(sizeof(kDoing) / sizeof(kDoing[0]))]);
+		}
+		if (!voices.empty()) {
+			// nobody says their piece twice on one job
+			const size_t who = rng.pick(voices.size());
+			crowd.voice = voices[who];
+			voices.erase(voices.begin() + static_cast<std::ptrdiff_t>(who));
+		}
+		out.push_back(crowd);
+	}
+	return out;
+}
+
 std::string mercBuildContractFit(const std::string& sourceFit, const MercContract& contract,
 	const MercStart* start)
 {
@@ -590,8 +661,12 @@ std::string mercBuildContractFit(const std::string& sourceFit, const MercContrac
 	const long numPlayer = static_cast<long>(playerParts.size());
 	const long numEnemy = static_cast<long>(contract.lance.size());
 	const long numOther = static_cast<long>(others.size());
-	out += "[Warriors]\nul NumWarriors = " + std::to_string(numPlayer + numEnemy + numOther) + "\n\n";
-	out += "[Parts]\nul NumParts = " + std::to_string(numPlayer + numEnemy + numOther) + "\n\n";
+	long numCrowd = 0;
+	for (const MercCrowd& crowd : contract.crowds)
+		numCrowd += static_cast<long>(crowd.units.size());
+	const std::string numUnits = std::to_string(numPlayer + numEnemy + numOther + numCrowd);
+	out += "[Warriors]\nul NumWarriors = " + numUnits + "\n\n";
+	out += "[Parts]\nul NumParts = " + numUnits + "\n\n";
 
 	for (long i = 0; i < numPlayer; i++) {
 		const std::string id = std::to_string(i + 1);
@@ -641,34 +716,60 @@ std::string mercBuildContractFit(const std::string& sourceFit, const MercContrac
 	// On the player's team under their own commander, as the stock missions field
 	// allies and ambulances: the enemy shoots at them, the player cannot order them,
 	// and the job (destroy every unit not on the player's team) does not count them.
-	for (long i = 0; i < numOther; i++) {
-		const std::string id = std::to_string(numPlayer + numEnemy + i + 1);
-		const MercUnit& unit = others[static_cast<size_t>(i)];
-		const float* off = kOffsets[static_cast<size_t>(i) % numOffsets];
-		// the garrison engages what its side has found; civilians have no weapons to use
-		const bool armed = static_cast<size_t>(i) < contract.garrison.size();
-		out += std::string("[Warrior") + id + "]\nst Profile = \"PMWGreen\"\nst Brain = \""
-			+ (armed ? "merc_garrison" : "dredattack01") + "\"\nl NumCells = 3\nl NumStaticVars = 0\n\n";
+	// The garrison is orange and civilians grey, so the two read apart on the map.
+	const auto bystander = [&](long index, const MercUnit& unit, float x, float y,
+		const std::string& brain, const char* colour) {
+		const std::string id = std::to_string(numPlayer + numEnemy + index + 1);
+		out += "[Warrior" + id + "]\nst Profile = \"PMWGreen\"\nst Brain = " + quoted(brain)
+			+ "\nl NumCells = 3\nl NumStaticVars = 0\n\n";
 		out += "[Warrior" + id + "Cell0]\nl Cell = 2\nl MemType = 1\nf Value = 150.000000\n\n";
 		out += "[Warrior" + id + "Cell1]\nl Cell = 9\nl MemType = 0\nf Value = 0.000000\n\n";
 		out += "[Warrior" + id + "Cell2]\nl Cell = 28\nl MemType = 0\nf Value = 0.000000\n\n";
 		out += "[Part" + id + "]\nul ObjectNumber = " + std::to_string(unit.objectNumber)
 			+ "\nul ControlType = 2\nb PlayerPart = FALSE\nc MyIcon = 0\nc TeamID = 0\nc CommanderID = 2\nul Pilot = " + id;
-		out += std::string("\nf PositionX = ") + formatFloat(num, sizeof(num), start->npcX + off[0]);
-		out += std::string("\nf PositionY = ") + formatFloat(num, sizeof(num), start->npcY + off[1]);
+		out += std::string("\nf PositionX = ") + formatFloat(num, sizeof(num), x);
+		out += std::string("\nf PositionY = ") + formatFloat(num, sizeof(num), y);
 		out += std::string("\nf Rotation = 0.000000\nl Active = 1\nl Exists = 1\nf Damage = 0.000000"
-			"\nul BaseColor = -2790912\nul HighlightColor1 = -1\nul HighlightColor2 = -1"
-			"\nul SelfRepairBehavior = 1\nul ControlDataType = ") + (unit.vehicle ? "2" : "1")
+			"\nul BaseColor = ") + colour + "\nul HighlightColor1 = -1\nul HighlightColor2 = -1"
+			"\nul SelfRepairBehavior = 1\nul ControlDataType = " + (unit.vehicle ? "2" : "1")
 			+ "\nst ObjectProfile = " + (unit.vehicle ? "\"pv20500\"" : "\"PM101100\"") + "\nst CSVFile = "
-			+ quoted(unit.csvFile) + "\nul VariantNumber = 0\nul SquadNum = " + std::to_string(numEnemy + i + 1)
+			+ quoted(unit.csvFile) + "\nul VariantNumber = 0\nul SquadNum = " + std::to_string(numEnemy + index + 1)
 			+ "\nul NumAlternatives = 0\nul AlternativeStartIndex = 0"
 			"\nl[15] IndicesOfAlternatives = -1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,\n\n";
+	};
+	static const char* const kGarrisonColour = "-2790912";
+	static const char* const kCivilianColour = "-3618616";
+	for (long i = 0; i < numOther; i++) {
+		const float* off = kOffsets[static_cast<size_t>(i) % numOffsets];
+		// the garrison engages what its side has found; civilians have no weapons to use
+		const bool armed = static_cast<size_t>(i) < contract.garrison.size();
+		bystander(i, others[static_cast<size_t>(i)], start->npcX + off[0], start->npcY + off[1],
+			armed ? "merc_garrison" : "dredattack01", armed ? kGarrisonColour : kCivilianColour);
+	}
+	long crowdIndex = numOther;
+	for (const MercCrowd& crowd : contract.crowds) {
+		for (size_t i = 0; i < crowd.units.size(); i++) {
+			const float* off = kOffsets[i % numOffsets];
+			bystander(crowdIndex++, crowd.units[i], crowd.x + off[0], crowd.y + off[1],
+				i < crowd.brains.size() ? crowd.brains[i] : std::string("dredattack01"), kCivilianColour);
+		}
 	}
 
 	out += "[Commander0Group:0]\nl[12] Mates = " + matesLine(1, numPlayer) + "\n\n";
 	out += "[Commander1Group:0]\nl[12] Mates = " + matesLine(numPlayer + 1, numEnemy) + "\n\n";
+	// groups are read in order until one is missing: the bystanders, then each crowd
+	long group = 0;
 	if (numOther)
-		out += "[Commander2Group:0]\nl[12] Mates = " + matesLine(numPlayer + numEnemy + 1, numOther) + "\n\n";
+		out += "[Commander2Group:" + std::to_string(group++) + "]\nl[12] Mates = "
+			+ matesLine(numPlayer + numEnemy + 1, numOther) + "\n\n";
+	long crowdFirst = numPlayer + numEnemy + numOther + 1;
+	for (const MercCrowd& crowd : contract.crowds) {
+		const long size = static_cast<long>(crowd.units.size());
+		if (!size)
+			continue;
+		out += "[Commander2Group:" + std::to_string(group++) + "]\nl[12] Mates = " + matesLine(crowdFirst, size) + "\n\n";
+		crowdFirst += size;
+	}
 
 	std::string objectiveText = objective->text;
 	setValue(objectiveText, "st", "Title", quoted(contract.title));
@@ -691,28 +792,60 @@ std::string mercBuildContractFit(const std::string& sourceFit, const MercContrac
 	setValue(objectiveText, "ul", "NumFailureConditions", "0");
 	setValue(objectiveText, "ul", "NumFailureActions", "0");
 
-	// The garrison waits for the player's lance to reach it (its brain,
-	// merc_garrison, watches objective 1): left to itself it attacks at once
-	// and is gone before the player arrives.
-	const bool linkUp = numOther > 0 && !contract.garrison.empty();
-	out += std::string("[Team0Objectives]\nul NumObjectives = ") + (linkUp ? "2" : "1") + "\n\n";
+	// Objectives after the first are places the lance can walk to. The garrison
+	// waits for the first of them (its brain, merc_garrison, watches objective
+	// 1): left to itself it attacks at once and is gone before the player
+	// arrives. The rest are hidden: someone there speaks when the lance comes by.
+	struct Reach {
+		std::string title;			// "" for a hidden one
+		std::string description;
+		std::string message;
+		float x;
+		float y;
+		float radius;
+		long reward;
+	};
+	std::vector<Reach> reaches;
+	if (numOther > 0 && !contract.garrison.empty()) {
+		const std::string who = contract.garrisonCommander.empty() ? "the garrison" : contract.garrisonCommander;
+		reaches.push_back({"Link up with " + who, "Reach the garrison and it will join your attack.",
+			(contract.garrisonCommander.empty() ? "Garrison" : contract.garrisonCommander)
+				+ ": Good to see friendly armour. We are with you: lead on.",
+			start->npcX, start->npcY, 400.0f, contract.pay / 10});
+	} else if (numOther > 0 && !contract.civilianLeader.empty()) {
+		reaches.push_back({"", "", contract.civilianLeader
+				+ ": Keep the shooting away from my people and we will stay out of your way.",
+			start->npcX, start->npcY, MERC_TALK_RADIUS, 0});
+	}
+	for (const MercCrowd& crowd : contract.crowds) {
+		if (!crowd.units.empty() && !crowd.voice.name.empty())
+			reaches.push_back({"", "", crowd.voice.name + ": " + crowd.voice.line, crowd.x, crowd.y, MERC_TALK_RADIUS, 0});
+	}
+
+	out += "[Team0Objectives]\nul NumObjectives = " + std::to_string(1 + reaches.size()) + "\n\n";
 	out += "[Team0Objective0]\n" + objectiveText + "\n";
 	out += "[Team0Objective0Condition0]\nul ConditionSpecies = 0\nst ConditionSpeciesString = \"DestroyAllEnemyUnits\"\n\n";
-	if (linkUp) {
-		const std::string x = formatFloat(num, sizeof(num), start->npcX);
-		const std::string y = formatFloat(num, sizeof(num), start->npcY);
-		out += "[Team0Objective1]\nst Title = \"Link up with the garrison\"\nb TitleUseResourceString = FALSE"
-			"\nst Description = \"Reach the garrison and it will join your attack.\"\nb DescriptionUseResourceString = FALSE"
-			"\nul Priority = 2\nul ResourcePoints = " + std::to_string(contract.pay / 10)
+	for (size_t i = 0; i < reaches.size(); i++) {
+		const Reach& r = reaches[i];
+		const bool hidden = r.title.empty();
+		const std::string name = "Team0Objective" + std::to_string(i + 1);
+		const std::string x = formatFloat(num, sizeof(num), r.x);
+		const std::string y = formatFloat(num, sizeof(num), r.y);
+		out += "[" + name + "]\nst Title = " + quoted(hidden ? r.message : r.title) + "\nb TitleUseResourceString = FALSE"
+			"\nst Description = " + quoted(r.description) + "\nb DescriptionUseResourceString = FALSE"
+			"\nul Priority = 2\nul ResourcePoints = " + std::to_string(r.reward)
 			+ "\nb PreviousPrimaryObjectiveMustBeComplete = FALSE\nb AllPreviousPrimaryObjectivesMustBeComplete = FALSE"
-			"\nb DisplayMarker = TRUE\nf MarkerX = " + x + "\nf MarkerY = " + y
-			+ "\nb HiddenTrigger = FALSE\nb ActivateOnFlag = FALSE\nst ActivateFlagID = \"0\""
+			"\nb DisplayMarker = " + (hidden ? "FALSE" : "TRUE") + "\nf MarkerX = " + x + "\nf MarkerY = " + y
+			+ "\nb HiddenTrigger = " + (hidden ? "TRUE" : "FALSE") + "\nb ActivateOnFlag = FALSE\nst ActivateFlagID = \"0\""
 			"\nb ResetStatusOnFlag = FALSE\nst ResetStatusFlagID = \"\""
-			"\nul NumConditions = 1\nul NumActions = 0\nul NumFailureConditions = 0\nul NumFailureActions = 0"
+			"\nul NumConditions = 1\nul NumActions = 1\nul NumFailureConditions = 0\nul NumFailureActions = 0"
 			"\nst ObjectiveModel = \"\"\nl ModelType = 0\nl BaseColor = -1\nl HighlightColor = -1\nl HighlightColor2 = -1"
 			"\nul ModelID Version = 2\nl ModelID = -1\nf ModelScale = 1.000000\n\n";
-		out += "[Team0Objective1Condition0]\nul ConditionSpecies = 18\nst ConditionSpeciesString = \"MoveAnyUnitToArea\""
-			"\nf TargetCenterX = " + x + "\nf TargetCenterY = " + y + "\nf TargetRadius = 400.000000\n\n";
+		out += "[" + name + "Condition0]\nul ConditionSpecies = 18\nst ConditionSpeciesString = \"MoveAnyUnitToArea\""
+			"\nf TargetCenterX = " + x + "\nf TargetCenterY = " + y
+			+ "\nf TargetRadius = " + formatFloat(num, sizeof(num), r.radius) + "\n\n";
+		out += "[" + name + "Action0]\nul ActionSpecies = 2\nst ActionSpeciesString = \"DisplayTextMessage\""
+			"\nst Message = " + quoted(r.message) + "\n\n";
 	}
 	for (int team = 1; team < 8; team++)
 		out += "[Team" + std::to_string(team) + "Objectives]\nul NumObjectives = 0\n\n";
