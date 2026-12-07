@@ -245,6 +245,7 @@ class Pairs(unittest.TestCase):
             nx, ny = p['npc']
             walk = self.areas.path_length((nx, ny), tuple(p['enemy']))
             self.assertTrue(mp.NPC_NEAR <= walk <= mp.NPC_FAR)
+            self.assertGreaterEqual(mp._dist(nx, ny, p['enemy'][0], p['enemy'][1]), mp.NPC_GAP)
             self.assertGreaterEqual(mp._dist(nx, ny, p['player'][0], p['player'][1]), mp.NPC_FROM_PLAYER)
             self.assertGreaterEqual(mp._dist(nx, ny, 2450, 2050), 300)
             self.assertTrue(mp.clear_ground(self.areas, nx, ny, mp.ENEMY_CLEAR))

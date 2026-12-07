@@ -389,7 +389,7 @@ TEST_SUITE("Merc")
 			CHECK(has(part.c_str(), "c TeamID = 1"));
 			CHECK(has(part.c_str(), ("ul Pilot = " + std::to_string(i)).c_str()));
 			CHECK(has(part.c_str(), c.lance[static_cast<size_t>(i - 2)].csvFile.c_str()));
-			CHECK(has(block(fit, "Warrior" + std::to_string(i)).c_str(), "dredattack01"));
+			CHECK(has(block(fit, "Warrior" + std::to_string(i)).c_str(), "merc_enemy"));
 		}
 	}
 

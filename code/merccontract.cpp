@@ -619,9 +619,10 @@ std::string mercBuildContractFit(const std::string& sourceFit, const MercContrac
 		const std::string id = std::to_string(numPlayer + i + 1);
 		const MercUnit& unit = contract.lance[static_cast<size_t>(i)];
 		const float* off = kOffsets[static_cast<size_t>(i) % numOffsets];
-		// the brain's settings, as all 677 of its uses in the stock missions have them
+		// merc_enemy goes for any enemy within 150 m (750 units); the stock dredattack01
+		// only answers fire. The cells are as the stock missions give that brain.
 		out += "[Warrior" + id + "]\nst Profile = " + quoted(contract.pilotProfile)
-			+ "\nst Brain = \"dredattack01\"\nl NumCells = 3\nl NumStaticVars = 0\n\n";
+			+ "\nst Brain = \"merc_enemy\"\nl NumCells = 3\nl NumStaticVars = 0\n\n";
 		out += "[Warrior" + id + "Cell0]\nl Cell = 2\nl MemType = 1\nf Value = 150.000000\n\n";
 		out += "[Warrior" + id + "Cell1]\nl Cell = 9\nl MemType = 0\nf Value = 0.000000\n\n";
 		out += "[Warrior" + id + "Cell2]\nl Cell = 28\nl MemType = 0\nf Value = 0.000000\n\n";

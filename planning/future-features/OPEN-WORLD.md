@@ -714,9 +714,10 @@ a base, dull ground, a long walk), which needs playing.
 Some ordinary contracts now have other people on the map (a quarter each:
 nobody, a garrison, civilians, both; never on a licence fight or the rival's).
 Each world lists its `Garrison` and `Civilians` in `merc.fit` (`v` marks a
-vehicle). They stand at a third point of the start pair, a walk of 400 to 900
-units from the enemy and at least 800 from the player's start; 129 of the 144
-pairs have room for one, and a pair without gets nobody.
+vehicle). They stand at a third point of the start pair, a walk of 1,100 to
+1,700 units from the enemy (and at least 1,100 in a straight line) and at
+least 800 from the player's start; 141 of the 144 pairs have room for one, and
+a pair without gets nobody.
 
 What the engine made of the plan:
 
@@ -733,15 +734,26 @@ What the engine made of the plan:
   its vehicles destroyed within a minute in a trace). So its own brain,
   `merc_garrison`, waits for a second, secondary objective: "Link up with the
   garrison" (reach its marker; a tenth of the pay). From then on it attacks any
-  enemy within 1,500 units, and the enemy's return fire reaches the civilians.
+  enemy it or its side can see, wherever that is on the map.
 - Civilians are unarmed vehicles with the stock brain: they stay where they are.
+  The engine does not pick unarmed units as targets (`TARGET_PRIORITY_MOVER`
+  adds `CONTACT_CRITERIA_ARMED`), so only stray fire hurts them.
+- **Contract enemies now attack on sight** (2026-12-07). Their brain is
+  `merc_enemy` (the mission builder's guard brain): it goes for any armed
+  enemy within 150 m and still answers fire from farther off.
+- **A brain's radius is in metres, a map's positions are in units of a fifth
+  of a metre** (`GameObject::distanceFrom` multiplies by `metersPerWorldUnit`,
+  0.2). The first try gave the enemy a radius of 350, which is 1,750 units:
+  with the player far away it walked 850 units to the waiting garrison and
+  destroyed it. Hence 150 m (750 units) and the 1,100 unit gap above.
 
 Checked headless: every pair loads with bystanders (no unit moved or off the
-map); with the player far away nobody moves; with the player at the garrison
-the link-up completes, the garrison attacks, and the job is won with civilians
-still alive. Not built: civilians that move (a convoy needs a route), a
-reward or penalty tied to who survives, enemies that come at the player, and
-the rival as a third party.
+map); with the player far away nobody moves and the garrison is untouched;
+with the player 500 units from the enemy the enemy attacks first and the job
+is won with the garrison never involved; with the player at the garrison the
+link-up completes, the garrison joins the fight, and the civilians are still
+alive at the end. Not built: a reward or penalty tied to who survives, and the
+rival as a third party.
 
 ### Order
 

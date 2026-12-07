@@ -223,7 +223,10 @@ Renderers: **GL** is a desktop GL build (`MC2_GLES=OFF`), **GLES** a GLES build
       never find you, and whether the same map now feels different.
 - [ ] **Mercenary contracts: garrisons and civilians.**
       (`future-features/OPEN-WORLD.md`, GL) `merc/data` now also holds
-      `missions/warriors/merc_garrison.abl`. About half the ordinary contracts
+      `missions/warriors/merc_garrison.abl` and `merc_enemy.abl`. Contract
+      enemies now come at you once you are within 750 units (they used to wait
+      to be shot): judge whether that distance feels right. About half the
+      ordinary contracts
       say in their briefing that a garrison is holding or that civilians are in
       the area. Check: the second objective "Link up with the garrison" shows
       with its marker; reaching it completes it and the garrison then goes for

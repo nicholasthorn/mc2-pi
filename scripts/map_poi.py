@@ -422,8 +422,12 @@ def start_candidates(areas, target, lo, hi, step=4):
 PLAYER_CLEAR = 6        # cells of open ground each way round a player start
 ENEMY_CLEAR = 4         # and round where the enemy lance stands
 EDGE_CELLS = 8          # nothing this close to the map's edge
-NPC_NEAR = 400.0        # bystanders (a garrison, civilians) stand a walk of
-NPC_FAR = 900.0         # this much from the enemy,
+NPC_GAP = 1100.0        # bystanders (a garrison, civilians) stand this far from the
+                        # enemy in a straight line: the enemy's brain goes for anything
+                        # within 150 m, which is 750 here (a brain's radius is in
+                        # metres, 5 units each), and both groups spread 128 each way
+NPC_NEAR = 1100.0       # and a walk of
+NPC_FAR = 1700.0        # this much from it,
 NPC_FROM_PLAYER = 800.0  # and not on top of the player's start
 
 
@@ -515,6 +519,7 @@ def start_pairs(entry, pois, areas, lo=1500.0, hi=3500.0, turret_gap=900.0,
                     picked.append(mid[(len(mid) // 2 + rank) % len(mid)])
         near = [(x, y, walk) for x, y, walk in start_candidates(areas, enemy, NPC_NEAR, NPC_FAR, step=2)
                 if clear_ground(areas, x, y, ENEMY_CLEAR)
+                and _dist(x, y, enemy[0], enemy[1]) >= NPC_GAP
                 and not any(_dist(x, y, tx, ty) < turret_gap for tx, ty in turrets)]
         middle = (NPC_NEAR + NPC_FAR) / 2
         near.sort(key=lambda c: (abs(c[2] - middle), c[0], c[1]))
