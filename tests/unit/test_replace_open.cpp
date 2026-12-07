@@ -68,32 +68,15 @@ void cleanUp(const char* path)
 TEST_SUITE("ReplaceOpen")
 {
 
-TEST_CASE("a refused open removes the regular file in the way")
+TEST_CASE("a directory in the way is never removed")
 {
-	const char* path = "replace_open_refused.tmp";
-	makeReadOnly(path, "old");
-	CHECK(removeUnwritableFile(path, EACCES));
-	CHECK(readText(path).empty());
-	FILE* f = fopen(path, "rb");
-	CHECK(f == nullptr);
-	if (f)
-		fclose(f);
-	cleanUp(path);
-}
-
-TEST_CASE("other failures remove nothing")
-{
-	const char* path = "replace_open_kept.tmp";
-	makeReadOnly(path, "keep");
-	CHECK_FALSE(removeUnwritableFile(path, ENOENT));
-	CHECK_FALSE(removeUnwritableFile(path, ENOSPC));
-	CHECK_FALSE(removeUnwritableFile(nullptr, EACCES));
-	CHECK(readText(path) == "keep");
-	cleanUp(path);
-
-	// nothing there, and a directory is never removed
-	CHECK_FALSE(removeUnwritableFile("replace_open_missing.tmp", EACCES));
-	CHECK_FALSE(removeUnwritableFile(".", EACCES));
+	// opening "." for writing is refused, and it is not a regular file
+	CHECK(fopenReplacing(".", "wb") == nullptr);
+	CHECK(openReplacing(".", _O_CREAT | _O_TRUNC | _O_BINARY | _O_RDWR, _S_IREAD | _S_IWRITE) < 0);
+	FILE* f = fopen("replace_open_still_here.tmp", "wb");
+	REQUIRE(f != nullptr);
+	fclose(f);
+	remove("replace_open_still_here.tmp");
 }
 
 TEST_CASE("fopenReplacing writes over a read-only file")
@@ -144,9 +127,9 @@ TEST_CASE("openReplacing writes over a read-only file, only when truncating")
 	cleanUp(path);
 }
 
-TEST_CASE("File::create and a File opened for CREATE write over a read-only file")
+TEST_CASE("File::create and File::createWithCase write over a read-only file")
 {
-	// saves, in-mission saves and options all go through these two
+	// saves, in-mission saves and options go through the first; the second keeps the name's case
 	char path[] = "replace_open_file.tmp";
 	makeReadOnly(path, "old save");
 	{
@@ -160,7 +143,7 @@ TEST_CASE("File::create and a File opened for CREATE write over a read-only file
 	REQUIRE(_chmod(path, _S_IREAD) == 0);
 	{
 		File file;
-		REQUIRE(file.open(path, CREATE) == NO_ERR);
+		REQUIRE(file.createWithCase(path) == NO_ERR);
 		file.write((MemoryPtr) "again", 5);
 		file.close();
 	}

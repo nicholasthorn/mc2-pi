@@ -5,9 +5,12 @@
 #include <cerrno>
 #include <fcntl.h>
 
-bool removeUnwritableFile(const char* path, int error)
+// The step both opens share, after one failed with errno `error`: removes path
+// when the open was refused (EACCES, EPERM) and path is a regular file. True
+// when it was removed and the open is worth trying again.
+static bool removeUnwritableFile(const char* path, int error)
 {
-	if (!path || (error != EACCES && error != EPERM))
+	if (error != EACCES && error != EPERM)
 		return false;
 
 	struct _stat st;
@@ -48,5 +51,5 @@ int openReplacing(const char* path, int flags, int permissions)
 	if (removeUnwritableFile(path, error))
 		return _open(path, flags, permissions);
 	errno = error;
-	return fd;
+	return -1;
 }

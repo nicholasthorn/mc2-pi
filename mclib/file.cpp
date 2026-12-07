@@ -612,10 +612,8 @@ long File::createWithCase(const char* fName )
 	fileMode = CREATE;
 	//_fmode = _O_BINARY;
 
-	handle = _creat(fileName,_S_IWRITE);
-	// a file in the way that cannot be written (a save restored with adb) is replaced
-	if (handle == INVALID_HANDLE_VALUE && removeUnwritableFile(fileName, errno))
-		handle = _creat(fileName,_S_IWRITE);
+	// _creat, but a file in the way that cannot be written (a save restored with adb) is replaced
+	handle = openReplacing(fileName, _O_CREAT | _O_TRUNC | _O_RDWR, _S_IWRITE);
 	if (handle == INVALID_HANDLE_VALUE)
 	{
 		lastError = errno;
