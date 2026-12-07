@@ -111,6 +111,14 @@ class StagedMoves(unittest.TestCase):
         with self.assertRaises(bmd.MediaError):
             bmd.check_room((1280, 720), (1280, 720), bmd.ground_move(pull), 'pull')
 
+    def test_a_filmed_shot_holds_its_last_frame_when_its_line_runs_longer(self):
+        self.assertEqual(list(bmd.held(iter([1, 2, 3]), 5, 'p1.mp4')), [1, 2, 3, 3, 3])
+        self.assertEqual(list(bmd.held(iter([1, 2, 3]), 2, 'p1.mp4')), [1, 2])
+
+    def test_a_filmed_shot_without_frames_is_refused(self):
+        with self.assertRaises(bmd.MediaError):
+            list(bmd.held(iter([]), 3, 'p1.mp4'))
+
     @staticmethod
     def seen(view, x, y):
         """The image pixel a frame pixel shows, under Pillow AFFINE data."""
