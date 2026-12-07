@@ -107,7 +107,15 @@ BOOL CopyFile(  LPCTSTR lpExistingFileName,
         dst_flags |= O_EXCL;
 
     int dst = open(lpNewFileName, dst_flags, permissions);
+    if(dst == -1 && !bFailIfExists && (errno == EACCES || errno == EPERM)) {
+        // A file in the way that we may not write (options.cfg restored with adb
+        // belongs to the shell user) is replaced, as gameos/utils/replace_open.cpp
+        // does for the game's own writers. unlink() does not remove a directory.
+        if(unlink(lpNewFileName) == 0)
+            dst = open(lpNewFileName, dst_flags, permissions);
+    }
     if(dst == -1) {
+        close(src);
         return FALSE;
     }
 

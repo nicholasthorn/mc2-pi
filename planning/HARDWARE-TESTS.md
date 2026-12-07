@@ -206,6 +206,14 @@ Renderers: **GL** is a desktop GL build (`MC2_GLES=OFF`), **GLES** a GLES build
 - [ ] **Helicopter dust cloud** (`mech3d.cpp`) draws with the plain matrix,
       unlike the water wake next to it. Check whether it looks wrong.
 
+- [ ] **Saving over a file restored with adb** (PR #209, Quest). Push a saved
+      game into the app's `files/.mechcommander2/savegame/` with `adb push`
+      (it is then owned by the shell user), start the game and save over that
+      slot. Check: the save succeeds and `mc2.log` has a line "replaced a file
+      that could not be overwritten". Before the fix the save failed with
+      error 13. The same for `options.cfg`: push one, change an option, quit,
+      and check the change is kept on the next start.
+
 - [ ] **Selection groups** (branch `spec/selection-groups`), stock and Omnitech,
       any renderer. Every icon shows a 1 at the right end of its strip at the
       start. Select two mechs, Ctrl + 2: their strips change colour and show 2;
