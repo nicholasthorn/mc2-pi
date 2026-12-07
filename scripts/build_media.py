@@ -250,6 +250,37 @@ def check_room(src, size, move, what):
                                  ' (cut it again with direct.py cut)' % (what, z))
 
 
+def held(frames, n, what):
+    """n frames from frames, the last held if there are fewer (a filmed
+    clip a frame or two short of its line's share)."""
+    last = None
+    for _ in range(n):
+        last = next(frames, last)
+        if last is None:
+            raise MediaError('%s: no frames' % what)
+        yield last
+
+
+def clip_frames(path, size):
+    """A filmed shot's clip (direct.py path) as Pillow RGB frames at FPS,
+    scaled to cover size and cropped to it."""
+    from PIL import Image
+    w, h = size
+    p = subprocess.Popen(['ffmpeg', '-v', 'error', '-i', path, '-vf',
+                          'fps=%d,scale=%d:%d:force_original_aspect_ratio=increase,crop=%d:%d' % (FPS, w, h, w, h),
+                          '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'],
+                         stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    try:
+        while True:
+            buf = p.stdout.read(w * h * 3)
+            if len(buf) < w * h * 3:
+                return
+            yield Image.frombytes('RGB', size, buf)
+    finally:
+        p.kill()
+        p.wait()
+
+
 def share(total, weights):
     """total split in proportion to weights (a line's length between its
     staged shots)."""
@@ -421,7 +452,9 @@ class Builder:
         between its shots in proportion to theirs; hard cuts, then the
         caption and fades as for a still. A flat shot (layered false) is
         one image and plays the camera move alone: a ground move on it
-        (bg_push, bg_pan) has nothing to move and is not played."""
+        (bg_push, bg_pan) has nothing to move and is not played. A filmed
+        shot (clip) plays its clip from the start, its last frame held if
+        the line gives it longer."""
         # frames per shot, the last taking the remainder so the line's video
         # is as long as its voice
         total = int(secs * FPS + 0.5)
@@ -434,7 +467,12 @@ class Builder:
         for s, n in zip(shots, counts):
             def img(name):
                 return Image.open(os.path.join(d, '%s%d.png' % (name, s['num'])))
-            if not s['layered']:
+            if s.get('clip'):
+                # filmed: the engine's camera made the move (direct.py path)
+                path = os.path.join(d, s['clip'])
+                yield from held(clip_frames(path, size), n, path)
+                continue
+            if not s.get('layered'):
                 yield from move_frames(img('r').convert('RGB'), n, size, *layer_move(s, 1.0))
                 continue
             plate, ground = img('bg').convert('RGB'), ground_move(s)

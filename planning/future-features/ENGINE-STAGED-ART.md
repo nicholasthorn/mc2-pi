@@ -300,9 +300,25 @@ wides go high. A long lens needs a clear line over a long way, which
 clearings rarely give. The new moves are 2D moves over one engine frame
 and its plate, so an arc or a crane is the look of one (the layers
 sliding against each other), not the camera travelling: a mech does not
-turn to show its other side. The real thing is a camera path in the
-shot's ABL (interpolated per frame) and every frame shot, which the engine
-can already do (`MC2_SHOT_FRAME` takes a list); not built.
+turn to show its other side.
+
+Filmed shots (2026-12-07) are the real thing: each move also has a
+`path` for the engine's camera (dolly, lens zoom, truck, rise, orbit,
+turn, tilt; a dolly zoom narrows the lens as it pulls back, a reveal ends
+on the board's framing). `direct.py path` writes the shot's camera script,
+keys every 0.2 s joined by straight lines, the shots one after another
+with half a second's hold after each cut; one `-bench` run shoots every
+frame (`MC2_SHOT_FRAME` takes the whole list, 30 fps, the fixed step), a
+second the plate when a shot is a silhouette (its mask frame by frame),
+and `direct.py film` makes each shot a clip. No engine change was needed.
+`build_media.py` plays a filmed shot (`clip` in cut.json) as it is, its
+last frame held if the line gives it longer. The intro3 intents board
+filmed this way took about 80 s to shoot in WSL (llvmpipe) for 16 s of
+cut. Found on the way: a push on a depth shot is a lens zoom, as a dolly
+goes through the foreground; and a camera that turns or looks up sees
+past the engine's cloud layer into black, which the 2D cut never showed
+(the painted sky of `style_cut.py` is per still; filmed shots need it per
+frame, turning with the camera; not done).
 
 ### Ways of looking
 
