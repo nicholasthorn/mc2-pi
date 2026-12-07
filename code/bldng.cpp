@@ -895,7 +895,8 @@ long Building::update (void)
 		// if building recaptured play a sound
 		if ( (ObjectManager->getByWatchID(parent)->getTeamId() != Team::home->getId()) && (turn > 5) && (getTeamId() != -1))
 			soundSystem->playBettySample(BETTY_BUILDING_RECAPTURED);
-		setTeamId(ObjectManager->getByWatchID(parent)->getTeam()->getId(),false);
+		// getTeamId(), not getTeam()->getId(): a parent on no side has no Team
+		setTeamId(ObjectManager->getByWatchID(parent)->getTeamId(),false);
 	}
 
 	//-----------------------------------------------
@@ -965,7 +966,9 @@ long Building::setTeamId (long _teamId, bool setup)
 			if ((teamId == Team::home->getId()) && MPlayer->missionSettings.resourceBuilding)
 				soundSystem->playBettySample(BETTY_RESOURCES);
 		}
-		else {
+		else if (teamId == Team::home->getId()) {
+			// only the player's capture pays: a script can now hand a
+			// building to the enemy or to no side (objectChangeSides)
 			LogisticsData::instance->addResourcePoints(getResourcePoints());
 			soundSystem->playBettySample(BETTY_RESOURCES);
 		}

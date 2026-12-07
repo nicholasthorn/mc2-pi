@@ -170,6 +170,15 @@ def label_text(text):
 NEAR_BG = 0.45   # a staged shot's ground takes this share of its camera move; the mechs all of it
 
 
+def view_half(src, size, z):
+    """Half the frame's width and height at zoom z over a still of src
+    (w, h) pixels scaled to cover the frame `size`, as fractions of the
+    still: a view centre nearer an edge than this is held in."""
+    (w, h), (W, H) = src, size
+    s = max(float(W) / w, float(H) / h) * z
+    return (min(0.5, W / (2.0 * s * w)), min(0.5, H / (2.0 * s * h)))
+
+
 def move_view(t, src, size, z0, z1, c0, c1):
     """The camera at t (0 to 1) of a move over a still of src (w, h)
     pixels: the still scaled to cover the frame `size`, then zoomed from z0
@@ -180,7 +189,7 @@ def move_view(t, src, size, z0, z1, c0, c1):
     (w, h), (W, H) = src, size
     z = z0 + (z1 - z0) * t
     s = max(float(W) / w, float(H) / h) * z     # frame pixels per image pixel
-    half = (min(0.5, W / (2.0 * s * w)), min(0.5, H / (2.0 * s * h)))
+    half = view_half(src, size, z)
     c = [min(max(a + (b - a) * t, m), 1.0 - m) for a, b, m in zip(c0, c1, half)]
     return (1.0 / s, 0.0, c[0] * w - W / (2.0 * s), 0.0, 1.0 / s, c[1] * h - H / (2.0 * s))
 
@@ -207,6 +216,38 @@ def layer_move(shot, k):
     c0 = tuple(shot['centre'])
     c1 = (c0[0] + shot['pan'][0] * k, c0[1] + shot['pan'][1] * k)
     return shot['zoom'], shot['zoom'] + shot['push'] * k, c0, c1
+
+
+def ground_move(shot):
+    """(z0, z1, c0, c1) for a staged shot's ground (bg): its own move when
+    the cut gives one (bg_push, bg_pan: an arc, a dolly zoom, a pan or
+    tilt that moves everything together; a missing one is no move), else
+    NEAR_BG of the mechs'."""
+    if 'bg_push' not in shot and 'bg_pan' not in shot:
+        return layer_move(shot, NEAR_BG)
+    c0 = tuple(shot['centre'])
+    push, pan = shot.get('bg_push', 0.0), shot.get('bg_pan', (0.0, 0.0))
+    return shot['zoom'], shot['zoom'] + push, c0, (c0[0] + pan[0], c0[1] + pan[1])
+
+
+ROOM_SLACK = 0.002   # rounding in direct.py's zoom; far less than a pixel's move
+
+
+def check_room(src, size, move, what):
+    """Raise MediaError when a layer's move (z0, z1, c0, c1) over a still of
+    src pixels leaves the still: below zoom 1 the frame shows past its
+    edges, and a centre past view_half is held in, so the layer would stop
+    part-way while the others go on. direct.py cut zooms in far enough
+    (room_zoom); this catches a cut that did not. Checking both ends is
+    enough: the centre moves linearly and the room changes monotonically."""
+    z0, z1, c0, c1 = move
+    for z, c in ((z0, c0), (z1, c1)):
+        if z < 1.0 - 1e-9:
+            raise MediaError('%s: zoom %.3f shows past the edges of the still' % (what, z))
+        for v, m in zip(c, view_half(src, size, z)):
+            if v < m - ROOM_SLACK or v > 1.0 - m + ROOM_SLACK:
+                raise MediaError('%s: the move needs more zoom than %.3f to stay inside the still'
+                                 ' (cut it again with direct.py cut)' % (what, z))
 
 
 def share(total, weights):
@@ -376,8 +417,11 @@ class Builder:
         """A line from staged shots: each one's camera move (cut.json) over
         its engine frame, the mechs' layer (fg) taking all of the move and
         the ground (bg, the clean plate) NEAR_BG of it, which is the
-        parallax; the line's length shared between its shots in proportion
-        to theirs; hard cuts, then the caption and fades as for a still."""
+        parallax, or its own move (ground_move); the line's length shared
+        between its shots in proportion to theirs; hard cuts, then the
+        caption and fades as for a still. A flat shot (layered false) is
+        one image and plays the camera move alone: a ground move on it
+        (bg_push, bg_pan) has nothing to move and is not played."""
         # frames per shot, the last taking the remainder so the line's video
         # is as long as its voice
         total = int(secs * FPS + 0.5)
@@ -393,7 +437,10 @@ class Builder:
             if not s['layered']:
                 yield from move_frames(img('r').convert('RGB'), n, size, *layer_move(s, 1.0))
                 continue
-            bg = move_frames(img('bg').convert('RGB'), n, size, *layer_move(s, NEAR_BG))
+            plate, ground = img('bg').convert('RGB'), ground_move(s)
+            if 'bg_push' in s or 'bg_pan' in s:
+                check_room(plate.size, size, ground, '%s/cut.json: shot %s ground' % (d, s['num']))
+            bg = move_frames(plate, n, size, *ground)
             fg = move_frames(img('fg').convert('RGBA'), n, size, *layer_move(s, 1.0))
             for b, f in zip(bg, fg):
                 b.paste(f, (0, 0), f)   # the mechs over the ground, by their alpha

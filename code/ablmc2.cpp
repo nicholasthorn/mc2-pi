@@ -2079,8 +2079,15 @@ void execObjectChangeSides (void) {
 		}
 	else {
 		object = getObject(objectId);
-		if (object)
-			object->setTeam(Team::teams[newObjectSide]);
+		// setTeam() is a no-op that no class overrides, so the stock call
+		// never changed anything; setTeamId() is what each object type
+		// implements (buildings, turrets, gates). Movers stay a no-op, as
+		// before: their setTeamId(..., false) leaves them off every roster.
+		// -1 is no side; anything outside -1..MAX_TEAMS-1 is a script error.
+		if ((newObjectSide < -1) || (newObjectSide >= MAX_TEAMS))
+			PAUSE(("ABL objectChangeSides: object %ld, bad side %ld", objectId, newObjectSide));
+		else if (object && !object->isMover())
+			object->setTeamId(newObjectSide, false);
 	}
 }
 

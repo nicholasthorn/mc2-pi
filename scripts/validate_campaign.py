@@ -524,6 +524,12 @@ def check_campaign(data, path, missions_seen=None):
         need = _int(fit.get(gb, 'NumberToComplete'), 0)
         if need > have:
             err('[%s] NumberToComplete = %d but the group has %d missions' % (gb, need, have))
+        # the engine needs every Mandatory mission done as well as
+        # NumberToComplete (code/logisticsmissioninfo.cpp)
+        mandatory = sum(1 for m in range(have) if _bool(fit.get('%sMission%d' % (gb, m), 'Mandatory', 'FALSE')))
+        if mandatory > need:
+            err('[%s] %d missions are Mandatory but NumberToComplete = %d: the player must play all %d'
+                % (gb, mandatory, need, mandatory))
         op = fit.get(gb, 'OperationFile')
         if op and not data.exists('art/' + _ext(op, '.fit')):
             err('[%s] OperationFile %s: no art/%s.fit' % (gb, op, op.lower()))
