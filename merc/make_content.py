@@ -267,7 +267,7 @@ BRAINS.mkdir(parents=True, exist_ok=True)
 
 # The cells a contract hands merc_raider (kRaid... in code/merccontract.cpp).
 RAID_TARGET_X, RAID_TARGET_Y, RAID_DELAY, RAID_FIRST_GOAL, RAID_LAST_GOAL = 30, 31, 32, 33, 34
-RAID_REACH = 800        # metres it goes for an enemy once it marches, as the waves of build_mission.py
+RAID_REACH = 800        # metres it goes for an enemy once it marches, as render_wave in build_mission.py
 
 
 def raider_brain(name):
@@ -287,6 +287,7 @@ fsm %(name)s;
 		static PatrolPath			attackPatrolPath;
 		static boolean			released;
 		static real				marchTime;
+		static real				nextGoalCheck;
 		static integer			firstGoal;
 		static integer			lastGoal;
 		static integer			AttackStateHandle;
@@ -307,6 +308,7 @@ function init;
 		setTargetPriority(2, TARGET_PRIORITY_NONE, 0, 0, 0);
 		AttackStateHandle = getStateHandle("attack");
 		released = false;
+		nextGoalCheck = 0.0;
 %(patrol)s		attackPatrolPath[0, 0] = raidTarget[0];
 		attackPatrolPath[0, 1] = raidTarget[1];
 endfunction;
@@ -316,7 +318,9 @@ function update : integer;
 			if (getTime > marchTime) then
 				released = true;
 			endif;
-			if (firstGoal >= 0) then
+			// the objectives once a second: each check can walk every unit on the map
+			if ((firstGoal >= 0) and (getTime > nextGoalCheck)) then
+				nextGoalCheck = getTime + 1.0;
 				for goal = firstGoal to lastGoal do
 					if (checkObjectiveStatus(goal) == 1) then
 						released = true;
@@ -358,7 +362,7 @@ endfsm.
 """ % {"name": name, "tx": RAID_TARGET_X, "ty": RAID_TARGET_Y, "delay": RAID_DELAY,
        "first": RAID_FIRST_GOAL, "last": RAID_LAST_GOAL, "reach": RAID_REACH,
        "hold": ENEMY_REACH, "engage": int(ENEMY_REACH * 1.5), "crit": bm.CRITERIA,
-       "vars": bm.UPDATE_VARS.replace("\tcode\n", "\t\tinteger\t\tgoal;\n\tcode\n", 1),
+       "vars": bm.update_vars("\t\tinteger\t\tgoal;\n"),
        "events": bm.PILOT_EVENTS, "common": bm.COMMON,
        "patrol": bm._patrol("attackPatrolState", 1)}
 

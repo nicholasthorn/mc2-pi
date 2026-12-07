@@ -1215,14 +1215,15 @@ TEST_SUITE("Merc")
 			const std::string pilot = block(fit, "Warrior" + id);
 			CHECK(has(pilot, "st Brain = \"merc_raider\""));
 			CHECK(has(pilot, "l NumCells = 8"));
-			// where to march, and when: read before the stock cells, which end the reading
-			CHECK(has(block(fit, "Warrior" + id + "Cell1"), "l Cell = 30\nl MemType = 1\nf Value = 3000.000000"));
-			CHECK(has(block(fit, "Warrior" + id + "Cell2"), "l Cell = 31\nl MemType = 1\nf Value = -900.000000"));
-			CHECK(has(block(fit, "Warrior" + id + "Cell3"), "l Cell = 32\nl MemType = 1\nf Value = 80.000000"));
-			CHECK(has(block(fit, "Warrior" + id + "Cell4"), "l Cell = 33\nl MemType = 1\nf Value = -1.000000"));
-			CHECK(has(block(fit, "Warrior" + id + "Cell5"), "l Cell = 34\nl MemType = 1\nf Value = -1.000000"));
-			CHECK(has(block(fit, "Warrior" + id + "Cell6"), "l Cell = 9\n"));
-			CHECK(has(block(fit, "Warrior" + id + "Cell7"), "l Cell = 28\n"));
+			// where to march, and when, after the stock cells: an integer cell is written
+			// "l Value", which the engine reads (the stock "f Value" ends the reading)
+			CHECK(has(block(fit, "Warrior" + id + "Cell3"), "l Cell = 30\nl MemType = 1\nf Value = 3000.000000"));
+			CHECK(has(block(fit, "Warrior" + id + "Cell4"), "l Cell = 31\nl MemType = 1\nf Value = -900.000000"));
+			CHECK(has(block(fit, "Warrior" + id + "Cell5"), "l Cell = 32\nl MemType = 1\nf Value = 80.000000"));
+			CHECK(has(block(fit, "Warrior" + id + "Cell6"), "l Cell = 33\nl MemType = 1\nf Value = -1.000000"));
+			CHECK(has(block(fit, "Warrior" + id + "Cell7"), "l Cell = 34\nl MemType = 1\nf Value = -1.000000"));
+			CHECK(has(block(fit, "Warrior" + id + "Cell1"), "l Cell = 9\nl MemType = 0\nl Value = 0\n"));
+			CHECK(has(block(fit, "Warrior" + id + "Cell2"), "l Cell = 28\nl MemType = 0\nl Value = 0\n"));
 		}
 		// the garrison fights from the start: there is nothing to link up with
 		CHECK(has(block(fit, "Warrior4"), "st Brain = \"merc_enemy\""));
@@ -1299,18 +1300,18 @@ TEST_SUITE("Merc")
 		// the raiders march on the first nav point once any of the two is reached
 		const std::string pilot = block(fit, "Warrior2");
 		CHECK(has(pilot, "st Brain = \"merc_raider\""));
-		CHECK(has(block(fit, "Warrior2Cell1"), "l Cell = 30\nl MemType = 1\nf Value = 0.000000"));
-		CHECK(has(block(fit, "Warrior2Cell2"), "l Cell = 31\nl MemType = 1\nf Value = 1000.000000"));
-		CHECK(has(block(fit, "Warrior2Cell3"), "f Value = 300.000000"));
-		CHECK(has(block(fit, "Warrior2Cell4"), "l Cell = 33\nl MemType = 1\nf Value = 2.000000"));
-		CHECK(has(block(fit, "Warrior2Cell5"), "l Cell = 34\nl MemType = 1\nf Value = 3.000000"));
+		CHECK(has(block(fit, "Warrior2Cell3"), "l Cell = 30\nl MemType = 1\nf Value = 0.000000"));
+		CHECK(has(block(fit, "Warrior2Cell4"), "l Cell = 31\nl MemType = 1\nf Value = 1000.000000"));
+		CHECK(has(block(fit, "Warrior2Cell5"), "f Value = 300.000000"));
+		CHECK(has(block(fit, "Warrior2Cell6"), "l Cell = 33\nl MemType = 1\nf Value = 2.000000"));
+		CHECK(has(block(fit, "Warrior2Cell7"), "l Cell = 34\nl MemType = 1\nf Value = 3.000000"));
 
 		// without a garrison the nav points move up
 		c.garrison.clear();
 		const std::string alone = mercBuildContractFit(kSource, c, &start);
 		CHECK(has(block(alone, "Team0Objective1"), "st Title = \"Sweep Nav Alpha\""));
-		CHECK(has(block(alone, "Warrior2Cell4"), "f Value = 1.000000"));
-		CHECK(has(block(alone, "Warrior2Cell5"), "f Value = 2.000000"));
+		CHECK(has(block(alone, "Warrior2Cell6"), "f Value = 1.000000"));
+		CHECK(has(block(alone, "Warrior2Cell7"), "f Value = 2.000000"));
 	}
 
 	TEST_CASE("a demolition names the nearest building the lance guards")

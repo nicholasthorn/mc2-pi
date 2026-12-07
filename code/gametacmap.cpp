@@ -259,7 +259,7 @@ void GameTacMap::render()
 	//(Camera::setCameraOrigin).
 	if (gos_GetVRTabletop())
 	{
-		const float radius = 0.5f * (float)Terrain::visibleVerticesPerSide * Terrain::worldUnitsPerVertex;
+		const float radius = land->getClipRange();
 		static const float kSides[4][2] = {{-1.0f, 1.0f}, {-1.0f, -1.0f}, {1.0f, -1.0f}, {1.0f, 1.0f}};
 		for (int corner = 0; corner < 4; corner++)
 		{

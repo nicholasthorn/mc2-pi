@@ -80,7 +80,8 @@ bool pickStart(const MercState& state, const MercContract& contract, long slot, 
 			if (mercParseSpot(readNumbered(file, "Spot", i), spot))
 				spots.push_back(spot);
 		}
-		const long numTargets = readLong(file, "NumTargets", 0);
+		// only a demolition names a building
+		const long numTargets = contract.job == MERC_JOB_DEMOLITION ? readLong(file, "NumTargets", 0) : 0;
 		for (long i = 0; i < numTargets; i++) {
 			MercTarget target;
 			if (mercParseTarget(readNumbered(file, "Target", i), target))

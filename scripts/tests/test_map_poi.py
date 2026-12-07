@@ -261,7 +261,7 @@ class Pairs(unittest.TestCase):
     def test_the_fit_file_gives_six_numbers_with_bystanders_and_four_without(self):
         pairs = [{'player': [1.0, 2.0], 'enemy': [3.0, 4.0], 'npc': [5.0, 6.0], 'walk': 9.0, 'target': 'a'},
                  {'player': [1.0, 2.0], 'enemy': [3.0, 4.0], 'npc': None, 'walk': 9.0, 'target': 'a'}]
-        text = mp.render_starts_fit([('m', pairs, [])])
+        text = mp.render_starts_fit([('m', pairs, [], [])])
         self.assertIn('st Start0 = "1.0,2.0,3.0,4.0,5.0,6.0"', text)
         self.assertIn('st Start1 = "1.0,2.0,3.0,4.0"', text)
 
@@ -285,7 +285,7 @@ class Pairs(unittest.TestCase):
 
     def test_the_fit_file_lists_a_maps_spots(self):
         pairs = [{'player': [1.0, 2.0], 'enemy': [3.0, 4.0], 'npc': None, 'walk': 9.0, 'target': 'a'}]
-        text = mp.render_starts_fit([('m', pairs, [[10.0, 20.0], [30.0, -40.0]]), ('n', pairs, [])])
+        text = mp.render_starts_fit([('m', pairs, [[10.0, 20.0], [30.0, -40.0]], []), ('n', pairs, [], [])])
         self.assertIn('l NumSpots = 2', text)
         self.assertIn('st Spot1 = "30.0,-40.0"', text)
         self.assertIn('l NumSpots = 0', text)
@@ -306,14 +306,14 @@ class Pairs(unittest.TestCase):
     def test_the_fit_file_lists_a_maps_targets(self):
         pairs = [{'player': [1.0, 2.0], 'enemy': [3.0, 4.0], 'npc': None, 'walk': 9.0, 'target': 'a'}]
         text = mp.render_starts_fit([('m', pairs, [], [[-1130.666504, 704.0, 166, 123, -1, 'Ammo Dump']]),
-                                     ('n', pairs, [])])
+                                     ('n', pairs, [], [])])
         self.assertIn('l NumTargets = 1', text)
         self.assertIn('st Target0 = "-1130.666504,704.000000,166,123,-1,Ammo Dump"', text)
         self.assertIn('l NumTargets = 0', text)
 
     def test_the_fit_file_lists_each_map(self):
         pairs = mp.start_pairs(self.entry, self.pois, self.areas, lo=800, hi=1500, per_target=2)
-        text = mp.render_starts_fit([('field', pairs, []), ('empty', [], [])])
+        text = mp.render_starts_fit([('field', pairs, [], []), ('empty', [], [], [])])
         self.assertTrue(text.startswith('FITini'))
         self.assertIn('[field]', text)
         self.assertIn('l NumStarts = %d' % len(pairs), text)

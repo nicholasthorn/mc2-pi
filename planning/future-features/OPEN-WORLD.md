@@ -833,7 +833,7 @@ Three things the engine decided:
   the pilot's memory cells, which the mission file sets per unit. The engine
   stops reading a pilot's cells at the first integer cell written the way the
   stock missions write it (`f Value`, which the integer reader does not find),
-  so the contract's cells are real numbers and come before those.
+  so a contract writes its integer cells as `l Value` and every cell is read.
 - **"Destroy" counts a friend as captured.** `DestroySpecificEnemyUnit` is
   done when the unit is dead or on the player's team, so used on the garrison
   it failed the job in the first frame. `DeadOrFledSpecificEnemyUnit` has no

@@ -691,6 +691,13 @@ state attack;
 endstate;
 """
 
+
+def update_vars(extra=''):
+    """The locals and first lines of a brain's update function; extra: more
+    local declarations, each a line."""
+    return UPDATE_VARS.replace('\tcode\n', extra + '\tcode\n', 1)
+
+
 UPDATE_VARS = """	var
 		boolean		processingPilotEvents;
 		integer		pilotEventID;

@@ -2000,7 +2000,8 @@ void Camera::inverseProjectZ (Stuff::Vector4D &screen, Stuff::Vector3D &point)
 
 	//VR: the depth guessed below assumes a camera pitched down at a narrow view:
 	//at the headset's, or with the head level, the corners of the screen land
-	//anywhere. Its one user is the minimap's wedge: meet the ground instead.
+	//anywhere: meet the ground instead. Its users are the minimap's wedge off the
+	//tabletop (GameTacMap::render) and the drag box's ground (vrGroundForScreen).
 	if (gos_IsVR())
 	{
 		const float tanX = tan(camera_fov * 0.5f * DEGREES_TO_RADS);

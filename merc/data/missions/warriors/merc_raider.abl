@@ -12,6 +12,7 @@ fsm merc_raider;
 		static PatrolPath			attackPatrolPath;
 		static boolean			released;
 		static real				marchTime;
+		static real				nextGoalCheck;
 		static integer			firstGoal;
 		static integer			lastGoal;
 		static integer			AttackStateHandle;
@@ -32,6 +33,7 @@ function init;
 		setTargetPriority(2, TARGET_PRIORITY_NONE, 0, 0, 0);
 		AttackStateHandle = getStateHandle("attack");
 		released = false;
+		nextGoalCheck = 0.0;
 		attackPatrolState[0] = PATROL_TYPE_LINEAR;
 		attackPatrolState[1] = 1;
 		attackPatrolState[2] = 1;
@@ -61,7 +63,9 @@ function update : integer;
 			if (getTime > marchTime) then
 				released = true;
 			endif;
-			if (firstGoal >= 0) then
+			// the objectives once a second: each check can walk every unit on the map
+			if ((firstGoal >= 0) and (getTime > nextGoalCheck)) then
+				nextGoalCheck = getTime + 1.0;
 				for goal = firstGoal to lastGoal do
 					if (checkObjectiveStatus(goal) == 1) then
 						released = true;
