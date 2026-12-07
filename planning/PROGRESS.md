@@ -591,6 +591,8 @@ change, not as a bug fix.
 
 Newest first. `YYYY-MM-DD: what (commit or PR)`.
 
+- 2026-12-02: `scripts/build_media.py` builds movies side by side, one process each (`--jobs`, default every CPU; `--jobs 1` as before): all 13 Thorin movies in 101 s on 16 cores instead of 325 s, the same bytes. Radio calls' noise is seeded from the line, so a build is the same every time; `--keep` keeps a folder a movie.
+
 - 2026-12-01: Galtor reviewed and retuned (mc2-campaigns branch `galtor`): canon fixes from a fresh read of the sourcebook, a 3025 roster (no Wolfhound or Hunter; Flea, Hunchback, UrbanMech and LRM Carrier in their place, a Cyclops for Satterthwaite), and gt04 ends with the 2nd Amphigean arriving and the lance withdrawing, as in canon. All six win in autoplay at Regular. A Flea on mc2_20 can stand still under a wave order (gt03b; that slot is now a Hunchback). The Quest 3 has this branch's APK (#204 engine, so th05's gates work), Thorin and Galtor, and the new th_brief1.
 
 - 2026-12-01: campaign choices work. `build_campaign.py` marked every mission `Mandatory = TRUE`, so a "play one of two" group made the player play both; a group whose `need` is below its mission count now marks its missions optional (`mandatory = [...]` names exceptions), and `validate_campaign.py` errors on more Mandatory missions than `NumberToComplete`. Found by the Galtor test campaign (mc2-campaigns branch `galtor`, built from the skills by a fresh agent: six missions, all won in autoplay). Not walked in the game's UI (#204).
