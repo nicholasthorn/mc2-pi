@@ -206,6 +206,10 @@ The validator (`scripts/validate_campaign.py`, unit tested):
   terrain draws pink and nothing in the log or any run says so.
 - Purchase files: every component of every mech on sale is in the
   component list (else the mech is not offered on stock data).
+  `build_mission.py` adds each listed mech's loadout (its first variant's
+  components with an icon in `compbas.csv`) to the stock list, so every
+  mech in `[purchase] mechs` is sold, Clan mechs too: the stock lists name
+  those from mission 18 on but leave them salvage only.
 - Text: length limits per field (8 KB for a FIT string, less where the
   reading code's buffer is smaller).
 - Then: `scripts/smoke.sh --missions "<name>"` (loads, ABL compiles, runs
@@ -296,6 +300,23 @@ design skills need to know.
   campaign is `data/campaign/<id>.fit` and appears in New Campaign next to
   the stock one.
 - New terrain later: the remaster's editor on Windows, or a port?
-- Gates and walled compounds: put gates and their parent controls in the
-  object dump, so a mission can hand the right controls over (Thorin's
-  th05 found handing both Gate Controls over was not enough).
+- Gates and walled compounds (Thorin's th05, the storm of Blucher's fort
+  on mc2_21). Done: gates and the parent of every gate and turret are in
+  the object dump (`[OBJECT] gate`, `[PARENT]` by the parent's map cell)
+  and the catalogue (`parent`). On mc2_21 that named the east gate's Gate
+  Control and the separate Turret Control powering the gatehouse's seven
+  turrets. Solved (2026-12-01): the lance first reached the east gate and
+  never went through. `MC2_GATE_TRACE=<frames>` (`code/mission.cpp`)
+  prints each gate's side and its control's (`[GATE]`), each powered
+  turret's (`[TURRET]`) and the player units' move orders (`[MOVE]`); it
+  showed the controls never changed side. The cause was a stock bug: the
+  ABL `objectChangeSides` called `GameObject::setTeam`, a no-op no class
+  overrides, so it changed nothing for any object (no stock mission calls
+  it; only the `orders.abi` helpers). It now calls `setTeamId`. With that,
+  `defect` turns both Gate Controls and their gates to the player at
+  Blucher's fall (210 s), the east gate opens, and the lance takes the
+  headquarters (fixed-step autoplay, won at 280 s).
+- A reused map's own turrets: `[mission] neutral = [{building, near}]`
+  puts a Turret Control on no side (team -1) when the mission starts; its
+  turrets follow it and fire on no one until someone captures it. Use the
+  catalogue's `parent` to find the control that powers a group of turrets.

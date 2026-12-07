@@ -285,6 +285,36 @@ class Build(unittest.TestCase):
         files, _ = self.t.build()
         self.assertIn('l Component1 = 25', files['data/missions/purchase_t1.fit'])
 
+    def test_purchase_components_cover_each_mechs_loadout(self):
+        # a mech is on sale only when every MechLab component of its loadout
+        # is listed (variantOnSale); the stock list that names the werewolf
+        # may not cover it. Components with no icon (engine, ammo) never
+        # count (LogisticsComponent::init)
+        def comp(cid, kind, icon):
+            return ','.join([str(cid), kind, 'x'] + ['0'] * 20 + [icon])
+        self.t.put('objects/compbas.csv', '\n'.join(
+            ['Component Table,Type', comp(1, 'Engine', ''), comp(7, 'Weapon', 'w.tga'),
+             comp(155, 'EnergyWeapon', 'flamer.tga'), comp(201, 'Ammo', '0')]) + '\n')
+        rows = ['x,,,,'] * 97
+        rows[25] = 'Item0MasterId,91,-1,-1,1,Fusion Engine'
+        rows[26] = 'Item1MasterId,20,-1,-1,155,Flamer Array'
+        rows[27] = 'Item2MasterId,20,-1,-1,201,Ammo'
+        rows[28] = 'Item3MasterId,94,-1,-1,255,EMPTY!'
+        self.t.put('objects/werewolf.csv', '\n'.join(rows) + '\n')
+        self.t.data = vc.DataTree([self.t.root])     # it indexes the files it is given
+        files, _ = self.t.build()
+        fit = vc.parse_fit(files['data/missions/purchase_t1.fit'], 'p')
+        comps = sorted(int(v) for k, v in fit.blocks['Components'].items() if k.startswith('component'))
+        self.assertEqual(comps, [7, 25, 155])
+
+    def test_a_mech_with_no_csv_is_an_error_when_the_tree_has_compbas(self):
+        self.t.put('objects/compbas.csv', 'Component Table,Type\n' + ','.join(
+            ['155', 'EnergyWeapon', 'x'] + ['0'] * 20 + ['flamer.tga']) + '\n')
+        self.t.data = vc.DataTree([self.t.root])
+        with self.assertRaises(bm.SpecError) as cm:
+            self.t.build()
+        self.assertIn('objects/werewolf.csv', str(cm.exception))
+
 
 class Errors(unittest.TestCase):
     def setUp(self):
@@ -490,6 +520,21 @@ class Kinds(unittest.TestCase):
         script = self.files['data/missions/t1.abl']
         self.assertIn('if ((not defected1) and (checkObjectiveStatus(1) == 1)) then', script)
         self.assertIn('objectChangeSides(122301, 0);', script)
+
+    def test_neutral_buildings_start_on_no_side(self):
+        # a reused map's own Turret Control, set to no side (-1) when the
+        # mission starts: its turrets follow it and fire on no one
+        self.fit(SPEC.replace('briefing = "Go."\n', 'briefing = "Go."\n'
+                              'neutral = [{building = "Hangar", near = [450, 650]}]\n', 1))
+        script = self.files['data/missions/t1.abl']
+        init = script[script.index('function init;'):script.index('endfunction;')]
+        self.assertIn('objectChangeSides(122301, -1);', init)
+
+    def test_neutral_needs_a_building_with_a_part_id(self):
+        with self.assertRaises(bm.SpecError) as cm:
+            self.t.build(SPEC.replace('briefing = "Go."\n', 'briefing = "Go."\n'
+                                      'neutral = [{building = "Nothing", near = [0, 0]}]\n', 1))
+        self.assertIn('Nothing', str(cm.exception))
 
     def test_defect_needs_a_building_with_a_part_id(self):
         with self.assertRaises(bm.SpecError) as cm:

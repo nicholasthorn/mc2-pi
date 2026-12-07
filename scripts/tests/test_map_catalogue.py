@@ -162,6 +162,23 @@ class Dump(unittest.TestCase):
         self.assertEqual((o['id'], o['name']), (1234567, 'Large Fuel Tank'))
         self.assertNotIn('id', mc.parse_dump(LOG)['objects'][0])
 
+    def test_gates_and_their_controls(self):
+        # gates dump as objects; [PARENT] names the building that controls
+        # a gate or powers a turret, by part id
+        log = LOG.replace('[AUTOEXIT]',
+                          '[OBJECT] gate type=800 class=12 team=1 x=10.000000 y=20.000000 row=1 col=2 '
+                          'id=555 name="Gate"\n'
+                          '[OBJECT] building type=801 class=16 team=1 x=11.000000 y=21.000000 row=1 col=3 '
+                          'id=556 name="Gate Control"\n'
+                          '[PARENT] id=555 row=1 col=3\n[PARENT] id=999 row=1 col=3\n'
+                          '[PARENT] id=556 row=7 col=7\n[AUTOEXIT]')
+        objs = {o.get('id'): o for o in mc.parse_dump(log)['objects']}
+        self.assertEqual(objs[555]['kind'], 'gate')
+        # the parent is named by its map cell (the gate's parentId); the
+        # building in that cell is its part id
+        self.assertEqual(objs[555]['parent'], 556)
+        self.assertNotIn('parent', objs[556])          # no building in that cell
+
     def test_starts_in_the_off_map_strip_are_marked(self):
         # the engine's MC2_OFFMAP_REPORT line, positions rounded to the metre
         log = LOG + ('[OFFMAP] m1: Harasser, enemy (team 1, commander 1), starts off the map at '
