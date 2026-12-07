@@ -561,6 +561,81 @@ with a stronger company should feel different.
 - **Holding territory** (Jagged Alliance 2's sectors and militia) is left out:
   it is a different game unless the company is meant to own ground.
 
+## Making the same maps feel different (2026-12-07)
+
+The first playtest found contracts repetitive quickly, and the user's reading
+is that the maps are the cause: the same ground, used the same way. This
+section records what a stock map allows. Read from the code; the building
+changes are not tested yet.
+
+### How a map is laid out
+
+| File | Holds | Changeable |
+|---|---|---|
+| `<name>.pak` | Terrain heights and textures, the baked movement grid, and the list of placed buildings, walls, turrets and trees | The object list by a tool; the terrain only by the editor |
+| `<name>.fit` | Units and starts, teams, objectives, nav markers, forests, sky, weather, light, water, cameras | Freely: text, already generated |
+
+The object list is one packet of the `.pak`: a count, then one 40-byte record
+per object (type, position, rotation, damage, team, parent link, two padding
+ints), read by `GameObjectManager::countTerrainObjects` (`code/objmgr.cpp`).
+A script can rewrite it without the editor.
+
+### What can vary
+
+Already supported by `scripts/build_mission.py`, so free for contracts once the
+board uses the pipeline:
+
+- **Where the fight is.** Stock maps are large and each stock mission uses a
+  fraction; a contract can start in another corner.
+- **Who is there.** Units, skill, numbers, waves, convoys, guards, withdrawals.
+- **What the job is.** Reach, destroy or capture a building, destroy or capture
+  units, drive off, protect; deadlines and chained objectives.
+- **Light and weather.** A map takes another mission's sky: night, fog, rain.
+- **Who owns what.** Buildings and turrets change side; a captured gate control
+  opens its gates.
+
+With a new tool that rewrites the object packet:
+
+- **Remove a building**, best by marking it already destroyed (the damage
+  field), so it shows as rubble.
+- **Change a building's team.**
+- **Add a building**: it renders and can be targeted, named by an objective and
+  captured.
+
+Not without the editor: terrain shape, textures, roads, water bodies, cliffs.
+
+### The catch: movement is baked
+
+The movement grid lives in the `.pak` and is not derived from the buildings at
+load. A deleted record leaves its footprint blocked (an invisible obstacle); a
+building destroyed in play does open its cells (`TerrainObject::markMoveMap`),
+hence "already destroyed" over deletion. An added building probably does not
+block movement, so units would walk through it; the likely fix is to mark
+footprints at load. The long-range path graph is baked too, so anything that
+cuts an area off is out of reach.
+
+### Decided (2026-12-07)
+
+- **Added and removed buildings are tied to the mission**: resources, and things
+  to capture or destroy (a depot to raid, a turret line, a resource building to
+  hold). No set dressing for its own sake.
+- **No added walls.** This also avoids the baked path graph problem.
+- **Add NPCs**: units on the map that are neither the player's lance nor the
+  enemy to kill. Not yet specified; candidates are allied units fighting
+  alongside, neutral traffic and civilians, the client's own garrison to
+  protect, and the rival's lance present as a third party. The builder already
+  has the pieces (sides, `protect`, `convoy`, `withdraw`); what is missing is a
+  neutral or allied side in the spec and a check of how many teams the engine
+  takes.
+
+### Order
+
+1. No new tool: unused corners of the maps, night and weather, more job types
+   (matches "job variety first" from the playtest).
+2. NPCs in generated contracts.
+3. The object packet tool, for mission buildings only, with a spike first:
+   add one and remove one on a stock map and see what movement does.
+
 ## Approach: phases
 
 Each phase can ship and be judged alone. Sizes: S is a few PRs, M is a feature of
