@@ -111,6 +111,14 @@ or layout around it move towards theirs.
 9. **SDL2 to SDL3** (M), with SDL3_mixer and SDL3_ttf: GameOS window, input,
    sound and the Android build, which must keep working on the Quest. Update `ci.yml`, `3rdparty` and the three
    `BUILD-*.md` files.
+   *Status: draft PR, branch `sdl3`.* SDL 3.4.20, SDL_mixer 3.2.4, SDL_ttf
+   3.2.2 (their vcpkg versions) through `cmake/mc2_sdl3.cmake`: an installed
+   package, SDL's VC zips on MSVC (`3rdparty.zip` unchanged), or the pinned
+   sources built static at configure time and cached in CI (no distribution
+   has SDL3_mixer 3.x). Sound keeps SDL2_mixer's levels on a track per
+   channel. Desktop GL and GLES smoked in WSL, the Quest and phone APKs
+   built; audio, fullscreen, DPI and the headset wait on a person
+   (`HARDWARE-TESTS.md`).
 10. **Stuff to glm** (L): they have 4,416 `glm::` uses and 1,769 `Stuff::`
     left. One module at a time, with the bench's game-state checksum proving
     each step changes nothing. Watch matrix layout and handedness.
