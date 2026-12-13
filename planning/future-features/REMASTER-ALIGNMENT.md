@@ -148,8 +148,7 @@ or layout around it move towards theirs.
     game step; all three must keep working on it.
 16. **Battle Value, the game-rules dialog, the Magic AI mod** (S to M; need
     items 4 and 14).
-    *Status: the Magic AI mod runs with `-mod magic-brain-1.45` (draft PR,
-    branch `feature/magic-brain-mod`): `tdebugstring` and
+    *Status: the Magic AI mod runs with `-mod magic-brain-1.45` (PR #230): `tdebugstring` and
     `scripts/magic_brain_compat.py`. Battle Value, the rules and the dialog:
     spec in `GAME-RULES.md`.*
 17. **ImGui overlays** (M): options window, mod and campaign picker; ImGui

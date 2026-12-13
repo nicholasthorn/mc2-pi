@@ -61,6 +61,13 @@ class RewriteTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             magic_brain_145(b'coreAttack(0, 0;\r\n')
 
+    def test_strings_and_comments_inside_arguments(self):
+        source = b'coreAttack(t, // fallback)\r\n 0);\r\ncoreAttack(u, "a)b,c");\r\ncoreAttack(v, /* ) */ 0);'
+        self.assertEqual(magic_brain_145(source), b'magicAttack(t);\r\nmagicAttack(u);\r\nmagicAttack(v);')
+
+    def test_nested_calls_rewrite_the_outer_call_once(self):
+        self.assertEqual(magic_brain_145(b'coreAttack(coreAttack(t, 1), 0);'), b'magicAttack(magicAttack(t));')
+
 
 class GenerateTest(unittest.TestCase):
     def setUp(self):
@@ -109,6 +116,25 @@ class GenerateTest(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn('3 warrior', out)
         self.assertFalse(os.path.exists(os.path.join(self.mod, 'data', 'missions', 'warriors')))
+
+    def test_a_loose_warrior_in_the_game_folder_wins_over_the_archive(self):
+        loose = os.path.join(self.game, 'data', 'missions', 'warriors')
+        os.makedirs(loose)
+        with open(os.path.join(loose, 'convoy.abl'), 'wb') as f:
+            f.write(b'coreAttack(patched, 0);')
+        code, _ = self.run_main('--game', self.game, '--mod', self.mod)
+        self.assertEqual(code, 0)
+        self.assertEqual(self.read('data/missions/warriors/convoy.abl'), b'magicAttack(patched);')
+
+    def test_refuses_an_archive_name_outside_the_warriors_folder(self):
+        write_fst(os.path.join(self.game, 'mission.fst'), {
+            'data\\missions\\warriors\\..\\..\\..\\escape.abl': b'coreAttack(0, 0);',
+        })
+        code, out = self.run_main('--game', self.game, '--mod', self.mod)
+        self.assertEqual(code, 1)
+        self.assertIn('escape.abl', out)
+        self.assertFalse(os.path.exists(os.path.join(self.game, 'escape.abl')))
+        self.assertFalse(os.path.exists(os.path.join(self.mod, 'escape.abl')))
 
     def test_refuses_a_folder_that_is_not_the_magic_profile(self):
         os.remove(os.path.join(self.mod, 'data', 'missions', 'corebrain.abx'))

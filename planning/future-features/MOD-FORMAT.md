@@ -268,7 +268,7 @@ Their mods, copied from the remaster checkout into the test folder only:
   never mounts it as an active mod: its "Magic Enhanced" AI rule sends the
   stock brain opens to the profile, and its deploy step writes compatibility
   warriors into the profile (`scripts/deploy_payload.py`, `magic_brain_145`).
-  Item 16 (branch `feature/magic-brain-mod`) brings both parts here:
+  Item 16 (PR #230) brings both parts here:
   `tdebugstring` is registered (`code/ablmc2.cpp`), and
   `scripts/magic_brain_compat.py --game <game> --mod <game>/mods/magic-brain-1.45`
   writes the stock warriors from `mission.fst` into the mod with their
