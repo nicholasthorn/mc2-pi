@@ -7,8 +7,8 @@
 //
 // Why not link heap.cpp? It pulls in the GameOS heap and debugging runtime.
 //
-// Why is this legitimate? heap.h's own LINUX_BUILD -> USE_GOS_HEAP branch
-// already swaps the free-list allocator for gos heap calls, so the custom
+// Why is this legitimate? The engine's UserHeap already hands out gos_Malloc
+// blocks (the C runtime's malloc) on every platform, so the custom
 // allocator is a convention, not a semantic contract. This TU supplies the
 // same class-method symbols heap.h declares, backed by CRT malloc/free.
 // heap.cpp is deliberately NOT in the target, so there is exactly one
@@ -105,8 +105,8 @@ UserHeap::UserHeap (void) : HeapManager()
 	heapState = NO_ERR;
 	heapName = NULL;
 	useGOSGuardPage = false;
-	// Non-null so the inline heapReady() (USE_GOS_HEAP branch under
-	// LINUX_BUILD) reports ready. Never dereferenced by shim-linked code.
+	// Non-null so the inline heapReady() reports ready. Never dereferenced
+	// by shim-linked code.
 	gosHeap = (HGOSHEAP)(intptr_t)1;
 #ifdef _DEBUG
 	recordArray = NULL;
