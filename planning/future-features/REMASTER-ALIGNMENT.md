@@ -119,8 +119,8 @@ or layout around it move towards theirs.
     facade; `MC2_*` environment switches as their typed gate table
     (`Gates/`); their `tools/cxx17_ratchet`, which counts legacy idioms per
     directory and lets the counts only go down.
-    Status (2026-12-13): all four have a draft PR.
-    - The ratchet: #218.
+    Status (2026-12-13):
+    - The ratchet: landed (#218).
     - The gate table: #221.
     - The logging facade: #222, on our own `std::format`-shaped formatter
       until the Pi's GCC has `<format>`.
