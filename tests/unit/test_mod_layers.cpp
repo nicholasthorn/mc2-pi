@@ -237,6 +237,15 @@ TEST_CASE("a folder as each layer holds it, for listings") {
     CHECK(mod_layers::layerDirs("/abs/", layers).empty());
 }
 
+TEST_CASE("a file name's stem when it has the extension, in any case") {
+    CHECK(mod_layers::stemWithExtension("thorin.fit", ".fit") == "thorin");
+    CHECK(mod_layers::stemWithExtension("Clan Wars.FIT", ".fit") == "Clan Wars");
+    CHECK(mod_layers::stemWithExtension(".fit", ".fit").empty());
+    CHECK(mod_layers::stemWithExtension("thorin.fitx", ".fit").empty());
+    CHECK(mod_layers::stemWithExtension("thorin.abl", ".fit").empty());
+    CHECK(mod_layers::stemWithExtension("thorin", "").empty());
+}
+
 TEST_CASE("caches made in a run with mods go to the top layer's folder") {
     std::vector<std::string> layers = {"camp", "core"};
     CHECK(mod_layers::cachePath("data/tgl/atlas.tgl", layers) == "mods/camp/data/tgl/atlas.tgl");

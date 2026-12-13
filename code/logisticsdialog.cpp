@@ -22,7 +22,6 @@ LogisticsDialog.cpp			: Implementation of the LogisticsDialog component.
 #include"ffile.h"
 #include<set>
 #include<string>
-#include<vector>
 #include"gos_mods.h"
 
 // A headset has no keyboard, so a save or a variant starts with a name nobody
@@ -612,120 +611,102 @@ static void addGameEntry( aListBox& list, aLocalizedListItem* entry )
 	list.AddItem( entry );
 }
 
+// A campaign or save name as the list compares them.
+static std::string lowerName( const char* name )
+{
+	std::string key( name );
+	for ( char& c : key )
+		c = (char)tolower( (unsigned char)c );
+	return key;
+}
+
 void LogisticsSaveDialog::initDialog( const char* path, bool bCampaign )
 {
 	gameListBox.removeAllItems( true );
-	// need to add items to the save game list: the game folder's, and for
-	// campaigns each mod layer's too (gos_mods.h), so a campaign a mod adds is
-	// listed; a name is listed once
-	std::vector<std::string> searchDirs( 1, std::string( path ) );
-	if ( bCampaign )
-	{
-		const std::vector<std::string> modDirs = gos_ModLayerDirs( path );
-		searchDirs.insert( searchDirs.end(), modDirs.begin(), modDirs.end() );
-	}
+	// campaigns listed so far, lowercase: each is listed once
 	std::set<std::string> listedNames;
-	for ( size_t dir = 0; dir < searchDirs.size(); dir++ )
+	// need to add items to the save game list
+	char findString[512];
+	sprintf(findString,"%s*.fit",path);
+
+	WIN32_FIND_DATA	findResult;
+	HANDLE searchHandle = FindFirstFile(findString,&findResult); 
+	if (searchHandle != INVALID_HANDLE_VALUE)
 	{
-		char findString[512];
-		S_snprintf(findString,sizeof(findString),"%s*.fit",searchDirs[dir].c_str());
-
-		WIN32_FIND_DATA	findResult;
-		HANDLE searchHandle = FindFirstFile(findString,&findResult);
-		if (searchHandle != INVALID_HANDLE_VALUE)
+		do
 		{
-			do
+			if ((findResult.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) == 0)
 			{
-				if ((findResult.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) == 0)
+				aLocalizedListItem* pEntry = new aLocalizedListItem();
+				*pEntry = s_instance->templateItem;
+				char* pExt = strstr( findResult.cFileName, ".fit" );
+				if ( !pExt  )
 				{
-					aLocalizedListItem* pEntry = new aLocalizedListItem();
-					*pEntry = s_instance->templateItem;
-					char* pExt = strstr( findResult.cFileName, ".fit" );
-					if ( !pExt  )
-					{
-						pExt = (strstr( findResult.cFileName, ".FIT" ) );
-					}
-					if ( pExt )
-						*pExt = '\0';
-
-					// a name a higher folder listed already
-					std::string key( findResult.cFileName );
-					S_strlwr( &key[0] );
-					if ( !listedNames.insert( key ).second )
-					{
-						delete pEntry;
-						continue;
-					}
-
-					// Opens the file, so check each save game once
-					bool addItem = bCampaign || isCorrectVersionSaveGame(findResult.cFileName);
-
-					if ( bCampaign )
-					{
-						char campaignName[1024];
-						readCampaignNameFromFile( findResult.cFileName, campaignName, 1023 );
-						pEntry->setText( campaignName );
-					}
-					else if ( addItem )
-						pEntry->setText( findResult.cFileName );
-
-					if ( addItem )
-					{
-						pEntry->setHiddenText( findResult.cFileName );
-						pEntry->setColor( edits[0].getColor() );
-						addGameEntry( gameListBox, pEntry );
-					}
-					else
-						delete pEntry;		// was leaked for every rejected save
+					pExt = (strstr( findResult.cFileName, ".FIT" ) );
 				}
-			} while (FindNextFile(searchHandle,&findResult) != 0);
+				if ( pExt )
+					*pExt = '\0';
 
-			FindClose(searchHandle);
-		}
+				// Opens the file, so check each save game once
+				bool addItem = bCampaign || isCorrectVersionSaveGame(findResult.cFileName);
+
+				if ( bCampaign )
+				{
+					listedNames.insert( lowerName( findResult.cFileName ) );
+					char campaignName[1024];
+					readCampaignNameFromFile( findResult.cFileName, campaignName, 1023 );
+					pEntry->setText( campaignName );
+				}
+				else if ( addItem )
+					pEntry->setText( findResult.cFileName );
+
+				if ( addItem )
+				{
+					pEntry->setHiddenText( findResult.cFileName );
+					pEntry->setColor( edits[0].getColor() );
+					addGameEntry( gameListBox, pEntry );
+				}
+				else
+					delete pEntry;		// was leaked for every rejected save
+			}
+		} while (FindNextFile(searchHandle,&findResult) != 0);
+
+		FindClose(searchHandle);
 	}
 
-	//Check for the two we KNOW are there but may be in fast files.
-	// Campaign and tutorial
+	// Campaigns found elsewhere, each listed the first time it is found: in a
+	// mod (gos_mods.h), the two stock ones (in the stock fast files), and any
+	// other kept only in a fast file (wolfman-MC2X ships its campaigns in
+	// mission.fst). Opening one reads through the mods as any file does.
 	if (bCampaign)
 	{
+		auto addCampaign = [&]( const std::string& name )
+		{
+			if ( name.empty() || !listedNames.insert( lowerName( name.c_str() ) ).second )
+				return;
+			aLocalizedListItem* pEntry = new aLocalizedListItem();
+			*pEntry = s_instance->templateItem;
+			char campaignName[1024];
+			readCampaignNameFromFile( name.c_str(), campaignName, 1023 );
+			pEntry->setText( campaignName );
+			pEntry->setHiddenText( name.c_str() );
+			pEntry->setColor( edits[0].getColor() );
+			addGameEntry( gameListBox, pEntry );
+		};
+
+		for ( const std::string& name : gos_ModLayerFiles( campaignPath, ".fit" ) )
+			addCampaign( name );
+
+		//Check for the two we KNOW are there but may be in fast files.
 		FullPathFileName path;
-		path.init( campaignPath, "campaign", ".fit" );
-
-		//All of this will work in the fastfiles.
-		// (a loose one, as Omnitech has, was listed by the search)
-		if (!listedNames.count("campaign") && fileExists(path))
+		const char* const stockCampaigns[] = { "campaign", "tutorial" };
+		for ( const char* name : stockCampaigns )
 		{
-			aLocalizedListItem* pEntry = new aLocalizedListItem();
-			*pEntry = s_instance->templateItem;
-			char campaignName[1024];
-			readCampaignNameFromFile( "campaign", campaignName, 1023 );
-			pEntry->setText( campaignName );
-
-			pEntry->setHiddenText( "campaign" );
-			pEntry->setColor( edits[0].getColor() );
-			addGameEntry( gameListBox, pEntry );
+			path.init( campaignPath, name, ".fit" );
+			if (fileExists(path))
+				addCampaign( name );
 		}
 
-		path.init(campaignPath, "tutorial", ".fit" );
-			
-		//All of this will work in the fastfiles.
-		if (!listedNames.count("tutorial") && fileExists(path))
-		{
-			aLocalizedListItem* pEntry = new aLocalizedListItem();
-			*pEntry = s_instance->templateItem;
-			char campaignName[1024];
-			readCampaignNameFromFile( "tutorial", campaignName, 1023 );
-			pEntry->setText( campaignName );
-
-			pEntry->setHiddenText( "tutorial" );
-			pEntry->setColor( edits[0].getColor() );
-			addGameEntry( gameListBox, pEntry );
-		}
-
-		// Any other campaign kept only in a fast file: wolfman-MC2X ships its
-		// campaigns in mission.fst. Stock and Omnitech FSTs hold only the two
-		// above; one also on disk was listed by the search.
-		std::set<std::string> listed;
 		const size_t folderLength = strlen( campaignPath );
 		for ( long f = 0; f < numFastFiles; f++ )
 		{
@@ -741,22 +722,7 @@ void LogisticsSaveDialog::initDialog( const char* path, bool bCampaign )
 				const size_t baseLength = strlen( base );
 				if ( baseLength <= 4 || baseLength >= 128 || strchr( base, '/' ) || S_stricmp( base + baseLength - 4, ".fit" ) != 0 )
 					continue;
-				std::string name( base, baseLength - 4 );
-				S_strlwr( &name[0] );
-				if ( name == "campaign" || name == "tutorial" || !listed.insert( name ).second )
-					continue;
-				path.init( campaignPath, name.c_str(), ".fit" );
-				if ( fileExists( path, FILE_ON_DISK ) )
-					continue;
-
-				aLocalizedListItem* pEntry = new aLocalizedListItem();
-				*pEntry = s_instance->templateItem;
-				char campaignName[1024];
-				readCampaignNameFromFile( name.c_str(), campaignName, 1023 );
-				pEntry->setText( campaignName );
-				pEntry->setHiddenText( name.c_str() );
-				pEntry->setColor( edits[0].getColor() );
-				addGameEntry( gameListBox, pEntry );
+				addCampaign( lowerName( std::string( base, baseLength - 4 ).c_str() ) );
 			}
 		}
 	}

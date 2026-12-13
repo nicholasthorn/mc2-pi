@@ -71,6 +71,10 @@ std::string cachePath(const std::string& path, const std::vector<std::string>& l
 // layerable.
 std::vector<std::string> layerDirs(const std::string& dir, const std::vector<std::string>& layers);
 
+// name without ext when it ends in ext (any case) and has something before
+// it, else empty: stemWithExtension("Thorin.FIT", ".fit") is "Thorin".
+std::string stemWithExtension(const std::string& name, const std::string& ext);
+
 }
 
 #endif

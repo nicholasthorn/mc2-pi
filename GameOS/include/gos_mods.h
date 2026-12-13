@@ -28,8 +28,10 @@ std::string gos_ResolveReadPath(const char* path);
 // shared game folder.
 std::string gos_CachePath(const char* path);
 
-// The folder dir as each mod layer holds it (mods/<id>/<dir>/), highest
-// first; none without mods. For listings that should show what mods add.
-std::vector<std::string> gos_ModLayerDirs(const char* dir);
+// The files ending in ext (any case) that the mod layers hold in the game
+// folder's dir (mods/<id>/<dir>/), as names without ext, highest layer first;
+// a name two layers hold comes twice. None without mods. For listings that
+// should show what mods add; the files themselves read through the layers.
+std::vector<std::string> gos_ModLayerFiles(const char* dir, const char* ext);
 
 #endif

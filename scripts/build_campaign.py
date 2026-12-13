@@ -32,12 +32,12 @@ usage: scripts/build_campaign.py --campaign FILE --src-data DIR --catalogue maps
 import argparse
 import json
 import os
-import re
 import shutil
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import build_mission as bm  # noqa: E402
+import make_mod as mm  # noqa: E402
 import validate_campaign as vc  # noqa: E402
 
 SpecError = bm.SpecError
@@ -66,27 +66,17 @@ def render_campaign(c, groups):
     return '\n'.join(out)
 
 
-MOD_ID_RE = re.compile(r'^[a-z0-9][a-z0-9._-]*$')
-
-
 def mod_manifest(c):
     """The mod.json of a campaign built as a mod (the remaster's "mc2-mod/1")."""
-    if not MOD_ID_RE.match(c['id']):
+    if not mm.ID_RE.match(c['id']):
         raise SpecError('[campaign] id %r is not a mod id (lowercase letters, digits, ".", "_", "-")' % c['id'])
     deps = c.get('dependencies') or []
-    if not isinstance(deps, list) or not all(isinstance(d, str) and MOD_ID_RE.match(d) for d in deps):
+    if not isinstance(deps, list) or not all(isinstance(d, str) and mm.ID_RE.match(d) for d in deps):
         raise SpecError('[campaign] dependencies = ["mod-id", ...]')
     if c['id'] in deps:
         raise SpecError('[campaign] a campaign cannot depend on itself')
-    return {
-        'schema': 'mc2-mod/1',
-        'id': c['id'],
-        'name': c['name'],
-        'version': str(c.get('version', '1.0.0')),
-        'type': 'campaign',
-        'dependencies': list(dict.fromkeys(deps)),
-        'description': c.get('description', ''),
-    }
+    return mm.mod_json(c['id'], c['name'], str(c.get('version', '1.0.0')), 'campaign',
+                       dict.fromkeys(deps), c.get('description', ''))
 
 
 def build(text, spec_dir, data, catalogue, units, autoplay=False):
@@ -170,34 +160,25 @@ def main(argv=None):
         catalogue = {e['name'].lower(): e for e in json.load(f)}
     with open(args.campaign) as f:
         text = f.read()
+    mods = os.path.join(args.out, 'mods')
+    manifest = None
     try:
         files, missions = build(text, os.path.dirname(os.path.abspath(args.campaign)), data, catalogue,
                                 bm.unit_table(data), args.autoplay)
+        cid = bm.load_spec(text)['campaign']['id']
+        if args.as_mod:
+            manifest = mod_manifest(bm.load_spec(text)['campaign'])
+            missing = [d for d in manifest['dependencies'] if not os.path.isdir(os.path.join(mods, d))]
+            if missing:
+                raise SpecError('needs mods not in %s: %s' % (mods, ', '.join(missing)))
     except SpecError as e:
         print('build_campaign: %s: %s' % (args.campaign, e), file=sys.stderr)
         return 2
-    campaign = bm.load_spec(text)['campaign']
-    cid = campaign['id']
-    dest, roots = args.out, ['--root', args.out, '--root', args.src_data]
-    manifest = None
-    if args.as_mod:
-        try:
-            manifest = mod_manifest(campaign)
-        except SpecError as e:
-            print('build_campaign: %s: %s' % (args.campaign, e), file=sys.stderr)
-            return 2
-        dest = os.path.join(args.out, 'mods', cid)
-        missing = [d for d in manifest['dependencies']
-                   if not os.path.isdir(os.path.join(args.out, 'mods', d))]
-        if missing:
-            print('build_campaign: %s: needs mods not in %s: %s'
-                  % (args.campaign, os.path.join(args.out, 'mods'), ', '.join(missing)), file=sys.stderr)
-            return 2
-        # read as the game reads it: the campaign, the mods it needs, the game folder
-        roots = ['--root', dest]
-        for dep in manifest['dependencies']:
-            roots += ['--root', os.path.join(args.out, 'mods', dep)]
-        roots += ['--root', args.out, '--root', args.src_data]
+    # read as the game reads it: the campaign, the mods it needs, the game folder
+    dest = os.path.join(mods, cid) if manifest else args.out
+    dirs = ([dest] + [os.path.join(mods, d) for d in manifest['dependencies']] if manifest else []) + \
+        [args.out, args.src_data]
+    roots = [x for d in dirs for x in ('--root', d)]
     # each mission's .pak is its map's: all found before anything is
     # written, so a failure leaves no half-installed campaign
     paks = []
@@ -216,9 +197,7 @@ def main(argv=None):
     for pak, mid in paks:
         shutil.copyfile(pak, os.path.join(dest, 'data', 'missions', '%s.pak' % mid))
     if manifest:
-        with open(os.path.join(dest, 'mod.json'), 'w', newline='\n') as f:
-            json.dump(manifest, f, indent=2)
-            f.write('\n')
+        mm.write_mod_json(dest, manifest)
     print('build_campaign: %s: %d missions, %d files into %s' % (cid, len(missions), len(files), dest))
     status = vc.main(roots + ['--campaign', os.path.join(dest, 'data', 'campaign', '%s.fit' % cid)])
     return status
