@@ -8,6 +8,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <limits>
+#include <ostream>    // doctest streams the string_view messages (MSVC needs it named)
 #include <string>
 
 #if __has_include(<version>)
