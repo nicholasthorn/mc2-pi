@@ -762,10 +762,13 @@ from `mods/` with `-mod`, `options.cfg`'s `ActiveMod` chooses the game, and
 the MODS walk lists the games and asks to start again. A walk never starts
 again, so these need a person in the headset:
 
-- [ ] **Pick and restart:** start menu, MODS, pick MechCommander Omnitech,
-      PLAY. The app closes and comes back by itself in Omnitech, in VR, with
-      no tap needed (`RestartActivity`). `mc2.log` has `[MODS] restarting`
-      in the old run and `[mod] active: omnitech` in the new one.
+- [x] **Pick and restart** (2026-12-13, Quest 2, by hand in VR, the test
+      APK of this branch with SDL3 from PR #219 merged in, `4e9b4712`):
+      start menu, MODS, pick MechCommander Omnitech, PLAY. The app closed
+      and came back by itself in Omnitech about 20 s later, with no tap
+      (`RestartActivity`). `mc2.previous.log` has `[MODS] restart into
+      omnitech` and `[MODS] restarting`, `mc2.log` `[mod] active: omnitech`;
+      Omnitech's a_0_3 was then played to a loss and, again, a win.
 - [ ] **Back to stock and to MC2X** the same way; each starts in its own
       game, and the choice stays after the app is closed and opened again.
 - [ ] **Omnitech saves:** Load Game in Omnitech lists the saves copied from
