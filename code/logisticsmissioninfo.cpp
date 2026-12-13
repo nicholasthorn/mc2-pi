@@ -44,6 +44,16 @@ LogisticsMissionInfo::MissionGroup* LogisticsMissionInfo::currentGroup() const
 	return &groups[currentStage];
 }
 
+// The mission being played, or NULL before one is chosen (currentMission -1)
+// or when there is no current group.
+LogisticsMissionInfo::MissionInfo* LogisticsMissionInfo::currentInfo() const
+{
+	MissionGroup* pGroup = currentGroup();
+	if ( !pGroup || currentMission < 0 || currentMission >= pGroup->infos.Count() )
+		return nullptr;
+	return pGroup->infos[currentMission];
+}
+
 LogisticsMissionInfo::~LogisticsMissionInfo()
 {
 	clear();
@@ -912,24 +922,21 @@ LogisticsMissionInfo::MissionInfo::~MissionInfo()
 
 const EString& LogisticsMissionInfo::getCurrentPurchaseFile() const
 {
-	MissionGroup* pGroup = currentGroup();
+	MissionInfo* pInfo = currentInfo();
 	static const EString empty;
-	if ( !pGroup || currentMission < 0 )
+	if ( !pInfo )
 		return empty;
 
-	return pGroup->infos[currentMission]->purchaseFileName;
+	return pInfo->purchaseFileName;
 }
 
 long LogisticsMissionInfo::getCurrentDropWeight() const
 {
-	MissionGroup* pGroup = currentGroup();
-	if ( !pGroup )
+	MissionInfo* pInfo = currentInfo();
+	if ( !pInfo )
 		return 10000;
 
-	if ( currentMission != -1 )	
-		return pGroup->infos[currentMission]->dropWeight;
-	else
-		return 10000;
+	return pInfo->dropWeight;
 }
 
 const char* LogisticsMissionInfo::getCurrentOperationFile() const
@@ -951,7 +958,7 @@ const char* LogisticsMissionInfo::getCurrentVideo() const
 
 	if ( pGroup )
 	{
-		MissionInfo* pInfo = pGroup->infos[currentMission];
+		MissionInfo* pInfo = currentInfo();
 		if ( pInfo )
 		{
 			if ( pInfo->videoName.Length() )
@@ -980,10 +987,10 @@ const char*	LogisticsMissionInfo::getCurrentMissionDescription() const
 	//sebi
 	gosASSERT(currentStage < groupCount);
 
-	MissionGroup* pGroup = currentGroup();
+	MissionInfo* pInfo = currentInfo();
 
-	if ( pGroup )
-		return pGroup->infos[currentMission]->description;	
+	if ( pInfo )
+		return pInfo->description;	
 
 	return NULL;
 }
@@ -1006,10 +1013,10 @@ bool LogisticsMissionInfo::getMissionAvailable( const char* missionName )
 
 const char* LogisticsMissionInfo::getCurrentMissionFriendlyName() const
 {
-	MissionGroup* pGroup = currentGroup();
+	MissionInfo* pInfo = currentInfo();
 
-	if ( pGroup )
-		return pGroup->infos[currentMission]->missionDescriptiveName;	
+	if ( pInfo )
+		return pInfo->missionDescriptiveName;	
 
 	return NULL;
 
@@ -1047,10 +1054,10 @@ int		LogisticsMissionInfo::getCurrentRP() const
 		return 0;
 
 	
-	MissionGroup* pGroup = currentGroup();
-	if ( !pGroup )
+	MissionInfo* pInfo = currentInfo();
+	if ( !pInfo )
 		return 0;
-	return pGroup->infos[currentMission]->resourcePoints;
+	return pInfo->resourcePoints;
 
 }
 
@@ -1176,10 +1183,10 @@ bool	LogisticsMissionInfo::skipLogistics()
 	if ( MPlayer )
 		return 0;
 
-	MissionGroup* pGroup = currentGroup();
-	if ( !pGroup )
+	MissionInfo* pInfo = currentInfo();
+	if ( !pInfo )
 		return false;
-	return !pGroup->infos[currentMission]->playLogistics;
+	return !pInfo->playLogistics;
 
 }
 bool	LogisticsMissionInfo::skipPilotReview()
@@ -1209,15 +1216,15 @@ bool	LogisticsMissionInfo::skipPurchasing()
 	if ( MPlayer )
 		return 0;
 
-	MissionGroup* pGroup = currentGroup();
-	if ( !pGroup )
+	MissionInfo* pInfo = currentInfo();
+	if ( !pInfo )
 		return false;
-	return !pGroup->infos[currentMission]->playPurchasing;
+	return !pInfo->playPurchasing;
 }
 
 LogisticsMissionInfo::MissionInfo* LogisticsMissionInfo::getPreviousMission()
 {
-	if ( currentMission > 0 )
+	if ( currentMission > 0 && currentGroup() )
 	{
 		MissionGroup* pGroup = &groups[currentStage]; 
 		return pGroup->infos[currentMission-1];
@@ -1231,7 +1238,7 @@ LogisticsMissionInfo::MissionInfo* LogisticsMissionInfo::getPreviousMission()
 		else
 			return NULL;
 	}
-	else if ( currentStage == 0 )	//There may be only one stage.  I.e. Tutorials!
+	else if ( currentStage == 0 && groupCount > 0 )	//There may be only one stage.  I.e. Tutorials! (none in a refused campaign file)
 	{
 		MissionGroup* pGroup = &groups[currentStage]; 
 		int Count  = pGroup->infos.Count();
@@ -1260,19 +1267,19 @@ bool LogisticsMissionInfo::	showChooseMission()
 	if ( MPlayer )
 		return 0;
 
-	MissionGroup* pGroup = currentGroup();
-	if ( !pGroup )
+	MissionInfo* pInfo = currentInfo();
+	if ( !pInfo )
 		return false;
-	return pGroup->infos[currentMission]->playMissionSelection;
+	return pInfo->playMissionSelection;
 
 }
 
 bool	LogisticsMissionInfo::canHaveSalavageCraft()
 {
-	MissionGroup* pGroup = currentGroup();
-	if ( !pGroup )
+	MissionInfo* pInfo = currentInfo();
+	if ( !pInfo )
 		return false;
-	return pGroup->infos[currentMission]->enableSalavageCraft;
+	return pInfo->enableSalavageCraft;
 
 }
 
@@ -1280,53 +1287,53 @@ bool LogisticsMissionInfo::canHaveMC2XSupport( int missionSwitch )
 {
 	if ( missionSwitch < 0 || missionSwitch >= mc2xsupport::kSwitchCount )
 		return false;
-	MissionGroup* pGroup = currentGroup();
-	if ( !pGroup )
+	MissionInfo* pInfo = currentInfo();
+	if ( !pInfo )
 		return false;
-	return pGroup->infos[currentMission]->enableMC2XSupport[missionSwitch];
+	return pInfo->enableMC2XSupport[missionSwitch];
 }
 
 bool LogisticsMissionInfo::canHaveRepairTruck()
 {
-	MissionGroup* pGroup = currentGroup();
-	if ( !pGroup )
+	MissionInfo* pInfo = currentInfo();
+	if ( !pInfo )
 		return false;
-	return pGroup->infos[currentMission]->enableRepairTruck;
+	return pInfo->enableRepairTruck;
 }
 bool	LogisticsMissionInfo::canHaveScoutCopter()
 {
-	MissionGroup* pGroup = currentGroup();
-	if ( !pGroup )
+	MissionInfo* pInfo = currentInfo();
+	if ( !pInfo )
 		return false;
-	return pGroup->infos[currentMission]->enableScoutCopter;
+	return pInfo->enableScoutCopter;
 }
 bool	LogisticsMissionInfo::canHaveArtilleryPiece()
 {
-	MissionGroup* pGroup = currentGroup();
-	if ( !pGroup )
+	MissionInfo* pInfo = currentInfo();
+	if ( !pInfo )
 		return false;
-	return pGroup->infos[currentMission]->enableArtilleryPiece;
+	return pInfo->enableArtilleryPiece;
 }
 bool	LogisticsMissionInfo::canHaveAirStrike()
 {
-	MissionGroup* pGroup = currentGroup();
-	if ( !pGroup )
+	MissionInfo* pInfo = currentInfo();
+	if ( !pInfo )
 		return false;
-	return pGroup->infos[currentMission]->enableAirStrike;
+	return pInfo->enableAirStrike;
 }
 bool	LogisticsMissionInfo::canHaveSensorStrike()
 {
-	MissionGroup* pGroup = currentGroup();
-	if ( !pGroup )
+	MissionInfo* pInfo = currentInfo();
+	if ( !pInfo )
 		return false;
-	return pGroup->infos[currentMission]->enableSensorStrike;
+	return pInfo->enableSensorStrike;
 }
 bool	LogisticsMissionInfo::canHaveMineLayer()
 {
-	MissionGroup* pGroup = currentGroup();
-	if ( !pGroup )
+	MissionInfo* pInfo = currentInfo();
+	if ( !pInfo )
 		return false;
-	return pGroup->infos[currentMission]->enableMineLayer;
+	return pInfo->enableMineLayer;
 }
 
 bool LogisticsMissionInfo::getVideoShown()

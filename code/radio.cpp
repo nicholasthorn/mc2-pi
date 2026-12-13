@@ -87,12 +87,17 @@ long Radio::init (char *fileName, unsigned long heapSize, char *movie)
 
 	//--------------------------------------
 	// Startup the packet file.
+	// A file that does not open leaves the radio unregistered, and the warrior
+	// goes without one (remaster 95ef16a6e); the slot keeps its PacketFile for
+	// the next radio, and shutdown frees it with the others.
 	radioID = currentRadio;
-	messagesFile[radioID] = new PacketFile;
+	if (!messagesFile[radioID])
+		messagesFile[radioID] = new PacketFile;
 	gosASSERT(messagesFile[radioID] != NULL);
 		
 	long result = messagesFile[radioID]->open(pilotAudioPath);
-	gosASSERT(result == NO_ERR);
+	if (result != NO_ERR)
+		return(result);
 	
 	if (!noiseFile)
 	{
@@ -100,9 +105,15 @@ long Radio::init (char *fileName, unsigned long heapSize, char *movie)
 		// Startup the Noise packet file.
 		noiseFile = new PacketFile;
 		gosASSERT(noiseFile != NULL);
-			
+	}
+	if (!noiseFile->isOpen())
+	{
 		result = noiseFile->open(noisePath);
-		gosASSERT(result == NO_ERR);
+		if (result != NO_ERR)
+		{
+			messagesFile[radioID]->close();
+			return(result);
+		}
 	}
 		
 	// load message parameters

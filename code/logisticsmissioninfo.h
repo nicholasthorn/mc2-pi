@@ -203,6 +203,7 @@ class LogisticsMissionInfo
 		FILE_LIST				additionalPurchaseFiles;
 
 		MissionGroup*			currentGroup() const;
+		MissionInfo*			currentInfo() const;
 		LogisticsMissionInfo::MissionInfo* getPreviousMission();
 		void readMissionInfo( FitIniFile& file, LogisticsMissionInfo::MissionInfo* pInfo );
 
