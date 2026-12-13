@@ -125,9 +125,16 @@ are written, in a run with mods, under the top layer's folder
 (The remaster only logs such writes.) Other writes go to the game folder as
 before.
 
-Not layered: directory listings (`FindFirstFile`): the multiplayer map list,
-insignia and multiplayer variants show the game folder's files only, so a
-mod cannot add to those lists yet. Files read by name are layered.
+Directory listings (`FindFirstFile`) are not layered, with one exception:
+the campaign list (`logisticsdialog.cpp`) also lists `data/campaign/` in each
+mod layer (`gos_ModLayerFiles`), so a campaign mod shows up under New Campaign.
+The multiplayer map list, insignia and multiplayer variants show the game
+folder's files only, so a mod cannot add to those lists yet. Files read by
+name are layered.
+
+File names in a mod are lowercase, as in the game folder: `File::open`
+lowercases the path it looks up, so on Linux a listed `Thorin.fit` would not
+open. `build_campaign.py` and `make_mod.py` write lowercase names.
 
 Absolute paths, and paths outside the game folder, are not resolved. With no
 active mod and no `MC2_MOD_DEPS`, `gos_ResolveReadPath` returns its argument
@@ -201,12 +208,30 @@ Done when each loads as `MC2_ACTIVE_MOD` on stock data and `mc2_01` runs 3000
 frames (`gamesys.fit` replaced: the log names the mod layer; `corebrain.abx`
 compiles in our ABL).
 
+## Campaigns as mods (step 5)
+
+`scripts/build_campaign.py --as-mod` writes a campaign the way the remaster's
+importer (`tools/mc2_import/import_tool.py`) lays out an imported one:
+`<game>/mods/<id>/` holding `mod.json` (`"type": "campaign"`, `dependencies`
+from the spec's `[campaign]`, such as `omnitech`) and the campaign's own
+`data/campaign/<id>.fit` and `data/missions/`. The campaign is then played with
+`-mod <id>` (or `MC2_ACTIVE_MOD`) and picked under New Campaign. It is checked
+against the layers the game will read: the mod, its dependencies, the game
+folder and the source data. Without `--as-mod` the output is unchanged (a
+whole game folder). The campaign content itself stays in its own repository.
+
+Checked: Thorin built with `--as-mod` into a copy of a stock folder plays
+`th01` and `th03` for 3000 frames with the mod active, and the front-end walk
+lists and picks it from the mod (without the mod, it is not listed). The same
+walk then stops at pilot ready (its buttons are disabled) both as a mod and
+with the files copied into the game folder, so that stop is the walk's or the
+campaign's, not the mod layout's. `build_media.py` writing into a mod folder is
+not tested yet.
+
 ## Not in this step
 
 - The remaster's `.mc2pak` archives, scratch layer, cooked-asset caches,
   merged `models.json`, content digests and the mod picker UI.
-- Our campaigns as mods (they build into game folders through
-  `scripts/build_campaign.py`; step 5 decides their layout).
 - MC2X as a mod: the same mechanism, after Omnitech.
 
 ## Verification

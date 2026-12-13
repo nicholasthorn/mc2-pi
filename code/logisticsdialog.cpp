@@ -22,6 +22,7 @@ LogisticsDialog.cpp			: Implementation of the LogisticsDialog component.
 #include"ffile.h"
 #include<set>
 #include<string>
+#include"gos_mods.h"
 
 // A headset has no keyboard, so a save or a variant starts with a name nobody
 // has used, and OK works straight away. A name in the list can still be picked
@@ -610,9 +611,20 @@ static void addGameEntry( aListBox& list, aLocalizedListItem* entry )
 	list.AddItem( entry );
 }
 
+// A campaign or save name as the list compares them.
+static std::string lowerName( std::string_view name )
+{
+	std::string key( name );
+	for ( char& c : key )
+		c = static_cast<char>( tolower( static_cast<unsigned char>( c ) ) );
+	return key;
+}
+
 void LogisticsSaveDialog::initDialog( const char* path, bool bCampaign )
 {
 	gameListBox.removeAllItems( true );
+	// campaigns listed so far, lowercase: each is listed once
+	std::set<std::string> listedNames;
 	// need to add items to the save game list
 	char findString[512];
 	sprintf(findString,"%s*.fit",path);
@@ -640,6 +652,7 @@ void LogisticsSaveDialog::initDialog( const char* path, bool bCampaign )
 
 				if ( bCampaign )
 				{
+					listedNames.insert( lowerName( findResult.cFileName ) );
 					char campaignName[1024];
 					readCampaignNameFromFile( findResult.cFileName, campaignName, 1023 );
 					pEntry->setText( campaignName );
@@ -661,47 +674,40 @@ void LogisticsSaveDialog::initDialog( const char* path, bool bCampaign )
 		FindClose(searchHandle);
 	}
 
-	//Check for the two we KNOW are there but may be in fast files.
-	// Campaign and tutorial
+	// Campaigns found elsewhere, each listed the first time it is found: in a
+	// mod (gos_mods.h), the two stock ones (in the stock fast files), and any
+	// other kept only in a fast file (wolfman-MC2X ships its campaigns in
+	// mission.fst). Opening one reads through the mods as any file does.
 	if (bCampaign)
 	{
+		auto addCampaign = [&]( std::string_view nameView )
+		{
+			const std::string name( nameView );
+			if ( name.empty() || !listedNames.insert( lowerName( name.c_str() ) ).second )
+				return;
+			aLocalizedListItem* pEntry = new aLocalizedListItem();
+			*pEntry = s_instance->templateItem;
+			char campaignName[1024];
+			readCampaignNameFromFile( name.c_str(), campaignName, 1023 );
+			pEntry->setText( campaignName );
+			pEntry->setHiddenText( name.c_str() );
+			pEntry->setColor( edits[0].getColor() );
+			addGameEntry( gameListBox, pEntry );
+		};
+
+		for ( const std::string& name : gos_ModLayerFiles( campaignPath, ".fit" ) )
+			addCampaign( name );
+
+		//Check for the two we KNOW are there but may be in fast files.
 		FullPathFileName path;
-		path.init( campaignPath, "campaign", ".fit" );
-
-		//All of this will work in the fastfiles.
-		if (fileExists(path))
+		const char* const stockCampaigns[] = { "campaign", "tutorial" };
+		for ( const char* name : stockCampaigns )
 		{
-			aLocalizedListItem* pEntry = new aLocalizedListItem();
-			*pEntry = s_instance->templateItem;
-			char campaignName[1024];
-			readCampaignNameFromFile( "campaign", campaignName, 1023 );
-			pEntry->setText( campaignName );
-
-			pEntry->setHiddenText( "campaign" );
-			pEntry->setColor( edits[0].getColor() );
-			addGameEntry( gameListBox, pEntry );
+			path.init( campaignPath, name, ".fit" );
+			if (fileExists(path))
+				addCampaign( name );
 		}
 
-		path.init(campaignPath, "tutorial", ".fit" );
-			
-		//All of this will work in the fastfiles.
-		if (fileExists(path))
-		{
-			aLocalizedListItem* pEntry = new aLocalizedListItem();
-			*pEntry = s_instance->templateItem;
-			char campaignName[1024];
-			readCampaignNameFromFile( "tutorial", campaignName, 1023 );
-			pEntry->setText( campaignName );
-
-			pEntry->setHiddenText( "tutorial" );
-			pEntry->setColor( edits[0].getColor() );
-			addGameEntry( gameListBox, pEntry );
-		}
-
-		// Any other campaign kept only in a fast file: wolfman-MC2X ships its
-		// campaigns in mission.fst. Stock and Omnitech FSTs hold only the two
-		// above; one also on disk was listed by the search.
-		std::set<std::string> listed;
 		const size_t folderLength = strlen( campaignPath );
 		for ( long f = 0; f < numFastFiles; f++ )
 		{
@@ -717,22 +723,7 @@ void LogisticsSaveDialog::initDialog( const char* path, bool bCampaign )
 				const size_t baseLength = strlen( base );
 				if ( baseLength <= 4 || baseLength >= 128 || strchr( base, '/' ) || S_stricmp( base + baseLength - 4, ".fit" ) != 0 )
 					continue;
-				std::string name( base, baseLength - 4 );
-				S_strlwr( &name[0] );
-				if ( name == "campaign" || name == "tutorial" || !listed.insert( name ).second )
-					continue;
-				path.init( campaignPath, name.c_str(), ".fit" );
-				if ( fileExists( path, FILE_ON_DISK ) )
-					continue;
-
-				aLocalizedListItem* pEntry = new aLocalizedListItem();
-				*pEntry = s_instance->templateItem;
-				char campaignName[1024];
-				readCampaignNameFromFile( name.c_str(), campaignName, 1023 );
-				pEntry->setText( campaignName );
-				pEntry->setHiddenText( name.c_str() );
-				pEntry->setColor( edits[0].getColor() );
-				addGameEntry( gameListBox, pEntry );
+				addCampaign( lowerName( std::string( base, baseLength - 4 ).c_str() ) );
 			}
 		}
 	}
