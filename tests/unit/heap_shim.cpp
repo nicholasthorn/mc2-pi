@@ -303,3 +303,5 @@ void __stdcall gos_PushCurrentHeap (HGOSHEAP) {}
 void __stdcall gos_PopCurrentHeap (void) {}
 HGOSHEAP __stdcall gos_GetCurrentHeap (void) { return NULL; }
 
+// gosFX's heap handle, set by gosFX::InitializeClasses (gosfx.cpp, not linked)
+namespace gosFX { HGOSHEAP Heap = NULL; }
