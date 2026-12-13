@@ -14,6 +14,7 @@
 #include "utils/str_bounded.h"
 #include "utils/touch_bar.h"
 #include "utils/touch_gestures.h"
+#include "Gates/gate.h"
 
 namespace {
 
@@ -110,7 +111,7 @@ namespace gos_touch {
 
 void init()
 {
-    g_enabled = envFlagOr(getenv("MC2_TOUCH"), true);
+    g_enabled = mc2::gate::get<"MC2_TOUCH">();
     if(!g_enabled) {
         printf("[TOUCH] off (MC2_TOUCH=0): SDL turns taps into clicks\n");
         return;

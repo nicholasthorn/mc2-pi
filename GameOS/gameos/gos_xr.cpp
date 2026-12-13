@@ -41,6 +41,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <vector>
+#include "Gates/gate_cold.h"
 
 namespace gos_xr {
 
@@ -808,7 +809,7 @@ void readHudSettings()
         g.hudDown = kTableHudDown;
         g.hudWidth = kTableHudWidth;
     }
-    const char* env = getenv("MC2_XR_HUD");
+    const char* env = mc2::gate::raw<"MC2_XR_HUD">();
     float distance = 0.0f, degrees = 0.0f, width = 0.0f;
     const int count = env ? sscanf(env, "%f,%f,%f", &distance, &degrees, &width) : 0;
     if(count >= 1 && distance > 0.0f)
@@ -1162,7 +1163,7 @@ bool copyFrame(int width, int height)
 // tracked one, for checking directions with the headset on a desk
 void readDebugSettings()
 {
-    const char* pose = getenv("MC2_XR_POSE");
+    const char* pose = mc2::gate::raw<"MC2_XR_POSE">();
     float fixed[4];
     if(pose && vr_eye::parseHeadPose(pose, fixed)) {
         g.fixedOrientation.x = fixed[0];
@@ -1174,9 +1175,8 @@ void readDebugSettings()
     }
     // MC2_XR_SHOT=n: the left eye's image and the window frame as TGAs on
     // the n-th frame with eyes drawn
-    const char* shot = getenv("MC2_XR_SHOT");
-    if(shot)
-        g.shotFrame = atoi(shot);
+    if(mc2::gate::isSet<"MC2_XR_SHOT">())
+        g.shotFrame = mc2::gate::get<"MC2_XR_SHOT">();
 }
 
 void saveImage(GLuint fbo, int width, int height, const char* path)
@@ -1377,8 +1377,7 @@ void requestAlpha(int width, int height)
 
 bool init()
 {
-    const char* env = getenv("MC2_XR");
-    if(env && env[0] == '0') {
+    if(!mc2::gate::get<"MC2_XR">()) {
         printf("[XR] off (MC2_XR=0)\n");
         return false;
     }
@@ -1394,16 +1393,12 @@ bool init()
     jni->DeleteLocalRef(activity);
 
     readDebugSettings();
-    const char* eyesEnv = getenv("MC2_XR_EYES");
-    g.useEyes = !(eyesEnv && eyesEnv[0] == '0');
+    g.useEyes = mc2::gate::get<"MC2_XR_EYES">();
     // the tabletop needs the eyes
-    const char* tableEnv = getenv("MC2_XR_TABLE");
-    g.tabletop = g.useEyes && tableEnv && tableEnv[0] == '1';
-    g.tableSettings = table_anchor::settingsFrom(getenv("MC2_TABLE_SCALE"), getenv("MC2_TABLE_PLACE"));
-    const char* hudEnv = getenv("MC2_XR_HUD_EVERY_FRAME");
-    g.hudEveryFrame = hudEnv && hudEnv[0] == '1';
-    const char* msaaEnv = getenv("MC2_XR_MSAA");
-    const int samples = msaaEnv ? atoi(msaaEnv) : 4;
+    g.tabletop = g.useEyes && mc2::gate::get<"MC2_XR_TABLE">();
+    g.tableSettings = table_anchor::settingsFrom(mc2::gate::raw<"MC2_TABLE_SCALE">(), mc2::gate::raw<"MC2_TABLE_PLACE">());
+    g.hudEveryFrame = mc2::gate::get<"MC2_XR_HUD_EVERY_FRAME">();
+    const int samples = mc2::gate::get<"MC2_XR_MSAA">();
     g.framebufferTexture2DMultisample = (PFNGLFRAMEBUFFERTEXTURE2DMULTISAMPLEEXTPROC)
             eglGetProcAddress("glFramebufferTexture2DMultisampleEXT");
     g.renderbufferStorageMultisample = (PFNGLRENDERBUFFERSTORAGEMULTISAMPLEEXTPROC)
@@ -1415,8 +1410,7 @@ bool init()
     int width = 0, height = 0;
     SDL_GL_GetDrawableSize(SDL_GL_GetCurrentWindow(), &width, &height);
     // MC2_XR_HUD_MIPS=0: the interface panel without mip levels, to compare
-    const char* hudMips = getenv("MC2_XR_HUD_MIPS");
-    const int quadMips = (hudMips && hudMips[0] == '0') ? 1 : vr_hud::mipLevels(width, height);
+    const int quadMips = !mc2::gate::get<"MC2_XR_HUD_MIPS">() ? 1 : vr_hud::mipLevels(width, height);
     if(initLoader(vm, activityRef) && createInstance(vm, activityRef) && createSession()
             && createImage(g.quad, width, height, false, "screen", false, quadMips) && (!g.useEyes || createEyes())) {
         readHudSettings();
@@ -1758,7 +1752,7 @@ double logicStep()
 {
     if(g.session == XR_NULL_HANDLE)
         return 0.0;
-    static const int hz = getenv("MC2_XR_LOGIC_HZ") ? atoi(getenv("MC2_XR_LOGIC_HZ")) : 30;
+    static const int hz = mc2::gate::get<"MC2_XR_LOGIC_HZ">();
     return hz > 0 ? 1.0 / hz : 0.0;
 }
 
@@ -1872,8 +1866,7 @@ void pollInput()
             g.stickActions &= ~zoom;
         }
         // MC2_XR_STICK_LOG=1: each change of the camera keys, and why
-        static const char* stickLogEnv = getenv("MC2_XR_STICK_LOG");
-        static const bool stickLog = stickLogEnv && stickLogEnv[0] == '1';
+        static const bool stickLog = mc2::gate::get<"MC2_XR_STICK_LOG">();
         if(stickLog && g.stickActions != before)
             printf("[XR] stick keys %02x: left %.2f %.2f, head %.0f degrees (follows %d) -> %.2f %.2f, right %.2f %.2f\n",
                     (unsigned)g.stickActions, left[0], left[1], headYaw * 180.0f / 3.14159265f, (int)follows,

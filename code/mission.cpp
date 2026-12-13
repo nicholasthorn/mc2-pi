@@ -132,6 +132,7 @@
 #include "utils/vr_eye.h"
 #include<utils/str_bounded.h>
 #include"mc2xunits.h"
+#include "Gates/gate.h"
 
 //----------------------------------------------------------------------------------
 // Macro Definitions
@@ -345,8 +346,7 @@ extern bool 			invulnerableON;		//Used for tutorials so mechs can take damage, b
 static bool offMapAfterDone = false;
 static void reportOffMapUnits (const char* missionName, const char* tag = "OFFMAP")
 {
-	static const char* report = getenv("MC2_OFFMAP_REPORT");
-	if (!report || (report[0] != '1') || !ObjectManager || !GameMap || !land)
+	if (!mc2::gate::get<"MC2_OFFMAP_REPORT">() || !ObjectManager || !GameMap || !land)
 		return;
 	long count = 0;
 	for (long i = 0; i < ObjectManager->getNumMovers(); i++)
@@ -501,7 +501,7 @@ long Mission::update (void)
 			gameplayMarked = true;
 			// For the map catalogue (scripts/map_catalogue.py): every building
 			// and turret as objectives see them (exact positions and cells)
-			if (getenv("MC2_DUMP_OBJECTS"))
+			if (mc2::gate::get<"MC2_DUMP_OBJECTS">())
 				dumpMapObjects(missionFileName);
 			reportOffMapUnits(missionFileName);
 			offMapAfterDone = false;	// once per mission, not per process
@@ -509,13 +509,11 @@ long Mission::update (void)
 		static long gateTrace = -2;
 		if (gateTrace == -2)
 		{
-			const char* g = getenv("MC2_GATE_TRACE");
-			gateTrace = g ? atol(g) : 0;
+			gateTrace = mc2::gate::get<"MC2_GATE_TRACE">();
 		}
 		if ((gateTrace > 0) && ((turn % gateTrace) == 0))
 			traceGates();
-		static const char* offMapAfter = getenv("MC2_OFFMAP_AFTER");
-		if (offMapAfter && !offMapAfterDone && (scenarioTime >= (float)atof(offMapAfter)))
+		if (mc2::gate::isSet<"MC2_OFFMAP_AFTER">() && !offMapAfterDone && (scenarioTime >= mc2::gate::get<"MC2_OFFMAP_AFTER">()))
 		{
 			offMapAfterDone = true;
 			reportOffMapUnits(missionFileName, "OFFMAP-AFTER");

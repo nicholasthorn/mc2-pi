@@ -25,6 +25,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include "Gates/gate_cold.h"
 
 namespace gos_ar {
 
@@ -318,8 +319,7 @@ void findSurface()
 
 bool init()
 {
-    const char* on = getenv("MC2_AR_TABLE");
-    if(!on || on[0] != '1')
+    if(!mc2::gate::get<"MC2_AR_TABLE">())
         return false;
     printf("[AR] tabletop (MC2_AR_TABLE=1): asking for the camera\n");
     if(!SDL_AndroidRequestPermission("android.permission.CAMERA")) {
@@ -365,7 +365,7 @@ bool init()
     ArSession_setCameraTextureName(g.session, g.cameraTexture);
     ArFrame_create(g.session, &g.frame);
 
-    g.tableSettings = table_anchor::settingsFrom(getenv("MC2_TABLE_SCALE"), getenv("MC2_TABLE_PLACE"));
+    g.tableSettings = table_anchor::settingsFrom(mc2::gate::raw<"MC2_TABLE_SCALE">(), mc2::gate::raw<"MC2_TABLE_PLACE">());
     resume();
     printf("[AR] tabletop at 1:%.0f: the table goes on the first level surface in the middle of the screen\n",
             g.tableSettings.scale);

@@ -11,6 +11,7 @@
 #include "utils/logging.h"
 #include "gos_ar.h"
 #include "gos_xr.h"
+#include "Gates/gate.h"
 
 #ifndef PLATFORM_WINDOWS
 #define __stdcall
@@ -348,8 +349,8 @@ RenderContextHandle init_render_context(RenderWindowHandle render_window)
 
     // MC2_VSYNC=0 turns vsync off, e.g. to measure frame rate past the
     // display refresh rate
-    const char* vsync_env = getenv("MC2_VSYNC");
-    if (vsync_env && vsync_env[0] == '0' && vsync_env[1] == '\0') {
+    // exactly "0" turns it off (the remaster's MC2_VSYNC is an opt-in instead)
+    if (mc2::gate::state<"MC2_VSYNC">() == mc2::gate::Tri::Off) {
         ENABLE_VSYNC = false;
     }
     fprintf(stderr, "vsync: %s\n", ENABLE_VSYNC ? "on" : "off (MC2_VSYNC=0)");
