@@ -124,6 +124,12 @@ bool writeContract(const MercState& state, const MercWorld& world, const MercCon
 		fputc(c, out);
 	}
 	fclose(out);
+	// what a playtest log cannot tell from the objectives alone
+	printf("[MERC] contract %s: %s%s, %s start, %zu garrison, %zu civilians, %zu crowds\n",
+		contract.fileName.c_str(),
+		contract.champion ? "licence fight" : contract.rival ? "rival" : mercJobName(contract.job),
+		contract.rain ? ", rain" : "", varied ? "surveyed" : "stock",
+		contract.garrison.size(), contract.civilians.size(), contract.crowds.size());
 	return true;
 }
 
