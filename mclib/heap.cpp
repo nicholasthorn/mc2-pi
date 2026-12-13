@@ -123,7 +123,7 @@ MemoryPtr HeapManager::getHeapPtr (void)
 // The users (MapData, the vertex and shape managers, craters, the bit flags)
 // take it whole and carve it themselves. createHeap only records the size,
 // as the old address-space reservation did; commitHeap allocates it, zeroed
-// as committed pages were.
+// and in whole pages as committed pages were.
 long HeapManager::createHeap (unsigned long memSize)
 {
 	if (memSize == 0)
@@ -146,21 +146,25 @@ long HeapManager::commitHeap (unsigned long commitSize)
 	if (commitSize < totalSize)
 		return COULDNT_COMMIT;
 
-	if (!memReserved)
-		return COULDNT_COMMIT;
-
-	if (committedSize)
+	// Nothing reserved (createHeap(0) failed) or already committed: as the
+	// old code, with no memory left to commit.
+	if (!memReserved || committedSize)
 		return OUT_OF_MEMORY;
 
-	heap = static_cast<MemoryPtr>(std::calloc(1, totalSize));
+	// Whole 4 KiB pages, as VirtualAlloc committed them. Some users reach a
+	// little past their size (BitFlag and ByteFlag accept c == columns), and
+	// the page's zeroed slack is what they have always read and written.
+	const size_t pageSize = 4096;
+	const size_t blockSize = (static_cast<size_t>(totalSize) + pageSize - 1) / pageSize * pageSize;
+	heap = static_cast<MemoryPtr>(std::calloc(1, blockSize));
 	if (!heap)
 		return COULDNT_COMMIT;
 
 	committedSize = totalSize;
 
-	#ifdef CHECK_HEAP		
+	#ifdef CHECK_HEAP
 	//-----------------------------
-	// Add this to the UEBER HEAP 
+	// Add this to the UEBER HEAP
 	globalHeapList->addHeap(this);
 	#endif
 
