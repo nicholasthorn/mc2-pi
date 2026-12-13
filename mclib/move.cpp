@@ -3493,7 +3493,8 @@ inline void GlobalMap::propogateCost (long door, long cost, long fromAreaIndex, 
 				sprintf(s, "GlobalMap.propogateCost: Cannot find globalmap door [%ld, %ld, %ld, %ld] for change\n", door, cost, fromAreaIndex, g);
 				gosASSERT(openIndex != 0);
 			}
-			openList->change(door, curMapDoor->fPrime);
+			else	// re-key the heap slot found, not the door id
+				openList->change(openIndex, curMapDoor->fPrime);
 			}
 		else {
 			long toAreaIndex = 1 - fromAreaIndex;

@@ -97,10 +97,20 @@ MemoryStream&
 	Check_Object(this);
 	Check_Pointer(ptr);
 	Verify(number_of_bytes > 0);
-	#if defined(_ARMOR)
-		DWORD remaining = GetBytesRemaining();
-		Verify(remaining >= number_of_bytes);
-	#endif
+	// Checked in every build (_ARMOR is never defined): a truncated stream,
+	// such as a mod's .fx, reads zeros for the missing tail and stops at the
+	// end instead of reading past the buffer.
+	DWORD remaining = (DWORD)GetBytesRemaining();
+	if (remaining < number_of_bytes)
+	{
+		memset(ptr, 0, number_of_bytes);
+		if (remaining > 0)
+		{
+			Mem_Copy(ptr, GetPointer(), remaining, remaining);
+			AdvancePointer(remaining);
+		}
+		return *this;
+	}
 
 	Mem_Copy(ptr, GetPointer(), number_of_bytes, number_of_bytes);
 	AdvancePointer(number_of_bytes);
@@ -868,7 +878,7 @@ bool
 MemoryStream&
 	DynamicMemoryStream::WriteBytes(
 		const void *ptr,
-		DWORD number_of_bytes
+		size_t number_of_bytes
 	)
 {
 	Check_Object(this);

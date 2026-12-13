@@ -49,6 +49,7 @@ void PacketFile::clear (void)
 		systemHeap->Free(seekTable);
 
 	seekTable 		= NULL;
+	seekTableInOrder	= false;
 }
 
 //---------------------------------------------------------------------------
@@ -169,6 +170,15 @@ long PacketFile::afterOpen (void)
 		firstPacketOffset = readInt();
 		
 		numPackets = (firstPacketOffset/sizeof(unsigned int))-2;
+
+		// The count comes from the file and sizes the seek table: it must
+		// describe a table that fits in the file (a bad mod file overran it).
+		if ((firstPacketOffset < 8) || (firstPacketOffset % 4) || (numPackets < 0) ||
+			(8LL + 4LL * numPackets > (long long)getLength()))
+		{
+			numPackets = 0;
+			return(PACKET_OUT_OF_RANGE);
+		}
 	}
 
 	currentPacket = -1;
@@ -182,6 +192,24 @@ long PacketFile::afterOpen (void)
 				
 			seek(sizeof(int)*2); //File Version & File Length
 			read(MemoryPtr(seekTable),(numPackets*sizeof(int)));
+
+			// Every entry must point between the table and the end of the file.
+			// Editors leave unused entries at zero and may write packets out of
+			// order, which seekPacket handles.
+			seekTableInOrder = true;
+			long previous = 0;
+			for (long i = 0; i < numPackets; i++)
+			{
+				long entryOffset = GetPacketOffset(seekTable[i]);
+				if (entryOffset && ((entryOffset < 8 + 4 * numPackets) || ((unsigned long)entryOffset > getLength())))
+				{
+					clear();
+					return(PACKET_OUT_OF_RANGE);
+				}
+				if (entryOffset < previous)
+					seekTableInOrder = false;
+				previous = entryOffset;
+			}
 		}
 	}
 	
@@ -269,7 +297,7 @@ int PacketFile::readPacketOffset (int packet, int* lastType)
 {
 	unsigned int offset = -1;
 
-	if (packet < numPackets)
+	if ((packet >= 0) && (packet < numPackets))
 	{
 		if (seekTable)
 			offset = seekTable[packet];
@@ -419,8 +447,9 @@ int PacketFile::seekPacket (int packet)
 {
 	int offset, next;
 
-	//sebi: packet is unsigned => always > 0 thank you clang
-	//if (packet < 0)
+	// packet is signed: a negative one read before seekTable
+	if (packet < 0)
+		return(PACKET_OUT_OF_RANGE);
 	if(packet >= numPackets)
 	{
 		STOP(("requested packet number %d is bigger than number of packets: %d\n", packet, numPackets));
@@ -436,7 +465,30 @@ int PacketFile::seekPacket (int packet)
 	else
 		next = readPacketOffset(packet);
 
+	// Out of order (an editor's file, or unused NUL slots left at the end),
+	// the next entry need not end this packet: the nearest start after it
+	// does, or the end of the file.
+	if (!seekTableInOrder && seekTable)
+	{
+		next = getLength();
+		for (long i = 0; i < numPackets; i++)
+		{
+			int start = GetPacketOffset(seekTable[i]);
+			if ((GetPacketType(seekTable[i]) != STORAGE_TYPE_NUL) && (start > offset) && (start < next))
+				next = start;
+		}
+	}
+
 	packetSize = next-offset;
+	packetUnpackedSize = 0;
+
+	// A packet with data must lie between the table and the end of the file.
+	if ((getStorageType() != STORAGE_TYPE_NUL) &&
+		((offset < 8 + 4 * numPackets) || (next < offset) || ((unsigned long)next > getLength())))
+	{
+		packetSize = 0;
+		return(PACKET_OUT_OF_RANGE);
+	}
 
 	packetBase = offset;  // seek to beginning of packet
 	seek(packetBase);
@@ -444,13 +496,17 @@ int PacketFile::seekPacket (int packet)
 	switch (getStorageType())
 	{
 		case STORAGE_TYPE_LZD:
-			// the first DWORD of a compressed packet is the unpacked length
-			packetUnpackedSize = (unsigned int)readInt();
-			break;
-
 		case STORAGE_TYPE_ZLIB:
-			// the first DWORD of a compressed packet is the unpacked length
+			// the first DWORD of a compressed packet is the unpacked length;
+			// a corrupt one must not size a huge or negative buffer
+			if (packetSize < 4)
+				return(PACKET_OUT_OF_RANGE);
 			packetUnpackedSize = (unsigned int)readInt();
+			if ((unsigned int)packetUnpackedSize > MAX_UNPACKED_PACKET_SIZE)
+			{
+				packetUnpackedSize = 0;
+				return(PACKET_OUT_OF_RANGE);
+			}
 			break;
 
 		case STORAGE_TYPE_RAW:
