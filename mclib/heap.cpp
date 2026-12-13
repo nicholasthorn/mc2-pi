@@ -26,6 +26,7 @@
 
 #include"platform_str.h" 
 #include <ctype.h> // toupper
+#include <cstdint> // uintptr_t
 #include <cstdlib> // malloc, calloc, free
 
 //---------------------------------------------------------------------------
@@ -72,27 +73,14 @@ HeapManager::~HeapManager (void)
 //---------------------------------------------------------------------------
 void HeapManager::destroy (void)
 {
-	long result = 0;
-	
 	//-----------------------------
 	// Remove this from the UEBER HEAP 
 #ifdef CHECK_HEAP
 	globalHeapList->removeHeap(this);
 #endif
-	
-	if (committedSize)
-	{
-		result = VirtualFree(heap,totalSize,MEM_DECOMMIT);
-		if (result == FALSE)
-			result = GetLastError();
-	}
 
-	if (totalSize && memReserved && heap)
-	{                 
-		result = VirtualFree(heap, totalSize, MEM_RELEASE);
-		if (result == FALSE)
-			result = GetLastError();
-	}
+	// The block from commitHeap; the old VirtualFree(MEM_RELEASE) freed it here too.
+	std::free(heap);
 
 	init();
 }
@@ -131,18 +119,19 @@ MemoryPtr HeapManager::getHeapPtr (void)
 }
 
 //---------------------------------------------------------------------------
+// One zero-filled block from the C runtime (heap slice 3, HEAP-TO-CRT.md).
+// The users (MapData, the vertex and shape managers, craters, the bit flags)
+// take it whole and carve it themselves. createHeap only records the size,
+// as the old address-space reservation did; commitHeap allocates it, zeroed
+// as committed pages were.
 long HeapManager::createHeap (unsigned long memSize)
 {
-	heap = (MemoryPtr)VirtualAlloc(NULL,memSize,MEM_RESERVE,PAGE_READWRITE);
+	if (memSize == 0)
+		return COULDNT_CREATE;
 
-	if (heap)
-	{
-		memReserved = TRUE;
-		totalSize = memSize;
-		return NO_ERR;
-	}
-
-	return COULDNT_CREATE;
+	memReserved = TRUE;
+	totalSize = memSize;
+	return NO_ERR;
 }
 
 //---------------------------------------------------------------------------
@@ -157,82 +146,28 @@ long HeapManager::commitHeap (unsigned long commitSize)
 	if (commitSize < totalSize)
 		return COULDNT_COMMIT;
 
-	unsigned long memLeft = totalSize - committedSize;
-	
-	if (!memLeft)
-	{
+	if (!memReserved)
+		return COULDNT_COMMIT;
+
+	if (committedSize)
 		return OUT_OF_MEMORY;
-	}
 
-	if (memLeft < commitSize)
-	{
-		commitSize = memLeft;
-	}
+	heap = static_cast<MemoryPtr>(std::calloc(1, totalSize));
+	if (!heap)
+		return COULDNT_COMMIT;
 
-	MemoryPtr result = (MemoryPtr)VirtualAlloc(heap,commitSize,MEM_COMMIT,PAGE_READWRITE);
+	committedSize = totalSize;
 
-	if (result == heap)
-	{
-		long actualSize = commitSize;
-		committedSize += actualSize;
+	#ifdef CHECK_HEAP		
+	//-----------------------------
+	// Add this to the UEBER HEAP 
+	globalHeapList->addHeap(this);
+	#endif
 
-		#ifdef CHECK_HEAP		
-		//-----------------------------
-		// Add this to the UEBER HEAP 
-		globalHeapList->addHeap(this);
-		#endif
-		
-		//------------------------------
-		// Store off who called this.
-		// If this was a UserHeap,
-		// the UserHeap class will
-		// do its own unwind.
-		unsigned long currentEbp = 0;
-		unsigned long prevEbp = 0;
-		unsigned long retAddr = 0;
-
-#ifdef PLATFORM_WINDOWS
-#ifndef _WIN64
-		__asm { mov currentEbp,esp }
-#else	
-		return NO_ERR;
+	// Who called this, for owner(). GCC/Clang only; MSVC has no portable form.
+#ifndef PLATFORM_WINDOWS
+	whoMadeMe = reinterpret_cast<uintptr_t>(__builtin_return_address(0));
 #endif
-#else
-		// GCC/Clang: works on x86_64 and aarch64 (the old inline
-		// "mov %rsp" was x86-only and read the wrong slot on 64-bit anyway)
-		whoMadeMe = (unsigned long)__builtin_return_address(0);
-		return NO_ERR;
-#endif
-		prevEbp = *((unsigned long *)currentEbp);
-		retAddr = *((unsigned long *)(currentEbp+4));
-		whoMadeMe = retAddr;
-
-		return NO_ERR;
-	}
-
-	return COULDNT_COMMIT;
-}
-		
-//---------------------------------------------------------------------------
-long HeapManager::decommitHeap (unsigned long decommitSize)
-{
-	long result = 0;
-	
-	if (decommitSize == 0)
-		decommitSize = totalSize;
-		
-	if (decommitSize > committedSize)
-		decommitSize = committedSize;
-
-	if (decommitSize < committedSize)
-		decommitSize = totalSize;
-
-	unsigned long decommitAddress = decommitSize;
-	committedSize -= decommitAddress;
-
-	result = VirtualFree((void *)committedSize,decommitSize,MEM_DECOMMIT);
-	if (result == FALSE)
-		result = GetLastError();
 
 	return NO_ERR;
 }

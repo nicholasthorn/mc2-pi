@@ -57,7 +57,7 @@ each runs CI's sanitized smoke and the multiplayer battle.
 1. **Remove the dead allocator** (#223). Resolve `USE_GOS_HEAP` as
    defined in `heap.cpp` / `heap.h` and drop the define. No code that runs
    changes.
-2. **`UserHeap` straight to the C runtime** (this PR).
+2. **`UserHeap` straight to the C runtime** (#228).
    - `Malloc` / `Free` / `calloc` call `std::malloc` / `free` / `calloc`, without the GameOS heap push and pop.
    - `heapReady`, `totalCoreLeft` and `coreLeft` keep their answers.
    - Nothing is lost: `gos_Malloc` keeps no per-heap statistics (its
@@ -66,10 +66,22 @@ each runs CI's sanitized smoke and the multiplayer battle.
      returns null instead of writing through it.
    - No unit test: the tests never link `heap.cpp`, and the test shim
      (`tests/unit/heap_shim.cpp`) already does exactly this.
-3. **`HeapManager` users to `calloc`.** `MapData`, `gos_VERTEXManager`,
-   `gos_RenderShapeManager`, craters, `flagHeap`: one zero-filled `calloc`
-   block each, freed where the manager is destroyed. Pin each one's start
-   state with a characterization test where it has pure logic.
+3. **`HeapManager` on `calloc`** (stacked on slice 2). `MapData`,
+   `gos_VERTEXManager`, `gos_RenderShapeManager`, craters and `flagHeap` all
+   reach their block through `HeapManager`'s four calls, so the change is made
+   there once and the users are untouched:
+   - `createHeap` records the size, as the old address-space reservation did.
+   - `commitHeap` takes one zero-filled `calloc` block, zeroed as committed
+     pages were, with the same error codes.
+   - `destroy` frees it, where `VirtualFree(MEM_RELEASE)` did before, so no
+     block lives longer or shorter than it did.
+   - `decommitHeap` is removed: it had no callers, and passed a size to
+     `VirtualFree` as an address.
+   - A block is now its exact size, not a whole number of pages, so ASan sees
+     an overrun the page padding used to hide. Both pools and `MapData`
+     check their bounds before carving.
+   - No unit test: the tests never link `heap.cpp`. The sanitized smoke is
+     the check. The class itself goes with the named heaps in slice 5.
 4. **Per-class `operator new` / `delete`.** Remove them class by class. A
    class with a vtable built in heap memory keeps placement `new`
    (`testing-conventions.md`). This is the step where ASan sees the most
