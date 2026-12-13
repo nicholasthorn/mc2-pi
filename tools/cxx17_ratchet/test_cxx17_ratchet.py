@@ -184,6 +184,17 @@ class Check(unittest.TestCase):
         self.assertEqual(tightened['files']['old.cpp']['LG01'], 1)
         self.assertEqual(tightened['tracked']['LG19'], {'code': 2, 'newdir': 0})
 
+    def test_tighten_keeps_totals_when_code_moves_between_dirs(self):
+        res = {"code/a.cpp": {"LG01": [1, 2, 3, 4, 5]}, "mclib/b.cpp": {"LG01": [1, 2, 3]}}
+        base = r.make_baseline(res, ["code", "mclib"])
+        moved = {"code/a.cpp": {"LG01": [1, 2, 3]}, "mclib/b.cpp": {"LG01": [1, 2, 3, 4, 5]}}
+        self.assertEqual(r.check(moved, base, out=io.StringIO()), 0)
+        tightened = r.make_baseline(moved, ["code", "mclib"], previous=base)
+        self.assertEqual(r.check(moved, tightened, out=io.StringIO()), 0)
+        # a real drop is still kept
+        fewer = {"code/a.cpp": {"LG01": [1]}, "mclib/b.cpp": {"LG01": [1, 2, 3]}}
+        self.assertEqual(sum(c["LG01"] for c in r.make_baseline(fewer, ["code", "mclib"], previous=base)["counts"].values()), 4)
+
     def _res(self, **kw):
         return {"code/a.cpp": {"LG01": list(range(1, kw.get("a", 1) + 1))},
                 "mclib/b.cpp": {"LG01": [1]}}
@@ -341,6 +352,25 @@ class CommittedTree(unittest.TestCase):
                 _git(td, "add", "code/a.cpp")
                 self.assertEqual(n_("staged"), 3)
                 self.assertEqual(n_("head"), 1)
+            finally:
+                r.ROOT = old
+
+    def test_worktree_skips_ignored_files(self):
+        with tempfile.TemporaryDirectory() as td:
+            _git(td, "init", "-q")
+            os.makedirs(os.path.join(td, "code"))
+            for name in ("a.cpp", "new.cpp", "gen.h"):
+                with open(os.path.join(td, "code", name), "w") as fh:
+                    fh.write("int* p = NULL;\n")
+            with open(os.path.join(td, ".gitignore"), "w") as fh:
+                fh.write("gen.h\n")
+            _git(td, "add", "code/a.cpp")
+            _git(td, "commit", "-qm", "c")
+            old = r.ROOT
+            r.ROOT = td
+            try:
+                # untracked files count (they are about to be committed), ignored ones do not
+                self.assertEqual(sorted(r.scan_repo(["code"], 1, "worktree")), ["code/a.cpp", "code/new.cpp"])
             finally:
                 r.ROOT = old
 

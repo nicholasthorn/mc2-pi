@@ -417,7 +417,14 @@ def _wanted(rel, dirs):
 
 
 def list_files(dirs):
-    """Working-tree files (--worktree mode)."""
+    """Working-tree files (--worktree mode): tracked and untracked, not git-ignored, read from disk,
+    so a scratch or generated file that CI never sees does not count. Without git, every file."""
+    try:
+        names = _git(["ls-files", "-co", "--exclude-standard", "-z", "--"] + list(dirs)).split(b"\0")
+        rels = (n.decode("utf-8", "replace") for n in names if n)
+        return sorted(r for r in rels if _wanted(r, dirs) and os.path.isfile(os.path.join(ROOT, r)))
+    except (OSError, subprocess.CalledProcessError):
+        pass
     out = []
     for d in dirs:
         base = os.path.join(ROOT, d)
@@ -571,8 +578,16 @@ def make_baseline(res, dirs, tracked=None, previous=None, win32=None):
         def lower(current, old):
             return {k: lower(v, old.get(k, {})) if isinstance(v, dict)
                     else min(v, old.get(k, 0)) for k, v in current.items()}
+        current = result['counts']
         for key in ('counts', 'files', 'tracked', 'win32'):
             result[key] = lower(result[key], previous.get(key, {}))
+        # check() fails on idiom TOTALS. Code that moved between directories lowers one directory and
+        # raises another; the per-directory minimums would then add up to less than the tree has, and
+        # the same tree would fail. Keep the current split of any idiom whose total that would cut.
+        for i in IDS:
+            if sum(c.get(i, 0) for c in result['counts'].values()) < sum(c.get(i, 0) for c in current.values()):
+                for d, c in result['counts'].items():
+                    c[i] = current.get(d, {}).get(i, 0)
     return result
 
 
@@ -681,8 +696,11 @@ def scan_win32(source):
     if source == "worktree":
         blobs = {}
         for rel in list_files(WIN32_DIRS):
-            with open(os.path.join(ROOT, rel), "rb") as fh:
-                blobs[rel] = fh.read()
+            try:
+                with open(os.path.join(ROOT, rel), "rb") as fh:
+                    blobs[rel] = fh.read()
+            except OSError:   # gone since the listing, or a dangling link: as _scan_file
+                continue
     else:
         blobs = git_blobs(WIN32_DIRS, source)
     return win32_counts(blobs)
