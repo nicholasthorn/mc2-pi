@@ -17,13 +17,13 @@ while read -r p; do
 done < <(grep -v '^#' "$here/sdl3-apt-packages.txt" | grep -v '^[[:space:]]*$')
 packages+=("$@")
 
+# DEBIAN_FRONTEND on the command line: sudo would drop it from the environment
 if [ "$(id -u)" = 0 ] && ! command -v sudo >/dev/null; then
-    run=()
+    run=(env DEBIAN_FRONTEND=noninteractive)
     opts=(--no-install-recommends)
 else
-    run=(sudo)
+    run=(sudo DEBIAN_FRONTEND=noninteractive)
     opts=()
 fi
-export DEBIAN_FRONTEND=noninteractive
 "${run[@]}" apt-get update -qq
 "${run[@]}" apt-get install -y -qq "${opts[@]}" "${packages[@]}"

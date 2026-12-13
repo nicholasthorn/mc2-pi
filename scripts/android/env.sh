@@ -29,6 +29,7 @@ SDL3_SHA256=$(sdl3_pin _sdl3_src_sha)
 SDL3_MIXER_SHA256=$(sdl3_pin _sdl3_mixer_sha)
 mapfile -t SDL3_MIXER_OPTS < <(sed -n '/^set(_sdl3_mixer_opts/,/^)/p' "$ROOT/cmake/mc2_sdl3.cmake" |
     grep -o -- '-DSDLMIXER_[A-Z0-9_]*=[A-Z]*')
+[ ${#SDL3_MIXER_OPTS[@]} -gt 0 ] || { echo "env.sh: no _sdl3_mixer_opts block in cmake/mc2_sdl3.cmake" >&2; return 1; }
 SDL3_DIR=SDL3-$SDL3_VERSION
 SDL3_MIXER_DIR=SDL3_mixer-$SDL3_MIXER_VERSION
 OPENXR_DIR=openxr_loader-1.1.65   # the Khronos loader AAR, unpacked

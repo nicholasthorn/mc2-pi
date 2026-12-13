@@ -109,7 +109,7 @@ When you can only build one locally, say which ones were not built.
 - Windows: `3rdparty.zip` (git-lfs), now for GLEW and zlib only. CI caches it
   by LFS object id to save LFS bandwidth: do not make CI fetch LFS objects on
   every run.
-- Adding a dependency means updating: the apt list in `ci.yml`, the Windows
+- Adding a dependency means updating: the apt list in `scripts/ci_linux_deps.sh`, the Windows
   `3rdparty` story, and all three `BUILD-*.md` files.
 
 ## Commits
