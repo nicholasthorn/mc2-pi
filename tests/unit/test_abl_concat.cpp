@@ -49,7 +49,7 @@ TEST_CASE("an empty item appends nothing and keeps the text terminated")
 	CHECK(std::strcmp(s, "ab") == 0);
 }
 
-TEST_CASE("concat(s, s) appends the variable to itself, cut at the capacity")
+TEST_CASE("concat of a variable to itself appends the variable to itself, cut at the capacity")
 {
 	// the builtin passes the destination's own text as the item
 	char roomy[16] = "abc";

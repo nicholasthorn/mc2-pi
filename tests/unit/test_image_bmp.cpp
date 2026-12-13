@@ -2,7 +2,8 @@
 //
 // Image::loadBMP refuses a header whose width or height is 0 or past 65536
 // (including the top-down and negative sizes BMP stores as large unsigned
-// numbers) instead of sizing its buffers and row loops from them.
+// numbers), or past 2^26 pixels, instead of sizing its buffers and row loops
+// from them.
 //
 // Ported from mc2-vulkan-remastered tests/unit/test_texture_decode.cpp
 // "Image::loadBMP rejects degenerate dimensions instead of running off the
@@ -67,6 +68,9 @@ TEST_CASE("Image::loadBMP rejects degenerate dimensions instead of running off t
 		CHECK_FALSE(loadCraftedBmp(c, 0xFFFFFFFFu, 4, bpp, 4096));	// a negative width
 		Image d;
 		CHECK_FALSE(loadCraftedBmp(d, 4, 0xFFFFFFFCu, bpp, 4096));	// a top-down height
+		Image e;
+		// width * height * 3 wraps a 32-bit long (MSVC) and is 4.8 GB on 64-bit
+		CHECK_FALSE(loadCraftedBmp(e, 40000, 40000, bpp, 4096));
 	}
 	Image ok;
 	CHECK(loadCraftedBmp(ok, 2, 2, 24, 2 * 2 * 3));
