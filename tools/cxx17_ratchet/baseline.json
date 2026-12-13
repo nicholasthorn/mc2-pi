@@ -11,7 +11,7 @@
    "LG08": 58,
    "LG09": 445,
    "LG10": 21,
-   "LG11": 35,
+   "LG11": 34,
    "LG12a": 265,
    "LG12b": 29,
    "LG13": 534,
@@ -49,7 +49,7 @@
   "code": {
    "LG01": 1951,
    "LG02": 234,
-   "LG03": 992,
+   "LG03": 990,
    "LG04": 21,
    "LG05": 205,
    "LG06": 320,
@@ -182,7 +182,7 @@
    "LG17": 0,
    "LG18": 0,
    "LG19": 0,
-   "LG20": 4
+   "LG20": 5
   },
   "text_tool": {
    "LG01": 0,
@@ -525,7 +525,7 @@
    "LG05": 3,
    "LG06": 10,
    "LG09": 13,
-   "LG11": 5
+   "LG11": 4
   },
   "GameOS/gameos/utils/mod_layers.h": {
    "LG05": 1,
@@ -1533,7 +1533,7 @@
   },
   "code/logisticsdialog.cpp": {
    "LG01": 10,
-   "LG03": 11,
+   "LG03": 9,
    "LG06": 7,
    "LG08": 1,
    "LG09": 41,
@@ -4703,6 +4703,9 @@
   "tests/unit/test_fuzz_replay.cpp": {
    "LG20": 2
   },
+  "tests/unit/test_mod_layers.cpp": {
+   "LG20": 1
+  },
   "text_tool/main.cpp": {
    "LG03": 4,
    "LG06": 1,
@@ -4710,7 +4713,7 @@
    "LG12b": 3
   }
  },
- "head": "02f793a8",
+ "head": "9e259344",
  "idioms": {
   "LG01": "NULL",
   "LG02": "typedef",
