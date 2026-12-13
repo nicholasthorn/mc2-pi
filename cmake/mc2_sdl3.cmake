@@ -19,9 +19,9 @@
 #      PipeWire when the game runs, so the build needs their -dev packages
 #      (BUILD-LINUX.md, BUILD-PI.md) and fails here when it found none.
 #
-# MC2_SDL3_SOURCE=ON skips 1 and 2 and always builds the pinned sources (the
-# release workflows use it, so a package never depends on what a runner had
-# installed). The archives go to MC2_DOWNLOAD_DIR and the built libraries to
+# MC2_SDL3_SOURCE=ON skips 1 and builds the pinned sources (the release
+# workflows use it, so a package never depends on what a runner had
+# installed); MSVC still takes 2, SDL's own build of the same release. The archives go to MC2_DOWNLOAD_DIR and the built libraries to
 # MC2_SDL3_DIR (default: inside the build tree; both are also read from the
 # environment), which CI keeps in its cache (.github/actions/mc2-downloads), so
 # a job builds SDL3 only when this file changes. Compilers and ccache are
@@ -91,7 +91,6 @@ endfunction()
 # Configures, builds and installs one library from its sources into
 # _sdl3_prefix, once per set of arguments (a stamp records them)
 function(_mc2_sdl3_build name url sha dirname)
-    _mc2_sdl3_unpack(_src "${url}" "${sha}" "${dirname}")
     set(_args
         -DCMAKE_BUILD_TYPE=Release
         "-DCMAKE_INSTALL_PREFIX=${_sdl3_prefix}"
@@ -123,6 +122,8 @@ function(_mc2_sdl3_build name url sha dirname)
             return()
         endif()
     endif()
+    # unpacked only to build: the sources go again once it is installed
+    _mc2_sdl3_unpack(_src "${url}" "${sha}" "${dirname}")
     set(_bin "${_sdl3_root}/build-${name}")
     file(REMOVE_RECURSE "${_bin}")
     message(STATUS "SDL3: building ${dirname} from source into ${_sdl3_prefix}")
@@ -156,6 +157,9 @@ function(_mc2_sdl3_build name url sha dirname)
         file(GLOB_RECURSE _sdl3_cfg "${_bin}/include-config-release/build_config/SDL_build_config.h")
         if(NOT _sdl3_cfg)
             file(GLOB_RECURSE _sdl3_cfg "${_bin}/*SDL_build_config.h")
+        endif()
+        if(NOT _sdl3_cfg)
+            message(FATAL_ERROR "SDL3: no SDL_build_config.h in ${_bin}, so the video and audio drivers cannot be checked")
         endif()
         list(GET _sdl3_cfg 0 _sdl3_cfg)
         file(READ "${_sdl3_cfg}" _cfg)
