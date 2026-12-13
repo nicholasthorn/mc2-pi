@@ -30,7 +30,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BASELINE = os.path.join(ROOT, "scripts", "cppcheck-baseline.txt")
 SEP = "\x1f"  # unit separator: never appears in cppcheck output
 TEMPLATE = SEP.join(["{file}", "{line}", "{severity}", "{id}", "{message}"])
-EXCLUDE = ["tests", "thirdparty", "3rdparty"]
+EXCLUDE = ["tests", "thirdparty", "3rdparty", ".mc2-sdl3"]   # .mc2-sdl3: CI's SDL3 build
 
 # Microsoft's "Stuff" class registration: every class in mclib/stuff, mlr,
 # gosfx and the object types declares its own static InitializeClass /

@@ -1,6 +1,6 @@
 #include "gameos.hpp"
-#include <SDL2/SDL.h>
-#include <SDL2/SDL_mixer.h>
+#include <SDL3/SDL.h>
+#include <SDL3_mixer/SDL_mixer.h>
 #include <cstdint>
 #include <cstring>
 #include <string>
@@ -13,47 +13,38 @@
 static const DWORD INVALID_AUDIO_ID = -1;
 static const DWORD MAX_VOLUME = 254;
 
+// SDL3_mixer: each of the game's channels is a MIX_Track, and a sound is a
+// MIX_Audio, which the mixer converts to its own format as it plays. Video
+// sound has a track of its own, fed by an SDL_AudioStream.
+
+// SDL2_mixer played every sound at the chunk's volume (50 of 128) times the
+// channel's (Mix_Volume, at most 128): the same levels as a track's gain
+static const float CHUNK_GAIN = 50.0f / 128.0f;
+
 class gosAudio {
 
     public:
 
-        static gosAudio* makeAudio(SDL_AudioFormat fmt, int channels, int freq, uint8_t* pdata, uint32_t size) {
-            gosAudio* audio = new gosAudio(fmt, channels, freq, pdata, size);
-            audio->mix_chunk_.allocated = 0;
-            audio->mix_chunk_.abuf = pdata;
-            audio->mix_chunk_.alen = size;
-            audio->mix_chunk_.volume = 50; // just something default 
-            return audio;
+        static gosAudio* makeAudio(MIX_Audio* audio) {
+            return new gosAudio(audio);
         }
 
         static void destroyAudio(gosAudio* paudio) {
             delete paudio;
         }
 
+        MIX_Audio* mix_audio() const { return mix_audio_; }
+
     private:
 
-        gosAudio(SDL_AudioFormat fmt, int channels, int freq, uint8_t* pdata, uint32_t size):
-            fmt_(fmt),
-            channels_(channels),
-            freq_(freq),
-            pdata_(pdata),
-            len_(size)
-            {
-            }
+        explicit gosAudio(MIX_Audio* audio): mix_audio_(audio) {}
 
+        // a track still playing it keeps its own reference
         ~gosAudio() {
-            delete[] pdata_;
+            MIX_DestroyAudio(mix_audio_);
         }
 
-        SDL_AudioFormat fmt_;
-        int channels_;
-        int freq_;
-        uint8_t* pdata_;
-        uint32_t len_;
-
-    public:
-        Mix_Chunk mix_chunk_;
-
+        MIX_Audio* mix_audio_;
 };
 
 class gosStreamedAudio {
@@ -62,20 +53,31 @@ class gosStreamedAudio {
         static gosStreamedAudio* makeStreamedAudio(SDL_AudioFormat fmt, int channels, int freq);
         static void destroyStreamedAudio(gosStreamedAudio* paudio);
         void queueData(const void* data, uint32_t size);
-        int dequeueData(void* data, uint32_t size);
+        // the mixer is going: its track goes with it, the stream stays
+        void dropTrack() { MIX_DestroyTrack(track_); track_ = 0; }
 
     private:
 
-        gosStreamedAudio():stream_(0) {}
+        gosStreamedAudio():stream_(0), track_(0), silence_(), silence_bytes_(0) {}
         ~gosStreamedAudio() { }
 
+        // the mixer asks for more than the video has sent: silence for the
+        // rest, as SDL2's music hook mixed it, so the track never runs dry
+        // (and stops) between two of the video's frames
+        static void SDLCALL padWithSilence(void* user, SDL_AudioStream* stream, int additional_amount, int total_amount);
+
         SDL_AudioStream* stream_;
+        MIX_Track* track_;
+        // silence in the video's format, whole sample frames of it, filled
+        // once: the mixer's thread only copies from it
+        uint8_t silence_[4096];
+        int silence_bytes_;
 };
 
 class SoundEngine {
 
     public:
-        SoundEngine():frequency_(0), format_(0), channels_(0), chunksize_(0), streamed_lock_(NULL), is_initialized_(false), channel_info_() {} 
+        SoundEngine():frequency_(0), format_(SDL_AUDIO_UNKNOWN), channels_(0), chunksize_(0), mixer_(NULL), tracks_(), loop_options_(0), is_initialized_(false), channel_info_() {}
         bool init(int frequency, bool b_fmt_16_bit, bool b_fmt_signed, bool b_stereo);
         void update();
         void destroy();
@@ -118,12 +120,9 @@ class SoundEngine {
             audioList_.erase(it, audioList_.end());
         }
 
+        // a skipped video's sound ends with it
         void deleteStreamedAudio(gosStreamedAudio* audio) {
             gosStreamedAudio::destroyStreamedAudio(audio);
-            // a skipped video's sound ends with it
-            SDL_LockMutex(streamed_lock_);
-            streamed_pending_.clear();
-            SDL_UnlockMutex(streamed_lock_);
             std::vector<gosStreamedAudio*>::iterator it = 
                 std::remove(streamedAudioList_.begin(), streamedAudioList_.end(), audio);
             streamedAudioList_.erase(it, streamedAudioList_.end());
@@ -133,6 +132,12 @@ class SoundEngine {
         SDL_AudioFormat getFormat() const { return format_; }
         int getNumChannels() const { return channels_; }
         int getFrequency() const { return frequency_; }
+        MIX_Mixer* getMixer() const { return mixer_; }
+        // play options for a looping sound, made once
+        SDL_PropertiesID getLoopOptions() const { return loop_options_; }
+        MIX_Track* getTrack(int i) const {
+            gosASSERT(i<NUM_CHANNELS); return tracks_[i];
+        }
 
         gosAudio_ChannelInfo* getChannelsInfo() { return channel_info_; }
         const gosAudio_ChannelInfo* getChannelsInfo() const { return channel_info_; }
@@ -144,10 +149,6 @@ class SoundEngine {
             gosASSERT(i<NUM_CHANNELS); return &channel_info_[i];
         }
 
-        bool needsConversion(int format, int channels, int freq) const {
-            return format != format_ || channels != channels_ || freq != frequency_;
-        }
-
         static const int NUM_CHANNELS = 32;
     private:
         std::vector<gosAudio*> audioList_;
@@ -156,9 +157,9 @@ class SoundEngine {
         SDL_AudioFormat format_; // see SDL_audio.h
         int channels_; // mono/stereo
         int chunksize_;
-        static void SDLCALL mixStreamedAudio(void* user, Uint8* stream, int len);
-        SDL_mutex* streamed_lock_;
-        std::vector<uint8_t> streamed_pending_;     // decoded, waiting for the mixer
+        MIX_Mixer* mixer_;
+        MIX_Track* tracks_[NUM_CHANNELS];
+        SDL_PropertiesID loop_options_;
 
         bool is_initialized_;
 
@@ -169,18 +170,19 @@ class SoundEngine {
 
 bool SoundEngine::init(int frequency, bool b_fmt_16_bit, bool b_fmt_signed, bool b_stereo) {
 
-    if(SDL_InitSubSystem(SDL_INIT_AUDIO) < 0) {
+    if(!SDL_InitSubSystem(SDL_INIT_AUDIO)) {
         STOP(("Failed to initialize SoundEngine: MSDL_InitSubSystem: %s\n", SDL_GetError()));
     }
 
-    int initted = Mix_Init(0);
-    (void)initted;
+    if(!MIX_Init()) {
+        PAUSE(("Failed to initialize SoundEngine: MIX_Init: %s\n", SDL_GetError()));
+    }
 
     frequency_ = frequency;
     if(b_fmt_16_bit) {
-        format_ = b_fmt_signed ? AUDIO_S16LSB : AUDIO_U16LSB;
+        format_ = SDL_AUDIO_S16LE;	// SDL3 has no unsigned 16-bit format; the game asks for signed
     } else {
-        format_ = b_fmt_signed ? AUDIO_S8 : AUDIO_U8;
+        format_ = b_fmt_signed ? SDL_AUDIO_S8 : SDL_AUDIO_U8;
     }
     channels_ = b_stereo ? 2 : 1;
 #ifdef __ANDROID__
@@ -189,107 +191,64 @@ bool SoundEngine::init(int frequency, bool b_fmt_16_bit, bool b_fmt_signed, bool
 #else
     chunksize_ = 1024;
 #endif
+    // the device's buffer, in sample frames (Mix_OpenAudio's chunk size);
+    // SDL_AUDIO_DEVICE_SAMPLE_FRAMES in the environment still wins
+    SDL_SetHintWithPriority(SDL_HINT_AUDIO_DEVICE_SAMPLE_FRAMES, std::to_string(chunksize_).c_str(), SDL_HINT_DEFAULT);
 
-    int rv = Mix_OpenAudio(frequency_, format_, channels_, chunksize_);
-    if(rv == -1) {
-        PAUSE(("Failed to initialize SoundEngine: Mix_OpenAudio: %s\n", Mix_GetError()));
+    SDL_AudioSpec requested;
+    requested.format = format_;
+    requested.channels = channels_;
+    requested.freq = frequency_;
+    mixer_ = MIX_CreateMixerDevice(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &requested);
+    if(!mixer_) {
+        PAUSE(("Failed to initialize SoundEngine: MIX_CreateMixerDevice: %s\n", SDL_GetError()));
     }
 
-
-    {
-        int audio_rate;
-        Uint16 audio_format;
-        int audio_channels;
-        int audio_buffers = chunksize_;
-
-        Mix_QuerySpec(&audio_rate, &audio_format, &audio_channels);             
-        printf("Opened audio at %d Hz %d bit %s (%s), %d bytes audio buffer\n", audio_rate,
-                (audio_format&0xFF),                                                
-                (audio_channels > 2) ? "surround" : (audio_channels > 1) ? "stereo" : "mono",
-                (audio_format&0x1000) ? "Big-Endian" : "Little-Endian",                                
-                audio_buffers);
-
-        // what the device gave, which can differ (WASAPI's channel count):
-        // everything converted for the mixer has to match it
-        if(rv != -1) {
-            frequency_ = audio_rate;
-            format_ = audio_format;
-            channels_ = audio_channels;
-        }
+    // what the device gave, which can differ (WASAPI's channel count); the
+    // mixer converts every sound to it
+    SDL_AudioSpec actual;
+    if(mixer_ && MIX_GetMixerFormat(mixer_, &actual)) {
+        frequency_ = actual.freq;
+        format_ = actual.format;
+        channels_ = actual.channels;
+        printf("Opened audio at %d Hz %d bit %s (%s), %d sample frames audio buffer\n", frequency_,
+                (int)SDL_AUDIO_BITSIZE(format_),
+                (channels_ > 2) ? "surround" : (channels_ > 1) ? "stereo" : "mono",
+                SDL_GetAudioFormatName(format_),
+                chunksize_);
     }
 
-    int num_allocated_chanels = Mix_AllocateChannels(NUM_CHANNELS);
-    gosASSERT(NUM_CHANNELS == num_allocated_chanels);
-
-    // Streamed audio (the sound in videos) goes in through the mixer's music
-    // hook, which nothing else uses. A second audio device is not an option:
-    // SDL on Android has one output to give.
-    if(rv != -1) {
-        streamed_lock_ = SDL_CreateMutex();
-        Mix_HookMusic(mixStreamedAudio, this);
+    for(int i=0;i<NUM_CHANNELS;++i) {
+        tracks_[i] = mixer_ ? MIX_CreateTrack(mixer_) : NULL;
+        if(tracks_[i])
+            MIX_SetTrackGain(tracks_[i], CHUNK_GAIN);
     }
 
-#if 0
-    HGOSAUDIO hres;
-    gosAudio_CreateResource(&hres, gosAudio_StreamedFile, "./data/sound/mc2_01.wav");
-    // play sample on first free unreserved channel
-    // play it exactly once through
-    // Mix_Chunk *sample; //previously loaded
-    if(Mix_PlayChannel(-1, &hres->mix_chunk, 0)==-1) {
-        printf("Mix_PlayChannel: %s\n",Mix_GetError());
-            // may be critical error, or maybe just no channels were free.
-                // you could allocated another channel in that case...
-    }
-#endif
+    loop_options_ = SDL_CreateProperties();
+    SDL_SetNumberProperty(loop_options_, MIX_PROP_PLAY_LOOPS_NUMBER, -1);
 
     memset(&channel_info_, 0, sizeof(channel_info_));
     for(int i=0;i<NUM_CHANNELS;++i) {
         channel_info_[i].ePlayMode = gosAudio_Stop;
-        //Mix_Volume(i, 127);
     }
 
-    return rv == -1 ? false : true;
+    is_initialized_ = mixer_ != NULL;
+    return is_initialized_;
 }
 
+// video sound goes straight from its stream to the mixer: nothing to move
 void SoundEngine::update() {
-
-    std::vector<gosStreamedAudio*>::iterator it = streamedAudioList_.begin();
-    char buf[4096];
-    int bytes_read = 0;
-    for(;it!=streamedAudioList_.end();++it) {
-        gosStreamedAudio* audio = *it;
-        while((bytes_read = audio->dequeueData(buf, sizeof(buf))) > 0) { 
-            if(!streamed_lock_)
-                continue;   // no mixer to take it
-            SDL_LockMutex(streamed_lock_);
-            streamed_pending_.insert(streamed_pending_.end(), buf, buf + bytes_read);
-            SDL_UnlockMutex(streamed_lock_);
-        }
-    }
-}
-
-// on the mixer's thread; the stream starts out silent
-void SDLCALL SoundEngine::mixStreamedAudio(void* user, Uint8* stream, int len) {
-
-    SoundEngine* engine = static_cast<SoundEngine*>(user);
-    SDL_LockMutex(engine->streamed_lock_);
-    std::vector<uint8_t>& pending = engine->streamed_pending_;
-    const size_t bytes = std::min(pending.size(), (size_t)len);
-    if(bytes > 0) {
-        memcpy(stream, pending.data(), bytes);
-        pending.erase(pending.begin(), pending.begin() + bytes);
-    }
-    SDL_UnlockMutex(engine->streamed_lock_);
 }
 
 void SoundEngine::destroy() {
 
-    Mix_HookMusic(NULL, NULL);
-    SDL_DestroyMutex(streamed_lock_);
-    streamed_lock_ = NULL;
+    // the game destroys its streamed audio itself, as before
+    for(size_t i = 0; i < streamedAudioList_.size(); ++i)
+        streamedAudioList_[i]->dropTrack();
 
     for(int i=0; i<NUM_CHANNELS;++i) {
-        Mix_HaltChannel(i);
+        MIX_DestroyTrack(tracks_[i]);	// stops it
+        tracks_[i] = NULL;
     }
 
     std::vector<gosAudio*>::iterator it = audioList_.begin();
@@ -298,8 +257,11 @@ void SoundEngine::destroy() {
     }
     audioList_.clear();
 
-    Mix_CloseAudio();
-    Mix_Quit();
+    SDL_DestroyProperties(loop_options_);
+    loop_options_ = 0;
+    MIX_DestroyMixer(mixer_);
+    mixer_ = NULL;
+    MIX_Quit();
     SDL_QuitSubSystem(SDL_INIT_AUDIO);
 
     is_initialized_ = false;
@@ -309,49 +271,59 @@ SoundEngine* g_sound_engine = NULL;
 
 gosStreamedAudio* gosStreamedAudio::makeStreamedAudio(SDL_AudioFormat fmt, int channels, int freq) {
 
-    const SDL_AudioFormat dst_fmt = g_sound_engine->getFormat();
-    const int dst_channels = g_sound_engine->getNumChannels();
-    const int dst_freq = g_sound_engine->getFrequency();
-
-    SDL_AudioStream *stream = 
-        SDL_NewAudioStream(fmt, channels, freq, dst_fmt, dst_channels, dst_freq);
+    // the track converts it to the mixer's format
+    SDL_AudioSpec spec;
+    spec.format = fmt;
+    spec.channels = channels;
+    spec.freq = freq;
+    SDL_AudioStream *stream = SDL_CreateAudioStream(&spec, &spec);
 
     if (stream == NULL) {
-        PAUSE(("SDL_NewAudioStream: Failed to create stream\n"));
+        PAUSE(("SDL_CreateAudioStream: Failed to create stream: %s\n", SDL_GetError()));
         return 0;
     }
 
     gosStreamedAudio* audio = new gosStreamedAudio();
     audio->stream_ = stream;
+    memset(audio->silence_, SDL_GetSilenceValueForFormat(fmt), sizeof(audio->silence_));
+    const int frame_bytes = SDL_AUDIO_FRAMESIZE(spec);
+    audio->silence_bytes_ = frame_bytes > 0 ? (int)sizeof(audio->silence_) / frame_bytes * frame_bytes : 0;
+    SDL_SetAudioStreamGetCallback(stream, padWithSilence, audio);
+    // no mixer (no sound device): the video plays silent
+    MIX_Mixer* mixer = g_sound_engine->getMixer();
+    audio->track_ = mixer ? MIX_CreateTrack(mixer) : NULL;
+    if(audio->track_) {
+        // full level, as SDL2's music hook was
+        if(!MIX_SetTrackAudioStream(audio->track_, stream) || !MIX_PlayTrack(audio->track_, 0))
+            PAUSE(("Streamed audio: %s\n", SDL_GetError()));
+    }
     return audio;
 }
 
+void SDLCALL gosStreamedAudio::padWithSilence(void* user, SDL_AudioStream* stream, int additional_amount, int total_amount) {
+    (void)total_amount;
+    const gosStreamedAudio* audio = static_cast<const gosStreamedAudio*>(user);
+    // the amount is whole frames of the video's format; so is each piece
+    while(additional_amount > 0 && audio->silence_bytes_ > 0) {
+        const int n = std::min(additional_amount, audio->silence_bytes_);
+        if(!SDL_PutAudioStreamData(stream, audio->silence_, n))
+            return;
+        additional_amount -= n;
+    }
+}
+
 void gosStreamedAudio::destroyStreamedAudio(gosStreamedAudio* paudio) {
-    SDL_FreeAudioStream(paudio->stream_);
+    MIX_DestroyTrack(paudio->track_);	// stops it first
+    paudio->track_ = 0;
+    SDL_DestroyAudioStream(paudio->stream_);
     paudio->stream_ = 0;
     delete paudio;
 }
 
 void gosStreamedAudio::queueData(const void* data, uint32_t size) {
-    if(-1 == SDL_AudioStreamPut(stream_, data, size)) {
-        SPEW(("[AUDIO]", "SDL_AudioStreamPut: Failed to put audio data to stream\n"));
+    if(!SDL_PutAudioStreamData(stream_, data, size)) {
+        SPEW(("[AUDIO]", "SDL_PutAudioStreamData: Failed to put audio data to stream\n"));
     }
-}
-
-int gosStreamedAudio::dequeueData(void* data, uint32_t size) {
-    //TODO: do we need this check?
-    //int bytes = SDL_AudioStreamAvailable(stream_);
-    //if (bytes < size) {
-    //    return 0;
-    //}
-
-    int bytes_read = SDL_AudioStreamGet(stream_, data, size);
-    if(-1 == bytes_read) {
-        SPEW(("[AUDIO]", "SDL_AudioStreamGet: Failed to get audio data from stream\n"));
-        return 0;
-    }
-
-    return bytes_read;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -379,8 +351,6 @@ void gos_DestroyAudio() {
     }
 }
 
-#define USE_MIX_LOAD
-
 //////////////////////////////////////////////////////////////////////////////////
 // Creates a resource to be played later
 //
@@ -397,25 +367,10 @@ void __stdcall gosAudio_CreateResource( HGOSAUDIO* hgosaudio, enum gosAudio_Reso
     //WORD  wBitsPerSample;			// Bits per sample for the wFormatTag format type. If wFormatTag is 1 (PCM), then wBitsPerSample should be equal to 8 or 16.
 	//WORD  cbSize;					// Size, in bytes, of extra format information appended to the end of the WAVEFORMATEX structure. For PCM's, this should be set to 0. For ADPCM, this should be set to 32.
 
-    uint8_t* databuf = NULL;
-    uint32_t src_datasize = 0;
-
-    SDL_AudioFormat src_fmt = 0;
-    int src_channels = 0;
-    int src_freq = 0;
-    bool from_file = false;
-
-#ifdef USE_MIX_LOAD
-    Mix_Chunk* chunk = NULL;
-#endif
-
-    const SDL_AudioFormat dst_fmt = g_sound_engine->getFormat();
-    const int dst_channels = g_sound_engine->getNumChannels();
-    const int dst_freq = g_sound_engine->getFrequency();
+    MIX_Mixer* mixer = g_sound_engine->getMixer();
+    MIX_Audio* mix_audio = NULL;
 
     if(res_type == gosAudio_StreamedFile) {
-
-        from_file = true;
 
         // an active mod's copy first (gos_mods.h)
         const std::string mod_path = gos_ResolveReadPath(file_name);
@@ -425,142 +380,40 @@ void __stdcall gosAudio_CreateResource( HGOSAUDIO* hgosaudio, enum gosAudio_Reso
         // SDL on Android looks for a relative path in the internal folder and
         // the APK's assets, not the current directory (android_prepare)
         std::string android_path;
-        const char* android_dir = SDL_AndroidGetExternalStoragePath();
+        const char* android_dir = SDL_GetAndroidExternalStoragePath();
         if(android_dir && file_name[0] != '/') {
             android_path = std::string(android_dir) + "/" + file_name;
             file_name = android_path.c_str();
         }
 #endif
 
-#ifndef USE_MIX_LOAD
-        SDL_AudioSpec spec;
-        SDL_AudioSpec* pspec;
-        pspec = SDL_LoadWAV(file_name, &spec, &databuf, &src_datasize);
-        if(pspec == NULL) {
+        // decoded whole, as Mix_LoadWAV did
+        mix_audio = MIX_LoadAudio(mixer, file_name, true);
+        if(NULL == mix_audio) {
+            // PAUSE, not SPEW, which a release build compiles out: silent music
+            // and voices have to show up in the log
             PAUSE(("gosAudio_CreateResource: Failed to load %s, %s\n", file_name, SDL_GetError()));
             *hgosaudio = NULL;
             return;
         }
 
-        src_fmt = spec.format;
-        src_freq = spec.freq;
-        src_channels = spec.channels;
-
-        switch(spec.format)
-        {
-            case AUDIO_U8: printf("audio_u8\n"); break;
-            case AUDIO_S8: printf("audio_s8\n"); break;
-            case AUDIO_S16LSB: printf("audio_u16lsb\n"); break;
-            case AUDIO_U16LSB: printf("AUDIO_s16lsb\n"); break;
-            default: STOP(("Unsupported audio format\n"));
-        }
-#else
-        chunk = Mix_LoadWAV(file_name);
-        if(NULL == chunk) {
-            // PAUSE, not SPEW, which a release build compiles out: silent music
-            // and voices have to show up in the log
-            PAUSE(("gosAudio_CreateResource: Failed to load %s, %s\n", file_name, Mix_GetError()));
-            *hgosaudio = NULL;
-            return;
-        }
-        databuf = chunk->abuf;
-        src_datasize = chunk->alen;
-        // Mix library always loads data in our output format
-        src_freq = dst_freq;
-        src_fmt = dst_fmt;
-        src_channels = dst_channels;
-#endif
-
     } else {
         gosASSERT(res_type == gosAudio_UserMemory);
-        src_freq = ga_wf->nSamplesPerSec;
-        src_fmt = ga_wf->wBitsPerSample==8 ? AUDIO_U8 : AUDIO_S16LSB;
-        src_channels = ga_wf->nChannels;
-        databuf = (uint8_t*)data;
-        src_datasize = size;
-    }
-
-    uint32_t num_datapoints = src_datasize /(src_channels * ((SDL_AUDIO_MASK_BITSIZE & src_fmt) / 8));
-    uint32_t audio_data_size = num_datapoints * dst_channels * ((SDL_AUDIO_MASK_BITSIZE & dst_fmt) / 8);
-    double mul_k = (double)dst_freq / (double)src_freq;
-    audio_data_size =(uint32_t)(audio_data_size * mul_k);
-
-    uint8_t* audio_data = new uint8_t[audio_data_size];
-    memset(audio_data, 0, audio_data_size);
-    uint8_t* tmp_req_buf = NULL;
-
-    const bool needs_conversion = g_sound_engine->needsConversion(src_fmt, src_channels, src_freq);
-    if(needs_conversion) {
-
-		SDL_AudioCVT cvt = { 0 };
-
-        if(0 > SDL_BuildAudioCVT(&cvt,
-                    src_fmt, src_channels, src_freq,
-                    dst_fmt, dst_channels, dst_freq)) {
-
-            PAUSE(("SDL_BuildAudioCVT: Failed to build conversion structure : %s\n", SDL_GetError()));
-            delete[] audio_data;
-            if(from_file)
-                SDL_FreeWAV(databuf);
+        // 8-bit PCM is unsigned
+        SDL_AudioSpec spec;
+        spec.freq = ga_wf->nSamplesPerSec;
+        spec.format = ga_wf->wBitsPerSample==8 ? SDL_AUDIO_U8 : SDL_AUDIO_S16LE;
+        spec.channels = ga_wf->nChannels;
+        // copied: the caller keeps its buffer
+        mix_audio = MIX_LoadRawAudio(mixer, data, (size_t)size, &spec);
+        if(NULL == mix_audio) {
+            PAUSE(("gosAudio_CreateResource: MIX_LoadRawAudio: %s\n", SDL_GetError()));
             *hgosaudio = NULL;
             return;
         }
-
-        cvt.len = src_datasize;
-
-        gosASSERT(cvt.needed);
-        const uint32_t tmp_req_buf_size = cvt.len * cvt.len_mult;
-
-        if(src_datasize >= tmp_req_buf_size) {
-            cvt.buf = databuf;
-        } else {
-            tmp_req_buf = new uint8_t[tmp_req_buf_size];
-            memcpy(tmp_req_buf, databuf, src_datasize);
-            cvt.buf = tmp_req_buf;
-        }
-
-        // conversion is in-place
-        if(0 > SDL_ConvertAudio(&cvt)) {
-            PAUSE(("Failed to convert audio: %s\n", SDL_GetError()));
-            delete[] audio_data;
-            if(from_file)
-                SDL_FreeWAV(databuf);
-            *hgosaudio = NULL;
-            delete[] tmp_req_buf;
-            return;
-        }
-
-		// for some reason len_cvt may be less than required :-/
-        gosASSERT(cvt.len_cvt >= (int)audio_data_size);
-		if(cvt.len_cvt < (int)audio_data_size)
-            SPEW(("AUDIO", "cvt.len_cvt != audio_data_len %d != %d\n", cvt.len_cvt, audio_data_size));
-		if (cvt.len_cvt < (int)audio_data_size)
-			audio_data_size = cvt.len_cvt;
-
-        // if conversion took place in original buffer
-        if(audio_data != cvt.buf) {
-            memcpy(audio_data, cvt.buf, audio_data_size);
-        }
-
-    } else {
-        memcpy(audio_data, databuf, audio_data_size);
     }
 
-    delete[] tmp_req_buf;
-
-#ifndef USE_MIX_LOAD
-    if(from_file)
-        SDL_FreeWAV(databuf);
-#else
-    if(from_file)
-        Mix_FreeChunk(chunk);
-#endif
-
-    gosAudio* paudio = gosAudio::makeAudio(dst_fmt, dst_channels, dst_freq, audio_data, audio_data_size);
-    if(!paudio) {
-        PAUSE(("makeAudio: Failed to create audio resource\n"));
-        return;
-    }
+    gosAudio* paudio = gosAudio::makeAudio(mix_audio);
     g_sound_engine->addAudio(paudio);
     *hgosaudio = paudio;
 }
@@ -584,7 +437,7 @@ void __stdcall gosAudio_DestroyResource( HGOSAUDIO* hgosaudio )
     gosAudio_ChannelInfo* pci = g_sound_engine->getChannelsInfo();
     for(int i=0; i<g_sound_engine->NUM_CHANNELS;++i) {
         if(pci[i].hAudio == audio) {
-            Mix_HaltChannel(i);
+            MIX_StopTrack(g_sound_engine->getTrack(i), 0);
             pci[i].hAudio = NULL;
             pci[i].ePlayMode = gosAudio_Stop;
         }
@@ -598,8 +451,8 @@ HGOSSTREAMEDAUDIO gosAudio_CreateStreamedResource(const gosAudio_Format* ga_wf)
 {
     uint32_t src_freq = ga_wf->nSamplesPerSec;
     gosASSERT(ga_wf->wBitsPerSample==8 || ga_wf->wBitsPerSample==16 || ga_wf->wBitsPerSample==32);
-    SDL_AudioFormat src_fmt = ga_wf->wBitsPerSample==8 ? AUDIO_U8 : 
-        ga_wf->wBitsPerSample == 32 ? AUDIO_F32LSB : AUDIO_S16LSB;
+    SDL_AudioFormat src_fmt = ga_wf->wBitsPerSample==8 ? SDL_AUDIO_U8 :
+        ga_wf->wBitsPerSample == 32 ? SDL_AUDIO_F32LE : SDL_AUDIO_S16LE;
     uint32_t src_channels = ga_wf->nChannels;
 
     gosStreamedAudio* paudio = gosStreamedAudio::makeStreamedAudio(src_fmt, src_channels, src_freq);
@@ -677,18 +530,24 @@ void __stdcall gosAudio_SetChannelSlider( int Channel, enum gosAudio_Properties 
         case gosAudio_Volume:
         {
             ci->fVolume = saturate(value1);
-            Mix_Volume(Channel, (DWORD)(ci->fVolume*MAX_VOLUME));
-            //printf("Mix_Volume(%d, %d)\n", Channel, (DWORD)(ci->fVolume*MAX_VOLUME));
+            // Mix_Volume(Channel, fVolume * MAX_VOLUME) took at most 128
+            const float volume = saturate(ci->fVolume * MAX_VOLUME / 128.0f);
+            MIX_SetTrackGain(g_sound_engine->getTrack(Channel), volume * CHUNK_GAIN);
             break;
         }
         case gosAudio_Panning:
         {
             ci->fPanning = value1; // -1 ... +1
-            // Balance only: Mix_Volume scales the channel separately, so the
-            // pan never has to know the volume. (255, 255) at centre
-            // unregisters the panning effect.
+            // Balance only: the track's gain is the volume, so the pan never
+            // has to know it. (255, 255) at centre is no panning at all, as
+            // Mix_SetPanning(255, 255) unregistered the effect.
             const StereoLevels levels = panToStereoLevels(ci->fPanning);
-            Mix_SetPanning(Channel, levels.left, levels.right);
+            if(levels.left == 255 && levels.right == 255) {
+                MIX_SetTrackStereo(g_sound_engine->getTrack(Channel), NULL);
+            } else {
+                const MIX_StereoGains gains = { levels.left / 255.0f, levels.right / 255.0f };
+                MIX_SetTrackStereo(g_sound_engine->getTrack(Channel), &gains);
+            }
             break;
         }
         case gosAudio_Frequency:
@@ -743,30 +602,36 @@ void __stdcall gosAudio_SetChannelPlayMode( int Channel, enum gosAudio_PlayMode 
         case gosAudio_Loop:
         {
             gosAudio* audio = (gosAudio*)ci->hAudio;
-            if(audio) {
-                int loops = ci->ePlayMode == gosAudio_Loop  ? -1 : 0;
-                Mix_PlayChannel(Channel, &audio->mix_chunk_, loops);
-                printf("Mix_PlayChannel(%d)\n", Channel);
-                // SDL_mixer drops a channel's effects, panning included, when
-                // its chunk halts or ends (a busy channel is halted to replay)
-                const StereoLevels levels = panToStereoLevels(ci->fPanning);
-                Mix_SetPanning(Channel, levels.left, levels.right);
+            MIX_Track* track = g_sound_engine->getTrack(Channel);
+            if(audio && track) {
+                // from the start, as Mix_PlayChannel did. Unlike SDL2_mixer's
+                // channel effects, a track's stereo gains (the panning) stay
+                // set across a replay: only MIX_SetTrackStereo changes them.
+                // Setting the audio again would rebuild its decoder: a replay
+                // of the same sound only needs MIX_PlayTrack, which seeks to 0
+                if(MIX_GetTrackAudio(track) != audio->mix_audio())
+                    MIX_SetTrackAudio(track, audio->mix_audio());
+                const SDL_PropertiesID options = ci->ePlayMode == gosAudio_Loop ? g_sound_engine->getLoopOptions() : 0;
+                if(!MIX_PlayTrack(track, options))
+                    printf("MIX_PlayTrack(%d): %s\n", Channel, SDL_GetError());
+                else
+                    printf("MIX_PlayTrack(%d)\n", Channel);
             }
             break;
         }
         case gosAudio_Pause:
         {
-            Mix_Pause(Channel);
+            MIX_PauseTrack(g_sound_engine->getTrack(Channel));
             break;
         }
         case gosAudio_Continue:
         {
-            Mix_Resume(Channel);
+            MIX_ResumeTrack(g_sound_engine->getTrack(Channel));
             break;
         }
         case gosAudio_Stop:
         {
-            Mix_HaltChannel(Channel);
+            MIX_StopTrack(g_sound_engine->getTrack(Channel), 0);
             break;
         }
     }
@@ -782,7 +647,9 @@ gosAudio_PlayMode __stdcall gosAudio_GetChannelPlayMode( int Channel )
     if(!ci) {
         return gosAudio_PlayOnce;
     }
-    int playing = Mix_Playing(Channel);
+    // Mix_Playing counted a paused channel as playing
+    MIX_Track* track = g_sound_engine->getTrack(Channel);
+    int playing = track && (MIX_TrackPlaying(track) || MIX_TrackPaused(track));
     return playing ? ci->ePlayMode : gosAudio_Stop;
 }
 

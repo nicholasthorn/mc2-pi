@@ -15,7 +15,7 @@ bundled `jbr` works).
 
 ```bash
 export JAVA_HOME="/c/Program Files/Android/Android Studio1/jbr"   # Windows example
-scripts/android/fetch_deps.sh     # SDL2 2.30.11 and SDL2_mixer 2.8.0 sources, the OpenXR loader and ARCore, checked by SHA-256
+scripts/android/fetch_deps.sh     # SDL3 3.4.20 and SDL3_mixer 3.2.4 sources, the OpenXR loader and ARCore, checked by SHA-256
 scripts/android/build.sh          # deps, game (libmain.so), APK
 ```
 
@@ -34,7 +34,7 @@ scripts/android/net_ping.sh <path to a desktop net_ping>
 How it differs from the desktop build:
 
 - The game is `libmain.so`; SDL's Java activity (`MC2Activity`) loads it with
-  `libSDL2.so` and `libSDL2_mixer.so` and calls `SDL_main`.
+  `libSDL3.so` and `libSDL3_mixer.so` and calls `SDL_main`.
 - At start (`android_prepare` in `GameOS/gameos/gameosmain.cpp`) the game
   changes to the app's files folder, sets `HOME` there, reads its command line
   from `mc2args.txt` and writes stdout and stderr to `mc2.log`, keeping the

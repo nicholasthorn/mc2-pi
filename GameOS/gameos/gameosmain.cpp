@@ -7,7 +7,12 @@
 #include <string.h>
 #include <time.h>
 
-#include <SDL2/SDL.h>
+#include <SDL3/SDL.h>
+#ifndef DISABLE_GAMEOS_MAIN
+// SDL3 has no SDL3main library: this header does its work for main() below
+// (on Android it becomes the SDL_main that SDL's Java activity calls)
+#include <SDL3/SDL_main.h>
+#endif
 #include "gos_input.h"
 #include "gos_touch.h"
 #include "gos_screen_keyboard.h"
@@ -71,7 +76,7 @@ static bool g_fixed_step = false;
 
 void gos_SetFixedFrameLength(float seconds);	// gameos.cpp
 void gos_SetAutomatedRun(bool automated);	// gameos.cpp
-// between SDL_APP_WILLENTERBACKGROUND and SDL_APP_DIDENTERFOREGROUND: Android
+// between SDL_EVENT_WILL_ENTER_BACKGROUND and SDL_EVENT_DID_ENTER_FOREGROUND: Android
 // may have taken the window's surface, so nothing is drawn (gos_IsInBackground)
 void gos_SetInBackground(bool background);	// gameos.cpp
 // gameos.cpp: -bench named stages (gos_BenchStageId) and -benchfov
@@ -305,14 +310,14 @@ void __stdcall gos_MarkGameplayStarted(const char* missionName)
 static camera g_camera;
 #endif
 
-static void handle_key_down( SDL_Keysym* keysym ) {
-    switch( keysym->sym ) {
+static void handle_key_down( const SDL_KeyboardEvent* key ) {
+    switch( key->key ) {
         case SDLK_ESCAPE:
-            if(keysym->mod & KMOD_RALT)
+            if(key->mod & SDL_KMOD_RALT)
                 g_exit = true;
             break;
         case 'd':
-            if(keysym->mod & KMOD_RALT)
+            if(key->mod & SDL_KMOD_RALT)
                 gos_RenderEnableDebugDrawCalls();
             break;
     }
@@ -333,10 +338,10 @@ static void handle_key_down( SDL_Keysym* keysym ) {
 // loss still happens; a click or Alt+Tab gives the focus back.
 //
 // MC2_MOUSE_GRAB=0 never grabs, =1 always grabs (neither of the above).
-static const Uint32 GRAB_FOCUS_LOSS_MS = 250;
+static const Uint64 GRAB_FOCUS_LOSS_MS = 250;
 static bool g_grab_off = false;     // no grab for the rest of the run
 static bool g_grab_forced = false;  // MC2_MOUSE_GRAB=1
-static Uint32 g_grabbed_at = 0;     // SDL_GetTicks() of the grab in place, 0 for none
+static Uint64 g_grabbed_at = 0;     // SDL_GetTicks() of the grab in place, 0 for none
 
 static void stop_mouse_grab(const char* why)
 {
@@ -367,11 +372,11 @@ static bool mouse_grab_allowed()
 // Focus lost: if a grab took it away, grab no more (see mouse_grab_allowed).
 static void check_grab_on_focus_lost()
 {
-    const Uint32 grabbedAt = g_grabbed_at;
+    const Uint64 grabbedAt = g_grabbed_at;
     g_grabbed_at = 0;
     if(!grabbedAt || g_grab_off || g_grab_forced)
         return;
-    const Uint32 after = SDL_GetTicks() - grabbedAt;
+    const Uint64 after = SDL_GetTicks() - grabbedAt;
     if(after < GRAB_FOCUS_LOSS_MS) {
         char why[96];
         snprintf(why, sizeof(why), "focus lost %u ms after a grab, which this display does not take", (unsigned)after);
@@ -383,14 +388,17 @@ static void set_mouse_capture(bool enabled)
 {
     graphics::RenderWindowHandle win = gos_GetWindow();
     bool fullscreen = graphics::is_window_fullscreen(win);
-    SDL_bool capture = (enabled /*&& fullscreen*/ && mouse_grab_allowed()) ? SDL_TRUE : SDL_FALSE;
-    graphics::grab_window(win, (bool)capture);
+    const bool capture = enabled /*&& fullscreen*/ && mouse_grab_allowed();
+    graphics::grab_window(win, capture);
 
     // With no grab there is no capture either: on X11 a capture is a pointer
     // grab too, with the same trouble. So in a window, a drag that ends
     // outside it never sees its button go up, and ends at the next click.
     SDL_CaptureMouse(capture);
-    SDL_ShowCursor(enabled ? SDL_DISABLE : SDL_ENABLE);
+    if(enabled)
+        SDL_HideCursor();
+    else
+        SDL_ShowCursor();
     g_grabbed_at = capture ? (SDL_GetTicks() | 1u) : 0;
 }
 
@@ -400,25 +408,28 @@ static void set_mouse_capture(bool enabled)
 // crossing the window's edge, which with no grab can be hundreds a game.)
 static void log_window_event(const SDL_Event& event)
 {
-    if(event.type != SDL_WINDOWEVENT)
-        return;
-    const char* name = NULL;
-    switch(event.window.event) {
-        case SDL_WINDOWEVENT_FOCUS_GAINED: name = "focus gained"; break;
-        case SDL_WINDOWEVENT_FOCUS_LOST:   name = "focus lost"; break;
-        case SDL_WINDOWEVENT_MINIMIZED:    name = "minimized"; break;
-        case SDL_WINDOWEVENT_RESTORED:     name = "restored"; break;
-        case SDL_WINDOWEVENT_SHOWN:        name = "shown"; break;
-        case SDL_WINDOWEVENT_HIDDEN:       name = "hidden"; break;
-        default: return;
+    static const struct { Uint32 event; const char* name; } logged[] = {
+        { SDL_EVENT_WINDOW_FOCUS_GAINED, "focus gained" },
+        { SDL_EVENT_WINDOW_FOCUS_LOST,   "focus lost" },
+        { SDL_EVENT_WINDOW_MINIMIZED,    "minimized" },
+        { SDL_EVENT_WINDOW_RESTORED,     "restored" },
+        { SDL_EVENT_WINDOW_SHOWN,        "shown" },
+        { SDL_EVENT_WINDOW_HIDDEN,       "hidden" },
+    };
+    const char* name = nullptr;
+    for(const auto& e : logged) {
+        if(e.event == event.type)
+            name = e.name;
     }
+    if(!name)
+        return;
     SDL_Window* window = SDL_GetWindowFromID(event.window.windowID);
     const Uint32 flags = window ? SDL_GetWindowFlags(window) : 0;
     printf("[INPUT] %u ms: window %s: input focus %d, mouse focus %d, grabbed %d, ignored %d\n",
         (unsigned)SDL_GetTicks(), name,
         (flags & SDL_WINDOW_INPUT_FOCUS) ? 1 : 0, (flags & SDL_WINDOW_MOUSE_FOCUS) ? 1 : 0,
-        (window && SDL_GetWindowGrab(window)) ? 1 : 0,
-        (g_focus_lost && event.window.event != SDL_WINDOWEVENT_FOCUS_GAINED) ? 1 : 0);
+        (window && SDL_GetWindowMouseGrab(window)) ? 1 : 0,
+        (g_focus_lost && event.type != SDL_EVENT_WINDOW_FOCUS_GAINED) ? 1 : 0);
     fflush(stdout);
 }
 
@@ -438,10 +449,10 @@ static void process_events( bool sample, bool reset ) {
 
         // the app's own events come whether or not the window has focus
         // (Android takes it away before the app goes into the background)
-        const bool appEvent = event.type == SDL_APP_WILLENTERBACKGROUND || event.type == SDL_APP_DIDENTERFOREGROUND
-            || event.type == SDL_RENDER_DEVICE_RESET || event.type == SDL_QUIT;
+        const bool appEvent = event.type == SDL_EVENT_WILL_ENTER_BACKGROUND || event.type == SDL_EVENT_DID_ENTER_FOREGROUND
+            || event.type == SDL_EVENT_RENDER_DEVICE_RESET || event.type == SDL_EVENT_QUIT;
         if(g_focus_lost && !appEvent) {
-            if(event.type != SDL_WINDOWEVENT || event.window.event != SDL_WINDOWEVENT_FOCUS_GAINED) {
+            if(event.type != SDL_EVENT_WINDOW_FOCUS_GAINED) {
                 continue;
             } else {
                 g_focus_lost = false;
@@ -453,21 +464,21 @@ static void process_events( bool sample, bool reset ) {
         // events get through
         if(gos_IsAutomatedRun()) {
             switch( event.type ) {
-            case SDL_KEYDOWN: case SDL_KEYUP: case SDL_MOUSEMOTION:
-            case SDL_MOUSEBUTTONDOWN: case SDL_MOUSEBUTTONUP: case SDL_MOUSEWHEEL:
-            case SDL_FINGERDOWN: case SDL_FINGERUP: case SDL_FINGERMOTION:
+            case SDL_EVENT_KEY_DOWN: case SDL_EVENT_KEY_UP: case SDL_EVENT_MOUSE_MOTION:
+            case SDL_EVENT_MOUSE_BUTTON_DOWN: case SDL_EVENT_MOUSE_BUTTON_UP: case SDL_EVENT_MOUSE_WHEEL:
+            case SDL_EVENT_FINGER_DOWN: case SDL_EVENT_FINGER_UP: case SDL_EVENT_FINGER_MOTION:
                 continue;
             }
         }
 
         switch( event.type ) {
-        case SDL_KEYDOWN:
-            handle_key_down( &event.key.keysym );
+        case SDL_EVENT_KEY_DOWN:
+            handle_key_down( &event.key );
             // fallthrough
-        case SDL_KEYUP:
+        case SDL_EVENT_KEY_UP:
             input::handleKeyEvent(&event);
             break;
-        case SDL_QUIT:
+        case SDL_EVENT_QUIT:
             g_exit = true;
             break;
         // Android: the app is going into the background. These two events
@@ -475,7 +486,7 @@ static void process_events( bool sample, bool reset ) {
         // until the app comes back (SDL_HINT_ANDROID_BLOCK_ON_PAUSE), and
         // pauses the sound itself. The game pauses its mission now: the
         // system may close the app without another frame.
-        case SDL_APP_WILLENTERBACKGROUND:
+        case SDL_EVENT_WILL_ENTER_BACKGROUND:
             printf("[APP] going into the background\n");
             fflush(stdout);
             gos_touch::cancel();
@@ -486,7 +497,7 @@ static void process_events( bool sample, bool reset ) {
             if(!gos_IsAutomatedRun() && Environment.AppSuspending)
                 Environment.AppSuspending();
             break;
-        case SDL_APP_DIDENTERFOREGROUND:
+        case SDL_EVENT_DID_ENTER_FOREGROUND:
             printf("[APP] back in the foreground\n");
             gos_SetInBackground(false);
             gos_ar::resume();
@@ -497,61 +508,57 @@ static void process_events( bool sample, bool reset ) {
         // new one. Every texture and buffer went with the old one, and the
         // engine cannot reload them (MOBILE.md, app lifecycle): quit rather
         // than draw garbage or crash.
-        case SDL_RENDER_DEVICE_RESET:
+        case SDL_EVENT_RENDER_DEVICE_RESET:
             printf("[APP] FATAL: the GL context was lost in the background; the game cannot reload its textures, quitting\n");
             g_exit = true;
             break;
-        case SDL_WINDOWEVENT:
-            switch(event.window.event) {
-                case SDL_WINDOWEVENT_RESIZED:
-                case SDL_WINDOWEVENT_SIZE_CHANGED:
-                {
-                    float w = (float)event.window.data1;(void)w;
-                    float h = (float)event.window.data2;(void)h;
-                    SPEW(("INPUT", "resize event: w: %f h:%f\n", w, h));
+        case SDL_EVENT_WINDOW_RESIZED:
+        case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
+        {
+            float w = (float)event.window.data1;(void)w;
+            float h = (float)event.window.data2;(void)h;
+            SPEW(("INPUT", "resize event: w: %f h:%f\n", w, h));
 #ifdef __ANDROID__
-                    // the game keeps Android's surface at whatever size it is
-                    // (keepSurface, gameos_graphics.cpp): follow it when Android
-                    // changes it (split screen, a foldable), or the picture and
-                    // the touch and mouse positions are scaled to the old size
-                    if(gos_GetWindow())
-                        graphics::get_drawable_size(gos_GetWindow(), &Environment.drawableWidth, &Environment.drawableHeight);
+            // the game keeps Android's surface at whatever size it is
+            // (keepSurface, gameos_graphics.cpp): follow it when Android
+            // changes it (split screen, a foldable), or the picture and
+            // the touch and mouse positions are scaled to the old size
+            if(gos_GetWindow())
+                graphics::get_drawable_size(gos_GetWindow(), &Environment.drawableWidth, &Environment.drawableHeight);
 #endif
-                    break;
-                }
-                case SDL_WINDOWEVENT_FOCUS_LOST:
-#ifdef __ANDROID__
-                    printf("[APP] focus lost\n");
-#endif
-                    g_focus_lost = true;
-                    gos_touch::cancel();
-                    check_grab_on_focus_lost();
-                    set_mouse_capture(false);
-                    break;
-                case SDL_WINDOWEVENT_FOCUS_GAINED:
-#ifdef __ANDROID__
-                    printf("[APP] focus gained\n");
-#endif
-                    g_focus_lost = false;
-                    set_mouse_capture(true);
-                    break;
-            }
             break;
-        case SDL_MOUSEMOTION:
+        }
+        case SDL_EVENT_WINDOW_FOCUS_LOST:
+#ifdef __ANDROID__
+            printf("[APP] focus lost\n");
+#endif
+            g_focus_lost = true;
+            gos_touch::cancel();
+            check_grab_on_focus_lost();
+            set_mouse_capture(false);
+            break;
+        case SDL_EVENT_WINDOW_FOCUS_GAINED:
+#ifdef __ANDROID__
+            printf("[APP] focus gained\n");
+#endif
+            g_focus_lost = false;
+            set_mouse_capture(true);
+            break;
+        case SDL_EVENT_MOUSE_MOTION:
             input::handleMouseMotion(&event);
             gos_touch::mouseUsed(&event);
             break;
-        case SDL_FINGERDOWN:
-        case SDL_FINGERUP:
-        case SDL_FINGERMOTION:
+        case SDL_EVENT_FINGER_DOWN:
+        case SDL_EVENT_FINGER_UP:
+        case SDL_EVENT_FINGER_MOTION:
             gos_touch::handleEvent(&event);
             break;
-        case SDL_MOUSEBUTTONDOWN:
-        case SDL_MOUSEBUTTONUP:
+        case SDL_EVENT_MOUSE_BUTTON_DOWN:
+        case SDL_EVENT_MOUSE_BUTTON_UP:
             //input::handleMouseButton(&event);
             gos_touch::mouseUsed(&event);
             break;
-        case SDL_MOUSEWHEEL:
+        case SDL_EVENT_MOUSE_WHEEL:
             input::handleMouseWheel(&event);
             break;
         }
@@ -626,7 +633,7 @@ static bool android_prepare(int& argc, char**& argv)
 {
     static std::vector<std::string> args;   // argv points into these
     static std::vector<char*> argvs;
-    const char* dir = SDL_AndroidGetExternalStoragePath();
+    const char* dir = SDL_GetAndroidExternalStoragePath();
     if(dir && chdir(dir) == 0)
         setenv("HOME", dir, 1);
     gos_LogFileKeepPrevious();
@@ -640,7 +647,9 @@ static bool android_prepare(int& argc, char**& argv)
     // and it was not in the game's mix. Not overwriting: the environment or
     // mc2args.txt can still choose. A driver is only passed over if its library
     // cannot be set up: one that fails later, opening the device, gets no second try.
-    setenv("SDL_AUDIODRIVER", "aaudio,openslES,android", 0);
+    // (SDL3 has no Java AudioTrack driver, SDL2's "android", and still reads
+    // SDL2's name for this variable when its own, SDL_AUDIO_DRIVER, is unset.)
+    setenv("SDL_AUDIODRIVER", "aaudio,openslES", 0);
 
     // a full APK carries the game data: copied here on the first start
     if(!android_data::install())
