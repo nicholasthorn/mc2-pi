@@ -127,10 +127,14 @@ before.
 
 Directory listings (`FindFirstFile`) are not layered, with one exception:
 the campaign list (`logisticsdialog.cpp`) also lists `data/campaign/` in each
-mod layer (`gos_ModLayerDirs`), so a campaign mod shows up under New Campaign.
+mod layer (`gos_ModLayerFiles`), so a campaign mod shows up under New Campaign.
 The multiplayer map list, insignia and multiplayer variants show the game
 folder's files only, so a mod cannot add to those lists yet. Files read by
 name are layered.
+
+File names in a mod are lowercase, as in the game folder: `File::open`
+lowercases the path it looks up, so on Linux a listed `Thorin.fit` would not
+open. `build_campaign.py` and `make_mod.py` write lowercase names.
 
 Absolute paths, and paths outside the game folder, are not resolved. With no
 active mod and no `MC2_MOD_DEPS`, `gos_ResolveReadPath` returns its argument

@@ -147,7 +147,8 @@ std::vector<std::string> gos_ModLayerFiles(const char* dir, const char* ext)
         std::error_code ec;
         for (std::filesystem::directory_iterator it(layerDir, ec), end; !ec && it != end; it.increment(ec)) {
             try {
-                if (!it->is_regular_file(ec))
+                std::error_code entryError;   // one bad entry does not end the listing
+                if (!it->is_regular_file(entryError))
                     continue;
                 const std::string stem = mod_layers::stemWithExtension(it->path().filename().string(), ext);
                 if (!stem.empty())
