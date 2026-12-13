@@ -746,11 +746,8 @@ void File::close (void)
 			systemHeap->Free(childList);
 	}
 	
-	// Forget the parent once out of its list: closing again after the
-	// parent was destroyed must not touch it (remaster b2c53f243).
 	if (parent != NULL)
 		parent->removeChild(this);
-	parent = NULL;
 
 	childList = NULL;
 	numChildren = 0;
@@ -762,6 +759,10 @@ void File::close (void)
 		fileImage = NULL;
 		inRAM = FALSE;
 	}
+
+	// Forget the parent once out of its list: closing again after the
+	// parent was destroyed must not touch it (remaster b2c53f243).
+	parent = NULL;
 }
 
 //---------------------------------------------------------------------------
@@ -1061,8 +1062,7 @@ long File::readLong (void)
 
 	if (inRAM && fileImage)	
 	{
-		if (read((MemoryPtr)&value,sizeof(value)) != (long)sizeof(value))
-			value = 0;	// bounded by the image: a value cut by its end reads 0 (remaster a770b3298)
+		read((MemoryPtr)&value,sizeof(value));	// bounded by the image; zero past it
 	}
 	else if (fastFile)
 	{

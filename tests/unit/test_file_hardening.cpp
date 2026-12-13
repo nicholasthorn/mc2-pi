@@ -118,6 +118,32 @@ TEST_CASE("a child closed after its parent was destroyed does not touch the pare
 	remove(path.c_str());
 }
 
+TEST_CASE("closing a RAM child frees its image")
+{
+	const std::string path = scratch("ramchild.bin");
+	writeBytes(path, "0123456789", 10);
+
+	File parent;
+	REQUIRE(parent.open(path.c_str()) == NO_ERR);
+	File child;
+	// numChild -1: the child reads its bytes into its own image
+	REQUIRE(child.open(&parent, 4, -1) == NO_ERR);
+	REQUIRE(child.isOpen());
+
+	char out[4] = {};
+	CHECK(child.read((MemoryPtr)out, 4) == 4);
+	CHECK(memcmp(out, "0123", 4) == 0);
+
+	// The image is the child's own: closing it frees it (ASan: no leak)
+	// and leaves the child closed.
+	child.close();
+	CHECK_FALSE(child.isOpen());
+	CHECK(child.getParent() == nullptr);
+
+	parent.close();
+	remove(path.c_str());
+}
+
 TEST_CASE("a packet file whose header claims more packets than the file holds is refused")
 {
 	const std::string path = scratch("lying.pak");
