@@ -1,0 +1,146 @@
+# Aligning with the Vulkan remaster (keeping the GL path)
+
+Status: plan, nothing built. Written 2026-12-13 from a read of
+`ThranduilsRing/mc2-vulkan-remastered` at `c5bc87466` (checked out as
+`../mc2-vulkan-remastered`) against `pi-port`.
+
+## Problem
+
+The remaster (the successor to `mc2-opengl-remastered`) carries a steady
+stream of crash fixes, stock-bug fixes, mods and gameplay features, but its
+tree has moved far from ours: C++23, SDL3, glm in place of Stuff, a mod
+filesystem, and game files split up (404 files in `code/` that we do not
+have, such as `ablmc2_*`, `controlgui_*`, `gvehicl_*`, `group_*`). Every
+back-port today is a hand translation. It also moves fast: about 6,900
+commits in the month to 2026-12-13.
+
+Rebasing onto it is ruled out: its renderer is Vulkan only, needs
+desktop-class features (8192 textures, draw-indirect-count, subgroup compute,
+descriptor indexing) and has no Android or Pi build. The aim instead is to
+make the shared code look like theirs, so their fixes, mods and features come
+across with little translation, while our GL and GLES renderers, VR and the
+Android build stay ours.
+
+## Scope
+
+In: language standard, libraries, data and mod formats, settings names, test
+cases, file layout of the game code, pure-logic features.
+
+Out: their Vulkan renderer and anything that needs it (ray-traced shadows,
+PBR terrain, FFT water, HDR, GPU-driven culling). Where a feature exists on
+both sides (quality presets, render options), use their setting names and
+our implementation.
+
+## Affected areas
+
+Build/CI (standard, dependencies), platform (SDL3), engine (math library,
+heap, logging, mod filesystem), game (file splits, rules), data (mod and
+campaign layout, KTX2/glTF), tests. The GL and GLES renderers change only
+where the math library or SDL3 reach them.
+
+## Approach
+
+Foundations before code: copying their code file by file cannot keep up with
+their rate of change, but matching their language, libraries and formats
+makes each later port mechanical.
+
+### 0. Decisions first
+
+1. **Give up easy merges from `alariq/mc2`.** `CLAUDE.md` says to keep diffs
+   small with no renames of legacy files, for upstream merges. Alignment
+   needs file splits and library swaps. alariq has been quiet, so the cost
+   is low, but it is a policy change.
+2. **Pin a remaster snapshot** to align with, and move it forward on a
+   schedule (monthly, say), not continuously.
+3. **Multiplayer base.** They use ENet with lockstep; we started on
+   GameNetworkingSockets (`NETWORKING.md`, phase 1, not called by the game).
+   ENet and their wire format are what would allow cross-play; switching is
+   cheapest now.
+
+### A. Data and formats
+
+4. **Mod format** (M): `mods/<id>/mod.json` (`"schema": "mc2-mod/1"`, id,
+   version, type, dependencies) and their layered resolver (active mod, its
+   dependencies, base data, FST archives). Repackage Omnitech and our
+   campaigns as mods. Their data-only mods (Magic Brain AI, gamesys tweaks)
+   then run here.
+5. **Campaign import** (S to M): make `../mc2-campaigns` output match their
+   `import-campaign` / `tools/mc2_import` layout.
+6. **Saves** (S): theirs keep the stock format; confirm ours does, and aim for
+   saves that load in both.
+7. **Settings** (S): their `options.cfg` keys and game-rule names wherever
+   the setting is the same.
+
+### B. Foundations
+
+8. **C++ standard** (S, then M): C++11 (`-std=c++0x`, `CMakeLists.txt`) to
+   C++17 via `CMAKE_CXX_STANDARD`, then 20 (their minimum), then 23. Fixes
+   needed: `register` (4 files), `std::auto_ptr` (3 files). Pi OS Bookworm's
+   GCC 12 lacks parts of C++23; Trixie's GCC 14 has them.
+9. **SDL2 to SDL3** (M), with SDL3_mixer and SDL3_ttf: GameOS window, input,
+   sound and the Android build. Update `ci.yml`, `3rdparty` and the three
+   `BUILD-*.md` files.
+10. **Stuff to glm** (L): they have 4,416 `glm::` uses and 1,769 `Stuff::`
+    left. One module at a time, with the bench's game-state checksum proving
+    each step changes nothing. Watch matrix layout and handedness.
+11. **Smaller modernisations** (M each): the engine heap replaced by the C
+    runtime allocator and standard containers; one `std::format` logging
+    facade; `MC2_*` environment switches as their typed gate table
+    (`Gates/`); their `tools/cxx17_ratchet`, which counts legacy idioms per
+    directory and lets the counts only go down.
+12. **Tests** (M, ongoing): take their doctest cases (about 3,000) wherever
+    the code under test matches ours.
+
+### C. Code layout (after B)
+
+13. **Split our big game files along their boundaries** at the pinned
+    snapshot (`ablmc2`, `controlgui`, `gvehicl`, `group`, `mover`), so their
+    fixes apply file for file (M).
+14. **Adopt their pure-logic headers as they are** (S each): `game_rules`,
+    `heat_model`, `economy_rules`, `battle_value`, `difficulty_estimate` and
+    others. Check each file's licence first.
+
+### D. Features that fit the GL path
+
+15. **Fixed 30 Hz simulation tick** with 0.25x to 4x speed (M). We already
+    have a fixed step for `-bench` and the VR path worker.
+16. **Battle Value, the game-rules dialog, the Magic AI mod** (S to M; need
+    items 4 and 14).
+17. **ImGui overlays** (M): options window, mod and campaign picker; ImGui
+    has a GL3/GLES3 backend.
+18. **KTX2 textures and glTF models** from their content cooker (M to L).
+    Their textures are BC-compressed: desktop GL can use them, GLES on the
+    Pi and Quest cannot, so mobile needs ASTC or ETC2 cooked separately.
+19. Lower priority: FFmpeg Bink movies, the crash reporter, the mission and
+    UI editors.
+
+### Suggested order
+
+The decisions in 0, then C++17, the mod format, SDL3, the tests, glm (in
+parallel, as a long tail), the file splits, then features. The mod format
+and C++17 pay off soonest; glm needs the most care.
+
+### Rejected
+
+- **Rebase onto the remaster**: Vulkan only, no Android or Pi build, and its
+  renderer's requirements exceed the Pi and probably the Quest 2. A Quest 3
+  route would need a `vulkaninfo` check against `vk_device_profile.h` and a
+  flat Android build of their Potato preset timed on the headset first.
+- **Mirror their code file by file**: their rate of change outruns it.
+
+## Verification
+
+- Every step: `scripts/check.sh`, the four CI configurations, smoke missions.
+- Library and math swaps: the bench's game-state checksum unchanged over a
+  fixed run on GL and GLES (`-bench`, mc2_01 and mc2_19).
+- Mod format: Omnitech and a stock mission load through `mod.json`; one of
+  their data-only mods loads and plays.
+- Saves: a stock save loads in both games (needs a Windows run of theirs).
+- Quest: the Android build and a headset bench after SDL3 and glm.
+
+## Open questions
+
+- The decisions in section 0.
+- Does our save format still match stock?
+- Does the Quest NDK's libc++ cover the C++23 features their code uses?
+- Licences of their new files (`LICENSES.md`, `THIRD_PARTY_NOTICES.md`).
