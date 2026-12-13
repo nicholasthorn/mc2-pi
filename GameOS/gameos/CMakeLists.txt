@@ -77,8 +77,14 @@ endif()
 if(MC2_NET)
     list(APPEND SOURCES gos_net_gns.cpp)
 endif()
+# The logging facade (utils/mc2log.h): its own library, so gameos, gameos_main and the
+# game all reach it whatever the order of the link line.
+add_library(mc2_log STATIC utils/mc2log.cpp)
+target_link_libraries(mc2_log PUBLIC mc2_gate)
+set_source_files_properties(utils/mc2log.cpp PROPERTIES COMPILE_OPTIONS "${MC2_STRICT_WARNINGS}")
+
 add_library(gameos ${SOURCES})
-target_link_libraries(gameos PUBLIC mc2_gate)	# Gates/: the MC2_* switches
+target_link_libraries(gameos PUBLIC mc2_gate mc2_log)	# Gates/: the MC2_* switches
 if(MSVC)
     target_link_libraries(gameos PRIVATE ws2_32)	# gos_net_lan.cpp, in a build without MC2_NET too
 endif()
@@ -86,7 +92,7 @@ if(MC2_NET)
     target_link_libraries(gameos PRIVATE mc2_gns)	# only gos_net_gns.cpp sees its headers
 endif()
 add_library(gameos_main ${MAIN_SRC})
-target_link_libraries(gameos_main PUBLIC mc2_gate)
+target_link_libraries(gameos_main PUBLIC mc2_gate mc2_log)
 
 # new, GL-free code: strict warnings (see MC2_STRICT_WARNINGS)
 set_source_files_properties(utils/pixel_repack.cpp utils/audio_pan.cpp utils/frame_stats.cpp utils/tga_writer.cpp
