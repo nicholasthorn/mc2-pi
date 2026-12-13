@@ -1677,7 +1677,8 @@ long LogisticsData::updateAvailability()
 			if ( NO_ERR != file.readIdLong( tmp, component ) )
 				break;
 
-			available[component] = 1;
+			if ( (component >= 0) && (component < 255) )	// a purchase file can name any id
+				available[component] = 1;
 		}
 
 
@@ -1896,9 +1897,13 @@ void LogisticsData::appendAvailability(const char* pFileName, bool* availableArr
 				if ( NO_ERR != file.readIdLong( tmp, component ) )
 					break;
 
+				// an unknown id (mod or stale purchase data) is skipped
+				LogisticsComponent* pComp = ((component >= 0) && (component < 255)) ? getComponent( component ) : NULL;
+				if ( !pComp )
+					continue;
+
 				availableArray[component] = true;
 
-				LogisticsComponent* pComp = getComponent( component );
 				if ( !pComp->isAvailable() )
 					bNewWeapons = true;
 				pComp->setAvailable( true );

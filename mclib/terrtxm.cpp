@@ -34,6 +34,7 @@
 
 #ifndef TXMCACHENAME_H
 #include"txmcachename.h"
+#include"gos_mods.h"
 #endif
 
 #ifndef TERRAIN_H
@@ -1268,7 +1269,7 @@ long TerrainTextures::createTransition (DWORD typeInfo, DWORD overlayInfo)
 			listPath.init(texturePath,localBaseName,".lst");
 
 			listTransitionFile = new File;
-			listTransitionFile->create(listPath);
+			listTransitionFile->create(gos_CachePath(listPath).c_str());	// with mods, beside their data (gos_mods.h)
 		}
 
 		//---------------------------------
@@ -1445,7 +1446,7 @@ long TerrainTextures::createTransition (DWORD typeInfo, DWORD overlayInfo)
 			if (nameFits)
 			{
 				File txmFile;
-				txmFile.create(testPath);
+				txmFile.create(gos_CachePath(testPath).c_str());	// with mods, beside their data (gos_mods.h)
 				txmFile.write(lzBuffer,bufferSize);
 				txmFile.close();
 			}

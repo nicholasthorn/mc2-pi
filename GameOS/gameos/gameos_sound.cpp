@@ -8,6 +8,7 @@
 #include <algorithm>
 #include "utils/vec.h"
 #include "utils/audio_pan.h"
+#include "gos_mods.h"
 
 static const DWORD INVALID_AUDIO_ID = -1;
 static const DWORD MAX_VOLUME = 254;
@@ -416,6 +417,10 @@ void __stdcall gosAudio_CreateResource( HGOSAUDIO* hgosaudio, enum gosAudio_Reso
 
         from_file = true;
 
+        // an active mod's copy first (gos_mods.h)
+        const std::string mod_path = gos_ResolveReadPath(file_name);
+        file_name = mod_path.c_str();
+
 #ifdef __ANDROID__
         // SDL on Android looks for a relative path in the internal folder and
         // the APK's assets, not the current directory (android_prepare)
@@ -567,25 +572,26 @@ void __stdcall gosAudio_CreateResource( HGOSAUDIO* hgosaudio, enum gosAudio_Reso
 //
 void __stdcall gosAudio_DestroyResource( HGOSAUDIO* hgosaudio )
 {
-    gosASSERT(g_sound_engine && hgosaudio);
-
+    if (!hgosaudio || !*hgosaudio)
+        return;
     gosAudio* audio = (gosAudio*)*hgosaudio;
-    gosAudio_ChannelInfo* pci = g_sound_engine->getChannelsInfo();
-    if(!audio)
+    *hgosaudio = NULL;
+    // gosASSERT is compiled out: the engine can already be gone at shutdown,
+    // which freed every resource itself
+    if (!g_sound_engine)
         return;
 
-    *hgosaudio = NULL;
-
+    gosAudio_ChannelInfo* pci = g_sound_engine->getChannelsInfo();
     for(int i=0; i<g_sound_engine->NUM_CHANNELS;++i) {
         if(pci[i].hAudio == audio) {
             Mix_HaltChannel(i);
             pci[i].hAudio = NULL;
             pci[i].ePlayMode = gosAudio_Stop;
-
-            g_sound_engine->deleteAudio(audio);
-            break;
         }
     }
+    // Freed whether or not a channel still holds it: a resource no channel
+    // held (or held after another was assigned) used to leak.
+    g_sound_engine->deleteAudio(audio);
 }
 
 HGOSSTREAMEDAUDIO gosAudio_CreateStreamedResource(const gosAudio_Format* ga_wf)
@@ -741,6 +747,10 @@ void __stdcall gosAudio_SetChannelPlayMode( int Channel, enum gosAudio_PlayMode 
                 int loops = ci->ePlayMode == gosAudio_Loop  ? -1 : 0;
                 Mix_PlayChannel(Channel, &audio->mix_chunk_, loops);
                 printf("Mix_PlayChannel(%d)\n", Channel);
+                // SDL_mixer drops a channel's effects, panning included, when
+                // its chunk halts or ends (a busy channel is halted to replay)
+                const StereoLevels levels = panToStereoLevels(ci->fPanning);
+                Mix_SetPanning(Channel, levels.left, levels.right);
             }
             break;
         }

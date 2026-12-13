@@ -61,7 +61,7 @@ void GameSoundSystem::purgeSoundSystem (void)
 	messagesInQueue = 0;
 	currentFragment = 0;
 	playingNoise = false;
-	radioHandle = NULL;
+	gosAudio_DestroyResource(&radioHandle);	// a clip still playing at mission end leaked
 	//------------------------------------------------------------
 	// dump the Radio Message Queue.
 	messagesInQueue = 0;

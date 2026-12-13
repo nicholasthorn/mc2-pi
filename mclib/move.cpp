@@ -445,7 +445,7 @@ Stuff::Vector3D relativePositionToPoint (Stuff::Vector3D point, float angle, flo
 			rayLength = curRay.GetLength();
 
 			curPoint3d.x = curPoint.x;
-			curPoint3d.x = curPoint.y;
+			curPoint3d.y = curPoint.y;
 			curPoint3d.z = 0.0;
 
 			land->worldToCell(curPoint3d, cellR, cellC);
@@ -459,7 +459,7 @@ Stuff::Vector3D relativePositionToPoint (Stuff::Vector3D point, float angle, flo
 			rayLength = curRay.GetLength();
 
 			curPoint3d.x = curPoint.x;
-			curPoint3d.x = curPoint.y;
+			curPoint3d.y = curPoint.y;
 			curPoint3d.z = 0.0;
 
 			land->worldToCell(curPoint3d, cellR, cellC);
@@ -498,7 +498,7 @@ Stuff::Vector3D relativePositionToPoint (Stuff::Vector3D point, float angle, flo
 	}
 	
 	curPoint3d.x = lastGoodPoint.x;
-	curPoint3d.x = lastGoodPoint.y;
+	curPoint3d.y = lastGoodPoint.y;
 	curPoint3d.z = 0.0;
 
 	curPoint3d.z = land->getTerrainElevation(curPoint3d);
@@ -3493,7 +3493,8 @@ inline void GlobalMap::propogateCost (long door, long cost, long fromAreaIndex, 
 				sprintf(s, "GlobalMap.propogateCost: Cannot find globalmap door [%ld, %ld, %ld, %ld] for change\n", door, cost, fromAreaIndex, g);
 				gosASSERT(openIndex != 0);
 			}
-			openList->change(door, curMapDoor->fPrime);
+			else	// re-key the heap slot found, not the door id
+				openList->change(openIndex, curMapDoor->fPrime);
 			}
 		else {
 			long toAreaIndex = 1 - fromAreaIndex;

@@ -22,8 +22,11 @@ where the work started; it is the default branch).
 - **Never open issues or PRs against `alariq/mc2`.** Its README says AI-written
   code is not welcome there. Anything offered upstream is the user's call and the
   user's own work.
-- Keep diffs focused so merges from `origin/master` stay painless: no
-  wholesale reformatting, no renames of legacy files.
+- No wholesale reformatting. Renames and file splits are allowed when they
+  follow the Vulkan remaster's layout (`ThranduilsRing/mc2-vulkan-remastered`,
+  checked out as `../mc2-vulkan-remastered`): we align with it where no
+  feature is lost (`planning/future-features/REMASTER-ALIGNMENT.md`). Easy
+  merges from `origin/master` were given up for this on 2026-12-13.
 - Game data lives in a separate repo, `alariq/mc2srcdata` (git-lfs), checked out
   as a sibling directory. It is not a submodule.
 
@@ -81,6 +84,9 @@ python3 scripts/validate_shaders.py
 
 # cppcheck against the baseline: changed files only (seconds) or the whole tree (slow)
 python3 scripts/cppcheck_gate.py --build-dir build --files code/foo.cpp
+
+# Legacy-idiom ratchet (NULL, typedef, raw new, C casts, raw MC2_ env reads...): counts only go down
+python3 tools/cxx17_ratchet/cxx17_ratchet.py --check --worktree   # --report for the table
 
 # Check missions and campaigns before running them (counts, references, map textures, flags)
 python3 scripts/validate_campaign.py --root ../mc2srcdata --all-missions

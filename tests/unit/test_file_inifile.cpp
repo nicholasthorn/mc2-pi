@@ -20,6 +20,7 @@
 #include <cstdio>
 #include <cstring>
 #include <string>
+#include <vector>
 
 #ifndef MC2_TEST_FIXTURE_DIR
 #error "MC2_TEST_FIXTURE_DIR must be defined by tests/unit/CMakeLists.txt"
@@ -136,6 +137,127 @@ TEST_CASE("PacketFile write/read round-trip")
 		in.close();
 	}
 
+	remove(path.c_str());
+}
+
+namespace
+{
+
+// A packet file built by hand: the version word, the offset where the seek
+// table ends (8 + 4 per packet, which is how the reader counts packets), the
+// table (each entry an offset with the storage type in its top bits), then
+// the payload.
+void writeRawPak (const std::string &path, const std::vector<int> &words)
+{
+	FILE *f = fopen(path.c_str(), "wb");
+	REQUIRE(f != NULL);
+	fwrite(words.data(), sizeof(int), words.size(), f);
+	fclose(f);
+}
+
+int pakEntry (int offset, long type)
+{
+	return SetPacketType(offset, type);
+}
+
+} // namespace
+
+TEST_CASE("PacketFile rejects a negative packet index")
+{
+	const std::string path = scratchPath("negindex.pak");
+	// two RAW packets of 4 bytes after a 2-entry table (ends at byte 16)
+	writeRawPak(path, {(int)PACKET_FILE_VERSION, 16, 16, 20, 0x61616161, 0x62626262});
+	{
+		PacketFile in;
+		REQUIRE(in.open(path.c_str()) == NO_ERR);
+		REQUIRE(in.getNumPackets() == 2);
+		CHECK((unsigned int)in.seekPacket(-1) == PACKET_OUT_OF_RANGE);
+		REQUIRE(in.seekPacket(1) == NO_ERR);
+		CHECK(in.getPacketSize() == 4);
+		in.close();
+	}
+	remove(path.c_str());
+}
+
+TEST_CASE("PacketFile rejects a header that claims more packets than the file holds")
+{
+	const std::string path = scratchPath("badheader.pak");
+	// the header says the table holds 16382 entries; the file has 3 words
+	writeRawPak(path, {(int)PACKET_FILE_VERSION, 0x10000, 0});
+	{
+		PacketFile in;
+		CHECK(in.open(path.c_str()) != NO_ERR);
+		CHECK(in.getNumPackets() == 0);
+		in.close();
+	}
+	remove(path.c_str());
+}
+
+TEST_CASE("PacketFile rejects a table entry past the end of the file")
+{
+	const std::string path = scratchPath("badentry.pak");
+	writeRawPak(path, {(int)PACKET_FILE_VERSION, 12, 0x4000, 0x61616161});
+	{
+		PacketFile in;
+		CHECK(in.open(path.c_str()) != NO_ERR);
+		CHECK(in.getNumPackets() == 0);
+		in.close();
+	}
+	remove(path.c_str());
+}
+
+TEST_CASE("PacketFile rejects a compressed packet with a huge or missing length")
+{
+	const std::string path = scratchPath("badzlib.pak");
+	// packet 0: RAW, 4 bytes; packet 1: ZLIB claiming 0xFFFFFFF0 unpacked
+	// bytes; packet 2: LZD with only 2 bytes, too short for its length word
+	writeRawPak(path, {(int)PACKET_FILE_VERSION, 20, 20, pakEntry(24, STORAGE_TYPE_ZLIB),
+		pakEntry(28, STORAGE_TYPE_LZD), 0x61616161, (int)0xFFFFFFF0});
+	{
+		// append the 2-byte packet 2
+		FILE *f = fopen(path.c_str(), "ab");
+		REQUIRE(f != NULL);
+		fwrite("xy", 1, 2, f);
+		fclose(f);
+	}
+	{
+		PacketFile in;
+		REQUIRE(in.open(path.c_str()) == NO_ERR);
+		REQUIRE(in.getNumPackets() == 3);
+		CHECK(in.seekPacket(0) == NO_ERR);
+		CHECK((unsigned int)in.seekPacket(1) == PACKET_OUT_OF_RANGE);
+		CHECK(in.getPacketSize() == 0);
+		CHECK((unsigned int)in.seekPacket(2) == PACKET_OUT_OF_RANGE);
+		// a rejected packet does not become the current one, so the next
+		// readPacket seeks it again instead of reading with its sizes
+		CHECK(in.getCurrentPacket() == -1);
+		CHECK(in.getPacketSize() == 0);
+		unsigned char buf[16] = {0};
+		CHECK(in.readPacket(2, buf) == 0);
+		in.close();
+	}
+	remove(path.c_str());
+}
+
+TEST_CASE("PacketFile sizes packets written out of order by their real extent")
+{
+	const std::string path = scratchPath("outoforder.pak");
+	// 3-entry table ends at 20: packet 0 at 20 (4 bytes), packet 2 at 24
+	// (4 bytes), packet 1 last at 28 (8 bytes)
+	writeRawPak(path, {(int)PACKET_FILE_VERSION, 20, 20, 28, 24,
+		0x30303030, 0x32323232, 0x31313131, 0x31313131});
+	{
+		PacketFile in;
+		REQUIRE(in.open(path.c_str()) == NO_ERR);
+		REQUIRE(in.getNumPackets() == 3);
+		REQUIRE(in.seekPacket(0) == NO_ERR);
+		CHECK(in.getPacketSize() == 4);
+		REQUIRE(in.seekPacket(1) == NO_ERR);
+		CHECK(in.getPacketSize() == 8);
+		REQUIRE(in.seekPacket(2) == NO_ERR);
+		CHECK(in.getPacketSize() == 4);
+		in.close();
+	}
 	remove(path.c_str());
 }
 

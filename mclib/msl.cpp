@@ -54,6 +54,7 @@
 
 #include "../ARM/Microsoft.Xna.Arm.h"
 #include<utils/str_bounded.h>
+#include"gos_mods.h"
 using namespace Microsoft::Xna::Arm;
 
 //-------------------------------------------------------------------------------
@@ -306,7 +307,7 @@ long TG_TypeMultiShape::LoadBinaryCopy (const char *fileName)
 void TG_TypeMultiShape::SaveBinaryCopy (const char *fileName)
 {
 	File binFile;
-	binFile.create(fileName);
+	binFile.create(gos_CachePath(fileName).c_str());	// with mods, beside their data (gos_mods.h)
 
     //sebi    
 	binFile.writeInt(CURRENT_SHAPE_VERSION);
@@ -2130,7 +2131,7 @@ long TG_AnimateShape::LoadBinaryCopy (const char *fileName)
 void TG_AnimateShape::SaveBinaryCopy (const char *fileName)
 {
 	File binFile;
-	binFile.create(fileName);
+	binFile.create(gos_CachePath(fileName).c_str());	// with mods, beside their data (gos_mods.h)
 	
 	binFile.writeInt(CURRENT_ANIM_VERSION);
 	
