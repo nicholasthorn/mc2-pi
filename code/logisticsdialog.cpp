@@ -1293,8 +1293,9 @@ int	LogisticsSaveDialog::handleMessage( unsigned long what, unsigned long who )
 LogisticsVariantDialog::LogisticsVariantDialog(  )
 : templateItem( IDS_DIALOG_LB_FONT )
 {
-	if ( !s_instance )
-		s_instance = this;
+	// The mech lab deletes and remakes its dialog: instance() must follow
+	// the live one, never one already deleted.
+	s_instance = this;
 	bPromptOverwrite = bDeletePrompt = bTranscript = false;
 }
 
@@ -1303,6 +1304,8 @@ LogisticsVariantDialog::LogisticsVariantDialog(  )
 LogisticsVariantDialog::~LogisticsVariantDialog()
 {
 	gameListBox.destroy();
+	if ( s_instance == this )
+		s_instance = NULL;
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -1406,7 +1409,7 @@ void LogisticsVariantDialog::initTranscript()
 			if ((findResult.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) == 0 && S_stricmp( findResult.cFileName, "transcript.txt" ) != 0 )
 			{
 				aAnimTextListItem* pEntry = new aAnimTextListItem(IDS_DIALOG_LIST_FONT);
-				*pEntry = s_instance->templateItem;
+				*pEntry = templateItem;
 				pEntry->setText( findResult.cFileName );
 				pEntry->setColor( edits[0].getColor() );
 				gameListBox.AddItem( pEntry );				
@@ -1437,7 +1440,7 @@ void LogisticsVariantDialog::initVariantList()
 		for ( int i = 0; i < count; i++ )
 		{
 			aAnimTextListItem* pEntry = new aAnimTextListItem(IDS_DIALOG_LIST_FONT);
-			*pEntry = s_instance->templateItem;
+			*pEntry = templateItem;
 			pEntry->setText( pNames[i] );
 			pEntry->setColor( edits[0].getColor() );
 			gameListBox.AddItem( pEntry );

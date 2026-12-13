@@ -80,7 +80,7 @@ long TriggerAreaManager::add (long ULrow, long ULcol, long LRrow, long LRcol, lo
 
 void TriggerAreaManager::remove (long areaHandle) {
 
-	if (triggerAreas[areaHandle].param == TRIGGER_AREA_NONE)
+	if (triggerAreas[areaHandle].type == TRIGGER_AREA_NONE)
 		return;
 
 	long tileDims[4];
