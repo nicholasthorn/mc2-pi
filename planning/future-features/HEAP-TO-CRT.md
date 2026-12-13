@@ -54,15 +54,18 @@ All landed on 2025-10-19 in its history, pinned at c5bc87466:
 Each slice is one PR. Each keeps the API until its last call site is gone, and
 each runs CI's sanitized smoke and the multiplayer battle.
 
-1. **Remove the dead allocator** (this PR). Resolve `USE_GOS_HEAP` as
+1. **Remove the dead allocator** (#223). Resolve `USE_GOS_HEAP` as
    defined in `heap.cpp` / `heap.h` and drop the define. No code that runs
    changes.
-2. **`UserHeap` straight to the C runtime.**
+2. **`UserHeap` straight to the C runtime** (this PR).
    - `Malloc` / `Free` / `calloc` call `std::malloc` / `free` / `calloc`, without the GameOS heap push and pop.
    - `heapReady`, `totalCoreLeft` and `coreLeft` keep their answers.
    - Nothing is lost: `gos_Malloc` keeps no per-heap statistics (its
     accounting is commented out in `GameOS/gameos/gameos.cpp`).
-   - Unit-testable: the test shim already does exactly this.
+   - `calloc` was `malloc` plus `memset` with no null check; `std::calloc`
+     returns null instead of writing through it.
+   - No unit test: the tests never link `heap.cpp`, and the test shim
+     (`tests/unit/heap_shim.cpp`) already does exactly this.
 3. **`HeapManager` users to `calloc`.** `MapData`, `gos_VERTEXManager`,
    `gos_RenderShapeManager`, craters, `flagHeap`: one zero-filled `calloc`
    block each, freed where the manager is destroyed. Pin each one's start
