@@ -1,6 +1,6 @@
 #include "gameos.hpp"
 
-#include <SDL2/SDL.h> // can avoid inluding this here if move MouseInfo struct to separate file
+#include <SDL3/SDL.h> // can avoid inluding this here if move MouseInfo struct to separate file
 #include "gos_input.h"
 #include "utils/vec.h"
 #include "utils/screen_fit.h"
@@ -102,9 +102,9 @@ void __stdcall gos_SetMousePosition( float XPosition, float YPosition )
         // x, y are drawable pixels; SDL warps in window points (issue #185)
         int ww = 0, wh = 0, dw = 0, dh = 0;
         SDL_GetWindowSize(g_sdl_window, &ww, &wh);
-        SDL_GL_GetDrawableSize(g_sdl_window, &dw, &dh);
-        SDL_WarpMouseInWindow(g_sdl_window, (int)screen_fit::drawableToWindow(x, ww, dw),
-                (int)screen_fit::drawableToWindow(y, wh, dh));
+        SDL_GetWindowSizeInPixels(g_sdl_window, &dw, &dh);
+        SDL_WarpMouseInWindow(g_sdl_window, (float)(int)screen_fit::drawableToWindow(x, ww, dw),
+                (float)(int)screen_fit::drawableToWindow(y, wh, dh));
     }
 }
 
@@ -325,10 +325,11 @@ DWORD __stdcall gos_GetKey()
 
     if(ki->first_pressed_!=-1) {
         SDL_Scancode sc = (SDL_Scancode)ki->first_pressed_;
-        SDL_Keycode kc = SDL_GetKeyFromScancode(sc);
+        // the unshifted key, as SDL2 gave it; shift is applied below
+        SDL_Keycode kc = SDL_GetKeyFromScancode(sc, SDL_KMOD_NONE, false);
         unsigned char c = 0;
         // check if it represents a character:
-        if(!(kc & SDLK_SCANCODE_MASK) && isascii(kc)) {
+        if(!(kc & SDLK_SCANCODE_MASK) && kc < 0x80) {
             c = (unsigned char)kc;
 
             // this is all hardcodede crap, mayeb will fix it later
@@ -338,7 +339,7 @@ DWORD __stdcall gos_GetKey()
 
             const bool shift_pressed = !!(ki->last_state_[SDL_SCANCODE_LSHIFT] || ki->last_state_[SDL_SCANCODE_RSHIFT]);
             const bool register_mod = /*caps_pressed ^ */shift_pressed; 
-            if(c >= SDLK_a && c<=SDLK_z && register_mod)
+            if(c >= SDLK_A && c<=SDLK_Z && register_mod)
             {
                 c-=32;
             }

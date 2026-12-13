@@ -60,9 +60,6 @@ set(MAIN_SRC gameosmain.cpp gos_logfile.cpp utils/log_file.cpp utils/frame_stats
     gos_touch.cpp utils/touch_gestures.cpp utils/touch_bar.cpp android_data.cpp utils/data_manifest.cpp
     gos_screen_keyboard.cpp utils/screen_keyboard.cpp)
 
-#find_package(SDL2 REQUIRED PATHS "/opt" NO_DEFAULT_PATH)
-#include_directories("${SDL2_PREFIX}/include")
-
 include_directories("../include"  ".")
 # thirdparty/stb (this directory is added before the top level adds thirdparty)
 include_directories(SYSTEM "${CMAKE_SOURCE_DIR}/thirdparty")
@@ -84,6 +81,7 @@ target_link_libraries(mc2_log PUBLIC mc2_gate)
 set_source_files_properties(utils/mc2log.cpp PROPERTIES COMPILE_OPTIONS "${MC2_STRICT_WARNINGS}")
 
 add_library(gameos ${SOURCES})
+target_link_libraries(gameos PUBLIC SDL3::SDL3 SDL3_mixer::SDL3_mixer)
 target_link_libraries(gameos PUBLIC mc2_gate mc2_log)	# Gates/: the MC2_* switches
 if(MSVC)
     target_link_libraries(gameos PRIVATE ws2_32)	# gos_net_lan.cpp, in a build without MC2_NET too
@@ -92,6 +90,7 @@ if(MC2_NET)
     target_link_libraries(gameos PRIVATE mc2_gns)	# only gos_net_gns.cpp sees its headers
 endif()
 add_library(gameos_main ${MAIN_SRC})
+target_link_libraries(gameos_main PUBLIC SDL3::SDL3)
 target_link_libraries(gameos_main PUBLIC mc2_gate mc2_log)
 
 # new, GL-free code: strict warnings (see MC2_STRICT_WARNINGS)
