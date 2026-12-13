@@ -39,6 +39,7 @@ enum class UiScreen {
 	MpBrowser,			// multiplayer: the games on the local network (MPGameBrowser)
 	MpParams,			// multiplayer: a lobby, its map and players (MPParameterScreen)
 	MpPrefs,			// multiplayer: this player's name and colours (MPPrefs)
+	Mods,				// the start menu's MODS list (LogisticsSaveDialog::beginMods)
 	Count
 };
 
@@ -112,7 +113,11 @@ enum class UiAction {
 	PickCampaign,		// campaign+pick: pick the campaign MC2_UISMOKE_CAMPAIGN names
 	SwapVariant,		// mechlab+swap: pick another variant in the variant list
 	OwnVariant,			// mechlab+own: pick the mech's own variant again
-	LabAccept			// mechlab+accept: leave by Accept, not Cancel, at the next step
+	LabAccept,			// mechlab+accept: leave by Accept, not Cancel, at the next step
+	OpenMods,			// start menu "MODS" (Return to Game's place, QUEST-ONE-APP.md)
+	PlayMod				// mods+play: pick the game MC2_UISMOKE_MOD names (else the first
+						// other than the running one) and PLAY; the walk ends there, as
+						// the game quits to start again
 };
 
 const char* uiScreenName(UiScreen s);

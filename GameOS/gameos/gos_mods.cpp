@@ -3,10 +3,12 @@
 #include "gos_mods.h"
 
 #include "utils/mod_layers.h"
+#include "utils/mod_picker.h"
 
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <filesystem>
 #include <string>
 #include <sys/stat.h>
 #ifdef PLATFORM_WINDOWS
@@ -18,6 +20,9 @@ namespace {
 
 std::string g_active;
 std::vector<std::string> g_layers;   // highest priority first; empty: no mods
+bool g_chosenAtLaunch = false;       // by -mod or MC2_ACTIVE_MOD
+bool g_restart = false;
+std::vector<std::string> g_args;     // this run's command line
 
 bool isFile(const std::string& path)
 {
@@ -75,6 +80,7 @@ bool gos_ModsInit(int argc, char** argv)
 {
     g_active.clear();
     g_layers.clear();
+    g_args.assign(argv, argv + argc);
 
     std::string active;
     if (const char* env = getenv("MC2_ACTIVE_MOD"))
@@ -82,6 +88,18 @@ bool gos_ModsInit(int argc, char** argv)
     for (int i = 1; i + 1 < argc; ++i)
         if (strcmp(argv[i], "-mod") == 0)
             active = argv[i + 1];
+    g_chosenAtLaunch = !active.empty();
+    // the main menu's MODS choice; a mod since removed plays the base game
+    // (an app that cannot start at all would be worse)
+    std::string options;
+    if (active.empty() && readText("options.cfg", options)) {
+        const std::string saved = mod_picker::optionsActiveMod(options);
+        if (!saved.empty() && mod_layers::validId(saved) && isDir("mods/" + saved))
+            active = saved;
+        else if (!saved.empty())
+            fprintf(stderr, "[mod] options.cfg chooses \"%s\", which is not a folder in mods/: playing the base game\n",
+                    saved.c_str());
+    }
     const char* envDeps = getenv("MC2_MOD_DEPS");
     const std::vector<std::string> extra = mod_layers::splitList(envDeps ? envDeps : "");
     if (active.empty() && extra.empty())
@@ -128,6 +146,67 @@ bool gos_ModsInit(int argc, char** argv)
 const char* gos_ActiveModId()
 {
     return g_active.c_str();
+}
+
+bool gos_ModChosenAtLaunch()
+{
+    return g_chosenAtLaunch;
+}
+
+std::vector<gosModEntry> gos_ModEntries(const char* stockLabel)
+{
+    std::vector<mod_picker::Folder> folders;
+    std::error_code ec;
+    for (std::filesystem::directory_iterator it("mods", ec), end; !ec && it != end; it.increment(ec)) {
+        try {
+            std::error_code entryError;
+            if (!it->is_directory(entryError))
+                continue;
+            mod_picker::Folder f;
+            f.name = it->path().filename().string();
+            std::string text, error;
+            f.hasManifest = readText("mods/" + f.name + "/mod.json", text) &&
+                            mod_layers::parseManifest(text, f.manifest, error);
+            folders.push_back(f);
+        } catch (const std::exception&) {
+            // a name the narrow encoding cannot hold (Windows): not a mod id
+        }
+    }
+    std::vector<gosModEntry> out;
+    for (const mod_picker::Entry& e : mod_picker::entries(folders, stockLabel ? stockLabel : ""))
+        out.push_back({ e.id, e.label, e.description, e.version });
+    return out;
+}
+
+std::string gos_SaveDir(const char* userDir)
+{
+    const std::vector<std::string> dirs = mod_picker::saveDirs(userDir ? userDir : ".", g_active);
+    for (const std::string& dir : dirs) {
+        const std::string path = dir.substr(0, dir.size() - 1);
+        if (isDir(path))
+            continue;
+#ifdef PLATFORM_WINDOWS
+        _mkdir(path.c_str());
+#else
+        mkdir(path.c_str(), 0755);
+#endif
+    }
+    return dirs.back();
+}
+
+void gos_RequestRestart()
+{
+    g_restart = true;
+}
+
+bool gos_RestartRequested()
+{
+    return g_restart;
+}
+
+std::vector<std::string> gos_RestartArgs()
+{
+    return mod_picker::restartArgs(g_args);
 }
 
 std::string gos_ResolveReadPath(const char* path)

@@ -79,7 +79,8 @@ build_game() {
 # MC2_ANDROID_DATA and shaders/ into $1/assets/mc2data, with the list the
 # game copies from (mc2data/files.txt, format: utils/data_manifest.h). The
 # stamp is a hash of every file, so changed data is copied again. Files the
-# player's runs make (settings, saves, logs) are left out, as the game's
+# player's runs make (settings, saves, logs) and mod folders (mods/: the APK
+# carries stock data only, QUEST-ONE-APP.md) are left out, as the game's
 # manifest check requires, and so are a desktop build's game and libraries
 # (the APK has its own).
 stage_data() {
@@ -88,7 +89,7 @@ stage_data() {
     mkdir -p "$out"
     (cd "$src" && find . -type f \
         ! -name options.cfg ! -name orgprefs.cfg ! -name mc2args.txt ! -name 'mc2*.log' \
-        ! -name mc2data.installed ! -path './.*' ! -path './savegame/*' ! -path './shaders/*'         ! -path ./mc2 ! -path ./mc2.exe ! -path './*.so' ! -path './*.dll' ! -path './*.pdb' -print0) \
+        ! -name mc2data.installed ! -path './.*' ! -path './savegame/*' ! -path './mods/*' ! -path './shaders/*'         ! -path ./mc2 ! -path ./mc2.exe ! -path './*.so' ! -path './*.dll' ! -path './*.pdb' -print0) \
         | (cd "$src" && xargs -0 cp --parents -t "$out")
     mkdir -p "$out/shaders" && cp -r "$ROOT/shaders/." "$out/shaders/"
     local list stamp

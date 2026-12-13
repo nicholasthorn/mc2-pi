@@ -100,6 +100,9 @@ class MainMenu: public LogisticsScreen
 		bool	bLoad;
 		bool	bLoadSingle;
 		bool	bLoadCampaign;
+		bool	bMods;			// the MODS list is up
+		bool	bModsOffered;	// mods/ holds a game: Return to Game is MODS at the start menu
+		void	chooseGame( const char* id );
 		bool	promptToDisconnect;
 		bool	bLegal;
 

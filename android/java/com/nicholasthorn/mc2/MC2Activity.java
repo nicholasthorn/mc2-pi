@@ -1,6 +1,7 @@
 package com.nicholasthorn.mc2;
 
 import android.content.Context;
+import android.content.Intent;
 import android.net.wifi.WifiManager;
 import android.os.Bundle;
 import android.view.WindowManager;
@@ -42,6 +43,18 @@ public class MC2Activity extends SDLActivity {
             android.util.Log.w("MC2", "no multicast lock: games on the local network may not be found", e);
             lanLock = null;
         }
+    }
+
+    /**
+     * Called by the game (gameosmain.cpp, restart_app) as it ends, to be
+     * started again with the game now chosen in options.cfg: RestartActivity,
+     * in a process of its own, waits for this one to go and starts the game.
+     */
+    public void restartApp() {
+        Intent restart = new Intent(this, RestartActivity.class);
+        restart.putExtra(RestartActivity.EXTRA_PID, android.os.Process.myPid());
+        restart.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        startActivity(restart);
     }
 
     @Override

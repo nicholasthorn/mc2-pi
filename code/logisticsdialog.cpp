@@ -429,7 +429,7 @@ void				LogisticsOneButtonDialog::setText( const char* mainText )
 
 LogisticsSaveDialog::LogisticsSaveDialog(  ) 
 {
-	bPromptOverwrite = bDeletePrompt = bLoad = bCampaign = false;
+	bPromptOverwrite = bDeletePrompt = bLoad = bCampaign = bMods = false;
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -490,6 +490,9 @@ void LogisticsSaveDialog::begin()
 	bDeletePrompt = 0;
 	bLoad = 0;
 	bCampaign = 0;
+	bMods = 0;
+	if ( getButton( DELETE_BUTTON ) )	// MODS turns it off
+		getButton( DELETE_BUTTON )->disable( false );
 
 	// need to change all the texts
 	textObjects[0].setText( IDS_DIALOG_SAVE_GAME );
@@ -538,6 +541,9 @@ void LogisticsSaveDialog::beginLoad(bool bSkipSaveScan)
 	bDeletePrompt = 0;
 	bLoad = 1;
 	bCampaign = 0;
+	bMods = 0;
+	if ( getButton( DELETE_BUTTON ) )	// MODS turns it off
+		getButton( DELETE_BUTTON )->disable( false );
 
 	// need to change all the texts...
 	textObjects[0].setText( IDS_DIALOG_LOAD_GAME );
@@ -859,7 +865,13 @@ void LogisticsSaveDialog::update()
 		}
 	}
 
-	if ( (bLoad || bCampaign) && fileName.Length() )
+	if ( bMods )
+	{
+		getButton( YES )->disable( !modPlayable() );
+		if ( getButton( DELETE_BUTTON ) )
+			getButton( DELETE_BUTTON )->disable( true );
+	}
+	else if ( (bLoad || bCampaign) && fileName.Length() )
 	{
 
 		FullPathFileName path;
@@ -1001,6 +1013,12 @@ void LogisticsSaveDialog::updateCampaignMissionInfo()
 }
 void LogisticsSaveDialog::updateMissionInfo()
 {
+	if ( bMods )
+	{
+		updateModInfo();
+		return;
+	}
+
 	if ( !selectedName.Length() )
 	{
 		statics[MAP_STATIC].setColor( 0 );
@@ -1077,6 +1095,82 @@ void LogisticsSaveDialog::updateMissionInfo()
 	}
 
 
+}
+
+// The games to choose from: stock first, the running one picked. On Android
+// the command line is mc2args.txt, read again at the restart, so a -mod there
+// would win over the choice: then nothing can be played from here.
+void LogisticsSaveDialog::beginMods()
+{
+	beginLoad( true );	// the load dialog, without its scan of the saves
+	bLoad = 0;
+	bMods = true;
+
+	textObjects[0].setText( "CHOOSE GAME" );
+	textObjects[1].setText( "GAMES AND MODS" );
+	buttons[2].setText( "PLAY" );
+	statics[MAP_STATIC].setColor( 0 );
+
+	gameListBox.removeAllItems( true );
+	modEntries = gos_ModEntries( "MechCommander 2" );
+	const std::string active = gos_ActiveModId();
+	int picked = 0;
+	for ( size_t i = 0; i < modEntries.size(); i++ )
+	{
+		aLocalizedListItem* pEntry = new aLocalizedListItem();
+		*pEntry = s_instance->templateItem;
+		pEntry->setText( modEntries[i].label.c_str() );
+		pEntry->setHiddenText( modEntries[i].id.empty() ? "-" : modEntries[i].id.c_str() );
+		pEntry->setColor( edits[0].getColor() );
+		addGameEntry( gameListBox, pEntry );
+		if ( modEntries[i].id == active )
+			picked = (int)i;
+	}
+
+	selectedName = "";
+	edits[0].setEntry( "" );
+	aListItem* pItem = gameListBox.GetItem( picked );
+	if ( pItem )
+	{
+		gameListBox.SelectItem( picked );
+		pItem->setColor( edits[0].getHighlightColor() );
+		edits[0].setEntry( ((aTextListItem*)pItem)->getText() );
+		selectedName = ((aLocalizedListItem*)pItem)->getHiddenText();
+	}
+	updateModInfo();
+}
+
+// A game is picked in the list and can be started from here.
+bool LogisticsSaveDialog::modPlayable()
+{
+#ifdef __ANDROID__
+	if ( gos_ModChosenAtLaunch() )
+		return false;
+#endif
+	const int item = gameListBox.GetSelectedItem();
+	return item >= 0 && item < gameListBox.GetItemCount() && selectedName.Length() &&
+		selectedName.Compare( ((aLocalizedListItem*)gameListBox.GetItem( item ))->getHiddenText(), false ) == 0;
+}
+
+// The picked game's description and version, in the info text.
+void LogisticsSaveDialog::updateModInfo()
+{
+	statics[MAP_STATIC].setColor( 0 );
+	std::string info;
+	const std::string id = ( selectedName == "-" ) ? std::string() : std::string( (const char*)selectedName );
+	for ( const gosModEntry& e : modEntries )
+	{
+		if ( !selectedName.Length() || e.id != id )
+			continue;
+		info = e.description;
+		if ( e.version.size() )
+			info += ( info.size() ? "\n" : "" ) + std::string( "Version " ) + e.version;
+	}
+#ifdef __ANDROID__
+	if ( gos_ModChosenAtLaunch() )
+		info = "mc2args.txt chooses the game (-mod): take it out there to choose here.";
+#endif
+	textObjects[2].setText( info.c_str() );
 }
 
 void LogisticsSaveDialog::setMission( const char* fileName)
@@ -1202,7 +1296,16 @@ void LogisticsSaveDialog::render()
 
 int	LogisticsSaveDialog::handleMessage( unsigned long what, unsigned long who )
 {
-	
+	// MODS: the picked game's id is selectedName already; nothing to delete
+	if ( bMods && YES == who )
+	{
+		status = YES;
+		end();
+		return 0;
+	}
+	if ( bMods && DELETE_BUTTON == who )
+		return 0;
+
 	if ( YES == who )
 	{
 		EString str;

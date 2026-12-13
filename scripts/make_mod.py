@@ -19,7 +19,8 @@ usage: make_mod.py --base DIR --installed DIR --out DIR --id ID
 
 A file is taken when the base folder lacks it or has different bytes. Never
 taken: the engine (mc2, mc2.exe, resource libraries, shaders/, assets/), the
-player's files (options.cfg, system.cfg, data/savegame/, logs) and mods/.
+player's files (options.cfg, system.cfg, data/savegame/, logs), mods/, and
+the install's Windows programs and shortcuts (*.exe, *.bat, *.url).
 Mod data is not redistributable as a rule: keep the result local.
 """
 
@@ -40,7 +41,7 @@ SKIP_FILES = {
     'options.cfg', 'system.cfg', 'mod.json', 'sniff.dat', 'mc2.log', 'mc2.log.1',
 }
 SKIP_DIRS = ('shaders/', 'assets/', 'mods/', 'data/savegame/')
-SKIP_SUFFIXES = ('.log', '.pdb', '.csv.bench')
+SKIP_SUFFIXES = ('.log', '.pdb', '.csv.bench', '.exe', '.bat', '.url')
 
 
 def skipped(rel):

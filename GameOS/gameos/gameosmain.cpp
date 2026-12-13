@@ -35,6 +35,13 @@
 #include <fcntl.h>
 #include <poll.h>
 #include <unistd.h>
+#else
+#include <errno.h>
+#include <process.h>
+#include <windows.h>
+#endif
+#ifdef __ANDROID__
+#include <jni.h>
 #endif
 
 extern graphics::RenderContextHandle gos_GetRenderContext();
@@ -686,8 +693,81 @@ static bool android_prepare(int& argc, char**& argv)
 // (SDLActivity.handleNativeState), over this run's globals: the game's sound
 // system outlives the audio engine, a crash at the first volume set. The
 // process ends instead.
+// The game asked to start again (the main menu's MODS,
+// planning/future-features/QUEST-ONE-APP.md): mods bind once, at start, so
+// the game options.cfg now names needs a new process. An automated run ends
+// instead; the line the game printed says what it would have done.
+static void restart_app()
+{
+    if(!gos_RestartRequested() || gos_IsAutomatedRun())
+        return;
+    fflush(stdout);
+    fflush(stderr);
+#if defined(__ANDROID__)
+    // MC2Activity.restartApp(): a small activity in its own process starts
+    // this one again once this process has gone
+    JNIEnv* env = (JNIEnv*)SDL_AndroidGetJNIEnv();
+    jobject activity = (jobject)SDL_AndroidGetActivity();
+    if(!env || !activity) {
+        printf("[MODS] cannot restart: no activity\n");
+        return;
+    }
+    jclass cls = env->GetObjectClass(activity);
+    jmethodID restart = cls ? env->GetMethodID(cls, "restartApp", "()V") : NULL;
+    if(restart)
+        env->CallVoidMethod(activity, restart);
+    if(env->ExceptionCheck()) {
+        env->ExceptionClear();
+        printf("[MODS] cannot restart: restartApp failed\n");
+    } else if(!restart) {
+        env->ExceptionClear();
+        printf("[MODS] cannot restart: no MC2Activity.restartApp\n");
+    } else {
+        printf("[MODS] restarting\n");
+    }
+    if(cls)
+        env->DeleteLocalRef(cls);
+    env->DeleteLocalRef(activity);
+    fflush(stdout);
+#else
+    // the same command line without -mod, and no MC2_ACTIVE_MOD: either
+    // would win over options.cfg
+    const std::vector<std::string> args = gos_RestartArgs();
+    if(args.empty())
+        return;
+    std::vector<std::string> quoted;
+    std::vector<char*> argv;
+#ifdef PLATFORM_WINDOWS
+    _putenv("MC2_ACTIVE_MOD=");
+    char exe[MAX_PATH] = {0};
+    GetModuleFileNameA(NULL, exe, sizeof(exe));
+    // _spawnv joins the arguments with spaces: quote those that hold one
+    for(const std::string& a : args)
+        quoted.push_back(a.find(' ') != std::string::npos ? "\"" + a + "\"" : a);
+    for(std::string& a : quoted)
+        argv.push_back(&a[0]);
+    argv.push_back(NULL);
+    if(_spawnv(_P_NOWAIT, exe, argv.data()) == -1)
+        printf("[MODS] cannot restart %s: error %d\n", exe, errno);
+#else
+    unsetenv("MC2_ACTIVE_MOD");
+    quoted = args;
+    for(std::string& a : quoted)
+        argv.push_back(&a[0]);
+    argv.push_back(NULL);
+    execv("/proc/self/exe", argv.data());
+    // no /proc (not Linux): by the name it was started with
+    execvp(argv[0], argv.data());
+    printf("[MODS] cannot restart %s: %s\n", argv[0], strerror(errno));
+#endif
+    fflush(stdout);
+#endif
+}
+
 static int end_main(int code)
 {
+    if(code == 0)
+        restart_app();
 #ifdef __ANDROID__
     printf("[APP] main ended: closing the process\n");
     fflush(stdout);

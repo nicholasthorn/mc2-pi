@@ -28,6 +28,7 @@ struct DDSURFACEDESC2 {
 #include"multplyr.h"
 
 #include"prefs.h"
+#include"gos_mods.h"
 extern CPrefs prefs;
 
 
@@ -77,6 +78,7 @@ MainMenu::MainMenu(  )
 	tuneId = -1;
 	bLoadSingle = 0; 
 	bLoadCampaign = 0;
+	bMods = bModsOffered = 0;
 	introOver = 0;
 	bHostLeftDlg = 0;
 
@@ -144,6 +146,9 @@ int MainMenu::init( FitIniFile& file )
 
 	singleLoadDlg.init( &mpFile );
 
+	// more than stock to choose from (QUEST-ONE-APP.md)
+	bModsOffered = gos_ModEntries( "" ).size() > 1;
+
 	introMovie = 0;
 
 	path.init( moviePath, "msft", ".bik" );
@@ -172,6 +177,7 @@ void MainMenu::begin()
 	musicStarted = false;
 	bLoadSingle = 0;
 	bLoadCampaign = 0;
+	bMods = 0;
 	promptToDisconnect = 0; 
 	bLegal = 0;
 
@@ -243,7 +249,7 @@ void MainMenu::setDrawBackground( bool bNewDrawBackground )
 void MainMenu::closeSaveDialog()
 {
 	LogisticsSaveDialog::instance()->end();
-	bSave = bLoad = bLoadCampaign = 0 ;
+	bSave = bLoad = bLoadCampaign = bMods = 0 ;
 	if ( !bDrawBackground )
 		status = NEXT;
 	else
@@ -337,7 +343,15 @@ int	MainMenu::handleMessage( unsigned long what, unsigned long who )
 
 		case MM_MSG_RETURN_TO_GAME:
 			{
-			if ( !bDrawBackground )
+			if ( bDrawBackground && bModsOffered )
+			{
+				// the start menu has no game to return to: this is MODS
+				endAnim.begin();
+				beginAnim.end();
+				bMods = true;
+				LogisticsSaveDialog::instance()->beginMods();
+			}
+			else if ( !bDrawBackground )
 			{
 				endAnim.begin();
 				beginAnim.end();
@@ -446,8 +460,34 @@ void MainMenu::skipIntro()
 	}
 }
 
+// The MODS list's pick: the running game closes the list; another is saved
+// in options.cfg and the app starts again with it, as mods bind at start
+// (QUEST-ONE-APP.md). An automated run says so and ends instead.
+void MainMenu::chooseGame( const char* id )
+{
+	const char* pick = ( !id || !strcmp( id, "-" ) ) ? "" : id;
+	if ( !strcmp( pick, gos_ActiveModId() ) )
+	{
+		closeSaveDialog();
+		return;
+	}
+	strncpy( prefs.activeMod, pick, sizeof( prefs.activeMod ) - 1 );
+	prefs.activeMod[sizeof( prefs.activeMod ) - 1] = 0;
+	prefs.save();
+	printf( "[MODS] restart into %s\n", pick[0] ? pick : "stock" );
+	fflush( stdout );
+	LogisticsSaveDialog::instance()->end();
+	bMods = 0;
+	gos_RequestRestart();
+	gos_TerminateApplication();
+}
+
 void MainMenu::update()
 {
+	// the start menu's Return to Game has nothing to return to: it is MODS
+	if ( aButton* modsButton = getButton( MM_MSG_RETURN_TO_GAME ) )
+		modsButton->setText( ( bDrawBackground && bModsOffered ) ? "MODS" : "" );
+
 
 	if ( bDrawBackground || MPlayer || LogisticsData::instance->isSingleMission() )
 	{
@@ -522,11 +562,16 @@ void MainMenu::update()
 		return;
 	}
 
-	if ( (bSave || bLoad || bLoadCampaign) && endAnim.isDone() )
+	if ( (bSave || bLoad || bLoadCampaign || bMods) && endAnim.isDone() )
 	{
 		LogisticsSaveDialog::instance()->update();
 
-		if ( LogisticsSaveDialog::instance()->getStatus() == LogisticsScreen::YES 
+		if ( bMods && LogisticsSaveDialog::instance()->getStatus() == LogisticsScreen::YES
+			&& LogisticsSaveDialog::instance()->isDone() )
+		{
+			chooseGame( LogisticsSaveDialog::instance()->getFileName() );
+		}
+		else if ( LogisticsSaveDialog::instance()->getStatus() == LogisticsScreen::YES
 			&& LogisticsSaveDialog::instance()->isDone() )
 		{
 			
@@ -801,7 +846,7 @@ void MainMenu::render()
 				drawRect( wholeScreen, 0xff000000 );
 			}
 			// and Omnitech's menu, at rest, is on black: the art would show beside it
-			const bool bMenuAtRest = !xDelta && !yDelta && !bSave && !bLoad && !bLoadSingle && !bLoadCampaign;
+			const bool bMenuAtRest = !xDelta && !yDelta && !bSave && !bLoad && !bLoadSingle && !bLoadCampaign && !bMods;
 			if ( frontEndWidth() != 800 && ( bIntroPlaying || !bMenuAtRest ) )
 			{
 				const int xSplash = (Environment.screenWidth - 800) / 2;
@@ -846,7 +891,7 @@ void MainMenu::render()
 	textObjects[1].showGUIWindow( false );
 
 	
-	if ( (!bSave && !bLoad && !bLoadSingle && !bLoadCampaign) || (!endAnim.isDone() && endResult != RESTART ) )	
+	if ( (!bSave && !bLoad && !bLoadSingle && !bLoadCampaign && !bMods) || (!endAnim.isDone() && endResult != RESTART ) )
 		LogisticsScreen::render( xDelta, yDelta );
 	else if ( bLoadSingle )
 		singleLoadDlg.render();

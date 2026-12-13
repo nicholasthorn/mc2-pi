@@ -38,7 +38,8 @@ bool safePath(const std::string& path);
 std::vector<std::string> removed(const Manifest& before, const Manifest& after);
 
 // a file the player's runs make or change (settings, saves, logs, the
-// command line, the install marker), which data must never overwrite
+// command line, the install marker), or a mod folder the player pushed
+// (mods/, QUEST-ONE-APP.md), which data must never overwrite
 bool playerFile(const std::string& path);
 
 }

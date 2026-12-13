@@ -35,6 +35,7 @@
 #include <aedit.h>
 
 #include <gameos.hpp>
+#include <gos_mods.h>
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -165,6 +166,33 @@ const char* UiSmokeDriver::pickCampaign(const char* fileName)
 	return NULL;
 }
 
+// Picks a game in the MODS list, as a click would, and presses PLAY: id, or
+// with none the first game that is not the running one ("-" is stock). The
+// game then saves the choice (not in a walk: CPrefs::save writes nothing)
+// and quits to start again, which update() reports as the walk's end.
+const char* UiSmokeDriver::pickMod(const char* id)
+{
+	LogisticsSaveDialog* dialog = LogisticsSaveDialog::instance();
+	if (!dialog || !dialog->bMods)
+		return "screen is gone";
+	const char* running = *gos_ActiveModId() ? gos_ActiveModId() : "-";
+	aListBox& list = dialog->gameListBox;
+	long found = -1;
+	for (long i = 0; i < list.GetItemCount() && found < 0; i++) {
+		const char* hidden = ((aLocalizedListItem*)list.GetItem(i))->getHiddenText();
+		if ((id && *id) ? 0 == S_stricmp(hidden, id) : 0 != S_stricmp(hidden, running))
+			found = i;
+	}
+	if (found < 0)
+		return "no such game in the list";
+	list.SelectItem(found);
+	dialog->edits[0].setEntry(((aTextListItem*)list.GetItem(found))->getText());
+	dialog->selectedName = ((aLocalizedListItem*)list.GetItem(found))->getHiddenText();
+	if (!dialog->modPlayable())
+		return "the game cannot be played from here";
+	return pressButton(dialog, LogisticsScreen::YES);
+}
+
 // Picks a variant in the mech lab's list, as a click would: its update() swaps
 // to whatever the box names. other: any other than the one shown, if there is
 // one; else the mech's own (pVariant keeps its name through a swap).
@@ -248,7 +276,7 @@ UiScreen UiSmokeDriver::currentScreen()
 				return UiScreen::Unknown;
 			return (UiScreen)((int)UiScreen::MechlopediaMechs + pedia->currentScreen);
 		}
-		if (menu->bLoadCampaign || menu->bSave || menu->bLoad) {
+		if (menu->bLoadCampaign || menu->bSave || menu->bLoad || menu->bMods) {
 			// one dialog, three uses
 			LogisticsSaveDialog* dialog = LogisticsSaveDialog::instance();
 			if (!menu->endAnim.isDone() || !dialog || dialog->isDone()
@@ -256,7 +284,8 @@ UiScreen UiSmokeDriver::currentScreen()
 					|| dialog->bPromptOverwrite || dialog->bDeletePrompt)
 				return UiScreen::Unknown;
 			return menu->bSave ? UiScreen::Save
-					: menu->bLoad ? UiScreen::Load : UiScreen::CampaignSelect;
+					: menu->bLoad ? UiScreen::Load
+					: menu->bMods ? UiScreen::Mods : UiScreen::CampaignSelect;
 		}
 		if (menu->bLoadSingle) {
 			if (!menu->endAnim.isDone() || menu->singleLoadDlg.isDone()
@@ -505,6 +534,14 @@ const char* UiSmokeDriver::press(UiAction action)
 		if (menu && menu->bDrawBackground)
 			return "no game to return to (the start menu)";
 		return pressButton(menu, MM_MSG_RETURN_TO_GAME);
+	case UiAction::OpenMods:
+		if (!menu || !menu->bDrawBackground)
+			return "MODS is on the start menu only";
+		if (!menu->bModsOffered)
+			return "no game in mods/ to choose";
+		return pressButton(menu, MM_MSG_RETURN_TO_GAME);
+	case UiAction::PlayMod:
+		return pickMod(getenv("MC2_UISMOKE_MOD"));
 	case UiAction::OpenSave:
 		// savePath is the player's config unless smoke.sh made a throwaway one
 		if (!getenv("MC2_UISMOKE_SAVES"))
@@ -663,6 +700,13 @@ void UiSmokeDriver::update()
 		return;
 
 	char line[256];
+	// the MODS list's PLAY: the game quits to start again (QUEST-ONE-APP.md)
+	if (gos_RestartRequested()) {
+		snprintf(line, sizeof(line), "done: %ld screens in %ld frames; the game quits to start again",
+				g_walk.numSteps(), g_frames);
+		finish(line, false);
+		return;
+	}
 	if (!g_started) {
 		g_started = true;
 		char err[128];

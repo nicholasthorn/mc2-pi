@@ -51,7 +51,10 @@ public:
 	int getID();
 	// cppcheck-suppress duplInheritedMember ; buttons keep their ID in data.ID (from the .fit) and report it by value; every call is through a button type
 	void setID( int ID );
-	void setText( int newID ) { data.textID = newID; }
+	void setText( int newID ) { data.textID = newID; data.text[0] = 0; }
+	// a label of the port's own, shown in place of the string table's text
+	// (the main menu's MODS); "" goes back to textID
+	void setText( const char* text );
 
 	void setPressFX( int newFX ){ clickSFX = newFX; }
 	void setHighlightFX( int newFX ){ highlightSFX = newFX; }
@@ -91,6 +94,7 @@ protected:
 		bool			outlineText; // draw empty square around text rect
 		bool			outline;		// draw empty square around button
 		long			textAlign;
+		char			text[32];	// setText( const char* ); "" for textID
 	};
 
 	aButtonData		data;

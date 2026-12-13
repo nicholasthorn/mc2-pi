@@ -61,6 +61,12 @@ aButton::aButton( const aButton& src ) : aObject( src )
 	holdTime = src.holdTime;
 	copyData( src );
 }
+void aButton::setText( const char* text )
+{
+	strncpy( data.text, text ? text : "", sizeof( data.text ) - 1 );
+	data.text[sizeof( data.text ) - 1] = 0;
+}
+
 void aButton::copyData( const aButton& src )
 {
 	if ( &src != this )
@@ -164,10 +170,13 @@ void aButton::render()
 			gos_DrawQuads( location, 4 );
 
 
-		if ( data.textID && data.textFont )
+		if ( ( data.textID || data.text[0] ) && data.textFont )
 		{
 			char buffer[256];
-			cLoadString( data.textID, buffer, 256 );
+			if ( data.text[0] )
+				strcpy( buffer, data.text );
+			else
+				cLoadString( data.textID, buffer, 256 );
 			DWORD width, height;
 			gos_TextSetAttributes(data.textFont, data.textColors[state], data.textSize, true, true, false, false, data.textAlign);			
 			gos_TextSetRegion( data.textRect.left, data.textRect.top, data.textRect.right, data.textRect.bottom );

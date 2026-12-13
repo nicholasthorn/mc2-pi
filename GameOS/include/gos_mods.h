@@ -2,20 +2,53 @@
 #define GOS_MODS_H
 
 #include <string>
+#include <vector>
 
 // Mod folders: mods/<id>/ in the game folder, read before the game folder
 // itself for every read of a game file by relative path
 // (planning/future-features/MOD-FORMAT.md). Writes are never redirected.
 
-// Choose the layers: -mod <id> on the command line, else MC2_ACTIVE_MOD; then
-// that mod's mod.json dependencies and MC2_MOD_DEPS. Logs the load order.
-// false when the active mod asked for is not in mods/ (the run should stop:
-// it would otherwise play the base game unnoticed). Call once, from the game
-// folder, before any game file is read.
+// Choose the layers: -mod <id> on the command line, else MC2_ACTIVE_MOD,
+// else ActiveMod in options.cfg (the main menu's MODS choice,
+// planning/future-features/QUEST-ONE-APP.md); then that mod's mod.json
+// dependencies and MC2_MOD_DEPS. Logs the load order. false when the active
+// mod asked for by -mod or MC2_ACTIVE_MOD is not in mods/ (the run should
+// stop: it would otherwise play the base game unnoticed); a saved choice
+// whose folder is gone plays the base game. Call once, from the game folder,
+// before any game file is read.
 bool gos_ModsInit(int argc, char** argv);
 
 // The active mod's id, "" when none.
 const char* gos_ActiveModId();
+
+// Whether -mod or MC2_ACTIVE_MOD chose this run's game, rather than
+// options.cfg: a choice saved there does not take while they are given.
+bool gos_ModChosenAtLaunch();
+
+// A game the main menu's MODS list offers; id "" is the base game.
+struct gosModEntry {
+    std::string id;
+    std::string label;
+    std::string description;
+    std::string version;
+};
+
+// The games in mods/ (utils/mod_picker.h), the base game first under
+// stockLabel.
+std::vector<gosModEntry> gos_ModEntries(const char* stockLabel);
+
+// The folder for this run's saves under the user folder, made if missing:
+// <user>/savegame/ with no active mod, <user>/mods/<id>/savegame/ with one,
+// so each game lists and resumes only its own saves. Ends in '/'.
+std::string gos_SaveDir(const char* userDir);
+
+// Ask for the app to start again once the game has quit, so that the game
+// now saved in options.cfg is the one bound (mods bind once, at start).
+void gos_RequestRestart();
+bool gos_RestartRequested();
+
+// The command line of that restart: this run's, without -mod <id>.
+std::vector<std::string> gos_RestartArgs();
 
 // The path to open to read path: mods/<id>/<path> from the first layer that
 // has it, else path unchanged. With no layers it touches nothing.
