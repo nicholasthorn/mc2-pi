@@ -24,8 +24,11 @@ namespace
 // five bits, as the x86 and x64 shift instructions do.
 long legacyHash (const std::string &text)
 {
-	std::vector<char> padded(text.size() + 8, 0);
-	std::memcpy(padded.data(), text.data(), text.size());
+	// built from the text, then padded: GCC 12 and 13 take a memcpy of
+	// text.size() into a vector of text.size() + 8 for an overflow
+	// (-Wstringop-overflow, the GCC CI jobs and bookworm)
+	std::vector<char> padded(text.begin(), text.end());
+	padded.resize(text.size() + 8, 0);
 	static const int andAway[3] = {0x000000ff, 0x0000ffff, 0x00ffffff};
 	const int length = static_cast<int>(text.size());
 	unsigned ret = 0;

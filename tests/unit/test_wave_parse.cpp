@@ -10,6 +10,7 @@
 
 #include "waveparse.h"
 
+#include <algorithm>
 #include <cstdint>
 #include <cstring>
 #include <vector>
@@ -56,13 +57,15 @@ std::vector<uint8_t> fmtBody(bool extended)
 // RIFF WAVE image holding the given chunks (already serialised).
 std::vector<uint8_t> riffWave(const std::vector<uint8_t>& chunks)
 {
-	std::vector<uint8_t> f;
-	const char riff[] = "RIFF";
-	const char wave[] = "WAVE";
-	f.insert(f.end(), riff, riff + 4);
-	put32(f, (uint32_t)(4 + chunks.size()));
-	f.insert(f.end(), wave, wave + 4);
-	f.insert(f.end(), chunks.begin(), chunks.end());
+	// sized once and filled in place: GCC 12 at -O2 takes vector::insert
+	// from a 4-byte array for an overflow (-Wstringop-overflow, bookworm)
+	std::vector<uint8_t> f(12 + chunks.size());
+	const uint32_t size = (uint32_t)(4 + chunks.size());
+	memcpy(&f[0], "RIFF", 4);
+	for (int i = 0; i < 4; ++i)
+		f[4 + i] = (uint8_t)(size >> (8 * i));
+	memcpy(&f[8], "WAVE", 4);
+	std::copy(chunks.begin(), chunks.end(), f.begin() + 12);
 	return f;
 }
 

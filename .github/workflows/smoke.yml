@@ -122,7 +122,9 @@ jobs:
       - uses: actions/checkout@v7
         with:
           lfs: false
-      - uses: ./.github/actions/mc2-downloads   # GNS sources, cached (the data tools pull it in)
+      - uses: ./.github/actions/mc2-downloads   # GNS and SDL3 (the data tools pull them in)
+        with:
+          sdl3-key: ubuntu-24.04-cc
       # Rebuild only when mc2srcdata or the data tools change. Data is
       # platform independent, so the arm64 job reuses this cache. The tools
       # link all of mclib (with mlr, stuff, gosfx) and GameOS, so all of it
@@ -143,7 +145,7 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq cmake ninja-build pkg-config \
-            libsdl2-dev libsdl2-mixer-dev libsdl2-ttf-dev zlib1g-dev libglew-dev libgl-dev
+            $(grep -v '^#' scripts/sdl3-apt-packages.txt) zlib1g-dev libglew-dev libgl-dev
       - name: Build data tools
         if: steps.cache.outputs.cache-hit != 'true'
         run: |
@@ -195,12 +197,14 @@ jobs:
       - uses: actions/checkout@v7
         with:
           lfs: false
-      - uses: ./.github/actions/mc2-downloads   # GNS sources, cached
+      - uses: ./.github/actions/mc2-downloads   # GNS and SDL3 sources, SDL3 built
+        with:
+          sdl3-key: ubuntu-24.04-cc
       - name: Install dependencies
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq cmake ninja-build pkg-config xvfb xauth \
-            libsdl2-dev libsdl2-mixer-dev libsdl2-ttf-dev zlib1g-dev \
+            $(grep -v '^#' scripts/sdl3-apt-packages.txt) zlib1g-dev \
             libglew-dev libgl-dev libgles-dev libegl-dev libgl1-mesa-dri
       - uses: hendrikmuhs/ccache-action@v1.2
         with:

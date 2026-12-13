@@ -1,6 +1,6 @@
 #!/bin/bash
 # Build an Android test APK with the GLES renderer, for the Meta Quest or,
-# with MC2_ANDROID_FLAVOUR=phone, for phones and tablets: SDL2 and SDL2_mixer
+# with MC2_ANDROID_FLAVOUR=phone, for phones and tablets: SDL3 and SDL3_mixer
 # from android/deps (scripts/android/fetch_deps.sh), the game as libmain.so,
 # then the APK, with the SDK's own tools instead of Gradle. Runs in Git Bash
 # on Windows or bash on Linux. See android/README.md.
@@ -59,13 +59,16 @@ cmake_dep() {   # source dir name, extra configure options...
 }
 
 build_deps() {
-    [ -d "$DEPS/$SDL2_DIR" ] || "$ROOT/scripts/android/fetch_deps.sh"
-    cmake_dep $SDL2_DIR -DSDL_SHARED=ON -DSDL_STATIC=OFF -DSDL_TEST=OFF
-    # WAV is built in; MP3 (minimp3) and Ogg (stb_vorbis) need no extra sources
-    cmake_dep $SDL2_MIXER_DIR -DBUILD_SHARED_LIBS=ON \
-        -DSDL2MIXER_VENDORED=OFF -DSDL2MIXER_SAMPLES=OFF -DSDL2MIXER_OPUS=OFF \
-        -DSDL2MIXER_FLAC=OFF -DSDL2MIXER_MOD=OFF -DSDL2MIXER_MIDI=OFF \
-        -DSDL2MIXER_WAVPACK=OFF -DSDL2MIXER_GME=OFF
+    [ -d "$DEPS/$SDL3_DIR" ] && [ -d "$DEPS/$SDL3_MIXER_DIR" ] || "$ROOT/scripts/android/fetch_deps.sh"
+    cmake_dep $SDL3_DIR -DSDL_SHARED=ON -DSDL_STATIC=OFF -DSDL_TEST_LIBRARY=OFF \
+        -DSDL_TESTS=OFF -DSDL_EXAMPLES=OFF -DSDL_INSTALL_DOCS=OFF
+    # the decoders that need no other library (WAV, AIFF, VOC, AU, dr_flac,
+    # dr_mp3, stb_vorbis), as on the desktop builds (cmake/mc2_sdl3.cmake)
+    cmake_dep $SDL3_MIXER_DIR -DBUILD_SHARED_LIBS=ON \
+        -DSDLMIXER_VENDORED=OFF -DSDLMIXER_TESTS=OFF -DSDLMIXER_EXAMPLES=OFF \
+        -DSDLMIXER_FLAC_LIBFLAC=OFF -DSDLMIXER_GME=OFF -DSDLMIXER_MOD=OFF \
+        -DSDLMIXER_MP3_MPG123=OFF -DSDLMIXER_MIDI=OFF -DSDLMIXER_OPUS=OFF \
+        -DSDLMIXER_VORBIS_VORBISFILE=OFF -DSDLMIXER_WAVPACK=OFF
 }
 
 build_game() {
@@ -109,7 +112,7 @@ build_apk() {
     local sources classes classpath="$ANDROID_JAR" sep=":" jar
     [ $WIN = 1 ] && sep=";"
     for jar in "${JAVA_JARS[@]}"; do classpath="$classpath$sep$jar"; done
-    mapfile -t sources < <(find "$DEPS/$SDL2_DIR/android-project/app/src/main/java" "$ROOT/android/java" -name '*.java')
+    mapfile -t sources < <(find "$DEPS/$SDL3_DIR/android-project/app/src/main/java" "$ROOT/android/java" -name '*.java')
     "$J/javac" -nowarn --release 11 -classpath "$classpath" -d "$A/classes" "${sources[@]}"
     mapfile -t classes < <(find "$A/classes" -name '*.class')
     "$BT/d8$BAT" --release --min-api $MIN_SDK --lib "$ANDROID_JAR" --output "$A/dex" "${classes[@]}" "${JAVA_JARS[@]}"
@@ -129,7 +132,7 @@ build_apk() {
     "$BT/aapt2" link -o "$A/base.apk" --manifest "$MANIFEST" "${res[@]}" --auto-add-overlay \
         -I "$ANDROID_JAR" --min-sdk-version $MIN_SDK --target-sdk-version $TARGET_SDK "${version[@]}"
     cp "$A/dex/classes.dex" "$A/stage/"
-    local lib libs=("$PREFIX/lib/libSDL2.so" "$PREFIX/lib/libSDL2_mixer.so"
+    local lib libs=("$PREFIX/lib/libSDL3.so" "$PREFIX/lib/libSDL3_mixer.so"
                     "$GAME_BUILD/libmain.so" "$GAME_BUILD/out/res/libmc2res_64.so" "${XR_LIBS[@]}")
     for lib in "${libs[@]}"; do
         "$STRIP" --strip-unneeded -o "$A/stage/lib/arm64-v8a/$(basename "$lib")" "$lib"
