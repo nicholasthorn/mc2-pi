@@ -71,6 +71,20 @@ jobs:
       # the Python scripts' own tests (made-up files only, no game data)
       - run: python3 -m unittest discover -s scripts/tests
 
+  # Counts legacy C++ idioms per directory; a total (or, for the drive-to-zero
+  # idioms, a file) may never rise above tools/cxx17_ratchet/baseline.json.
+  ratchet:
+    name: Legacy-idiom ratchet
+    needs: changes
+    if: needs.changes.outputs.skip != 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          lfs: false
+      - run: python3 tools/cxx17_ratchet/cxx17_ratchet.py --selftest
+      - run: python3 tools/cxx17_ratchet/cxx17_ratchet.py --check
+
   cppcheck:
     name: cppcheck (changed files)
     needs: changes

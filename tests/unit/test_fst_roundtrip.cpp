@@ -419,4 +419,207 @@ TEST_CASE("an FST cut off before its data reads nothing, not retried for ever")
 }
 #endif
 
+// Ported from mc2-vulkan-remastered tests/unit/test_fst_roundtrip.cpp
+// (c5bc87466): mixed-case backslash names in the archive, the multi-entry
+// table and an explicit teardown.
+TEST_CASE("legacy archive keys resolve canonically without rewriting the archive")
+{
+	const std::string fstPath = scratchPath("legacy_keys.fst");
+	const char packedName[] = "DaTa\\ArT\\mvh_scratch_legacy_key.txt";
+	const char canonicalName[] = "data/art/mvh_scratch_legacy_key.txt";
+	authorFst(fstPath, packedName, kFstPayload, (int)strlen(kFstPayload));
+	const auto archiveBytes = [&] {
+		std::string out;
+		FILE *f = fopen(fstPath.c_str(), "rb");
+		REQUIRE(f != nullptr);
+		char buf[256];
+		size_t n;
+		while ((n = fread(buf, 1, sizeof(buf), f)) > 0)
+			out.append(buf, n);
+		fclose(f);
+		return out;
+	};
+	const std::string before = archiveBytes();
+	{
+		FstRegistry registry(fstPath.c_str());
+		REQUIRE(registry.ok);
+		CHECK(fileExists(canonicalName) == 2);
+		File file;
+		REQUIRE(file.open(canonicalName) == NO_ERR);
+		CHECK(readAll(file) == kFstPayload);
+		file.close();
+		File variant;
+		REQUIRE(variant.open("DATA\\ART\\MVH_SCRATCH_LEGACY_KEY.TXT") == NO_ERR);
+		CHECK(readAll(variant) == kFstPayload);
+	}
+	CHECK(archiveBytes() == before);
+	remove(fstPath.c_str());
+}
+
+TEST_CASE("multi-entry archive: reserve writes the whole table, writeFast one entry")
+{
+	const char *names[] = {"mvh_scratch_fst_a.txt", "mvh_scratch_fst_b.txt",
+	                       "mvh_scratch_fst_c.txt", "mvh_scratch_fst_d.txt"};
+	const char *payloads[] = {kFstPayload, "second-entry-payload", "third", "fourth-entry-payload"};
+	const int count = 4;
+	const std::string fstPath = scratchPath("archive4.fst");
+
+	{
+		FastFile ff;
+		REQUIRE(ff.create(fstPath.c_str(), /*compressed=*/true) == NO_ERR);
+		REQUIRE(ff.reserve(count) == NO_ERR);
+		REQUIRE(ff.getNumFiles() == count);
+		for (int i = 0; i < count; ++i)
+			CHECK(ff.getFilesInfo()[i].inuse == FALSE);
+		for (int i = 0; i < count; ++i) {
+			std::string buf(payloads[i]);
+			REQUIRE(ff.writeFast(names[i], (void *)buf.data(), (int)buf.size()) == NO_ERR);
+		}
+		ff.close();
+	}
+
+	{
+		FstRegistry reg(fstPath.c_str());
+		REQUIRE(reg.ok);
+		for (int i = 0; i < count; ++i) {
+			long h = -1;
+			FastFile *ff = FastFileFind(names[i], h);
+			REQUIRE(ff != nullptr);
+			const long len = ff->sizeFast(h);
+			REQUIRE(len == (long)strlen(payloads[i]));
+			std::string got((size_t)len, '\0');
+			REQUIRE(ff->readFast(h, &got[0], (DWORD)len) == len);
+			CHECK(got == payloads[i]);
+			ff->closeFast(h);
+		}
+	}
+
+	remove(fstPath.c_str());
+}
+
+TEST_CASE("explicit archive teardown follows borrower close and permits reinitialization")
+{
+	const std::string path = scratchPath("explicit_teardown.fst");
+	remove(kFstEntryName);
+	authorFst(path, kFstEntryName, kFstPayload, (int)strlen(kFstPayload));
+	for (int cycle = 0; cycle < 2; ++cycle)
+	{
+		FstRegistry registry(path.c_str());
+		REQUIRE(registry.ok);
+		REQUIRE(numFastFiles == 1);
+		{
+			File borrower;
+			REQUIRE(borrower.open(kFstEntryName) == NO_ERR);
+			CHECK(readAll(borrower) == kFstPayload);
+			borrower.close();
+		}
+		FastFileFini();
+		CHECK(fastFiles == nullptr);
+		CHECK(numFastFiles == 0);
+		// The registry's destructor calls Fini again, as repeated shutdown may.
+	}
+	remove(path.c_str());
+}
+
+// Ported from mc2-vulkan-remastered tests/unit/test_fst_roundtrip.cpp
+// (c5bc87466, fix abbc6afc8): an entry claiming 1.25 GB is refused before
+// File::open allocates it, and its archive slot is released.
+TEST_CASE("an FST entry whose uncompressed size is implausible is rejected and released")
+{
+	const std::string fstPath = scratchPath("archive3.fst");
+	authorFst(fstPath, kFstEntryName, kFstPayload, (int)strlen(kFstPayload));
+	remove(kFstEntryName);
+
+	// realSize of the first entry: after the 4-byte version and 4-byte
+	// count, at offset 8 inside FILEENTRY.
+	const DWORD lyingSize = 0x50000000u;
+	{
+		FILE *fp = fopen(fstPath.c_str(), "r+b");
+		REQUIRE(fp != nullptr);
+		REQUIRE(fseek(fp, FASTFILE_ENTRY_TABLE_START + 8, SEEK_SET) == 0);
+		REQUIRE(fwrite(&lyingSize, 1, sizeof(lyingSize), fp) == sizeof(lyingSize));
+		fclose(fp);
+	}
+
+	{
+		FstRegistry reg(fstPath.c_str());
+		REQUIRE(reg.ok);
+
+		long h = -1;
+		FastFile *ff = FastFileFind(kFstEntryName, h);
+		REQUIRE(ff != nullptr);
+		CHECK(ff->sizeFast(h) == (long)lyingSize);
+		ff->closeFast(h);
+
+		File f;
+		CHECK(f.open(kFstEntryName) == FILE_NOT_OPEN);
+		CHECK_FALSE(f.isOpen());
+		CHECK(f.getFilename() == nullptr);
+		// Whatever slot File::open took, no slot of the archive is left in use.
+		REQUIRE(ff->getNumFiles() > 0);
+		for (long slot = 0; slot < ff->getNumFiles(); ++slot)
+			CHECK(ff->sizeFast(slot) == -1);
+	}
+
+	remove(fstPath.c_str());
+}
+
+// After mc2-vulkan-remastered tests/unit/test_path_permutations.cpp and
+// test_fst_backslash.cpp (c5bc87466, fix 261297676): a data file's own
+// spelling of a path (backslashes, upper case) finds what File::open finds,
+// loose or in an FST, through fileExists and FastFileFind too.
+TEST_CASE("every spelling File::open accepts is found by fileExists and FastFileFind")
+{
+	const char *spellings[] = {"mvh_scratch_spell.txt", "MVH_SCRATCH_SPELL.TXT", "Mvh_Scratch_Spell.txt"};
+
+	// loose
+	writeLoose("mvh_scratch_spell.txt", kLoosePayload, strlen(kLoosePayload));
+	for (const char *s : spellings)
+	{
+		CAPTURE(s);
+		File f;
+		REQUIRE(f.open(s) == NO_ERR);
+		f.close();
+		CHECK(fileExists(s) == 1);
+	}
+	remove("mvh_scratch_spell.txt");
+	for (const char *s : spellings)
+		CHECK(fileExists(s) == 0);
+
+	// in an FST, under a mixed-case name with '/' and one with '\'
+	const std::string fstPath = scratchPath("spell.fst");
+	{
+		FastFile ff;
+		REQUIRE(ff.create(fstPath.c_str(), /*compressed=*/true) == NO_ERR);
+		REQUIRE(ff.reserve(2) == NO_ERR);
+		std::string a(kFstPayload), b(kFstPayload);
+		REQUIRE(ff.writeFast("Data/Objects/Mvh_Spell_A.fit", (void *)a.data(), (int)a.size()) == NO_ERR);
+		REQUIRE(ff.writeFast("DATA\\Objects\\mvh_spell_b.fit", (void *)b.data(), (int)b.size()) == NO_ERR);
+		ff.close();
+	}
+	{
+		FstRegistry reg(fstPath.c_str());
+		REQUIRE(reg.ok);
+		const char *names[] = {"data/objects/mvh_spell_a.fit", "DATA\\OBJECTS\\MVH_SPELL_A.FIT", "Data/Objects/Mvh_Spell_A.fit",
+		                       "data/objects/mvh_spell_b.fit", "data\\objects\\mvh_spell_b.fit", "DATA\\Objects\\mvh_spell_b.fit"};
+		for (const char *n : names)
+		{
+			CAPTURE(n);
+			File f;
+			REQUIRE(f.open(n) == NO_ERR);
+			CHECK(readAll(f) == kFstPayload);
+			f.close();
+			CHECK(fileExists(n) == 2);
+			long h = -1;
+			FastFile *found = FastFileFind(n, h);
+			REQUIRE(found != nullptr);
+			found->closeFast(h);
+		}
+		long h = -1;
+		CHECK(FastFileFind("data/objects/mvh_spell_c.fit", h) == nullptr);
+		CHECK(fileExists("DATA\\OBJECTS\\MVH_SPELL_C.FIT") == 0);
+	}
+	remove(fstPath.c_str());
+}
+
 } // TEST_SUITE("FstRoundtrip")
