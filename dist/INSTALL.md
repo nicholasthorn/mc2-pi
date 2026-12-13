@@ -21,7 +21,7 @@ code it contains.
 later) with the desktop and the default graphics driver.
 
 ```bash
-sudo apt install libsdl2-2.0-0 libsdl2-mixer-2.0-0 libsdl2-ttf-2.0-0 libgles2 libegl1 zlib1g
+sudo apt install libgles2 libegl1 zlib1g libfreetype6
 ```
 
 **Linux x64 (`linux-x86_64`):** any distribution with glibc 2.35 or later
@@ -29,8 +29,11 @@ sudo apt install libsdl2-2.0-0 libsdl2-mixer-2.0-0 libsdl2-ttf-2.0-0 libgles2 li
 On Debian or Ubuntu:
 
 ```bash
-sudo apt install libsdl2-2.0-0 libsdl2-mixer-2.0-0 libsdl2-ttf-2.0-0 libglew2.2 libgl1 libopengl0 zlib1g
+sudo apt install libglew2.2 libgl1 libopengl0 zlib1g libfreetype6
 ```
+
+SDL is inside the game; it uses the desktop's own X11 or Wayland and its
+sound server (PulseAudio, PipeWire or ALSA), which every desktop has.
 
 **Windows 10 / 11 (`windows-x64`):** nothing to install; everything the game
 needs is in the folder. An OpenGL 4.0 GPU driver is required. The build is

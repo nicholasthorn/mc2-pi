@@ -27,8 +27,8 @@ ship the data tools (see "Game data" below).
 
 | Package | For | Renderer | Built on | Format |
 |---|---|---|---|---|
-| `mc2-<ver>-rpi-arm64.tar.gz` | Pi 4 / 400 (and Pi 5) on Raspberry Pi OS 64-bit (bookworm) | GLES 3.1 | `debian:bookworm` container on the arm64 runner | Tarball; uses the system SDL2 packages (`apt` line in the README) |
-| `mc2-<ver>-linux-x86_64.AppImage` | Most Linux PCs | Desktop GL | Oldest supported base (Ubuntu 22.04, glibc 2.35) | AppImage bundling SDL2, SDL2_mixer, SDL2_ttf, GLEW, zlib |
+| `mc2-<ver>-rpi-arm64.tar.gz` | Pi 4 / 400 (and Pi 5) on Raspberry Pi OS 64-bit (bookworm) | GLES 3.1 | `debian:bookworm` container on the arm64 runner | Tarball; SDL3 linked in statically, other libraries from the system (`apt` line in the README) |
+| `mc2-<ver>-linux-x86_64.AppImage` | Most Linux PCs | Desktop GL | Oldest supported base (Ubuntu 22.04, glibc 2.35) | AppImage bundling GLEW, zlib (SDL3 is linked in) |
 | `mc2-<ver>-linux-arm64.AppImage` | Other arm64 Linux machines (SBCs, ARM laptops) | GLES 3.1 | `debian:bookworm` on the arm64 runner | AppImage, as above |
 | `mc2-<ver>-windows-x64.zip` | Windows 10 / 11 | Desktop GL | `windows-2022`, MSVC | Zip: unpack and run |
 | `mc2-<ver>-quest-arm64.apk`, with `-files.tar.gz` (shaders, licences) and `-symbols.tar.gz` | Meta Quest 2 / 3 / Pro, sideloaded (test build) | GLES 3.1, OpenXR | `ubuntu-24.04`, Android NDK | APK; job `quest` in `release.yml`, setup in `android/README.md` |
@@ -44,7 +44,8 @@ third-party licenses for anything bundled.
 ### Raspberry Pi package (constrained target)
 
 - **Matches Raspberry Pi OS exactly.** Built in a `debian:bookworm` arm64
-  container, so glibc and SDL versions are the ones the Pi installs with `apt`.
+  container, so the glibc version is the Pi's. SDL3 is built from its pinned
+  sources and linked in statically (bookworm has no SDL3 packages).
   A binary built on `ubuntu-24.04-arm` (as CI does today) would need a newer
   glibc than Raspberry Pi OS has.
 - **Lean.** Stripped binaries (symbols in the separate archive), system
@@ -70,8 +71,8 @@ third-party licenses for anything bundled.
   so it also runs on newer ones. Desktop GL (any GPU with OpenGL 4.0 or later).
 - **Linux arm64 AppImage:** the GLES build for arm64 machines other than the Pi.
   Built in CI and smoke-tested, but not hardware-tested each release.
-- **Windows zip:** `mc2.exe`, `mc2res.dll`, `shaders/`, the SDL2 / SDL2_mixer /
-  SDL2_ttf / GLEW / zlib DLLs from `3rdparty.zip`, and the Microsoft C++
+- **Windows zip:** `mc2.exe`, `mc2res.dll`, `shaders/`, the SDL3 / SDL3_mixer
+  DLLs from SDL's own packages, GLEW from `3rdparty.zip`, and the Microsoft C++
   runtime DLLs (`vcruntime140.dll`, `vcruntime140_1.dll`, `msvcp140.dll`) next
   to the executable, so nothing needs installing. Not code-signed, so Windows
   SmartScreen will warn on first run; the release notes say how to proceed.
@@ -129,9 +130,9 @@ The rest of the one-download plan (a single Quest APK, an Omnitech helper) is in
   no right to redistribute it.
 - `license.txt` (GPL v3); the source for each release is the tagged commit,
   which GitHub attaches automatically.
-- Third-party licenses for bundled libraries: SDL2, SDL2_mixer (and the codec
-  libraries its Windows DLLs include), SDL2_ttf (FreeType), GLEW, zlib,
-  pl_mpeg; and Microsoft's redistribution terms for the C++ runtime DLLs.
+- Third-party licenses for bundled libraries: SDL3, SDL3_mixer (and the
+  decoders built into it), SDL3_ttf, GLEW, zlib, pl_mpeg; and Microsoft's
+  redistribution terms for the C++ runtime DLLs.
 
 ## Phases
 
@@ -156,13 +157,14 @@ The rest of the one-download plan (a single Quest APK, an Omnitech helper) is in
 - **Windows has no data tools,** a change from the plan above: the data build
   is bash and make, so Windows players build the data with a Linux package
   (WSL, a Linux PC or the Pi) and copy it over. The zip bundles only the
-  DLLs `mc2.exe` imports, `SDL2.dll`, `SDL2_mixer.dll` and `glew32.dll`
-  (zlib is linked statically from `zlib.lib`; SDL2_ttf is used only by
+  DLLs `mc2.exe` imports, `SDL3.dll`, `SDL3_mixer.dll` and `glew32.dll`
+  (zlib is linked statically from `zlib.lib`; SDL3_ttf is used only by
   `text_tool`), and the MSVC runtime from the runner's Visual Studio.
-- Third-party licences are in `dist/licenses/`, fetched from upstream at the
-  versions shipped (SDL 2.30.11, SDL_mixer 2.8.0 with its built-in Timidity,
-  minimp3, dr_flac and stb_vorbis, GLEW 2.2.0, zlib 1.3.1); pl_mpeg and
-  stb are compiled into every build.
+- Third-party licences are in `dist/licenses/`, from upstream at the
+  versions shipped (SDL 3.4.20, SDL_mixer 3.2.4 with its built-in dr_flac,
+  dr_mp3 and stb_vorbis, SDL_ttf 3.2.2, GLEW 2.2.0, zlib 1.3.1); pl_mpeg and
+  stb are compiled into every build. The Linux packages link SDL3 in
+  statically (SDL 2 came from the system before the 2026-12 port).
 - `release.yml`: the Pi package in `debian:bookworm` on the arm64 runner with
   `-mtune=cortex-a72`, Linux x64 on `ubuntu-22.04` (glibc 2.35), Windows on
   `windows-2022`; unit tests in each; a tag creates a draft release with

@@ -9,9 +9,16 @@ for other platforms.
 
 ```
 sudo apt install build-essential cmake ninja-build pkg-config git git-lfs \
-    libsdl2-dev libsdl2-mixer-dev libsdl2-ttf-dev zlib1g-dev \
-    libgles-dev libegl-dev libglew-dev ffmpeg
+    zlib1g-dev libgles-dev libegl-dev libglew-dev ffmpeg \
+    $(grep -v '^#' scripts/sdl3-apt-packages.txt)
 ```
+
+Bookworm has no SDL3 packages: the first configure builds SDL3, SDL3_mixer and
+SDL3_ttf from their pinned sources (`cmake/mc2_sdl3.cmake`) as static libraries,
+about ten minutes on a Pi 4. `scripts/sdl3-apt-packages.txt` is what SDL needs
+for X11, Wayland, KMSDRM (the console), ALSA and PulseAudio; configure stops if
+it found no video or no audio driver. Set `MC2_SDL3_DIR` to keep the built
+SDL3 between build directories.
 
 `libglew-dev` is only needed by the data tools' CMake files; the game itself
 links `libGLESv2` directly when `MC2_GLES=ON`.
