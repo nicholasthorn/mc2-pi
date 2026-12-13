@@ -181,8 +181,8 @@ std::string lower(std::string s) {
 }
 
 // Where layer id keeps the game folder's path norm.
-std::string layerPath(const std::string& id, const std::string& norm) {
-    return "mods/" + id + "/" + norm;
+std::string layerPath(std::string_view id, std::string_view norm) {
+    return std::string("mods/").append(id).append("/").append(norm);
 }
 
 }
@@ -357,23 +357,23 @@ std::string cachePath(const std::string& path, const std::vector<std::string>& l
     return layerPath(layers.front(), norm);
 }
 
-std::vector<std::string> layerDirs(const std::string& dir, const std::vector<std::string>& layers)
+std::vector<std::string> layerDirs(std::string_view dir, const std::vector<std::string>& layers)
 {
     std::vector<std::string> out;
     std::string norm;
-    if (!layerable(dir, norm))
+    if (!layerable(std::string(dir), norm))
         return out;
     for (const std::string& id : layers)
         out.push_back(layerPath(id, norm) + "/");
     return out;
 }
 
-std::string stemWithExtension(const std::string& name, const std::string& ext)
+std::string stemWithExtension(std::string_view name, std::string_view ext)
 {
     if (ext.empty() || name.size() <= ext.size() ||
-        lower(name.substr(name.size() - ext.size())) != lower(ext))
+        lower(std::string(name.substr(name.size() - ext.size()))) != lower(std::string(ext)))
         return std::string();
-    return name.substr(0, name.size() - ext.size());
+    return std::string(name.substr(0, name.size() - ext.size()));
 }
 
 }
