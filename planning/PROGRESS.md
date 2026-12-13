@@ -528,14 +528,12 @@ Candidates:
   - [ ] **Stock bugs that change play, for a decision** (each confirmed
         here; the callsign style, `crashYieldTime`, leg armour in
         `getTotalEffectiveness` and `relativePositionToPoint` were approved
-        and fixed in the back-port PR): `Mover::calcMoveGoal` builds the
+        and fixed in the back-port PR; `CSVFile::countRows` losing every
+        CSV's last row [8d83b3bb0] was approved and fixed in PR #220): `Mover::calcMoveGoal` builds the
         random-optimal goal cells with `goalCell[0]` for the column too
         [76d6d2da5]; `mech.cpp` reads `MaxHeavyMech` into the medium weight
         (heavy mechs class as medium) [2f7fa6e9a]; `calcAttackChance` never
-        scales enemy accuracy (`future-features/DIFFICULTY.md`) [58ea0c56a];
-        `CSVFile::countRows` never reaches the last row
-        [8d83b3bb0] (our tests pin it, and stock CSVs end in a comment row
-        because of it).
+        scales enemy accuracy (`future-features/DIFFICULTY.md`) [58ea0c56a].
   - [ ] **Windows, for a decision, not verified on Windows:** per-monitor
         DPI awareness [4da860764] (fixes a window larger than a scaled desktop,
         but makes every windowed size physical pixels); a profile path with
@@ -629,6 +627,7 @@ change, not as a bug fix.
 
 Newest first. `YYYY-MM-DD: what (commit or PR)`.
 
+- 2026-12-13: Remaster tests (`REMASTER-ALIGNMENT.md` step 12, `planning/REMASTER-TESTS.md`): the Vulkan remaster's 3,421 doctest cases sorted; 2,492 test remaster-only code and about 750 were read case by case against ours. Ported 35 (PriorityQueue tie-order goldens, the File family contract, FIT number readers, FST and CSV cases) with eight file-format fixes, each red first: a CSV keeps its last row (every CSV lost it; a stock change the user approved, so stock and mod CSVs whose last row is a record now load it), RAM line reads keep an LF file's blank lines, RAM `SEEK_CUR` was relative to a global, RAM reads past the image, a negative packet index and an unchecked packet header, a child closed after its parent was destroyed, an FST entry claiming over 1 GiB, and `fileExists` / `FastFileFind` missing a data file's own spelling on Linux. 59 bugs of ours that their tests expose are listed there for follow-up, some of them stock gameplay changes for the user to decide.
 - 2026-12-13: The build is C++20 on every compiler (`CMAKE_CXX_STANDARD 20`), the rest of step 8 of `future-features/REMASTER-ALIGNMENT.md` but C++23 (branch `claude/cxx20`). No `std::format` until the Pi has GCC 13.
 - 2026-12-13: Plan for aligning with the Vulkan remaster while keeping our GL and GLES renderers (`future-features/REMASTER-ALIGNMENT.md`): decisions, data and mod formats, C++ standard, SDL3, glm, tests, file splits, features. Rebasing onto it was ruled out (Vulkan only, no Android or Pi build). Decisions: align only where no feature is lost; renames and splits that follow the remaster's layout are now allowed (easy `alariq/mc2` merges given up, `CLAUDE.md`); snapshot `c5bc87466`; our multiplayer stays (theirs is a lockstep core left out of their default build).
 - 2026-12-13: Back-ports from `mc2-vulkan-remastered` (branch `vk-backport`). Game: sensor pool exhaustion, trigger removal, pilotless movers in objectives and placement, the camera's empty commander slot, the mech lab variant dialog and purchase cancel (both use-after-free), ABL `calcBestTarget` divide by zero and three builtins' results, explosions with a missing effect, and bounds on capture, path lock, sub-area, turret control and purchase lists. Engine: `PacketFile` checks its header, table and packet sizes (6 unit tests), memory streams read and grow within bounds, appearance types match by class as well as name, `propogateCost` re-keys the heap slot it found, MLR and gosFX copy and stream slips. Leaks: three effects per destroyed mech, sound resources no channel held, the radio clip at mission end; panning survives a replay. Linux desktop GL: built, unit tests, `check.sh`; GLES, MSVC and the missions on CI. Review fixes: a rejected packet no longer stays current, objectives survive a missing mover, gate-control turrets, tactical map blips bounded at 255. Four small stock bugs approved and fixed: callsign style, `CrashYieldTime`, leg armour in the damage bar, `relativePositionToPoint`. The other gameplay-changing stock bugs, the Windows DPI and Unicode-profile fixes and the rest are listed under "Taking the useful parts of the remaster".
