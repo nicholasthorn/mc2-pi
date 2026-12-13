@@ -29,21 +29,11 @@ https://gist.githubusercontent.com/mbikovitsky/39224cf521bfea7eabe9/raw/69e4852c
 SDL
 ---
 
-1. Download SLD x864 & x64 here: https://github.com/libsdl-org/SDL/releases/tag/release-2.30.11
-direct link: https://github.com/libsdl-org/SDL/releases/download/release-2.30.11/SDL2-devel-2.30.11-VC.zip
-2. copy libraries to corresponding x86 and x64 folders 
-3. copy headers to 3rdparty\include\SDL2 folder
-4. copy files from cmake folder to 3rdparty\cmake
-
-4. Download SLD_mixer here: https://github.com/libsdl-org/SDL_mixer/releases
-direct link: https://github.com/libsdl-org/SDL_mixer/releases/download/release-2.8.0/SDL2_mixer-devel-2.8.0-VC.zip
-5. do same with lib/dll and headers as with SDL (headers should also go to 3rdparty\include\SDL2\ folder)
-6. copy files from cmake folder to 3rdparty\cmake
-
-7 Download SDL2_ttf here: https://github.com/libsdl-org/SDL_ttf/releases/tag/release-2.24.0
-direct link: https://github.com/libsdl-org/SDL_ttf/releases/download/release-2.24.0/SDL2_ttf-devel-2.24.0-VC.zip
-8. do same with lib/dll and headers as with SDL (headers should also go to 3rdparty\include\SDL2\ folder)
-9. copy files from cmake folder to 3rdparty\cmake
+Nothing to do: SDL3, SDL3_mixer and SDL3_ttf are not in `3rdparty`. The first configure downloads
+SDL's own development packages for Visual C++ (`SDL3-devel-<version>-VC.zip` and the mixer's and
+ttf's, pinned versions and SHA-256 in `cmake/mc2_sdl3.cmake`) and the build copies `SDL3.dll` and
+`SDL3_mixer.dll` next to `mc2.exe`. They are kept with the other archives in `MC2_DOWNLOAD_DIR`.
+The SDL2 files still inside an older `3rdparty.zip` are not used.
 
 
 glew
@@ -119,5 +109,5 @@ Run the game!
 
 A test APK for Meta Quest (a flat Android app with the GLES renderer) builds
 from Windows too, with the Android SDK, NDK r28c and SDK CMake 3.31.6, from
-Git Bash: see `android/README.md`. It compiles its own SDL2 and SDL2_mixer
+Git Bash: see `android/README.md`. It compiles its own SDL3 and SDL3_mixer
 (same versions as above) from source; `3rdparty.zip` is not used.

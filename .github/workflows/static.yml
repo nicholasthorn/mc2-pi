@@ -31,11 +31,14 @@ jobs:
       - uses: actions/checkout@v7
         with:
           lfs: false
+      - uses: ./.github/actions/mc2-downloads   # configure builds SDL3: cached
+        with:
+          sdl3-key: ubuntu-24.04-cc
       - name: Install dependencies
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq cmake ninja-build pkg-config \
-            libsdl2-dev libsdl2-mixer-dev libsdl2-ttf-dev zlib1g-dev libglew-dev libgl-dev
+            $(grep -v '^#' scripts/sdl3-apt-packages.txt) zlib1g-dev libglew-dev libgl-dev
       - uses: ./.github/actions/cppcheck
       # compile_commands.json is all cppcheck needs: configure, no build
       - name: Configure
@@ -63,11 +66,14 @@ jobs:
       - uses: actions/checkout@v7
         with:
           lfs: false
+      - uses: ./.github/actions/mc2-downloads   # configure builds SDL3: cached
+        with:
+          sdl3-key: ubuntu-24.04-cc
       - name: Install dependencies
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq cmake ninja-build pkg-config cppcheck \
-            libsdl2-dev libsdl2-mixer-dev libsdl2-ttf-dev zlib1g-dev libglew-dev libgl-dev
+            $(grep -v '^#' scripts/sdl3-apt-packages.txt) zlib1g-dev libglew-dev libgl-dev
       - name: Configure
         run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo
       - name: Check against baseline

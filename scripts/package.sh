@@ -14,13 +14,14 @@
 #   --out DIR         where the archives go (default: dist)
 #   --vcredist DIR    Windows: folder with the MSVC runtime DLLs
 #                     (...\VC\Redist\MSVC\<ver>\x64\Microsoft.VC143.CRT)
-#   --thirdparty DIR  Windows: 3rdparty/lib/x64 with the SDL2 and GLEW DLLs
+#   --thirdparty DIR  Windows: 3rdparty/lib/x64 with the GLEW DLL
 #
 # Writes <out>/mc2-<ver>-<platform>.tar.gz (Linux) or .zip (Windows), and
 # <out>/mc2-<ver>-<platform>-symbols.tar.gz with the debug information.
 #
-# Linux packages use the system SDL2, GLEW and zlib (INSTALL.md has the apt
-# line) and ship the data tools; the Windows zip bundles its DLLs and the C++
+# Linux packages link SDL3 in statically, use the system GLEW and zlib
+# (INSTALL.md has the apt line) and ship the data tools; the Windows zip
+# bundles its DLLs (the SDL3 ones from the build tree) and the C++
 # runtime, and has no data tools: the data is built with a Linux package (WSL
 # or any Linux machine, a Pi included) and copied over.
 
@@ -96,11 +97,13 @@ else
     for pdb in "${exe%.exe}.pdb" "${res%.dll}.pdb"; do
         [ -f "$pdb" ] && cp "$pdb" "$SYMS/"
     done
-    # what mc2.exe imports: zlib is linked statically (zlib.lib) and SDL2_ttf is
-    # only used by text_tool, which the Windows package does not carry
-    for dll in SDL2.dll SDL2_mixer.dll glew32.dll; do
-        cp "$THIRDPARTY/$dll" "$STAGE/" || { echo "package: $dll missing from $THIRDPARTY" >&2; exit 2; }
+    # what mc2.exe imports: zlib is linked statically (zlib.lib) and SDL3_ttf is
+    # only used by text_tool, which the Windows package does not carry. The
+    # build copies the SDL3 DLLs next to mc2.exe (cmake/mc2_sdl3.cmake)
+    for dll in SDL3.dll SDL3_mixer.dll; do
+        cp "$(find_built $dll)" "$STAGE/"
     done
+    cp "$THIRDPARTY/glew32.dll" "$STAGE/" || { echo "package: glew32.dll missing from $THIRDPARTY" >&2; exit 2; }
     for dll in vcruntime140.dll vcruntime140_1.dll msvcp140.dll; do
         cp "$VCREDIST/$dll" "$STAGE/" || { echo "package: $dll missing from $VCREDIST" >&2; exit 2; }
     done
@@ -112,6 +115,8 @@ mkdir -p "$STAGE/licenses"
 cp "$SRC/dist/licenses/README.md" "$SRC/dist/licenses/pl_mpeg.txt" "$SRC/dist/licenses/stb.txt" "$STAGE/licenses/"
 cp "$SRC/dist/licenses/GameNetworkingSockets.txt" "$SRC/dist/licenses/GameNetworkingSockets-bundled.txt" \
     "$SRC/dist/licenses/protobuf.txt" "$SRC/dist/licenses/BoringSSL.txt" "$STAGE/licenses/"
+cp "$SRC/dist/licenses/SDL3.txt" "$SRC/dist/licenses/SDL3_mixer.txt" "$SRC/dist/licenses/SDL3_mixer-dr_libs.txt" \
+    "$SRC/dist/licenses/SDL3_ttf.txt" "$STAGE/licenses/"
 if [ $WINDOWS -eq 1 ]; then
     cp "$SRC"/dist/licenses/windows/*.txt "$STAGE/licenses/"
 fi

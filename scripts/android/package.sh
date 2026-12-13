@@ -43,17 +43,16 @@ cp "$APK" "$OUT/$NAME.apk"
 cp -r "$ROOT/shaders" "$STAGE/"
 cp "$ROOT/license.txt" "$ROOT/dist/INSTALL.md" "$STAGE/"
 cp "$ROOT/dist/licenses/README.md" "$ROOT/dist/licenses/pl_mpeg.txt" "$ROOT/dist/licenses/stb.txt" "$STAGE/licenses/"
-# what the APK bundles: SDL2 and SDL2_mixer (build.sh turns off every codec but
-# the built-in minimp3 and stb_vorbis), and the OpenXR loader, whose AAR holds
-# its licence
-for f in SDL2.txt SDL2_mixer.txt SDL2_mixer-minimp3.txt SDL2_mixer-stb_vorbis.txt; do
-    cp "$ROOT/dist/licenses/windows/$f" "$STAGE/licenses/"
-done
+# what the APK bundles: SDL3 and SDL3_mixer (build.sh turns off every decoder
+# but the built-in dr_libs and stb_vorbis, whose licence is stb.txt), and the
+# OpenXR loader, whose AAR holds its licence
+cp "$ROOT/dist/licenses/SDL3.txt" "$ROOT/dist/licenses/SDL3_mixer.txt" \
+   "$ROOT/dist/licenses/SDL3_mixer-dr_libs.txt" "$STAGE/licenses/"
 cp "$DEPS/$OPENXR_DIR/META-INF/LICENSE" "$STAGE/licenses/OpenXR-loader.txt"
 echo "$VERSION" > "$STAGE/VERSION"
 
 cp "$GAME_BUILD/libmain.so" "$GAME_BUILD/out/res/libmc2res_64.so" \
-   "$BUILD/prefix/lib/libSDL2.so" "$BUILD/prefix/lib/libSDL2_mixer.so" "$SYMS/"
+   "$BUILD/prefix/lib/libSDL3.so" "$BUILD/prefix/lib/libSDL3_mixer.so" "$SYMS/"
 
 tar -C "$OUT" -czf "$STAGE.tar.gz" "$NAME-files"
 tar -C "$OUT" -czf "$SYMS.tar.gz" "$NAME-symbols"

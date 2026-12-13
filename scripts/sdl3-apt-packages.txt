@@ -1,0 +1,29 @@
+# What SDL3 needs to build from source on Debian, Ubuntu and Raspberry Pi OS
+# (cmake/mc2_sdl3.cmake, step 3): the headers of the system libraries it loads
+# when the game runs, and FreeType for text_tool's SDL3_ttf. The names are the
+# same on Ubuntu 22.04, 24.04, 26.04 and Debian bookworm.
+#   sudo apt-get install $(grep -v '^#' scripts/sdl3-apt-packages.txt)
+# video: X11, Wayland, KMSDRM (the Pi's console), EGL and GLES
+libx11-dev
+libxext-dev
+libxrandr-dev
+libxcursor-dev
+libxi-dev
+libxss-dev
+libxfixes-dev
+libxkbcommon-dev
+libwayland-dev
+libdecor-0-dev
+libdrm-dev
+libgbm-dev
+libegl-dev
+libgles-dev
+# sound: ALSA, PulseAudio, PipeWire
+libasound2-dev
+libpulse-dev
+libpipewire-0.3-dev
+# input devices, screensaver and IME
+libudev-dev
+libdbus-1-dev
+# text_tool (SDL3_ttf)
+libfreetype-dev
