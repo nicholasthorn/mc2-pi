@@ -444,7 +444,7 @@ bool Image::loadBMP(FILE* file)
 	// (MSVC), and 2^26 pixels is 8192 x 8192, past any texture here.
 	if (header.biWidth == 0 || header.biHeight == 0 ||
 		header.biWidth > 65536 || header.biHeight > 65536 ||
-		(unsigned long long)header.biWidth * header.biHeight > (1ull << 26)){
+		static_cast<unsigned long long>(header.biWidth) * header.biHeight > (1ull << 26)){
 		fclose(file);
 		return false;
 	}
