@@ -132,6 +132,11 @@ or layout around it move towards theirs.
 14. **Adopt their pure-logic headers as they are** (S each): `game_rules`,
     `heat_model`, `economy_rules`, `battle_value`, `difficulty_estimate` and
     others. Check each file's licence first.
+    *Status: draft PR (branch `feature/remaster-pure-logic`),
+    `REMASTER-HEADERS.md`.* Ten headers and three sources copied as they
+    are, with the Battle Value data and 71 doctest cases; MIT by their
+    `LICENSES.md`. Not taken: `component_rules.h` (needs their hardpoint
+    errors), the engine side of Battle Value and the brain policy (item 16).
 
 ### D. Features that fit the GL path
 
