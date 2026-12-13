@@ -103,14 +103,63 @@ bool hasGames(const std::vector<Entry>& list)
 
 std::vector<std::string> restartArgs(const std::vector<std::string>& args)
 {
+    // flags of this run, and what follows them: always one value, or a
+    // number when there is one (as code/mechcmd2.cpp reads them)
+    enum class Value { None, One, Number };
+    struct RunFlag {
+        const char* name;
+        Value value;
+    };
+    static const RunFlag runFlags[] = {
+        { "-mod", Value::One },     { "-mission", Value::One },  { "-netjoin", Value::One },
+        { "-netcall", Value::One }, { "-nethost", Value::Number }, { "-netlisten", Value::Number },
+        { "-netlobby", Value::None },
+    };
     std::vector<std::string> out;
     for (size_t i = 0; i < args.size(); ++i) {
-        if (i > 0 && args[i] == "-mod") {
-            ++i;   // and its id
+        const RunFlag* flag = nullptr;
+        if (i > 0)
+            for (const RunFlag& f : runFlags)
+                if (lower(args[i]) == f.name)
+                    flag = &f;
+        if (!flag) {
+            out.push_back(args[i]);
             continue;
         }
-        out.push_back(args[i]);
+        const bool next = i + 1 < args.size();
+        if ((flag->value == Value::One && next) ||
+            (flag->value == Value::Number && next && isdigit(static_cast<unsigned char>(args[i + 1][0]))))
+            ++i;   // and its value
     }
+    return out;
+}
+
+std::string spawnArgument(std::string_view arg)
+{
+    if (!arg.empty() && arg.find_first_of(" \t\"") == std::string_view::npos)
+        return std::string(arg);
+    std::string out = "\"";
+    const auto escapes = [&out](size_t n) {
+        while (n--)
+            out += '\\';
+    };
+    size_t backslashes = 0;
+    for (const char c : arg) {
+        switch (c) {
+        case '\\':
+            ++backslashes;
+            continue;
+        case '"':
+            escapes(backslashes * 2 + 1);   // each backslash doubled, one for the quote
+            break;
+        default:
+            escapes(backslashes);
+        }
+        backslashes = 0;
+        out += c;
+    }
+    escapes(backslashes * 2);   // doubled before the closing quote
+    out += '"';
     return out;
 }
 

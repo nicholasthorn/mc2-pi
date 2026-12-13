@@ -154,6 +154,15 @@ bool gos_ModChosenAtLaunch()
     return g_chosenAtLaunch;
 }
 
+const char* gos_ModLaunchNote()
+{
+#ifdef __ANDROID__
+    return "mc2args.txt chooses the game (-mod): take it out there to choose here.";
+#else
+    return "The command line chooses the game (-mod): start without it to choose here.";
+#endif
+}
+
 std::vector<gosModEntry> gos_ModEntries(std::string_view stockLabel)
 {
     std::vector<mod_picker::Folder> folders;

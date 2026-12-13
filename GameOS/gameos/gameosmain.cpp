@@ -25,6 +25,7 @@
 #include "utils/logging.h"
 #include "utils/str_bounded.h"
 #include "gos_mods.h"
+#include "utils/mod_picker.h"
 
 #include <signal.h>
 #include <algorithm>
@@ -738,15 +739,16 @@ static void restart_app()
         return;
     std::vector<std::string> quoted;
     std::vector<char*> argv;
+    gos_LogFileHandOver();
 #ifdef PLATFORM_WINDOWS
     char* exe = nullptr;   // this program's full path
     if(_get_pgmptr(&exe) != 0 || !exe) {
         log_warning("[MODS] cannot restart: no program path");
         return;
     }
-    // _spawnv joins the arguments with spaces: quote those that hold one
+    // _spawnv joins the arguments with spaces
     for(const std::string& a : args)
-        quoted.push_back(a.find(' ') != std::string::npos ? "\"" + a + "\"" : a);
+        quoted.push_back(mod_picker::spawnArgument(a));
     for(std::string& a : quoted)
         argv.push_back(&a[0]);
     argv.push_back(nullptr);

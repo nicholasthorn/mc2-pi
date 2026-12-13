@@ -130,6 +130,33 @@ TEST_CASE("restart arguments drop -mod and its id, keep everything else") {
     CHECK(mod_picker::restartArgs({ "-mod", "-window" }) == std::vector<std::string>{ "-mod", "-window" });
 }
 
+TEST_CASE("restart arguments drop the run's mission and network session, keep the install's") {
+    // a mission or a network game of the old run would start again in the new game
+    CHECK(mod_picker::restartArgs({ "./mc2", "-datapath", "/g", "-mission", "mc2_01", "-stereo" }) ==
+          std::vector<std::string>{ "./mc2", "-datapath", "/g", "-stereo" });
+    CHECK(mod_picker::restartArgs({ "mc2", "-netjoin", "lan", "-netcall", "10.0.0.2", "-netlobby" }) ==
+          std::vector<std::string>{ "mc2" });
+    // -nethost and -netlisten take a number only when one follows
+    CHECK(mod_picker::restartArgs({ "mc2", "-nethost", "2", "-netlisten", "-log" }) ==
+          std::vector<std::string>{ "mc2", "-log" });
+    CHECK(mod_picker::restartArgs({ "mc2", "-netlisten", "27015", "-nethost", "-log" }) ==
+          std::vector<std::string>{ "mc2", "-log" });
+    // the game reads flags with case ignored
+    CHECK(mod_picker::restartArgs({ "mc2", "-MISSION", "x", "-Mod", "y" }) == std::vector<std::string>{ "mc2" });
+}
+
+TEST_CASE("an argument for _spawnv reads back as itself (the C runtime's rules)") {
+    CHECK(mod_picker::spawnArgument("-stereo") == "-stereo");
+    CHECK(mod_picker::spawnArgument("C:\\MC2\\mc2.exe") == "C:\\MC2\\mc2.exe");
+    CHECK(mod_picker::spawnArgument("D:\\My Games") == "\"D:\\My Games\"");
+    // backslashes before the closing quote are doubled, or they would escape it
+    CHECK(mod_picker::spawnArgument("D:\\My Games\\") == "\"D:\\My Games\\\\\"");
+    // a quote inside is escaped, with the backslashes before it doubled
+    CHECK(mod_picker::spawnArgument("a\"b") == "\"a\\\"b\"");
+    CHECK(mod_picker::spawnArgument("a\\\"b") == "\"a\\\\\\\"b\"");
+    CHECK(mod_picker::spawnArgument("") == "\"\"");
+}
+
 TEST_CASE("save folders: stock keeps savegame/, a mod gets mods/<id>/savegame/") {
     CHECK(mod_picker::saveDir("/home/p/.mechcommander2", "") == "/home/p/.mechcommander2/savegame/");
     CHECK(mod_picker::saveDir("/home/p/.mechcommander2", "omnitech") ==

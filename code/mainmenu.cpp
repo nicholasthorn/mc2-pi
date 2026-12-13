@@ -474,7 +474,13 @@ void MainMenu::chooseGame( std::string_view id )
 		return;
 	}
 	prefs.activeMod[pick.copy( prefs.activeMod, sizeof( prefs.activeMod ) - 1 )] = 0;
-	prefs.save();
+	if ( prefs.save() != NO_ERR )
+	{
+		// the restart would only come back to this game
+		log_warning( "[MODS] cannot write options.cfg: staying in this game" );
+		closeSaveDialog();
+		return;
+	}
 	log_info( "[MODS] restart into %s", pick.size() ? pick.c_str() : "stock" );
 	fflush( stdout );
 	LogisticsSaveDialog::instance()->end();

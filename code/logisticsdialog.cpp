@@ -1089,9 +1089,9 @@ void LogisticsSaveDialog::updateMissionInfo()
 
 }
 
-// The games to choose from: stock first, the running one picked. On Android
-// the command line is mc2args.txt, read again at the restart, so a -mod there
-// would win over the choice: then nothing can be played from here.
+// The games to choose from: stock first, the running one picked. A game
+// chosen at launch (-mod, or the environment) would be chosen again at the
+// restart: then nothing can be played from here (modPlayable).
 void LogisticsSaveDialog::beginMods()
 {
 	beginLoad( true );	// the load dialog, without its scan of the saves
@@ -1160,11 +1160,7 @@ void LogisticsSaveDialog::updateModInfo()
 			info += ( info.size() ? "\n" : "" ) + std::string( "Version " ) + e.version;
 	}
 	if ( gos_ModChosenAtLaunch() )
-#ifdef __ANDROID__
-		info = "mc2args.txt chooses the game (-mod): take it out there to choose here.";
-#else
-		info = "The command line chooses the game (-mod): start without it to choose here.";
-#endif
+		info = gos_ModLaunchNote();
 	textObjects[2].setText( info.c_str() );
 }
 

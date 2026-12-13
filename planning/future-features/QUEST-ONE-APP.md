@@ -116,9 +116,14 @@ so the options and logs are written; at the end of `main`:
   activity has to take the headset's VR session again; whether that is
   seamless is checked on the headset.
 - **Desktop (Linux, Windows):** the game starts itself again with the same
-  arguments (minus any `-mod <id>`, though PLAY is off when there was one),
-  so the saved choice takes (`execv` on Linux; `_spawnv` then exit on Windows). The
-  arguments are worked out by a pure, tested function.
+  arguments, less those of this run rather than of the install: `-mod`,
+  `-mission` and the network session's flags, with their values (a mission
+  or a network game of the old game would start again in the new one). Its
+  log first hands stdout back to the terminal (`gos_LogFileHandOver`), so the
+  new run's log starts afresh rather than copying itself into this run's
+  file. The saved choice then takes (`execv` on Linux; `_spawnv` then exit
+  on Windows, each argument quoted by the C runtime's rules). The arguments
+  are worked out by pure, tested functions.
 - **Automated runs** (`-uismoke`, `-autoexit`, `-bench`): no new process; the
   run prints `[MODS] restart into <id>` and ends with code 0, so a script can
   start the next run and check that the saved choice is used.

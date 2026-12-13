@@ -237,6 +237,30 @@ void gos_LogFileStart()
     printf("[LOG] writing %s\n", path.c_str());
 }
 
+void gos_LogFileHandOver()
+{
+    if(g_copy_from_fd < 0)
+        return;     // not writing a log file: stdout is as it was
+    flush_log();
+    const int target = g_terminal_fd >= 0 ? g_terminal_fd : open_for_append(NULL_DEVICE);
+    if(target >= 0) {
+        fd_dup2(target, fd_of(stdout));
+        fd_dup2(target, fd_of(stderr));
+        if(target != g_terminal_fd)
+            fd_close(target);
+    }
+    // the copy thread's and the crash handler's: not the new run's
+    for(int fd : { g_copy_from_fd, g_error_fd, g_terminal_fd }) {
+        if(fd <= 2)
+            continue;
+#ifdef PLATFORM_WINDOWS
+        SetHandleInformation(reinterpret_cast<HANDLE>(_get_osfhandle(fd)), HANDLE_FLAG_INHERIT, 0);
+#else
+        fcntl(fd, F_SETFD, FD_CLOEXEC);
+#endif
+    }
+}
+
 void gos_LogFileHeader()
 {
     char when[64] = "";

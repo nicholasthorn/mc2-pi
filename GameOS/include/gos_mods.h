@@ -26,6 +26,10 @@ const char* gos_ActiveModId();
 // options.cfg: a choice saved there does not take while they are given.
 bool gos_ModChosenAtLaunch();
 
+// What the MODS list says while a launch choice holds: where to take it out
+// (mc2args.txt on Android, the command line elsewhere).
+const char* gos_ModLaunchNote();
+
 // A game the main menu's MODS list offers; id "" is the base game.
 struct gosModEntry {
     std::string id;

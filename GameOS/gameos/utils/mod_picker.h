@@ -44,9 +44,17 @@ std::vector<Entry> entries(const std::vector<Folder>& folders, std::string_view 
 bool hasGames(const std::vector<Entry>& list);
 
 // The command line of the restart into the game saved in options.cfg: the
-// same, without "-mod <id>" (which would win over it). args[0], the program,
-// is kept as it is.
+// same, without what belongs to this run and not to the install: "-mod <id>"
+// (which would win over the choice), "-mission <name>" and the network
+// session's flags (-nethost, -netlisten, -netjoin, -netcall, -netlobby) with
+// their values. args[0], the program, is kept as it is.
 std::vector<std::string> restartArgs(const std::vector<std::string>& args);
+
+// One argument of that command line as _spawnv must get it on Windows,
+// which joins them with spaces: quoted when it holds a space, a tab or a
+// quote, with backslashes and quotes escaped so the C runtime reads back the
+// same string.
+std::string spawnArgument(std::string_view arg);
 
 // A game's save folder under the user folder, ending in '/' and written
 // with '/': <user>/savegame/ for stock, <user>/mods/<id>/savegame/ for a mod.
