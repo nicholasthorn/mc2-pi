@@ -343,4 +343,12 @@ std::string resolve(const std::string& path, const std::vector<std::string>& lay
     return path;
 }
 
+std::string cachePath(const std::string& path, const std::vector<std::string>& layers)
+{
+    std::string norm;
+    if (layers.empty() || !layerable(path, norm))
+        return path;
+    return "mods/" + layers.front() + "/" + norm;
+}
+
 }

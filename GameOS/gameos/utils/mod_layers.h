@@ -58,6 +58,13 @@ bool layerable(const std::string& path, std::string& norm);
 std::string resolve(const std::string& path, const std::vector<std::string>& layers,
                     const std::function<bool(const std::string&)>& exists);
 
+// Where to write a cache the game derives from what it read (binary shapes,
+// terrain transition textures): mods/<top layer>/<path>, so a cache made in a
+// run with mods stays with them and is read first next time, and a run
+// without them never sees it. path unchanged when there are no layers or it
+// is not layerable.
+std::string cachePath(const std::string& path, const std::vector<std::string>& layers);
+
 }
 
 #endif

@@ -117,6 +117,18 @@ game file by relative path:
 Each lookup is one `stat` per layer; nothing is indexed or cached, so a file
 added to a mod while the game runs is seen at its next open.
 
+Caches the game derives from what it read (binary shapes and animations
+from `msl.cpp`, terrain transition textures and lists from `terrtxm.cpp`)
+are written, in a run with mods, under the top layer's folder
+(`gos_CachePath`): a cache made from Omnitech's data stays in
+`mods/omnitech/` and is read first next time, and a stock run never sees it.
+(The remaster only logs such writes.) Other writes go to the game folder as
+before.
+
+Not layered: directory listings (`FindFirstFile`): the multiplayer map list,
+insignia and multiplayer variants show the game folder's files only, so a
+mod cannot add to those lists yet. Files read by name are layered.
+
 Absolute paths, and paths outside the game folder, are not resolved. With no
 active mod and no `MC2_MOD_DEPS`, `gos_ResolveReadPath` returns its argument
 unchanged without touching the disk.

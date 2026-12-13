@@ -9,6 +9,9 @@
 #include <cstring>
 #include <string>
 #include <sys/stat.h>
+#ifdef PLATFORM_WINDOWS
+#include <direct.h>
+#endif
 #include <vector>
 
 namespace {
@@ -132,4 +135,25 @@ std::string gos_ResolveReadPath(const char* path)
     if (!path)
         return std::string();
     return mod_layers::resolve(path, g_layers, isFile);
+}
+
+std::string gos_CachePath(const char* path)
+{
+    if (!path)
+        return std::string();
+    const std::string out = mod_layers::cachePath(path, g_layers);
+    if (out == path)
+        return out;
+    // make the folders: mods/<id>/ exists, those below it may not
+    for (size_t i = out.find('/', 5); i != std::string::npos; i = out.find('/', i + 1)) {
+        const std::string dir = out.substr(0, i);
+        if (isDir(dir))
+            continue;
+#ifdef PLATFORM_WINDOWS
+        _mkdir(dir.c_str());
+#else
+        mkdir(dir.c_str(), 0755);
+#endif
+    }
+    return out;
 }

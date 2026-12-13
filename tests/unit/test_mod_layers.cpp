@@ -224,4 +224,13 @@ TEST_CASE("resolve: the first layer holding the file wins, else the path is unch
     CHECK(calls == 0);
 }
 
+TEST_CASE("caches made in a run with mods go to the top layer's folder") {
+    std::vector<std::string> layers = {"camp", "core"};
+    CHECK(mod_layers::cachePath("data/tgl/atlas.tgl", layers) == "mods/camp/data/tgl/atlas.tgl");
+    CHECK(mod_layers::cachePath("data\\textures\\t1.lst", layers) == "mods/camp/data/textures/t1.lst");
+    CHECK(mod_layers::cachePath("data/tgl/atlas.tgl", {}) == "data/tgl/atlas.tgl");
+    CHECK(mod_layers::cachePath("data/savegame/x.fit", layers) == "data/savegame/x.fit");
+    CHECK(mod_layers::cachePath("/abs/x.tgl", layers) == "/abs/x.tgl");
+}
+
 }

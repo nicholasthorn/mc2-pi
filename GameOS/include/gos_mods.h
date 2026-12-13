@@ -21,4 +21,10 @@ const char* gos_ActiveModId();
 // has it, else path unchanged. With no layers it touches nothing.
 std::string gos_ResolveReadPath(const char* path);
 
+// Where to write a cache derived from game files (binary shapes, terrain
+// transition textures): with mods, mods/<top layer>/<path>, its folders made;
+// without, path unchanged. Keeps a cache built from a mod's data out of the
+// shared game folder.
+std::string gos_CachePath(const char* path);
+
 #endif
