@@ -36,7 +36,7 @@ is ported): `remaster-tests/files.md`, `engine.md`, `game.md`.
 "Bug in ours": the case tests a fix the remaster made to code we share, and
 our code still has the bug. Each is a failing test waiting for a fix.
 
-## Ported (this PR)
+## Ported: file formats (PR #220)
 
 | Ours | From theirs | Cases |
 |---|---|---|
@@ -60,6 +60,43 @@ Fixed in our code, each with its test first:
 | An FST entry claiming over 1 GiB was allocated, and on failure opened with no image | abbc6afc8 |
 | `fileExists` and `FastFileFind` missed a data file's own spelling (backslashes, upper case) on Linux, and a mixed-case FST entry was unreachable | 261297676 |
 
+## Ported: engine (Stuff, gosFX, GameOS helpers, ABL)
+
+`mc2_tests` now links Stuff's `memorystream`, `registeredclass`, `mstring`,
+`scalar` and `style`, and gosFX's `fcurve`; the shim's GameOS heap push and
+pop are no-ops and it defines `gosFX::Heap`.
+
+| Ours | From theirs | Cases |
+|---|---|---|
+| `test_memorystream.cpp` | `test_memorystream.cpp` (not the `std::vector` holder cases) | 5 |
+| `test_cast_census.cpp` | `test_cast_census.cpp` MString hash, WORD truncation | 2 |
+| `test_fcurve.cpp` | `test_vfx_frozen_clouds.cpp` empty and pre-first-key curves | 1 |
+| `test_platform_str.cpp` | `test_platform_portability.cpp` S_strcmp / S_strncmp | 1 |
+| `test_image_bmp.cpp` | `test_texture_decode.cpp` loadBMP dimensions | 1 |
+| `test_abl_concat.cpp` | `test_abl_concat.cpp` exact fill, one byte, empty item, self-append | 4 |
+| `test_abl_longline.cpp` | `test_abl_magic_compat.cpp` source line past 2048 bytes | 1 |
+
+Fixed in our code, each test red first (the hash under UBSan):
+
+| Fix | Remaster commit |
+|---|---|
+| `MString` hash read its text through an int cast, a whole word past short text, and shifted by 32 or more (same hash values now) | 248e1ac7e |
+| `ComplexCurve` loaded and evaluated key -1 when empty, and before its first key | eacb1e922 |
+| `S_strcmp` / `S_strncmp` returned 0 for every s1 < s2 (no caller yet) | 778d8d291 |
+| `Image::loadBMP` sized its loops from an unchecked width and height (0 looped for ever) | c627aab81 |
+
+The two memory-stream cases that failed on the old code pin fixes #211
+brought over without tests (12a2a843c, f8b556bd1). The long-line case passes
+unchanged: our scanner refills its line buffer mid-token, so the remaster's
+limit change (d378993d7) is not needed.
+
+Not ported from the engine table, with reasons: `double2long` is file-local
+in two `.cpp` files (it already uses `memcpy`); the well-formed ABL builtin is
+covered by `test_ablscan.cpp`'s `fuzzoptional` case; the multipass mesh and
+debris cloud round trips need MLR and most of gosFX linked (#211 fixed the
+`Load` / `Save` slip, f31aafb50); the `Event` copy case is written against
+`glm::mat4` and #211 fixed it (573beb1f4).
+
 ## Not taken, with reasons
 
 - **Differs on purpose.** Ours `STOP`s or asserts where theirs logs and
@@ -81,19 +118,18 @@ Fixed in our code, each with its test first:
 Each needs a decision or a larger link than this PR's, so they are listed for
 follow-up rather than fixed in passing.
 
-Change stock gameplay (the user's call):
+Change stock gameplay (the user's call). Fixed since by #211, approved:
+leg armour in `getTotalEffectiveness` and `crashYieldTime` (2f7fa6e9a), and
+`propogateCost`'s door id (f00894207). Still open:
 
-- `getTotalEffectiveness` uses arm armour for the leg term (`mech.cpp`,
-  2f7fa6e9a), plus two typos from the same commit (`crashYieldTime`, the
-  medium class weight read from "MaxHeavyMech").
+- The medium class weight is read from "MaxHeavyMech" (`mech.cpp`,
+  2f7fa6e9a).
 - Enemy difficulty modifier never applied: both branches test `==`
   (`mover.cpp`, 58ea0c56a).
 - A unit ordered to capture a vehicle runs it over (`gvehicl.cpp`,
   ffd214382).
-- `GlobalMap::propogateCost` passes a door id to `PriorityQueue::change`,
-  which takes a heap index (`move.cpp`, f00894207); `getPathExists` returns
-  the reachability bits unshifted, so it never equals the values `mover.cpp`
-  compares with (0d444e1ce).
+- `getPathExists` returns the reachability bits unshifted, so it never
+  equals the values `mover.cpp` compares with (0d444e1ce).
 - ABL array assignment copies with `strnlen`, so integer and real arrays stop
   at the first zero byte (`ablxstmt.cpp`, dd56665c4).
 - Objective `StatusChangedSuccess` / `StatusChangedFailed` clear the flag
@@ -101,27 +137,19 @@ Change stock gameplay (the user's call):
 - Campaign results read the salvage and promotion flags of a guessed previous
   mission (af81230e8).
 
-Crashes and memory errors on unusual data (no gameplay change):
+Crashes and memory errors on unusual data (no gameplay change). Fixed since:
+the Stuff stream bugs, the multipass mesh `Load`, the `Event` copy and the
+sensor pool (#211); `MString`, `ComplexCurve`, `loadBMP` and `S_strcmp`
+(the engine batch above). Still open:
 
-- Stuff: `MemoryStream::ReadBytes` bound sits under `_ARMOR` (12a2a843c);
-  `DynamicMemoryStream::WriteBytes(DWORD)` does not override the `size_t`
-  virtual on 64-bit, so writes through the base never grow the buffer
-  (f8b556bd1); `MString` hash puns and shifts past 31 bits (248e1ac7e).
-  Needs `mclib/stuff` in the test link.
-- gosFX / MLR: `ComplexCurve` indexes key -1 when empty (eacb1e922);
-  `MLR_I_MT_PMesh` stream constructor calls `Save` for `Load` (f31aafb50);
-  `Event` copy constructor drops `m_localToParent` (573beb1f4).
 - Game: null pilot in `getStatusRating` (3c6e11f6d); `setTargetPriority`
   index unchecked (ca68afb4c); `Radio::init` registry bound (95ef16a6e);
-  divide by a zero threat in `calcBestTarget` (7a3db8566); sensor pool free
-  list and `removeSensor(-1)` (ac1fab528, e7efdb562); `ControlGui::inRegion`
-  null checks (a41a26bc7); `Gate` saves and restores a live pointer
-  (06f0d7211); carnage slot recycled before the type check (7d82975b1);
-  movie mode stuck when the outro ends before the first letterbox update
-  (ffd214382); radio cue played twice without opening static (e1c2a4d27);
-  campaign with no groups (d364cceb0); `GlobalMap::init` header bounds
-  (16704d09d); `calcAreas` cap under `gosASSERT` only (7fd253df3).
-- Engine: ABL source lines over 2,048 bytes (d378993d7);
-  `Image::loadBMP` dimensions (c627aab81); `S_strcmp` order (778d8d291,
-  no caller); `FullPathFileName::init` with a name shorter than its
-  extension (3b8fa9ae4).
+  `removeSensor(-1)` (e7efdb562); `ControlGui::inRegion` null checks
+  (a41a26bc7); `Gate` saves and restores a live pointer (06f0d7211);
+  carnage slot recycled before the type check (7d82975b1); movie mode stuck
+  when the outro ends before the first letterbox update (ffd214382); radio
+  cue played twice without opening static (e1c2a4d27); campaign with no
+  groups (d364cceb0); `GlobalMap::init` header bounds (16704d09d);
+  `calcAreas` cap under `gosASSERT` only (7fd253df3).
+- Engine: `FullPathFileName::init` with a name shorter than its extension
+  (3b8fa9ae4).
