@@ -513,27 +513,30 @@ namespace Stuff {
 		//
 		Verify(sizeof(IteratorPosition) == sizeof(DWORD));
 
-		static int andAway[3] = {0x000000ff, 0x0000ffff, 0x00ffffff };
-
 		// unsigned: the sum is meant to wrap, and signed overflow is undefined
 		DWORD ret = 0;
 
 		/*register*/ int i, r, len = stringLength >> 2;
 
+		// Whole words are copied out (the text is a char array). The shift
+		// count is masked to five bits, as the x86 and x64 shift does: a count
+		// of 32 or more is undefined (remaster 248e1ac7e). Same hash values.
 		for(i=0;i<len;i++)
 		{
-			r = ((int *)stringText)[i];
-// sebi: !NB            
-#ifndef LINUX_BUILD
-			_asm mov ecx, i
-			_asm ror r, cl
-#else
-            r = r >> i;
-#endif
+			memcpy(&r, stringText + 4 * i, sizeof(r));
+			r = r >> (i & 31);
 			ret += r;
 		}
 
-		ret += stringLength&0x3 ? ((int *)stringText)[i] & andAway[stringLength&0x3-1] : 0;
+		// the 1 to 3 trailing bytes, zero-extended, read without passing the
+		// text (the old whole-word read went past it; its mask kept the NUL)
+		const int tailBytes = stringLength & 0x3;
+		if (tailBytes)
+		{
+			int tail = 0;
+			memcpy(&tail, stringText + 4 * i, tailBytes);
+			ret += tail;
+		}
 
 		return (IteratorPosition)(ret & 0x7fffffff);
 	}

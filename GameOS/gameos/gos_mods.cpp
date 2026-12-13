@@ -7,6 +7,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <filesystem>
 #include <string>
 #include <sys/stat.h>
 #ifdef PLATFORM_WINDOWS
@@ -136,6 +137,27 @@ std::string gos_ResolveReadPath(const char* path)
     if (!path)
         return std::string();
     return mod_layers::resolve(path, g_layers, isFile);
+}
+
+std::vector<std::string> gos_ModLayerFiles(std::string_view dir, std::string_view ext)
+{
+    std::vector<std::string> out;
+    for (const std::string& layerDir : mod_layers::layerDirs(dir, g_layers)) {
+        std::error_code ec;
+        for (std::filesystem::directory_iterator it(layerDir, ec), end; !ec && it != end; it.increment(ec)) {
+            try {
+                std::error_code entryError;   // one bad entry does not end the listing
+                if (!it->is_regular_file(entryError))
+                    continue;
+                const std::string stem = mod_layers::stemWithExtension(it->path().filename().string(), ext);
+                if (!stem.empty())
+                    out.push_back(stem);
+            } catch (const std::exception&) {
+                // a name the narrow encoding cannot hold (Windows): not one of ours
+            }
+        }
+    }
+    return out;
 }
 
 std::string gos_CachePath(const char* path)

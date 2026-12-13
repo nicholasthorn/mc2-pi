@@ -372,14 +372,22 @@ namespace gosFX {
 			ComputeValue(Stuff::Scalar time, Stuff::Scalar)
 				{
 					Check_Object(this);
-					CurveKey &key = (*this)[GetKeyIndex(time)];
+					// no keys (a damaged effect): 0; before the first key: the first
+					// key (both read before the array; remaster eacb1e922)
+					if (m_keys.GetLength() == 0)
+						return 0.0f;
+					const int index = GetKeyIndex(time);
+					CurveKey &key = (*this)[index < 0 ? 0 : index];
 					return key.ComputeValue(time - key.m_time);
 				}
 		Stuff::Scalar
 			ComputeSlope(Stuff::Scalar time)
 				{
 					Check_Object(this);
-					CurveKey &key = (*this)[GetKeyIndex(time)];
+					if (m_keys.GetLength() == 0)
+						return 0.0f;
+					const int index = GetKeyIndex(time);
+					CurveKey &key = (*this)[index < 0 ? 0 : index];
 					return key.ComputeSlope(time - key.m_time);
 				}
 

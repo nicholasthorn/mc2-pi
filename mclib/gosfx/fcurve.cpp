@@ -1686,6 +1686,8 @@ gosFX::ComplexCurve::Load(
 		*stream >> duration;
 	}
 	Stuff::MemoryStreamIO_Read(stream, &m_keys);
+	if (m_keys.GetLength() == 0)
+		return;	// no keys: no tail to clamp (read m_keys[-1]; remaster eacb1e922)
 
 	//
 	//--------------------------------------------------------------------------
