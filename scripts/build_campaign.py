@@ -187,6 +187,12 @@ def main(argv=None):
             print('build_campaign: %s: %s' % (args.campaign, e), file=sys.stderr)
             return 2
         dest = os.path.join(args.out, 'mods', cid)
+        missing = [d for d in manifest['dependencies']
+                   if not os.path.isdir(os.path.join(args.out, 'mods', d))]
+        if missing:
+            print('build_campaign: %s: needs mods not in %s: %s'
+                  % (args.campaign, os.path.join(args.out, 'mods'), ', '.join(missing)), file=sys.stderr)
+            return 2
         # read as the game reads it: the campaign, the mods it needs, the game folder
         roots = ['--root', dest]
         for dep in manifest['dependencies']:

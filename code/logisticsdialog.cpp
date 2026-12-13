@@ -692,7 +692,8 @@ void LogisticsSaveDialog::initDialog( const char* path, bool bCampaign )
 		path.init( campaignPath, "campaign", ".fit" );
 
 		//All of this will work in the fastfiles.
-		if (fileExists(path))
+		// (a loose one, as Omnitech has, was listed by the search)
+		if (!listedNames.count("campaign") && fileExists(path))
 		{
 			aLocalizedListItem* pEntry = new aLocalizedListItem();
 			*pEntry = s_instance->templateItem;
@@ -708,7 +709,7 @@ void LogisticsSaveDialog::initDialog( const char* path, bool bCampaign )
 		path.init(campaignPath, "tutorial", ".fit" );
 			
 		//All of this will work in the fastfiles.
-		if (fileExists(path))
+		if (!listedNames.count("tutorial") && fileExists(path))
 		{
 			aLocalizedListItem* pEntry = new aLocalizedListItem();
 			*pEntry = s_instance->templateItem;

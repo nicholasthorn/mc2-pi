@@ -129,6 +129,12 @@ class Campaign(unittest.TestCase):
         self.assertEqual(m, {'schema': 'mc2-mod/1', 'id': 'thor', 'name': 'Thorin', 'version': '2.1',
                              'type': 'campaign', 'dependencies': [], 'description': ''})
 
+    def test_a_mod_whose_dependency_is_not_installed_writes_nothing(self):
+        status, out = self.run_main(CAMPAIGN.replace('cbills = 160000', 'cbills = 160000\ndependencies = ["omnitech"]'),
+                                    '--as-mod')
+        self.assertEqual(status, 2)
+        self.assertFalse(os.path.exists(os.path.join(out, 'mods', 'thor')))
+
     def test_without_as_mod_the_files_go_in_the_game_folder(self):
         status, out = self.run_main(CAMPAIGN)
         self.assertEqual(status, 0)
