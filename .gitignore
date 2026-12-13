@@ -20,6 +20,10 @@ CMakeFiles/
 !tests/unit/fuzz/corpus/tga/*.tga
 Editor
 data
+# except the rule data at the top (data/defs, from the Vulkan remaster)
+!/data/
+/data/*
+!/data/defs/
 unpacked_data
 unpacked_data--
 data-orig

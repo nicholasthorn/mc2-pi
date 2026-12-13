@@ -71,6 +71,12 @@ points their `MC2_REPO_ROOT` there (theirs finds the checkout at run time).
   not ported.
 - `mclib/terrain_lod_rules.h`, `code/missile_model.h`: their renderer.
 
+`game_rules.h` declares two functions it does not define,
+`legacyCampaignMods()` and `publishDirectStartRules()` (theirs are in
+`code/prefs_io.cpp`, with the preferences they read). Nothing calls them
+here yet; the code that wires the rules into the game (step 16,
+`GAME-RULES.md`) defines them or the link fails.
+
 ## Keeping them in step
 
 When the snapshot moves, copy the files again and diff the tests; a change

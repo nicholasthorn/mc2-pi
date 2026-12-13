@@ -301,7 +301,8 @@ add_custom_target(mc2_test_fixtures ALL
     COMMAND ${CMAKE_COMMAND} -E copy_directory
             ${CMAKE_CURRENT_SOURCE_DIR}/fuzz/corpus ${CMAKE_CURRENT_BINARY_DIR}/fixtures/fuzz_corpus
     # the remaster's rule data (data/defs), read by the battle value tests as
-    # MC2_REPO_ROOT "/data/defs/..." (test_repo_root.h)
+    # MC2_REPO_ROOT "/data/defs/..." (test_repo_root.h), afresh like the fixtures
+    COMMAND ${CMAKE_COMMAND} -E remove_directory ${CMAKE_CURRENT_BINARY_DIR}/data
     COMMAND ${CMAKE_COMMAND} -E copy_directory
             ${MC2_SRC}/data/defs ${CMAKE_CURRENT_BINARY_DIR}/data/defs)
 
