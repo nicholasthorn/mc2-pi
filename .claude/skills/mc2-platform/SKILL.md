@@ -7,7 +7,7 @@ description: "Work on the MC2 GameOS platform layer: SDL main loop, window, keyb
 
 Everything under `GameOS/` except the GL renderer (that is `/mc2-renderer`).
 GameOS was Microsoft's game-OS abstraction; alariq reimplemented it on SDL2 from
-the headers. Do not assume it matches any Microsoft documentation.
+the headers; it runs on SDL3 since the 2026-12 port. Do not assume it matches any Microsoft documentation.
 
 Line numbers drift: grep the symbol before citing a line.
 
@@ -20,7 +20,9 @@ Line numbers drift: grep the symbol before citing a line.
   `$HOME/<g_user_base_config_dir>`, standing in for the Windows registry).
 - `GameOS/gameos/gameos_input.cpp`, `gos_input.cpp/.h`: SDL keyboard/mouse state,
   `gos_GetKey()`, `KeyboardFlush`, `first_pressed_`.
-- `GameOS/gameos/gameos_sound.cpp`: SDL_mixer playback, WAV decode, channels.
+- `GameOS/gameos/gameos_sound.cpp`: SDL3_mixer playback (one `MIX_Track` per
+  channel at SDL2_mixer's levels, streamed sound through an `SDL_AudioStream`),
+  WAV decode.
 - `GameOS/gameos/gameos_fileio.cpp`: `gosFileStream`, `gos_OpenFile`,
   `gos_FileSize`, `gos_DoesFileExist`. Thin wrappers: path rules live in
   `mclib/file.cpp` (`/mc2-file-formats`).
@@ -45,7 +47,7 @@ Line numbers drift: grep the symbol before citing a line.
   pressed/released edges and `first_pressed_` (back-ported from the remaster in
   `35e03e5`). Code that expects a key to stay "first pressed" across a flush is
   wrong.
-- **8-bit WAV is unsigned PCM.** Decode as `AUDIO_U8`; `AUDIO_S8` makes 8-bit
+- **8-bit WAV is unsigned PCM.** Decode as `SDL_AUDIO_U8`; `SDL_AUDIO_S8` makes 8-bit
   effects loud and buzzy.
 - **No networking.** `code/mp*.cpp` / `multplyr.cpp` are UI stubs; MP calls may
   return NULL.

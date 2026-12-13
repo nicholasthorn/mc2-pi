@@ -1,4 +1,4 @@
-#include <SDL2/SDL.h>
+#include <SDL3/SDL.h>
 #include <string.h> // memset
 #include <assert.h>
 #include "gos_input.h"
@@ -73,7 +73,7 @@ void handleMouseMotion(const SDL_Event* event) {
     SDL_Window* window = SDL_GetWindowFromID(event->motion.windowID);
     if(window) {
         SDL_GetWindowSize(window, &ww, &wh);
-        SDL_GL_GetDrawableSize(window, &dw, &dh);
+        SDL_GetWindowSizeInPixels(window, &dw, &dh);
     }
 
     MouseInfo* mi = &g_mouse_info;
@@ -89,16 +89,21 @@ void handleMouseButton(const SDL_Event* event) {
     MouseInfo* mi = &g_mouse_info;
     int idx = sdl2idx(event->button.button);
     if(idx != -1 && idx < MouseInfo::NUM_BUTTONS) {
-        mi->button_state_[idx] = event->type == SDL_MOUSEBUTTONUP ? KS_PRESSED : KS_RELEASED;
+        mi->button_state_[idx] = event->type == SDL_EVENT_MOUSE_BUTTON_UP ? KS_PRESSED : KS_RELEASED;
     }
 }
 
 void handleMouseWheel(const SDL_Event* event) {
     assert(event);
     
+    // SDL3's x and y can be fractions of a step (a precision touchpad), which
+    // gos_GetMouseInfo's int would drop; integer_x and integer_y add them up
+    // into whole steps, as SDL2's x and y were
+    if(event->wheel.integer_x == 0 && event->wheel.integer_y == 0)
+        return;
     MouseInfo* mi = &g_mouse_info;
-    mi->wheel_vert_ = (float)event->wheel.y;
-    mi->wheel_hor_ = (float)event->wheel.x;
+    mi->wheel_vert_ = (float)event->wheel.integer_y;
+    mi->wheel_hor_ = (float)event->wheel.integer_x;
 
     /* not in my SDL, apparenty >= SDL 2.0.4
     if(event->wheel.direction == SDL_MOUSEWHEEL_FLIPPED) {
@@ -149,7 +154,7 @@ void updateMouseState() {
 
         KeyState prev_ks = mi->button_state_[idx];
 
-        if((button_state & SDL_BUTTON(buttons[b])) || (virtual_buttons & (1u << idx))) {
+        if((button_state & SDL_BUTTON_MASK(buttons[b])) || (virtual_buttons & (1u << idx))) {
             mi->button_state_[idx] = 
                 (prev_ks==KS_FREE||prev_ks==KS_RELEASED) ? KS_PRESSED : KS_HELD;
         } else {
@@ -171,20 +176,18 @@ void updateMouseState() {
 
 void handleKeyEvent(const SDL_Event* event) {
     KeyboardInfo* ki = &g_keyboard_info;
-    if(event->key.state == SDL_PRESSED) {
+    if(event->key.down) {
         ki->key_pressed_ = true;
     } else {
         ki->key_released_ = true;
     }
-
-    ki->pressed_keysym_ = event->key.keysym;
 }
 
 void updateKeyboardState() {
     KeyboardInfo* ki = &g_keyboard_info;
 
     int array_len;
-    const Uint8* state = SDL_GetKeyboardState(&array_len);
+    const bool* state = SDL_GetKeyboardState(&array_len);
     assert(array_len <= sizeof(ki->last_state_)/sizeof(ki->last_state_[0]));
 
     ki->first_pressed_ = -1;

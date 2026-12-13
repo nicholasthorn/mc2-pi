@@ -22,7 +22,10 @@ in `.claude/rules/build-conventions.md`; this skill is the map and the recipes.
   `gui/`, `GameOS/gameos/`, `GameOS/src/`: library targets.
 - `data_tools/CMakeLists.txt` (`makefst`, `pak`, `aseconv`, `makersp`),
   `Viewer/`, `text_tool/`, `res/` (`mc2res_64` shared library).
-- `cmake/FindSDL2_mixer.cmake`, `cmake/FindSDL2_ttf.cmake`: pkg-config fallbacks.
+- `cmake/mc2_sdl3.cmake`: where SDL3, SDL3_mixer and SDL3_ttf come from
+  (installed, MSVC devel zip, or pinned sources built at configure time);
+  `cmake/FindSDL3_mixer.cmake`, `cmake/FindSDL3_ttf.cmake`: pkg-config fallbacks;
+  `scripts/sdl3-apt-packages.txt`: the headers SDL3's source build needs.
 - `.github/workflows/ci.yml`: `shaders` job + Linux matrix (x64 GCC, x64 Clang,
   arm64 GCC GLES, with ccache; arm64 uploads a packaged artifact) + Windows MSVC
   (3rdparty.zip cached by LFS object id). Runs on push to `pi-port`, on PRs, and

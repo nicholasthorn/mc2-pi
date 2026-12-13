@@ -15,9 +15,9 @@ fi
 ANDROID_HOME="$(native "$ANDROID_HOME")"
 BAT=""; [ $WIN = 1 ] && BAT=".bat"   # d8 and apksigner are .bat scripts on Windows
 
-# the Windows build's versions (BUILD-WIN.md)
-SDL2_DIR=SDL2-2.30.11
-SDL2_MIXER_DIR=SDL2_mixer-2.8.0
+# the versions every other build uses (cmake/mc2_sdl3.cmake)
+SDL3_DIR=SDL3-3.4.20
+SDL3_MIXER_DIR=SDL3_mixer-3.2.4
 OPENXR_DIR=openxr_loader-1.1.65   # the Khronos loader AAR, unpacked
 ARCORE_DIR=arcore-1.57.0          # ARCore: the AAR unpacked, plus its C header
 

@@ -26,7 +26,7 @@
 #include "utils/vr_hud.h"
 
 #include <EGL/egl.h>
-#include <SDL2/SDL.h>
+#include <SDL3/SDL.h>
 #include <jni.h>
 #include "gos_input.h"      // after SDL, which it uses
 
@@ -1382,8 +1382,8 @@ bool init()
         printf("[XR] off (MC2_XR=0)\n");
         return false;
     }
-    JNIEnv* jni = (JNIEnv*)SDL_AndroidGetJNIEnv();
-    jobject activity = (jobject)SDL_AndroidGetActivity();
+    JNIEnv* jni = (JNIEnv*)SDL_GetAndroidJNIEnv();
+    jobject activity = (jobject)SDL_GetAndroidActivity();
     JavaVM* vm = nullptr;
     if(!jni || !activity || jni->GetJavaVM(&vm) != JNI_OK) {
         printf("[XR] no Java VM or activity\n");
@@ -1413,7 +1413,7 @@ bool init()
     printf("[XR] eyes: %dx MSAA\n", g.samples);
 
     int width = 0, height = 0;
-    SDL_GL_GetDrawableSize(SDL_GL_GetCurrentWindow(), &width, &height);
+    SDL_GetWindowSizeInPixels(SDL_GL_GetCurrentWindow(), &width, &height);
     // MC2_XR_HUD_MIPS=0: the interface panel without mip levels, to compare
     const char* hudMips = getenv("MC2_XR_HUD_MIPS");
     const int quadMips = (hudMips && hudMips[0] == '0') ? 1 : vr_hud::mipLevels(width, height);
