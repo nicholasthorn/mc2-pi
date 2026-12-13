@@ -35,6 +35,15 @@ LogisticsMissionInfo::LogisticsMissionInfo()
 //	maxTeams = maxPlayers = 2;
 }
 
+// The group being played, or NULL when there is none: no campaign loaded, a
+// refused campaign file, or a finished campaign (currentStage == groupCount).
+LogisticsMissionInfo::MissionGroup* LogisticsMissionInfo::currentGroup() const
+{
+	if ( !groups || currentStage < 0 || currentStage >= groupCount )
+		return nullptr;
+	return &groups[currentStage];
+}
+
 LogisticsMissionInfo::~LogisticsMissionInfo()
 {
 	clear();
@@ -99,14 +108,18 @@ long LogisticsMissionInfo::init( FitIniFile& file )
 	{
 		result = file.readIdString( "CampaignName", resultName, 255 );
 		Assert( result == NO_ERR, 0, "couldn't find the missionName" );
+		if ( result != NO_ERR )
+			return -1;
 	}
 
 	campaignDisplayName = resultName;
 
 
 	result = file.readIdLong( "GroupCount", groupCount );
-	if ( result != NO_ERR )
+	if ( result != NO_ERR || groupCount < 1 )
 	{
+		// no group to play: the accessors would index an empty groups array
+		groupCount = 0;
 		Assert( 0, 0, "No group count in campaign file" );
 		return -1;
 	}
@@ -529,7 +542,12 @@ void LogisticsMissionInfo::save( FitIniFile& file )
 
 long LogisticsMissionInfo::getAvailableMissions( const char** missions, int& numberOfEm )
 {
-	MissionGroup* pGroup = &groups[currentStage];
+	MissionGroup* pGroup = currentGroup();
+	if ( !pGroup )
+	{
+		numberOfEm = 0;
+		return 0;
+	}
 
 	int count = 0;
 	int maxOut = numberOfEm;
@@ -562,7 +580,12 @@ long LogisticsMissionInfo::getAvailableMissions( const char** missions, int& num
 
 long LogisticsMissionInfo::getCurrentMissions( const char** missions, int& numberOfEm )
 {
-	MissionGroup* pGroup = &groups[currentStage];
+	MissionGroup* pGroup = currentGroup();
+	if ( !pGroup )
+	{
+		numberOfEm = 0;
+		return 0;
+	}
 
 	int count = 0;
 	int maxOut = numberOfEm;
@@ -602,6 +625,8 @@ long LogisticsMissionInfo::setNextMission( const char* missionName )
 			path += missionName;
 			path += ".fit";
 
+			if ( !groups || groupCount < 1 || !groups[0].infos.Count() )
+				return -1;
 			currentMission = 0;
 			currentStage = 0;
 			MissionInfo* pInfo = groups[0].infos[0];
@@ -652,7 +677,9 @@ long LogisticsMissionInfo::setNextMission( const char* missionName )
 	}
 	else
 	{
-		MissionGroup* pGroup = &groups[currentStage];
+		MissionGroup* pGroup = currentGroup();
+		if ( !pGroup )
+			return INVALID_MISSION;
 
 		int count = 0;
 		bool bFound = 0;
@@ -885,14 +912,19 @@ LogisticsMissionInfo::MissionInfo::~MissionInfo()
 
 const EString& LogisticsMissionInfo::getCurrentPurchaseFile() const
 {
-	MissionGroup* pGroup = &groups[currentStage];
+	MissionGroup* pGroup = currentGroup();
+	static const EString empty;
+	if ( !pGroup || currentMission < 0 )
+		return empty;
 
 	return pGroup->infos[currentMission]->purchaseFileName;
 }
 
 long LogisticsMissionInfo::getCurrentDropWeight() const
 {
-	MissionGroup* pGroup = &groups[currentStage];
+	MissionGroup* pGroup = currentGroup();
+	if ( !pGroup )
+		return 10000;
 
 	if ( currentMission != -1 )	
 		return pGroup->infos[currentMission]->dropWeight;
@@ -904,7 +936,7 @@ const char* LogisticsMissionInfo::getCurrentOperationFile() const
 {
 	gosASSERT(currentStage < groupCount);
 
-	MissionGroup* pGroup = &groups[currentStage];
+	MissionGroup* pGroup = currentGroup();
 
 	if ( pGroup )
 		return pGroup->operationFileName;
@@ -915,7 +947,7 @@ const char* LogisticsMissionInfo::getCurrentOperationFile() const
 
 const char* LogisticsMissionInfo::getCurrentVideo() const
 {
-	MissionGroup* pGroup = &groups[currentStage];
+	MissionGroup* pGroup = currentGroup();
 
 	if ( pGroup )
 	{
@@ -934,10 +966,8 @@ const char* LogisticsMissionInfo::getCurrentVideo() const
 long LogisticsMissionInfo::getCurrentLogisticsTuneId()
 {
 	//sebi: ORIG BUG FIX: when campaign is finished currentStage is increased and finally reaches groupCount
-	if (currentStage >= groupCount)
-		return -1;
-
-	MissionGroup* pGroup = &groups[currentStage];
+	// (currentGroup() is then NULL)
+	MissionGroup* pGroup = currentGroup();
 
 	if ( pGroup )
 		return pGroup->logisticsTuneId;	
@@ -950,7 +980,7 @@ const char*	LogisticsMissionInfo::getCurrentMissionDescription() const
 	//sebi
 	gosASSERT(currentStage < groupCount);
 
-	MissionGroup* pGroup = &groups[currentStage];
+	MissionGroup* pGroup = currentGroup();
 
 	if ( pGroup )
 		return pGroup->infos[currentMission]->description;	
@@ -960,7 +990,9 @@ const char*	LogisticsMissionInfo::getCurrentMissionDescription() const
 
 bool LogisticsMissionInfo::getMissionAvailable( const char* missionName )
 {
-	MissionGroup* pGroup = &groups[currentStage];
+	MissionGroup* pGroup = currentGroup();
+	if ( !pGroup )
+		return false;
 
 	for ( int i = 0; i < pGroup->infos.Count(); i++ )
 	{
@@ -974,9 +1006,7 @@ bool LogisticsMissionInfo::getMissionAvailable( const char* missionName )
 
 const char* LogisticsMissionInfo::getCurrentMissionFriendlyName() const
 {
-	if ( currentStage >= groupCount )
-		return NULL;
-	MissionGroup* pGroup = &groups[currentStage];
+	MissionGroup* pGroup = currentGroup();
 
 	if ( pGroup )
 		return pGroup->infos[currentMission]->missionDescriptiveName;	
@@ -987,10 +1017,7 @@ const char* LogisticsMissionInfo::getCurrentMissionFriendlyName() const
 
 const char* LogisticsMissionInfo::getCurrentABLScriptName() const
 {
-	if ( currentStage >= groupCount )
-		return NULL;
-
-	MissionGroup* pGroup = &groups[currentStage];
+	MissionGroup* pGroup = currentGroup();
 
 	if ( pGroup )
 		return pGroup->ablBrainName;
@@ -1000,9 +1027,9 @@ const char* LogisticsMissionInfo::getCurrentABLScriptName() const
 
 const char* LogisticsMissionInfo::getMissionFriendlyName( const char* missionName ) const
 {
-	if ( currentStage >= groupCount )
-		return NULL;
-	MissionGroup* pGroup = &groups[currentStage];
+	MissionGroup* pGroup = currentGroup();
+	if ( !pGroup )
+		return nullptr;
 
 	for ( int i = 0; i < pGroup->infos.Count(); i++ )
 	{
@@ -1020,17 +1047,18 @@ int		LogisticsMissionInfo::getCurrentRP() const
 		return 0;
 
 	
-	MissionGroup* pGroup = &groups[currentStage];
+	MissionGroup* pGroup = currentGroup();
+	if ( !pGroup )
+		return 0;
 	return pGroup->infos[currentMission]->resourcePoints;
 
 }
 
 const char*			LogisticsMissionInfo::getCurrentBigVideo() const
 {
-	if ( currentStage == -1 )
-		return NULL;
-	
-	MissionGroup* pGroup = &groups[currentStage];
+	MissionGroup* pGroup = currentGroup();
+	if ( !pGroup )
+		return nullptr;
 
 	if ( pGroup->bigVideoShown )
 		return NULL;
@@ -1148,10 +1176,9 @@ bool	LogisticsMissionInfo::skipLogistics()
 	if ( MPlayer )
 		return 0;
 
-	if (currentStage >= groupCount)
+	MissionGroup* pGroup = currentGroup();
+	if ( !pGroup )
 		return false;
-
-	MissionGroup* pGroup = &groups[currentStage]; 
 	return !pGroup->infos[currentMission]->playLogistics;
 
 }
@@ -1182,7 +1209,9 @@ bool	LogisticsMissionInfo::skipPurchasing()
 	if ( MPlayer )
 		return 0;
 
-	MissionGroup* pGroup = &groups[currentStage]; 
+	MissionGroup* pGroup = currentGroup();
+	if ( !pGroup )
+		return false;
 	return !pGroup->infos[currentMission]->playPurchasing;
 }
 
@@ -1231,14 +1260,18 @@ bool LogisticsMissionInfo::	showChooseMission()
 	if ( MPlayer )
 		return 0;
 
-	MissionGroup* pGroup = &groups[currentStage]; 
+	MissionGroup* pGroup = currentGroup();
+	if ( !pGroup )
+		return false;
 	return pGroup->infos[currentMission]->playMissionSelection;
 
 }
 
 bool	LogisticsMissionInfo::canHaveSalavageCraft()
 {
-	MissionGroup* pGroup = &groups[currentStage]; 
+	MissionGroup* pGroup = currentGroup();
+	if ( !pGroup )
+		return false;
 	return pGroup->infos[currentMission]->enableSalavageCraft;
 
 }
@@ -1247,51 +1280,69 @@ bool LogisticsMissionInfo::canHaveMC2XSupport( int missionSwitch )
 {
 	if ( missionSwitch < 0 || missionSwitch >= mc2xsupport::kSwitchCount )
 		return false;
-	MissionGroup* pGroup = &groups[currentStage];
+	MissionGroup* pGroup = currentGroup();
+	if ( !pGroup )
+		return false;
 	return pGroup->infos[currentMission]->enableMC2XSupport[missionSwitch];
 }
 
 bool LogisticsMissionInfo::canHaveRepairTruck()
 {
-	MissionGroup* pGroup = &groups[currentStage]; 
+	MissionGroup* pGroup = currentGroup();
+	if ( !pGroup )
+		return false;
 	return pGroup->infos[currentMission]->enableRepairTruck;
 }
 bool	LogisticsMissionInfo::canHaveScoutCopter()
 {
-	MissionGroup* pGroup = &groups[currentStage]; 
+	MissionGroup* pGroup = currentGroup();
+	if ( !pGroup )
+		return false;
 	return pGroup->infos[currentMission]->enableScoutCopter;
 }
 bool	LogisticsMissionInfo::canHaveArtilleryPiece()
 {
-	MissionGroup* pGroup = &groups[currentStage]; 
+	MissionGroup* pGroup = currentGroup();
+	if ( !pGroup )
+		return false;
 	return pGroup->infos[currentMission]->enableArtilleryPiece;
 }
 bool	LogisticsMissionInfo::canHaveAirStrike()
 {
-	MissionGroup* pGroup = &groups[currentStage]; 
+	MissionGroup* pGroup = currentGroup();
+	if ( !pGroup )
+		return false;
 	return pGroup->infos[currentMission]->enableAirStrike;
 }
 bool	LogisticsMissionInfo::canHaveSensorStrike()
 {
-	MissionGroup* pGroup = &groups[currentStage]; 
+	MissionGroup* pGroup = currentGroup();
+	if ( !pGroup )
+		return false;
 	return pGroup->infos[currentMission]->enableSensorStrike;
 }
 bool	LogisticsMissionInfo::canHaveMineLayer()
 {
-	MissionGroup* pGroup = &groups[currentStage]; 
+	MissionGroup* pGroup = currentGroup();
+	if ( !pGroup )
+		return false;
 	return pGroup->infos[currentMission]->enableMineLayer;
 }
 
 bool LogisticsMissionInfo::getVideoShown()
 {
-	MissionGroup* pGroup = &groups[currentStage]; 
+	MissionGroup* pGroup = currentGroup();
+	if ( !pGroup )
+		return false;
 	return pGroup->videoShown;
 
 }
 
 void LogisticsMissionInfo::setVideoShown()
 {
-	MissionGroup* pGroup = &groups[currentStage]; 
+	MissionGroup* pGroup = currentGroup();
+	if ( !pGroup )
+		return;
 	pGroup->videoShown = true;
 
 }

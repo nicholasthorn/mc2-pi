@@ -121,7 +121,9 @@ void LogisticsData::init()
 	const char* missionNames[32];
 	missionInfo->getAvailableMissions( missionNames, count );
 
-	setCurrentMission( missionNames[0] );
+	// a campaign file with no group gives no mission, and missionNames[0] is unset
+	if ( count > 0 )
+		setCurrentMission( missionNames[0] );
 }
 
 //*************************************************************************************************
@@ -2504,7 +2506,9 @@ bool				LogisticsData::startNewCampaign( const char* fileName )
 	const char* missionNames[32];
 	missionInfo->getAvailableMissions( missionNames, count );
 
-	setCurrentMission( missionNames[0] );
+	// a campaign file with no group gives no mission, and missionNames[0] is unset
+	if ( count > 0 )
+		setCurrentMission( missionNames[0] );
 
 	soundSystem->setMusicVolume( prefs.MusicVolume );
 	soundSystem->playDigitalMusic(missionInfo->getCurrentLogisticsTuneId());
