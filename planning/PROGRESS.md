@@ -526,15 +526,14 @@ Candidates:
       refactors do not apply. Clone at `../mc2-vulkan-remastered`. About 30
       fixes taken (branch `vk-backport`, three commits). Still open:
   - [ ] **Stock bugs that change play, for a decision** (each confirmed
-        here): `Mover::calcMoveGoal` builds the random-optimal goal cells with
-        `goalCell[0]` for the column too [76d6d2da5]; `mech.cpp` reads
-        `MaxHeavyMech` into the medium weight (heavy mechs class as medium),
-        `crashYieldTime = crashSize`, and leg armour from the arms in
-        `getTotalEffectiveness` [2f7fa6e9a]; `calcAttackChance` never scales
-        enemy accuracy (`future-features/DIFFICULTY.md`) [58ea0c56a];
-        `relativePositionToPoint` swaps x and y (group formations, an ABL
-        builtin) [f98c01aed]; the radio callsign style is always 0
-        [d03c0afae]; `CSVFile::countRows` never reaches the last row
+        here; the callsign style, `crashYieldTime`, leg armour in
+        `getTotalEffectiveness` and `relativePositionToPoint` were approved
+        and fixed in the back-port PR): `Mover::calcMoveGoal` builds the
+        random-optimal goal cells with `goalCell[0]` for the column too
+        [76d6d2da5]; `mech.cpp` reads `MaxHeavyMech` into the medium weight
+        (heavy mechs class as medium) [2f7fa6e9a]; `calcAttackChance` never
+        scales enemy accuracy (`future-features/DIFFICULTY.md`) [58ea0c56a];
+        `CSVFile::countRows` never reaches the last row
         [8d83b3bb0] (our tests pin it, and stock CSVs end in a comment row
         because of it).
   - [ ] **Windows, for a decision, not verified on Windows:** per-monitor
@@ -627,7 +626,7 @@ change, not as a bug fix.
 
 Newest first. `YYYY-MM-DD: what (commit or PR)`.
 
-- 2026-12-13: Back-ports from `mc2-vulkan-remastered` (branch `vk-backport`). Game: sensor pool exhaustion, trigger removal, pilotless movers in objectives and placement, the camera's empty commander slot, the mech lab variant dialog and purchase cancel (both use-after-free), ABL `calcBestTarget` divide by zero and three builtins' results, explosions with a missing effect, and bounds on capture, path lock, sub-area, turret control and purchase lists. Engine: `PacketFile` checks its header, table and packet sizes (5 unit tests), memory streams read and grow within bounds, appearance types match by class as well as name, `propogateCost` re-keys the heap slot it found, MLR and gosFX copy and stream slips. Leaks: three effects per destroyed mech, sound resources no channel held, the radio clip at mission end; panning survives a replay. Linux desktop GL: built, unit tests, `check.sh`; GLES, MSVC and the missions on CI. Gameplay-changing stock bugs, the Windows DPI and Unicode-profile fixes and the rest are listed under "Taking the useful parts of the remaster".
+- 2026-12-13: Back-ports from `mc2-vulkan-remastered` (branch `vk-backport`). Game: sensor pool exhaustion, trigger removal, pilotless movers in objectives and placement, the camera's empty commander slot, the mech lab variant dialog and purchase cancel (both use-after-free), ABL `calcBestTarget` divide by zero and three builtins' results, explosions with a missing effect, and bounds on capture, path lock, sub-area, turret control and purchase lists. Engine: `PacketFile` checks its header, table and packet sizes (6 unit tests), memory streams read and grow within bounds, appearance types match by class as well as name, `propogateCost` re-keys the heap slot it found, MLR and gosFX copy and stream slips. Leaks: three effects per destroyed mech, sound resources no channel held, the radio clip at mission end; panning survives a replay. Linux desktop GL: built, unit tests, `check.sh`; GLES, MSVC and the missions on CI. Review fixes: a rejected packet no longer stays current, objectives survive a missing mover, gate-control turrets, tactical map blips bounded at 255. Four small stock bugs approved and fixed: callsign style, `CrashYieldTime`, leg armour in the damage bar, `relativePositionToPoint`. The other gameplay-changing stock bugs, the Windows DPI and Unicode-profile fixes and the rest are listed under "Taking the useful parts of the remaster".
 - 2026-12-07: Engine-staged art, filmed shots: a board's moves made by the engine's camera instead of 2D moves over one frame (campaigns repo `thorin/staged/`, branch `staged-paths`: `direct.py path` and `film`, `shoot_path.sh`). Every frame is shot in one `-bench` run through `MC2_SHOT_FRAME`'s list, so no engine change; `build_media.py` plays a filmed shot's clip (`clip` in cut.json), its last frame held when the line runs longer, with tests. The intro3 intents board filmed in WSL: a zoom past a pine, a reveal pan, a 30-degree arc round the Werewolf, a drifting silhouette. A turning or upward camera shows black above the engine's cloud layer; a per-frame painted sky is not done (`ENGINE-STAGED-ART.md`).
 - 2026-12-06: Engine-staged art, a wider shot grammar from scene.p10node.org's techniques and intents (campaigns repo `thorin/staged/`, branch `staged-art`; engine branch `claude/staged-grammar`): an insert scale, a depth composition (past a near unit), light (back, front, side, silhouette, from the map's `LightDirYaw`), the moves pan, reveal, arc, crane up and down, dolly zoom; insert and reaction kinds of shot; twelve more feelings (power to melancholy) that keep their defining choices whatever the director; the 30-degree rule checked shot to shot (it found jump cuts in three of the six intro3 boards). `build_media.py` plays a shot's ground on its own move (`bg_push`, `bg_pan`: the arc and dolly zoom), with a test; `direct.py cut` zooms in far enough for every layer's move. The moves are 2D over one frame; a real camera path is not built (`ENGINE-STAGED-ART.md`).
 - 2026-12-02: `scripts/build_media.py` builds movies side by side, one process each (`--jobs`, default every CPU; `--jobs 1` as before): all 13 Thorin movies in 101 s on 16 cores instead of 325 s, the same bytes. Radio calls' noise is seeded from the line, so a build is the same every time; `--keep` keeps a folder a movie.
