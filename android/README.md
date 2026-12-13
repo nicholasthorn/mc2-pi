@@ -103,9 +103,12 @@ python3 scripts/make_mod.py --base <stock folder> --installed <MC2X install> \
 
 # then to the headset
 D=/sdcard/Android/data/com.nicholasthorn.mc2/files
-adb shell mkdir -p $D/mods
-adb push mods/omnitech $D/mods/
-adb push mods/mc2x $D/mods/
+# the Quest refuses adb's own folder making in the app's folder
+# ("secure_mkdirs failed"): make every folder first, then push
+for m in omnitech mc2x; do
+    adb shell mkdir -p $(cd mods && find $m -type d | sed "s|^|$D/mods/|")
+    adb push --sync mods/$m $D/mods/
+done
 ```
 
 In the game, **MODS** on the start menu (where Return to Game is in a
