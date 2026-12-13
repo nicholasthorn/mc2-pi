@@ -107,7 +107,7 @@ long fileExists (const char* fName, long destination_mask)
 		if (folded[i] == '\\')
 			folded[i] = '/';
 		else if ((folded[i] >= 'A') && (folded[i] <= 'Z'))
-			folded[i] = (char)(folded[i] - 'A' + 'a');
+			folded[i] = static_cast<char>(folded[i] - 'A' + 'a');
 	}
 	if ((folded != fName) && (_stat(gos_ResolveReadPath(folded.c_str()).c_str(),&st) != -1))
 	{
@@ -430,7 +430,7 @@ long File::open (const char* fName, FileMode _mode, long numChild, bool doNotLow
 			if (fileSize() > kMaxInRamImage)
 			{
 				fastFile->closeFast(fastFileHandle);
-				fastFile = NULL;
+				fastFile = nullptr;
 				fastFileHandle = -1;
 				close();
 				return FILE_NOT_OPEN;
@@ -762,7 +762,7 @@ void File::close (void)
 
 	// Forget the parent once out of its list: closing again after the
 	// parent was destroyed must not touch it (remaster b2c53f243).
-	parent = NULL;
+	parent = nullptr;
 }
 
 //---------------------------------------------------------------------------
@@ -907,8 +907,8 @@ long File::read (unsigned long pos, MemoryPtr buffer, long length)
 		const unsigned long size = getLength();
 		if ((pos >= size) || (length <= 0))
 			return(0);
-		if ((unsigned long)length > size - pos)
-			length = (long)(size - pos);
+		if (static_cast<unsigned long>(length) > size - pos)
+			length = static_cast<long>(size - pos);
 		char *readAddress = ((char *)fileImage)+pos;
 		memcpy((char *)buffer,readAddress,length);
 		return(length);
@@ -948,7 +948,7 @@ unsigned char File::readByte (void)
 
 	if (inRAM && fileImage)
 	{
-		if (read((MemoryPtr)&value,sizeof(value)) != (long)sizeof(value))
+		if (read(reinterpret_cast<MemoryPtr>(&value),sizeof(value)) != static_cast<long>(sizeof(value)))
 			value = 0;	// bounded by the image: a value cut by its end reads 0 (remaster a770b3298)
 	}
 	else if (fastFile)
@@ -983,7 +983,7 @@ short File::readWord (void)
 
 	if (inRAM && fileImage)
 	{
-		if (read((MemoryPtr)&value,sizeof(value)) != (long)sizeof(value))
+		if (read(reinterpret_cast<MemoryPtr>(&value),sizeof(value)) != static_cast<long>(sizeof(value)))
 			value = 0;	// bounded by the image: a value cut by its end reads 0 (remaster a770b3298)
 	}
 	else if (fastFile)
@@ -1024,7 +1024,7 @@ int File::readInt(void)
 
 	if (inRAM && fileImage)	
 	{
-		if (read((MemoryPtr)&value,sizeof(value)) != (long)sizeof(value))
+		if (read(reinterpret_cast<MemoryPtr>(&value),sizeof(value)) != static_cast<long>(sizeof(value)))
 			value = 0;	// bounded by the image: a value cut by its end reads 0 (remaster a770b3298)
 	}
 	else if (fastFile)
@@ -1112,7 +1112,7 @@ float File::readFloat( void )
 
 	if (inRAM && fileImage)	
 	{
-		if (read((MemoryPtr)&value,sizeof(value)) != (long)sizeof(value))
+		if (read(reinterpret_cast<MemoryPtr>(&value),sizeof(value)) != static_cast<long>(sizeof(value)))
 			value = 0;	// bounded by the image: a value cut by its end reads 0 (remaster a770b3298)
 	}
 	else if (fastFile)

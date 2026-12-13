@@ -138,11 +138,9 @@ std::string gos_ResolveReadPath(const char* path)
     return mod_layers::resolve(path, g_layers, isFile);
 }
 
-std::vector<std::string> gos_ModLayerFiles(const char* dir, const char* ext)
+std::vector<std::string> gos_ModLayerFiles(std::string_view dir, std::string_view ext)
 {
     std::vector<std::string> out;
-    if (!dir || !ext)
-        return out;
     for (const std::string& layerDir : mod_layers::layerDirs(dir, g_layers)) {
         std::error_code ec;
         for (std::filesystem::directory_iterator it(layerDir, ec), end; !ec && it != end; it.increment(ec)) {
