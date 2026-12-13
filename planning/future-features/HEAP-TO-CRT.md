@@ -64,22 +64,29 @@ each runs CI's sanitized smoke and the multiplayer battle.
     accounting is commented out in `GameOS/gameos/gameos.cpp`).
    - `calloc` was `malloc` plus `memset` with no null check; `std::calloc`
      returns null instead of writing through it.
-   - No unit test: the tests never link `heap.cpp`, and the test shim
-     (`tests/unit/heap_shim.cpp`) already does exactly this.
+   - No unit test: the tests never link `heap.cpp`. The test shim
+     (`tests/unit/heap_shim.cpp`) is close but not the same: it ignores
+     `heapReady` and turns `Malloc(0)` into a 1-byte block.
+   - Left as they were: `calloc` does not check `heapReady` (so a not-ready
+     heap's `calloc` block leaks at `Free`), and `Free` on a destroyed heap
+     does not free. Both go with the named heaps in slice 5.
 3. **`HeapManager` on `calloc`** (stacked on slice 2). `MapData`,
    `gos_VERTEXManager`, `gos_RenderShapeManager`, craters and `flagHeap` all
    reach their block through `HeapManager`'s four calls, so the change is made
    there once and the users are untouched:
    - `createHeap` records the size, as the old address-space reservation did.
-   - `commitHeap` takes one zero-filled `calloc` block, zeroed as committed
-     pages were, with the same error codes.
+   - `commitHeap` takes one zero-filled `calloc` block, rounded up to whole
+     4 KiB pages as `VirtualAlloc` committed them, with the same error codes.
    - `destroy` frees it, where `VirtualFree(MEM_RELEASE)` did before, so no
      block lives longer or shorter than it did.
    - `decommitHeap` is removed: it had no callers, and passed a size to
      `VirtualFree` as an address.
-   - A block is now its exact size, not a whole number of pages, so ASan sees
-     an overrun the page padding used to hide. Both pools and `MapData`
-     check their bounds before carving.
+   - The page rounding is kept on purpose: `BitFlag` and `ByteFlag` test
+     `c > columns`, so `c == columns` on the last row (and `setGroup` runs
+     from there) reach past `totalRAM` into the slack. Fixing that to
+     `c >= columns` changes which flag such a call reads, so it is its own
+     change, and the rounding can go after it. The pools and `MapData`
+     check their bounds; craters stay inside theirs.
    - No unit test: the tests never link `heap.cpp`. The sanitized smoke is
      the check. The class itself goes with the named heaps in slice 5.
 4. **Per-class `operator new` / `delete`.** Remove them class by class. A
