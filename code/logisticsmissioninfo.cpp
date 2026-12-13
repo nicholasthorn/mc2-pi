@@ -635,8 +635,6 @@ long LogisticsMissionInfo::setNextMission( const char* missionName )
 			path += missionName;
 			path += ".fit";
 
-			if ( !groups || groupCount < 1 || !groups[0].infos.Count() )
-				return -1;
 			currentMission = 0;
 			currentStage = 0;
 			MissionInfo* pInfo = groups[0].infos[0];
@@ -941,8 +939,6 @@ long LogisticsMissionInfo::getCurrentDropWeight() const
 
 const char* LogisticsMissionInfo::getCurrentOperationFile() const
 {
-	gosASSERT(currentStage < groupCount);
-
 	MissionGroup* pGroup = currentGroup();
 
 	if ( pGroup )
@@ -955,19 +951,13 @@ const char* LogisticsMissionInfo::getCurrentOperationFile() const
 const char* LogisticsMissionInfo::getCurrentVideo() const
 {
 	MissionGroup* pGroup = currentGroup();
+	if ( !pGroup )
+		return NULL;
 
-	if ( pGroup )
-	{
-		MissionInfo* pInfo = currentInfo();
-		if ( pInfo )
-		{
-			if ( pInfo->videoName.Length() )
-				return pInfo->videoName;
-		}
-		return pGroup->videoFileName;	
-	}
-
-	return NULL;
+	MissionInfo* pInfo = currentInfo();
+	if ( pInfo && pInfo->videoName.Length() )
+		return pInfo->videoName;
+	return pGroup->videoFileName;	
 }
 
 long LogisticsMissionInfo::getCurrentLogisticsTuneId()
@@ -984,9 +974,6 @@ long LogisticsMissionInfo::getCurrentLogisticsTuneId()
 
 const char*	LogisticsMissionInfo::getCurrentMissionDescription() const
 {
-	//sebi
-	gosASSERT(currentStage < groupCount);
-
 	MissionInfo* pInfo = currentInfo();
 
 	if ( pInfo )
@@ -1050,10 +1037,6 @@ const char* LogisticsMissionInfo::getMissionFriendlyName( const char* missionNam
 
 int		LogisticsMissionInfo::getCurrentRP() const
 {
-	if ( currentMission == -1 )
-		return 0;
-
-	
 	MissionInfo* pInfo = currentInfo();
 	if ( !pInfo )
 		return 0;
@@ -1224,10 +1207,10 @@ bool	LogisticsMissionInfo::skipPurchasing()
 
 LogisticsMissionInfo::MissionInfo* LogisticsMissionInfo::getPreviousMission()
 {
-	if ( currentMission > 0 && currentGroup() )
+	MissionGroup* pCurrent = currentGroup();
+	if ( currentMission > 0 && pCurrent )
 	{
-		MissionGroup* pGroup = &groups[currentStage]; 
-		return pGroup->infos[currentMission-1];
+		return pCurrent->infos[currentMission-1];
 	}
 	else if ( currentStage > 0 )
 	{
@@ -1238,9 +1221,9 @@ LogisticsMissionInfo::MissionInfo* LogisticsMissionInfo::getPreviousMission()
 		else
 			return NULL;
 	}
-	else if ( currentStage == 0 && groupCount > 0 )	//There may be only one stage.  I.e. Tutorials! (none in a refused campaign file)
+	else if ( currentStage == 0 && pCurrent )	//There may be only one stage.  I.e. Tutorials!
 	{
-		MissionGroup* pGroup = &groups[currentStage]; 
+		MissionGroup* pGroup = pCurrent;
 		int Count  = pGroup->infos.Count();
 		if ( Count )
 			return pGroup->infos[Count-1];
