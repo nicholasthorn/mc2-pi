@@ -445,7 +445,7 @@ Stuff::Vector3D relativePositionToPoint (Stuff::Vector3D point, float angle, flo
 			rayLength = curRay.GetLength();
 
 			curPoint3d.x = curPoint.x;
-			curPoint3d.x = curPoint.y;
+			curPoint3d.y = curPoint.y;
 			curPoint3d.z = 0.0;
 
 			land->worldToCell(curPoint3d, cellR, cellC);
@@ -459,7 +459,7 @@ Stuff::Vector3D relativePositionToPoint (Stuff::Vector3D point, float angle, flo
 			rayLength = curRay.GetLength();
 
 			curPoint3d.x = curPoint.x;
-			curPoint3d.x = curPoint.y;
+			curPoint3d.y = curPoint.y;
 			curPoint3d.z = 0.0;
 
 			land->worldToCell(curPoint3d, cellR, cellC);
@@ -498,7 +498,7 @@ Stuff::Vector3D relativePositionToPoint (Stuff::Vector3D point, float angle, flo
 	}
 	
 	curPoint3d.x = lastGoodPoint.x;
-	curPoint3d.x = lastGoodPoint.y;
+	curPoint3d.y = lastGoodPoint.y;
 	curPoint3d.z = 0.0;
 
 	curPoint3d.z = land->getTerrainElevation(curPoint3d);
