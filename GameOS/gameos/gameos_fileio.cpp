@@ -1,6 +1,7 @@
 #include "gameos.hpp"
 #include "toolos.hpp"
 #include "fileio.hpp"
+#include "gos_mods.h"
 
 #include<string.h>
 
@@ -56,7 +57,8 @@ gosFileStream::gosFileStream( const char *FileName, gosEnum_FileWriteStatus fwst
         return;
     }
 
-    m_hFile = fopen(m_Filename, mode);
+    // a read comes from an active mod's copy first (gos_mods.h)
+    m_hFile = fopen(fwstatus == READONLY ? gos_ResolveReadPath(m_Filename).c_str() : m_Filename, mode);
     if(!m_hFile)
     {
         int err = errno; // save errno from being possible overwritten by sprintf
@@ -121,7 +123,7 @@ void __stdcall gos_FileSetReadWrite(char const* FileName)
 
 DWORD __stdcall gos_FileSize(char const* FileName)
 {
-	int fd = _open(FileName, O_RDONLY);
+	int fd = _open(gos_ResolveReadPath(FileName).c_str(), O_RDONLY);
     if(fd == -1) {
         STOP(("gos_FileSize failed"));
         return 0;
@@ -217,7 +219,7 @@ void __stdcall gos_GetFile(char const* FileName, BYTE** MemoryImage, SIZE_T* Siz
 // sebi
 bool __stdcall gos_FileExists(char const* FileName)
 {
-    if(0 == access(FileName, F_OK))
+    if(0 == access(gos_ResolveReadPath(FileName).c_str(), F_OK))
         return true;
     return false;
 }
