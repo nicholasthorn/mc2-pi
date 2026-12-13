@@ -8,6 +8,7 @@
 #include <algorithm>
 #include "utils/vec.h"
 #include "utils/audio_pan.h"
+#include "gos_mods.h"
 
 static const DWORD INVALID_AUDIO_ID = -1;
 static const DWORD MAX_VOLUME = 254;
@@ -415,6 +416,10 @@ void __stdcall gosAudio_CreateResource( HGOSAUDIO* hgosaudio, enum gosAudio_Reso
     if(res_type == gosAudio_StreamedFile) {
 
         from_file = true;
+
+        // an active mod's copy first (gos_mods.h)
+        const std::string mod_path = gos_ResolveReadPath(file_name);
+        file_name = mod_path.c_str();
 
 #ifdef __ANDROID__
         // SDL on Android looks for a relative path in the internal folder and

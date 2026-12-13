@@ -1,5 +1,6 @@
 #include "gameos.hpp"
 #include "strres.h"
+#include "gos_mods.h"
 
 #include <stdlib.h>
 #include <stdio.h>
@@ -128,7 +129,8 @@ static const char* getExtraString(DWORD id, bool* replacesTable)
         extra = new std::map<uint32_t, std::string>();
         static const char* const names[] = { "mc2res.dll", "mc2xres.dll" };
         for (const char* name : names) {
-            FILE* f = fopen(name, "rb");
+            // an active mod's table first (gos_mods.h)
+            FILE* f = fopen(gos_ResolveReadPath(name).c_str(), "rb");
             if (!f)
                 continue;
             std::vector<uint8_t> dll;

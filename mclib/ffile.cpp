@@ -30,6 +30,7 @@
 #include<string.h>
 #include"platform_str.h"
 #include<gameos.hpp>
+#include"gos_mods.h"
 
 MemoryPtr 		LZPacketBuffer = NULL;
 unsigned int	LZPacketBufferSize = 512000;
@@ -140,7 +141,8 @@ long FastFile::open (const char* fName)
 		
 	strncpy(fileName,fName,fNameLength+1);
 
-	handle = fopen(fileName,"rb");
+	// an active mod's archive of this name replaces the game folder's (gos_mods.h)
+	handle = fopen(gos_ResolveReadPath(fileName).c_str(),"rb");
 	if (handle != NULL)
 	{
 		logicalPosition = 0;

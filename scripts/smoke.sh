@@ -125,9 +125,11 @@ if [ -z "$GAME_DIR" ] || [ ! -d "$GAME_DIR/data" ]; then
 fi
 
 # Omnitech ships its front-end layouts as loose files, each with a
-# [HiresOffsets] block that no stock layout has
+# [HiresOffsets] block that no stock layout has: in the game folder, or in the
+# active mod's folder (MC2_ACTIVE_MOD, planning/future-features/MOD-FORMAT.md)
 if [ "$UI_SET" = 0 ]; then
-    if grep -qs HiresOffsets "$GAME_DIR/data/art/mcl_mm.fit"; then
+    if grep -qs HiresOffsets "$GAME_DIR/data/art/mcl_mm.fit" \
+        || { [ -n "${MC2_ACTIVE_MOD:-}" ] && grep -qs HiresOffsets "$GAME_DIR/mods/$MC2_ACTIVE_MOD/data/art/mcl_mm.fit"; }; then
         UI_WALKS="$UI_OPTIONS_MCO $UI_LOGISTICS $UI_TUTORIAL"
     else
         UI_WALKS="$UI_OPTIONS $UI_LOGISTICS $UI_TUTORIAL"

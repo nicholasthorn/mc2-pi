@@ -38,7 +38,7 @@ Most of the tree is 2001 Microsoft code plus alariq's port. Treat it as legacy:
 
 New code (new files, or substantial new functions):
 
-- C++17-compatible, `<cstdint>` fixed-width types, `nullptr`, RAII where it does
+- C++17 (the build's standard on every compiler), `<cstdint>` fixed-width types, `nullptr`, RAII where it does
   not fight the engine's own heap.
 - Put pure logic in a file with no GL / SDL dependency so it can be unit-tested.
 - Platform differences go behind `GameOS/`, not as `#ifdef`s scattered through
