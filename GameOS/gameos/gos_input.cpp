@@ -96,9 +96,14 @@ void handleMouseButton(const SDL_Event* event) {
 void handleMouseWheel(const SDL_Event* event) {
     assert(event);
     
+    // SDL3's x and y can be fractions of a step (a precision touchpad), which
+    // gos_GetMouseInfo's int would drop; integer_x and integer_y add them up
+    // into whole steps, as SDL2's x and y were
+    if(event->wheel.integer_x == 0 && event->wheel.integer_y == 0)
+        return;
     MouseInfo* mi = &g_mouse_info;
-    mi->wheel_vert_ = (float)event->wheel.y;
-    mi->wheel_hor_ = (float)event->wheel.x;
+    mi->wheel_vert_ = (float)event->wheel.integer_y;
+    mi->wheel_hor_ = (float)event->wheel.integer_x;
 
     /* not in my SDL, apparenty >= SDL 2.0.4
     if(event->wheel.direction == SDL_MOUSEWHEEL_FLIPPED) {

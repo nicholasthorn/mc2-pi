@@ -284,7 +284,8 @@ on CI; WSL's PulseAudio for one run). What a person has to check:
       display's modes.
 - [ ] **Mouse grab and cursor** (GL): the cursor is hidden over the game,
       held in the window when grabbed, and Alt+Tab gives it back; `-autoexit`
-      and `-bench` still hold it at the centre.
+      and `-bench` still hold it at the centre. The scroll wheel zooms, a
+      step at a time, on a mouse and on a precision touchpad.
 - [ ] **Keyboard**: typing in a text field (pilot name, chat), Shift and
       Ctrl combinations, the grave-key group keys.
 - [ ] **High-DPI display** (Windows at 150%, a Wayland desktop): the window

@@ -58,7 +58,7 @@ class gosStreamedAudio {
 
     private:
 
-        gosStreamedAudio():stream_(0), track_(0), silence_(0) {}
+        gosStreamedAudio():stream_(0), track_(0), silence_bytes_(0) {}
         ~gosStreamedAudio() { }
 
         // the mixer asks for more than the video has sent: silence for the
@@ -68,7 +68,10 @@ class gosStreamedAudio {
 
         SDL_AudioStream* stream_;
         MIX_Track* track_;
-        int silence_;
+        // silence in the video's format, whole sample frames of it, filled
+        // once: the mixer's thread only copies from it
+        uint8_t silence_[4096];
+        int silence_bytes_;
 };
 
 class SoundEngine {
@@ -276,7 +279,9 @@ gosStreamedAudio* gosStreamedAudio::makeStreamedAudio(SDL_AudioFormat fmt, int c
 
     gosStreamedAudio* audio = new gosStreamedAudio();
     audio->stream_ = stream;
-    audio->silence_ = SDL_GetSilenceValueForFormat(fmt);
+    memset(audio->silence_, SDL_GetSilenceValueForFormat(fmt), sizeof(audio->silence_));
+    const int frame_bytes = SDL_AUDIO_FRAMESIZE(spec);
+    audio->silence_bytes_ = frame_bytes > 0 ? (int)sizeof(audio->silence_) / frame_bytes * frame_bytes : 0;
     SDL_SetAudioStreamGetCallback(stream, padWithSilence, audio);
     // no mixer (no sound device): the video plays silent
     MIX_Mixer* mixer = g_sound_engine->getMixer();
@@ -292,10 +297,13 @@ gosStreamedAudio* gosStreamedAudio::makeStreamedAudio(SDL_AudioFormat fmt, int c
 void SDLCALL gosStreamedAudio::padWithSilence(void* user, SDL_AudioStream* stream, int additional_amount, int total_amount) {
     (void)total_amount;
     const gosStreamedAudio* audio = static_cast<const gosStreamedAudio*>(user);
-    if(additional_amount <= 0)
-        return;
-    std::vector<uint8_t> silence((size_t)additional_amount, (uint8_t)audio->silence_);
-    SDL_PutAudioStreamData(stream, silence.data(), additional_amount);
+    // the amount is whole frames of the video's format; so is each piece
+    while(additional_amount > 0 && audio->silence_bytes_ > 0) {
+        const int n = std::min(additional_amount, audio->silence_bytes_);
+        if(!SDL_PutAudioStreamData(stream, audio->silence_, n))
+            return;
+        additional_amount -= n;
+    }
 }
 
 void gosStreamedAudio::destroyStreamedAudio(gosStreamedAudio* paudio) {
