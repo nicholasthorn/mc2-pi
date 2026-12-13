@@ -221,6 +221,8 @@ if(APPLE)
     set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Wno-deprecated-declarations")
 endif()
 
+# the typed MC2_* environment switches (alignment step 11)
+add_subdirectory("./Gates" "./out/Gates")
 add_subdirectory("./mclib/" "./out/mclib")
 add_subdirectory("./mclib/mlr" "./out/mclib/mlr")
 add_subdirectory("./mclib/gosfx" "./out/mclib/gosfx")
@@ -391,7 +393,7 @@ if(MC2_STRICT_WARNINGS)
         PROPERTIES COMPILE_OPTIONS
         "${MC2_STRICT_WARNINGS};-Wno-unknown-pragmas;${_mc2_legacy_isystem}")
 endif()
-target_link_libraries(mc2 mclib gosfx mlr stuff gui gameos gameos_main windows ZLIB::ZLIB ${SDL3_LIBRARIES} SDL3_mixer::SDL3_mixer ${ADDITIONAL_LIBS} ${MC2_GL_LIBS})
+target_link_libraries(mc2 mclib gosfx mlr stuff gui gameos gameos_main mc2_gate windows ZLIB::ZLIB ${SDL3_LIBRARIES} SDL3_mixer::SDL3_mixer ${ADDITIONAL_LIBS} ${MC2_GL_LIBS})
 if(MC2_SDL3_RUNTIME_DLLS)
     # Windows: SDL's DLLs next to mc2.exe, so it runs from the build tree
     add_custom_command(TARGET mc2 POST_BUILD
@@ -401,7 +403,7 @@ if(MC2_NET)
     # two processes over the real transport: CTest on the desktop, by hand on a Quest
     add_executable(net_ping tests/net/net_ping.cpp GameOS/gameos/gos_net_gns.cpp)
     target_include_directories(net_ping PRIVATE GameOS/gameos)
-    target_link_libraries(net_ping PRIVATE mc2_gns)
+    target_link_libraries(net_ping PRIVATE mc2_gns mc2_gate)
     if(MC2_STRICT_WARNINGS)
         target_compile_options(net_ping PRIVATE ${MC2_STRICT_WARNINGS})
     endif()
