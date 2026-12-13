@@ -83,7 +83,7 @@ Fixed in our code, each test red first (the hash under UBSan):
 | `MString` hash read its text through an int cast, a whole word past short text, and shifted by 32 or more (same hash values now) | 248e1ac7e |
 | `ComplexCurve` loaded and evaluated key -1 when empty, and before its first key | eacb1e922 |
 | `S_strcmp` / `S_strncmp` returned 0 for every s1 < s2 (no caller yet) | 778d8d291 |
-| `Image::loadBMP` sized its loops from an unchecked width and height (0 looped for ever) | c627aab81 |
+| `Image::loadBMP` sized its loops from an unchecked width and height (0 looped for ever); it also caps the pixel count at 2^26, so the size fits a 32-bit `long` | c627aab81 |
 
 The two memory-stream cases that failed on the old code pin fixes #211
 brought over without tests (12a2a843c, f8b556bd1). The long-line case passes
