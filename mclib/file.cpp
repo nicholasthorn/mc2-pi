@@ -98,6 +98,22 @@ long fileExists (const char* fName, long destination_mask)
 		return 1 & destination_mask;
 	}
 
+	// File::open folds '\\' to '/' and lowercases the name, so a data file's
+	// own spelling of a loose file it can open is found here too (on Linux
+	// the raw spelling misses it; remaster 261297676).
+	std::string folded(fName);
+	for (size_t i = 0; i < folded.size(); i++)
+	{
+		if (folded[i] == '\\')
+			folded[i] = '/';
+		else if ((folded[i] >= 'A') && (folded[i] <= 'Z'))
+			folded[i] = (char)(folded[i] - 'A' + 'a');
+	}
+	if ((folded != fName) && (_stat(gos_ResolveReadPath(folded.c_str()).c_str(),&st) != -1))
+	{
+		return 1 & destination_mask;
+	}
+
 	long fastFileHandle = -1;
 	FastFilePtr	fastFile = FastFileFind(fName,fastFileHandle);
 	if (fastFile)

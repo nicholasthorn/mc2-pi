@@ -564,4 +564,62 @@ TEST_CASE("an FST entry whose uncompressed size is implausible is rejected and r
 	remove(fstPath.c_str());
 }
 
+// After mc2-vulkan-remastered tests/unit/test_path_permutations.cpp and
+// test_fst_backslash.cpp (c5bc87466, fix 261297676): a data file's own
+// spelling of a path (backslashes, upper case) finds what File::open finds,
+// loose or in an FST, through fileExists and FastFileFind too.
+TEST_CASE("every spelling File::open accepts is found by fileExists and FastFileFind")
+{
+	const char *spellings[] = {"mvh_scratch_spell.txt", "MVH_SCRATCH_SPELL.TXT", "Mvh_Scratch_Spell.txt"};
+
+	// loose
+	writeLoose("mvh_scratch_spell.txt", kLoosePayload, strlen(kLoosePayload));
+	for (const char *s : spellings)
+	{
+		CAPTURE(s);
+		File f;
+		REQUIRE(f.open(s) == NO_ERR);
+		f.close();
+		CHECK(fileExists(s) == 1);
+	}
+	remove("mvh_scratch_spell.txt");
+	for (const char *s : spellings)
+		CHECK(fileExists(s) == 0);
+
+	// in an FST, under a mixed-case name with '/' and one with '\'
+	const std::string fstPath = scratchPath("spell.fst");
+	{
+		FastFile ff;
+		REQUIRE(ff.create(fstPath.c_str(), /*compressed=*/true) == NO_ERR);
+		REQUIRE(ff.reserve(2) == NO_ERR);
+		std::string a(kFstPayload), b(kFstPayload);
+		REQUIRE(ff.writeFast("Data/Objects/Mvh_Spell_A.fit", (void *)a.data(), (int)a.size()) == NO_ERR);
+		REQUIRE(ff.writeFast("DATA\\Objects\\mvh_spell_b.fit", (void *)b.data(), (int)b.size()) == NO_ERR);
+		ff.close();
+	}
+	{
+		FstRegistry reg(fstPath.c_str());
+		REQUIRE(reg.ok);
+		const char *names[] = {"data/objects/mvh_spell_a.fit", "DATA\\OBJECTS\\MVH_SPELL_A.FIT", "Data/Objects/Mvh_Spell_A.fit",
+		                       "data/objects/mvh_spell_b.fit", "data\\objects\\mvh_spell_b.fit", "DATA\\Objects\\mvh_spell_b.fit"};
+		for (const char *n : names)
+		{
+			CAPTURE(n);
+			File f;
+			REQUIRE(f.open(n) == NO_ERR);
+			CHECK(readAll(f) == kFstPayload);
+			f.close();
+			CHECK(fileExists(n) == 2);
+			long h = -1;
+			FastFile *found = FastFileFind(n, h);
+			REQUIRE(found != nullptr);
+			found->closeFast(h);
+		}
+		long h = -1;
+		CHECK(FastFileFind("data/objects/mvh_spell_c.fit", h) == nullptr);
+		CHECK(fileExists("DATA\\OBJECTS\\MVH_SPELL_C.FIT") == 0);
+	}
+	remove(fstPath.c_str());
+}
+
 } // TEST_SUITE("FstRoundtrip")
