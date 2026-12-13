@@ -227,7 +227,9 @@ AppearanceTypePtr AppearanceTypeList::getAppearance (unsigned long apprNum, cons
 	//-----------------------------------------------------------
 	// Scan the list of appearances and see if we have this one.
 	appearanceType = head;
-	while (appearanceType && S_stricmp(appearanceType->name,appearFile) != 0)
+	// The same name in another class is another type: a mod mech named like
+	// a vehicle must not get the vehicle's type cast to a mech's.
+	while (appearanceType && (((long)(appearanceType->appearanceNum >> 24) != appearanceClass) || (S_stricmp(appearanceType->name,appearFile) != 0)))
 	{
 		appearanceType = appearanceType->next;
 	}

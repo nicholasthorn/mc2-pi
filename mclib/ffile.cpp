@@ -30,6 +30,7 @@
 #include<string.h>
 #include"platform_str.h"
 #include<gameos.hpp>
+#include"gos_mods.h"
 
 MemoryPtr 		LZPacketBuffer = NULL;
 unsigned int	LZPacketBufferSize = 512000;
@@ -140,7 +141,8 @@ long FastFile::open (const char* fName)
 		
 	strncpy(fileName,fName,fNameLength+1);
 
-	handle = fopen(fileName,"rb");
+	// an active mod's archive of this name replaces the game folder's (gos_mods.h)
+	handle = fopen(gos_ResolveReadPath(fileName).c_str(),"rb");
 	if (handle != NULL)
 	{
 		logicalPosition = 0;
@@ -257,7 +259,9 @@ long FastFile::open (const char* fName)
 		// Archives built on Windows (retail data, MechCommander
 		// Omnitech) name entries "data\\tgl\\x.tgl"; this port looks
 		// them up with '/', lowercased (File::open converts). Normalise
-		// and rehash, so the stored hash matches a lookup's.
+		// and rehash, so the stored hash matches a lookup's. A mixed-case
+		// entry with '/' needs the same, or its stored hash never matches
+		// (remaster 261297676).
 		files[i].pfe->name[MAX_FILENAME_SIZE - 1] = 0;
 		bool renamed = false;
 		for (char* c = files[i].pfe->name; *c; c++)
@@ -265,6 +269,8 @@ long FastFile::open (const char* fName)
 				*c = '/';
 				renamed = true;
 			}
+			else if ((*c >= 'A') && (*c <= 'Z'))
+				renamed = true;
 		if (renamed) {
 			S_strlwr(files[i].pfe->name);
 			files[i].pfe->hash = elfHash(files[i].pfe->name);

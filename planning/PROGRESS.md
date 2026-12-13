@@ -520,6 +520,42 @@ Candidates:
       (stock-data fixes and mod-data guards, branch `fix/backport-sweep`),
       21 were already fixed here, 375 are remaster-only. Left open: see
       "Back-ports from the remaster not yet done".
+- [x] Sweep of `ThranduilsRing/mc2-vulkan-remastered` (2026-12-13, `main` at
+      `c5bc8746`): the remaster's continuation, 15,200 commits since
+      `63bb0832`, now Vulkan only, C++23, SDL3 and glm, so its renderer and
+      refactors do not apply. Clone at `../mc2-vulkan-remastered`. About 30
+      fixes taken (branch `vk-backport`, three commits). Still open:
+  - [ ] **Stock bugs that change play, for a decision** (each confirmed
+        here; the callsign style, `crashYieldTime`, leg armour in
+        `getTotalEffectiveness` and `relativePositionToPoint` were approved
+        and fixed in the back-port PR; `CSVFile::countRows` losing every
+        CSV's last row [8d83b3bb0] was approved and fixed in PR #220): `Mover::calcMoveGoal` builds the
+        random-optimal goal cells with `goalCell[0]` for the column too
+        [76d6d2da5]; `mech.cpp` reads `MaxHeavyMech` into the medium weight
+        (heavy mechs class as medium) [2f7fa6e9a]; `calcAttackChance` never
+        scales enemy accuracy (`future-features/DIFFICULTY.md`) [58ea0c56a].
+  - [ ] **Windows, for a decision, not verified on Windows:** per-monitor
+        DPI awareness [4da860764] (fixes a window larger than a scaled desktop,
+        but makes every windowed size physical pixels); a profile path with
+        non-ASCII characters [65d1d8e1a] (needs a UTF-8 activeCodePage
+        manifest, which changes every narrow Win32 string call).
+  - [ ] Deferred fixes: bounded `ABLFile::readString` for corrupt saves
+        [d419c25bb, a3ef9ebfb; needs new ABL file callbacks]; ABL order flags
+        not saved [248e1ac7e; save format]; terrain tile tables and ABL
+        compile output leaked per mission load [7cfacf259, a0e9c5114; a heap
+        ledger]; `GOSImage` releases by node index [25a8a6aa0]; shape-file
+        count ceilings [99ab37ee9]; `MString` hash overread [248e1ac7e];
+        `DeadPilotListItem` count [3f537442b; our destructor differs].
+  - [ ] Aligning with the remaster while keeping the GL path: plan in
+        `future-features/REMASTER-ALIGNMENT.md` (decisions made 2026-12-13;
+        next: C++17, then the mod format).
+  - [ ] Features worth a look: Battle Value and a difficulty estimator
+        (`code/battle_value.*`, MIT, no engine dependencies); a fixed 30 Hz
+        sim tick with 0.25x to 4x speed (`code/sim_tick_clock.h`, a9e7eb67c);
+        straight PPC bolts and missile splash on infantry as campaign rules
+        (4435d835d, d2bc0431e); the Magic Enhanced AI data mod; a layered mod
+        folder design (`mclib/vfs.h`, as a design only). Not taken: their
+        ENet lockstep multiplayer, FFmpeg movies, crash reporter, save v2.
 - [ ] **Later game data: upscaled textures and art.** The remaster ships
       AI-upscaled (4x) terrain, building, mech and UI art. This port's
       `File::open` already loads a loose file in preference to the FST archive,
@@ -592,6 +628,14 @@ change, not as a bug fix.
 Newest first. `YYYY-MM-DD: what (commit or PR)`.
 
 - 2026-12-13: Save games checked against stock and the Vulkan remaster (`REMASTER-ALIGNMENT.md` step 6, `future-features/SAVE-COMPAT.md`): ours still write the stock format (campaign and in-mission), with two optional FIT blocks (`[HiredPilots]` for Omnitech, `[MC2XCampaignGlobals]`); no accidental divergence, nothing changed. The remaster's are no longer stock (in-mission `MC2SAVE.V2` container and larger structs, campaign version 10005 and new keys), so saves that load in both would mean adopting their format whole.
+- 2026-12-13: Remaster tests (`REMASTER-ALIGNMENT.md` step 12, `planning/REMASTER-TESTS.md`): the Vulkan remaster's 3,421 doctest cases sorted; 2,492 test remaster-only code and about 750 were read case by case against ours. Ported 35 (PriorityQueue tie-order goldens, the File family contract, FIT number readers, FST and CSV cases) with eight file-format fixes, each red first: a CSV keeps its last row (every CSV lost it; a stock change the user approved, so stock and mod CSVs whose last row is a record now load it), RAM line reads keep an LF file's blank lines, RAM `SEEK_CUR` was relative to a global, RAM reads past the image, a negative packet index and an unchecked packet header, a child closed after its parent was destroyed, an FST entry claiming over 1 GiB, and `fileExists` / `FastFileFind` missing a data file's own spelling on Linux. 59 bugs of ours that their tests expose are listed there for follow-up, some of them stock gameplay changes for the user to decide.
+- 2026-12-13: The build is C++20 on every compiler (`CMAKE_CXX_STANDARD 20`), the rest of step 8 of `future-features/REMASTER-ALIGNMENT.md` but C++23 (branch `claude/cxx20`). No `std::format` until the Pi has GCC 13.
+- 2026-12-13: Plan for aligning with the Vulkan remaster while keeping our GL and GLES renderers (`future-features/REMASTER-ALIGNMENT.md`): decisions, data and mod formats, C++ standard, SDL3, glm, tests, file splits, features. Rebasing onto it was ruled out (Vulkan only, no Android or Pi build). Decisions: align only where no feature is lost; renames and splits that follow the remaster's layout are now allowed (easy `alariq/mc2` merges given up, `CLAUDE.md`); snapshot `c5bc87466`; our multiplayer stays (theirs is a lockstep core left out of their default build).
+- 2026-12-13: Back-ports from `mc2-vulkan-remastered` (branch `vk-backport`). Game: sensor pool exhaustion, trigger removal, pilotless movers in objectives and placement, the camera's empty commander slot, the mech lab variant dialog and purchase cancel (both use-after-free), ABL `calcBestTarget` divide by zero and three builtins' results, explosions with a missing effect, and bounds on capture, path lock, sub-area, turret control and purchase lists. Engine: `PacketFile` checks its header, table and packet sizes (6 unit tests), memory streams read and grow within bounds, appearance types match by class as well as name, `propogateCost` re-keys the heap slot it found, MLR and gosFX copy and stream slips. Leaks: three effects per destroyed mech, sound resources no channel held, the radio clip at mission end; panning survives a replay. Linux desktop GL: built, unit tests, `check.sh`; GLES, MSVC and the missions on CI. Review fixes: a rejected packet no longer stays current, objectives survive a missing mover, gate-control turrets, tactical map blips bounded at 255. Four small stock bugs approved and fixed: callsign style, `CrashYieldTime`, leg armour in the damage bar, `relativePositionToPoint`. The other gameplay-changing stock bugs, the Windows DPI and Unicode-profile fixes and the rest are listed under "Taking the useful parts of the remaster".
+- 2026-12-13: Legacy-idiom ratchet (`REMASTER-ALIGNMENT.md` step 11, first item): the Vulkan remaster's `tools/cxx17_ratchet` with its detectors unchanged counts 21 legacy idioms per directory (`NULL` 5151, raw `new`/`delete` 2771, C casts 4459, raw `MC2_` environment reads 54...) and fails when a total rises, or for the `MC2_` reads and the Win32 seam when any file gains one. Baseline from `pi-port` at `7380de67`; run by `scripts/check.sh` when C++ changed and by a CI job.
+- 2026-12-13: Mod folders (`REMASTER-ALIGNMENT.md` step 4, `future-features/MOD-FORMAT.md`): `mods/<id>/` with a `mod.json` in the Vulkan remaster's `mc2-mod/1` schema, chosen with `-mod <id>` or their `MC2_ACTIVE_MOD` / `MC2_MOD_DEPS`; the active mod, its dependencies (depth first) and the extra layers are read before the game folder for every read of a game file (`File::open`, `fileExists`, FSTs, `mc2res.dll`, gos file and sound reads); writes, `options.cfg`, `system.cfg` and saves never come from a mod. A mod may also replace an FST, `prefs.cfg` or the string table whole, which theirs cannot. No mod: nothing changes. `scripts/make_mod.py` turns a whole-folder install into a mod folder; Omnitech made from `~/gd-mco` plays Clan Wars 1, Desert Fox 1 and `a_0_1` at 3000 frames and passes the three Omnitech front-end walks from a stock folder; their `magic-gamesys-tweaks` loads and plays, `magic-brain-1.45` needs their Magic Enhanced AI rule (item 16). Unit tests for the manifest, the layer order and the resolver.
+- 2026-12-13: Campaigns as mods (`REMASTER-ALIGNMENT.md` step 5, `future-features/MOD-FORMAT.md`): `scripts/build_campaign.py --as-mod` writes a campaign into `mods/<id>/` with a `mod.json` (`"type": "campaign"`, its dependencies), the layout of the Vulkan remaster's campaign importer, and validates it against the layers the game reads; the New Campaign list now also lists `data/campaign/` in each mod layer. Thorin as a mod plays `th01` and `th03` and is listed and picked only with the mod active.
+- 2026-12-13: The build is C++17 on every compiler (`CMAKE_CXX_STANDARD 17`, extensions off; was `-std=c++0x` on GCC/Clang and the C++14 default on MSVC), step 8 of `future-features/REMASTER-ALIGNMENT.md` (branch `claude/cxx17`). C++20 and 23 next.
 - 2026-12-07: Engine-staged art, filmed shots: a board's moves made by the engine's camera instead of 2D moves over one frame (campaigns repo `thorin/staged/`, branch `staged-paths`: `direct.py path` and `film`, `shoot_path.sh`). Every frame is shot in one `-bench` run through `MC2_SHOT_FRAME`'s list, so no engine change; `build_media.py` plays a filmed shot's clip (`clip` in cut.json), its last frame held when the line runs longer, with tests. The intro3 intents board filmed in WSL: a zoom past a pine, a reveal pan, a 30-degree arc round the Werewolf, a drifting silhouette. A turning or upward camera shows black above the engine's cloud layer; a per-frame painted sky is not done (`ENGINE-STAGED-ART.md`).
 - 2026-12-06: Engine-staged art, a wider shot grammar from scene.p10node.org's techniques and intents (campaigns repo `thorin/staged/`, branch `staged-art`; engine branch `claude/staged-grammar`): an insert scale, a depth composition (past a near unit), light (back, front, side, silhouette, from the map's `LightDirYaw`), the moves pan, reveal, arc, crane up and down, dolly zoom; insert and reaction kinds of shot; twelve more feelings (power to melancholy) that keep their defining choices whatever the director; the 30-degree rule checked shot to shot (it found jump cuts in three of the six intro3 boards). `build_media.py` plays a shot's ground on its own move (`bg_push`, `bg_pan`: the arc and dolly zoom), with a test; `direct.py cut` zooms in far enough for every layer's move. The moves are 2D over one frame; a real camera path is not built (`ENGINE-STAGED-ART.md`).
 - 2026-12-02: `scripts/build_media.py` builds movies side by side, one process each (`--jobs`, default every CPU; `--jobs 1` as before): all 13 Thorin movies in 101 s on 16 cores instead of 325 s, the same bytes. Radio calls' noise is seeded from the line, so a build is the same every time; `--keep` keeps a folder a movie.

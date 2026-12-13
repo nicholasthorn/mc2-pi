@@ -6,7 +6,8 @@ Most of the tree is 2001 Microsoft code plus alariq's port. Treat it as legacy:
 
 - **Match the surrounding style** (tabs, Hungarian-ish names, `long`/`DWORD`,
   comment density). Do not reformat, rename or reorder legacy code you are not
-  changing: it wrecks `git blame` and makes merges from `alariq/mc2` conflict.
+  changing: it wrecks `git blame`. The exception is a rename or split that
+  follows the Vulkan remaster's layout (`future-features/REMASTER-ALIGNMENT.md`).
 - **Fix the cause, and keep the diff focused.** Find the assumption behind a bug
   and where else it is made, and prefer one fix or helper over a patch per case.
   Every changed line should serve that fix: no unrelated cleanup or reformatting.
@@ -37,7 +38,7 @@ Most of the tree is 2001 Microsoft code plus alariq's port. Treat it as legacy:
 
 New code (new files, or substantial new functions):
 
-- C++17-compatible, `<cstdint>` fixed-width types, `nullptr`, RAII where it does
+- C++20 (the build's standard on every compiler; no `std::format` until the Pi's GCC has it), `<cstdint>` fixed-width types, `nullptr`, RAII where it does
   not fight the engine's own heap.
 - Put pure logic in a file with no GL / SDL dependency so it can be unit-tested.
 - Platform differences go behind `GameOS/`, not as `#ifdef`s scattered through

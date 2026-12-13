@@ -48,6 +48,7 @@
 
 //#ifndef _MBCS
 #include<gameos.hpp>
+#include"gos_mods.h"
 //#else
 //#include<assert.h>
 //#define gosASSERT assert
@@ -91,7 +92,24 @@ void createTrafficLog (void)
 long fileExists (const char* fName, long destination_mask)
 {
 	struct _stat st;
-	if (_stat(fName,&st) != -1)
+	// an active mod's copy first (gos_mods.h)
+	if (_stat(gos_ResolveReadPath(fName).c_str(),&st) != -1)
+	{
+		return 1 & destination_mask;
+	}
+
+	// File::open folds '\\' to '/' and lowercases the name, so a data file's
+	// own spelling of a loose file it can open is found here too (on Linux
+	// the raw spelling misses it; remaster 261297676).
+	std::string folded(fName);
+	for (size_t i = 0; i < folded.size(); i++)
+	{
+		if (folded[i] == '\\')
+			folded[i] = '/';
+		else if ((folded[i] >= 'A') && (folded[i] <= 'Z'))
+			folded[i] = (char)(folded[i] - 'A' + 'a');
+	}
+	if ((folded != fName) && (_stat(gos_ResolveReadPath(folded.c_str()).c_str(),&st) != -1))
 	{
 		return 1 & destination_mask;
 	}
@@ -126,9 +144,10 @@ bool file1OlderThan2 (const char* file1, const char* file2)
 {
 	if ((fileExists(file1) == 1) && (fileExists(file2) == 1))
 	{
+		// the copies fileExists found: an active mod's first (gos_mods.h)
 		struct _stat st1, st2;
-		_stat(file1,&st1);
-		_stat(file2,&st2);
+		if (_stat(gos_ResolveReadPath(file1).c_str(),&st1) != 0 || _stat(gos_ResolveReadPath(file2).c_str(),&st2) != 0)
+			return false;
 		
 		if (st1.st_mtime < st2.st_mtime)
 			return true;
@@ -272,7 +291,8 @@ long File::open (const char* fName, FileMode _mode, long numChild, bool doNotLow
 		gosASSERT(fileMode == READ);
 		//----------------------------------------------------------------
 		//-- First, see if file is in normal place.  Useful for patches!!
-		handle = _open(fileName,_O_RDONLY | _O_BINARY);
+		//-- An active mod's copy comes before the game folder's (gos_mods.h).
+		handle = _open(gos_ResolveReadPath(fileName).c_str(),_O_RDONLY | _O_BINARY);
 
 		//------------------------------------------
 		//-- Next, see if file is in fastFile.
@@ -402,6 +422,20 @@ long File::open (const char* fName, FileMode _mode, long numChild, bool doNotLow
 			//---------------------------------------------------------------------
 			//-- FastFiles are all compressed.  Must read in entire chunk into RAM
 			//-- Then close fastfile!!!!!
+			// An entry claiming more than any game file holds is a broken or
+			// hostile archive: refuse it before allocating, and release the
+			// archive entry, which close() would skip with no image
+			// (remaster abbc6afc8).
+			const unsigned long kMaxInRamImage = 1ul << 30;
+			if (fileSize() > kMaxInRamImage)
+			{
+				fastFile->closeFast(fastFileHandle);
+				fastFile = NULL;
+				fastFileHandle = -1;
+				close();
+				return FILE_NOT_OPEN;
+			}
+
 			inRAM = TRUE;
 
 			fileImage = (unsigned char *)malloc(fileSize());
@@ -725,6 +759,10 @@ void File::close (void)
 		fileImage = NULL;
 		inRAM = FALSE;
 	}
+
+	// Forget the parent once out of its list: closing again after the
+	// parent was destroyed must not touch it (remaster b2c53f243).
+	parent = NULL;
 }
 
 //---------------------------------------------------------------------------
@@ -737,10 +775,13 @@ void File::deleteFile (void)
 		close();
 }
 
-long newPosition = 0;
 //---------------------------------------------------------------------------
 long File::seek (long pos, long from)
 {
+	// Relative to this file: it was a global shared by every File, so a
+	// SEEK_CUR on a RAM image moved from wherever any file last seeked
+	// (remaster 3b8fa9ae4).
+	long newPosition = logicalPosition;
 	switch (from)
 	{
 		case SEEK_SET:
@@ -862,6 +903,12 @@ long File::read (unsigned long pos, MemoryPtr buffer, long length)
 
 	if (inRAM && fileImage)
 	{
+		// bounded by the image, as read(buffer, length) is (remaster a770b3298)
+		const unsigned long size = getLength();
+		if ((pos >= size) || (length <= 0))
+			return(0);
+		if ((unsigned long)length > size - pos)
+			length = (long)(size - pos);
 		char *readAddress = ((char *)fileImage)+pos;
 		memcpy((char *)buffer,readAddress,length);
 		return(length);
@@ -901,7 +948,8 @@ unsigned char File::readByte (void)
 
 	if (inRAM && fileImage)
 	{
-		read((MemoryPtr)&value,sizeof(value));	// bounded by the image; zero past it
+		if (read((MemoryPtr)&value,sizeof(value)) != (long)sizeof(value))
+			value = 0;	// bounded by the image: a value cut by its end reads 0 (remaster a770b3298)
 	}
 	else if (fastFile)
 	{
@@ -935,7 +983,8 @@ short File::readWord (void)
 
 	if (inRAM && fileImage)
 	{
-		read((MemoryPtr)&value,sizeof(value));	// bounded by the image; zero past it
+		if (read((MemoryPtr)&value,sizeof(value)) != (long)sizeof(value))
+			value = 0;	// bounded by the image: a value cut by its end reads 0 (remaster a770b3298)
 	}
 	else if (fastFile)
 	{
@@ -975,7 +1024,8 @@ int File::readInt(void)
 
 	if (inRAM && fileImage)	
 	{
-		read((MemoryPtr)&value,sizeof(value));	// bounded by the image; zero past it
+		if (read((MemoryPtr)&value,sizeof(value)) != (long)sizeof(value))
+			value = 0;	// bounded by the image: a value cut by its end reads 0 (remaster a770b3298)
 	}
 	else if (fastFile)
 	{
@@ -1062,7 +1112,8 @@ float File::readFloat( void )
 
 	if (inRAM && fileImage)	
 	{
-		read((MemoryPtr)&value,sizeof(value));	// bounded by the image; zero past it
+		if (read((MemoryPtr)&value,sizeof(value)) != (long)sizeof(value))
+			value = 0;	// bounded by the image: a value cut by its end reads 0 (remaster a770b3298)
 	}
 	else if (fastFile)
 	{
@@ -1207,8 +1258,10 @@ long File::readLine (MemoryPtr buffer, long maxLength)
 			if ( logicalPosition > fileSize() )
 				return READ_PAST_EOF_ERR;
 
-			// skip the LF of a CRLF, if the file goes on that far
-			if( logicalPosition < fileSize() && readAddress[i]=='\n' )
+			// skip the LF of a CRLF, if the file goes on that far: only after
+			// a CR that ended the line, or an LF file's empty lines vanish
+			// (disk reads keep them; remaster f4114cd19, 8e9de8563)
+			if( (i - 1 < maxLength) && logicalPosition < fileSize() && readAddress[i - 1]=='\r' && readAddress[i]=='\n' )
 				logicalPosition+=1;
 		}
 		else

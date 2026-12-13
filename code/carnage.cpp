@@ -913,11 +913,16 @@ void Carnage::init (bool create, ObjectTypePtr _type)
 	
 			Check_Object(gosFX::EffectLibrary::Instance);
 			gosFX::Effect::Specification* gosEffectSpec = gosFX::EffectLibrary::Instance->Find(weaponEffects->GetEffectName(effectId));
-			
-			gosEffect = gosFX::EffectLibrary::Instance->MakeEffect(gosEffectSpec->m_effectID, flags);
-			gosASSERT(gosEffect != NULL);
-			
-			MidLevelRenderer::MLRTexturePool::Instance->LoadImages();
+
+			// An effect name missing from mc2.fx (mod data) has no spec:
+			// the explosion then has no effect, as artlry.cpp does.
+			if (gosEffectSpec)
+			{
+				gosEffect = gosFX::EffectLibrary::Instance->MakeEffect(gosEffectSpec->m_effectID, flags);
+				gosASSERT(gosEffect != NULL);
+
+				MidLevelRenderer::MLRTexturePool::Instance->LoadImages();
+			}
 		}
 
 		setFlag(OBJECT_FLAG_TANGIBLE, false);

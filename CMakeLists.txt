@@ -28,8 +28,14 @@ list(APPEND CMAKE_MODULE_PATH ${CMAKE_CURRENT_SOURCE_DIR}/cmake)
 # may have to help find_package bydetting path to FindSDL2.cmake
 #set(SDL2_DIR "${CMAKE_PREFIX_PATH}/cmake")
 
+# C++20 on every compiler (the Vulkan remaster's minimum). Extensions off:
+# -std=c++20, not gnu++20. No <format> yet: Pi OS Bookworm's GCC 12 lacks it.
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
 if(NOT MSVC)
-    set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -std=c++0x -ggdb")
+    set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -ggdb")
     # (-fpermissive was dropped: the code builds without it, and it hid
     # non-conforming code that Clang/MSVC then rejected)
     set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Wno-unused-local-typedefs -Werror=array-bounds -Wno-switch -Wwrite-strings -Wno-unknown-warning-option -Wunused-variable")
