@@ -41,6 +41,7 @@
 //-------------------------------------------------------------------------------
 // Include Files
 #include<toolos.hpp>
+#include "Gates/gate.h"
 
 #define USE_ASSEMBLY
 //-------------------------------------------------------------------------------
@@ -2672,7 +2673,7 @@ long TG_Shape::MultiTransformShape (Stuff::Matrix4D *shapeToClip, Stuff::Point3D
 //------------------------------------------------------------------------------
 bool TG_Shape::onMeshList (float forceZ, bool isHudElement)
 {
-	static const bool off = getenv("MC2_MESH_LIST") && getenv("MC2_MESH_LIST")[0] == '0';
+	static const bool off = !mc2::gate::get<"MC2_MESH_LIST">();
 	return !off && vrMeshPath() && (forceZ < 0.0f) && !isHudElement;
 }
 

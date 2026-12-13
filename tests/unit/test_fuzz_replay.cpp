@@ -23,6 +23,7 @@
 #include <cstring>
 #include <string>
 #include <vector>
+#include "Gates/gate_cold.h"
 
 namespace
 {
@@ -156,7 +157,7 @@ void mutate(std::vector<uint8_t>& b, Rng& rng, const std::vector<std::string>& t
 
 void run(FuzzTarget fn, const std::vector<uint8_t>& bytes)
 {
-	const char* last = getenv("MC2_FUZZ_REPLAY_LAST");
+	const char* last = mc2::gate::raw<"MC2_FUZZ_REPLAY_LAST">();
 	if (last)
 	{
 		FILE* f = fopen(last, "wb");
@@ -171,8 +172,7 @@ void run(FuzzTarget fn, const std::vector<uint8_t>& bytes)
 
 int mutantsPerSeed()
 {
-	const char* env = getenv("MC2_FUZZ_REPLAY_MUTANTS");
-	const int n = env ? atoi(env) : 150;
+	const int n = mc2::gate::get<"MC2_FUZZ_REPLAY_MUTANTS">();
 	return n < 0 ? 0 : n;
 }
 

@@ -49,6 +49,7 @@
 #ifndef USERINPUT_H
 #include"userinput.h"
 #endif
+#include "Gates/gate.h"
 
 extern void AG_ellipse_draw(PANE *pane, LONG xc, LONG yc, LONG width, LONG height, LONG color);
 extern void AG_ellipse_fill(PANE *pane, LONG xc, LONG yc, LONG width, LONG height, LONG color);
@@ -1814,7 +1815,7 @@ bool Camera::overlayToEye (const Stuff::Vector4D& anchor, float& x, float& y)
 //---------------------------------------------------------------------------
 bool Camera::drawsAll (void)
 {
-	static const bool forced = getenv("MC2_DRAW_ALL") && (getenv("MC2_DRAW_ALL")[0] == '1');
+	static const bool forced = mc2::gate::get<"MC2_DRAW_ALL">();
 	return forced || gos_IsVR();
 }
 
@@ -2168,7 +2169,7 @@ extern bool useLOSAngle;
 // still toggles it), a 20 m near plane (gamecam.cpp), a 25 m distance
 // floor (code/mechcmd2.cpp) and a raised look-at point (below). Defined in
 // mclib so the tools that link it need nothing of their own.
-bool freeCamera = envFlagEnabled(getenv("MC2_FREE_CAMERA"));
+bool freeCamera = mc2::gate::get<"MC2_FREE_CAMERA">();
 // A free camera's look-at point this high above the ground (ABL
 // setCameraPosition's z, code/ablmc2.cpp): a low camera tilted below the
 // horizon looks up at the mechs. Other cameras ignore it.
