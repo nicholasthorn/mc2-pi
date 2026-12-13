@@ -18,6 +18,7 @@
 #include "inifile.h"
 
 #include <cstdio>
+#include <ostream>   // doctest prints std::string_view; MSVC needs the full ostream
 #include <set>
 #include <string>
 #include <vector>
