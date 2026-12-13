@@ -365,6 +365,11 @@ void MechPurchaseScreen::end()
 		LogisticsData::instance->getInventory( list );
 		for ( EList< LogisticsMech*, LogisticsMech* >::EIterator iter = list.End(); !iter.IsDone(); iter-- )
 		{
+			// sellMech skips deployed mechs and sells another of the same
+			// variant instead, which may be an entry still ahead in this
+			// copy: skip deployed ones here so no freed entry is reached.
+			if ( (*iter)->getForceGroup() )
+				continue;
 			LogisticsData::instance->sellMech( (*iter) );
 		}
 

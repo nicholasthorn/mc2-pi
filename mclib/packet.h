@@ -46,6 +46,7 @@
 #define GetPacketType(offset) 		(((unsigned int)offset)>>TYPE_SHIFT)
 #define GetPacketOffset(offset)		(offset&OFFSET_MASK)
 #define SetPacketType(offset,type)	((offset)+((int)(type)<<TYPE_SHIFT))
+#define MAX_UNPACKED_PACKET_SIZE	(64u * 1024u * 1024u)	// no packet in any data set comes near
 
 #define TABLE_ENTRY(p) ((2+p)<<2)	// ((1+p)*sizeof(long))
 
@@ -67,6 +68,7 @@ class PacketFile : public File
 		int packetUnpackedSize;
 
 		int* seekTable;
+		bool seekTableInOrder;	// read table's offsets never go down
 
 		bool usesCheckSum;
 

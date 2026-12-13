@@ -2699,8 +2699,9 @@ void GameObjectManager::updateCaptureList (void) {
 		if (pilot) {
 			TacticalOrderPtr tacOrder;
 			tacOrder = pilot->getCurTacOrder();
-			if (tacOrder->code == TACTICAL_ORDER_CAPTURE) {
-				captureList[mover->getTeamId()][numCaptures[mover->getTeamId()]++] = tacOrder->targetWID;
+			long teamId = mover->getTeamId();
+			if ((tacOrder->code == TACTICAL_ORDER_CAPTURE) && (teamId >= 0) && (teamId < MAX_TEAMS) && (numCaptures[teamId] < MAX_CAPTURES_PER_TEAM)) {
+				captureList[teamId][numCaptures[teamId]++] = tacOrder->targetWID;
 			}
 		}
 	}

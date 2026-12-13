@@ -232,7 +232,9 @@ MLRShape::MLRShape(
 
 							Cast_Pointer(MLR_I_DeT_TMesh*, pt)->Copy(Cast_Pointer(MLR_I_DeT_PMesh*, pt_old));
 						}
-						pt_old->DetachReference();
+						// no branch matched (MLR_I_MT_PMesh): pt is still pt_old, in use
+						if (pt != pt_old)
+							pt_old->DetachReference();
 					}
 				}
 			}

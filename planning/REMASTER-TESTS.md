@@ -50,12 +50,12 @@ Fixed in our code, each with its test first:
 
 | Fix | Remaster commit |
 |---|---|
-| `CSVFile::countRows` counted every row but the last, so every CSV lost its last record | 8d83b3bb0 |
+| `CSVFile::countRows` counted every row but the last, so every CSV lost its last record (a stock change: approved by the user) | 8d83b3bb0 |
 | `File::readLine` on a RAM image swallowed an LF file's blank lines (disk kept them) | f4114cd19, 8e9de8563 |
 | `File::seek` SEEK_CUR on a RAM image moved from a global shared by every file | 3b8fa9ae4 |
 | `File::read(pos, ...)` on a RAM image read past the image; a value cut by the end read as a partial value | a770b3298 |
-| `PacketFile` read `seekTable[-n]` for a negative packet index | 7102e4824 |
-| `PacketFile` sized its seek table from an unchecked header (a 16-byte file asked for 2 GB) | b2c53f243 |
+| `PacketFile` read `seekTable[-n]` for a negative packet index (also fixed by #211; its version kept) | 7102e4824 |
+| `PacketFile` sized its seek table from an unchecked header (a 16-byte file asked for 2 GB; also fixed by #211; its version kept) | b2c53f243 |
 | `File::close` kept its parent, so a child closed after its parent was destroyed touched freed memory | b2c53f243 |
 | An FST entry claiming over 1 GiB was allocated, and on failure opened with no image | abbc6afc8 |
 | `fileExists` and `FastFileFind` missed a data file's own spelling (backslashes, upper case) on Linux, and a mixed-case FST entry was unreachable | 261297676 |
