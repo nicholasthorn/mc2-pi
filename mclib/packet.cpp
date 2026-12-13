@@ -169,6 +169,15 @@ long PacketFile::afterOpen (void)
 		firstPacketOffset = readInt();
 		
 		numPackets = (firstPacketOffset/sizeof(unsigned int))-2;
+
+		// The count comes from the file and sizes the seek table: it must
+		// describe a table that fits in the file (remaster b2c53f243).
+		if (firstPacketOffset < 8 || numPackets < 0 ||
+			8LL + 4LL * numPackets > (long long)getLength())
+		{
+			numPackets = 0;
+			return PACKET_OUT_OF_RANGE;
+		}
 	}
 
 	currentPacket = -1;
@@ -269,7 +278,7 @@ int PacketFile::readPacketOffset (int packet, int* lastType)
 {
 	unsigned int offset = -1;
 
-	if (packet < numPackets)
+	if ((packet >= 0) && (packet < numPackets))	// remaster 7102e4824
 	{
 		if (seekTable)
 			offset = seekTable[packet];
@@ -419,8 +428,9 @@ int PacketFile::seekPacket (int packet)
 {
 	int offset, next;
 
-	//sebi: packet is unsigned => always > 0 thank you clang
-	//if (packet < 0)
+	// a negative index read seekTable[-n] (remaster 7102e4824)
+	if (packet < 0)
+		return(PACKET_OUT_OF_RANGE);
 	if(packet >= numPackets)
 	{
 		STOP(("requested packet number %d is bigger than number of packets: %d\n", packet, numPackets));

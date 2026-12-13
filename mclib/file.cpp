@@ -406,6 +406,20 @@ long File::open (const char* fName, FileMode _mode, long numChild, bool doNotLow
 			//---------------------------------------------------------------------
 			//-- FastFiles are all compressed.  Must read in entire chunk into RAM
 			//-- Then close fastfile!!!!!
+			// An entry claiming more than any game file holds is a broken or
+			// hostile archive: refuse it before allocating, and release the
+			// archive entry, which close() would skip with no image
+			// (remaster abbc6afc8).
+			const unsigned long kMaxInRamImage = 1ul << 30;
+			if (fileSize() > kMaxInRamImage)
+			{
+				fastFile->closeFast(fastFileHandle);
+				fastFile = NULL;
+				fastFileHandle = -1;
+				close();
+				return FILE_NOT_OPEN;
+			}
+
 			inRAM = TRUE;
 
 			fileImage = (unsigned char *)malloc(fileSize());
@@ -716,8 +730,11 @@ void File::close (void)
 			systemHeap->Free(childList);
 	}
 	
+	// Forget the parent once out of its list: closing again after the
+	// parent was destroyed must not touch it (remaster b2c53f243).
 	if (parent != NULL)
 		parent->removeChild(this);
+	parent = NULL;
 
 	childList = NULL;
 	numChildren = 0;
@@ -741,10 +758,13 @@ void File::deleteFile (void)
 		close();
 }
 
-long newPosition = 0;
 //---------------------------------------------------------------------------
 long File::seek (long pos, long from)
 {
+	// Relative to this file: it was a global shared by every File, so a
+	// SEEK_CUR on a RAM image moved from wherever any file last seeked
+	// (remaster 3b8fa9ae4).
+	long newPosition = logicalPosition;
 	switch (from)
 	{
 		case SEEK_SET:
@@ -866,6 +886,12 @@ long File::read (unsigned long pos, MemoryPtr buffer, long length)
 
 	if (inRAM && fileImage)
 	{
+		// bounded by the image, as read(buffer, length) is (remaster a770b3298)
+		const unsigned long size = getLength();
+		if ((pos >= size) || (length <= 0))
+			return(0);
+		if ((unsigned long)length > size - pos)
+			length = (long)(size - pos);
 		char *readAddress = ((char *)fileImage)+pos;
 		memcpy((char *)buffer,readAddress,length);
 		return(length);
@@ -905,7 +931,8 @@ unsigned char File::readByte (void)
 
 	if (inRAM && fileImage)
 	{
-		read((MemoryPtr)&value,sizeof(value));	// bounded by the image; zero past it
+		if (read((MemoryPtr)&value,sizeof(value)) != (long)sizeof(value))
+			value = 0;	// bounded by the image: a value cut by its end reads 0 (remaster a770b3298)
 	}
 	else if (fastFile)
 	{
@@ -939,7 +966,8 @@ short File::readWord (void)
 
 	if (inRAM && fileImage)
 	{
-		read((MemoryPtr)&value,sizeof(value));	// bounded by the image; zero past it
+		if (read((MemoryPtr)&value,sizeof(value)) != (long)sizeof(value))
+			value = 0;	// bounded by the image: a value cut by its end reads 0 (remaster a770b3298)
 	}
 	else if (fastFile)
 	{
@@ -979,7 +1007,8 @@ int File::readInt(void)
 
 	if (inRAM && fileImage)	
 	{
-		read((MemoryPtr)&value,sizeof(value));	// bounded by the image; zero past it
+		if (read((MemoryPtr)&value,sizeof(value)) != (long)sizeof(value))
+			value = 0;	// bounded by the image: a value cut by its end reads 0 (remaster a770b3298)
 	}
 	else if (fastFile)
 	{
@@ -1016,7 +1045,8 @@ long File::readLong (void)
 
 	if (inRAM && fileImage)	
 	{
-		read((MemoryPtr)&value,sizeof(value));	// bounded by the image; zero past it
+		if (read((MemoryPtr)&value,sizeof(value)) != (long)sizeof(value))
+			value = 0;	// bounded by the image: a value cut by its end reads 0 (remaster a770b3298)
 	}
 	else if (fastFile)
 	{
@@ -1066,7 +1096,8 @@ float File::readFloat( void )
 
 	if (inRAM && fileImage)	
 	{
-		read((MemoryPtr)&value,sizeof(value));	// bounded by the image; zero past it
+		if (read((MemoryPtr)&value,sizeof(value)) != (long)sizeof(value))
+			value = 0;	// bounded by the image: a value cut by its end reads 0 (remaster a770b3298)
 	}
 	else if (fastFile)
 	{

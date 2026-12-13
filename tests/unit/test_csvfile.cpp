@@ -374,4 +374,17 @@ TEST_CASE("a cell read leaves the file where reading its row does, and row 0 is 
 	remove(kOrderScratch);
 }
 
+// Ported from mc2-vulkan-remastered tests/unit/test_csvfile.cpp (c5bc87466).
+TEST_CASE("readString into a too-small buffer returns -2 (initVariants skips the row)")
+{
+	// The caller checks for -2 on the File Name cell: copyString leaves the
+	// buffer unterminated on overflow, so the caller must not read it.
+	CSVFile csv;
+	const std::string path = fixturePath("buildings_smoke.csv");
+	REQUIRE(csv.open(path.c_str()) == NO_ERR);
+	char tiny[4] = {0};
+	CHECK(csv.readString(4, 4, tiny, sizeof(tiny)) == -2);	// "BUILDING" > 4
+	csv.close();
+}
+
 } // TEST_SUITE("CsvFile")
