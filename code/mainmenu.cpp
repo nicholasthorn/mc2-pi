@@ -149,7 +149,7 @@ int MainMenu::init( FitIniFile& file )
 	singleLoadDlg.init( &mpFile );
 
 	// more than stock to choose from (QUEST-ONE-APP.md)
-	bModsOffered = gos_ModEntries( "" ).size() > 1;
+	bModsOffered = gos_ModsOffered();
 
 	introMovie = 0;
 

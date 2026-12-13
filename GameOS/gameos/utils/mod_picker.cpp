@@ -14,13 +14,6 @@ bool space(char c)
     return c == ' ' || c == '\t';
 }
 
-std::string lower(std::string s)
-{
-    for (char& c : s)
-        c = static_cast<char>(tolower(static_cast<unsigned char>(c)));
-    return s;
-}
-
 // value of `st <key> = "<value>"` on this line, if it is one
 std::optional<std::string> stValue(std::string_view line, std::string_view key)
 {
@@ -75,19 +68,13 @@ std::vector<Entry> entries(const std::vector<Folder>& folders, std::string_view 
     for (const Folder& f : folders) {
         if (!mod_layers::validId(f.name))
             continue;
-        if (f.hasManifest && f.manifest.type == "dependency")
+        if (f.manifest.type == "dependency")
             continue;
-        Entry e;
-        e.id = f.name;
-        e.label = (f.hasManifest && !f.manifest.name.empty()) ? f.manifest.name : f.name;
-        if (f.hasManifest) {
-            e.description = f.manifest.description;
-            e.version = f.manifest.version;
-        }
-        games.push_back(e);
+        games.push_back({ f.name, f.manifest.name.empty() ? f.name : f.manifest.name, f.manifest.description,
+                          f.manifest.version });
     }
     std::stable_sort(games.begin(), games.end(), [](const Entry& a, const Entry& b) {
-        const std::string la = lower(a.label), lb = lower(b.label);
+        const std::string la = mod_layers::lower(a.label), lb = mod_layers::lower(b.label);
         return la != lb ? la < lb : a.id < b.id;
     });
     Entry stock;
@@ -118,10 +105,12 @@ std::vector<std::string> restartArgs(const std::vector<std::string>& args)
     std::vector<std::string> out;
     for (size_t i = 0; i < args.size(); ++i) {
         const RunFlag* flag = nullptr;
-        if (i > 0)
+        if (i > 0) {
+            const std::string arg = mod_layers::lower(args[i]);
             for (const RunFlag& f : runFlags)
-                if (lower(args[i]) == f.name)
+                if (arg == f.name)
                     flag = &f;
+        }
         if (!flag) {
             out.push_back(args[i]);
             continue;

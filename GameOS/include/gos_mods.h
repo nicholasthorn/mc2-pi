@@ -5,6 +5,8 @@
 #include <string_view>
 #include <vector>
 
+#include <utils/mod_picker.h>
+
 // Mod folders: mods/<id>/ in the game folder, read before the game folder
 // itself for every read of a game file by relative path
 // (planning/future-features/MOD-FORMAT.md). Writes are never redirected.
@@ -31,16 +33,14 @@ bool gos_ModChosenAtLaunch();
 const char* gos_ModLaunchNote();
 
 // A game the main menu's MODS list offers; id "" is the base game.
-struct gosModEntry {
-    std::string id;
-    std::string label;
-    std::string description;
-    std::string version;
-};
+using gosModEntry = mod_picker::Entry;
 
 // The games in mods/ (utils/mod_picker.h), the base game first under
 // stockLabel.
 std::vector<gosModEntry> gos_ModEntries(std::string_view stockLabel);
+
+// Whether that list offers more than the base game (the MODS button shows).
+bool gos_ModsOffered();
 
 // The folder for this run's saves under the user folder, made if missing:
 // <user>/savegame/ with no active mod, <user>/mods/<id>/savegame/ with one,
@@ -52,7 +52,8 @@ std::string gos_SaveDir(std::string_view userDir);
 void gos_RequestRestart();
 bool gos_RestartRequested();
 
-// The command line of that restart: this run's, without -mod <id>.
+// The command line of that restart: this run's, without its -mod, -mission
+// and network flags (mod_picker::restartArgs).
 std::vector<std::string> gos_RestartArgs();
 
 // The path to open to read path: mods/<id>/<path> from the first layer that

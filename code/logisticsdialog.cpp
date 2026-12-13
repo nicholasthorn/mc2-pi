@@ -20,6 +20,7 @@ LogisticsDialog.cpp			: Implementation of the LogisticsDialog component.
 #include"gamesound.h"
 #include<utils/str_bounded.h>
 #include"ffile.h"
+#include<algorithm>
 #include<memory>
 #include<set>
 #include<string>
@@ -860,8 +861,6 @@ void LogisticsSaveDialog::update()
 	if ( bMods )
 	{
 		getButton( YES )->disable( !modPlayable() );
-		if ( getButton( DELETE_BUTTON ) )
-			getButton( DELETE_BUTTON )->disable( true );
 	}
 	else if ( (bLoad || bCampaign) && fileName.Length() )
 	{
@@ -1097,6 +1096,8 @@ void LogisticsSaveDialog::beginMods()
 	beginLoad( true );	// the load dialog, without its scan of the saves
 	bLoad = 0;
 	bMods = true;
+	if ( getButton( DELETE_BUTTON ) )	// a game is not deleted from here
+		getButton( DELETE_BUTTON )->disable( true );
 
 	textObjects[0].setText( "CHOOSE GAME" );
 	textObjects[1].setText( "GAMES AND MODS" );
@@ -1120,12 +1121,21 @@ void LogisticsSaveDialog::beginMods()
 			picked = static_cast<int>( i );
 	}
 
+	selectGame( picked );
+}
+
+// Picks a line of the MODS list as a click does: selected, highlighted, in
+// the edit box, its id the selectedName.
+void LogisticsSaveDialog::selectGame( int item )
+{
 	selectedName = "";
 	edits[0].setEntry( "" );
-	aListItem* pItem = gameListBox.GetItem( picked );
+	for ( int i = 0; i < gameListBox.GetItemCount(); i++ )
+		gameListBox.GetItem( i )->setColor( edits[0].getColor() );
+	aListItem* pItem = gameListBox.GetItem( item );
 	if ( pItem )
 	{
-		gameListBox.SelectItem( picked );
+		gameListBox.SelectItem( item );
 		pItem->setColor( edits[0].getHighlightColor() );
 		edits[0].setEntry( static_cast<aTextListItem*>( pItem )->getText() );
 		selectedName = static_cast<aLocalizedListItem*>( pItem )->getHiddenText();
@@ -1149,18 +1159,21 @@ bool LogisticsSaveDialog::modPlayable()
 void LogisticsSaveDialog::updateModInfo()
 {
 	statics[MAP_STATIC].setColor( 0 );
-	std::string info;
-	const std::string id = ( selectedName == "-" ) ? std::string() : std::string( selectedName.Data() );
-	for ( const gosModEntry& e : modEntries )
-	{
-		if ( !selectedName.Length() || e.id != id )
-			continue;
-		info = e.description;
-		if ( e.version.size() )
-			info += ( info.size() ? "\n" : "" ) + std::string( "Version " ) + e.version;
-	}
 	if ( gos_ModChosenAtLaunch() )
-		info = gos_ModLaunchNote();
+	{
+		textObjects[2].setText( gos_ModLaunchNote() );
+		return;
+	}
+	const std::string id = ( selectedName == "-" ) ? std::string() : std::string( selectedName.Data() );
+	const auto e = std::find_if( modEntries.begin(), modEntries.end(),
+		[&id]( const gosModEntry& m ) { return m.id == id; } );
+	std::string info;
+	if ( selectedName.Length() && e != modEntries.end() )
+	{
+		info = e->description;
+		if ( e->version.size() )
+			info += ( info.size() ? "\n" : "" ) + std::string( "Version " ) + e->version;
+	}
 	textObjects[2].setText( info.c_str() );
 }
 

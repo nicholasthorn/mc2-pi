@@ -172,20 +172,19 @@ std::vector<gosModEntry> gos_ModEntries(std::string_view stockLabel)
             std::error_code entryError;
             if (!it->is_directory(entryError))
                 continue;
-            mod_picker::Folder f;
-            f.name = it->path().filename().string();
-            std::string text, error;
-            f.hasManifest = readText((it->path() / "mod.json").string(), text) &&
-                            mod_layers::parseManifest(text, f.manifest, error);
-            folders.push_back(f);
+            const std::string name = it->path().filename().string();
+            if (mod_layers::validId(name))
+                folders.push_back({ name, manifestOf(name) });
         } catch (const std::exception&) {
             // a name the narrow encoding cannot hold (Windows): not a mod id
         }
     }
-    std::vector<gosModEntry> out;
-    for (const mod_picker::Entry& e : mod_picker::entries(folders, stockLabel))
-        out.push_back({ e.id, e.label, e.description, e.version });
-    return out;
+    return mod_picker::entries(folders, stockLabel);
+}
+
+bool gos_ModsOffered()
+{
+    return mod_picker::hasGames(gos_ModEntries(""));
 }
 
 std::string gos_SaveDir(std::string_view userDir)

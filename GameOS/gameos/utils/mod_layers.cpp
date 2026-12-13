@@ -174,11 +174,6 @@ bool isLayerChar(char c) {
     return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '.' || c == '_' || c == '-';
 }
 
-std::string lower(std::string s) {
-    for (char& c : s)
-        c = (char)std::tolower((unsigned char)c);
-    return s;
-}
 
 // Where layer id keeps the game folder's path norm.
 std::string layerPath(std::string_view id, std::string_view norm) {
@@ -225,6 +220,12 @@ bool parseManifest(const std::string& text, Manifest& out, std::string& error)
     if (!j.atEnd())
         return j.fail(error, "text after the object");
     return true;
+}
+
+std::string lower(std::string s) {
+    for (char& c : s)
+        c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    return s;
 }
 
 bool validId(const std::string& id)

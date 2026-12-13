@@ -213,6 +213,7 @@ class LogisticsSaveDialog : public LogisticsDialog
 		bool	bMods;
 		std::vector<gosModEntry> modEntries;
 		bool	modPlayable();
+		void	selectGame( int item );
 		void	updateModInfo();
 
 		void updateMissionInfo();

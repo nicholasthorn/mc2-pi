@@ -95,7 +95,7 @@ protected:
 		bool			outlineText; // draw empty square around text rect
 		bool			outline;		// draw empty square around button
 		long			textAlign;
-		char			text[32];	// setText( const char* ); "" for textID
+		char			text[32];	// setText( std::string_view ); "" for textID
 	};
 
 	aButtonData		data;

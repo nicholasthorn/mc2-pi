@@ -721,7 +721,6 @@ static void restart_app()
         env->ExceptionClear();
         log_warning("[MODS] cannot restart: restartApp failed");
     } else if(!restart) {
-        env->ExceptionClear();
         log_warning("[MODS] cannot restart: no MC2Activity.restartApp");
     } else {
         log_info("[MODS] restarting");
@@ -731,15 +730,13 @@ static void restart_app()
     env->DeleteLocalRef(activity);
     fflush(stdout);
 #else
-    // the same command line without -mod, which would win over options.cfg.
-    // A game chosen by the environment cannot be changed in the game
-    // (LogisticsSaveDialog::modPlayable), so it is never here.
-    const std::vector<std::string> args = gos_RestartArgs();
+    // this run's command line less what belongs to the run, -mod (which
+    // would win over options.cfg) among it. A game chosen by the environment
+    // cannot be changed in the game (LogisticsSaveDialog::modPlayable), so it
+    // is never here.
+    std::vector<std::string> args = gos_RestartArgs();
     if(args.empty())
         return;
-    std::vector<std::string> quoted;
-    std::vector<char*> argv;
-    gos_LogFileHandOver();
 #ifdef PLATFORM_WINDOWS
     char* exe = nullptr;   // this program's full path
     if(_get_pgmptr(&exe) != 0 || !exe) {
@@ -747,18 +744,18 @@ static void restart_app()
         return;
     }
     // _spawnv joins the arguments with spaces
-    for(const std::string& a : args)
-        quoted.push_back(mod_picker::spawnArgument(a));
-    for(std::string& a : quoted)
-        argv.push_back(&a[0]);
+    for(std::string& a : args)
+        a = mod_picker::spawnArgument(a);
+#endif
+    std::vector<char*> argv;
+    for(std::string& a : args)
+        argv.push_back(a.data());
     argv.push_back(nullptr);
+    gos_LogFileHandOver();
+#ifdef PLATFORM_WINDOWS
     if(_spawnv(_P_NOWAIT, exe, argv.data()) == -1)
         log_warning("[MODS] cannot restart %s: error %d", exe, errno);
 #else
-    quoted = args;
-    for(std::string& a : quoted)
-        argv.push_back(&a[0]);
-    argv.push_back(nullptr);
     execv("/proc/self/exe", argv.data());
     // no /proc (not Linux): by the name it was started with
     execvp(argv[0], argv.data());

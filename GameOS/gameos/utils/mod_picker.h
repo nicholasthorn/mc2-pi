@@ -19,10 +19,9 @@ namespace mod_picker {
 // against validId: the caller does that and says so.
 std::string optionsActiveMod(std::string_view optionsText);
 
-// A folder in mods/, with its mod.json when it has one that parsed.
+// A folder in mods/ and its mod.json (empty fields when it has none).
 struct Folder {
     std::string name;
-    bool hasManifest = false;
     mod_layers::Manifest manifest;
 };
 

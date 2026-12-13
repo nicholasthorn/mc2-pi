@@ -186,9 +186,7 @@ const char* UiSmokeDriver::pickMod()
 	}
 	if (found < 0)
 		return "no such game in the list";
-	list.SelectItem(found);
-	dialog->edits[0].setEntry(static_cast<aTextListItem*>(list.GetItem(found))->getText());
-	dialog->selectedName = static_cast<aLocalizedListItem*>(list.GetItem(found))->getHiddenText();
+	dialog->selectGame(static_cast<int>(found));
 	if (!dialog->modPlayable())
 		return "the game cannot be played from here";
 	return pressButton(dialog, LogisticsScreen::YES);

@@ -15,7 +15,6 @@ Folder folder(const std::string& name, const std::string& type, const std::strin
 {
     Folder f;
     f.name = name;
-    f.hasManifest = true;
     f.manifest.id = name;
     f.manifest.type = type;
     f.manifest.name = label;
