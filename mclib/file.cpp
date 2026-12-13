@@ -1242,8 +1242,10 @@ long File::readLine (MemoryPtr buffer, long maxLength)
 			if ( logicalPosition > fileSize() )
 				return READ_PAST_EOF_ERR;
 
-			// skip the LF of a CRLF, if the file goes on that far
-			if( logicalPosition < fileSize() && readAddress[i]=='\n' )
+			// skip the LF of a CRLF, if the file goes on that far: only after
+			// a CR that ended the line, or an LF file's empty lines vanish
+			// (disk reads keep them; remaster f4114cd19, 8e9de8563)
+			if( (i - 1 < maxLength) && logicalPosition < fileSize() && readAddress[i - 1]=='\r' && readAddress[i]=='\n' )
 				logicalPosition+=1;
 		}
 		else
