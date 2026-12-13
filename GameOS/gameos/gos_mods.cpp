@@ -14,6 +14,7 @@
 #include <direct.h>
 #endif
 #include <vector>
+#include "Gates/gate_cold.h"
 
 namespace {
 
@@ -78,12 +79,12 @@ bool gos_ModsInit(int argc, char** argv)
     g_layers.clear();
 
     std::string active;
-    if (const char* env = getenv("MC2_ACTIVE_MOD"))
+    if (const char* env = mc2::gate::raw<"MC2_ACTIVE_MOD">())
         active = env;
     for (int i = 1; i + 1 < argc; ++i)
         if (strcmp(argv[i], "-mod") == 0)
             active = argv[i + 1];
-    const char* envDeps = getenv("MC2_MOD_DEPS");
+    const char* envDeps = mc2::gate::raw<"MC2_MOD_DEPS">();
     const std::vector<std::string> extra = mod_layers::splitList(envDeps ? envDeps : "");
     if (active.empty() && extra.empty())
         return true;   // the base game, as without mods

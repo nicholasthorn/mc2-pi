@@ -90,6 +90,7 @@ include_directories(${THIRDPARTY_INCLUDE_DIRS})
 
 add_definitions(-DBGR)
 add_library(mclib ${SOURCES})
+target_link_libraries(mclib PUBLIC mc2_gate)	# Gates/: the MC2_* switches
 
 # new code: strict warnings (see MC2_STRICT_WARNINGS); file.h brings in dstd.h's
 # MSVC "#pragma warning" lines, as for the code/ files in the top-level list
