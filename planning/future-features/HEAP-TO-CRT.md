@@ -21,12 +21,12 @@ sanitized smoke and the Quest build can judge on its own.
 - Destroying a `UserHeap` (`gos_DestroyMemoryHeap`) frees the heap record, not
   the blocks allocated from it. Those blocks leak, as they did when the
   heaps were made.
-- Counts: about 526 `Heap->Malloc` / `Free` call sites, including:
+- Counts: about 520 `Heap->Malloc` / `Free` call sites, including:
 
   | Heap | Call sites |
   |---|---|
   | `systemHeap` | 225 |
-  | `tglHeap` | 63 |
+  | `tglHeap` | 59 |
   | `objectCache` | 35 |
   | `appearanceHeap` | 31 |
   | `terrainHeap` | 30 |
@@ -34,7 +34,7 @@ sanitized smoke and the Quest build can judge on its own.
 
   There are also 49 classes with their own `operator new` / `delete` onto a named heap.
 - The heap sizes in `system.cfg` are read in `mechcmd2.cpp`,
-  `logmain.cpp` (not built) and `soundsys.cpp`.
+  `logmain.cpp` (not built) and `mclib/soundsys.cpp`.
 
 ## What the remaster did
 
