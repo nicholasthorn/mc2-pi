@@ -14,6 +14,7 @@
 #include "utils/string_utils.h"
 #include "utils/str_bounded.h"
 #include "gos_xr.h"
+#include "Gates/gate.h"
 
 #ifdef _DEBUG
 static int enter_debugger = 1;
@@ -122,7 +123,7 @@ void gos_SetLogFlush(void (*flush)())
 // it was guarding. Fatal and ABL_Fatal end through gos_FatalExit either way.
 static void stop_exit_unless_disabled(const char* text)
 {
-    static const bool exits = envFlagOr(getenv("MC2_STOP_EXITS"), true);
+    static const bool exits = mc2::gate::get<"MC2_STOP_EXITS">();
     if (exits)
         exit_after_error(text, "MC2_STOP_EXITS=0 carries on");
 }

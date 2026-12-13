@@ -114,6 +114,7 @@
 //#endif
 
 #include "../resource.h"
+#include "Gates/gate.h"
 
 #ifdef USE_MISSION_RESULTS_SCREEN
 extern bool EventsToMissionResultsScreen;
@@ -4068,8 +4069,7 @@ bool MultiPlayer::resultsFrameDone (void) {
 		return(false);
 	static long frames = -1;
 	if (frames < 0) {
-		const char* wanted = getenv("MC2_NET_RESULTS_FRAMES");
-		frames = wanted ? atol(wanted) : 1;
+		frames = mc2::gate::get<"MC2_NET_RESULTS_FRAMES">();
 		if (frames < 1)
 			frames = 1;
 	}

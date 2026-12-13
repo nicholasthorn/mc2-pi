@@ -41,6 +41,7 @@
 #include <poll.h>
 #include <unistd.h>
 #endif
+#include "Gates/gate_cold.h"
 
 extern graphics::RenderContextHandle gos_GetRenderContext();
 extern void gos_DestroyRenderer();
@@ -188,7 +189,7 @@ static void bench_capture(const std::string& name)
     // row first: masks for staged cutscene shots (the sky is where nothing
     // was drawn; layers by distance). Desktop GL only: GLES cannot read
     // depth back.
-    static const bool depth = envFlagEnabled(getenv("MC2_SHOT_DEPTH"));
+    static const bool depth = mc2::gate::get<"MC2_SHOT_DEPTH">();
     if(depth) {
         std::vector<uint16_t> z((size_t)w * h);
         glPixelStorei(GL_PACK_ALIGNMENT, 1);
@@ -274,7 +275,7 @@ static void perf_control(bool enable)
 static void perf_open_control()
 {
 #ifndef PLATFORM_WINDOWS
-    const char* ctl = getenv("MC2_PERF_CTL");
+    const char* ctl = mc2::gate::raw<"MC2_PERF_CTL">();
     if(!ctl || !*ctl)
         return;
     // Non-blocking opens: the launcher normally holds both FIFOs open
@@ -286,7 +287,7 @@ static void perf_open_control()
         fflush(stdout);
         return;
     }
-    const char* ack = getenv("MC2_PERF_ACK");
+    const char* ack = mc2::gate::raw<"MC2_PERF_ACK">();
     if(ack && *ack) {
         g_perf_ack = open(ack, O_RDONLY | O_NONBLOCK);
         if(g_perf_ack < 0)
@@ -355,7 +356,7 @@ static bool mouse_grab_allowed()
     static bool decided = false;
     if(!decided) {
         decided = true;
-        const char* setting = getenv("MC2_MOUSE_GRAB");
+        const char* setting = mc2::gate::raw<"MC2_MOUSE_GRAB">();
         if(setting && setting[0])
         {
             if(strcmp(setting, "0") == 0)
@@ -675,6 +676,10 @@ static bool android_prepare(int& argc, char**& argv)
         setenv(setting.first.c_str(), setting.second.c_str(), 1);
         printf("[ANDROID] %s=%s\n", setting.first.c_str(), setting.second.c_str());
     }
+    // gate reads from now on see these values. A global that copied a gate
+    // before main (freeCamera, useLOSAngle: MC2_FREE_CAMERA) keeps the old
+    // one, as with getenv; the [CONFIG v1] dump names it (warn=premain)
+    mc2::gate::invalidateAll();
     args.insert(args.begin(), (argc > 0 && argv[0]) ? argv[0] : "mc2");
     for(std::string& a : args)
         argvs.push_back(&a[0]);
@@ -708,6 +713,8 @@ static int end_main(int code)
 
 int main(int argc, char** argv)
 {
+    // gate reads from here on are not static initialisers' (Gates/gate_cold.h)
+    mc2::gate::markMainEntered();
 #ifdef __ANDROID__
     if(!android_prepare(argc, argv))
         return end_main(1);
@@ -770,6 +777,9 @@ int main(int argc, char** argv)
     }
     // on an automated run too: to stderr, and scripts/net_smoke.sh names the lines
     gos_LogFileCatchCrashes();
+    // the MC2_* switches this run sees, as [CONFIG v1] lines: those the
+    // environment sets, then a summary (MC2_CONFIG_DUMP=all: every one)
+    mc2::gate::dumpConfig(stderr);
 
     // -mod <id> / MC2_ACTIVE_MOD: mods/<id>/ is read before the game folder
     // (planning/future-features/MOD-FORMAT.md). Before any game file is read,
@@ -886,7 +896,7 @@ int main(int argc, char** argv)
         // (headset frames in VR), named "shot", for missions without a bench
         // scenario. A list, n1,n2,...: one each, named "shot<n>" (staged
         // cutscene art, planning/future-features/ENGINE-STAGED-ART.md).
-        static const std::vector<long> shot_frames = parse_shot_frames(getenv("MC2_SHOT_FRAME"));
+        static const std::vector<long> shot_frames = parse_shot_frames(mc2::gate::raw<"MC2_SHOT_FRAME">());
         if(g_bench && g_gameplay_started &&
            std::find(shot_frames.begin(), shot_frames.end(), frame_count) != shot_frames.end())
             g_bench_shot = shot_frames.size() == 1 ? std::string("shot") : "shot" + std::to_string(frame_count);

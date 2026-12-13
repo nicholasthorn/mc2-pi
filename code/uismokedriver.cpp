@@ -40,6 +40,7 @@
 #include <stdlib.h>
 
 #include <chrono>
+#include "Gates/gate_cold.h"
 
 // mechcmd2.cpp: the options screen of a mission (Ctrl+O), and the flag that
 // asks for it
@@ -418,7 +419,7 @@ const char* UiSmokeDriver::press(UiAction action)
 		return "screen is gone";
 	case UiAction::MpPickMap:
 		if (MPParameterScreen* params = dynamic_cast<MPParameterScreen*>(screen)) {
-			const char* name = getenv("MC2_UISMOKE_MAP");
+			const char* name = mc2::gate::raw<"MC2_UISMOKE_MAP">();
 			if (!name || !*name)
 				return "mp-params+map needs MC2_UISMOKE_MAP (a map's file name)";
 			if (!params->getButton(101))
@@ -507,7 +508,7 @@ const char* UiSmokeDriver::press(UiAction action)
 		return pressButton(menu, MM_MSG_RETURN_TO_GAME);
 	case UiAction::OpenSave:
 		// savePath is the player's config unless smoke.sh made a throwaway one
-		if (!getenv("MC2_UISMOKE_SAVES"))
+		if (!mc2::gate::get<"MC2_UISMOKE_SAVES">())
 			return "saving needs smoke.sh's throwaway config directory (MC2_UISMOKE_SAVES)";
 		return pressButton(menu, MM_MSG_SAVE);
 	case UiAction::OpenLoad:
@@ -638,7 +639,7 @@ const char* UiSmokeDriver::press(UiAction action)
 	case UiAction::PickCampaign: {
 		// a walk cannot carry a campaign's file name ("mercenarys star"):
 		// smoke runs name it in the environment
-		const char* name = getenv("MC2_UISMOKE_CAMPAIGN");
+		const char* name = mc2::gate::raw<"MC2_UISMOKE_CAMPAIGN">();
 		if (!name || !*name)
 			return "campaign+pick needs MC2_UISMOKE_CAMPAIGN (a campaign's file name)";
 		return pickCampaign(name);
@@ -672,11 +673,11 @@ void UiSmokeDriver::update()
 			return;
 		}
 		// a longer hold, to take pictures of the screens
-		if (const char* hold = getenv("MC2_UISMOKE_HOLD"))
-			g_walk.holdFrames = atol(hold);
+		if (mc2::gate::isSet<"MC2_UISMOKE_HOLD">())
+			g_walk.holdFrames = mc2::gate::get<"MC2_UISMOKE_HOLD">();
 		// a step can wait on another player, who is loading under a sanitizer
-		if (const char* timeout = getenv("MC2_UISMOKE_TIMEOUT"))
-			g_walk.timeoutSeconds = (float)atof(timeout);
+		if (mc2::gate::isSet<"MC2_UISMOKE_TIMEOUT">())
+			g_walk.timeoutSeconds = mc2::gate::get<"MC2_UISMOKE_TIMEOUT">();
 		printf("[UISMOKE] walk of %ld screens: %s\n", g_walk.numSteps(), text);
 		fflush(stdout);
 		g_last = std::chrono::steady_clock::now();
