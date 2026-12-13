@@ -23,10 +23,7 @@ endif("${CMAKE_SIZEOF_VOID_P}" EQUAL "8")
 set(CMAKE_EXPORT_COMPILE_COMMANDS "ON")
 
 list(APPEND CMAKE_MODULE_PATH ${CMAKE_PREFIX_PATH}/cmake)
-list(APPEND CMAKE_MODULE_PATH ${CMAKE_CURRENT_SOURCE_DIR}/cmake/sdl2)
 list(APPEND CMAKE_MODULE_PATH ${CMAKE_CURRENT_SOURCE_DIR}/cmake)
-# may have to help find_package bydetting path to FindSDL2.cmake
-#set(SDL2_DIR "${CMAKE_PREFIX_PATH}/cmake")
 
 # C++20 on every compiler (the Vulkan remaster's minimum). Extensions off:
 # -std=c++20, not gnu++20. No <format> yet: Pi OS Bookworm's GCC 12 lacks it.
@@ -118,14 +115,12 @@ endif()
 add_definitions(-DUSE_ASSEMBLER_CODE=0)
 add_definitions(-DLINUX_BUILD)
 
-find_package(SDL2 REQUIRED CONFIG REQUIRED COMPONENTS SDL2)
-find_package(SDL2_mixer REQUIRED)
-# Android: SDL's Java activity calls SDL_main itself (no SDL2main), and the
-# tools that need SDL2_ttf (text_tool) are not built there
-if(NOT ANDROID)
-    find_package(SDL2 REQUIRED CONFIG REQUIRED COMPONENTS SDL2main)
-    find_package(SDL2_ttf REQUIRED)
-endif()
+# SDL3, SDL3_mixer and (for text_tool) SDL3_ttf: installed, SDL's Visual C++
+# packages, or built from the pinned sources (cmake/mc2_sdl3.cmake). There is no
+# SDL3main: <SDL3/SDL_main.h> in gameosmain.cpp does its work, and on Android
+# makes main() the SDL_main that SDL's Java activity calls.
+include(mc2_sdl3)
+set(SDL3_LIBRARIES SDL3::SDL3)
 find_package(ZLIB REQUIRED)
 
 # MC2_GLES: render through OpenGL ES 3.1 (Raspberry Pi 4/400) instead of
@@ -184,8 +179,6 @@ if(MC2_ARCORE)
     message("The phone's tabletop through ARCore")
 endif()
 
-message("Found SDL2 package ${SDL2_LIBRARIES}" )
-message("SDL2 prefix: ${SDL2_PREFIX}")
 message("OPENGL library found in ${OPENGL}")
 message("GLEW library found in ${GLEW}")
 message("Zlib library found in ${ZLIB}")
@@ -369,7 +362,7 @@ endif()
 
 if(ANDROID)
     # SDL's Java activity loads the game as libmain.so and calls SDL_main
-    # (SDL.h renames main) on its own thread; see android/README.md
+    # (SDL_main.h renames main) on its own thread; see android/README.md
     add_library(mc2 SHARED ${SOURCES} ${MAIN_SRC})
     set_target_properties(mc2 PROPERTIES OUTPUT_NAME main)
 else()
@@ -398,7 +391,12 @@ if(MC2_STRICT_WARNINGS)
         PROPERTIES COMPILE_OPTIONS
         "${MC2_STRICT_WARNINGS};-Wno-unknown-pragmas;${_mc2_legacy_isystem}")
 endif()
-target_link_libraries(mc2 mclib gosfx mlr stuff gui gameos gameos_main windows ZLIB::ZLIB ${SDL2_LIBRARIES} SDL2_mixer::SDL2_mixer ${ADDITIONAL_LIBS} ${MC2_GL_LIBS})
+target_link_libraries(mc2 mclib gosfx mlr stuff gui gameos gameos_main windows ZLIB::ZLIB ${SDL3_LIBRARIES} SDL3_mixer::SDL3_mixer ${ADDITIONAL_LIBS} ${MC2_GL_LIBS})
+if(MC2_SDL3_RUNTIME_DLLS)
+    # Windows: SDL's DLLs next to mc2.exe, so it runs from the build tree
+    add_custom_command(TARGET mc2 POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different ${MC2_SDL3_RUNTIME_DLLS} "$<TARGET_FILE_DIR:mc2>")
+endif()
 if(MC2_NET)
     # two processes over the real transport: CTest on the desktop, by hand on a Quest
     add_executable(net_ping tests/net/net_ping.cpp GameOS/gameos/gos_net_gns.cpp)
