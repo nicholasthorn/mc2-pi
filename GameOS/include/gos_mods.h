@@ -2,6 +2,7 @@
 #define GOS_MODS_H
 
 #include <string>
+#include <vector>
 
 // Mod folders: mods/<id>/ in the game folder, read before the game folder
 // itself for every read of a game file by relative path
@@ -26,5 +27,9 @@ std::string gos_ResolveReadPath(const char* path);
 // without, path unchanged. Keeps a cache built from a mod's data out of the
 // shared game folder.
 std::string gos_CachePath(const char* path);
+
+// The folder dir as each mod layer holds it (mods/<id>/<dir>/), highest
+// first; none without mods. For listings that should show what mods add.
+std::vector<std::string> gos_ModLayerDirs(const char* dir);
 
 #endif

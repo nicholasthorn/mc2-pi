@@ -224,6 +224,19 @@ TEST_CASE("resolve: the first layer holding the file wins, else the path is unch
     CHECK(calls == 0);
 }
 
+TEST_CASE("a folder as each layer holds it, for listings") {
+    std::vector<std::string> layers = {"camp", "core"};
+    CHECK(mod_layers::layerDirs("data/campaign/", layers) ==
+          std::vector<std::string>{"mods/camp/data/campaign/", "mods/core/data/campaign/"});
+    CHECK(mod_layers::layerDirs("./data/campaign", layers) ==
+          std::vector<std::string>{"mods/camp/data/campaign/", "mods/core/data/campaign/"});
+    CHECK(mod_layers::layerDirs("data/campaign/", {}).empty());
+    CHECK(mod_layers::layerDirs("data/savegame/", layers).empty());
+    CHECK(mod_layers::layerDirs("data/savegame", layers).empty());
+    CHECK(mod_layers::layerDirs("mods", layers).empty());
+    CHECK(mod_layers::layerDirs("/abs/", layers).empty());
+}
+
 TEST_CASE("caches made in a run with mods go to the top layer's folder") {
     std::vector<std::string> layers = {"camp", "core"};
     CHECK(mod_layers::cachePath("data/tgl/atlas.tgl", layers) == "mods/camp/data/tgl/atlas.tgl");

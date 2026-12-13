@@ -65,6 +65,12 @@ std::string resolve(const std::string& path, const std::vector<std::string>& lay
 // is not layerable.
 std::string cachePath(const std::string& path, const std::vector<std::string>& layers);
 
+// A folder of the game folder as each layer holds it, highest first, each
+// ending in '/': mods/<id>/<dir>/. For listings that should show what the
+// mods add (the campaign list). Empty when there are no layers or dir is not
+// layerable.
+std::vector<std::string> layerDirs(const std::string& dir, const std::vector<std::string>& layers);
+
 }
 
 #endif

@@ -137,6 +137,11 @@ std::string gos_ResolveReadPath(const char* path)
     return mod_layers::resolve(path, g_layers, isFile);
 }
 
+std::vector<std::string> gos_ModLayerDirs(const char* dir)
+{
+    return dir ? mod_layers::layerDirs(dir, g_layers) : std::vector<std::string>();
+}
+
 std::string gos_CachePath(const char* path)
 {
     if (!path)

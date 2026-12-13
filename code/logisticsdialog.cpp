@@ -22,6 +22,8 @@ LogisticsDialog.cpp			: Implementation of the LogisticsDialog component.
 #include"ffile.h"
 #include<set>
 #include<string>
+#include<vector>
+#include"gos_mods.h"
 
 // A headset has no keyboard, so a save or a variant starts with a name nobody
 // has used, and OK works straight away. A name in the list can still be picked
@@ -613,52 +615,73 @@ static void addGameEntry( aListBox& list, aLocalizedListItem* entry )
 void LogisticsSaveDialog::initDialog( const char* path, bool bCampaign )
 {
 	gameListBox.removeAllItems( true );
-	// need to add items to the save game list
-	char findString[512];
-	sprintf(findString,"%s*.fit",path);
-
-	WIN32_FIND_DATA	findResult;
-	HANDLE searchHandle = FindFirstFile(findString,&findResult); 
-	if (searchHandle != INVALID_HANDLE_VALUE)
+	// need to add items to the save game list: the game folder's, and for
+	// campaigns each mod layer's too (gos_mods.h), so a campaign a mod adds is
+	// listed; a name is listed once
+	std::vector<std::string> searchDirs( 1, std::string( path ) );
+	if ( bCampaign )
 	{
-		do
+		const std::vector<std::string> modDirs = gos_ModLayerDirs( path );
+		searchDirs.insert( searchDirs.end(), modDirs.begin(), modDirs.end() );
+	}
+	std::set<std::string> listedNames;
+	for ( size_t dir = 0; dir < searchDirs.size(); dir++ )
+	{
+		char findString[512];
+		S_snprintf(findString,sizeof(findString),"%s*.fit",searchDirs[dir].c_str());
+
+		WIN32_FIND_DATA	findResult;
+		HANDLE searchHandle = FindFirstFile(findString,&findResult);
+		if (searchHandle != INVALID_HANDLE_VALUE)
 		{
-			if ((findResult.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) == 0)
+			do
 			{
-				aLocalizedListItem* pEntry = new aLocalizedListItem();
-				*pEntry = s_instance->templateItem;
-				char* pExt = strstr( findResult.cFileName, ".fit" );
-				if ( !pExt  )
+				if ((findResult.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) == 0)
 				{
-					pExt = (strstr( findResult.cFileName, ".FIT" ) );
+					aLocalizedListItem* pEntry = new aLocalizedListItem();
+					*pEntry = s_instance->templateItem;
+					char* pExt = strstr( findResult.cFileName, ".fit" );
+					if ( !pExt  )
+					{
+						pExt = (strstr( findResult.cFileName, ".FIT" ) );
+					}
+					if ( pExt )
+						*pExt = '\0';
+
+					// a name a higher folder listed already
+					std::string key( findResult.cFileName );
+					S_strlwr( &key[0] );
+					if ( !listedNames.insert( key ).second )
+					{
+						delete pEntry;
+						continue;
+					}
+
+					// Opens the file, so check each save game once
+					bool addItem = bCampaign || isCorrectVersionSaveGame(findResult.cFileName);
+
+					if ( bCampaign )
+					{
+						char campaignName[1024];
+						readCampaignNameFromFile( findResult.cFileName, campaignName, 1023 );
+						pEntry->setText( campaignName );
+					}
+					else if ( addItem )
+						pEntry->setText( findResult.cFileName );
+
+					if ( addItem )
+					{
+						pEntry->setHiddenText( findResult.cFileName );
+						pEntry->setColor( edits[0].getColor() );
+						addGameEntry( gameListBox, pEntry );
+					}
+					else
+						delete pEntry;		// was leaked for every rejected save
 				}
-				if ( pExt )
-					*pExt = '\0';
+			} while (FindNextFile(searchHandle,&findResult) != 0);
 
-				// Opens the file, so check each save game once
-				bool addItem = bCampaign || isCorrectVersionSaveGame(findResult.cFileName);
-
-				if ( bCampaign )
-				{
-					char campaignName[1024];
-					readCampaignNameFromFile( findResult.cFileName, campaignName, 1023 );
-					pEntry->setText( campaignName );
-				}
-				else if ( addItem )
-					pEntry->setText( findResult.cFileName );
-
-				if ( addItem )
-				{
-					pEntry->setHiddenText( findResult.cFileName );
-					pEntry->setColor( edits[0].getColor() );
-					addGameEntry( gameListBox, pEntry );
-				}
-				else
-					delete pEntry;		// was leaked for every rejected save
-			}
-		} while (FindNextFile(searchHandle,&findResult) != 0);
-
-		FindClose(searchHandle);
+			FindClose(searchHandle);
+		}
 	}
 
 	//Check for the two we KNOW are there but may be in fast files.

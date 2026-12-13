@@ -320,9 +320,10 @@ bool layerable(const std::string& path, std::string& norm)
     const std::string low = lower(norm);
     if (low == "options.cfg" || low == "system.cfg")
         return false;
-    if (low.compare(0, 14, "data/savegame/") == 0)
+    // the folders themselves too (a listing asks for "data/savegame")
+    if (low == "data/savegame" || low.compare(0, 14, "data/savegame/") == 0)
         return false;
-    if (low.compare(0, 5, "mods/") == 0)
+    if (low == "mods" || low.compare(0, 5, "mods/") == 0)
         return false;
     return true;
 }
@@ -349,6 +350,17 @@ std::string cachePath(const std::string& path, const std::vector<std::string>& l
     if (layers.empty() || !layerable(path, norm))
         return path;
     return "mods/" + layers.front() + "/" + norm;
+}
+
+std::vector<std::string> layerDirs(const std::string& dir, const std::vector<std::string>& layers)
+{
+    std::vector<std::string> out;
+    std::string norm;
+    if (layers.empty() || !layerable(dir, norm))
+        return out;
+    for (const std::string& id : layers)
+        out.push_back("mods/" + id + "/" + norm + "/");
+    return out;
 }
 
 }

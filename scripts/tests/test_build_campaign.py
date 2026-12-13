@@ -5,6 +5,8 @@ catalogue of test_build_mission.py.
 Run: python3 -m unittest discover -s scripts/tests
 """
 
+import contextlib
+import io
 import json
 import os
 import sys
@@ -101,6 +103,47 @@ class Campaign(unittest.TestCase):
                           '--catalogue', cat, '--out', out])
         self.assertEqual(status, 2)
         self.assertFalse(os.path.exists(out))
+
+    def run_main(self, text, *extra):
+        cat = os.path.join(self.t.dir.name, 'maps.json')
+        with open(cat, 'w') as f:
+            json.dump(list(CATALOGUE.values()), f)
+        self.spec('campaign.toml', text)
+        out = os.path.join(self.t.dir.name, 'game')
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            status = bc.main(['--campaign', os.path.join(self.dir, 'campaign.toml'), '--src-data', self.t.root,
+                              '--catalogue', cat, '--out', out] + list(extra))
+        return status, out
+
+    def test_as_a_mod_the_campaign_goes_in_its_own_mod_folder(self):
+        status, out = self.run_main(CAMPAIGN.replace('cbills = 160000', 'cbills = 160000\nversion = "2.1"'),
+                                    '--as-mod')
+        self.assertEqual(status, 0)
+        mod = os.path.join(out, 'mods', 'thor')
+        self.assertTrue(os.path.isfile(os.path.join(mod, 'data', 'campaign', 'thor.fit')))
+        self.assertTrue(os.path.isfile(os.path.join(mod, 'data', 'missions', 't1.fit')))
+        self.assertTrue(os.path.isfile(os.path.join(mod, 'data', 'missions', 't1.pak')))
+        self.assertFalse(os.path.exists(os.path.join(out, 'data')))
+        with open(os.path.join(mod, 'mod.json')) as f:
+            m = json.load(f)
+        self.assertEqual(m, {'schema': 'mc2-mod/1', 'id': 'thor', 'name': 'Thorin', 'version': '2.1',
+                             'type': 'campaign', 'dependencies': [], 'description': ''})
+
+    def test_without_as_mod_the_files_go_in_the_game_folder(self):
+        status, out = self.run_main(CAMPAIGN)
+        self.assertEqual(status, 0)
+        self.assertTrue(os.path.isfile(os.path.join(out, 'data', 'campaign', 'thor.fit')))
+        self.assertFalse(os.path.exists(os.path.join(out, 'mods')))
+
+    def test_a_mod_manifest_names_its_dependencies(self):
+        m = bc.mod_manifest({'id': 'desertfox', 'name': 'Desert Fox', 'dependencies': ['omnitech', 'omnitech']})
+        self.assertEqual(m['dependencies'], ['omnitech'])
+        self.assertEqual(m['version'], '1.0.0')
+        for bad in ({'id': 'Thor', 'name': 'x'}, {'id': 'thor', 'name': 'x', 'dependencies': 'omnitech'},
+                    {'id': 'thor', 'name': 'x', 'dependencies': ['../x']},
+                    {'id': 'thor', 'name': 'x', 'dependencies': ['thor']}):
+            with self.assertRaises(bm.SpecError):
+                bc.mod_manifest(bad)
 
     def test_a_full_group_is_mandatory(self):
         files, _ = self.build()
