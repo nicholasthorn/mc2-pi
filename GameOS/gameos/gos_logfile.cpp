@@ -2,7 +2,7 @@
 
 #include "utils/log_file.h"
 
-#include <SDL2/SDL.h>
+#include <SDL3/SDL.h>
 
 #include <cstdint>
 #include <cstdio>

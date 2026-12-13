@@ -5,7 +5,7 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
-#include <SDL2/SDL_loadso.h>
+#include <SDL3/SDL_loadso.h>
 #include <map>
 #include <string>
 #include <vector>
@@ -16,10 +16,10 @@ static void* DL_Open(const char* name) {
 	return SDL_LoadObject(name);
 }
 static void DL_Close(void* handle) {
-	SDL_UnloadObject(handle);
+	SDL_UnloadObject((SDL_SharedObject*)handle);
 }
 static void* DL_LoadFunction(void* handle, const char* name) {
-	return SDL_LoadFunction(handle, name);
+	return (void*)SDL_LoadFunction((SDL_SharedObject*)handle, name);
 }
 // mimic dlerror
 static const char* DL_GetError() {
