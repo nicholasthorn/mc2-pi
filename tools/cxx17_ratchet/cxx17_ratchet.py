@@ -57,9 +57,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
 BASELINE = os.path.join(HERE, "baseline.json")
 
-# Every directory with C++ we build. tools/ and tests/ count gate literals (LG20) only.
+# Every directory with C++ we build. tools/ and tests/ count gate literals (LG20) only. Gates/ is the
+# remaster's code, kept as it is there, and the remaster does not scan it either.
 DEFAULT_DIRS = ["GameOS", "mclib", "code", "gui", "res", "data_tools", "Viewer", "text_tool",
-                "Gates", "tools", "tests"]
+                "tools", "tests"]
 # Directories that count only the gate idioms (LG19/LG20). The remaster lists its unowned editor/gui/Viewer.
 GATE_ONLY_DIRS = ()
 # Raw gate reads in engine/player UI code are counted.

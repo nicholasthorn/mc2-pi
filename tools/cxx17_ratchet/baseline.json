@@ -217,7 +217,6 @@
   "data_tools",
   "Viewer",
   "text_tool",
-  "Gates",
   "tools",
   "tests"
  ],
@@ -4711,7 +4710,7 @@
    "LG12b": 3
   }
  },
- "head": "cb0d36d1",
+ "head": "ea21e50f",
  "idioms": {
   "LG01": "NULL",
   "LG02": "typedef",

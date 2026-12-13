@@ -45,8 +45,9 @@ When a change lowers counts, `--check --tighten` (commit the new
 
 ## Ours, not theirs
 
-- Directories: `GameOS mclib code gui res data_tools Viewer text_tool Gates`,
-  plus `tools tests` (LG20 only). `thirdparty/` is skipped.
+- Directories: `GameOS mclib code gui res data_tools Viewer text_tool`,
+  plus `tools tests` (LG20 only). `thirdparty/` is skipped, and so is `Gates/`,
+  the remaster's code as it is there (the remaster does not scan it either).
 - Allocator allowlist (raw `new`/`delete` is their job): `mclib/heap.*`,
   `mclib/dheap.h`, `GameOS/include/memorymanager.hpp`.
 - Their console-window helper for Windows child processes is not needed.
