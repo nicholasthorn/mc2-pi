@@ -4,8 +4,8 @@ Status: spec, not built. Step 16 of `REMASTER-ALIGNMENT.md`, written
 2026-12-13 from the Vulkan remaster at `c5bc87466`. Needs step 14 (the
 headers, `REMASTER-HEADERS.md`, branch `feature/remaster-pure-logic`) and
 the Magic Brain mod loading (`magic_brain_compat.py`, `tdebugstring`,
-PR #230). Decisions marked **(ask)** need
-the user's answer before the part they gate is built.
+PR #230). The decisions marked **(ask)** were answered on 2026-12-13
+(see "Decisions").
 
 ## Problem
 
@@ -122,8 +122,19 @@ build (`build_gamedata.sh`). Renderer, platform and VR untouched.
 - UI walk: main menu to GAME RULES and back, values persist in
   `options.cfg`.
 
+## Decisions (2026-12-13)
+
+1. **Save block: yes.** A campaign with non-default rules saves a
+   `[GameRules]` block; default rules write nothing.
+2. **Mod rules files: yes.** A mod's `data/config/game_rules.cfg` sets
+   rule defaults, under the player's `options.cfg` keys, as theirs.
+3. **New campaigns keep stock rules** (`GameRules{}`), not their
+   `newCampaignDefaults()`.
+4. **Live first: the AI rule, the C-Bill multiplier and salvage.** Pilot
+   skill weight and called shots follow in a later PR, then the Advanced
+   knobs.
+
 ## Open questions
 
-- The **(ask)** items above.
 - BV as a drop limit (`DropLimitMode = Battle Value`) is not active in
   theirs either; leave it greyed until they define it.
