@@ -28,8 +28,14 @@ list(APPEND CMAKE_MODULE_PATH ${CMAKE_CURRENT_SOURCE_DIR}/cmake)
 # may have to help find_package bydetting path to FindSDL2.cmake
 #set(SDL2_DIR "${CMAKE_PREFIX_PATH}/cmake")
 
+# C++17 on every compiler (MSVC defaulted to C++14, GCC/Clang had -std=c++0x).
+# Extensions off: -std=c++17, not gnu++17, as -std=c++0x was not gnu++0x.
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
 if(NOT MSVC)
-    set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -std=c++0x -ggdb")
+    set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -ggdb")
     # (-fpermissive was dropped: the code builds without it, and it hid
     # non-conforming code that Clang/MSVC then rejected)
     set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Wno-unused-local-typedefs -Werror=array-bounds -Wno-switch -Wwrite-strings -Wno-unknown-warning-option -Wunused-variable")
