@@ -612,11 +612,11 @@ static void addGameEntry( aListBox& list, aLocalizedListItem* entry )
 }
 
 // A campaign or save name as the list compares them.
-static std::string lowerName( const char* name )
+static std::string lowerName( std::string_view name )
 {
 	std::string key( name );
 	for ( char& c : key )
-		c = (char)tolower( (unsigned char)c );
+		c = static_cast<char>( tolower( static_cast<unsigned char>( c ) ) );
 	return key;
 }
 
@@ -680,8 +680,9 @@ void LogisticsSaveDialog::initDialog( const char* path, bool bCampaign )
 	// mission.fst). Opening one reads through the mods as any file does.
 	if (bCampaign)
 	{
-		auto addCampaign = [&]( const std::string& name )
+		auto addCampaign = [&]( std::string_view nameView )
 		{
+			const std::string name( nameView );
 			if ( name.empty() || !listedNames.insert( lowerName( name.c_str() ) ).second )
 				return;
 			aLocalizedListItem* pEntry = new aLocalizedListItem();

@@ -3,6 +3,7 @@
 
 #include <functional>
 #include <string>
+#include <string_view>
 #include <vector>
 
 // Mod folders, mods/<id>/ in the game folder, each with a mod.json in the
@@ -69,11 +70,11 @@ std::string cachePath(const std::string& path, const std::vector<std::string>& l
 // ending in '/': mods/<id>/<dir>/. For listings that should show what the
 // mods add (the campaign list). Empty when there are no layers or dir is not
 // layerable.
-std::vector<std::string> layerDirs(const std::string& dir, const std::vector<std::string>& layers);
+std::vector<std::string> layerDirs(std::string_view dir, const std::vector<std::string>& layers);
 
 // name without ext when it ends in ext (any case) and has something before
 // it, else empty: stemWithExtension("Thorin.FIT", ".fit") is "Thorin".
-std::string stemWithExtension(const std::string& name, const std::string& ext);
+std::string stemWithExtension(std::string_view name, std::string_view ext);
 
 }
 

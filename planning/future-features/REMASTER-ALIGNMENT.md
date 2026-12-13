@@ -1,6 +1,7 @@
 # Aligning with the Vulkan remaster (keeping the GL path)
 
-Status: plan, nothing built; decisions in section 0 made. Written 2026-12-13 from a read of
+Status: in progress. Section 0 decided; section A landed (2026-12-13); the C++ standard
+(item 8) is C++20 (#212, #217); other items are in their own PRs. Written 2026-12-13 from a read of
 `ThranduilsRing/mc2-vulkan-remastered` at `c5bc87466` (checked out as
 `../mc2-vulkan-remastered`) against `pi-port`.
 
@@ -70,7 +71,7 @@ or layout around it move towards theirs.
    dependencies, base data, FST archives). Repackage Omnitech and our
    campaigns as mods. Their data-only mods (Magic Brain AI, gamesys tweaks)
    then run here.
-   *Status: draft PR #213* (spec `MOD-FORMAT.md`). `-mod <id>`,
+   *Status: landed, #213 (`7380de67`)* (spec `MOD-FORMAT.md`). `-mod <id>`,
    `MC2_ACTIVE_MOD` or `MC2_MOD_DEPS`; dependencies depth first, as theirs.
    The resolver covers `File::open`, `fileExists`, FSTs, `mc2res.dll`, gos
    file reads and sound. The whole mod folder overlays the game folder (a
@@ -79,12 +80,12 @@ or layout around it move towards theirs.
    modded run go to `mods/<top>/`. `scripts/make_mod.py` turns a whole-folder
    install into a mod. Omnitech as a mod passes Clan Wars 1, Desert Fox 1,
    `a_0_1` and the three Omnitech UI walks; their `magic-gamesys-tweaks`
-   plays; `magic-brain-1.45` waits for item 16. Directory listings (MP maps,
-   insignia, variants) are not layered yet. With no mod active nothing
+   plays; `magic-brain-1.45` waits for item 16. Directory listings are not
+   layered (MP maps, insignia, variants), except the campaign list (item 5). With no mod active nothing
    changes.
 5. **Campaign import** (S to M): make `../mc2-campaigns` output match their
    `import-campaign` / `tools/mc2_import` layout.
-   *Status: draft PR #216, stacked on #213.* `build_campaign.py --as-mod`
+   *Status: landed, #216 (`d4cb273f`).* `build_campaign.py --as-mod`
    writes `mods/<id>/` with `mod.json` (`"type": "campaign"`), checked
    against the layers the game reads; New Campaign lists each layer's
    campaigns. Thorin as a mod plays `th01` and `th03`. Open: the Thorin UI
@@ -92,13 +93,13 @@ or layout around it move towards theirs.
    `build_media.py` into a mod folder is untested.
 6. **Saves** (S): theirs keep the stock format; confirm ours does, and aim for
    saves that load in both.
-   *Status: draft PR #214, docs only* (`SAVE-COMPAT.md`). Ours is stock plus
+   *Status: landed, #214 (`f6aadb48`), docs only* (`SAVE-COMPAT.md`). Ours is stock plus
    deliberate extensions (`[HiredPilots]`, `[MC2XCampaignGlobals]`, int32
    widening, airlift, 50 global paths); theirs is `MC2SAVE.V2` with larger
    structs, so neither loads the other's saves. No accidental divergence.
 7. **Settings** (S): their `options.cfg` keys and game-rule names wherever
    the setting is the same.
-   *Status: draft PR #215, docs only* (`SETTINGS-COMPAT.md`). All 31 shared
+   *Status: landed, #215 (`0ebb0b13`), docs only* (`SETTINGS-COMPAT.md`). All 31 shared
    keys and the game rules already match in name and meaning; ours only:
    `DisplayNumber`, `VRTabletop`; theirs: 71 render options. Nothing renamed.
 
@@ -181,6 +182,7 @@ and C++17 pay off soonest; glm needs the most care.
 
 ## Open questions
 
-- Does our save format still match stock?
+- ~~Does our save format still match stock?~~ Yes, plus deliberate
+  extensions (item 6, `SAVE-COMPAT.md`).
 - Does the Quest NDK's libc++ cover the C++23 features their code uses?
 - Licences of their new files (`LICENSES.md`, `THIRD_PARTY_NOTICES.md`).
