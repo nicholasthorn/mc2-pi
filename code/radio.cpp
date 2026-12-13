@@ -74,6 +74,11 @@ void Radio::operator delete (void *us)
 //-------------------------------------------------------------------------------
 long Radio::init (char *fileName, unsigned long heapSize, char *movie)
 {
+	// radioList[] and messagesFile[] hold MAX_RADIOS: refuse one more, and the
+	// warrior goes without a radio, as when its file does not load (remaster 95ef16a6e)
+	if (currentRadio >= MAX_RADIOS)
+		return(-1);
+
 	FullPathFileName pilotAudioPath;
 	pilotAudioPath.init(CDsoundPath,fileName,".pak");
 

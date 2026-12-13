@@ -1364,6 +1364,9 @@ bool ControlGui::inRegion( int mouseX, int mouseY, bool bPaused )
 		|| shownButtonAt( mc2xCommandButtons, kMC2XCommandCount, mouseX, mouseY ) )
 		return true;
 
+	// asked before the HUD is set up or after it is torn down (remaster a41a26bc7)
+	if ( !buttons )
+		return false;
 	for ( int i = 0; i < LAST_COMMAND; i++ )
 	{
 		if ( (buttons[i].location[0].x)  <= mouseX && 
@@ -1388,7 +1391,7 @@ bool ControlGui::inRegion( int mouseX, int mouseY, bool bPaused )
 			 return true;
 	}
 
-	if ( bPaused && pauseWnd->inRect( mouseX, mouseY ) )
+	if ( bPaused && pauseWnd && pauseWnd->inRect( mouseX, mouseY ) )
 		return true;
 
 	return false;
