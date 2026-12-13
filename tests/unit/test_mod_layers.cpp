@@ -2,6 +2,7 @@
 
 #include "utils/mod_layers.h"
 #include "gos_mods.h"
+#include "Gates/gate.h"
 
 #include <algorithm>
 #include <cstdlib>
@@ -261,7 +262,7 @@ TEST_CASE("caches made in a run with mods go to the top layer's folder") {
 }
 
 TEST_CASE("the files a mod adds to a folder, for the campaign list") {
-    if (getenv("MC2_ACTIVE_MOD") || getenv("MC2_MOD_DEPS"))
+    if (mc2::gate::isSet<"MC2_ACTIVE_MOD">() || mc2::gate::isSet<"MC2_MOD_DEPS">())
         return;   // the run's own mods would be read instead
     namespace fs = std::filesystem;
     const fs::path campaigns = fs::path("mods") / "mltest" / "data" / "campaign";

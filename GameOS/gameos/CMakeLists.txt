@@ -76,6 +76,7 @@ if(MC2_NET)
 endif()
 add_library(gameos ${SOURCES})
 target_link_libraries(gameos PUBLIC SDL3::SDL3 SDL3_mixer::SDL3_mixer)
+target_link_libraries(gameos PUBLIC mc2_gate)	# Gates/: the MC2_* switches
 if(MSVC)
     target_link_libraries(gameos PRIVATE ws2_32)	# gos_net_lan.cpp, in a build without MC2_NET too
 endif()
@@ -84,6 +85,7 @@ if(MC2_NET)
 endif()
 add_library(gameos_main ${MAIN_SRC})
 target_link_libraries(gameos_main PUBLIC SDL3::SDL3)
+target_link_libraries(gameos_main PUBLIC mc2_gate)
 
 # new, GL-free code: strict warnings (see MC2_STRICT_WARNINGS)
 set_source_files_properties(utils/pixel_repack.cpp utils/audio_pan.cpp utils/frame_stats.cpp utils/tga_writer.cpp

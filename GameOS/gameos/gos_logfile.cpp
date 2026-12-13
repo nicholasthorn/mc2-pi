@@ -25,6 +25,7 @@
 #include <unistd.h>
 #include <unwind.h>
 #endif
+#include "Gates/gate.h"
 
 #if defined(__SANITIZE_ADDRESS__)
 #define MC2_LOG_ASAN 1
@@ -179,8 +180,7 @@ static int above_standard(int fd)
 
 void gos_LogFileStart()
 {
-    const char* env = getenv("MC2_LOG_FILE");
-    if(env && env[0] == '0')
+    if(!mc2::gate::get<"MC2_LOG_FILE">())
         return;
 
     const std::string folder = log_folder();
