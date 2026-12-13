@@ -88,3 +88,5 @@ campaigns/maps.json
 campaigns/maps-logs/
 # CI's cache of the network transport's source archives (.github/actions/mc2-downloads)
 .mc2-downloads/
+# ... and its SDL3 build (MC2_SDL3_DIR)
+.mc2-sdl3/
