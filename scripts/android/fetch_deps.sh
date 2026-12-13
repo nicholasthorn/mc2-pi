@@ -1,5 +1,5 @@
 #!/bin/bash
-# Download and unpack the SDL2 sources the Android build compiles, and the
+# Download and unpack the SDL3 and SDL3_mixer sources the Android build compiles, and the
 # OpenXR loader and ARCore it links, into
 # android/deps (git-ignored). Each archive is checked against its SHA-256
 # (pinned from the first download, 2026-11-01). What is already unpacked is
@@ -26,12 +26,13 @@ fetch() {   # dir url sha256
     tar --force-local --exclude='*/Xcode/*' -xzf "$archive" -C "$DEPS"
 }
 
-fetch $SDL2_DIR \
-    https://github.com/libsdl-org/SDL/releases/download/release-2.30.11/$SDL2_DIR.tar.gz \
-    8b8d4aef2038533da814965220f88f77d60dfa0f32685f80ead65e501337da7f
-fetch $SDL2_MIXER_DIR \
-    https://github.com/libsdl-org/SDL_mixer/releases/download/release-2.8.0/$SDL2_MIXER_DIR.tar.gz \
-    1cfb34c87b26dbdbc7afd68c4f545c0116ab5f90bbfecc5aebe2a9cb4bb31549
+# the same archives and hashes as cmake/mc2_sdl3.cmake
+fetch $SDL3_DIR \
+    https://github.com/libsdl-org/SDL/releases/download/release-${SDL3_DIR#SDL3-}/$SDL3_DIR.tar.gz \
+    f3bb06f55bed9557227a700af2ea62e49497ebdf58037732a731a5fb3ef8581f
+fetch $SDL3_MIXER_DIR \
+    https://github.com/libsdl-org/SDL_mixer/releases/download/release-${SDL3_MIXER_DIR#SDL3_mixer-}/$SDL3_MIXER_DIR.tar.gz \
+    182a07c745375e113dc740d43964ff21b0be29f29f59876c4dbc4db3d32f6901
 # the OpenXR loader: an AAR (a zip) from Maven Central, of which the build
 # uses the arm64 library and the headers
 if [ ! -d "$DEPS/$OPENXR_DIR" ]; then

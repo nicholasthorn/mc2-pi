@@ -28,7 +28,7 @@
 #define PL_MPEG_IMPLEMENTATION
 #include "pl_mpeg/pl_mpeg.h"
 
-#include <SDL2/SDL.h>
+#include <SDL3/SDL.h>
 
 struct MoviePlayerImpl {
 	plm_t *plm;

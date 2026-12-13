@@ -269,6 +269,36 @@ The interface only rests in a headset session, so no desktop run covers it.
 - [x] **Omnitech's results screens** (2026-11-11): after a Clan Wars mission the
       results' Done button showed and left the screen.
 
+## SDL3 (#219)
+
+The port was built and smoked headless only (Xvfb, `SDL_AUDIODRIVER=dummy`
+on CI; WSL's PulseAudio for one run). What a person has to check:
+
+- [ ] **Sound on a real device, GL** (Linux desktop, Windows): menu music,
+      weapon and explosion effects, radio voices, a briefing's video sound.
+      Same loudness as an SDL2 build? Left/right panning of effects? 8-bit
+      effects not buzzy? `mc2.log` says `Opened audio at <rate> Hz ...`.
+- [ ] **Fullscreen and windowed** (GL, Windows and Linux): `FullScreen` in
+      `options.cfg` on and off, and the in-game toggle; the window centred
+      on the right display; resolutions in the options screen match the
+      display's modes.
+- [ ] **Mouse grab and cursor** (GL): the cursor is hidden over the game,
+      held in the window when grabbed, and Alt+Tab gives it back; `-autoexit`
+      and `-bench` still hold it at the centre. The scroll wheel zooms, a
+      step at a time, on a mouse and on a precision touchpad.
+- [ ] **Keyboard**: typing in a text field (pilot name, chat), Shift and
+      Ctrl combinations, the grave-key group keys.
+- [ ] **High-DPI display** (Windows at 150%, a Wayland desktop): the window
+      size. SDL3 gives a content scale where SDL2 gave a physical DPI, so
+      the window may open at a different size than with SDL2 on X11.
+- [ ] **Pi 4/400, GLES**: on the desktop (Wayland or X11) and on the console
+      (KMSDRM); sound through HDMI and the 3.5 mm jack.
+- [ ] **Quest APK** (GLES, VR): the game starts in VR, sound plays (AAudio,
+      `mc2.log`'s `Opened audio` line), controllers and the screen keyboard
+      work, a suspend and resume brings the game back. Phone flavour: touch,
+      the on-screen keyboard and the AR camera permission prompt.
+- [ ] **macOS** (GL 4.1): the window, sound, Retina scaling.
+
 ## STOP message box (#46)
 
 - [ ] **Windows:** a `STOP` (e.g. `-mission nosuchmission`) shows the box
