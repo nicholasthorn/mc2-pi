@@ -23,6 +23,7 @@
 #include "utils/tga_writer.h"
 #include "utils/args_file.h"
 #include "utils/str_bounded.h"
+#include "gos_mods.h"
 
 #include <signal.h>
 #include <algorithm>
@@ -760,6 +761,13 @@ int main(int argc, char** argv)
     }
     // on an automated run too: to stderr, and scripts/net_smoke.sh names the lines
     gos_LogFileCatchCrashes();
+
+    // -mod <id> / MC2_ACTIVE_MOD: mods/<id>/ is read before the game folder
+    // (planning/future-features/MOD-FORMAT.md). Before any game file is read,
+    // after the log file starts, so the load order or the error is in it.
+    if(!gos_ModsInit(argc, argv))
+        return end_main(2);
+
     // -deterministic: -bench's fixed step and seed without its CSV, so two
     // -autoexit runs of a mission end in the same state (scripts/smoke.sh
     // --deterministic compares the [STATEHASH] lines). Takes no value, so it is

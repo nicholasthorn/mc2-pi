@@ -1,0 +1,248 @@
+# Mod folders: `mods/<id>/mod.json` and a layered resolver
+
+Status: built 2026-12-13 (step 4 of `REMASTER-ALIGNMENT.md`, section A); see
+"Results" at the end.
+Modelled on the Vulkan remaster at `c5bc87466` (`mclib/vfs.*`,
+`mclib/campaign_mods.h`, `tools/mc2_modlint/modlint_manifest.h`,
+`docs/modding-guide.md`), re-implemented here: none of their code is copied.
+
+## Problem
+
+A mod or a fan campaign runs on this port only as a whole game folder of its
+own (`~/gd-mco` for MechCommander Omnitech, `~/gd-mc2x` for MC2X): the stock
+FSTs, the mod's loose `data/` tree over them, the mod's own `art.fst` /
+`tgl.fst` in place of stock's, its `prefs.cfg` (texture sizes) and its
+`mc2res.dll` (string table). Every mod is a copy of the game. The remaster
+keeps one game folder and puts each mod in `mods/<id>/` with a `mod.json`;
+their data-only mods (Magic Brain, gamesys tweaks) and their campaign imports
+assume that layout.
+
+## What changes
+
+A game folder may hold `mods/<id>/` folders. One of them can be made the
+**active mod** for a run; it and its dependencies are read before the game
+folder itself. With no active mod nothing changes: no file is looked up
+anywhere new, and a whole-folder install such as `~/gd-mco` keeps working as
+it does today.
+
+### `mod.json` (the remaster's schema)
+
+```json
+{
+  "schema": "mc2-mod/1",
+  "id": "omnitech",
+  "name": "MechCommander Omnitech 6.28",
+  "version": "6.28",
+  "type": "campaign",
+  "dependencies": [],
+  "description": "..."
+}
+```
+
+- `id`: lowercase token, `[a-z0-9][a-z0-9._-]*`. It should equal the folder
+  name; when it does not, the folder name is what selects and finds the mod,
+  as in theirs, and a warning is logged.
+- `dependencies`: ids of other mods in `mods/`, highest priority first.
+- `schema`, `name`, `version`, `type` (`assets`, `campaign`, `dependency`),
+  `description`: read and logged; unknown keys are ignored, so their
+  `capabilities`, `env`, `hidden`, `radioGroup` do no harm.
+- No `mod.json`: the folder name is the id and it has no dependencies (theirs
+  does the same).
+
+### Selecting the mod
+
+Their names, so their launcher's way of starting the game works here too:
+
+- `MC2_ACTIVE_MOD=<id>`: the active mod.
+- `MC2_MOD_DEPS=<id>,<id>`: extra layers below the active mod's own
+  dependencies, highest first, comma or semicolon separated. With no active
+  mod these still mount over the base game (their "stock + add-ons" mode).
+- Ours as well: `-mod <id>` on the command line, the same as
+  `MC2_ACTIVE_MOD` (the flag wins when both are given).
+
+Their in-game mod picker (`ModDeps` in `options.cfg`) is not part of this
+step; it needs the Game Rules screen (`REMASTER-ALIGNMENT.md` item 16/17).
+
+### Load order
+
+First match wins:
+
+1. the active mod,
+2. its `dependencies`, each followed by its own dependencies (depth first,
+   as their `expandDependencies`: a dependency always ends below every mod
+   that needs it, moving down if it was listed higher; cycles end),
+3. the `MC2_MOD_DEPS` layers not already listed,
+4. the game folder (loose files, then the FST archives `system.cfg` lists).
+
+A missing dependency is logged and skipped, not fatal (theirs does the same).
+The order used is logged once at start:
+`[mod] load order (lowest to highest priority): base < dep < active`.
+
+### What a layer can replace
+
+The remaster maps only `mods/<id>/data/` onto `data/`. Ours maps the whole mod
+folder onto the game folder, for reads:
+
+- `mods/<id>/data/...` replaces `data/...`: the same as theirs, so their mods
+  work unchanged.
+- `mods/<id>/<name>.fst` replaces the game folder's FST of that name as a
+  whole archive (what `~/gd-mco` does by copying Omnitech's `art.fst` and
+  `tgl.fst` over stock's). An FST the mod does not carry stays stock's.
+- `mods/<id>/prefs.cfg`, `mc2res.dll`, `mc2xres.dll`: the mod's texture
+  sizes and string table.
+- Never from a mod: `options.cfg` (the player's settings, written by the
+  game), `system.cfg`, and anything under `data/savegame/`. Writes are never
+  redirected: they go to the game folder as today.
+
+This is a superset of theirs: a mod made for the remaster loads the same way
+here; a mod that carries FSTs or a string table is ours only (the remaster
+would ignore those files).
+
+### Where it is applied
+
+One function, `gos_ResolveReadPath(relative path) -> physical path`, in
+GameOS (`GameOS/include/gos_mods.h`, `GameOS/gameos/gos_mods.cpp`: the lowest
+layer, so the `mc2res.dll` lookup can use it too). `gos_ModsInit` picks the
+layers at the top of `main`, before any game file is read; an active mod that
+is not in `mods/` ends the run with exit code 2. It is used by every read of a
+game file by relative path:
+
+- `File::open` (read mode) and `fileExists` (`mclib/file.cpp`),
+- `FastFile::open` (`mclib/ffile.cpp`), so `system.cfg`'s FST list resolves
+  through the layers,
+- the string-table DLL lookup (`GameOS/gameos/gameos_res.cpp`),
+- `gos_OpenFile` reads, `gos_FileSize`, `gos_FileExists` and the sound
+  loader (`gosAudio_CreateResource` for a streamed file), which open by path.
+
+Each lookup is one `stat` per layer; nothing is indexed or cached, so a file
+added to a mod while the game runs is seen at its next open.
+
+Caches the game derives from what it read (binary shapes and animations
+from `msl.cpp`, terrain transition textures and lists from `terrtxm.cpp`)
+are written, in a run with mods, under the top layer's folder
+(`gos_CachePath`): a cache made from Omnitech's data stays in
+`mods/omnitech/` and is read first next time, and a stock run never sees it.
+(The remaster only logs such writes.) Other writes go to the game folder as
+before.
+
+Not layered: directory listings (`FindFirstFile`): the multiplayer map list,
+insignia and multiplayer variants show the game folder's files only, so a
+mod cannot add to those lists yet. Files read by name are layered.
+
+Absolute paths, and paths outside the game folder, are not resolved. With no
+active mod and no `MC2_MOD_DEPS`, `gos_ResolveReadPath` returns its argument
+unchanged without touching the disk.
+
+### Saves
+
+Saves stay in the game folder's `data/savegame/`, as in theirs. A save made
+with a mod active needs that mod active to load (its units and missions come
+from it). The save format is unchanged. Per-mod save folders are not part of
+this step.
+
+## Pure logic (unit tested first)
+
+`GameOS/gameos/utils/mod_layers.{h,cpp}`, no SDL or GL:
+
+- `parseManifest(text)`: id, name, version, type, schema, description,
+  dependencies; any other key is skipped whatever its value; rejects text
+  that is not one JSON object.
+- `validId(id)`, `splitList(MC2_MOD_DEPS)`.
+- `layerOrder(active, depsOf, envDeps)`: the full list of mod folders,
+  highest first, with the dependency expansion above, cycle safe.
+- `layerable(path)`, `resolve(path, layers, exists)`: the first layer whose
+  file exists, with the never-from-a-mod rules.
+
+Tests in `tests/unit/test_mod_layers.cpp`.
+
+## Omnitech as a mod (the test case)
+
+`mods/omnitech/` is made from the whole-folder install `~/gd-mco` and the
+stock folder it was made from (`~/gd-base`) by `scripts/make_mod.py`, which
+takes every file that differs from the stock folder (never the engine, the
+player's files or saves) and writes a `mod.json`. So the mod carries the
+local data fixes already in `~/gd-mco` (spelling, string ids, unit superset,
+lasko5, Clan Wars 17, Desert Fox voices):
+
+- `data/`: 14431 files, Omnitech's loose tree and the campaigns installed
+  over it.
+- `art.fst`, `tgl.fst`: Omnitech's.
+- `prefs.cfg`: `TerrainTextureRes 256`, `ObjectTextureRes 512`.
+- `mc2res.dll`: Omnitech's string table.
+- `mod.json`: `"type": "campaign"`.
+
+```
+python3 scripts/make_mod.py --base ~/gd-base --installed ~/gd-mco \
+    --out <stock game folder>/mods/omnitech --id omnitech \
+    --name "MechCommander Omnitech" --version 6.28 --type campaign
+```
+
+The same tool should serve MC2X (`~/gd-mc2x`), untested.
+
+Done when, in a copy of a stock game folder with `mods/omnitech/` added and
+`-mod omnitech`, the Omnitech main menu comes up (front end at Omnitech's
+size), and Clan Wars' first mission and an Omnitech `-mission` run 3000 frames
+under `scripts/smoke.sh`, as they do in `~/gd-mco`. The same folder without
+`-mod` still plays stock `mc2_01`.
+
+The installed `~/gd-mco` and the Quest's `.mco` package are not changed by
+this step; moving them to the mod layout is the user's call afterwards.
+
+## Their data-only mods
+
+`magic-brain-1.45` (`data/missions/corebrain.abx`) and `magic-gamesys-tweaks`
+(`data/missions/gamesys.fit`) are magic's MechCommander Omnitech files. The
+remaster carries no licence for them beyond its general notices, and
+Omnitech's own terms (MCO EULA: non-commercial, keep notices) apply. They are
+**not copied into this repo**: they are tested by copying them from the
+remaster checkout into a local test game folder only.
+
+Done when each loads as `MC2_ACTIVE_MOD` on stock data and `mc2_01` runs 3000
+frames (`gamesys.fit` replaced: the log names the mod layer; `corebrain.abx`
+compiles in our ABL).
+
+## Not in this step
+
+- The remaster's `.mc2pak` archives, scratch layer, cooked-asset caches,
+  merged `models.json`, content digests and the mod picker UI.
+- Our campaigns as mods (they build into game folders through
+  `scripts/build_campaign.py`; step 5 decides their layout).
+- MC2X as a mod: the same mechanism, after Omnitech.
+
+## Verification
+
+- Unit tests: manifest parsing, layer order, dependency expansion, path
+  resolution (tests first).
+- No active mod: `scripts/check.sh` and the CI smoke (stock unchanged).
+- Omnitech and the two Magic mods as above, on desktop GL in WSL.
+
+## Results (2026-12-13, desktop GL, WSL, `~/gd-modtest`)
+
+A copy of `~/gd-base` with `mods/omnitech` made as above (1.4 GB):
+
+- `MC2_ACTIVE_MOD=omnitech scripts/smoke.sh ... --missions "innersphere1
+  desfox1 a_0_1" --frames 3000`: all pass. The log shows
+  `[mod] load order (lowest to highest priority): base < omnitech` and
+  `gos_res: 4281 strings from mc2res.dll`.
+- The three front-end walks (`smoke.sh` picks the Omnitech walk when the
+  active mod carries Omnitech's layouts): pass, 33, 18 and 12 screens
+  (main menu, options, Mechlopedia, new campaign, save and load, purchase,
+  mech bay, pilots, a mission, salvage).
+- The same folder with no mod: `mc2_01` passes; `innersphere1` stops with
+  "Unable to open Mission File", as it should.
+- `-mod nosuch`: `[mod] no mods/nosuch/ folder in the game folder`, exit 2.
+
+Their mods, copied from the remaster checkout into the test folder only:
+
+- `magic-gamesys-tweaks`: loads (`gamesys.fit` opened from the mod, checked
+  with strace); `mc2_01` and `mc2_03` pass at 3000 frames.
+- `magic-brain-1.45`: its `corebrain.abx` is read from the mod, but it does
+  not run as a plain overlay, here or in the remaster. It calls the ABL
+  function `tdebugstring`, which only the remaster registers, and it drops
+  `coreAttackTactic`, which every stock warrior brain calls. The remaster
+  never mounts it as an active mod: its "Magic Enhanced" AI rule generates
+  compatibility brains for each mission. That is `REMASTER-ALIGNMENT.md`
+  item 16, not this step.
+
+Not done here: the Android build is compiled by CI only (the resolver is
+plain C++ and `stat`); a Quest run with a mod, and Windows (built by CI).

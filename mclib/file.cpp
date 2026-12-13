@@ -48,6 +48,7 @@
 
 //#ifndef _MBCS
 #include<gameos.hpp>
+#include"gos_mods.h"
 //#else
 //#include<assert.h>
 //#define gosASSERT assert
@@ -91,7 +92,8 @@ void createTrafficLog (void)
 long fileExists (const char* fName, long destination_mask)
 {
 	struct _stat st;
-	if (_stat(fName,&st) != -1)
+	// an active mod's copy first (gos_mods.h)
+	if (_stat(gos_ResolveReadPath(fName).c_str(),&st) != -1)
 	{
 		return 1 & destination_mask;
 	}
@@ -126,9 +128,10 @@ bool file1OlderThan2 (const char* file1, const char* file2)
 {
 	if ((fileExists(file1) == 1) && (fileExists(file2) == 1))
 	{
+		// the copies fileExists found: an active mod's first (gos_mods.h)
 		struct _stat st1, st2;
-		_stat(file1,&st1);
-		_stat(file2,&st2);
+		if (_stat(gos_ResolveReadPath(file1).c_str(),&st1) != 0 || _stat(gos_ResolveReadPath(file2).c_str(),&st2) != 0)
+			return false;
 		
 		if (st1.st_mtime < st2.st_mtime)
 			return true;
@@ -272,7 +275,8 @@ long File::open (const char* fName, FileMode _mode, long numChild, bool doNotLow
 		gosASSERT(fileMode == READ);
 		//----------------------------------------------------------------
 		//-- First, see if file is in normal place.  Useful for patches!!
-		handle = _open(fileName,_O_RDONLY | _O_BINARY);
+		//-- An active mod's copy comes before the game folder's (gos_mods.h).
+		handle = _open(gos_ResolveReadPath(fileName).c_str(),_O_RDONLY | _O_BINARY);
 
 		//------------------------------------------
 		//-- Next, see if file is in fastFile.
