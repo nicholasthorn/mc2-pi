@@ -6,14 +6,14 @@ set(MAKERSP_SOURCES "makersp.cpp")
 add_compile_definitions(DISABLE_GAMEOS_MAIN)
 
 add_executable(makefst ${MAKEFST_SOURCES})
-target_link_libraries(makefst mclib stuff gameos windows ZLIB::ZLIB ${SDL2_LIBRARIES} ${ADDITIONAL_LIBS})
+target_link_libraries(makefst mclib stuff gameos windows ZLIB::ZLIB ${SDL3_LIBRARIES} ${ADDITIONAL_LIBS})
 
 add_executable(pak ${PAK_SOURCES})
-target_link_libraries(pak mclib stuff gameos windows ZLIB::ZLIB ${SDL2_LIBRARIES} ${ADDITIONAL_LIBS})
+target_link_libraries(pak mclib stuff gameos windows ZLIB::ZLIB ${SDL3_LIBRARIES} ${ADDITIONAL_LIBS})
 
 add_executable(aseconv ${ASECONV_SOURCES})
-target_link_libraries(aseconv mclib gosfx mlr stuff gameos windows ZLIB::ZLIB ${SDL2_LIBRARIES}  ${SDL2_mixer} ${ADDITIONAL_LIBS} ${MC2_GL_LIBS})
+target_link_libraries(aseconv mclib gosfx mlr stuff gameos windows ZLIB::ZLIB ${SDL3_LIBRARIES} SDL3_mixer::SDL3_mixer ${ADDITIONAL_LIBS} ${MC2_GL_LIBS})
 
 add_executable(makersp ${MAKERSP_SOURCES})
-target_link_libraries(makersp mclib stuff gameos windows ZLIB::ZLIB ${SDL2_LIBRARIES} ${ADDITIONAL_LIBS})
+target_link_libraries(makersp mclib stuff gameos windows ZLIB::ZLIB ${SDL3_LIBRARIES} ${ADDITIONAL_LIBS})
 

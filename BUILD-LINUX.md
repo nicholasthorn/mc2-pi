@@ -2,8 +2,20 @@
 
 Apt based distros:
 ```
-sudo apt install libsdl2-dev, libsdl2-mixer-dev, libsdl2-ttf-dev, libsdl2-mixer-dev, zlib1g-dev, libglew-dev
+sudo apt install cmake ninja-build pkg-config zlib1g-dev libglew-dev \
+    $(grep -v '^#' scripts/sdl3-apt-packages.txt)
 ```
+
+SDL3, SDL3_mixer and SDL3_ttf (pinned versions, `cmake/mc2_sdl3.cmake`) come
+from the system when it has them at those versions; otherwise (Ubuntu 22.04 and
+24.04, Debian bookworm, and every distribution for SDL3_mixer today) the first
+configure downloads their sources and builds them as static libraries, which
+takes a few minutes. SDL loads X11, Wayland, ALSA and PulseAudio when the game
+runs, so the build needs their headers: `scripts/sdl3-apt-packages.txt` lists
+them, and configure stops if SDL found no video or no audio driver. To keep the
+built SDL3 between build directories, set `MC2_SDL3_DIR` the same way as
+`MC2_DOWNLOAD_DIR` below; `-DMC2_SDL3_SOURCE=ON` always builds the pinned
+sources, even where the system has SDL3.
 
 
 The first build also downloads and compiles the network transport's libraries
@@ -122,14 +134,15 @@ Go to your `mc2exe` folder and execute `./mc2`, your game should hopefully run! 
 # Tested setups (pi-port)
 
 - **Ubuntu 26.04 (WSL2)**: the main development environment. GCC 15.2,
-  Clang 21, CMake 4.2, cppcheck 2.19, glslang 16, SDL2 2.32. For the
+  Clang 21, CMake 4.2, cppcheck 2.19, glslang 16. For the
   checks in `scripts/check.sh` and smoke runs also install `cppcheck`,
   `glslang-tools`, `xvfb` and `mesa-utils`, and build with Ninja:
   `cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo`.
 - **Ubuntu 24.04**: the CI runners (`.github/workflows/`).
-- **Ubuntu 22.04 (GCC 11)**: still builds. Its SDL2_mixer and SDL2_ttf
-  packages have no CMake config files; `cmake/FindSDL2_*.cmake` fall back to
-  pkg-config (kept for other distros too).
+- **Ubuntu 22.04 (GCC 11)**: still builds (the release build for x64 runs
+  there). SDL3 is built from source. Where a distribution has SDL3_mixer or
+  SDL3_ttf without CMake config files, `cmake/FindSDL3_*.cmake` fall back to
+  pkg-config.
 - Under WSLg, `scripts/smoke.sh` still runs headless (Xvfb); pass
   `--display` to watch a run.
 - Under WSLg the game does not grab the mouse: there a grab makes the window

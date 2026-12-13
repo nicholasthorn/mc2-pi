@@ -2,7 +2,7 @@
 
 #ifdef __ANDROID__
 
-#include <SDL2/SDL.h>
+#include <SDL3/SDL.h>
 #include <sys/stat.h>
 #include <sys/statvfs.h>
 #include <unistd.h>
@@ -73,7 +73,7 @@ bool makeParents(const std::string& path)
 bool copyAsset(const data_manifest::Entry& e, std::vector<char>& buf, uint64_t& done, std::string& error)
 {
     const std::string asset = std::string(kAssets) + e.path;
-    SDL_RWops* in = SDL_RWFromFile(asset.c_str(), "rb");
+    SDL_IOStream* in = SDL_IOFromFile(asset.c_str(), "rb");
     if(!in) {
         error = asset + ": " + SDL_GetError();
         return false;
@@ -82,13 +82,13 @@ bool copyAsset(const data_manifest::Entry& e, std::vector<char>& buf, uint64_t& 
     FILE* out = makeParents(e.path) ? fopen(part.c_str(), "wb") : NULL;
     if(!out) {
         error = e.path + ": " + strerror(errno);
-        SDL_RWclose(in);
+        SDL_CloseIO(in);
         return false;
     }
     uint64_t copied = 0;
     bool ok = true;
     size_t n;
-    while((n = SDL_RWread(in, buf.data(), 1, buf.size())) > 0) {
+    while((n = SDL_ReadIO(in, buf.data(), buf.size())) > 0) {
         if(fwrite(buf.data(), 1, n, out) != n) {
             error = e.path + ": " + strerror(errno);
             ok = false;
@@ -97,7 +97,7 @@ bool copyAsset(const data_manifest::Entry& e, std::vector<char>& buf, uint64_t& 
         copied += n;
         done += n;
     }
-    SDL_RWclose(in);
+    SDL_CloseIO(in);
     if(fclose(out) != 0 && ok) {
         error = e.path + ": " + strerror(errno);
         ok = false;
@@ -168,9 +168,9 @@ bool install()
 
     // no window yet (the game reads its settings before it opens one): a
     // toast every few seconds says how far it has got
-    SDL_AndroidShowToast("Installing the game data, the first time only", 1, -1, 0, 0);
-    const Uint32 start = SDL_GetTicks();
-    Uint32 lastToast = start;
+    SDL_ShowAndroidToast("Installing the game data, the first time only", 1, -1, 0, 0);
+    const Uint64 start = SDL_GetTicks();
+    Uint64 lastToast = start;
     std::vector<char> buf(1024 * 1024);
     uint64_t done = 0;
     for(const data_manifest::Entry& e : manifest.files) {
@@ -181,7 +181,7 @@ bool install()
         if(SDL_GetTicks() - lastToast > 4000) {
             const int percent = manifest.totalBytes ? (int)(done * 100 / manifest.totalBytes) : 100;
             const std::string msg = "Installing the game data: " + std::to_string(percent) + "%";
-            SDL_AndroidShowToast(msg.c_str(), 0, -1, 0, 0);
+            SDL_ShowAndroidToast(msg.c_str(), 0, -1, 0, 0);
             lastToast = SDL_GetTicks();
         }
     }
