@@ -667,7 +667,9 @@ static bool android_prepare(int& argc, char**& argv)
         setenv(setting.first.c_str(), setting.second.c_str(), 1);
         printf("[ANDROID] %s=%s\n", setting.first.c_str(), setting.second.c_str());
     }
-    // a gate read before this (a static initialiser) reads the new values from now on
+    // gate reads from now on see these values. A global that copied a gate
+    // before main (freeCamera, useLOSAngle: MC2_FREE_CAMERA) keeps the old
+    // one, as with getenv; the [CONFIG v1] dump names it (warn=premain)
     mc2::gate::invalidateAll();
     args.insert(args.begin(), (argc > 0 && argv[0]) ? argv[0] : "mc2");
     for(std::string& a : args)
