@@ -27,6 +27,8 @@ data-orig
 assets
 ABLT
 Tools
+# ours: the source tools (tools/cxx17_ratchet); "Tools" above also matches it on Windows
+!/tools/
 .codelite
 *.session
 *.log
