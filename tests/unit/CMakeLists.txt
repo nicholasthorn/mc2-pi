@@ -267,7 +267,7 @@ add_custom_target(mc2_test_fixtures ALL
             ${CMAKE_CURRENT_SOURCE_DIR}/fuzz/corpus ${CMAKE_CURRENT_BINARY_DIR}/fixtures/fuzz_corpus)
 
 # The seed list for test_fuzz_replay.cpp ("<target> <path under fixtures/>"),
-# which builds as C++0x and so cannot list a directory itself. Re-globbed on
+# which predates the move to C++17 and so does not list a directory itself. Re-globbed on
 # every build, so a new seed is picked up without reconfiguring by hand.
 file(GLOB _mc2_fuzz_seeds CONFIGURE_DEPENDS RELATIVE ${CMAKE_CURRENT_SOURCE_DIR}/fuzz/corpus
      ${CMAKE_CURRENT_SOURCE_DIR}/fuzz/corpus/*/*)

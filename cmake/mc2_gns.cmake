@@ -2,7 +2,7 @@
 # its crypto, built from pinned sources as separate projects and linked
 # statically (planning/future-features/NETWORKING.md, Decision 4).
 #
-# Separate projects, not add_subdirectory: the game's global flags (-std=c++0x,
+# Separate projects, not add_subdirectory: the game's global flags (C++17,
 # -fsigned-char, -Werror=array-bounds, sanitizers) are for the game's own code.
 # They always build as Release. Sources are downloaded at build time into
 # MC2_DOWNLOAD_DIR (below), retried there by mc2_fetch.cmake; -DMC2_NET=OFF builds
