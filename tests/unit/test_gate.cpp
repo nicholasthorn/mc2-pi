@@ -221,6 +221,32 @@ TEST_CASE("Float rows: whole-string parse, non-finite rejected") {
     }
 }
 
+TEST_CASE("Float text: the strtof fallback keeps from_chars' grammar") {
+    // libc++ before LLVM 20 (macOS, the Quest) has no float from_chars and takes the strtof path.
+    struct Case { const char* text; bool ok; float value; };
+    const Case cases[] = {{"2.25", true, 2.25f}, {"-1.5", true, -1.5f}, {".5", true, 0.5f}, {"5.", true, 5.0f},
+                          {"1e2", true, 100.0f}, {"0", true, 0.0f}, {"-0", true, -0.0f},
+                          {"", false, 0}, {"+1", false, 0}, {" 1", false, 0}, {"1 ", false, 0}, {"--1", false, 0},
+                          {"0x10", false, 0}, {"-0x1p3", false, 0}, {"1e", false, 0}, {"abc", false, 0},
+                          {"1e99", false, 0}, {"-", false, 0}, {".", false, 0}};
+    for (const Case& c : cases) {
+        INFO((c.text));
+        for (const bool useStrtof : {false, true}) {
+            float x = 7.0f;
+            const bool ok = gate::detail::parseFloatText(c.text, c.text + std::strlen(c.text), x, useStrtof);
+            CHECK(ok == c.ok);
+            if (ok && c.ok) CHECK(x == c.value);
+        }
+    }
+    // inf and nan parse on both paths; parseRow then refuses them as non-finite
+    for (const char* t : {"inf", "-inf", "nan", "INF"}) {
+        INFO((t));
+        float a = 0.0f, b = 0.0f;
+        CHECK(gate::detail::parseFloatText(t, t + std::strlen(t), a, false) ==
+              gate::detail::parseFloatText(t, t + std::strlen(t), b, true));
+    }
+}
+
 TEST_CASE("Enum rows: case-insensitive token, unknown falls back with badvalue") {
     using namespace gate::rows;
     const gate::Row r = G("MC2_UNITTEST_ENUM", Enum, "a", "test", "", "doc", tokens("a|b|c"));

@@ -39,8 +39,10 @@ namespace detail {
 
 inline constexpr std::size_t kNpos = ~static_cast<std::size_t>(0);
 
-// Binary search of the sorted generated index; evaluated at compile time.
-consteval std::size_t indexOf(std::string_view name) noexcept {
+// Binary search of the sorted generated index. constexpr, not consteval: every caller puts the result
+// in a constexpr variable, so it runs at compile time anyway, and older Clang (CI's Linux and Apple
+// Clang, Clang 14) rejects a consteval call there ("cannot take address of consteval function").
+constexpr std::size_t indexOf(std::string_view name) noexcept {
     std::size_t lo = 0;
     std::size_t hi = kGateCount;
     while (lo < hi) {
@@ -53,8 +55,8 @@ consteval std::size_t indexOf(std::string_view name) noexcept {
     return kNpos;
 }
 
-// Position of `tok` in an "a|b|c" token list, or -1.
-consteval int tokenIndex(std::string_view list, std::string_view tok) noexcept {
+// Position of `tok` in an "a|b|c" token list, or -1. constexpr for the reason above.
+constexpr int tokenIndex(std::string_view list, std::string_view tok) noexcept {
     int idx = 0;
     std::size_t start = 0;
     while (start <= list.size()) {

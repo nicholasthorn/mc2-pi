@@ -13,6 +13,8 @@
 
 #include <algorithm>
 #include <atomic>
+#include <cctype>
+#include <cerrno>
 #include <charconv>
 #include <cmath>
 #include <cstdint>
@@ -20,6 +22,7 @@
 #include <cstring>
 #include <string>
 #include <vector>
+#include <version>
 
 #if !defined(_WIN32)
 extern char** environ;
@@ -158,9 +161,7 @@ std::uint64_t parseRow(const Row& r, const char* v) noexcept {
                     if (end == v) bad = true;  // atof() would also say 0
                 } else {
                     float x = 0.0f;
-                    const char* last = v + std::strlen(v);
-                    const auto res = std::from_chars(v, last, x);
-                    if (res.ec == std::errc{} && res.ptr == last) value = x;
+                    if (parseFloatText(v, v + std::strlen(v), x)) value = x;
                     else { bad = true; parsed = false; }
                 }
                 // The legacy readers hold the parsed number in a float before testing it.
@@ -194,6 +195,34 @@ std::uint64_t parseRow(const Row& r, const char* v) noexcept {
     }
     if (bad) s |= kBadBit;
     return s;
+}
+
+bool parseFloatText(const char* first, const char* last, float& out, bool useStrtof) noexcept {
+#if defined(__cpp_lib_to_chars) && __cpp_lib_to_chars >= 201611L
+    if (!useStrtof) {
+        const auto res = std::from_chars(first, last, out);
+        return res.ec == std::errc{} && res.ptr == last;
+    }
+#else
+    (void)useStrtof;
+#endif
+    try {
+        // strtof accepts more than from_chars: refuse what from_chars would, then require the
+        // whole text. The copy gives strtof its terminator; gate values are short.
+        const std::string text(first, last);
+        const char* p = text.c_str();
+        if (*p == '-') ++p;
+        if (*p == '\0' || *p == '+' || *p == '-' || std::isspace(static_cast<unsigned char>(*p))) return false;
+        if (p[0] == '0' && (p[1] == 'x' || p[1] == 'X')) return false;
+        char* end = nullptr;
+        errno = 0;
+        const float x = std::strtof(text.c_str(), &end);
+        if (end != text.c_str() + text.size() || errno == ERANGE) return false;
+        out = x;
+        return true;
+    } catch (...) {
+        return false;
+    }
 }
 
 namespace {

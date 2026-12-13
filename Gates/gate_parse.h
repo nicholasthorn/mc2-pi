@@ -17,4 +17,17 @@ namespace mc2::gate::detail {
 // bits. kBadBit marks a string that did not parse as the row's kind.
 [[nodiscard]] std::uint64_t parseRow(const Row& row, const char* value) noexcept;
 
+// Whether the C++ library has std::from_chars for float. libc++ before LLVM 20 (Apple Clang, the
+// Android NDK) has only the integer overloads.
+#if defined(__cpp_lib_to_chars) && __cpp_lib_to_chars >= 201611L
+inline constexpr bool kFloatFromChars = true;
+#else
+inline constexpr bool kFloatFromChars = false;
+#endif
+
+// [first, last) as a float in std::from_chars' grammar (an optional '-', no leading space, no '+',
+// no hex prefix, the whole text), false when it does not parse or is out of range. Uses
+// std::from_chars where the library has it, unless useStrtof; strtof held to that grammar otherwise.
+[[nodiscard]] bool parseFloatText(const char* first, const char* last, float& out, bool useStrtof = false) noexcept;
+
 }  // namespace mc2::gate::detail
