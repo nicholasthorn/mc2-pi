@@ -301,6 +301,11 @@ void GameTacMap::render()
 		{
 			for ( int j = 0; j < pSys->numSensors; ++j )
 			{
+				// the blip arrays hold MAX_MOVERS: sensor towers and strikes plus
+				// movers can be more on a big map
+				if (count >= MAX_MOVERS)
+					break;
+
 				SensorSystem* pSensor = pSys->sensors[j];
 
 				if ( !pSensor )
@@ -368,6 +373,8 @@ void GameTacMap::render()
 	// draw the movers
 	for (int i=0;i<(ObjectManager->numMovers);i++)
 	{
+		if (count >= MAX_MOVERS)
+			break;
 		MoverPtr mover = ObjectManager->getMover(i);
 		if (mover && mover->getExists() && !(mover->isDestroyed() || mover->isDisabled()))
 		{

@@ -4686,9 +4686,10 @@ void Mech3DAppearance::startSmoking (long smokeLvl)
 
 			gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&shapeOrigin,NULL);
 
-			if (smokeLvl > 0)
+			// either effect is NULL when mc2.fx lacks it (mod data)
+			if ((smokeLvl > 0) && criticalSmoke)
 				criticalSmoke->Start(&info);
-			else
+			else if (smokeEffect)
 				smokeEffect->Start(&info);
 		}
 	}
@@ -4898,6 +4899,28 @@ void Mech3DAppearance::destroy (void)
 		jumpJetEffect->Kill();
 		delete jumpJetEffect;
 		jumpJetEffect = NULL;
+	}
+
+	// these three were never freed, a leak per destroyed mech
+	if (criticalSmoke)
+	{
+		criticalSmoke->Kill();
+		delete criticalSmoke;
+		criticalSmoke = NULL;
+	}
+
+	if (waterWake)
+	{
+		waterWake->Kill();
+		delete waterWake;
+		waterWake = NULL;
+	}
+
+	if (helicopterDustCloud)
+	{
+		helicopterDustCloud->Kill();
+		delete helicopterDustCloud;
+		helicopterDustCloud = NULL;
 	}
 	
 	if (rightShoulderBoom)

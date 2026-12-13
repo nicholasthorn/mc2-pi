@@ -22,8 +22,11 @@ where the work started; it is the default branch).
 - **Never open issues or PRs against `alariq/mc2`.** Its README says AI-written
   code is not welcome there. Anything offered upstream is the user's call and the
   user's own work.
-- Keep diffs focused so merges from `origin/master` stay painless: no
-  wholesale reformatting, no renames of legacy files.
+- No wholesale reformatting. Renames and file splits are allowed when they
+  follow the Vulkan remaster's layout (`ThranduilsRing/mc2-vulkan-remastered`,
+  checked out as `../mc2-vulkan-remastered`): we align with it where no
+  feature is lost (`planning/future-features/REMASTER-ALIGNMENT.md`). Easy
+  merges from `origin/master` were given up for this on 2026-12-13.
 - Game data lives in a separate repo, `alariq/mc2srcdata` (git-lfs), checked out
   as a sibling directory. It is not a submodule.
 

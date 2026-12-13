@@ -5329,7 +5329,7 @@ long Mover::setPathRangeLock (bool set, long range) {
 			setPathRangeLock(false);
 		if (path && (path->numSteps > 0)) {
 			long start = path->curStep;
-			long lastStep = start + range;
+			long lastStep = start + ((range < MAX_LOCK_RANGE) ? range : MAX_LOCK_RANGE);	// pathLockList has MAX_LOCK_RANGE rows
 			if (lastStep >= path->numStepsWhenNotPaused)
 				lastStep = path->numStepsWhenNotPaused;
 			pathLockLength = 0;
@@ -7172,7 +7172,7 @@ void PlaceStationaryMovers (MoveMap* map) {
 	
 				if ((cellRow != map->startR) || (cellCol != map->startC)) {
 					if ((map->map[cellRow * map->maxWidth + cellCol].flags & MOVEFLAG_GOAL) == 0) {
-						MovePathPtr path = mover->getPilot()->getMovePath();
+						MovePathPtr path = mover->getPilot() ? mover->getPilot()->getMovePath() : NULL;
 						if (path && (path->numSteps == 0)) {
 							map->map[cellRow * map->maxWidth + cellCol].setFlag(MOVEFLAG_MOVER_HERE);
 #ifdef USE_OVERLAYS

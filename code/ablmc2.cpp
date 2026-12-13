@@ -306,8 +306,12 @@ GameObjectPtr calcBestTarget (MoverPtr attacker, long numAttackers, MoverPtr* at
 				break;
 			}
 	}
-	for (int d = 0; d < numDefenders; d++)
-		attackRatio[d] = attackTotal[d] / defenders[d]->getThreatRating();
+	// A zero threat rating (a unit with no weapons left) would be an
+	// integer divide by zero (SIGFPE).
+	for (int d = 0; d < numDefenders; d++) {
+		long threat = defenders[d]->getThreatRating();
+		attackRatio[d] = threat ? attackTotal[d] / threat : 0;
+	}
 
 	//----------------------------------------------
 	// Now, find out who this pilot should attack...
@@ -322,7 +326,8 @@ GameObjectPtr calcBestTarget (MoverPtr attacker, long numAttackers, MoverPtr* at
 			}
 		}
 	attackTotal[bestTarget] += attacker->getThreatRating();
-	attackRatio[bestTarget] = attackTotal[bestTarget] / defenders[bestTarget]->getThreatRating();
+	long bestThreat = defenders[bestTarget]->getThreatRating();
+	attackRatio[bestTarget] = bestThreat ? attackTotal[bestTarget] / bestThreat : 0;
 	return(defenders[bestTarget]);
 }
 
@@ -1907,7 +1912,7 @@ void execOrderWithdraw(void) {
 	if (!ABLi_getSkipOrder()) {
 		Stuff::Vector3D location;
 		location.Zero();
-		ABLi_pushInteger(0);
+		ABLi_pokeInteger(0);	// replaces the 1 above: one result, not two
 
 		if (CurWarrior)
 			CurWarrior->orderWithdraw(false, ORDER_ORIGIN_COMMANDER, location);
@@ -3091,10 +3096,12 @@ void execObjectRemove (void) {
 			else
 				mission->removeMover((MoverPtr)object);
 			ABLi_pushInteger(0);
-			}	
+			}
 		else
 			ABLi_pushInteger(1);
 	}
+	else
+		ABLi_pushInteger(1);	// no such object: still one result
 }
 
 //*****************************************************************************
@@ -6148,7 +6155,7 @@ void execRequestTarget (void) {
 	float* center = ABLi_popRealPtr();
 	float radius = ABLi_popReal();
 
-	if (CurWarrior->getTeam()) {
+	if (CurWarrior && CurWarrior->getTeam()) {
 		Stuff::Vector3D friendlyPos;
 		friendlyPos.x = center[0];
 		friendlyPos.y = center[1];
@@ -6169,6 +6176,8 @@ void execRequestTarget (void) {
 		else
 			ABLi_pushInteger(0);
 	}
+	else
+		ABLi_pushInteger(0);	// the result is pushed on every path
 }
 
 //*****************************************************************************

@@ -109,7 +109,7 @@ MLR_I_MT_PMesh::MLR_I_MT_PMesh(
 
 	for(int i=1;i<passes;i++)
 	{
-		multiReferenceState[i].Save(stream);
+		multiReferenceState[i].Load(stream, version);	// was Save: desynced the stream
 
 		multiTexCoords[i] = new DynamicArrayOf<Vector2DScalar>;
 		Register_Object(multiTexCoords[i]);
