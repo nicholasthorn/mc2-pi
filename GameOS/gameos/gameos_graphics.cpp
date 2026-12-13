@@ -27,6 +27,7 @@
 #include "gos_xr.h"
 #include "utils/vr_eye.h"
 #include "utils/screen_fit.h"
+#include "Gates/gate_cold.h"
 
 graphics::RenderWindowHandle g_win_h;
 
@@ -1903,8 +1904,7 @@ void gosRenderer::beginFrame()
 static bool shaderHotReloadEnabled()
 {
     static const bool enabled = []() {
-        const char* v = getenv("MC2_SHADER_HOT_RELOAD");
-        return v && v[0] == '1' && v[1] == '\0';
+        return mc2::gate::get<"MC2_SHADER_HOT_RELOAD">();
     }();
     return enabled;
 }
@@ -2658,7 +2658,7 @@ bool gos_CreateRenderer(HGOSWINDOW win, int w, int h) {
         return false;
     // the VR render paths on a desktop (gos_IsVR): mipmaps too, as the
     // headset build has them, so what they do to alpha textures shows here
-    if(getenv("MC2_VR_PATHS") && getenv("MC2_VR_PATHS")[0] == '1')
+    if(mc2::gate::get<"MC2_VR_PATHS">())
         setGenerateMipmaps(true);
 
     graphics::make_current_context(ctx);
@@ -3142,7 +3142,7 @@ bool __stdcall gos_IsVR()
     // MC2_VR_PATHS=1: a flat game takes the VR render paths too (GPU meshes,
     // distance-only culling, the whole terrain window), to compare them with
     // the flat paths on a desktop; not for playing
-    static const bool forced = getenv("MC2_VR_PATHS") && getenv("MC2_VR_PATHS")[0] == '1';
+    static const bool forced = mc2::gate::get<"MC2_VR_PATHS">();
     // a phone's tabletop takes them too: the camera goes anywhere
     return forced || gos_xr::active() || gos_ar::active();
 }
@@ -3199,9 +3199,8 @@ bool __stdcall gos_VRHudDue()
 
 bool __stdcall gos_PathsOnWorker()
 {
-    static const char* forced = getenv("MC2_PATH_WORKER");
-    if(forced)
-        return forced[0] == '1';
+    if(mc2::gate::isSet<"MC2_PATH_WORKER">())
+        return mc2::gate::get<"MC2_PATH_WORKER">();
     return gos_xr::logicStep() > 0.0;
 }
 
@@ -3216,7 +3215,7 @@ float __stdcall gos_GetVRFieldOfView()
         return 0.0f;
 
     static const float forced = []() {
-        const char* env = getenv("MC2_XR_FOV");
+        const char* env = mc2::gate::raw<"MC2_XR_FOV">();
         if(!env)
             return -1.0f;
         const float value = vr_eye::parseGameFov(env);
@@ -3259,7 +3258,7 @@ float __stdcall gos_GetVRFieldOfView()
 
 bool __stdcall gos_GetVRHead(float orientation[4])
 {
-    static const bool follows = !(getenv("MC2_XR_FOLLOW") && getenv("MC2_XR_FOLLOW")[0] == '0');
+    static const bool follows = mc2::gate::get<"MC2_XR_FOLLOW">();
     // the tabletop: the head walks round the battle, the game camera stays
     if(!follows || !gos_IsVR() || gos_GetVRTabletop())
         return false;
@@ -3276,7 +3275,7 @@ bool __stdcall gos_GetVRHead(float orientation[4])
     } else if(!haveHead) {
         // MC2_VR_PATHS=1 has no head: only a fixed pose turns the camera, the
         // desktop test of all this
-        const char* pose = getenv("MC2_XR_POSE");
+        const char* pose = mc2::gate::raw<"MC2_XR_POSE">();
         if(!pose || !vr_eye::parseHeadPose(pose, head))
             return false;
         haveHead = true;
@@ -3287,7 +3286,7 @@ bool __stdcall gos_GetVRHead(float orientation[4])
 
 bool __stdcall gos_GetVRKeepGamePitch()
 {
-    static const bool keep = getenv("MC2_VR_GAME_PITCH") && getenv("MC2_VR_GAME_PITCH")[0] == '1';
+    static const bool keep = mc2::gate::get<"MC2_VR_GAME_PITCH">();
     // the tabletop is level with the real one
     return keep && !gos_GetVRTabletop();
 }
@@ -3320,7 +3319,7 @@ void __stdcall gos_VRMissionTakesOrders()
 
 bool __stdcall gos_VRPickLog()
 {
-    static const bool log = getenv("MC2_XR_PICK_LOG") && getenv("MC2_XR_PICK_LOG")[0] == '1';
+    static const bool log = mc2::gate::get<"MC2_XR_PICK_LOG">();
     return log;
 }
 
@@ -3330,7 +3329,7 @@ float __stdcall gos_GetVRWorldScale()
         return gos_xr::tableScale();
     if(gos_ar::active())
         return gos_ar::tableScale();
-    static const float scale = getenv("MC2_VR_SCALE") ? (float)atof(getenv("MC2_VR_SCALE")) : 1.0f;
+    static const float scale = mc2::gate::get<"MC2_VR_SCALE">();
     return scale > 0.0f ? scale : 1.0f;
 }
 
@@ -3351,8 +3350,7 @@ void __stdcall gos_SetVRTabletop(bool on)
 
 bool __stdcall gos_VRTabletopByDefault()
 {
-    const char* table = getenv("MC2_XR_TABLE");
-    return table && table[0] == '1';
+    return mc2::gate::get<"MC2_XR_TABLE">();
 }
 
 const mat4& __stdcall gos_GetProjection() {

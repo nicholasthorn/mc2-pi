@@ -130,13 +130,13 @@ or layout around it move towards theirs.
     directory and lets the counts only go down.
     Status (2026-12-13):
     - The ratchet: landed (#218).
-    - The gate table: #221.
+    - The gate table: landed (#221).
     - The logging facade: #222, on our own `std::format`-shaped formatter
       until the Pi's GCC has `<format>`.
-    - The heap: #223, with the plan, `HEAP-TO-CRT.md`, and its first slice,
-      the dead free-list allocator removed. Stacked on it: slice 2,
-      `UserHeap` straight to the C runtime (#228), and slice 3,
-      `HeapManager` on `calloc`. Slices 4 to 6 are still to do.
+    - The heap: landed (#223), with the plan, `HEAP-TO-CRT.md`, and its
+      first slice, the dead free-list allocator removed. Slice 2, `UserHeap`
+      straight to the C runtime, is #228; slice 3, `HeapManager` on
+      `calloc`, is #229, stacked on it. Slices 4 to 6 are still to do.
 12. **Tests** (M, ongoing): take their doctest cases (about 3,000) wherever
     the code under test matches ours.
 

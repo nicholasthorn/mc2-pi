@@ -36,6 +36,7 @@
 
 #include <algorithm>
 #include <vector>
+#include "Gates/gate_cold.h"
 
 extern bool neverEndingStory;
 extern bool ShowMovers;
@@ -231,7 +232,7 @@ void dumpState (void) {
 
 	static long dumpFrame = -2, dumpCount = 300;
 	if (dumpFrame == -2) {
-		const char* s = getenv("MC2_BENCH_DUMP");
+		const char* s = mc2::gate::raw<"MC2_BENCH_DUMP">();
 		dumpFrame = s ? atol(s) : -1;
 		const char* comma = s ? strchr(s, ',') : NULL;
 		if (comma)
