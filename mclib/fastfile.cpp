@@ -87,6 +87,27 @@ FastFile *FastFileFind (const char *fname, long &fastFileHandle)
 			currentFastFile++;
 		}
 
+		// Entries are lower case with '/' (FastFile::open normalises them),
+		// as File::open asks for them; fileExists and other callers pass a
+		// data file's own spelling, so retry with that spelling folded
+		// (remaster 261297676).
+		char folded[1024];
+		size_t i = 0;
+		bool changed = false;
+		for (; (i < sizeof(folded) - 1) && fname[i]; i++)
+		{
+			char c = fname[i];
+			if (c == '\\')
+				c = '/';
+			else if ((c >= 'A') && (c <= 'Z'))
+				c = (char)(c - 'A' + 'a');
+			changed |= (c != fname[i]);
+			folded[i] = c;
+		}
+		folded[i] = 0;
+		if (changed && !fname[i])
+			return FastFileFind(folded, fastFileHandle);
+
 // sebi: our .fst files now all have forward slashes
 #if 0
         // sebi NB!
