@@ -12,14 +12,14 @@ int S_strcmp(const char* s1, const char* s2)
 {
 	assert(s1 && s2);
 
-	int c1, c2, d;
+	// unsigned bytes, as strcmp: the old sign trick returned 0 ("equal") for
+	// every s1 < s2 (remaster 778d8d291)
+	int c1, c2;
 	do {
-		c1 = *s1++;
-		c2 = *s2++;
-		d = c1 - c2;
-		if(d) {
-			return ((d&0x70000000)>>30) - 1;
-		}
+		c1 = (unsigned char)*s1++;
+		c2 = (unsigned char)*s2++;
+		if(c1 != c2)
+			return c1 < c2 ? -1 : 1;
 	} while(c1);
 
 	return 0;
@@ -29,18 +29,16 @@ int S_strncmp(const char* s1, const char* s2, size_t max_count)
 {
 	assert(s1 && s2);
 
-	int c1, c2, d;
+	int c1, c2;
 	do {
 
 		if(!max_count--)
 			return 0;
 
-		c1 = *s1++;
-		c2 = *s2++;
-		d = c1 - c2;
-		if(d) {
-			return ((d&0x70000000)>>30) - 1;
-		}
+		c1 = (unsigned char)*s1++;
+		c2 = (unsigned char)*s2++;
+		if(c1 != c2)
+			return c1 < c2 ? -1 : 1;
 	} while(c1);
 
 	return 0;

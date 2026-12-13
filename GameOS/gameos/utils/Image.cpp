@@ -438,6 +438,14 @@ bool Image::loadBMP(FILE* file)
     // seek to start of image data
     fseek(file, header.bfOffBits, SEEK_SET);
 
+	// 0, or a top-down or negative size read as a huge unsigned one: the
+	// row loops below would run off their buffers (remaster c627aab81)
+	if (header.biWidth == 0 || header.biHeight == 0 ||
+		header.biWidth > 65536 || header.biHeight > 65536){
+		fclose(file);
+		return false;
+	}
+
 	width    = header.biWidth;
 	height   = header.biHeight;
 
