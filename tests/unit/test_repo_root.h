@@ -2,10 +2,10 @@
 //
 // MC2_REPO_ROOT for the tests ported from mc2-vulkan-remastered, which read
 // rule data as MC2_REPO_ROOT + "/data/defs/...". Theirs resolves the
-// checkout at run time; here ctest runs mc2_tests in its build folder and
-// the mc2_test_fixtures target copies data/defs there, so the root is ".".
+// checkout at run time; here the mc2_test_fixtures target copies data/defs
+// into the fixtures folder, which ctest's working folder holds.
 #pragma once
 
 #include <string>
 
-#define MC2_REPO_ROOT (std::string("."))
+#define MC2_REPO_ROOT (std::string(MC2_TEST_FIXTURE_DIR))

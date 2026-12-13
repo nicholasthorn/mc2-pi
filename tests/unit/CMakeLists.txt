@@ -300,11 +300,10 @@ add_custom_target(mc2_test_fixtures ALL
     # the fuzz seeds, replayed by test_fuzz_replay.cpp
     COMMAND ${CMAKE_COMMAND} -E copy_directory
             ${CMAKE_CURRENT_SOURCE_DIR}/fuzz/corpus ${CMAKE_CURRENT_BINARY_DIR}/fixtures/fuzz_corpus
-    # the remaster's rule data (data/defs), read by the battle value tests as
-    # MC2_REPO_ROOT "/data/defs/..." (test_repo_root.h), afresh like the fixtures
-    COMMAND ${CMAKE_COMMAND} -E remove_directory ${CMAKE_CURRENT_BINARY_DIR}/data
+    # the remaster's rule data, read by the battle value tests as
+    # MC2_REPO_ROOT "/data/defs/..." (test_repo_root.h)
     COMMAND ${CMAKE_COMMAND} -E copy_directory
-            ${MC2_SRC}/data/defs ${CMAKE_CURRENT_BINARY_DIR}/data/defs)
+            ${MC2_SRC}/data/defs ${CMAKE_CURRENT_BINARY_DIR}/fixtures/data/defs)
 
 # The seed list for test_fuzz_replay.cpp ("<target> <path under fixtures/>"),
 # which predates the move to C++17 and so does not list a directory itself. Re-globbed on

@@ -38,15 +38,14 @@ struct Unpublished {
 // takes C strings. The adapter is the only difference from theirs.
 struct FitAdapter {
     FitIniFile& f;
-    static std::string z(std::string_view s) { return std::string(s); }
-    long writeBlock(std::string_view b) { return f.writeBlock(z(b).c_str()); }
-    long writeIdBoolean(std::string_view k, bool v) { return f.writeIdBoolean(z(k).c_str(), v); }
-    long writeIdLong(std::string_view k, long v) { return f.writeIdLong(z(k).c_str(), v); }
-    long writeIdString(std::string_view k, const char* v) { return f.writeIdString(z(k).c_str(), v); }
-    long seekBlock(std::string_view b) { return f.seekBlock(z(b).c_str()); }
-    long readIdBoolean(std::string_view k, bool& v) { return f.readIdBoolean(z(k).c_str(), v); }
-    long readIdLong(std::string_view k, long& v) { return f.readIdLong(z(k).c_str(), v); }
-    long readIdString(std::string_view k, char* out, unsigned long n) { return f.readIdString(z(k).c_str(), out, n); }
+    long writeBlock(std::string_view b) { return f.writeBlock(std::string(b).c_str()); }
+    long writeIdBoolean(std::string_view k, bool v) { return f.writeIdBoolean(std::string(k).c_str(), v); }
+    long writeIdLong(std::string_view k, long v) { return f.writeIdLong(std::string(k).c_str(), v); }
+    long writeIdString(std::string_view k, const char* v) { return f.writeIdString(std::string(k).c_str(), v); }
+    long seekBlock(std::string_view b) { return f.seekBlock(std::string(b).c_str()); }
+    long readIdBoolean(std::string_view k, bool& v) { return f.readIdBoolean(std::string(k).c_str(), v); }
+    long readIdLong(std::string_view k, long& v) { return f.readIdLong(std::string(k).c_str(), v); }
+    long readIdString(std::string_view k, char* out, unsigned long n) { return f.readIdString(std::string(k).c_str(), out, n); }
 };
 
 std::string writeRules(const GameRules& g, const char* name, bool force = false) {
@@ -60,11 +59,11 @@ std::string writeRules(const GameRules& g, const char* name, bool force = false)
     return path;
 }
 
-GameRules readRules(const std::string& path, bool* hasBlock = nullptr) {
+GameRules readRules(const std::string& path, bool* hasAi = nullptr) {
     FitIniFile in;
     REQUIRE(in.open(path.c_str()) == NO_ERR);
     FitAdapter a{in};
-    if (hasBlock) *hasBlock = in.seekBlock("GameRules") == NO_ERR;
+    if (hasAi) *hasAi = fitHasAi(a);
     const GameRules g = readFit(a);
     in.close();
     return g;
@@ -203,20 +202,15 @@ TEST_CASE("game rules: options.cfg keys round trip garbage and out-of-range valu
 
 // ours: their LogisticsMissionInfo save cases, on the block itself.
 TEST_CASE("game rules: the [GameRules] block is written only off default and round trips through FitIniFile (ours)") {
-    bool has = true;
-    const std::string stockPath = writeRules(GameRules{}, "game_rules_stock");
+    bool has = false;
+    const std::string stockPath = writeRules(GameRules{}, "game_rules_stock_scratch");
     CHECK(readRules(stockPath, &has) == GameRules{});
     CHECK_FALSE(has);   // a default campaign saves as an older build did
     std::remove(stockPath.c_str());
 
-    const std::string forcedPath = writeRules(GameRules{}, "game_rules_forced", true);
-    {
-        FitIniFile in;
-        REQUIRE(in.open(forcedPath.c_str()) == NO_ERR);
-        FitAdapter a{in};
-        CHECK(fitHasAi(a));
-        in.close();
-    }
+    const std::string forcedPath = writeRules(GameRules{}, "game_rules_forced_scratch", true);
+    CHECK(readRules(forcedPath, &has) == GameRules{});
+    CHECK(has);
     std::remove(forcedPath.c_str());
 
     GameRules custom = battleTechPreset();
@@ -225,7 +219,7 @@ TEST_CASE("game rules: the [GameRules] block is written only off default and rou
     custom.weaponRange[rangeSlot(0, 0)] = 70;
     custom.damageScale = 75;
     custom.bvExcess = 20;
-    const std::string path = writeRules(custom, "game_rules_custom");
+    const std::string path = writeRules(custom, "game_rules_custom_scratch");
     CHECK(readRules(path, &has) == custom);
     CHECK(has);
     std::remove(path.c_str());
