@@ -5,7 +5,8 @@
 #
 #   commit  In each --build-dir: incremental build and unit tests. Then shader
 #           validation if shaders/ changed, the scripts' Python tests if
-#           scripts/ changed, cppcheck on the changed .cpp files
+#           scripts/ changed, the legacy-idiom ratchet if C++ changed
+#           (tools/cxx17_ratchet), cppcheck on the changed .cpp files
 #           (compile commands from the first --build-dir), and checks on the
 #           changed files: line endings kept, no em dashes, trailing
 #           whitespace (warning only).
@@ -44,7 +45,7 @@ while [ $# -gt 0 ]; do
         --base)      BASE="$2"; shift 2 ;;
         --missions)  MISSIONS="$2"; shift 2 ;;
         --frames)    FRAMES="$2"; shift 2 ;;
-        -h|--help)   sed -n '2,26p' "$0"; exit 0 ;;
+        -h|--help)   sed -n '2,28p' "$0"; exit 0 ;;
         *) echo "check: unknown option $1" >&2; exit 2 ;;
     esac
 done
@@ -135,6 +136,22 @@ if echo "$CHANGED" | grep -q '^scripts/.*\.py$'; then
         ok "script tests"
     else
         fail "script tests (log: ${BUILD_DIRS[0]}/check-scripts.log)"
+    fi
+fi
+
+#---------------------------------------------------------------------------
+# Legacy-idiom ratchet (tools/cxx17_ratchet): counts may only go down. Scans
+# the working tree, so uncommitted changes count.
+if echo "$CHANGED" | grep -qE '\.(cpp|cc|cxx|h|hpp|hxx|inl|inc)$|^tools/cxx17_ratchet/'; then
+    log="${BUILD_DIRS[0]}/check-ratchet.log"
+    if echo "$CHANGED" | grep -q '^tools/cxx17_ratchet/.*\.py$' &&
+       ! python3 tools/cxx17_ratchet/cxx17_ratchet.py --selftest > "$log" 2>&1; then
+        fail "cxx17_ratchet self-test (log: $log)"
+    elif python3 tools/cxx17_ratchet/cxx17_ratchet.py --check --worktree > "$log" 2>&1; then
+        ok "$(grep -m1 '^cxx17_ratchet' "$log")"
+    else
+        fail "cxx17_ratchet (log: $log)"
+        grep -E '^ |FAIL' "$log" | head -n 15 | sed 's/^/      /'
     fi
 fi
 

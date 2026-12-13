@@ -124,8 +124,7 @@ TEST_CASE("CSV whole numbers past 32 bits read the same on every platform")
 	const char* path = "csv_wide.csv";
 	FILE* fp = fopen(path, "wb");
 	REQUIRE(fp != nullptr);
-	// a trailing column and row: the last of each cannot be read (countCols,
-	// countRows; the fixture ends in a comment row for the same reason)
+	// a trailing column: the last one cannot be read (countCols)
 	fputs("Name,Value,End\ncolour,4278190080,x\nhex,0xFF000000,x\nneg,-16777216,x\n// end\n", fp);
 	fclose(fp);
 
@@ -294,24 +293,23 @@ TEST_CASE("cells read in any order give the file's values (CRLF, with and withou
 		CSVFile csv;
 		REQUIRE(csv.open(kOrderScratch) == NO_ERR);
 
-		// The reader cannot reach the last rows (countRows stops one short,
-		// like the column count above), so values are pinned up to row 290
-		// and the rest only for reading the same in any order.
+		// Every row is reachable, the last one too, with or without a final
+		// line break; row 301 does not exist and reads the same either way.
 		long forward[302];
 		for (int r = 1; r <= 301; r++)
 			forward[r] = cellLong(csv, r, 2);
 		for (int r = 301; r >= 1; r--)
 			CHECK(cellLong(csv, r, 2) == forward[r]);
 		// forward, backward, scattered, and the same row twice between others
-		for (int r = 1; r <= 290; r++)
+		for (int r = 1; r <= 300; r++)
 			if (r != 50 && r != 120)
 				CHECK(cellLong(csv, r, 2) == r * 7);
-		for (int r = 290; r >= 1; r--)
+		for (int r = 300; r >= 1; r--)
 			if (r != 50 && r != 120)
 				CHECK(cellLong(csv, r, 3) == r % 13);
 		for (int i = 0; i < 300; i++)
 		{
-			const int r = (i * 37) % 290 + 1;
+			const int r = (i * 37) % 300 + 1;
 			if (r == 50 || r == 120)
 				continue;
 			CHECK(cellLong(csv, r, 2) == r * 7);
@@ -319,8 +317,8 @@ TEST_CASE("cells read in any order give the file's values (CRLF, with and withou
 			CHECK(cellLong(csv, r, 3) == r % 13);
 		}
 		char name[32] = {0};
-		CHECK(csv.readString(290, 1, name, sizeof(name)) == 0);
-		CHECK(strcmp(name, "name290") == 0);
+		CHECK(csv.readString(300, 1, name, sizeof(name)) == 0);
+		CHECK(strcmp(name, "name300") == 0);
 		// (the last column is out of reach too: see the countCols test)
 		CHECK(csv.readString(289, 3, name, sizeof(name)) == 0);
 		CHECK(strcmp(name, "3") == 0);
@@ -372,6 +370,62 @@ TEST_CASE("a cell read leaves the file where reading its row does, and row 0 is 
 	CHECK(v == 0);
 	csv.close();
 	remove(kOrderScratch);
+}
+
+// Ported from mc2-vulkan-remastered tests/unit/test_csvfile.cpp (c5bc87466).
+TEST_CASE("readString into a too-small buffer returns -2 (initVariants skips the row)")
+{
+	// The caller checks for -2 on the File Name cell: copyString leaves the
+	// buffer unterminated on overflow, so the caller must not read it.
+	CSVFile csv;
+	const std::string path = fixturePath("buildings_smoke.csv");
+	REQUIRE(csv.open(path.c_str()) == NO_ERR);
+	char tiny[4] = {0};
+	CHECK(csv.readString(4, 4, tiny, sizeof(tiny)) == -2);	// "BUILDING" > 4
+	csv.close();
+}
+
+// Ported from mc2-vulkan-remastered tests/unit/test_csvfile.cpp (c5bc87466,
+// fix 8d83b3bb0). countRows() tested eof() after each readLine(). The last row
+// ends at EOF with or without a line break, so it was never counted and
+// seekRowCol() refused it: every CSV lost its last record (stock
+// buildings.csv its artilleryPiece). A row is one readLine() call, as
+// seekRowCol() counts them; the empty stretch after a final line break is not
+// one.
+TEST_CASE("CSVFile counts its last row with and without a final line break, and no row after it")
+{
+	struct Rows : CSVFile {
+		long load(const std::string& text) { long r = File::open(text.data(), static_cast<int>(text.size())); return r == NO_ERR ? afterOpen() : r; }
+		long count() const { return static_cast<long>(totalRows); }
+	};
+	Rows disk;
+	REQUIRE(disk.open(fixturePath("buildings_smoke.csv").c_str()) == NO_ERR);
+	CHECK(disk.count() == 6);		// the header, four records and the trailing comment row
+	for (const std::string& br : { std::string("\n"), std::string("\r\n") }) {
+		struct Case { std::string text; long rows; const char* last; };
+		const Case files[] = {
+			{"head,row" + br + "last,row" + br, 2, "last"}, {"head,row" + br + "last,row", 2, "last"},
+			{"head,row" + br, 1, "head"}, {"head,row", 1, "head"}, {br, 1, ""}, {br + br, 2, ""},
+		};
+		for (const auto& file : files) {
+			CAPTURE(br.size());
+			CAPTURE(file.text.size());
+			Rows ram;
+			REQUIRE(ram.load(file.text) == NO_ERR);
+			CHECK(ram.count() == file.rows);
+			const DWORD lastRow = static_cast<DWORD>(file.rows);
+			char first[16] = "x";
+			if (file.last[0]) {
+				CHECK(ram.readString(lastRow, 1, first, sizeof(first)) == 0);	// the last row is addressable
+				CHECK(std::strcmp(first, file.last) == 0);
+			} else {
+				CHECK(ram.readString(lastRow, 1, first, sizeof(first)) == 1);	// an empty line: a row without words
+			}
+			std::strcpy(first, "x");
+			CHECK(ram.readString(lastRow + 1, 1, first, sizeof(first)) == 1);	// and no row follows it
+			CHECK(std::strcmp(first, "x") == 0);
+		}
+	}
 }
 
 } // TEST_SUITE("CsvFile")

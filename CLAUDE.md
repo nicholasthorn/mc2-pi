@@ -85,6 +85,9 @@ python3 scripts/validate_shaders.py
 # cppcheck against the baseline: changed files only (seconds) or the whole tree (slow)
 python3 scripts/cppcheck_gate.py --build-dir build --files code/foo.cpp
 
+# Legacy-idiom ratchet (NULL, typedef, raw new, C casts, raw MC2_ env reads...): counts only go down
+python3 tools/cxx17_ratchet/cxx17_ratchet.py --check --worktree   # --report for the table
+
 # Check missions and campaigns before running them (counts, references, map textures, flags)
 python3 scripts/validate_campaign.py --root ../mc2srcdata --all-missions
 python3 scripts/validate_campaign.py --root ../mc2game-testbed --root ../mc2srcdata --campaign ../mc2game-testbed/data/campaign/campaign.fit
