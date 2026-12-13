@@ -64,8 +64,12 @@ each runs CI's sanitized smoke and the multiplayer battle.
     accounting is commented out in `GameOS/gameos/gameos.cpp`).
    - `calloc` was `malloc` plus `memset` with no null check; `std::calloc`
      returns null instead of writing through it.
-   - No unit test: the tests never link `heap.cpp`, and the test shim
-     (`tests/unit/heap_shim.cpp`) already does exactly this.
+   - No unit test: the tests never link `heap.cpp`. The test shim
+     (`tests/unit/heap_shim.cpp`) is close but not the same: it ignores
+     `heapReady` and turns `Malloc(0)` into a 1-byte block.
+   - Left as they were: `calloc` does not check `heapReady` (so a not-ready
+     heap's `calloc` block leaks at `Free`), and `Free` on a destroyed heap
+     does not free. Both go with the named heaps in slice 5.
 3. **`HeapManager` users to `calloc`.** `MapData`, `gos_VERTEXManager`,
    `gos_RenderShapeManager`, craters, `flagHeap`: one zero-filled `calloc`
    block each, freed where the manager is destroyed. Pin each one's start
