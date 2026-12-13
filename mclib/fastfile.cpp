@@ -100,7 +100,7 @@ FastFile *FastFileFind (const char *fname, long &fastFileHandle)
 			if (c == '\\')
 				c = '/';
 			else if ((c >= 'A') && (c <= 'Z'))
-				c = (char)(c - 'A' + 'a');
+				c = static_cast<char>(c - 'A' + 'a');
 			changed |= (c != fname[i]);
 			folded[i] = c;
 		}

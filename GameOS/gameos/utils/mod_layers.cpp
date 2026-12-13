@@ -180,6 +180,11 @@ std::string lower(std::string s) {
     return s;
 }
 
+// Where layer id keeps the game folder's path norm.
+std::string layerPath(std::string_view id, std::string_view norm) {
+    return std::string("mods/").append(id).append("/").append(norm);
+}
+
 }
 
 bool parseManifest(const std::string& text, Manifest& out, std::string& error)
@@ -320,9 +325,10 @@ bool layerable(const std::string& path, std::string& norm)
     const std::string low = lower(norm);
     if (low == "options.cfg" || low == "system.cfg")
         return false;
-    if (low.compare(0, 14, "data/savegame/") == 0)
+    // the folders themselves too (a listing asks for "data/savegame")
+    if (low == "data/savegame" || low.compare(0, 14, "data/savegame/") == 0)
         return false;
-    if (low.compare(0, 5, "mods/") == 0)
+    if (low == "mods" || low.compare(0, 5, "mods/") == 0)
         return false;
     return true;
 }
@@ -336,7 +342,7 @@ std::string resolve(const std::string& path, const std::vector<std::string>& lay
     if (!layerable(path, norm))
         return path;
     for (const std::string& id : layers) {
-        std::string candidate = "mods/" + id + "/" + norm;
+        std::string candidate = layerPath(id, norm);
         if (exists(candidate))
             return candidate;
     }
@@ -348,7 +354,26 @@ std::string cachePath(const std::string& path, const std::vector<std::string>& l
     std::string norm;
     if (layers.empty() || !layerable(path, norm))
         return path;
-    return "mods/" + layers.front() + "/" + norm;
+    return layerPath(layers.front(), norm);
+}
+
+std::vector<std::string> layerDirs(std::string_view dir, const std::vector<std::string>& layers)
+{
+    std::vector<std::string> out;
+    std::string norm;
+    if (!layerable(std::string(dir), norm))
+        return out;
+    for (const std::string& id : layers)
+        out.push_back(layerPath(id, norm) + "/");
+    return out;
+}
+
+std::string stemWithExtension(std::string_view name, std::string_view ext)
+{
+    if (ext.empty() || name.size() <= ext.size() ||
+        lower(std::string(name.substr(name.size() - ext.size()))) != lower(std::string(ext)))
+        return std::string();
+    return std::string(name.substr(0, name.size() - ext.size()));
 }
 
 }
