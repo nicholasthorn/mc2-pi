@@ -1,0 +1,24 @@
+#ifndef GOS_MODS_H
+#define GOS_MODS_H
+
+#include <string>
+
+// Mod folders: mods/<id>/ in the game folder, read before the game folder
+// itself for every read of a game file by relative path
+// (planning/future-features/MOD-FORMAT.md). Writes are never redirected.
+
+// Choose the layers: -mod <id> on the command line, else MC2_ACTIVE_MOD; then
+// that mod's mod.json dependencies and MC2_MOD_DEPS. Logs the load order.
+// false when the active mod asked for is not in mods/ (the run should stop:
+// it would otherwise play the base game unnoticed). Call once, from the game
+// folder, before any game file is read.
+bool gos_ModsInit(int argc, char** argv);
+
+// The active mod's id, "" when none.
+const char* gos_ActiveModId();
+
+// The path to open to read path: mods/<id>/<path> from the first layer that
+// has it, else path unchanged. With no layers it touches nothing.
+std::string gos_ResolveReadPath(const char* path);
+
+#endif

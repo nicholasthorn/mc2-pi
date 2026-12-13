@@ -1,0 +1,63 @@
+#ifndef MOD_LAYERS_H
+#define MOD_LAYERS_H
+
+#include <functional>
+#include <string>
+#include <vector>
+
+// Mod folders, mods/<id>/ in the game folder, each with a mod.json in the
+// Vulkan remaster's "mc2-mod/1" schema, read before the game folder itself
+// (planning/future-features/MOD-FORMAT.md). The pure part: the manifest,
+// the order of the layers and which path a read resolves to. GL- and
+// SDL-free for the unit tests; gos_mods.cpp does the IO.
+namespace mod_layers {
+
+struct Manifest {
+    std::string schema;        // "mc2-mod/1"
+    std::string id;
+    std::string name;
+    std::string version;
+    std::string type;          // "assets", "campaign" or "dependency"
+    std::string description;
+    std::vector<std::string> dependencies;   // highest priority first
+};
+
+// A mod.json: a JSON object. The keys above are read when they are strings
+// (dependencies: an array of strings); every other key is skipped whatever
+// its value. false, with a reason in error, for text that is not one JSON
+// object or gives one of those keys a value of the wrong kind.
+bool parseManifest(const std::string& text, Manifest& out, std::string& error);
+
+// A mod id: [a-z0-9][a-z0-9._-]* (the remaster's rule), so an id is always
+// one folder name inside mods/.
+bool validId(const std::string& id);
+
+// MC2_MOD_DEPS: ids separated by commas or semicolons, trimmed, empty ones
+// dropped.
+std::vector<std::string> splitList(const std::string& list);
+
+using DepsOf = std::function<std::vector<std::string>(const std::string& id)>;
+
+// The mods to read, highest priority first: the active mod (none when
+// empty), then its dependencies and the envDeps (MC2_MOD_DEPS) after them,
+// each mod's own dependencies right below it. A dependency always ends below
+// every mod that needs it; a cycle ends. Duplicates and ids that are not
+// validId are left out.
+std::vector<std::string> layerOrder(const std::string& active, const DepsOf& depsOf,
+                                    const std::vector<std::string>& envDeps);
+
+// Whether a read of this path may come from a mod; norm is the path with '/'
+// separators and no "." or empty parts. Only relative paths inside the game
+// folder are, and never the player's own files: options.cfg, system.cfg and
+// data/savegame/.
+bool layerable(const std::string& path, std::string& norm);
+
+// The path to open for a read of path: mods/<id>/<path> for the first layer
+// where exists() finds it, else path unchanged. With no layers exists() is
+// never called.
+std::string resolve(const std::string& path, const std::vector<std::string>& layers,
+                    const std::function<bool(const std::string&)>& exists);
+
+}
+
+#endif

@@ -23,6 +23,7 @@
 #include "utils/tga_writer.h"
 #include "utils/args_file.h"
 #include "utils/str_bounded.h"
+#include "gos_mods.h"
 
 #include <signal.h>
 #include <algorithm>
@@ -704,6 +705,11 @@ int main(int argc, char** argv)
 #endif
     gos_touch::init();
     //signal(SIGTRAP, SIG_IGN);
+
+    // -mod <id> / MC2_ACTIVE_MOD: mods/<id>/ is read before the game folder
+    // (planning/future-features/MOD-FORMAT.md). Before any game file is read.
+    if(!gos_ModsInit(argc, argv))
+        return end_main(2);
 
     // gather command line
 	size_t cmdline_len = 0;
