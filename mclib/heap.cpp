@@ -123,7 +123,7 @@ MemoryPtr HeapManager::getHeapPtr (void)
 // The users (MapData, the vertex and shape managers, craters, the bit flags)
 // take it whole and carve it themselves. createHeap only records the size,
 // as the old address-space reservation did; commitHeap allocates it, zeroed
-// and in whole pages as committed pages were.
+// as committed pages were, at its exact size.
 long HeapManager::createHeap (unsigned long memSize)
 {
 	if (memSize == 0)
@@ -151,12 +151,7 @@ long HeapManager::commitHeap (unsigned long commitSize)
 	if (!memReserved || committedSize)
 		return OUT_OF_MEMORY;
 
-	// Whole 4 KiB pages, as VirtualAlloc committed them. Some users reach a
-	// little past their size (BitFlag and ByteFlag accept c == columns), and
-	// the page's zeroed slack is what they have always read and written.
-	const size_t pageSize = 4096;
-	const size_t blockSize = (static_cast<size_t>(totalSize) + pageSize - 1) / pageSize * pageSize;
-	heap = static_cast<MemoryPtr>(std::calloc(1, blockSize));
+	heap = static_cast<MemoryPtr>(std::calloc(1, totalSize));
 	if (!heap)
 		return COULDNT_COMMIT;
 

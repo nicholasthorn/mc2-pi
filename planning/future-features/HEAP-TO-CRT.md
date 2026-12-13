@@ -75,18 +75,22 @@ each runs CI's sanitized smoke and the multiplayer battle.
    reach their block through `HeapManager`'s four calls, so the change is made
    there once and the users are untouched:
    - `createHeap` records the size, as the old address-space reservation did.
-   - `commitHeap` takes one zero-filled `calloc` block, rounded up to whole
-     4 KiB pages as `VirtualAlloc` committed them, with the same error codes.
+   - `commitHeap` takes one zero-filled `calloc` block of the exact size,
+     with the same error codes.
    - `destroy` frees it, where `VirtualFree(MEM_RELEASE)` did before, so no
      block lives longer or shorter than it did.
    - `decommitHeap` is removed: it had no callers, and passed a size to
      `VirtualFree` as an address.
-   - The page rounding is kept on purpose: `BitFlag` and `ByteFlag` test
-     `c > columns`, so `c == columns` on the last row (and `setGroup` runs
-     from there) reach past `totalRAM` into the slack. Fixing that to
-     `c >= columns` changes which flag such a call reads, so it is its own
-     change, and the rounding can go after it. The pools and `MapData`
-     check their bounds; craters stay inside theirs.
+   - A block is no longer rounded up to whole pages, so an overrun the page
+     slack used to hide now reaches the next heap block (and ASan). The pools
+     and `MapData` check their bounds, and craters stay inside theirs.
+   - `BitFlag` and `ByteFlag` tested `c > columns`, so `c == columns` read
+     one past the row (and the end, on the last row); now `c >= columns`.
+     No gameplay changes: nothing makes either class. Their only users
+     (`VisibleBits`, `SeenBits`) are null globals read in dead code
+     (`USE_OLD_LOS`, `#if 0`, a commented-out block). Their `setGroup` run
+     check (`r*c + length`) is still wrong, and left: the classes are dead
+     code to remove, not fix.
    - No unit test: the tests never link `heap.cpp`. The sanitized smoke is
      the check. The class itself goes with the named heaps in slice 5.
 4. **Per-class `operator new` / `delete`.** Remove them class by class. A
