@@ -132,10 +132,16 @@ Windows programs and shortcuts of the install (`*.exe`, `*.bat`, `*.url`)
 are left out by `make_mod.py`.
 
 Checks, as in `MOD-FORMAT.md`'s Results: REAP3's and Dark Gray's campaigns
-appear in New Campaign (they are only in `mission.fst`, which the mod
-replaces whole); `gos_res` reads `mc2xres.dll` from the mod; `reap3m01`,
+appear in New Campaign (REAP3's are only in `mission.fst`, which the mod
+replaces whole; Dark Gray's is a loose `data/campaign/*.fit`); `gos_res` reads `mc2xres.dll` from the mod; `reap3m01`,
 `metropolitan` and Dark Gray's first mission run 3000 frames under
 `scripts/smoke.sh`; the REAP3 campaign UI walk passes.
+
+## Campaign list: each layer's folder
+
+New Campaign must list a mod's loose campaigns (Omnitech's Clan Wars,
+Desert Fox and MW2 Mercs, MC2X's Dark Gray). PR #216 (campaigns as mods)
+made the list search every layer's `data/campaign/`; this work relies on it.
 
 ## Packaging
 

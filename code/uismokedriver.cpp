@@ -59,6 +59,7 @@ bool g_labAccept = false;	// mechlab+accept: leave the mech lab by Accept
 UiAction g_retry = UiAction::None;	// a step that waits on another player: tried each frame, with the walk held
 float g_retryWaited = 0.0f;
 bool g_sawHostGone = false;
+float g_playWaited = -1.0f;	// mods+play pressed: seconds since, waiting for the restart
 
 // what press() says of a step that cannot happen yet, but will
 const char* const NOT_YET = "not yet";
@@ -700,7 +701,8 @@ void UiSmokeDriver::update()
 		return;
 
 	char line[256];
-	// the MODS list's PLAY: the game quits to start again (QUEST-ONE-APP.md)
+	// the MODS list's PLAY: the list closes, then the game quits to start
+	// again (QUEST-ONE-APP.md); that ends the walk
 	if (gos_RestartRequested()) {
 		snprintf(line, sizeof(line), "done: %ld screens in %ld frames; the game quits to start again",
 				g_walk.numSteps(), g_frames);
@@ -733,6 +735,12 @@ void UiSmokeDriver::update()
 	g_last = now;
 
 	++g_frames;
+	if (g_playWaited >= 0.0f) {
+		g_playWaited += dt;
+		if (g_playWaited > g_walk.timeoutSeconds)
+			finish("FAIL: PLAY in the MODS list did not restart the game", true);
+		return;
+	}
 	if (g_retry != UiAction::None) {
 		g_retryWaited += dt;
 		const char* why = press(g_retry);
@@ -772,6 +780,8 @@ void UiSmokeDriver::update()
 			} else {
 				printf("[ACTION] %s+%s\n", uiScreenName(r.screen), uiActionName(r.action));
 				fflush(stdout);
+				if (r.action == UiAction::PlayMod)
+					g_playWaited = 0.0f;	// the list goes: wait for the restart, not the walk
 			}
 		} else if (const char* why = (g_retryWaited = 0.0f, press(r.action))) {
 			if (why == NOT_YET) {
