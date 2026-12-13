@@ -185,7 +185,7 @@ RenderWindow* create_window(
     SDL_DisplayID* displays = SDL_GetDisplays(&ndisp);
     display_index = display_index < 0 ? 0 : display_index;
     display_index = display_index >= ndisp ? 0 : display_index;
-    const SDL_DisplayID display = ndisp > 0 ? displays[display_index] : 0;
+    const SDL_DisplayID display = display_id(display_index);
 
     if (VERBOSE_MODES) {
         fprintf(stderr, "Number of displays: %d\n", ndisp);

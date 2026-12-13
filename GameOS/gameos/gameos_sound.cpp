@@ -26,7 +26,7 @@ class gosAudio {
     public:
 
         static gosAudio* makeAudio(MIX_Audio* audio) {
-            return audio ? new gosAudio(audio) : NULL;
+            return new gosAudio(audio);
         }
 
         static void destroyAudio(gosAudio* paudio) {
@@ -77,7 +77,7 @@ class gosStreamedAudio {
 class SoundEngine {
 
     public:
-        SoundEngine():frequency_(0), format_(SDL_AUDIO_UNKNOWN), channels_(0), chunksize_(0), mixer_(NULL), tracks_(), is_initialized_(false), channel_info_() {}
+        SoundEngine():frequency_(0), format_(SDL_AUDIO_UNKNOWN), channels_(0), chunksize_(0), mixer_(NULL), tracks_(), loop_options_(0), is_initialized_(false), channel_info_() {}
         bool init(int frequency, bool b_fmt_16_bit, bool b_fmt_signed, bool b_stereo);
         void update();
         void destroy();
@@ -133,6 +133,8 @@ class SoundEngine {
         int getNumChannels() const { return channels_; }
         int getFrequency() const { return frequency_; }
         MIX_Mixer* getMixer() const { return mixer_; }
+        // play options for a looping sound, made once
+        SDL_PropertiesID getLoopOptions() const { return loop_options_; }
         MIX_Track* getTrack(int i) const {
             gosASSERT(i<NUM_CHANNELS); return tracks_[i];
         }
@@ -157,6 +159,7 @@ class SoundEngine {
         int chunksize_;
         MIX_Mixer* mixer_;
         MIX_Track* tracks_[NUM_CHANNELS];
+        SDL_PropertiesID loop_options_;
 
         bool is_initialized_;
 
@@ -223,6 +226,9 @@ bool SoundEngine::init(int frequency, bool b_fmt_16_bit, bool b_fmt_signed, bool
             MIX_SetTrackGain(tracks_[i], CHUNK_GAIN);
     }
 
+    loop_options_ = SDL_CreateProperties();
+    SDL_SetNumberProperty(loop_options_, MIX_PROP_PLAY_LOOPS_NUMBER, -1);
+
     memset(&channel_info_, 0, sizeof(channel_info_));
     for(int i=0;i<NUM_CHANNELS;++i) {
         channel_info_[i].ePlayMode = gosAudio_Stop;
@@ -253,6 +259,8 @@ void SoundEngine::destroy() {
     }
     audioList_.clear();
 
+    SDL_DestroyProperties(loop_options_);
+    loop_options_ = 0;
     MIX_DestroyMixer(mixer_);
     mixer_ = NULL;
     MIX_Quit();
@@ -408,10 +416,6 @@ void __stdcall gosAudio_CreateResource( HGOSAUDIO* hgosaudio, enum gosAudio_Reso
     }
 
     gosAudio* paudio = gosAudio::makeAudio(mix_audio);
-    if(!paudio) {
-        PAUSE(("makeAudio: Failed to create audio resource\n"));
-        return;
-    }
     g_sound_engine->addAudio(paudio);
     *hgosaudio = paudio;
 }
@@ -529,7 +533,7 @@ void __stdcall gosAudio_SetChannelSlider( int Channel, enum gosAudio_Properties 
         {
             ci->fVolume = saturate(value1);
             // Mix_Volume(Channel, fVolume * MAX_VOLUME) took at most 128
-            const float volume = std::min(std::max(ci->fVolume * MAX_VOLUME / 128.0f, 0.0f), 1.0f);
+            const float volume = saturate(ci->fVolume * MAX_VOLUME / 128.0f);
             MIX_SetTrackGain(g_sound_engine->getTrack(Channel), volume * CHUNK_GAIN);
             break;
         }
@@ -604,16 +608,16 @@ void __stdcall gosAudio_SetChannelPlayMode( int Channel, enum gosAudio_PlayMode 
             if(audio && track) {
                 // from the start, as Mix_PlayChannel did. Unlike SDL2_mixer's
                 // channel effects, a track's stereo gains (the panning) stay
-                // set across a replay: only MIX_SetTrackStereo changes them
-                const int loops = ci->ePlayMode == gosAudio_Loop  ? -1 : 0;
-                MIX_SetTrackAudio(track, audio->mix_audio());
-                SDL_PropertiesID options = SDL_CreateProperties();
-                SDL_SetNumberProperty(options, MIX_PROP_PLAY_LOOPS_NUMBER, loops);
+                // set across a replay: only MIX_SetTrackStereo changes them.
+                // Setting the audio again would rebuild its decoder: a replay
+                // of the same sound only needs MIX_PlayTrack, which seeks to 0
+                if(MIX_GetTrackAudio(track) != audio->mix_audio())
+                    MIX_SetTrackAudio(track, audio->mix_audio());
+                const SDL_PropertiesID options = ci->ePlayMode == gosAudio_Loop ? g_sound_engine->getLoopOptions() : 0;
                 if(!MIX_PlayTrack(track, options))
                     printf("MIX_PlayTrack(%d): %s\n", Channel, SDL_GetError());
                 else
                     printf("MIX_PlayTrack(%d)\n", Channel);
-                SDL_DestroyProperties(options);
             }
             break;
         }

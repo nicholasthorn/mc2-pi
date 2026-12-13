@@ -388,8 +388,8 @@ static void set_mouse_capture(bool enabled)
 {
     graphics::RenderWindowHandle win = gos_GetWindow();
     bool fullscreen = graphics::is_window_fullscreen(win);
-    bool capture = (enabled /*&& fullscreen*/ && mouse_grab_allowed()) ? true : false;
-    graphics::grab_window(win, (bool)capture);
+    const bool capture = enabled /*&& fullscreen*/ && mouse_grab_allowed();
+    graphics::grab_window(win, capture);
 
     // With no grab there is no capture either: on X11 a capture is a pointer
     // grab too, with the same trouble. So in a window, a drag that ends
@@ -421,7 +421,7 @@ static void log_window_event(const SDL_Event& event)
     SDL_Window* window = SDL_GetWindowFromID(event.window.windowID);
     const Uint32 flags = window ? SDL_GetWindowFlags(window) : 0;
     printf("[INPUT] %u ms: window %s: input focus %d, mouse focus %d, grabbed %d, ignored %d\n",
-        (unsigned)(Uint32)SDL_GetTicks(), name,
+        (unsigned)SDL_GetTicks(), name,
         (flags & SDL_WINDOW_INPUT_FOCUS) ? 1 : 0, (flags & SDL_WINDOW_MOUSE_FOCUS) ? 1 : 0,
         (window && SDL_GetWindowMouseGrab(window)) ? 1 : 0,
         (g_focus_lost && event.type != SDL_EVENT_WINDOW_FOCUS_GAINED) ? 1 : 0);

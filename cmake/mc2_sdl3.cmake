@@ -187,12 +187,6 @@ function(_mc2_sdl3_build name url sha dirname)
     file(WRITE "${_stamp}" "${_want}")
 endfunction()
 
-# Downloads and unpacks one SDL *-devel-VC.zip; sets <out> to its folder
-function(_mc2_sdl3_vc out url sha dirname)
-    _mc2_sdl3_unpack(_dir "${url}" "${sha}" "${dirname}")
-    set(${out} "${_dir}" PARENT_SCOPE)
-endfunction()
-
 set(_sdl3_rel "https://github.com/libsdl-org")
 set(_sdl3_need_ttf TRUE)
 if(ANDROID)
@@ -219,17 +213,17 @@ endif()
 # 2. MSVC: SDL's development packages for Visual C++
 if(MSVC)
     if(NOT TARGET SDL3::SDL3)
-        _mc2_sdl3_vc(_dir "${_sdl3_rel}/SDL/releases/download/release-${MC2_SDL3_VERSION}/SDL3-devel-${MC2_SDL3_VERSION}-VC.zip"
+        _mc2_sdl3_unpack(_dir "${_sdl3_rel}/SDL/releases/download/release-${MC2_SDL3_VERSION}/SDL3-devel-${MC2_SDL3_VERSION}-VC.zip"
             ${_sdl3_vc_sha} SDL3-${MC2_SDL3_VERSION})
         find_package(SDL3 ${MC2_SDL3_VERSION} CONFIG REQUIRED NO_DEFAULT_PATH PATHS "${_dir}/cmake")
     endif()
     if(NOT TARGET SDL3_mixer::SDL3_mixer)
-        _mc2_sdl3_vc(_dir "${_sdl3_rel}/SDL_mixer/releases/download/release-${MC2_SDL3_MIXER_VERSION}/SDL3_mixer-devel-${MC2_SDL3_MIXER_VERSION}-VC.zip"
+        _mc2_sdl3_unpack(_dir "${_sdl3_rel}/SDL_mixer/releases/download/release-${MC2_SDL3_MIXER_VERSION}/SDL3_mixer-devel-${MC2_SDL3_MIXER_VERSION}-VC.zip"
             ${_sdl3_mixer_vc_sha} SDL3_mixer-${MC2_SDL3_MIXER_VERSION})
         find_package(SDL3_mixer ${MC2_SDL3_MIXER_VERSION} CONFIG REQUIRED NO_DEFAULT_PATH PATHS "${_dir}/cmake")
     endif()
     if(_sdl3_need_ttf AND NOT TARGET SDL3_ttf::SDL3_ttf)
-        _mc2_sdl3_vc(_dir "${_sdl3_rel}/SDL_ttf/releases/download/release-${MC2_SDL3_TTF_VERSION}/SDL3_ttf-devel-${MC2_SDL3_TTF_VERSION}-VC.zip"
+        _mc2_sdl3_unpack(_dir "${_sdl3_rel}/SDL_ttf/releases/download/release-${MC2_SDL3_TTF_VERSION}/SDL3_ttf-devel-${MC2_SDL3_TTF_VERSION}-VC.zip"
             ${_sdl3_ttf_vc_sha} SDL3_ttf-${MC2_SDL3_TTF_VERSION})
         find_package(SDL3_ttf ${MC2_SDL3_TTF_VERSION} CONFIG REQUIRED NO_DEFAULT_PATH PATHS "${_dir}/cmake")
     endif()
