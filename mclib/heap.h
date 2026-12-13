@@ -12,9 +12,9 @@
 #ifndef HEAP_H
 #define HEAP_H
 
-#ifdef LINUX_BUILD
-#define USE_GOS_HEAP
-#endif
+// UserHeap blocks come from gos_Malloc (the C runtime's malloc) on every platform: the
+// original free-list allocator, once the build without USE_GOS_HEAP, is gone
+// (planning/future-features/HEAP-TO-CRT.md).
 
 
 //---------------------------------------------------------------------------
@@ -184,11 +184,7 @@ class UserHeap : public HeapManager
 	public:
 	
 		UserHeap (void);
-#ifdef USE_GOS_HEAP
 		long init (unsigned long memSize, const char *heapId = NULL, bool useGOS = true);
-#else
-		long init (unsigned long memSize, const char *heapId = NULL, bool useGOS = false);
-#endif
 		
 		~UserHeap (void);
 		// cppcheck-suppress duplInheritedMember ; called through this type only; each destructor calls its own destroy(), which calls HeapManager::destroy()
@@ -209,11 +205,7 @@ class UserHeap : public HeapManager
 
 		bool heapReady (void)
 		{
-#ifdef USE_GOS_HEAP
             return gosHeap;
-#else
-			return (heapSize != 0);
-#endif
 		}
 
 		void setMallocFatals (bool fatalFlag)

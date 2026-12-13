@@ -40,6 +40,7 @@
 
 #include<mlr/mlr.hpp>
 #include<utils/str_bounded.h>
+#include "Gates/gate.h"
 
 //---------------------------------------------------------------------------
 CameraPtr eye = NULL;
@@ -460,7 +461,7 @@ inline GameObjectPtr getCamObject (long partId, bool existsOnly)
 long cameraLineChanged = 0;
 // off from the start for a free camera (freeCamera, mclib/camera.cpp); read
 // here too, as the order globals start up in is not fixed across files
-bool useLOSAngle = !envFlagEnabled(getenv("MC2_FREE_CAMERA"));
+bool useLOSAngle = !mc2::gate::get<"MC2_FREE_CAMERA">();
 extern bool freeCamera;
 //---------------------------------------------------------------------------
 long GameCamera::update (void)
