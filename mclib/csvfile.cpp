@@ -70,14 +70,17 @@ long CSVFile::countRows (void)
 	// where each line starts, for seekRowCol: row n is the nth line read here
 	rowStart.clear();
 	bufferedRow = 0;
-	rowStart.push_back(logicalPosition);
-	readLine((MemoryPtr)tmp,2047);
+	// A row is one readLine(). The last row ends at EOF with or without a
+	// line break, so eof() is already true once it is read: test before each
+	// read, never after, or every CSV loses its last row (remaster
+	// 8d83b3bb0). The empty stretch after a final line break is not a row.
 	while (!eof())
 	{
 		count++;
 		rowStart.push_back(logicalPosition);
 		readLine((MemoryPtr)tmp,2047);
 	}
+	rowStart.push_back(logicalPosition);	// the end of the last row
 	
 	//----------------------------------
 	// Move back to where we were.
