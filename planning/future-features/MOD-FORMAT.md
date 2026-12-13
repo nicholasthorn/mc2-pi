@@ -261,13 +261,26 @@ Their mods, copied from the remaster checkout into the test folder only:
 
 - `magic-gamesys-tweaks`: loads (`gamesys.fit` opened from the mod, checked
   with strace); `mc2_01` and `mc2_03` pass at 3000 frames.
-- `magic-brain-1.45`: its `corebrain.abx` is read from the mod, but it does
-  not run as a plain overlay, here or in the remaster. It calls the ABL
-  function `tdebugstring`, which only the remaster registers, and it drops
+- `magic-brain-1.45`: its `corebrain.abx` is read from the mod, but as a
+  plain overlay it stopped the game twice. It calls the ABL function
+  `tdebugstring`, which only the remaster registered, and it drops
   `coreAttackTactic`, which every stock warrior brain calls. The remaster
-  never mounts it as an active mod: its "Magic Enhanced" AI rule generates
-  compatibility brains for each mission. That is `REMASTER-ALIGNMENT.md`
-  item 16, not this step.
+  never mounts it as an active mod: its "Magic Enhanced" AI rule sends the
+  stock brain opens to the profile, and its deploy step writes compatibility
+  warriors into the profile (`scripts/deploy_payload.py`, `magic_brain_145`).
+  Item 16 (branch `feature/magic-brain-mod`) brings both parts here:
+  `tdebugstring` is registered (`code/ablmc2.cpp`), and
+  `scripts/magic_brain_compat.py --game <game> --mod <game>/mods/magic-brain-1.45`
+  writes the stock warriors from `mission.fst` into the mod with their
+  `coreAttack` / `coreAttackTactic` calls rewritten to `magicAttack` (967
+  brains, 779 changed). With them it runs as a plain active mod:
+  `mc2_01`, `mc2_03` and `mc2_19` pass at 3000 frames, and on the
+  `bench/mc2_19.fit` battle Magic's attack order runs (its
+  `[MAGIC_ATTACK]` trace fired at 0.2 s, seen through a stderr copy of
+  `tdebugstring` in a test build; the committed one prints to the ABL debug
+  window only, until the logging facade lands). Without the generated warriors it still
+  stops on `coreattacktactic` in `mc2_01_pat1_1.abl`. The AI rule that
+  picks the profile without `-mod` is `GAME-RULES.md`.
 
 Not done here: the Android build is compiled by CI only (the resolver is
 plain C++ and `stat`); a Quest run with a mod, and Windows (built by CI).
