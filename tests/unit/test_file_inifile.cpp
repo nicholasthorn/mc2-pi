@@ -228,6 +228,12 @@ TEST_CASE("PacketFile rejects a compressed packet with a huge or missing length"
 		CHECK((unsigned int)in.seekPacket(1) == PACKET_OUT_OF_RANGE);
 		CHECK(in.getPacketSize() == 0);
 		CHECK((unsigned int)in.seekPacket(2) == PACKET_OUT_OF_RANGE);
+		// a rejected packet does not become the current one, so the next
+		// readPacket seeks it again instead of reading with its sizes
+		CHECK(in.getCurrentPacket() == -1);
+		CHECK(in.getPacketSize() == 0);
+		unsigned char buf[16] = {0};
+		CHECK(in.readPacket(2, buf) == 0);
 		in.close();
 	}
 	remove(path.c_str());

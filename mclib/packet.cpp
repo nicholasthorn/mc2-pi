@@ -483,10 +483,13 @@ int PacketFile::seekPacket (int packet)
 	packetUnpackedSize = 0;
 
 	// A packet with data must lie between the table and the end of the file.
+	// A rejected packet is not left current: readPacket would skip the seek
+	// for it and read with these sizes.
 	if ((getStorageType() != STORAGE_TYPE_NUL) &&
 		((offset < 8 + 4 * numPackets) || (next < offset) || ((unsigned long)next > getLength())))
 	{
 		packetSize = 0;
+		currentPacket = -1;
 		return(PACKET_OUT_OF_RANGE);
 	}
 
@@ -500,11 +503,16 @@ int PacketFile::seekPacket (int packet)
 			// the first DWORD of a compressed packet is the unpacked length;
 			// a corrupt one must not size a huge or negative buffer
 			if (packetSize < 4)
+			{
+				packetSize = 0;
+				currentPacket = -1;
 				return(PACKET_OUT_OF_RANGE);
+			}
 			packetUnpackedSize = (unsigned int)readInt();
 			if ((unsigned int)packetUnpackedSize > MAX_UNPACKED_PACKET_SIZE)
 			{
-				packetUnpackedSize = 0;
+				packetSize = packetUnpackedSize = 0;
+				currentPacket = -1;
 				return(PACKET_OUT_OF_RANGE);
 			}
 			break;

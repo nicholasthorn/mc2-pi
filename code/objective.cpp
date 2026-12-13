@@ -108,6 +108,9 @@ static bool MoverIsDeadOrDisabled(const long pMoverWID)
 
 	Mover *pMover = (MoverPtr)ObjectManager->getByWatchID(pMoverWID);
 	assert(pMover);
+	// no object behind the watch id (bad mission data): nothing left to destroy
+	if (!pMover)
+		return true;
 
 	if (pMover->isDisabled() || pMover->isDestroyed()) {
 		retval = true;
@@ -181,6 +184,8 @@ static bool MoverIsCaptured(const long pMoverWID, const long teamID)
 {
 	Mover *pMover = (MoverPtr)ObjectManager->getByWatchID(pMoverWID);
 	assert(pMover);
+	if (!pMover)	// no object behind the watch id: not captured
+		return false;
 
 	bool retval = false;
 	if (pMover->isDestroyed()) 
