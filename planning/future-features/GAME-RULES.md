@@ -1,0 +1,129 @@
+# Game rules, Battle Value and the Magic AI rule
+
+Status: spec, not built. Step 16 of `REMASTER-ALIGNMENT.md`, written
+2026-12-13 from the Vulkan remaster at `c5bc87466`. Needs step 14 (the
+headers, `REMASTER-HEADERS.md`, branch `feature/remaster-pure-logic`) and
+the Magic Brain mod loading (`magic_brain_compat.py`, `tdebugstring`,
+PR #230). Decisions marked **(ask)** need
+the user's answer before the part they gate is built.
+
+## Problem
+
+The remaster lets a player choose rules per campaign (AI, economy, combat,
+drop limits) on a Game Rules screen, rates every mech with a Battle Value,
+and shows an estimated difficulty of the lance against the mission. We have
+none of it. Its pure parts came over in step 14 and are used by nothing.
+
+## What theirs does
+
+- **Rules** (`code/game_rules.h`): 13 rules on the page and 7 Advanced
+  knobs, each with a key, range and default; every default is the stock
+  game. Stored three ways, all keyed by the rule's name: `options.cfg` as
+  `GameRules<Key>` (the defaults a new campaign or a single mission starts
+  from), the campaign save as a `[GameRules]` block written only when a rule
+  differs from stock, and ruleset / mod files (`data/config/game_rules.cfg`).
+  Precedence: stock, then mods in load order, then the player's
+  `options.cfg` keys. A networked game always plays stock rules.
+- **Published snapshot**: `mc2::rules::publish()` at mission start (and
+  after a save loads); the simulation reads `mc2::rules::current()`.
+- **Which rules are live there**: AI, called shots, pilot skill weight,
+  salvage, C-Bill multiplier, weapon supply, vehicle purchase, combat
+  movement and the Advanced knobs. Drop limit mode, drop weight purchase,
+  heat and ammo explosions are shown greyed "(not yet active)".
+- **AI rule**: 0 Original (stock ABL), 1 Magic Enhanced, 2 to 5 TechBrain.
+  Magic: `brain_execution_policy.h` sends every open of the stock
+  `data/missions/corebrain.abx` or a stock warrior brain to
+  `mods/magic-brain-1.45/<same path>`, but only with no active mod (a
+  modded campaign keeps its own library) and only when the profile is
+  installed. TechBrain is their own AI layer; not ported.
+- **Battle Value** (`battle_value.*`, `logistics_battle_value.*`): a
+  variant's value from its armor, structure, speed, jump jets and each
+  weapon's damage, recycle, reach and heat against the sink budget,
+  coefficients in `data/defs/rules/battle_value.fit`. Shown only as the
+  mech bay's "ESTIMATED DIFFICULTY: <tier>" line
+  (`difficulty_estimate.h`: the lance against a table of the 24 stock
+  missions, scaled by pilot skills and the AI rule). Nothing caps a drop by
+  BV yet.
+- **Dialog** (`gamerulesdialog.cpp`, 973 lines): built on their GuiRuntime
+  and ImGui, with a mods column (their add-on catalogue). Not portable as
+  code; the layout and behaviour are the spec.
+
+## Proposal
+
+Three PRs, each behind defaults that play exactly as today.
+
+### 1. Battle Value and the difficulty line (S)
+
+- Copy `code/logistics_battle_value.*` (their engine side) and adapt it to
+  our `LogisticsVariant` / `LogisticsComponent` (names match stock).
+- `scripts/build_gamedata.sh` copies `data/defs/` into the game folder; a
+  missing file means no estimate, never a STOP.
+- The mech bay shows "ESTIMATED DIFFICULTY: <tier>" for the stock campaign
+  (`mc2_01` to `mc2_24`); other campaigns show nothing, as theirs.
+- Tests: their `test_battle_value` goldens already pass (step 14); add one
+  for a stock variant through our logistics classes (Mad Cat Prime 3500).
+- No save, mod or play change.
+
+### 2. Rules core: options.cfg, the snapshot, the save block (S)
+
+- `mc2::rules::publish()` at mission start: single missions and new
+  campaigns take the `options.cfg` keys (`loadCfgText` on the file's text);
+  a campaign takes its save's block. Networked games publish `GameRules{}`.
+- Campaign saves: `writeFit` in `LogisticsMissionInfo::save`, `readFit` in
+  `load`. Default rules write nothing, so a default campaign saves byte for
+  byte as today and old saves load with stock rules. **(ask)** This is the
+  first change to our save files since `SAVE-COMPAT.md`: a save with
+  non-default rules gains a `[GameRules]` block that older builds ignore.
+- Mod rules files (`data/config/game_rules.cfg` in a mod layer) apply under
+  the player's keys. **(ask)** A mod can then change rule defaults, which
+  changes how that mod plays.
+- Not taken: their `Mods` selection and `newCampaignDefaults()` (Magic AI
+  and two Magic packs on for every new campaign). Ours keeps `GameRules{}`
+  for new campaigns. **(ask)** confirm.
+
+### 3. The dialog and the live rules (M)
+
+- A GAME RULES button on the main menu (beside the MODS entry of PR #224)
+  opening a screen in our 2001 GUI (`LogisticsScreen`, a `.fit` layout like
+  the options screen): one row per page rule from `kRuleOfRow`, value
+  buttons that cycle enum values, sliders on notches
+  (`valueFromSlider` / `nudgeValue`), the help line from `ruleDescription`,
+  DEFAULTS and BATTLETECH PRESET buttons, ACCEPT writes `options.cfg`.
+  Opened between missions, it edits the campaign's rules.
+- Live rules in this PR **(ask: which)**, each a no-op at its default:
+  - **AI: Original / Magic Enhanced.** The `brain_execution_policy.h`
+    redirect in `ablFileOpenCB`, profile at `mods/magic-brain-1.45` with
+    the compat warriors from `magic_brain_compat.py`. TechBrain levels are
+    hidden. Magic falls back to Original when the profile is not installed.
+  - **C-Bill multiplier, salvage**: `economy_rules.h` in
+    `LogisticsData::endMission` and the salvage price.
+  - **Pilot skill weight, called shots**: the to-hit code.
+  - **Advanced knobs** (damage, heat generation and dissipation, BV
+    weights, weapon ranges): later, with their own tests.
+  - Every other rule shows greyed "(not yet active)", as theirs.
+- Tests: the dialog's row table and value cycling are pure
+  (`test_game_rules` already pins `kRuleOfRow`); each live rule gets a test
+  at its consumer, and `-deterministic` runs of mc2_01 must give the same
+  `[STATEHASH]` with default rules before and after.
+
+## Affected areas
+
+Game (logistics, mech bay, main menu, ABL file open, combat for the live
+rules), data (`data/defs/`), save format (block only when non-default),
+build (`build_gamedata.sh`). Renderer, platform and VR untouched.
+
+## Verification
+
+- Unit tests per PR; `scripts/check.sh`.
+- With default rules: `-deterministic` state hash of mc2_01 and mc2_19
+  unchanged; a stock save loads and saves byte for byte.
+- With Magic chosen: mc2_01 plays 3000 frames and logs
+  "ABL: Magic brain running".
+- UI walk: main menu to GAME RULES and back, values persist in
+  `options.cfg`.
+
+## Open questions
+
+- The **(ask)** items above.
+- BV as a drop limit (`DropLimitMode = Battle Value`) is not active in
+  theirs either; leave it greyed until they define it.
