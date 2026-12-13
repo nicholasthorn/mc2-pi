@@ -269,7 +269,7 @@ The interface only rests in a headset session, so no desktop run covers it.
 - [x] **Omnitech's results screens** (2026-11-11): after a Clan Wars mission the
       results' Done button showed and left the screen.
 
-## SDL3 (branch `sdl3`)
+## SDL3 (#219)
 
 The port was built and smoked headless only (Xvfb, `SDL_AUDIODRIVER=dummy`
 on CI; WSL's PulseAudio for one run). What a person has to check:
