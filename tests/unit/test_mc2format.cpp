@@ -58,6 +58,8 @@ TEST_CASE("integers") {
     same("{:#X}", 255, "0XFF");
     same("{:08x}", 0xbeefu, "0000beef");
     same("{:b}", 5, "101");
+    same("{:c}", 65, "A");
+    same("{:>3c}", 66u, "  B");
     same("{:#b}", 5, "0b101");
     same("{:o}", 8, "10");
     same("{:#o}", 8, "010");
@@ -183,6 +185,13 @@ TEST_CASE("runtime format strings: errors are reported, not thrown") {
     CHECK_FALSE(mc2::fmt::vformat_to(out, "{:.5000f}", dbl.list()));
     out.clear();
     CHECK(mc2::fmt::vformat_to(out, "{:.700f}", dbl.list()));
+    out.clear();
+    CHECK_FALSE(mc2::fmt::vformat_to(out, "{:.701f}", dbl.list()));   // above what formatDouble holds
+    out.clear();
+    CHECK_FALSE(mc2::fmt::vformat_to(out, "{:+c}", one.list()));       // no sign on a character
+    const auto ptr = mc2::fmt::makeArgs(static_cast<const void*>(nullptr));
+    out.clear();
+    CHECK_FALSE(mc2::fmt::vformat_to(out, "{:08}", ptr.list()));       // C++20 has no '0' for pointers
 }
 
 TEST_CASE("the compile-time check agrees with the runtime one") {

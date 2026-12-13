@@ -146,6 +146,8 @@ TEST_CASE("rate limit and once") {
     CHECK_FALSE(lg::allowRateAt(key, 2.0, 1000 + 400000000));    // 0.4 s later: under 2 per second
     CHECK(lg::allowRateAt(key, 2.0, 1000 + 500000000));          // 0.5 s later
     CHECK_FALSE(lg::allowRateAt(key + 1, 0.0, 1));               // a zero rate never logs
+    CHECK(lg::allowRateAt(key + 2, 1e-15, 1));                   // a tiny rate: once, no overflow (UBSan)
+    CHECK_FALSE(lg::allowRateAt(key + 2, 1e-15, 2));
     CHECK(lg::allowOnce(0x5678));
     CHECK_FALSE(lg::allowOnce(0x5678));
 }

@@ -922,6 +922,7 @@ int main(int argc, char** argv)
         gos_TakeRenderStats(&draws, &tris);
         double stage_ms[frame_stats::kMaxStages];
         gos_TakeBenchStageTimes(stage_ms);
+        mc2::log::tickFrame();   // MC2_LOG_EVERY_N_FRAMES
 
         if(g_gameplay_started) {
             ++frame_count;

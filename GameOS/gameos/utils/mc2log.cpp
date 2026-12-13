@@ -272,7 +272,8 @@ bool allowRateAt(uint64_t key, double perSecond, int64_t nowNs) noexcept {
     if (!(perSecond > 0.0)) return false;
     Slot* s = claimSlot(key);
     if (!s) return true;   // fail open
-    const int64_t interval = static_cast<int64_t>(1e9 / perSecond);
+    const double ns = 1e9 / perSecond;   // clamped: a tiny rate would overflow the cast
+    const int64_t interval = ns < 4e18 ? static_cast<int64_t>(ns) : static_cast<int64_t>(4e18);
     int64_t next = s->next.load(std::memory_order_relaxed);
     for (;;) {
         if (next != 0 && nowNs < next) return false;

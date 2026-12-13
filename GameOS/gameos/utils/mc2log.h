@@ -114,7 +114,7 @@ inline uint64_t siteKey(const std::source_location& l) noexcept {
     return (static_cast<uint64_t>(reinterpret_cast<uintptr_t>(l.file_name())) * 1099511628211ull) ^
            (static_cast<uint64_t>(l.line()) << 20) ^ l.column();
 }
-// Frame counter for MC2_LOG_EVERY_N_FRAMES (the engine may call tickFrame once per frame).
+// Frame counter for MC2_LOG_EVERY_N_FRAMES: gameosmain.cpp calls tickFrame once per frame.
 void tickFrame() noexcept;
 uint64_t frameNumber() noexcept;
 
@@ -199,7 +199,8 @@ void event(Stream s, mc2::fmt::format_string<A...> f, const A&... a) noexcept {
 #define MC2_LOG_EVERY_N_FRAMES(cat, lvl, n, ...)                                              \
     do {                                                                                      \
         if (::mc2::log::enabled(::mc2::log::Cat::cat, ::mc2::log::Level::lvl) &&              \
-            (::mc2::log::frameNumber() % static_cast<uint64_t>(n)) == 0)                      \
+            (static_cast<uint64_t>(n) == 0 ||                                                 \
+             ::mc2::log::frameNumber() % static_cast<uint64_t>(n) == 0))                      \
             MC2_LOG(cat, lvl, __VA_ARGS__);                                                   \
     } while (0)
 

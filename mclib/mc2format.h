@@ -11,8 +11,8 @@
 //
 // Supported: automatic indexing only ("{}", not "{0}"); "{{" and "}}"; and the standard spec
 //     [[fill]align][sign]['#']['0'][width]['.' precision][type]
-// with literal width and precision (no nested "{}"). Argument kinds and their types:
-//     integers (not bool, not char)  none d x X o b B            '#' adds 0x / 0X / 0b / 0B / 0
+// with literal width and precision (no nested "{}"; precision at most 700). Argument kinds and their types:
+//     integers (not bool, not char)  none c d x X o b B          '#' adds 0x / 0X / 0b / 0B / 0
 //     char                           none c, or an integer type (as unsigned char)
 //     bool                           none s, or an integer type
 //     float, double, long double     none f F e E g G a A       ('#' not supported)
@@ -114,6 +114,8 @@ namespace detail {
 
 constexpr bool isAlign(char c) { return c == '<' || c == '>' || c == '^'; }
 constexpr bool isDigit(char c) { return c >= '0' && c <= '9'; }
+// The most digits formatDouble's buffer holds after the point; a larger precision does not compile.
+inline constexpr int kMaxPrecision = 700;
 
 // Parses the text between ':' and '}'; nothing on a syntax error.
 constexpr std::optional<Spec> parseSpec(std::string_view s) {
@@ -140,7 +142,7 @@ constexpr std::optional<Spec> parseSpec(std::string_view s) {
         o.prec = 0;
         while (i < s.size() && isDigit(s[i])) {
             o.prec = o.prec * 10 + (s[i++] - '0');
-            if (o.prec > 4096) return std::nullopt;
+            if (o.prec > kMaxPrecision) return std::nullopt;
         }
     }
     if (i < s.size()) o.pres = s[i++];
@@ -157,6 +159,7 @@ constexpr bool specFits(const Spec& s, ArgKind k) {
     switch (k) {
     case ArgKind::Int:
     case ArgKind::UInt:
+        if (s.pres == 'c') return s.prec < 0 && !s.sign && !s.alt && !s.zero;
         return s.prec < 0 && (s.pres == 0 || isIntPres(s.pres));
     case ArgKind::Char:
         if (s.pres == 0 || s.pres == 'c') return s.prec < 0 && !s.sign && !s.alt && !s.zero;
@@ -170,7 +173,7 @@ constexpr bool specFits(const Spec& s, ArgKind k) {
     case ArgKind::Str:
         return !s.sign && !s.alt && !s.zero && (s.pres == 0 || s.pres == 's');
     case ArgKind::Ptr:
-        return s.prec < 0 && !s.sign && !s.alt && (s.pres == 0 || s.pres == 'p');
+        return s.prec < 0 && !s.sign && !s.alt && !s.zero && (s.pres == 0 || s.pres == 'p');
     case ArgKind::None:
         break;
     }
@@ -287,7 +290,7 @@ inline void formatInt(std::string& out, const Spec& s, bool neg, unsigned long l
 }
 
 inline bool formatDouble(std::string& out, const Spec& s, double v) {
-    if (s.prec > 700) return false;   // keeps the buffer below enough for any double
+    if (s.prec > kMaxPrecision) return false;   // parseSpec refuses it already
     char buf[1100];
     char* const last = buf + sizeof(buf);
     const char p = s.pres;
@@ -318,6 +321,13 @@ inline bool formatOne(std::string& out, const Spec& s, const Arg& a) {
     return std::visit(
         [&](const auto& x) -> bool {
             using X = std::remove_cvref_t<decltype(x)>;
+            if constexpr (std::same_as<X, long long> || std::same_as<X, unsigned long long>) {
+                if (s.pres == 'c') {   // the value as a character (std::format rejects one out of range)
+                    const char ch = static_cast<char>(x);
+                    pad(out, s, {}, std::string_view(&ch, 1), '<');
+                    return true;
+                }
+            }
             if constexpr (std::same_as<X, long long>) {
                 const unsigned long long ux = static_cast<unsigned long long>(x);
                 formatInt(out, s, x < 0, x < 0 ? 0ull - ux : ux);
