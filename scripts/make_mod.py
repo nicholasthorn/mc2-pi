@@ -72,16 +72,27 @@ def differing_files(base, installed):
     return sorted(out)
 
 
-def manifest(args):
+def mod_json(mod_id, name, version, mod_type, dependencies=(), description=''):
+    """A mod.json in the remaster's "mc2-mod/1" schema (MOD-FORMAT.md)."""
     return {
         'schema': 'mc2-mod/1',
-        'id': args.id,
-        'name': args.name or args.id,
-        'version': args.version,
-        'type': args.type,
-        'dependencies': [],
-        'description': args.description,
+        'id': mod_id,
+        'name': name,
+        'version': version,
+        'type': mod_type,
+        'dependencies': list(dependencies),
+        'description': description,
     }
+
+
+def write_mod_json(folder, m):
+    with open(os.path.join(folder, 'mod.json'), 'w', newline='\n') as f:
+        json.dump(m, f, indent=2)
+        f.write('\n')
+
+
+def manifest(args):
+    return mod_json(args.id, args.name or args.id, args.version, args.type, (), args.description)
 
 
 def main(argv=None):
@@ -124,9 +135,7 @@ def main(argv=None):
         os.makedirs(os.path.dirname(dest), exist_ok=True)
         shutil.copy2(os.path.join(args.installed, *rel.split('/')), dest)
     os.makedirs(args.out, exist_ok=True)
-    with open(os.path.join(args.out, 'mod.json'), 'w', newline='\n') as f:
-        json.dump(manifest(args), f, indent=2)
-        f.write('\n')
+    write_mod_json(args.out, manifest(args))
     print('wrote %s' % args.out)
     return 0
 

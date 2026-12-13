@@ -1,7 +1,12 @@
 #include "doctest.h"
 
 #include "utils/mod_layers.h"
+#include "gos_mods.h"
 
+#include <algorithm>
+#include <cstdlib>
+#include <filesystem>
+#include <fstream>
 #include <map>
 #include <set>
 #include <string>
@@ -224,6 +229,28 @@ TEST_CASE("resolve: the first layer holding the file wins, else the path is unch
     CHECK(calls == 0);
 }
 
+TEST_CASE("a folder as each layer holds it, for listings") {
+    std::vector<std::string> layers = {"camp", "core"};
+    CHECK(mod_layers::layerDirs("data/campaign/", layers) ==
+          std::vector<std::string>{"mods/camp/data/campaign/", "mods/core/data/campaign/"});
+    CHECK(mod_layers::layerDirs("./data/campaign", layers) ==
+          std::vector<std::string>{"mods/camp/data/campaign/", "mods/core/data/campaign/"});
+    CHECK(mod_layers::layerDirs("data/campaign/", {}).empty());
+    CHECK(mod_layers::layerDirs("data/savegame/", layers).empty());
+    CHECK(mod_layers::layerDirs("data/savegame", layers).empty());
+    CHECK(mod_layers::layerDirs("mods", layers).empty());
+    CHECK(mod_layers::layerDirs("/abs/", layers).empty());
+}
+
+TEST_CASE("a file name's stem when it has the extension, in any case") {
+    CHECK(mod_layers::stemWithExtension("thorin.fit", ".fit") == "thorin");
+    CHECK(mod_layers::stemWithExtension("Clan Wars.FIT", ".fit") == "Clan Wars");
+    CHECK(mod_layers::stemWithExtension(".fit", ".fit").empty());
+    CHECK(mod_layers::stemWithExtension("thorin.fitx", ".fit").empty());
+    CHECK(mod_layers::stemWithExtension("thorin.abl", ".fit").empty());
+    CHECK(mod_layers::stemWithExtension("thorin", "").empty());
+}
+
 TEST_CASE("caches made in a run with mods go to the top layer's folder") {
     std::vector<std::string> layers = {"camp", "core"};
     CHECK(mod_layers::cachePath("data/tgl/atlas.tgl", layers) == "mods/camp/data/tgl/atlas.tgl");
@@ -231,6 +258,33 @@ TEST_CASE("caches made in a run with mods go to the top layer's folder") {
     CHECK(mod_layers::cachePath("data/tgl/atlas.tgl", {}) == "data/tgl/atlas.tgl");
     CHECK(mod_layers::cachePath("data/savegame/x.fit", layers) == "data/savegame/x.fit");
     CHECK(mod_layers::cachePath("/abs/x.tgl", layers) == "/abs/x.tgl");
+}
+
+TEST_CASE("the files a mod adds to a folder, for the campaign list") {
+    if (getenv("MC2_ACTIVE_MOD") || getenv("MC2_MOD_DEPS"))
+        return;   // the run's own mods would be read instead
+    namespace fs = std::filesystem;
+    const fs::path campaigns = fs::path("mods") / "mltest" / "data" / "campaign";
+    fs::create_directories(campaigns);
+    fs::create_directories(campaigns / "sub.fit");   // a folder, not a file
+    for (const char* name : {"thor.fit", "second.FIT", "notes.txt"})
+        std::ofstream(campaigns / name) << "x";
+    std::ofstream(fs::path("mods") / "mltest" / "mod.json") << "{\"id\": \"mltest\"}";
+
+    char prog[] = "mc2", flag[] = "-mod", id[] = "mltest";
+    char* argv[] = {prog, flag, id};
+    REQUIRE(gos_ModsInit(3, argv));
+    std::vector<std::string> names = gos_ModLayerFiles("data/campaign/", ".fit");
+    std::sort(names.begin(), names.end());
+    CHECK(names == std::vector<std::string>{"second", "thor"});
+    CHECK(gos_ModLayerFiles("data/savegame/", ".fit").empty());
+
+    char* noMods[] = {prog};
+    REQUIRE(gos_ModsInit(1, noMods));
+    CHECK(gos_ModLayerFiles("data/campaign/", ".fit").empty());
+    std::error_code ec;
+    fs::remove_all(fs::path("mods") / "mltest", ec);
+    fs::remove(fs::path("mods"), ec);   // only when empty
 }
 
 }
