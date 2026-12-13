@@ -58,7 +58,7 @@ class gosStreamedAudio {
 
     private:
 
-        gosStreamedAudio():stream_(0), track_(0), silence_bytes_(0) {}
+        gosStreamedAudio():stream_(0), track_(0), silence_(), silence_bytes_(0) {}
         ~gosStreamedAudio() { }
 
         // the mixer asks for more than the video has sent: silence for the
