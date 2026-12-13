@@ -29,6 +29,8 @@ struct DDSURFACEDESC2 {
 
 #include"prefs.h"
 #include"gos_mods.h"
+#include<utils/logging.h>
+#include<string>
 extern CPrefs prefs;
 
 
@@ -463,18 +465,17 @@ void MainMenu::skipIntro()
 // The MODS list's pick: the running game closes the list; another is saved
 // in options.cfg and the app starts again with it, as mods bind at start
 // (QUEST-ONE-APP.md). An automated run says so and ends instead.
-void MainMenu::chooseGame( const char* id )
+void MainMenu::chooseGame( std::string_view id )
 {
-	const char* pick = ( !id || !strcmp( id, "-" ) ) ? "" : id;
-	if ( !strcmp( pick, gos_ActiveModId() ) )
+	const std::string pick( id == "-" ? std::string_view() : id );
+	if ( pick == gos_ActiveModId() )
 	{
 		closeSaveDialog();
 		return;
 	}
-	strncpy( prefs.activeMod, pick, sizeof( prefs.activeMod ) - 1 );
-	prefs.activeMod[sizeof( prefs.activeMod ) - 1] = 0;
+	prefs.activeMod[pick.copy( prefs.activeMod, sizeof( prefs.activeMod ) - 1 )] = 0;
 	prefs.save();
-	printf( "[MODS] restart into %s\n", pick[0] ? pick : "stock" );
+	log_info( "[MODS] restart into %s", pick.size() ? pick.c_str() : "stock" );
 	fflush( stdout );
 	LogisticsSaveDialog::instance()->end();
 	bMods = 0;
@@ -569,7 +570,7 @@ void MainMenu::update()
 		if ( bMods && LogisticsSaveDialog::instance()->getStatus() == LogisticsScreen::YES
 			&& LogisticsSaveDialog::instance()->isDone() )
 		{
-			chooseGame( LogisticsSaveDialog::instance()->getFileName() );
+			chooseGame( LogisticsSaveDialog::instance()->getFileName().Data() );
 		}
 		else if ( LogisticsSaveDialog::instance()->getStatus() == LogisticsScreen::YES
 			&& LogisticsSaveDialog::instance()->isDone() )

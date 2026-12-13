@@ -22,6 +22,7 @@
 #include "utils/frame_stats.h"
 #include "utils/tga_writer.h"
 #include "utils/args_file.h"
+#include "utils/logging.h"
 #include "utils/str_bounded.h"
 #include "gos_mods.h"
 
@@ -38,7 +39,6 @@
 #else
 #include <errno.h>
 #include <process.h>
-#include <windows.h>
 #endif
 #ifdef __ANDROID__
 #include <jni.h>
@@ -706,59 +706,61 @@ static void restart_app()
 #if defined(__ANDROID__)
     // MC2Activity.restartApp(): a small activity in its own process starts
     // this one again once this process has gone
-    JNIEnv* env = (JNIEnv*)SDL_AndroidGetJNIEnv();
-    jobject activity = (jobject)SDL_AndroidGetActivity();
+    JNIEnv* env = static_cast<JNIEnv*>(SDL_AndroidGetJNIEnv());
+    jobject activity = static_cast<jobject>(SDL_AndroidGetActivity());
     if(!env || !activity) {
-        printf("[MODS] cannot restart: no activity\n");
+        log_warning("[MODS] cannot restart: no activity");
         return;
     }
     jclass cls = env->GetObjectClass(activity);
-    jmethodID restart = cls ? env->GetMethodID(cls, "restartApp", "()V") : NULL;
+    jmethodID restart = cls ? env->GetMethodID(cls, "restartApp", "()V") : nullptr;
     if(restart)
         env->CallVoidMethod(activity, restart);
     if(env->ExceptionCheck()) {
         env->ExceptionClear();
-        printf("[MODS] cannot restart: restartApp failed\n");
+        log_warning("[MODS] cannot restart: restartApp failed");
     } else if(!restart) {
         env->ExceptionClear();
-        printf("[MODS] cannot restart: no MC2Activity.restartApp\n");
+        log_warning("[MODS] cannot restart: no MC2Activity.restartApp");
     } else {
-        printf("[MODS] restarting\n");
+        log_info("[MODS] restarting");
     }
     if(cls)
         env->DeleteLocalRef(cls);
     env->DeleteLocalRef(activity);
     fflush(stdout);
 #else
-    // the same command line without -mod, and no MC2_ACTIVE_MOD: either
-    // would win over options.cfg
+    // the same command line without -mod, which would win over options.cfg.
+    // A game chosen by the environment cannot be changed in the game
+    // (LogisticsSaveDialog::modPlayable), so it is never here.
     const std::vector<std::string> args = gos_RestartArgs();
     if(args.empty())
         return;
     std::vector<std::string> quoted;
     std::vector<char*> argv;
 #ifdef PLATFORM_WINDOWS
-    _putenv("MC2_ACTIVE_MOD=");
-    char exe[MAX_PATH] = {0};
-    GetModuleFileNameA(NULL, exe, sizeof(exe));
+    char* exe = nullptr;   // this program's full path
+    if(_get_pgmptr(&exe) != 0 || !exe) {
+        log_warning("[MODS] cannot restart: no program path");
+        return;
+    }
     // _spawnv joins the arguments with spaces: quote those that hold one
     for(const std::string& a : args)
         quoted.push_back(a.find(' ') != std::string::npos ? "\"" + a + "\"" : a);
     for(std::string& a : quoted)
         argv.push_back(&a[0]);
-    argv.push_back(NULL);
+    argv.push_back(nullptr);
     if(_spawnv(_P_NOWAIT, exe, argv.data()) == -1)
-        printf("[MODS] cannot restart %s: error %d\n", exe, errno);
+        log_warning("[MODS] cannot restart %s: error %d", exe, errno);
 #else
-    unsetenv("MC2_ACTIVE_MOD");
     quoted = args;
     for(std::string& a : quoted)
         argv.push_back(&a[0]);
-    argv.push_back(NULL);
+    argv.push_back(nullptr);
     execv("/proc/self/exe", argv.data());
     // no /proc (not Linux): by the name it was started with
     execvp(argv[0], argv.data());
-    printf("[MODS] cannot restart %s: %s\n", argv[0], strerror(errno));
+    log_warning("[MODS] cannot restart %s: %s", argv[0], strerror(errno));
 #endif
     fflush(stdout);
 #endif

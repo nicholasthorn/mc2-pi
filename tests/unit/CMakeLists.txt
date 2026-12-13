@@ -154,6 +154,7 @@ add_executable(mc2_tests
     ${MC2_SRC}/GameOS/gameos/utils/mod_layers.cpp
     ${MC2_SRC}/GameOS/gameos/utils/mod_picker.cpp
     ${MC2_SRC}/GameOS/gameos/gos_mods.cpp
+    ${MC2_SRC}/GameOS/gameos/utils/logging.cpp
     ${MC2_SRC}/GameOS/gameos/utils/str_bounded.cpp
     ${MC2_SRC}/GameOS/gameos/utils/Image.cpp
     ${MC2_SRC}/GameOS/gameos/utils/frame_stats.cpp
@@ -266,6 +267,7 @@ set_source_files_properties(
     ${MC2_SRC}/GameOS/gameos/utils/mod_layers.cpp
     ${MC2_SRC}/GameOS/gameos/utils/mod_picker.cpp
     ${MC2_SRC}/GameOS/gameos/gos_mods.cpp
+    ${MC2_SRC}/GameOS/gameos/utils/logging.cpp
     ${MC2_SRC}/GameOS/gameos/utils/str_bounded.cpp
     PROPERTIES COMPILE_OPTIONS "${MC2_STRICT_WARNINGS}")
 # mc2xart.cpp includes file.h from its own folder, so not as a SYSTEM header:

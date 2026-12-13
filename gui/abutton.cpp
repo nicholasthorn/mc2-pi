@@ -61,10 +61,9 @@ aButton::aButton( const aButton& src ) : aObject( src )
 	holdTime = src.holdTime;
 	copyData( src );
 }
-void aButton::setText( const char* text )
+void aButton::setText( std::string_view text )
 {
-	strncpy( data.text, text ? text : "", sizeof( data.text ) - 1 );
-	data.text[sizeof( data.text ) - 1] = 0;
+	data.text[text.copy( data.text, sizeof( data.text ) - 1 )] = 0;
 }
 
 void aButton::copyData( const aButton& src )

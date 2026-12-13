@@ -2,6 +2,8 @@
 
 #include <algorithm>
 #include <cctype>
+#include <filesystem>
+#include <optional>
 
 namespace mod_picker {
 
@@ -15,61 +17,59 @@ bool space(char c)
 std::string lower(std::string s)
 {
     for (char& c : s)
-        c = (char)tolower((unsigned char)c);
+        c = static_cast<char>(tolower(static_cast<unsigned char>(c)));
     return s;
 }
 
-// value of `st <key> = "<value>"` on this line, or false
-bool stValue(const std::string& line, const std::string& key, std::string& value)
+// value of `st <key> = "<value>"` on this line, if it is one
+std::optional<std::string> stValue(std::string_view line, std::string_view key)
 {
     size_t i = 0;
     while (i < line.size() && space(line[i]))
         ++i;
     if (line.compare(i, 3, "st ") != 0)
-        return false;
+        return std::nullopt;
     i += 3;
     while (i < line.size() && space(line[i]))
         ++i;
     if (line.compare(i, key.size(), key) != 0)
-        return false;
+        return std::nullopt;
     i += key.size();
     while (i < line.size() && space(line[i]))
         ++i;
     if (i >= line.size() || line[i] != '=')
-        return false;
+        return std::nullopt;
     ++i;
     while (i < line.size() && space(line[i]))
         ++i;
     if (i >= line.size() || line[i] != '"')
-        return false;
+        return std::nullopt;
     const size_t close = line.find('"', i + 1);
-    if (close == std::string::npos)
-        return false;
-    value = line.substr(i + 1, close - i - 1);
-    return true;
+    if (close == std::string_view::npos)
+        return std::nullopt;
+    return std::string(line.substr(i + 1, close - i - 1));
 }
 
 }
 
-std::string optionsActiveMod(const std::string& optionsText)
+std::string optionsActiveMod(std::string_view optionsText)
 {
     size_t at = 0;
     while (at < optionsText.size()) {
         size_t end = optionsText.find('\n', at);
-        if (end == std::string::npos)
+        if (end == std::string_view::npos)
             end = optionsText.size();
-        std::string line = optionsText.substr(at, end - at);
+        std::string_view line = optionsText.substr(at, end - at);
         at = end + 1;
         if (!line.empty() && line.back() == '\r')
-            line.pop_back();
-        std::string value;
-        if (stValue(line, "ActiveMod", value))
-            return value == "-" ? std::string() : value;
+            line.remove_suffix(1);
+        if (const std::optional<std::string> value = stValue(line, "ActiveMod"))
+            return *value == "-" ? std::string() : *value;
     }
     return std::string();
 }
 
-std::vector<Entry> entries(const std::vector<Folder>& folders, const std::string& stockLabel)
+std::vector<Entry> entries(const std::vector<Folder>& folders, std::string_view stockLabel)
 {
     std::vector<Entry> games;
     for (const Folder& f : folders) {
@@ -91,7 +91,7 @@ std::vector<Entry> entries(const std::vector<Folder>& folders, const std::string
         return la != lb ? la < lb : a.id < b.id;
     });
     Entry stock;
-    stock.label = stockLabel;
+    stock.label = std::string(stockLabel);
     games.insert(games.begin(), stock);
     return games;
 }
@@ -114,14 +114,13 @@ std::vector<std::string> restartArgs(const std::vector<std::string>& args)
     return out;
 }
 
-std::vector<std::string> saveDirs(const std::string& userDir, const std::string& activeMod)
+std::string saveDir(std::string_view userDir, std::string_view activeMod)
 {
-    std::string base = userDir;
-    if (!base.empty() && (base.back() == '/' || base.back() == '\\'))
-        base.pop_back();
-    if (activeMod.empty())
-        return { base + "/savegame/" };
-    return { base + "/mods/", base + "/mods/" + activeMod + "/", base + "/mods/" + activeMod + "/savegame/" };
+    // a trailing separator on userDir adds none
+    std::filesystem::path dir(userDir);
+    if (!activeMod.empty())
+        dir = dir / "mods" / activeMod;
+    return (dir / "savegame" / "").generic_string();   // "" adds the trailing separator
 }
 
 }

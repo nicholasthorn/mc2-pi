@@ -4,6 +4,7 @@
 #include "mod_layers.h"
 
 #include <string>
+#include <string_view>
 #include <vector>
 
 // Choosing the game a run plays: stock or one of the mods in mods/
@@ -16,7 +17,7 @@ namespace mod_picker {
 // ActiveMod in an options.cfg's text (st ActiveMod = "<id>"); empty when it
 // is missing, empty, unterminated or the remaster's "-" for none. Not checked
 // against validId: the caller does that and says so.
-std::string optionsActiveMod(const std::string& optionsText);
+std::string optionsActiveMod(std::string_view optionsText);
 
 // A folder in mods/, with its mod.json when it has one that parsed.
 struct Folder {
@@ -37,7 +38,7 @@ struct Entry {
 // game, sorted by label with case ignored. Not a game: a folder whose name is
 // not validId, and a mod.json of type "dependency" (a layer other mods need).
 // The label is the manifest's name, else the folder name.
-std::vector<Entry> entries(const std::vector<Folder>& folders, const std::string& stockLabel);
+std::vector<Entry> entries(const std::vector<Folder>& folders, std::string_view stockLabel);
 
 // Whether the list offers anything but stock (the MODS button is shown then).
 bool hasGames(const std::vector<Entry>& list);
@@ -47,10 +48,9 @@ bool hasGames(const std::vector<Entry>& list);
 // is kept as it is.
 std::vector<std::string> restartArgs(const std::vector<std::string>& args);
 
-// The folders to make, in order, for a game's saves under the user folder;
-// the last is the save folder itself, ending in '/': <user>/savegame/ for
-// stock, <user>/mods/<id>/savegame/ for a mod.
-std::vector<std::string> saveDirs(const std::string& userDir, const std::string& activeMod);
+// A game's save folder under the user folder, ending in '/' and written
+// with '/': <user>/savegame/ for stock, <user>/mods/<id>/savegame/ for a mod.
+std::string saveDir(std::string_view userDir, std::string_view activeMod);
 
 }
 

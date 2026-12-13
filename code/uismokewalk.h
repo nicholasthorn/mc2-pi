@@ -115,8 +115,8 @@ enum class UiAction {
 	OwnVariant,			// mechlab+own: pick the mech's own variant again
 	LabAccept,			// mechlab+accept: leave by Accept, not Cancel, at the next step
 	OpenMods,			// start menu "MODS" (Return to Game's place, QUEST-ONE-APP.md)
-	PlayMod				// mods+play: pick the game MC2_UISMOKE_MOD names (else the first
-						// other than the running one) and PLAY; the walk ends there, as
+	PlayMod				// mods+play: pick the first game other than the running one
+						// and PLAY; the walk ends there, as
 						// the game quits to start again
 };
 

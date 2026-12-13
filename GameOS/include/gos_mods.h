@@ -36,12 +36,12 @@ struct gosModEntry {
 
 // The games in mods/ (utils/mod_picker.h), the base game first under
 // stockLabel.
-std::vector<gosModEntry> gos_ModEntries(const char* stockLabel);
+std::vector<gosModEntry> gos_ModEntries(std::string_view stockLabel);
 
 // The folder for this run's saves under the user folder, made if missing:
 // <user>/savegame/ with no active mod, <user>/mods/<id>/savegame/ with one,
 // so each game lists and resumes only its own saves. Ends in '/'.
-std::string gos_SaveDir(const char* userDir);
+std::string gos_SaveDir(std::string_view userDir);
 
 // Ask for the app to start again once the game has quit, so that the game
 // now saved in options.cfg is the one bound (mods bind once, at start).

@@ -167,11 +167,11 @@ const char* UiSmokeDriver::pickCampaign(const char* fileName)
 	return NULL;
 }
 
-// Picks a game in the MODS list, as a click would, and presses PLAY: id, or
-// with none the first game that is not the running one ("-" is stock). The
+// Picks a game in the MODS list, as a click would, and presses PLAY: the
+// first game that is not the running one ("-" is stock). The
 // game then saves the choice (not in a walk: CPrefs::save writes nothing)
 // and quits to start again, which update() reports as the walk's end.
-const char* UiSmokeDriver::pickMod(const char* id)
+const char* UiSmokeDriver::pickMod()
 {
 	LogisticsSaveDialog* dialog = LogisticsSaveDialog::instance();
 	if (!dialog || !dialog->bMods)
@@ -180,15 +180,15 @@ const char* UiSmokeDriver::pickMod(const char* id)
 	aListBox& list = dialog->gameListBox;
 	long found = -1;
 	for (long i = 0; i < list.GetItemCount() && found < 0; i++) {
-		const char* hidden = ((aLocalizedListItem*)list.GetItem(i))->getHiddenText();
-		if ((id && *id) ? 0 == S_stricmp(hidden, id) : 0 != S_stricmp(hidden, running))
+		const char* hidden = static_cast<aLocalizedListItem*>(list.GetItem(i))->getHiddenText();
+		if (0 != S_stricmp(hidden, running))
 			found = i;
 	}
 	if (found < 0)
 		return "no such game in the list";
 	list.SelectItem(found);
-	dialog->edits[0].setEntry(((aTextListItem*)list.GetItem(found))->getText());
-	dialog->selectedName = ((aLocalizedListItem*)list.GetItem(found))->getHiddenText();
+	dialog->edits[0].setEntry(static_cast<aTextListItem*>(list.GetItem(found))->getText());
+	dialog->selectedName = static_cast<aLocalizedListItem*>(list.GetItem(found))->getHiddenText();
 	if (!dialog->modPlayable())
 		return "the game cannot be played from here";
 	return pressButton(dialog, LogisticsScreen::YES);
@@ -542,7 +542,7 @@ const char* UiSmokeDriver::press(UiAction action)
 			return "no game in mods/ to choose";
 		return pressButton(menu, MM_MSG_RETURN_TO_GAME);
 	case UiAction::PlayMod:
-		return pickMod(getenv("MC2_UISMOKE_MOD"));
+		return pickMod();
 	case UiAction::OpenSave:
 		// savePath is the player's config unless smoke.sh made a throwaway one
 		if (!getenv("MC2_UISMOKE_SAVES"))
@@ -704,9 +704,9 @@ void UiSmokeDriver::update()
 	// the MODS list's PLAY: the list closes, then the game quits to start
 	// again (QUEST-ONE-APP.md); that ends the walk
 	if (gos_RestartRequested()) {
-		snprintf(line, sizeof(line), "done: %ld screens in %ld frames; the game quits to start again",
-				g_walk.numSteps(), g_frames);
-		finish(line, false);
+		const std::string done = "done: " + std::to_string(g_walk.numSteps()) + " screens in " +
+			std::to_string(g_frames) + " frames; the game quits to start again";
+		finish(done.c_str(), false);
 		return;
 	}
 	if (!g_started) {

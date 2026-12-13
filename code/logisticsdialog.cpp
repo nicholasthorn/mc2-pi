@@ -20,6 +20,7 @@ LogisticsDialog.cpp			: Implementation of the LogisticsDialog component.
 #include"gamesound.h"
 #include<utils/str_bounded.h>
 #include"ffile.h"
+#include<memory>
 #include<set>
 #include<string>
 #include"gos_mods.h"
@@ -1108,14 +1109,15 @@ void LogisticsSaveDialog::beginMods()
 	int picked = 0;
 	for ( size_t i = 0; i < modEntries.size(); i++ )
 	{
-		aLocalizedListItem* pEntry = new aLocalizedListItem();
+		// the list box owns its entries from here
+		auto pEntry = std::make_unique<aLocalizedListItem>();
 		*pEntry = s_instance->templateItem;
 		pEntry->setText( modEntries[i].label.c_str() );
 		pEntry->setHiddenText( modEntries[i].id.empty() ? "-" : modEntries[i].id.c_str() );
 		pEntry->setColor( edits[0].getColor() );
-		addGameEntry( gameListBox, pEntry );
+		addGameEntry( gameListBox, pEntry.release() );
 		if ( modEntries[i].id == active )
-			picked = (int)i;
+			picked = static_cast<int>( i );
 	}
 
 	selectedName = "";
@@ -1125,8 +1127,8 @@ void LogisticsSaveDialog::beginMods()
 	{
 		gameListBox.SelectItem( picked );
 		pItem->setColor( edits[0].getHighlightColor() );
-		edits[0].setEntry( ((aTextListItem*)pItem)->getText() );
-		selectedName = ((aLocalizedListItem*)pItem)->getHiddenText();
+		edits[0].setEntry( static_cast<aTextListItem*>( pItem )->getText() );
+		selectedName = static_cast<aLocalizedListItem*>( pItem )->getHiddenText();
 	}
 	updateModInfo();
 }
@@ -1134,13 +1136,13 @@ void LogisticsSaveDialog::beginMods()
 // A game is picked in the list and can be started from here.
 bool LogisticsSaveDialog::modPlayable()
 {
-#ifdef __ANDROID__
+	// -mod (or the environment) chose the game: it would choose again after
+	// the restart, so the choice stays where it was made
 	if ( gos_ModChosenAtLaunch() )
 		return false;
-#endif
 	const int item = gameListBox.GetSelectedItem();
 	return item >= 0 && item < gameListBox.GetItemCount() && selectedName.Length() &&
-		selectedName.Compare( ((aLocalizedListItem*)gameListBox.GetItem( item ))->getHiddenText(), false ) == 0;
+		selectedName.Compare( static_cast<aLocalizedListItem*>( gameListBox.GetItem( item ) )->getHiddenText(), false ) == 0;
 }
 
 // The picked game's description and version, in the info text.
@@ -1148,7 +1150,7 @@ void LogisticsSaveDialog::updateModInfo()
 {
 	statics[MAP_STATIC].setColor( 0 );
 	std::string info;
-	const std::string id = ( selectedName == "-" ) ? std::string() : std::string( (const char*)selectedName );
+	const std::string id = ( selectedName == "-" ) ? std::string() : std::string( selectedName.Data() );
 	for ( const gosModEntry& e : modEntries )
 	{
 		if ( !selectedName.Length() || e.id != id )
@@ -1157,9 +1159,11 @@ void LogisticsSaveDialog::updateModInfo()
 		if ( e.version.size() )
 			info += ( info.size() ? "\n" : "" ) + std::string( "Version " ) + e.version;
 	}
-#ifdef __ANDROID__
 	if ( gos_ModChosenAtLaunch() )
+#ifdef __ANDROID__
 		info = "mc2args.txt chooses the game (-mod): take it out there to choose here.";
+#else
+		info = "The command line chooses the game (-mod): start without it to choose here.";
 #endif
 	textObjects[2].setText( info.c_str() );
 }

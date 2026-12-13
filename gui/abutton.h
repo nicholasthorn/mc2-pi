@@ -8,6 +8,7 @@
 #include"asystem.h"
 #include"afont.h"
 #include"aanim.h"
+#include<string_view>
 
 
 class FitIniFile;
@@ -54,7 +55,7 @@ public:
 	void setText( int newID ) { data.textID = newID; data.text[0] = 0; }
 	// a label of the port's own, shown in place of the string table's text
 	// (the main menu's MODS); "" goes back to textID
-	void setText( const char* text );
+	void setText( std::string_view text );
 
 	void setPressFX( int newFX ){ clickSFX = newFX; }
 	void setHighlightFX( int newFX ){ highlightSFX = newFX; }

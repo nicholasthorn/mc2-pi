@@ -131,18 +131,17 @@ TEST_CASE("restart arguments drop -mod and its id, keep everything else") {
 }
 
 TEST_CASE("save folders: stock keeps savegame/, a mod gets mods/<id>/savegame/") {
-    CHECK(mod_picker::saveDirs("/home/p/.mechcommander2", "") ==
-          std::vector<std::string>{ "/home/p/.mechcommander2/savegame/" });
-    CHECK(mod_picker::saveDirs("/home/p/.mechcommander2", "omnitech") ==
-          std::vector<std::string>{ "/home/p/.mechcommander2/mods/",
-                                    "/home/p/.mechcommander2/mods/omnitech/",
-                                    "/home/p/.mechcommander2/mods/omnitech/savegame/" });
+    CHECK(mod_picker::saveDir("/home/p/.mechcommander2", "") == "/home/p/.mechcommander2/savegame/");
+    CHECK(mod_picker::saveDir("/home/p/.mechcommander2", "omnitech") ==
+          "/home/p/.mechcommander2/mods/omnitech/savegame/");
 }
 
 TEST_CASE("save folders: a trailing separator on the user folder is not doubled") {
-    CHECK(mod_picker::saveDirs("C:\\Users\\p\\.mechcommander2\\", "") ==
-          std::vector<std::string>{ "C:\\Users\\p\\.mechcommander2/savegame/" });
-    CHECK(mod_picker::saveDirs("/u/", "mc2x").back() == "/u/mods/mc2x/savegame/");
+    CHECK(mod_picker::saveDir("/u/", "mc2x") == "/u/mods/mc2x/savegame/");
+#ifdef _WIN32
+    // written with '/' on Windows too
+    CHECK(mod_picker::saveDir("C:\\Users\\p\\.mechcommander2\\", "") == "C:/Users/p/.mechcommander2/savegame/");
+#endif
 }
 
 }

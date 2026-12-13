@@ -3,6 +3,7 @@
 #include "gos_mods.h"
 
 #include "utils/mod_layers.h"
+#include "utils/logging.h"
 #include "utils/mod_picker.h"
 
 #include <cstdio>
@@ -97,8 +98,8 @@ bool gos_ModsInit(int argc, char** argv)
         if (!saved.empty() && mod_layers::validId(saved) && isDir("mods/" + saved))
             active = saved;
         else if (!saved.empty())
-            fprintf(stderr, "[mod] options.cfg chooses \"%s\", which is not a folder in mods/: playing the base game\n",
-                    saved.c_str());
+            log_warning("[mod] options.cfg chooses \"%s\", which is not a folder in mods/: playing the base game",
+                        saved.c_str());
     }
     const char* envDeps = getenv("MC2_MOD_DEPS");
     const std::vector<std::string> extra = mod_layers::splitList(envDeps ? envDeps : "");
@@ -153,7 +154,7 @@ bool gos_ModChosenAtLaunch()
     return g_chosenAtLaunch;
 }
 
-std::vector<gosModEntry> gos_ModEntries(const char* stockLabel)
+std::vector<gosModEntry> gos_ModEntries(std::string_view stockLabel)
 {
     std::vector<mod_picker::Folder> folders;
     std::error_code ec;
@@ -165,7 +166,7 @@ std::vector<gosModEntry> gos_ModEntries(const char* stockLabel)
             mod_picker::Folder f;
             f.name = it->path().filename().string();
             std::string text, error;
-            f.hasManifest = readText("mods/" + f.name + "/mod.json", text) &&
+            f.hasManifest = readText((it->path() / "mod.json").string(), text) &&
                             mod_layers::parseManifest(text, f.manifest, error);
             folders.push_back(f);
         } catch (const std::exception&) {
@@ -173,25 +174,17 @@ std::vector<gosModEntry> gos_ModEntries(const char* stockLabel)
         }
     }
     std::vector<gosModEntry> out;
-    for (const mod_picker::Entry& e : mod_picker::entries(folders, stockLabel ? stockLabel : ""))
+    for (const mod_picker::Entry& e : mod_picker::entries(folders, stockLabel))
         out.push_back({ e.id, e.label, e.description, e.version });
     return out;
 }
 
-std::string gos_SaveDir(const char* userDir)
+std::string gos_SaveDir(std::string_view userDir)
 {
-    const std::vector<std::string> dirs = mod_picker::saveDirs(userDir ? userDir : ".", g_active);
-    for (const std::string& dir : dirs) {
-        const std::string path = dir.substr(0, dir.size() - 1);
-        if (isDir(path))
-            continue;
-#ifdef PLATFORM_WINDOWS
-        _mkdir(path.c_str());
-#else
-        mkdir(path.c_str(), 0755);
-#endif
-    }
-    return dirs.back();
+    const std::string dir = mod_picker::saveDir(userDir.empty() ? "." : userDir, g_active);
+    std::error_code ec;
+    std::filesystem::create_directories(dir, ec);   // the game says so if a save fails
+    return dir;
 }
 
 void gos_RequestRestart()

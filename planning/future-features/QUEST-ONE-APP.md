@@ -92,10 +92,13 @@ is a game, sorted by name, the running one selected:
 **OK:** picking the running game closes the dialog. Another game: `ActiveMod`
 is written to `options.cfg` (`CPrefs::save`) and the app restarts.
 Cancel closes it. When the running mod was chosen by `-mod` or
-`MC2_ACTIVE_MOD` (not by `options.cfg`), the choice would not take: on a
-desktop the restart drops them (below); on Android, where `mc2args.txt` is
-read again, the dialog says "mc2args.txt chooses the game (-mod)" and PLAY
-is disabled.
+`MC2_ACTIVE_MOD` (not by `options.cfg`), the choice would not take, as they
+would choose again after the restart: PLAY is disabled and the dialog says
+so ("mc2args.txt chooses the game (-mod)" on Android, "The command line
+chooses the game (-mod)" on a desktop). The first draft cleared them for the
+restart on a desktop; that needed the game to write an `MC2_` variable,
+which the legacy-idiom ratchet (#218) refuses outside a gate module, and
+one rule on every platform is simpler.
 
 ## Restarting
 
@@ -113,8 +116,8 @@ so the options and logs are written; at the end of `main`:
   activity has to take the headset's VR session again; whether that is
   seamless is checked on the headset.
 - **Desktop (Linux, Windows):** the game starts itself again with the same
-  arguments minus `-mod <id>`, and with `MC2_ACTIVE_MOD` unset, so the saved
-  choice takes (`execv` on Linux; `_spawnv` then exit on Windows). The
+  arguments (minus any `-mod <id>`, though PLAY is off when there was one),
+  so the saved choice takes (`execv` on Linux; `_spawnv` then exit on Windows). The
   arguments are worked out by a pure, tested function.
 - **Automated runs** (`-uismoke`, `-autoexit`, `-bench`): no new process; the
   run prints `[MODS] restart into <id>` and ends with code 0, so a script can
@@ -199,8 +202,8 @@ which PR #216 also changes):
 
 The UI walk (`code/uismokewalk.*`, tests in `test_uismokewalk.cpp`) gets a
 `mods` screen, reached from `mainmenu` (MODS) and left by Cancel, and the
-action `mods+play`: it picks the game `MC2_UISMOKE_MOD` names (else the first
-that is not running) and presses PLAY; the walk ends there with
+action `mods+play`: it picks the first game that is not running and presses
+PLAY; the walk ends there with
 `[UISMOKE] done: ...; the game quits to start again`. In a walk `CPrefs::save`
 writes nothing, so the choice is not saved: the read side is tested by a run
 with `ActiveMod` written into the test folder's `options.cfg`.
