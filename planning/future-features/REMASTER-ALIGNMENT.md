@@ -1,6 +1,6 @@
 # Aligning with the Vulkan remaster (keeping the GL path)
 
-Status: plan, nothing built. Written 2026-12-13 from a read of
+Status: plan, nothing built; decisions in section 0 made. Written 2026-12-13 from a read of
 `ThranduilsRing/mc2-vulkan-remastered` at `c5bc87466` (checked out as
 `../mc2-vulkan-remastered`) against `pi-port`.
 
@@ -44,18 +44,24 @@ Foundations before code: copying their code file by file cannot keep up with
 their rate of change, but matching their language, libraries and formats
 makes each later port mechanical.
 
-### 0. Decisions first
+### 0. Decisions (made 2026-12-13)
 
-1. **Give up easy merges from `alariq/mc2`.** `CLAUDE.md` says to keep diffs
-   small with no renames of legacy files, for upstream merges. Alignment
-   needs file splits and library swaps. alariq has been quiet, so the cost
-   is low, but it is a policy change.
-2. **Pin a remaster snapshot** to align with, and move it forward on a
-   schedule (monthly, say), not continuously.
-3. **Multiplayer base.** They use ENet with lockstep; we started on
-   GameNetworkingSockets (`NETWORKING.md`, phase 1, not called by the game).
-   ENet and their wire format are what would allow cross-play; switching is
-   cheapest now.
+The rule for every step: **align only where no feature is lost.** Where
+our version does more than theirs, ours stays and only the names, formats
+or layout around it move towards theirs.
+
+1. **Easy merges from `alariq/mc2` are given up.** Renames and file splits
+   that follow the remaster's layout are allowed (`CLAUDE.md`,
+   `.claude/rules/code-conventions.md`). Wholesale reformatting is still
+   not.
+2. **Snapshot: `c5bc87466`** (their `main` on 2026-12-13). Move it forward
+   only when we choose to, not continuously.
+3. **Multiplayer: ours stays.** Theirs is a two-player lockstep core
+   (`code/net/lockstep.*`, about 180 lines, on ENet) that their default
+   build leaves out (`MC2_MULTIPLAYER OFF`). Ours plays full games on the
+   local network on PC and Quest, with the lobby, the original screens,
+   game modes, mech selection and chat (`NETWORKING.md`). Re-check if
+   theirs becomes playable; cross-play is not a goal.
 
 ### A. Data and formats
 
@@ -78,7 +84,7 @@ makes each later port mechanical.
    needed: `register` (4 files), `std::auto_ptr` (3 files). Pi OS Bookworm's
    GCC 12 lacks parts of C++23; Trixie's GCC 14 has them.
 9. **SDL2 to SDL3** (M), with SDL3_mixer and SDL3_ttf: GameOS window, input,
-   sound and the Android build. Update `ci.yml`, `3rdparty` and the three
+   sound and the Android build, which must keep working on the Quest. Update `ci.yml`, `3rdparty` and the three
    `BUILD-*.md` files.
 10. **Stuff to glm** (L): they have 4,416 `glm::` uses and 1,769 `Stuff::`
     left. One module at a time, with the bench's game-state checksum proving
@@ -95,7 +101,8 @@ makes each later port mechanical.
 
 13. **Split our big game files along their boundaries** at the pinned
     snapshot (`ablmc2`, `controlgui`, `gvehicl`, `group`, `mover`), so their
-    fixes apply file for file (M).
+    fixes apply file for file (M). Our additions (multiplayer, VR, MC2X and
+    Omnitech support) move with the code they sit in.
 14. **Adopt their pure-logic headers as they are** (S each): `game_rules`,
     `heat_model`, `economy_rules`, `battle_value`, `difficulty_estimate` and
     others. Check each file's licence first.
@@ -103,7 +110,8 @@ makes each later port mechanical.
 ### D. Features that fit the GL path
 
 15. **Fixed 30 Hz simulation tick** with 0.25x to 4x speed (M). We already
-    have a fixed step for `-bench` and the VR path worker.
+    have a fixed step for `-bench`, the VR path worker and multiplayer's
+    game step; all three must keep working on it.
 16. **Battle Value, the game-rules dialog, the Magic AI mod** (S to M; need
     items 4 and 14).
 17. **ImGui overlays** (M): options window, mod and campaign picker; ImGui
@@ -116,7 +124,7 @@ makes each later port mechanical.
 
 ### Suggested order
 
-The decisions in 0, then C++17, the mod format, SDL3, the tests, glm (in
+C++17, the mod format, SDL3, the tests, glm (in
 parallel, as a long tail), the file splits, then features. The mod format
 and C++17 pay off soonest; glm needs the most care.
 
@@ -140,7 +148,6 @@ and C++17 pay off soonest; glm needs the most care.
 
 ## Open questions
 
-- The decisions in section 0.
 - Does our save format still match stock?
 - Does the Quest NDK's libc++ cover the C++23 features their code uses?
 - Licences of their new files (`LICENSES.md`, `THIRD_PARTY_NOTICES.md`).
