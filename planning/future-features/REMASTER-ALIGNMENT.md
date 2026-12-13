@@ -70,12 +70,37 @@ or layout around it move towards theirs.
    dependencies, base data, FST archives). Repackage Omnitech and our
    campaigns as mods. Their data-only mods (Magic Brain AI, gamesys tweaks)
    then run here.
+   *Status: draft PR #213* (spec `MOD-FORMAT.md`). `-mod <id>`,
+   `MC2_ACTIVE_MOD` or `MC2_MOD_DEPS`; dependencies depth first, as theirs.
+   The resolver covers `File::open`, `fileExists`, FSTs, `mc2res.dll`, gos
+   file reads and sound. The whole mod folder overlays the game folder (a
+   superset of theirs, which maps only `data/`); `options.cfg`,
+   `system.cfg` and saves are never taken from a mod, and caches made in a
+   modded run go to `mods/<top>/`. `scripts/make_mod.py` turns a whole-folder
+   install into a mod. Omnitech as a mod passes Clan Wars 1, Desert Fox 1,
+   `a_0_1` and the three Omnitech UI walks; their `magic-gamesys-tweaks`
+   plays; `magic-brain-1.45` waits for item 16. Directory listings (MP maps,
+   insignia, variants) are not layered yet. With no mod active nothing
+   changes.
 5. **Campaign import** (S to M): make `../mc2-campaigns` output match their
    `import-campaign` / `tools/mc2_import` layout.
+   *Status: draft PR #216, stacked on #213.* `build_campaign.py --as-mod`
+   writes `mods/<id>/` with `mod.json` (`"type": "campaign"`), checked
+   against the layers the game reads; New Campaign lists each layer's
+   campaigns. Thorin as a mod plays `th01` and `th03`. Open: the Thorin UI
+   walk stops at pilot ready (the same with a whole-folder copy), and
+   `build_media.py` into a mod folder is untested.
 6. **Saves** (S): theirs keep the stock format; confirm ours does, and aim for
    saves that load in both.
+   *Status: draft PR #214, docs only* (`SAVE-COMPAT.md`). Ours is stock plus
+   deliberate extensions (`[HiredPilots]`, `[MC2XCampaignGlobals]`, int32
+   widening, airlift, 50 global paths); theirs is `MC2SAVE.V2` with larger
+   structs, so neither loads the other's saves. No accidental divergence.
 7. **Settings** (S): their `options.cfg` keys and game-rule names wherever
    the setting is the same.
+   *Status: draft PR #215, docs only* (`SETTINGS-COMPAT.md`). All 31 shared
+   keys and the game rules already match in name and meaning; ours only:
+   `DisplayNumber`, `VRTabletop`; theirs: 71 render options. Nothing renamed.
 
 ### B. Foundations
 
