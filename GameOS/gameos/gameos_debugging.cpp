@@ -10,10 +10,11 @@
 #include <cstdlib>
 #include <cassert>
 #include <cstring>
-#include <SDL2/SDL.h>
+#include <SDL3/SDL.h>
 #include "utils/string_utils.h"
 #include "utils/str_bounded.h"
 #include "gos_xr.h"
+#include "Gates/gate.h"
 
 #ifdef _DEBUG
 static int enter_debugger = 1;
@@ -82,9 +83,9 @@ static void show_error_box(const char* text)
         message[len - 1] = '\0';
     SDL_Window* window = SDL_GL_GetCurrentWindow();
     if (window) {
-        SDL_SetWindowGrab(window, SDL_FALSE);
-        SDL_CaptureMouse(SDL_FALSE);
-        SDL_ShowCursor(SDL_ENABLE);
+        SDL_SetWindowMouseGrab(window, false);
+        SDL_CaptureMouse(false);
+        SDL_ShowCursor();
     }
     SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "MechCommander 2", message, window);
 }
@@ -99,7 +100,7 @@ void gos_SetLogFlush(void (*flush)())
 // _Exit, not exit: static destructors over a broken engine can crash and hide
 // the message. SDL_Quit first, after the message is out, so a fullscreen or
 // KMSDRM (Pi console) display mode is put back; it also tears down video
-// started with SDL_VideoInit, and does nothing when SDL never started.
+// started with SDL_InitSubSystem, and does nothing when SDL never started.
 [[noreturn]] static void exit_after_error(const char* text, const char* reason)
 {
     fprintf(stderr, "STOP: exiting (%s)\n", reason);
@@ -122,7 +123,7 @@ void gos_SetLogFlush(void (*flush)())
 // it was guarding. Fatal and ABL_Fatal end through gos_FatalExit either way.
 static void stop_exit_unless_disabled(const char* text)
 {
-    static const bool exits = envFlagOr(getenv("MC2_STOP_EXITS"), true);
+    static const bool exits = mc2::gate::get<"MC2_STOP_EXITS">();
     if (exits)
         exit_after_error(text, "MC2_STOP_EXITS=0 carries on");
 }

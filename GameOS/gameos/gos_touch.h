@@ -14,10 +14,10 @@ namespace gos_touch {
 
 // at start, before the first event
 void init();
-// SDL_FINGERDOWN, SDL_FINGERMOTION, SDL_FINGERUP
+// SDL_EVENT_FINGER_DOWN, SDL_EVENT_FINGER_MOTION, SDL_EVENT_FINGER_UP
 void handleEvent(const SDL_Event* event);
 // a real mouse moved or its button was pressed or released
-// (SDL_MOUSEMOTION, SDL_MOUSEBUTTONDOWN/UP): the cursor is the mouse's again
+// (SDL_EVENT_MOUSE_MOTION, SDL_EVENT_MOUSE_BUTTON_DOWN/UP): the cursor is the mouse's again
 void mouseUsed(const SDL_Event* event);
 // the window lost focus: let go of everything, with no click
 void cancel();

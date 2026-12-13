@@ -1,6 +1,6 @@
 #include "gos_touch.h"
 
-#include <SDL2/SDL.h>
+#include <SDL3/SDL.h>
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
@@ -14,6 +14,9 @@
 #include "utils/str_bounded.h"
 #include "utils/touch_bar.h"
 #include "utils/touch_gestures.h"
+#include "Gates/gate.h"
+
+extern SDL_Window* g_sdl_window;    // gos_render.cpp
 
 namespace {
 
@@ -110,7 +113,7 @@ namespace gos_touch {
 
 void init()
 {
-    g_enabled = envFlagOr(getenv("MC2_TOUCH"), true);
+    g_enabled = mc2::gate::get<"MC2_TOUCH">();
     if(!g_enabled) {
         printf("[TOUCH] off (MC2_TOUCH=0): SDL turns taps into clicks\n");
         return;
@@ -134,7 +137,7 @@ void handleEvent(const SDL_Event* event)
     if(!g_enabled || gos_xr::active())
         return;
     // a mouse SDL turned into a finger, should the hint not hold
-    if(event->tfinger.touchId == SDL_MOUSE_TOUCHID)
+    if(event->tfinger.touchID == SDL_MOUSE_TOUCHID)
         return;
 
     float x = 0.0f, y = 0.0f;
@@ -142,51 +145,51 @@ void handleEvent(const SDL_Event* event)
     const double t = now();
     // once a run: says the touch screen reaches the game, and where
     static bool logged = false;
-    if(!logged && event->type == SDL_FINGERDOWN) {
+    if(!logged && event->type == SDL_EVENT_FINGER_DOWN) {
         logged = true;
         printf("[TOUCH] first finger at %.0f, %.0f of %d x %d\n", x, y,
                 Environment.drawableWidth, Environment.drawableHeight);
     }
     // the finger on a bar button: nothing until it lifts
-    if(g_barFingerDown && event->tfinger.fingerId == g_barFinger) {
-        if(event->type == SDL_FINGERUP)
+    if(g_barFingerDown && event->tfinger.fingerID == g_barFinger) {
+        if(event->type == SDL_EVENT_FINGER_UP)
             g_barFingerDown = false;
         return;
     }
     switch(event->type) {
-    case SDL_FINGERDOWN:
+    case SDL_EVENT_FINGER_DOWN:
         if(barShown() && !g_barFingerDown) {
             g_bar.layout((float)Environment.drawableWidth, (float)Environment.drawableHeight);
             const int button = g_bar.hit(x, y);
             if(button >= 0) {
                 g_bar.press(button);
                 g_barFingerDown = true;
-                g_barFinger = event->tfinger.fingerId;
+                g_barFinger = event->tfinger.fingerID;
                 return;
             }
         }
         if(!g_gestures.touching())   // the window may have changed size
             g_gestures.setSettings(settingsFor(Environment.drawableHeight, inMission()));
         g_owns = true;
-        g_gestures.down(event->tfinger.fingerId, x, y, t);
+        g_gestures.down(event->tfinger.fingerID, x, y, t);
         break;
-    case SDL_FINGERMOTION:
-        g_gestures.move(event->tfinger.fingerId, x, y, t);
+    case SDL_EVENT_FINGER_MOTION:
+        g_gestures.move(event->tfinger.fingerID, x, y, t);
         break;
-    case SDL_FINGERUP:
-        g_gestures.up(event->tfinger.fingerId, x, y, t);
+    case SDL_EVENT_FINGER_UP:
+        g_gestures.up(event->tfinger.fingerID, x, y, t);
         break;
     }
 }
 
 void mouseUsed(const SDL_Event* event)
 {
-    const Uint32 which = event->type == SDL_MOUSEMOTION ? event->motion.which : event->button.which;
+    const Uint32 which = event->type == SDL_EVENT_MOUSE_MOTION ? event->motion.which : event->button.which;
     if(!g_owns || which == SDL_TOUCH_MOUSEID || g_gestures.touching())
         return;
     // a motion that does not move is SDL's own (it sends one at 0, 0 when the
     // window gains focus, with no mouse on the device) or a warp's: not a mouse
-    if(event->type == SDL_MOUSEMOTION && event->motion.xrel == 0 && event->motion.yrel == 0)
+    if(event->type == SDL_EVENT_MOUSE_MOTION && event->motion.xrel == 0 && event->motion.yrel == 0)
         return;
     g_owns = false;
     g_pointerLeft = false;
@@ -284,14 +287,15 @@ void __stdcall gos_TouchTextInput(bool focused)
         return;
     }
     // started only for the touch screen, and stopped only if it was off
-    // before: desktop SDL has text input on from the start (the IME), and
-    // stopping it there would leave it off for good
+    // before: something else may have text input on (SDL2 had it on from the
+    // start on the desktop, for the IME), and stopping it would leave it off
+    // for good
     if(focused && g_owns) {
-        if(!g_textInput && !SDL_IsTextInputActive())
+        if(!g_textInput && !SDL_TextInputActive(g_sdl_window))
             g_textInput = true;
-        SDL_StartTextInput();   // again too: it brings back a dismissed keyboard
+        SDL_StartTextInput(g_sdl_window);   // again too: it brings back a dismissed keyboard
     } else if(!focused && g_textInput) {
-        SDL_StopTextInput();
+        SDL_StopTextInput(g_sdl_window);
         g_textInput = false;
     }
 }

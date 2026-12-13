@@ -1,6 +1,6 @@
 #include "gos_screen_keyboard.h"
 
-#include <SDL2/SDL.h>
+#include <SDL3/SDL.h>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -9,6 +9,7 @@
 #include "gos_input.h"
 #include "gos_xr.h"
 #include "utils/screen_keyboard.h"
+#include "Gates/gate.h"
 
 static_assert(screen_kb::kScanA == SDL_SCANCODE_A, "screen keyboard scancodes are SDL's");
 static_assert(screen_kb::kScanA + 25 == SDL_SCANCODE_Z, "screen keyboard scancodes are SDL's");
@@ -39,8 +40,7 @@ int g_flashSamples = 0;
 
 bool forced()
 {
-    static const char* value = getenv("MC2_SCREEN_KEYBOARD");
-    return value && value[0] == '1';
+    return mc2::gate::get<"MC2_SCREEN_KEYBOARD">();
 }
 
 void pointer(float& x, float& y)

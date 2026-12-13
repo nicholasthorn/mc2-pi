@@ -15,8 +15,8 @@
 #include "utils/table_anchor.h"
 #include "utils/vr_controls.h"
 
-#include <SDL2/SDL.h>
-#include <SDL2/SDL_system.h>
+#include <SDL3/SDL.h>
+#include <SDL3/SDL_system.h>
 #include <jni.h>
 
 #include <arcore_c_api.h>
@@ -25,6 +25,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include "Gates/gate_cold.h"
 
 namespace gos_ar {
 
@@ -76,9 +77,34 @@ struct State {
 };
 State g;
 
+// SDL3 answers a permission request through a callback, from Android's UI
+// thread; SDL2's call waited for the answer. This waits the same way.
+struct PermissionWait {
+    SDL_Semaphore* done = nullptr;
+    bool granted = false;
+};
+
+bool requestCameraPermission()
+{
+    PermissionWait wait;
+    wait.done = SDL_CreateSemaphore(0);
+    if(!wait.done)
+        return false;
+    const bool asked = SDL_RequestAndroidPermission("android.permission.CAMERA",
+        [](void* userdata, const char*, bool granted) {
+            PermissionWait* w = static_cast<PermissionWait*>(userdata);
+            w->granted = granted;
+            SDL_SignalSemaphore(w->done);
+        }, &wait);
+    if(asked)
+        SDL_WaitSemaphore(wait.done);
+    SDL_DestroySemaphore(wait.done);
+    return asked && wait.granted;
+}
+
 JNIEnv* env()
 {
-    return (JNIEnv*)SDL_AndroidGetJNIEnv();
+    return (JNIEnv*)SDL_GetAndroidJNIEnv();
 }
 
 // the display's rotation (Surface.ROTATION_*), which ARCore needs to turn
@@ -86,7 +112,7 @@ JNIEnv* env()
 int displayRotation()
 {
     JNIEnv* e = env();
-    jobject activity = (jobject)SDL_AndroidGetActivity();
+    jobject activity = (jobject)SDL_GetAndroidActivity();
     if(!e || !activity)
         return 0;
     int rotation = 0;
@@ -318,16 +344,15 @@ void findSurface()
 
 bool init()
 {
-    const char* on = getenv("MC2_AR_TABLE");
-    if(!on || on[0] != '1')
+    if(!mc2::gate::get<"MC2_AR_TABLE">())
         return false;
     printf("[AR] tabletop (MC2_AR_TABLE=1): asking for the camera\n");
-    if(!SDL_AndroidRequestPermission("android.permission.CAMERA")) {
+    if(!requestCameraPermission()) {
         printf("[AR] no camera permission: playing flat\n");
         return false;
     }
     JNIEnv* e = env();
-    jobject activity = (jobject)SDL_AndroidGetActivity();
+    jobject activity = (jobject)SDL_GetAndroidActivity();
     if(!e || !activity) {
         printf("[AR] no activity: playing flat\n");
         return false;
@@ -365,7 +390,7 @@ bool init()
     ArSession_setCameraTextureName(g.session, g.cameraTexture);
     ArFrame_create(g.session, &g.frame);
 
-    g.tableSettings = table_anchor::settingsFrom(getenv("MC2_TABLE_SCALE"), getenv("MC2_TABLE_PLACE"));
+    g.tableSettings = table_anchor::settingsFrom(mc2::gate::raw<"MC2_TABLE_SCALE">(), mc2::gate::raw<"MC2_TABLE_PLACE">());
     resume();
     printf("[AR] tabletop at 1:%.0f: the table goes on the first level surface in the middle of the screen\n",
             g.tableSettings.scale);
