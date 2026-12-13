@@ -108,12 +108,17 @@ static bool MoverIsDeadOrDisabled(const long pMoverWID)
 
 	Mover *pMover = (MoverPtr)ObjectManager->getByWatchID(pMoverWID);
 	assert(pMover);
+	// no object behind the watch id (bad mission data): nothing left to destroy
+	if (!pMover)
+		return true;
 
 	if (pMover->isDisabled() || pMover->isDestroyed()) {
 		retval = true;
 	} else {
-		assert(pMover->getPilot());
-		long wstatus = pMover->getPilot()->getStatus();
+		// A pilotless placeholder mover (team -1, present from the start
+		// of some stock missions) is not destroyed.
+		MechWarriorPtr pPilot = pMover->getPilot();
+		long wstatus = pPilot ? pPilot->getStatus() : WARRIOR_STATUS_NORMAL;
 		if ((WARRIOR_STATUS_DEAD == wstatus)
 			|| (WARRIOR_STATUS_EJECTED == wstatus)) {
 			retval = true;
@@ -130,8 +135,10 @@ static bool MoverIsDeadOrDisabled(const MoverPtr pMover)
 	if (pMover->isDisabled() || pMover->isDestroyed()) {
 		retval = true;
 	} else {
-		assert(pMover->getPilot());
-		long wstatus = pMover->getPilot()->getStatus();
+		// A pilotless placeholder mover (team -1, present from the start
+		// of some stock missions) is not destroyed.
+		MechWarriorPtr pPilot = pMover->getPilot();
+		long wstatus = pPilot ? pPilot->getStatus() : WARRIOR_STATUS_NORMAL;
 		if ((WARRIOR_STATUS_DEAD == wstatus)
 			|| (WARRIOR_STATUS_EJECTED == wstatus)) {
 			retval = true;
@@ -146,8 +153,10 @@ static bool MoverIsDeadOrDisabledOrFled(const MoverPtr pMover) {
 	if (pMover->isDisabled() || pMover->isDestroyed()) {
 		retval = true;
 	} else {
-		assert(pMover->getPilot());
-		long wstatus = pMover->getPilot()->getStatus();
+		// A pilotless placeholder mover (team -1, present from the start
+		// of some stock missions) is not destroyed.
+		MechWarriorPtr pPilot = pMover->getPilot();
+		long wstatus = pPilot ? pPilot->getStatus() : WARRIOR_STATUS_NORMAL;
 		if ((WARRIOR_STATUS_DEAD == wstatus)
 			|| (WARRIOR_STATUS_EJECTED == wstatus)) {
 			retval = true;
@@ -175,6 +184,8 @@ static bool MoverIsCaptured(const long pMoverWID, const long teamID)
 {
 	Mover *pMover = (MoverPtr)ObjectManager->getByWatchID(pMoverWID);
 	assert(pMover);
+	if (!pMover)	// no object behind the watch id: not captured
+		return false;
 
 	bool retval = false;
 	if (pMover->isDestroyed()) 
@@ -1744,7 +1755,7 @@ bool CObjective::Read( FitIniFile* missionFile, int objectiveNum, int version, i
 
 	m_markerText[0] = 0;
 
-	bool tmp;
+	bool tmp = false;	// absent key: no marker
 	result = sReadIdBoolean(missionFile, "DisplayMarker", tmp);
 	if ( tmp )
 	{

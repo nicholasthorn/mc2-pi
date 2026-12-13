@@ -6,7 +6,8 @@ Most of the tree is 2001 Microsoft code plus alariq's port. Treat it as legacy:
 
 - **Match the surrounding style** (tabs, Hungarian-ish names, `long`/`DWORD`,
   comment density). Do not reformat, rename or reorder legacy code you are not
-  changing: it wrecks `git blame` and makes merges from `alariq/mc2` conflict.
+  changing: it wrecks `git blame`. The exception is a rename or split that
+  follows the Vulkan remaster's layout (`future-features/REMASTER-ALIGNMENT.md`).
 - **Fix the cause, and keep the diff focused.** Find the assumption behind a bug
   and where else it is made, and prefer one fix or helper over a patch per case.
   Every changed line should serve that fix: no unrelated cleanup or reformatting.

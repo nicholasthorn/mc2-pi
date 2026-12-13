@@ -190,6 +190,9 @@ long i, roll, callsign, fragmentNum, dropOut = 0;
 	{
 		if (messageInfo[RADIO_CALLSIGN].styleCount > 1)
 		{
+			// the message-style roll above left its sum in dropOut, and the
+			// style picked here was never used: the callsign was always style 0
+			dropOut = 0;
 			roll = RandomNumber(100);	// choose which style of message to play
 			for (i=0; i<messageInfo[RADIO_CALLSIGN].styleCount; i++)
 			{
@@ -203,6 +206,8 @@ long i, roll, callsign, fragmentNum, dropOut = 0;
 				
 			if (i >= messageInfo[RADIO_CALLSIGN].styleCount)
 				callsign = 0;
+			else
+				callsign = i;
 		}
 		else
 			callsign = 0;
