@@ -7,6 +7,10 @@
   in `SOURCES` by hand. A new game `.cpp` must be added to that list.
 - Do not edit `MechCmd2.vcproj` / `mc2res.vcproj`; they are not built.
 - Build type: `RelWithDebInfo` unless asked otherwise.
+- The language is C++17 on every compiler (`CMAKE_CXX_STANDARD 17`, extensions
+  off, set once in the top-level `CMakeLists.txt`). Do not add `-std=` or
+  `/std:` flags per target. C++20 and 23 come later
+  (`planning/future-features/REMASTER-ALIGNMENT.md`).
 
 ## The four configurations
 
