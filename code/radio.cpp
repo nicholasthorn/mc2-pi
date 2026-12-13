@@ -95,9 +95,14 @@ long Radio::init (char *fileName, unsigned long heapSize, char *movie)
 		messagesFile[radioID] = new PacketFile;
 	gosASSERT(messagesFile[radioID] != NULL);
 		
+	// (closed on failure: PacketFile::open leaves a file whose header it
+	// refused open)
 	long result = messagesFile[radioID]->open(pilotAudioPath);
 	if (result != NO_ERR)
+	{
+		messagesFile[radioID]->close();
 		return(result);
+	}
 	
 	if (!noiseFile)
 	{
@@ -111,6 +116,7 @@ long Radio::init (char *fileName, unsigned long heapSize, char *movie)
 		result = noiseFile->open(noisePath);
 		if (result != NO_ERR)
 		{
+			noiseFile->close();
 			messagesFile[radioID]->close();
 			return(result);
 		}

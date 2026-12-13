@@ -22,6 +22,15 @@
 namespace
 {
 
+// Points missionPath at the working directory, where the tests write their
+// mission files, and puts it back however the test case ends.
+struct MissionPathHere
+{
+	std::string saved = missionPath;
+	MissionPathHere() { missionPath[0] = '\0'; }
+	~MissionPathHere() { strcpy(missionPath, saved.c_str()); }
+};
+
 std::string writeFit(const char* name, const char* body)
 {
 	const std::string path = std::string(name) + ".fit";
@@ -78,8 +87,7 @@ TEST_CASE("campaign accessors answer empty once the campaign is finished")
 	const std::string mission = writeFit("lmi_last_mission",
 		"[MissionSettings]\r\nst MissionName = \"Last\"\r\nst Blurb2 = \"b\"\r\n"
 		"f DropWeightLimit = 200\r\n");
-	const std::string saved = missionPath;
-	missionPath[0] = '\0';	// the mission file is in the working directory
+	const MissionPathHere here;
 
 	LogisticsMissionInfo info;
 	CHECK(initFrom(info, "lmi_finished",
@@ -92,7 +100,6 @@ TEST_CASE("campaign accessors answer empty once the campaign is finished")
 	CHECK(info.campaignOver());
 	checkNoGroup(info);
 
-	strcpy(missionPath, saved.c_str());
 	std::remove(mission.c_str());
 }
 
@@ -103,14 +110,12 @@ TEST_CASE("solo mission plays logistics, not the quickstart lance")
 	const std::string path = writeFit("lmi_solo_mission",
 		"[MissionSettings]\r\nst MissionName = \"Honor Guard\"\r\nst Blurb2 = \"b\"\r\n"
 		"f DropWeightLimit = 200\r\n");
-	const std::string saved = missionPath;
-	missionPath[0] = '\0';	// the mission file is in the working directory
+	const MissionPathHere here;
 
 	LogisticsMissionInfo info;
 	info.setSingleMission("lmi_solo_mission");
 	CHECK(info.isSingleMission());
 	CHECK_FALSE(info.skipLogistics());
 
-	strcpy(missionPath, saved.c_str());
 	std::remove(path.c_str());
 }
