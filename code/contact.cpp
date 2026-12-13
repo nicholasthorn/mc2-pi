@@ -1286,7 +1286,8 @@ void SensorSystemManager::freeSensor (SensorSystemPtr sensor) {
 
 	sensor->prev = NULL;
 	sensor->next = freeList;
-	freeList->prev = sensor;
+	if (freeList)	// NULL when the pool was exhausted
+		freeList->prev = sensor;
 	freeList = sensor;
 }
 

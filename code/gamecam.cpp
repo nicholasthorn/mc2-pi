@@ -384,7 +384,7 @@ long GameCamera::activate (void)
 	if (ObjectManager->getNumMovers() > 0) {
 		long i = 0;
 		firstMover = ObjectManager->getMover(i);
-		while (firstMover && ((firstMover->getCommander()->getId() != Commander::home->getId()) || !firstMover->isOnGUI()))
+		while (firstMover && ((firstMover->getCommanderId() != Commander::home->getId()) || !firstMover->isOnGUI()))
 		{
 			i++;
 			if (i == ObjectManager->getNumMovers())

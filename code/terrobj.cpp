@@ -129,8 +129,8 @@ void TerrainObjectType::initMiscTerrObj (long objTypeNum) {
 	// used for the various miscTerrainTypes are hardcoded, based on
 	// MC1 ship values. If we need to modify 'em, then try adding new
 	// object types to the packet file!
-	explosionObject = 0xFFFFFFFF;
-	destroyedObject = 0xFFFFFFFF;
+	explosionObject = -1;	// not 0xFFFFFFFF: positive in a 64-bit long
+	destroyedObject = -1;
 	extentRadius = -1.0;
 	keepMe = true;
 	iconNumber = -1;
@@ -1087,7 +1087,7 @@ void TerrainObject::calcSubAreas (long numCells, short cells[MAX_GAME_OBJECT_CEL
 					break;
 				}
 
-			if (addIt) 
+			if (addIt && (numSubAreas0 < MAX_SPECIAL_SUB_AREAS)) 
 			{
 				if (!subAreas0)
 				{
@@ -1114,7 +1114,7 @@ void TerrainObject::calcSubAreas (long numCells, short cells[MAX_GAME_OBJECT_CEL
 					break;
 				}
 
-			if (addIt) 
+			if (addIt && (numSubAreas1 < MAX_SPECIAL_SUB_AREAS)) 
 			{
 				if (!subAreas1)
 				{

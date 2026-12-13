@@ -2260,8 +2260,12 @@ GameObjectPtr MechWarrior::calcTurretThreats (float threatRange, long minThreat)
 		Turret* turret = ObjectManager->getTurret(i);
 		if (!turret->isDisabled() && (turret->targetWID == vehicleWID)) {
 			turretThreat[i] += turret->getThreatRating();
-			if (turret->parent)		//Pop-up turrets do NOT have parents!!
-				turretControlThreat[((BuildingPtr)ObjectManager->getByWatchID(turret->parent))->listID] += turret->getThreatRating();
+			if (turret->parent) {		//Pop-up turrets do NOT have parents!!
+				// the parent may be gone, and its listID must be a turret control's
+				BuildingPtr control = (BuildingPtr)ObjectManager->getByWatchID(turret->parent);
+				if (control && (control->listID < ObjectManager->getNumTurretControls()))
+					turretControlThreat[control->listID] += turret->getThreatRating();
+			}
 		}
 	}
 
