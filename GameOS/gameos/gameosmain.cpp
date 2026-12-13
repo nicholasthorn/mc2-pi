@@ -338,10 +338,10 @@ static void handle_key_down( const SDL_KeyboardEvent* key ) {
 // loss still happens; a click or Alt+Tab gives the focus back.
 //
 // MC2_MOUSE_GRAB=0 never grabs, =1 always grabs (neither of the above).
-static const Uint32 GRAB_FOCUS_LOSS_MS = 250;
+static const Uint64 GRAB_FOCUS_LOSS_MS = 250;
 static bool g_grab_off = false;     // no grab for the rest of the run
 static bool g_grab_forced = false;  // MC2_MOUSE_GRAB=1
-static Uint32 g_grabbed_at = 0;     // SDL_GetTicks() of the grab in place, 0 for none
+static Uint64 g_grabbed_at = 0;     // SDL_GetTicks() of the grab in place, 0 for none
 
 static void stop_mouse_grab(const char* why)
 {
@@ -372,11 +372,11 @@ static bool mouse_grab_allowed()
 // Focus lost: if a grab took it away, grab no more (see mouse_grab_allowed).
 static void check_grab_on_focus_lost()
 {
-    const Uint32 grabbedAt = g_grabbed_at;
+    const Uint64 grabbedAt = g_grabbed_at;
     g_grabbed_at = 0;
     if(!grabbedAt || g_grab_off || g_grab_forced)
         return;
-    const Uint32 after = (Uint32)SDL_GetTicks() - grabbedAt;
+    const Uint64 after = SDL_GetTicks() - grabbedAt;
     if(after < GRAB_FOCUS_LOSS_MS) {
         char why[96];
         snprintf(why, sizeof(why), "focus lost %u ms after a grab, which this display does not take", (unsigned)after);
@@ -399,7 +399,7 @@ static void set_mouse_capture(bool enabled)
         SDL_HideCursor();
     else
         SDL_ShowCursor();
-    g_grabbed_at = capture ? ((Uint32)SDL_GetTicks() | 1u) : 0;
+    g_grabbed_at = capture ? (SDL_GetTicks() | 1u) : 0;
 }
 
 // The window events that decide who has the mouse, with the state after each:
@@ -408,16 +408,21 @@ static void set_mouse_capture(bool enabled)
 // crossing the window's edge, which with no grab can be hundreds a game.)
 static void log_window_event(const SDL_Event& event)
 {
-    const char* name = NULL;
-    switch(event.type) {
-        case SDL_EVENT_WINDOW_FOCUS_GAINED: name = "focus gained"; break;
-        case SDL_EVENT_WINDOW_FOCUS_LOST:   name = "focus lost"; break;
-        case SDL_EVENT_WINDOW_MINIMIZED:    name = "minimized"; break;
-        case SDL_EVENT_WINDOW_RESTORED:     name = "restored"; break;
-        case SDL_EVENT_WINDOW_SHOWN:        name = "shown"; break;
-        case SDL_EVENT_WINDOW_HIDDEN:       name = "hidden"; break;
-        default: return;
+    static const struct { Uint32 event; const char* name; } logged[] = {
+        { SDL_EVENT_WINDOW_FOCUS_GAINED, "focus gained" },
+        { SDL_EVENT_WINDOW_FOCUS_LOST,   "focus lost" },
+        { SDL_EVENT_WINDOW_MINIMIZED,    "minimized" },
+        { SDL_EVENT_WINDOW_RESTORED,     "restored" },
+        { SDL_EVENT_WINDOW_SHOWN,        "shown" },
+        { SDL_EVENT_WINDOW_HIDDEN,       "hidden" },
+    };
+    const char* name = nullptr;
+    for(const auto& e : logged) {
+        if(e.event == event.type)
+            name = e.name;
     }
+    if(!name)
+        return;
     SDL_Window* window = SDL_GetWindowFromID(event.window.windowID);
     const Uint32 flags = window ? SDL_GetWindowFlags(window) : 0;
     printf("[INPUT] %u ms: window %s: input focus %d, mouse focus %d, grabbed %d, ignored %d\n",

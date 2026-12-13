@@ -69,17 +69,17 @@ static int display_index_of(SDL_DisplayID id)
 }
 
 // a pixel format's channel masks, as the SDL2 code printed them
-static void print_masks(const char* indent, SDL_PixelFormat format)
+static void print_masks(int indent, SDL_PixelFormat format)
 {
     int bpp = 0;
     Uint32 Rmask = 0, Gmask = 0, Bmask = 0, Amask = 0;
     SDL_GetMasksForPixelFormat(format, &bpp, &Rmask, &Gmask, &Bmask, &Amask);
     if (Rmask || Gmask || Bmask) {
-        fprintf(stderr, "%sRed Mask   = 0x%.8x\n", indent, Rmask);
-        fprintf(stderr, "%sGreen Mask = 0x%.8x\n", indent, Gmask);
-        fprintf(stderr, "%sBlue Mask  = 0x%.8x\n", indent, Bmask);
+        fprintf(stderr, "%*sRed Mask   = 0x%.8x\n", indent, "", Rmask);
+        fprintf(stderr, "%*sGreen Mask = 0x%.8x\n", indent, "", Gmask);
+        fprintf(stderr, "%*sBlue Mask  = 0x%.8x\n", indent, "", Bmask);
         if (Amask)
-            fprintf(stderr, "%sAlpha Mask = 0x%.8x\n", indent, Amask);
+            fprintf(stderr, "%*sAlpha Mask = 0x%.8x\n", indent, "", Amask);
     }
 }
 
@@ -197,9 +197,9 @@ RenderWindow* create_window(
                 int bpp = SDL_BITSPERPIXEL(mode->format);
                 fprintf(stderr,
                         "  Current mode: %dx%d@%gHz, %d bits-per-pixel (%s)\n",
-                        mode->w, mode->h, (double)mode->refresh_rate, bpp,
+                        mode->w, mode->h, mode->refresh_rate, bpp,
                         SDL_GetPixelFormatName(mode->format));
-                print_masks("      ", mode->format);
+                print_masks(6, mode->format);
             }
 
             /* Print available fullscreen video modes */
@@ -217,9 +217,9 @@ RenderWindow* create_window(
                         preferred_h = fm->h;
                     }
                     fprintf(stderr, "    Mode %d: %dx%d@%gHz, %d bits-per-pixel (%s)\n",
-                            mode_idx, fm->w, fm->h, (double)fm->refresh_rate, SDL_BITSPERPIXEL(fm->format),
+                            mode_idx, fm->w, fm->h, fm->refresh_rate, SDL_BITSPERPIXEL(fm->format),
                             SDL_GetPixelFormatName(fm->format));
-                    print_masks("        ", fm->format);
+                    print_masks(8, fm->format);
                 }
             }
             SDL_free(modes);
@@ -567,12 +567,9 @@ int get_window_display_index(RenderContextHandle ctx_h)
 //==============================================================================
 int get_num_display_modes(int display_index)
 {
-    // negative on an error, as SDL2's SDL_GetNumDisplayModes was
+    // 0 when SDL cannot list them, which the options screen takes as none
     int count = 0;
-    SDL_DisplayMode** modes = SDL_GetFullscreenDisplayModes(display_id(display_index), &count);
-    if (!modes)
-        return -1;
-    SDL_free(modes);
+    SDL_free(SDL_GetFullscreenDisplayModes(display_id(display_index), &count));
     return count;
 }
 

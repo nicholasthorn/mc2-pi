@@ -193,9 +193,7 @@ bool SoundEngine::init(int frequency, bool b_fmt_16_bit, bool b_fmt_signed, bool
 #endif
     // the device's buffer, in sample frames (Mix_OpenAudio's chunk size);
     // SDL_AUDIO_DEVICE_SAMPLE_FRAMES in the environment still wins
-    char frames[16];
-    snprintf(frames, sizeof(frames), "%d", chunksize_);
-    SDL_SetHintWithPriority(SDL_HINT_AUDIO_DEVICE_SAMPLE_FRAMES, frames, SDL_HINT_DEFAULT);
+    SDL_SetHintWithPriority(SDL_HINT_AUDIO_DEVICE_SAMPLE_FRAMES, std::to_string(chunksize_).c_str(), SDL_HINT_DEFAULT);
 
     SDL_AudioSpec requested;
     requested.format = format_;

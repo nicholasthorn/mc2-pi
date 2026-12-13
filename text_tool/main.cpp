@@ -96,7 +96,7 @@ int main(int argc, char** argv)
 
     int outlinePixelSize = 0;
 
-    TTF_Font* font = TTF_OpenFont(fontFile, (float)fontSize);
+    TTF_Font* font = TTF_OpenFont(fontFile, static_cast<float>(fontSize));
     if(!font) {
         printf("TTF_OpenFont: %s\n", SDL_GetError());
         exit(1);

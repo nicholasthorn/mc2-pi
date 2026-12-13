@@ -83,13 +83,13 @@ struct PermissionWait {
     bool granted = false;
 };
 
-bool requestPermission(const char* permission)
+bool requestCameraPermission()
 {
     PermissionWait wait;
     wait.done = SDL_CreateSemaphore(0);
     if(!wait.done)
         return false;
-    const bool asked = SDL_RequestAndroidPermission(permission,
+    const bool asked = SDL_RequestAndroidPermission("android.permission.CAMERA",
         [](void* userdata, const char*, bool granted) {
             PermissionWait* w = static_cast<PermissionWait*>(userdata);
             w->granted = granted;
@@ -347,7 +347,7 @@ bool init()
     if(!on || on[0] != '1')
         return false;
     printf("[AR] tabletop (MC2_AR_TABLE=1): asking for the camera\n");
-    if(!requestPermission("android.permission.CAMERA")) {
+    if(!requestCameraPermission()) {
         printf("[AR] no camera permission: playing flat\n");
         return false;
     }
