@@ -162,8 +162,9 @@ or layout around it move towards theirs.
 16. **Battle Value, the game-rules dialog, the Magic AI mod** (S to M; need
     items 4 and 14).
     *Status: the Magic AI mod runs with `-mod magic-brain-1.45` (PR #230): `tdebugstring` and
-    `scripts/magic_brain_compat.py`. Battle Value, the rules and the dialog:
-    spec in `GAME-RULES.md`.*
+    `scripts/magic_brain_compat.py`. Battle Value and the mech bay's
+    difficulty line: branch `feature/battle-value-bay` (`GAME-RULES.md`
+    part 1). The rules and the dialog: `GAME-RULES.md` parts 2 and 3.*
 17. **ImGui overlays** (M): options window, mod and campaign picker; ImGui
     has a GL3/GLES3 backend.
 18. **KTX2 textures and glTF models** from their content cooker (M to L).
