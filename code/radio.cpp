@@ -31,7 +31,7 @@
 extern bool useSound;
 
 PacketFilePtr 		Radio::noiseFile = NULL;
-RadioPtr	  		Radio::radioList[MAX_RADIOS];	//Warriors no longer delete their radios.
+std::unique_ptr<Radio>	Radio::radioList[MAX_RADIOS];	//Warriors no longer delete their radios.
 bool				Radio::radioListGo = false;
 bool				Radio::messageInfoLoaded = false;
 long				Radio::currentRadio = 0;
@@ -51,7 +51,7 @@ void Radio::setupList (void)
 		radioListGo = true;
 		for (long i=0;i<MAX_RADIOS;i++)
 		{
-			radioList[i] = NULL;
+			radioList[i] = nullptr;
 			messagesFile[i] = NULL;
 		}
 		
@@ -139,7 +139,7 @@ long Radio::init (char *fileName, char *movie)
 			Fatal(0, "Unable to load message info.");
 	}
 	
-	radioList[currentRadio] = this;
+	radioList[currentRadio].reset(this);
 	currentRadio++;
 	
 	return(NO_ERR);

@@ -34,7 +34,7 @@ When you can only build one locally, say which ones were not built.
   Windows-only code.
 - `MC2_GLES` selects the GLES renderer.
 - `USE_ASSEMBLER_CODE=0` always; never add inline x86 assembly. Use portable C++ or
-  compiler builtins (see `mclib/heap.cpp`, `__builtin_return_address`).
+  compiler builtins (such as `__builtin_return_address`).
 
 ## Portability traps already hit
 
