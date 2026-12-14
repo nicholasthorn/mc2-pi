@@ -10,6 +10,7 @@
 // (Stuff::Sin binds sinf with GCC).
 #include <stuff/stuff.hpp>
 #include "math/stuff_glm_bridge.h"
+#include "math/mc2_xform.h"
 #include "doctest.h"
 
 #include <algorithm>
@@ -384,6 +385,157 @@ void matrices(Corpus& corpus, std::mt19937& rng, unsigned index)
 		corpus.record("exact.quaternion-to-ypr", sameFileBinding, same(oy, ny) && same(op, np) && same(orr, nr));
 	}
 }
+// The G5 transform adapters (mclib/math/mc2_xform.h) against the Stuff bodies they copy, on general rotations (every
+// angle random, not the one-axis turns of linear.multiply above), every 16th case at a pole or a half turn.
+void xforms(Corpus& corpus, std::mt19937& rng, unsigned index)
+{
+	namespace mm = mc2::math;
+	// Arctan and tan are Stuff inlines or calls on the C functions: MSVC binds them per file (float or double), and
+	// rotation.cpp and matrix.cpp are other files than this one. Required elsewhere.
+#if defined(_MSC_VER)
+	constexpr bool sameFileBinding = false;
+#else
+	constexpr bool sameFileBinding = true;
+#endif
+	auto smallRand = [&]() { return (static_cast<float>(rng() >> 8) / 16777216.0f - 0.5f) * 4.0f; };
+	const float pitch = smallRand(), roll = smallRand();
+	const float yaw = index % 16 == 0 ? Stuff::Pi_Over_2 : (index % 16 == 1 ? -Stuff::Pi_Over_2 : smallRand());
+	const Stuff::EulerAngles angles(pitch, yaw, roll);
+	const mm::Euler euler(pitch, yaw, roll);
+
+	Stuff::LinearMatrix4D ra(true), rb(true), lo;
+	ra.BuildRotation(angles);
+	ra(3, 0) = smallRand();
+	ra(3, 1) = smallRand();
+	ra(3, 2) = smallRand();
+	rb.BuildRotation(Stuff::EulerAngles(smallRand(), smallRand(), smallRand()));
+	rb(3, 0) = smallRand();
+	rb(3, 1) = smallRand();
+	rb(3, 2) = smallRand();
+	glm::mat4 gra(1.0f);
+	mm::buildRotation(gra, euler);
+	mm::buildTranslation(gra, glm::vec3(ra(3, 0), ra(3, 1), ra(3, 2)));
+	corpus.matrix("exact.rotation-from-euler", ra, gra, 3, true);
+	const glm::mat4 grb = toGlm(rb);
+	lo.Multiply(ra, rb);
+	corpus.matrix("exact.affine-multiply", lo, mm::multiplyAffine(gra, grb), 3, true);
+	corpus.matrix("linear.multiply-general", lo, gra * grb, 3);
+	{
+		Stuff::AffineMatrix4D a, b, out;
+		for (int r = 0; r < 4; ++r)
+			for (int c = 0; c < 3; ++c) {
+				a(r, c) = smallRand();
+				b(r, c) = smallRand();
+			}
+		out.Multiply(a, b);
+		corpus.matrix("exact.affine-multiply", out, mm::multiplyAffine(toGlm(a), toGlm(b)), 3, true);
+	}
+	lo.Invert(ra);
+	corpus.matrix("exact.invert-rigid", lo, mm::invertRigid(gra), 3, true);
+	{
+		Stuff::LinearMatrix4D n(ra);
+		n(0, 2) += smallRand();
+		glm::mat4 gn = toGlm(n);
+		n.Normalize();
+		corpus.matrix("exact.reorthogonalize", n, mm::reorthogonalize(gn), 3, true);
+	}
+
+	// A quaternion, sometimes near a half turn (w close to 0), and one that is not unit length.
+	Stuff::UnitQuaternion q;
+	q = angles;
+	const glm::quat gq = mm::quatFromEuler(euler);
+	corpus.quaternion("exact.quat-from-euler", q, gq, true);
+	Stuff::LinearMatrix4D qm(true);
+	if (index % 16 == 2) {
+		qm.BuildRotation(Stuff::EulerAngles(Stuff::Pi, smallRand() * 0.001f, smallRand() * 0.001f));
+		Stuff::UnitQuaternion half;
+		half = qm;
+		corpus.quaternion("exact.quat-from-rotation", half, mm::quatFromRotation(toGlm(qm)), true);
+	}
+	qm.BuildRotation(q);
+	glm::mat4 gqm(1.0f);
+	mm::buildRotation(gqm, gq);
+	corpus.matrix("exact.rotation-from-quat", qm, gqm, 3, true);
+	{
+		Stuff::UnitQuaternion fromMatrix;
+		fromMatrix = ra;
+		corpus.quaternion("exact.quat-from-rotation", fromMatrix, mm::quatFromRotation(gra), true);
+		corpus.quaternion("glm.quat-cast", fromMatrix,
+			glm::normalize(glm::quat_cast(glm::transpose(glm::mat3(gra)))));
+	}
+	{
+		Stuff::UnitQuaternion raw(smallRand(), smallRand(), smallRand(), smallRand()), n(raw);
+		n.Normalize();
+		glm::quat gn(raw.w, raw.x, raw.y, raw.z);
+		corpus.quaternion("exact.quat-normalize", n, mm::normalizeQuat(gn), true);
+	}
+	{
+		Stuff::UnitQuaternion qo;
+		qo.Multiply(q, rb);
+		corpus.quaternion("exact.quat-times-matrix", qo, mm::multiply(gq, grb), true);
+		Stuff::LinearMatrix4D mo;
+		mo.Multiply(rb, q);
+		corpus.matrix("exact.matrix-times-quat", mo, mm::multiply(grb, gq), 3, true);
+	}
+	{
+		Stuff::EulerAngles e;
+		e = ra;
+		const mm::Euler ge = mm::eulerFromRotation(gra);
+		corpus.record("exact.euler-from-rotation", sameFileBinding,
+			same(e.pitch, ge.pitch) && same(e.yaw, ge.yaw) && same(e.roll, ge.roll));
+		Stuff::Vector3D rv;
+		rv = q;
+		corpus.vector("exact.rotation-vector-from-quat", rv, mm::rotationVectorFromQuat(gq), sameFileBinding);
+	}
+	{
+		const Stuff::Vector3D v(smallRand(), smallRand(), smallRand());
+		Stuff::UnitQuaternion fromVector;
+		fromVector = v;
+		corpus.quaternion("exact.quat-from-rotation-vector", fromVector, mm::quatFromRotationVector(toGlm(v)), true);
+	}
+	{
+		Stuff::LinearMatrix4D al(ra);
+		glm::mat4 gal = gra;
+		const Stuff::Vector3D target(smallRand(), smallRand(), smallRand());
+		const int pointing = static_cast<int>(index % 3), rotating = static_cast<int>((index / 3) % 3);
+		if (pointing != rotating) {
+			const int minor = index % 2 == 0 ? -1 : 3 - pointing - rotating;
+			al.AlignLocalAxisToWorldVector(target, pointing, rotating, minor);
+			mm::alignLocalAxisToWorldVector(gal, toGlm(target), pointing, rotating, minor);
+			corpus.matrix("exact.align-axis", al, gal, 3, true);
+		}
+	}
+	{
+		Stuff::Vector3D axis;
+		const Stuff::AffineMatrix4D& affine = ra;	// LinearMatrix4D hides the Vector3D getters
+		affine.GetLocalForwardInWorld(&axis);
+		corpus.vector("exact.local-forward", axis, mm::localForwardInWorld(gra), true);
+		affine.GetWorldRightInLocal(&axis);
+		corpus.vector("exact.world-right", axis, mm::worldRightInLocal(gra), true);
+	}
+	{
+		const float nearClip = 0.5f + std::fabs(smallRand()), farClip = nearClip + 100.0f + std::fabs(smallRand()) * 100.0f;
+		const float fov = 0.3f + std::fabs(smallRand()) * 0.5f, aspect = 0.5f + std::fabs(smallRand()) * 0.5f;
+		Stuff::Matrix4D sp;
+		sp.SetPerspective(nearClip, farClip, fov, aspect);
+		glm::mat4 gp(1.0f);
+		mm::setPerspective(gp, nearClip, farClip, fov, aspect);
+		corpus.matrix("exact.set-perspective", sp, gp, 4, true);
+		float sn, sf, sh, sa, gn, gf, gh, ga;
+		sp.GetPerspective(&sn, &sf, &sh, &sa);
+		mm::getPerspective(gp, &gn, &gf, &gh, &ga);
+		corpus.record("exact.get-perspective", sameFileBinding,
+			same(sn, gn) && same(sf, gf) && same(sh, gh) && same(sa, ga));
+	}
+	{
+		Stuff::OBB obb(ra, Stuff::Vector3D(smallRand(), smallRand(), smallRand()), std::fabs(smallRand())), moved;
+		moved.Multiply(obb, rb);
+		const mm::Obb gm = mm::multiply(mm::Obb(gra, toGlm(obb.axisExtents), obb.sphereRadius), grb);
+		corpus.matrix("exact.obb-multiply", moved.localToParent, gm.localToParent, 3, true);
+		corpus.record("exact.obb-multiply", true, same(moved.sphereRadius, gm.sphereRadius) &&
+			same(moved.axisExtents.x, gm.axisExtents.x) && same(moved.axisExtents.z, gm.axisExtents.z));
+	}
+}
 } // namespace
 
 TEST_CASE("Stuff/glm identity corpus: the exact wrappers and the bridge match Stuff bit for bit")
@@ -414,6 +566,7 @@ TEST_CASE("Stuff/glm identity corpus: the exact wrappers and the bridge match St
 			static_cast<float>(rng() >> 8) / 16777216.0f);
 		scalars(corpus, x, y);
 		matrices(corpus, rng, i);
+		xforms(corpus, rng, i);
 	}
 	std::printf("[STUFF_GLM] seed=%u random_cases=%u glm=1.0.1 scalar\n", seed, randomCases);
 	for (const auto& [name, row] : corpus.rows) {
