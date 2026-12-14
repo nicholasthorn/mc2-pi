@@ -313,7 +313,7 @@ GameObjectPtr calcBestTarget (MoverPtr attacker, long numAttackers, MoverPtr* at
 	// the Vulkan remaster (7a3db8566): 0 made it everyone's first pick.
 	for (int d = 0; d < numDefenders; d++) {
 		long threat = defenders[d]->getThreatRating();
-		attackRatio[d] = threat ? attackTotal[d] / threat : LONG_MAX;
+		attackRatio[d] = threat ? attackTotal[d] / threat : static_cast<float>(LONG_MAX);
 	}
 
 	//----------------------------------------------
@@ -330,7 +330,7 @@ GameObjectPtr calcBestTarget (MoverPtr attacker, long numAttackers, MoverPtr* at
 		}
 	attackTotal[bestTarget] += attacker->getThreatRating();
 	long bestThreat = defenders[bestTarget]->getThreatRating();
-	attackRatio[bestTarget] = bestThreat ? attackTotal[bestTarget] / bestThreat : LONG_MAX;
+	attackRatio[bestTarget] = bestThreat ? attackTotal[bestTarget] / bestThreat : static_cast<float>(LONG_MAX);
 	return(defenders[bestTarget]);
 }
 
