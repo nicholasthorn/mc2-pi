@@ -37,6 +37,7 @@
 #include <algorithm>
 #include <vector>
 #include "Gates/gate_cold.h"
+#include "GameOS/gameos/utils/mc2log.h"
 
 extern bool neverEndingStory;
 extern bool ShowMovers;
@@ -81,19 +82,19 @@ bool load (const char* missionName) {
 
 	FitIniFile fit;
 	if (fit.open(path) != 0) {
-		printf("[BENCH] ERROR: cannot open scenario %s\n", path);
+		MC2_EVENT_NOVER_OUT(Perf, "BENCH", "ERROR: cannot open scenario {}", path);
 		return false;
 	}
 	char err[160] = "";
 	const bool ok = scenario.load(fit, err, sizeof(err));
 	fit.close();
 	if (!ok) {
-		printf("[BENCH] ERROR: %s (%s)\n", err, path);
+		MC2_EVENT_NOVER_OUT(Perf, "BENCH", "ERROR: {} ({})", err, path);
 		return false;
 	}
 	if (scenario.mission[0] && missionName && (S_stricmp(scenario.mission, missionName) != 0))
-		printf("[BENCH] warning: scenario is for %s, running in %s\n", scenario.mission, missionName);
-	printf("[BENCH] scenario %s: %ld segments, %ld camera keys\n", path, scenario.numSegments, scenario.numKeys);
+		MC2_EVENT_NOVER_OUT(Perf, "BENCH", "warning: scenario is for {}, running in {}", scenario.mission, missionName);
+	MC2_EVENT_NOVER_OUT(Perf, "BENCH", "scenario {}: {} segments, {} camera keys", path, scenario.numSegments, scenario.numKeys);
 	return true;
 }
 
@@ -149,7 +150,7 @@ void gather (void) {
 			fighters.push_back(units[i]);
 		}
 	}
-	printf("[BENCH] gathered %d player and %d enemy units at %.0f, %.0f\n",
+	MC2_EVENT_NOVER_OUT(Perf, "BENCH", "gathered {} player and {} enemy units at {:.0f}, {:.0f}",
 		(int)home.size(), (int)enemies.size(), arena.x, arena.y);
 }
 
@@ -279,7 +280,7 @@ void logFight (void) {
 	float x = 0.0f, y = 0.0f;
 	const long n = fightCentre(x, y);
 	if (n == 0) {
-		printf("[BENCH] frame %ld: nobody left fighting\n", frame);
+		MC2_EVENT_NOVER_OUT(Perf, "BENCH", "frame {}: nobody left fighting", frame);
 		return;
 	}
 	float spread = 0.0f, farthest = 0.0f;
@@ -291,12 +292,12 @@ void logFight (void) {
 			spread += d;
 			farthest = (d > farthest) ? d : farthest;
 		}
-	printf("[BENCH] frame %ld: %ld of %d fighting, centre %.0f, %.0f, mean spread %.0f, farthest %.0f\n",
+	MC2_EVENT_NOVER_OUT(Perf, "BENCH", "frame {}: {} of {} fighting, centre {:.0f}, {:.0f}, mean spread {:.0f}, farthest {:.0f}",
 		frame, n, (int)fighters.size(), x, y, spread / (float)n, farthest);
 	const Stuff::Vector3D at = eye->getPosition();
 	const Stuff::Vector3D rot = eye->getRotation();
 	const Stuff::Vector3D look = eye->getLookVector();
-	printf("[BENCH] frame %ld: camera at %.0f, %.0f, tilt %.0f, yaw %.0f, look %.2f %.2f %.2f\n",
+	MC2_EVENT_NOVER_OUT(Perf, "BENCH", "frame {}: camera at {:.0f}, {:.0f}, tilt {:.0f}, yaw {:.0f}, look {:.2f} {:.2f} {:.2f}",
 		frame, at.x, at.y, rot.x, rot.y, look.x, look.y, look.z);
 }
 
