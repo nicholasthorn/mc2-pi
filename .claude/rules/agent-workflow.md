@@ -15,9 +15,13 @@ recompiles only what differs from that worktree's last branch.
 
 - **Pairs.** The worktrees are `../mc2-wt<N>a` and `../mc2-wt<N>b`. Each keeps
   its own build directories for good, one per renderer: `build64` inside it
-  on Windows, `~/build-wt<N>a-gl` and `~/build-wt<N>a-gles` on Linux / WSL,
-  configured once with `cmake -S ../mc2-wt<N>a -B ~/build-wt<N>a-gles -G Ninja
-  -DCMAKE_BUILD_TYPE=RelWithDebInfo -DMC2_GLES=ON` (`=OFF` for desktop GL).
+  on Windows, `~/mc2-build/wt<N>a/gl` and `~/mc2-build/wt<N>a/gles` on Linux /
+  WSL, configured once from inside the worktree with
+  `scripts/configure_build.sh --name wt<N>a` (and again with `--gles`). The
+  script prints the build directory, and sets it up to share compiled objects
+  (ccache), the SDL3 build and the source archives with every other worktree,
+  so even a new pair's first build is mostly cache hits. A build directory
+  configured by hand (`~/build-wt<N>a-gl`) still works; it just shares nothing.
 - **Claim a pair when the session starts.** `git worktree list` shows which
   worktrees are locked. Take the lowest `N` whose two worktrees are both
   unlocked, and lock them with the session's name:
