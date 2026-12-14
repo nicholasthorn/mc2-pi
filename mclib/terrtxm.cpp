@@ -310,6 +310,7 @@ long TerrainTextures::init (const char *fileName, const char *baseName)
 			memset(ourRAM,0,16 * 16 * sizeof(DWORD));
 			
 			textures[nextAvailable].mcTextureNodeIndex = mcTextureManager->textureFromMemory((DWORD *)ourRAM,gos_Texture_Solid,gosHint_DisableMipmap | gosHint_DontShrink,16);
+			free(ourRAM);		// textureFromMemory keeps its own compressed copy
 			nextAvailable++;
 
 			if (nextAvailable > numTxms)
@@ -759,6 +760,9 @@ long TerrainTextures::initOverlay (long overlayNum, long txmNum, char *txmName)
 
 			loadTGATexture(&tgaFile,ourRAM,mipSize,mipSize);
 
+			// Each mip level lands in this one slot and the last one is kept,
+			// so the one before it is freed.
+			free(overlays[overlayNum].overlayData[txmNum]);
 			overlays[overlayNum].overlayData[txmNum] = ourRAM;
 
 			tgaFile.close();
@@ -1577,18 +1581,52 @@ void TerrainTextures::update (void)
 	if (tilesLoaded)
 	{
 		//We can now safely purge all transitions cause the MC2 texture manager has them all!!
+		// The texture manager keeps its own compressed copies, so the load-time
+		// tables and their pixel data are freed here.
+		for (long i=0;i<numTypes;i++)
+		{
+			free(types[i].terrainName);
+			free(types[i].maskName);
+			if (types[i].textureData)
+			{
+				for (long j=0;j<MC_MAX_MIP_LEVELS;j++)
+					free(types[i].textureData[j]);
+				free(types[i].textureData);
+			}
+			if (types[i].maskData)
+			{
+				for (long j=0;j<MC_MASK_NUM * MC_MAX_MIP_LEVELS;j++)
+					free(types[i].maskData[j]);
+				free(types[i].maskData);
+			}
+		}
+		free(types);
 		numTypes = 0;
 		types = NULL;
 
+		for (long i=0;i<numOverlays;i++)
+		{
+			free(overlays[i].overlayName);
+			if (overlays[i].overlayData)
+			{
+				for (long j=0;j<overlays[i].numTextures * MC_MAX_MIP_LEVELS;j++)
+					free(overlays[i].overlayData[j]);
+				free(overlays[i].overlayData);
+			}
+		}
+		free(overlays);
 		numOverlays = 0;
 		overlays = NULL;
 		
+		free(transitions);
 		numTransitions = 0;
 		transitions = NULL;
 		nextTransition = 0;
 
 		for (long i=0;i<numDetails;i++)
 		{
+			free(details[i].detailName);
+			free(details[i].detailData);
 			details[i].detailName = NULL;
 			details[i].detailData = NULL;
 		}
@@ -1600,6 +1638,7 @@ void TerrainTextures::update (void)
 			listTransitionFile = NULL;
 		}
 
+		free(localBaseName);
 		localBaseName = NULL;
 
 		tilesLoaded = false;
@@ -1610,6 +1649,14 @@ void TerrainTextures::update (void)
 void TerrainTextures::destroy (void)
 {
 	update();
+
+	// What update() keeps for drawing: the texture handles and the detail list.
+	free(textures);
+	textures = nullptr;
+
+	free(details);
+	details = nullptr;
+	numDetails = 0;
 }
 
 //---------------------------------------------------------------------------
