@@ -6,7 +6,13 @@ and allocates with the C runtime. This is our path to the same place, one safe
 slice at a time, behind the existing API, so each slice is a small PR that CI's
 sanitized smoke and the Quest build can judge on its own.
 
-## Where we are
+**Status: all six slices landed** (#223, #228, #229, #239, #240, #243,
+#244, #245; the last three on 2026-12-14). Only `HeapManager` is left of
+the 2001 heap layer. What is left for later is under each slice and in
+`REMASTER-ALIGNMENT.md` step 11. "Where we are" below is the state before
+slice 1.
+
+## Where we are (before slice 1)
 
 - `heap.h` defines `USE_GOS_HEAP` under `LINUX_BUILD`, which every build
   defines (Windows too). So `UserHeap::Malloc` / `Free` already go to
