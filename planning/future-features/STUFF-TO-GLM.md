@@ -202,8 +202,12 @@ From the remaster's corpus, confirmed by ours in G1:
 - `Radian::Normalize`: double `fmod`, two intervals ((-Pi, Pi] static,
   [-Pi, Pi] member). Exact: `wrapAngleStatic` / `wrapAngleMember`.
 - `Stuff::Sin`, `Cos`, `Arccos`, `Arctan`: bound to the float or the double
-  C function depending on which `<math.h>` / `<cmath>` the file saw first.
-  Each conversion keeps the binding the file had (`sinD` etc. when double).
+  C function depending on which `<math.h>` / `<cmath>` the file saw first:
+  float (`sinf`) with GCC (corpus, 2026-12-14), double in MSVC files that
+  saw only `<math.h>` (remaster). So the same Stuff call already rounds
+  differently on Windows and Linux; each conversion keeps the binding the
+  file had on each platform (`sinD` etc. where double), and the corpus
+  prints the binding per CI platform.
 - Affine products: 3 terms (Stuff) against 4 (glm `mat4`): signed zero and
   `inf * 0` differ. Exact adapters in `mc2_xform.h`.
 - `GetApproximateLength`: with `USE_ASSEMBLER_CODE=0` it is `sqrt` of the

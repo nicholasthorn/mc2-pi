@@ -69,8 +69,9 @@ inline float wrapAngleMember(float angle)
 }
 
 // Stuff::Sin/Cos/Arccos/Arctan where the file saw only the C <math.h> declarations: the double C function, rounded to
-// float. Where the float overloads are visible (libstdc++, libc++ and MSVC all declare them through <math.h> in C++),
-// Stuff::Sin binds sinf and glm::sin is the same; the corpus says which on each platform.
+// float. With libstdc++ (GCC) <math.h> declares the float overloads, so Stuff::Sin binds sinf, the same as glm::sin;
+// the remaster found MSVC files with only <math.h> bind the double one. The binding is per platform and per file:
+// a port keeps the one the file had, and the corpus prints which each CI platform has.
 inline float sinD(float x) { return static_cast<float>(std::sin(static_cast<double>(x))); }
 inline float cosD(float x) { return static_cast<float>(std::cos(static_cast<double>(x))); }
 inline float acosD(float x) { return static_cast<float>(std::acos(static_cast<double>(x))); }

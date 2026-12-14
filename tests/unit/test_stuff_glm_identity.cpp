@@ -7,7 +7,7 @@
 // rows only characterize: they say which ops a port must not swap for plain glm. Every row is printed.
 // On GCC x64 (2026-12-14) the characterized rows that differ are the ones the remaster found: divide, lerp, the angle
 // wraps on glm::mod, every inverse, the quaternion normalize, the 4-term vector transform; and the double C sin/cos
-// (Stuff::Sin binds sinf here).
+// (Stuff::Sin binds sinf with GCC).
 #include <stuff/stuff.hpp>
 #include "math/glm_config.h"
 #include "math/mc2_math.h"
@@ -296,7 +296,9 @@ TEST_CASE("Stuff/glm identity corpus: the exact wrappers and the bridge match St
 		matrices(corpus, rng, i);
 	}
 	// Plain glm ops shown identical to Stuff on every platform CI builds: a port may use them directly.
-	static const char* const identical[] = {"angle.sincos-cos", "angle.sincos-sin", "chain.line-of-sight-step",
+	// Not the trig rows (scalar.sin, angle.sincos-*): Stuff's sin and cos bind the float or the double C function by
+	// platform (the remaster found MSVC files with only <math.h> bind the double one), so they stay characterized.
+	static const char* const identical[] = {"chain.line-of-sight-step",
 		"chain.mover-integration", "chain.path-distance", "chain.row-transform", "exact.transform-point",
 		"linear.multiply", "matrix.multiply", "quaternion.multiply", "scalar.approximate-sqrt", "scalar.sqrt",
 		"unit-vector.normalize", "vector.add-scaled", "vector.approximate-length", "vector.combine", "vector.cross",
