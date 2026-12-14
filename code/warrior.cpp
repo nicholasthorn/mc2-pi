@@ -5278,6 +5278,10 @@ void MechWarrior::initTargetPriorities (void) {
 
 long MechWarrior::setTargetPriority (long index, long type, long param1, long param2, long param3) {
 
+	// the index comes straight from ABL (UnitQuery.SetTargetPriority): list[]
+	// has MAX_TARGET_PRIORITIES entries (remaster ca68afb4c)
+	if (index < 0 || index >= MAX_TARGET_PRIORITIES)
+		return(-1);
 	targetPriorityList.list[index].type = type;
 	targetPriorityList.list[index].params[0] = param1;
 	targetPriorityList.list[index].params[1] = param2;

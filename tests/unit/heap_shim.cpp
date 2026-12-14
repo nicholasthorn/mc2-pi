@@ -73,11 +73,6 @@ long HeapManager::commitHeap (unsigned long commitSize)
 	return NO_ERR;
 }
 
-long HeapManager::decommitHeap (unsigned long)
-{
-	return NO_ERR;
-}
-
 MemoryPtr HeapManager::getHeapPtr (void)
 {
 	return heap;
@@ -311,3 +306,14 @@ namespace gosFX { HGOSHEAP Heap = NULL; }
 void __stdcall AddStatistic (const char*, const char*, gosType, void*, DWORD) {}
 void __stdcall AddDebuggerMenuItem (const char*, bool (__stdcall*)(), void (__stdcall*)(),
 	bool (__stdcall*)(), DWORD (__stdcall*)(const char*, DWORD)) {}
+
+// Resource strings (mclib/utilities.h cLoadString): no resource library is
+// loaded in the tests, so every id reads as an empty string.
+HSTRRES gosResourceHandle = nullptr;
+const char* __stdcall gos_GetResourceString (HSTRRES, DWORD) { return ""; }
+
+// Game globals code/logisticsmissioninfo.cpp reads (the game executable
+// defines them in code/mechcmd2.cpp and code/multplyr.cpp).
+char missionName[1024] = {};
+class MultiPlayer;
+MultiPlayer* MPlayer = nullptr;
