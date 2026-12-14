@@ -72,9 +72,16 @@ void FullPathFileName::init (const char * dir_path, const char * name, const cha
 		strcpy(fullName,dir_path);
 	strcat(fullName,name);
 
-	// don't append if its already there
-	if (ext && S_stricmp( fullName + strlen( fullName ) - strlen( ext ), ext ) != 0)
-		strcat(fullName,ext);
+	// don't append if its already there (a name shorter than the extension
+	// cannot end with it: comparing its tail read before the buffer,
+	// remaster 3b8fa9ae4)
+	if (ext)
+	{
+		const size_t nameLength = strlen( fullName );
+		const size_t extLength = strlen( ext );
+		if (nameLength < extLength || S_stricmp( fullName + nameLength - extLength, ext ) != 0)
+			strcat(fullName,ext);
+	}
 
     if(!do_not_make_lower)
 	    CharLower(fullName);

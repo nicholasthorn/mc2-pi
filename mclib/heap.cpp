@@ -73,7 +73,7 @@ MemoryPtr HeapManager::getHeapPtr (void)
 
 //---------------------------------------------------------------------------
 // One zero-filled block from the C runtime (heap slice 3, HEAP-TO-CRT.md).
-// The users (MapData, the vertex and shape managers, craters, the bit flags)
+// The users (MapData, the vertex and shape managers, craters)
 // take it whole and carve it themselves. createHeap only records the size,
 // as the old address-space reservation did; commitHeap allocates it, zeroed
 // as committed pages were, at its exact size.
