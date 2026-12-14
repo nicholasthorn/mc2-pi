@@ -56,9 +56,9 @@ Three PRs, each behind defaults that play exactly as today.
 
 - Copy `code/logistics_battle_value.*` (their engine side) and adapt it to
   our `LogisticsVariant` / `LogisticsComponent` (names match stock).
-- `data/defs/` ships with the program, like `shaders/` (the packages, the
-  APK, the smoke and bench folders), as it comes from this repo, not from
-  mc2srcdata; a missing file means no estimate, never a STOP. (Built in
+- The profile (`data/defs/rules/battle_value.fit`) is built into the game
+  from this repo, as it is not mc2srcdata's; a loose or mod copy overrides
+  it, and one that does not parse means no estimate, never a STOP. (Built in
   PR #235.)
 - The mech bay shows "ESTIMATED DIFFICULTY: <tier>" for the stock campaign
   (`mc2_01` to `mc2_24`); other campaigns show nothing, as theirs.
