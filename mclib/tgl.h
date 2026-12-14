@@ -392,8 +392,6 @@ class TG_TypeNode
 	protected:
 
 	public:
-		void *operator new (size_t mySize);
-		void operator delete (void *us);
 			
  		virtual void init (void)
 		{
@@ -792,8 +790,6 @@ class TG_Shape
 	protected:
 
 	public:
-		void * operator new (size_t mySize);
-		void operator delete (void * us);
 
 		void init (void)
 		{

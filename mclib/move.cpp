@@ -17,6 +17,7 @@
 #endif
 
 #include"globalmapio.h"
+#include"globalmap_limits.h"
 #include <stdio.h>		// [PATHS] tally in MOVE_cleanup
 
 #define	MOVELOG
@@ -844,21 +845,6 @@ void MOVE_cleanup (void) {
 
 //---------------------------------------------------------------------------
 
-void* MissionMap::operator new (size_t ourSize) {
-
-	void* result = systemHeap->Malloc(ourSize);
-	return(result);
-}
-
-//---------------------------------------------------------------------------
-
-void MissionMap::operator delete (void* us) {
-
-	systemHeap->Free(us);
-}	
-
-//---------------------------------------------------------------------------
-
 void MissionMap::init (long h, long w) {
 
 	height = h;
@@ -1305,20 +1291,6 @@ void MissionMap::destroy (void) {
 // MOVE PATH class
 //***************************************************************************
 
-void* MovePath::operator new (size_t ourSize) {
-
-	void* result;
-	result = systemHeap->Malloc(ourSize);
-	return(result);
-}
-
-//---------------------------------------------------------------------------
-
-void MovePath::operator delete (void* us) {
-
-	systemHeap->Free(us);
-}	
-
 //---------------------------------------------------------------------------
 
 long MovePath::init (long numberOfSteps) {
@@ -1506,19 +1478,6 @@ long MovePath::crossesClosedGate (long start, long range) {
 // GLOBAL MAP class
 //**********************************************************************************
 
-void* GlobalMap::operator new (size_t ourSize) {
-
-	void* result = systemHeap->Malloc(ourSize);
-	return(result);
-}
-
-//---------------------------------------------------------------------------
-
-void GlobalMap::operator delete (void* us) {
-
-	systemHeap->Free(us);
-}	
-
 //------------------------------------------------------------------------------------------
 
 void GlobalMap::init (long w, long h) {
@@ -1550,6 +1509,11 @@ void GlobalMap::init (long w, long h) {
 //------------------------------------------------------------------------------------------
 
 #define	GLOBALMAP_VERSION_NUMBER	0x022523	// My 51st birthday:)
+
+static_assert(mc2::globalmap::kMaxAreas == MAX_GLOBALMAP_AREAS, "globalmap_limits.h: areas");
+static_assert(mc2::globalmap::kMaxDoors == MAX_GLOBALMAP_DOORS, "globalmap_limits.h: doors");
+static_assert(mc2::globalmap::kMaxCellsPerSide == MAX_MAP_CELL_WIDTH, "globalmap_limits.h: cells");
+static_assert(mc2::globalmap::kDoorScratchLinks == NUM_EXTRA_DOOR_LINKS, "globalmap_limits.h: scratch links");
 
 // The stock on-disk layouts globalmapio.h converts into (packed, 32-bit
 // legacy pointer fields).
@@ -1624,8 +1588,11 @@ long GlobalMap::init (PacketFilePtr packetFile, long whichPacket) {
 	// Records may be in the stock or the Omnitech (wide) layout; see
 	// globalmapio.h. On any mismatch mark the map bad and stop reading:
 	// the caller treats badLoad as an unloadable mission.
-	if ((height <= 0) || (width <= 0) || (numAreas < 0) || (numDoors < 0) || (numDoorInfos < 0) || (numDoorLinks < 0)) {
-		STOP(("GlobalMap.init: bad header (%d x %d, %d areas, %d doors)", height, width, numAreas, numDoors));
+	// The counts size the tables below, and mover.cpp's per-area scratch is
+	// MAX_GLOBALMAP_AREAS long: refuse any past the limits (remaster 16704d09d).
+	const mc2::globalmap::HeaderCounts counts{height, width, sectorHeight, sectorWidth, numAreas, numDoors, numDoorInfos, numDoorLinks};
+	if (const char* badCount = mc2::globalmap::rejectHeaderCounts(counts)) {
+		STOP(("GlobalMap.init: bad header: %s out of range (%d x %d, %d areas, %d doors)", badCount, height, width, numAreas, numDoors));
 		badLoad = true;
 		return(whichPacket - startPacket);
 	}
@@ -2172,6 +2139,15 @@ bool GlobalMap::fillArea (long row, long col, long area, bool offMap) {
 
 //------------------------------------------------------------------------------------------
 
+// Called after each new area is numbered: past the cap, the ids overflow
+// the tables calcAreas allocates and, further on, the short areaMap (a
+// gosASSERT there was the only check; remaster 7fd253df3).
+static void checkAreaCap (long numAreas) {
+
+	if (!mc2::globalmap::areaCountInRange(numAreas))
+		Fatal(numAreas, " GlobalMap.calcSectorAreas: too many areas ");
+}
+
 void GlobalMap::calcSectorAreas (long sectorR, long sectorC) {
 
 	minRow = sectorR * SECTOR_DIM;
@@ -2184,7 +2160,7 @@ void GlobalMap::calcSectorAreas (long sectorR, long sectorC) {
 			for (long c = minCol; c < maxCol; c++)
 				if (GameMap->getBuildNotSet(r, c)) {
 					if (fillArea(r, c, numAreas, GameMap->getOffMap(r, c)))
-						numAreas++;
+						checkAreaCap(++numAreas);
 				}
 		}
 	else {
@@ -2204,9 +2180,10 @@ void GlobalMap::calcSectorAreas (long sectorR, long sectorC) {
 						//-------------------
 						// Now, fill it in...
 						fillSpecialArea(r, c, numAreas++, specialHere);
+						checkAreaCap(numAreas);
 						}
 					else if (fillArea(r, c, numAreas, GameMap->getOffMap(r, c)))
-						numAreas++;
+						checkAreaCap(++numAreas);
 				}
 	}
 }
@@ -2407,7 +2384,7 @@ long GlobalMap::numAreaDoors (long area) {
 	for (long doorIndex = 0; doorIndex < numDoors; doorIndex++)
 		if ((doors[doorIndex].area[0] == area) || (doors[doorIndex].area[1] == area))
 			doorCount++;
-	if (doorCount > 255)
+	if (doorCount > mc2::globalmap::kMaxDoorsPerArea)
 		Fatal(doorCount, " Too many area doors ");
 	return(doorCount);
 }
@@ -4173,19 +4150,6 @@ void GlobalMap::writeLog (char* s) {
 //**********************************************************************************
 // MOVE MAP class
 //**********************************************************************************
-
-void* MoveMap::operator new (size_t ourSize) {
-
-	void* result = systemHeap->Malloc(ourSize);
-	return(result);
-}
-
-//---------------------------------------------------------------------------
-
-void MoveMap::operator delete (void* us) {
-
-	systemHeap->Free(us);
-}	
 
 //---------------------------------------------------------------------------
 

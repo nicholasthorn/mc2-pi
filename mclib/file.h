@@ -143,9 +143,6 @@ class File
 
 		public:
 
-			void *operator new (size_t mySize);
-			void operator delete (void *us);
-			
 			File (void);
 			~File (void);
 

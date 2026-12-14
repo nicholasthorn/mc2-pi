@@ -90,8 +90,6 @@ class TG_TypeMultiShape
 	protected:
 
 	public:
-		void * operator new (size_t mySize);
-		void operator delete (void * us);
 
 		void init (void)
 		{
@@ -262,8 +260,6 @@ class TG_MultiShape
 	protected:
 
 	public:
-		void * operator new (size_t mySize);
-		void operator delete (void * us);
 
 		void init (void)
 		{
@@ -592,8 +588,6 @@ class TG_AnimateShape
 		bool				shapeIdsSet;
 
 	public:
-		void * operator new (size_t mySize);
-		void operator delete (void * us);
 
 		void init (void)
 		{
