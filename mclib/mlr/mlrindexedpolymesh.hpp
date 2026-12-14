@@ -54,20 +54,6 @@ namespace MidLevelRenderer {
 		void
 			Save(Stuff::MemoryStream *stream);
 
-		void*
-			operator new(size_t size)
-				{
-					Verify(size == sizeof(MLRIndexedPolyMesh));
-					return AllocatedMemory->New();
-				}
-		void
-			operator delete(void *where)
-				{AllocatedMemory->Delete(where);}
-
-	private:
-		static Stuff::MemoryBlock
-			*AllocatedMemory;
-
 	public:
 		virtual	void	InitializeDrawPrimitive(int, int=0);
 

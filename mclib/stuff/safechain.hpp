@@ -9,7 +9,6 @@
 
 #include"stuff.hpp"
 #include"safesocket.hpp"
-#include"memoryblock.hpp"
 
 namespace Stuff {
     
@@ -17,24 +16,12 @@ namespace Stuff {
 
 	//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ SafeChainLink ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-	enum {
-		SafeChainLink_MemoryBlock_Allocation = 100
-	};
-
 	class SafeChainLink:
 		public Link
 	{
 	public:
 		friend class SafeChain;
 		friend class SafeChainIterator;
-
-		static void
-			InitializeClass(
-				size_t block_count = SafeChainLink_MemoryBlock_Allocation,
-				size_t block_delta = SafeChainLink_MemoryBlock_Allocation
-			);
-		static void
-			TerminateClass();
 
 	public:
 		~SafeChainLink();
@@ -52,16 +39,6 @@ namespace Stuff {
 		SafeChainLink *nextSafeChainLink;
 		SafeChainLink *prevSafeChainLink;
 
-	private:
-		static MemoryBlock
-			*AllocatedMemory;
-
-		void*
-			operator new(size_t)
-				{return AllocatedMemory->New();}
-		void
-			operator delete(void *where)
-				{AllocatedMemory->Delete(where);}
 	};
 
 	//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ SafeChain ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

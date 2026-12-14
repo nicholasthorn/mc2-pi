@@ -22,8 +22,6 @@ namespace Stuff {
 
 	typedef RegisteredClass__ClassData Plug__ClassData;
 
-	extern HGOSHEAP ConnectionEngineHeap;
-
 	class Plug :
 		public RegisteredClass
 	{

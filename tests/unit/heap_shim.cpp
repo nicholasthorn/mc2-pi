@@ -112,10 +112,6 @@ HGOSHEAP __stdcall gos_GetCurrentHeap (void) { return NULL; }
 // gosFX's heap handle, set by gosFX::InitializeClasses (gosfx.cpp, not linked)
 namespace gosFX { HGOSHEAP Heap = NULL; }
 
-// Named heaps (Stuff::MemoryBlock creates one per pool and does not use it).
-HGOSHEAP ParentClientHeap = NULL;
-HGOSHEAP __stdcall gos_CreateMemoryHeap (const char*, DWORD, HGOSHEAP) { return NULL; }
-
 // Statistics and debugger menu registration (stuff.cpp, the Stuff matrix and
 // rotation class init, gosFX, MLR): no debugger in tests.
 void __stdcall AddStatistic (const char*, const char*, gosType, void*, DWORD) {}
