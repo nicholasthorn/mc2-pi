@@ -461,7 +461,7 @@ void Team::markSeen (Stuff::Vector3D& location, float specialUnitExpand) {
 
 SystemTrackerPtr Team::addJammer (GameObjectPtr owner, long masterId) {
 
-	SystemTrackerPtr newJammer = (SystemTrackerPtr)systemHeap->Malloc(sizeof(SystemTracker));
+	SystemTrackerPtr newJammer = (SystemTrackerPtr)malloc(sizeof(SystemTracker));
 	if (!newJammer)
 		Fatal(0, " Cannot allocate SystemTracker ");
 
@@ -522,7 +522,7 @@ void Team::removeJammer (SystemTrackerPtr jammerTracker) {
 	else
 		jammers = jammerTracker->next;
 	jammerTracker->owner = NULL;
-	systemHeap->Free(jammerTracker);
+	free(jammerTracker);
 }
 
 //---------------------------------------------------------------------------
@@ -549,7 +549,7 @@ float Team::getJammerEffect (void) {
 
 SystemTrackerPtr Team::addECM (GameObjectPtr owner, long masterId) {
 
-	SystemTrackerPtr newECM = (SystemTrackerPtr)systemHeap->Malloc(sizeof(SystemTracker));
+	SystemTrackerPtr newECM = (SystemTrackerPtr)malloc(sizeof(SystemTracker));
 	if (!newECM)
 		Fatal(0, " Cannot allocate SystemTracker ");
 
@@ -615,7 +615,7 @@ void Team::removeECM (SystemTrackerPtr ecm) {
 	ecm->owner = NULL;
 	//---------------
 	// Free up mem...
-	systemHeap->Free(ecm);
+	free(ecm);
 }
 
 //---------------------------------------------------------------------------
@@ -748,7 +748,7 @@ void Team::destroy (void) {
 		SystemTrackerPtr curTracker = ecms;
 		while (curTracker) {
 			SystemTrackerPtr nextTracker = curTracker->next;
-			systemHeap->Free(curTracker);
+			free(curTracker);
 			curTracker = nextTracker;
 		}
 		ecms = NULL;
@@ -758,7 +758,7 @@ void Team::destroy (void) {
 		SystemTrackerPtr curTracker = jammers;
 		while (curTracker) {
 			SystemTrackerPtr nextTracker = curTracker->next;
-			systemHeap->Free(curTracker);
+			free(curTracker);
 			curTracker = nextTracker;
 		}
 		jammers = NULL;

@@ -202,8 +202,6 @@ class ObjectTypeManager {
 		long					numObjectTypes;
 		ObjectTypePtr*			table;
 
-		static UserHeapPtr		objectTypeCache;
-		static UserHeapPtr		objectCache;
 		static PacketFilePtr	objectFile;
 
 		//--------------------------------------------------------

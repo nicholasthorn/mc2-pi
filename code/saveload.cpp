@@ -713,13 +713,6 @@ void Mission::load (const char *loadFileName)
 	loadProgress = 4.0f;
 	initTGLForMission();
 	
-	//--------------------------------------------------------------
-	// Start the Mission Heap
-	missionHeap = new UserHeap;
-	gosASSERT(missionHeap != NULL);
-	
-	missionHeap->init(missionHeapSize,"MISSION");
-	
 	//--------------------------
 	// Load Game System stuff...
 	FullPathFileName fullGameSystemName;
@@ -1057,7 +1050,7 @@ void Mission::load (const char *loadFileName)
 
 	//-----------------------------------------
 	// Startup the Crater Manager.
-	craterManager = (CraterManagerPtr)missionHeap->Malloc(sizeof(CraterManager));
+	craterManager = (CraterManagerPtr)malloc(sizeof(CraterManager));
 	gosASSERT(craterManager != NULL);
 		
 	result = craterManager->init(1000,20479,"feet");
@@ -1224,7 +1217,7 @@ void Mission::load (const char *loadFileName)
 	{
 		//-----------------------------------------------------
 		// Since we leave part 0 unused, malloc numParts + 1...
-		parts = (PartPtr)missionHeap->Malloc(sizeof(Part) * (numParts + 1));
+		parts = (PartPtr)malloc(sizeof(Part) * (numParts + 1));
 		gosASSERT(parts != NULL);
 		
 		memset(parts,0,sizeof(Part) * (numParts + 1));
@@ -1466,7 +1459,7 @@ void Mission::load (const char *loadFileName)
 
 	if (tempSpecialAreaFootPrints) 
 	{
-		systemHeap->Free(tempSpecialAreaFootPrints);
+		free(tempSpecialAreaFootPrints);
 		tempSpecialAreaFootPrints = NULL;
 		tempNumSpecialAreas = 0;
 	}

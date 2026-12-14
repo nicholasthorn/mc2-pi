@@ -69,7 +69,7 @@ class MC2Movie
 		{
 			if (MC2Surface)
 			{
-				systemHeap->Free(MC2Surface);
+				free(MC2Surface);
 				MC2Surface = NULL;
 			}
 

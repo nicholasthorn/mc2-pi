@@ -329,7 +329,6 @@ extern float SensorSkill;
 
 extern long RamObjectWID;
 
-extern UserHeapPtr missionHeap;
 
 SpecialtySkillType	MechWarrior::skillTypes[NUM_SPECIALTY_SKILLS] = 
 {

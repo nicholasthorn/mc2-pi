@@ -36,7 +36,6 @@
 // Static globals
 //CollisionSystem *collisionSystem = NULL;
 GlobalCollisionAlert *globalCollisionAlert = NULL;
-UserHeapPtr CollisionSystem::collisionHeap = NULL;
 unsigned long CollisionSystem::maxObjects = 0;
 unsigned long CollisionSystem::gridRadius = 0;
 unsigned long CollisionSystem::xGridSize = 0;
@@ -51,7 +50,7 @@ long GlobalCollisionAlert::init (unsigned long maxCollisionAlerts)
 {
 	maxAlerts = maxCollisionAlerts;
 	
-	collisionAlerts = (CollisionAlertRecordPtr)systemHeap->Malloc(sizeof(CollisionAlertRecord) * maxAlerts);
+	collisionAlerts = (CollisionAlertRecordPtr)malloc(sizeof(CollisionAlertRecord) * maxAlerts);
 	gosASSERT(collisionAlerts != NULL);
 
 	purgeRecords();
@@ -62,7 +61,7 @@ long GlobalCollisionAlert::init (unsigned long maxCollisionAlerts)
 //------------------------------------------------------------------------------
 void GlobalCollisionAlert::destroy (void)
 {
-	systemHeap->Free(collisionAlerts);
+	free(collisionAlerts);
 	collisionAlerts = NULL;
 	maxAlerts = nextRecord = 0;
 }
@@ -153,13 +152,11 @@ long CollisionGrid::init (Stuff::Vector3D &newOrigin)
 		gridSize = sizeof(CollisionGridNodePtr) * xGridWidth * yGridWidth;
 		nodeSize = sizeof(CollisionGridNode) * maxObjects;
 		
-		if (CollisionSystem::collisionHeap && CollisionSystem::collisionHeap->heapReady())
-			grid = (CollisionGridNodePtr *)CollisionSystem::collisionHeap->Malloc(gridSize);
+		grid = (CollisionGridNodePtr *)malloc(gridSize);
 		
 		gosASSERT(grid != NULL);
 		
-		if (CollisionSystem::collisionHeap && CollisionSystem::collisionHeap->heapReady())
-			nodes = (CollisionGridNodePtr)CollisionSystem::collisionHeap->Malloc(nodeSize);
+		nodes = (CollisionGridNodePtr)malloc(nodeSize);
 		
 		gosASSERT(nodes != NULL);
 		
@@ -190,14 +187,11 @@ void CollisionGrid::destroy (void)
 {
 	if (gridIsGo)
 	{
-		if (CollisionSystem::collisionHeap && CollisionSystem::collisionHeap->heapReady())
-		{
-			CollisionSystem::collisionHeap->Free(nodes);
-			nodes = NULL;
-			
-			CollisionSystem::collisionHeap->Free(grid);
-			grid = NULL;			
-		}
+		free(nodes);
+		nodes = NULL;
+		
+		free(grid);
+		grid = NULL;
 		
 		gridIsGo = FALSE;
 		init();
@@ -390,19 +384,13 @@ long CollisionSystem::init (FitIniFile *scenarioFile)
 	warningDist = 250.0;                       //This is in world Units!!!
 	alertTime = 2.5;                                     //This is in seconds
 		
-	collisionHeap = new UserHeap;
-	gosASSERT(collisionHeap != NULL);
-		
-	long result = collisionHeap->init(65535);
-	gosASSERT(result == NO_ERR);
-	
 	collisionGrid = new CollisionGrid;
 	gosASSERT(collisionGrid != NULL);
 
 	globalCollisionAlert = new GlobalCollisionAlert;
 	gosASSERT(globalCollisionAlert);
 	
-	result = globalCollisionAlert->init(20);
+	long result = globalCollisionAlert->init(20);
 	gosASSERT(result == NO_ERR);
 	
 	return(NO_ERR);
@@ -768,9 +756,6 @@ void CollisionSystem::destroy (void)
 	delete collisionGrid;
     collisionGrid = NULL;
 
-	delete collisionHeap;
-    collisionHeap = NULL;
-	
 	delete globalCollisionAlert;
 	globalCollisionAlert = NULL;
 }

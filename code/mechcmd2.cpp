@@ -89,8 +89,6 @@ extern CPrefs prefs;
 
 //------------------------------------------------------------------------------------------------------------
 // MechCmdr2 Global Instances of Things
-UserHeapPtr systemHeap = NULL;
-UserHeapPtr guiHeap = NULL;
 
 FastFile 	**fastFiles = NULL;
 long 		numFastFiles = 0;
@@ -1061,22 +1059,6 @@ void __stdcall InitializeGameEngine()
             strcpy(CDInstallPath,"./");
         }
 
-		//--------------------------------------------------------------
-		// Start the SystemHeap and globalHeapList
-		globalHeapList = new HeapList;
-		gosASSERT(globalHeapList != NULL);
-	
-		globalHeapList->init();
-		globalHeapList->update();		//Run Instrumentation into GOS Debugger Screen
-	
-		systemHeap = new UserHeap;
-		gosASSERT(systemHeap != NULL);
-	
-		systemHeap->init(systemHeapSize,"SYSTEM");
-	
-		//Start finding the Leaks
-//		systemHeap->startHeapMallocLog();
-
 		//Check for OrgPrefs.cfg.  If this file is not present,
 		// We need to create it because sniffer didn't run.
 		// Create a new prefs.cfg, too.  This way, we can easily restore
@@ -1691,7 +1673,7 @@ void __stdcall InitializeGameEngine()
 			STOP(("Could not find MC2.fx"));
 			
 		long effectsSize = effectFile.fileSize();
-		MemoryPtr effectsData = (MemoryPtr)systemHeap->Malloc(effectsSize);
+		MemoryPtr effectsData = (MemoryPtr)malloc(effectsSize);
 		effectFile.read(effectsData,effectsSize);
 		effectFile.close();
 		
@@ -1702,16 +1684,9 @@ void __stdcall InitializeGameEngine()
 	
 		gos_PopCurrentHeap();
 	
-		systemHeap->Free(effectsData);
+		free(effectsData);
 		
 	
-		//--------------------------------------------------------------
-		// Start the GUI Heap.
-		guiHeap = new UserHeap;
-		gosASSERT(guiHeap != NULL);
-		
-		guiHeap->init(guiHeapSize,"GUI");
-		
 		//------------------------------------------------
 		// Fire up the MC Texture Manager.
 		mcTextureManager = new MC_TextureManager;
@@ -2163,32 +2138,6 @@ void __stdcall TerminateGameEngine()
 		delete globalFloatHelp;
 		globalFloatHelp = NULL;
 
-		//--------------------------------------------------------------
-		// End the SystemHeap and globalHeapList
-		if (systemHeap)
-		{
-			systemHeap->destroy();
-
-			delete systemHeap;
-			systemHeap = NULL;
-		}
-
-		if (guiHeap)
-		{
-			guiHeap->destroy();
-
-			delete guiHeap;
-			guiHeap = NULL;
-		}
-
-		if (globalHeapList)
-		{
-			globalHeapList->destroy();
-
-			delete globalHeapList;
-			globalHeapList = NULL;
-		}
-
 		//----------------------------------------------------
 		// Shutdown the MLR and associated stuff libraries
 		//----------------------------------------------------
@@ -2498,13 +2447,6 @@ void __stdcall DoGameLogic()
 		}
 	
 		DEBUGWINS_update();
-	
-		//---------------------------------------------------
-		// Update heap instrumentation.
-	#ifdef LAB_ONLY
-		if (turn > 3)
-			globalHeapList->update();
-	#endif
 	
 		//-----------------------------------------------------
 		// Check the TimeBomb to see if we should go away

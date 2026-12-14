@@ -114,9 +114,6 @@ class ObjectBlockManager
 	//-------------
 	protected:
 	
-		unsigned long		terrainObjectHeapSize;	//Size of TerrainObject Heap
-		UserHeapPtr			terrainObjectHeap;		//Pointer to Heap.
-
 		ObjectQueueNodePtr	*objectQueues;			//Array of QueueNode Ptrs for each
 													//Active block of terrain.
 
@@ -135,9 +132,6 @@ class ObjectBlockManager
 	
 		void init (void)
 		{
-		   terrainObjectHeapSize = 0;
-		   terrainObjectHeap = NULL;
-		   
 		   objectQueues = NULL;
 		   
 		   numObjectsInDataBlock = 0;

@@ -73,7 +73,6 @@ struct RadioData
 	int32_t         dataSize[MAX_FRAGMENTS];
 	MemoryPtr		noise[MAX_FRAGMENTS];
 	int32_t         noiseSize[MAX_FRAGMENTS];
-	UserHeapPtr		msgHeap;
 	uint32_t        turnQueued;
 	byte			priority;
 	byte			movieCode;
@@ -115,7 +114,6 @@ class Radio
 		static bool				messageInfoLoaded;
 		static bool				radioListGo;
 		static long				currentRadio;
-		static UserHeapPtr		radioHeap;				//Only one Heap Per Game!!!
 	
 	//Member Functions
 	//-----------------
