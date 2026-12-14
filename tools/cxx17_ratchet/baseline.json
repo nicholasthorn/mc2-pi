@@ -1,7 +1,7 @@
 {
  "counts": {
   "GameOS": {
-   "LG01": 210,
+   "LG01": 209,
    "LG02": 305,
    "LG03": 160,
    "LG04": 10,
@@ -231,7 +231,7 @@
   },
   "GameOS/gameos/android_data.h": {},
   "GameOS/gameos/gameos.cpp": {
-   "LG01": 12,
+   "LG01": 11,
    "LG03": 11,
    "LG06": 8,
    "LG09": 8,
@@ -4635,7 +4635,7 @@
    "LG12b": 3
   }
  },
- "head": "18fe171e",
+ "head": "490587dd",
  "idioms": {
   "LG01": "NULL",
   "LG02": "typedef",
