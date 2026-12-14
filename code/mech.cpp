@@ -128,6 +128,7 @@
 
 #include "../resource.h"
 #include"tonnagetable.h"
+#include<utils/str_bounded.h>
 
 //--------
 // DEFINES
@@ -5806,7 +5807,9 @@ long BattleMech::update (void)
 	if ( getTeam() == Team::home )
 	{
 		((ObjectAppearance*)appearance)->pilotNameID = getPilot()->descID;
-		((ObjectAppearance*)appearance)->pilotName[0] = 0;
+		// the pilot's own name, as loaded: a campaign pilot's DisplayName has
+		// no string id (pilotname.h); for a stock pilot it is the same text
+		copyBounded( ((ObjectAppearance*)appearance)->pilotName, getPilot()->getName() );
 		appearance->setMechName( variantName );
 	}
 	else if ( MPlayer )

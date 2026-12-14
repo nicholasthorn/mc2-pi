@@ -16,6 +16,7 @@
 #include"mechicon.h"
 #include"objmgr.h"
 #include<utils/str_bounded.h>
+#include"pilotname.h"
 
 char	LogisticsPilot::skillTexts[NUM_SPECIALTY_SKILLS][255] = {0};
 extern const char* SpecialtySkillsTable[NUM_SPECIALTY_SKILLS];
@@ -86,7 +87,7 @@ int LogisticsPilot::init( char* pilotFileName )
 	result = pilotFile.readIdLong( "descIndex", tmp );
 	gosASSERT( result == NO_ERR );
 
-	cLoadString( tmp, path, 256 );
+	pilotDisplayName( pilotFile, tmp, path, 256 );
 
 	name = path;
 
