@@ -103,6 +103,64 @@ TEST_CASE("campaign accessors answer empty once the campaign is finished")
 	std::remove(mission.c_str());
 }
 
+TEST_CASE("campaign results use the completed mission's salvage and pilot review settings")
+{
+	// Ported from the remaster (af81230e8). The player picks the second of
+	// three missions; completing it moves currentMission back to the first
+	// one still open, so the slot before the current one is not the mission
+	// just played. The screens used to follow the last mission's flags.
+	const char* names[3] = {"lmi_first", "lmi_chosen", "lmi_last"};
+	std::string files[3];
+	for (int i = 0; i < 3; i++)
+		files[i] = writeFit(names[i],
+			"[MissionSettings]\r\nst MissionName = \"m\"\r\nst Blurb2 = \"b\"\r\n"
+			"f DropWeightLimit = 200\r\n");
+	const MissionPathHere here;
+
+	LogisticsMissionInfo info;
+	CHECK(initFrom(info, "lmi_results",
+		"[Campaign]\r\nst CampaignName = \"x\"\r\nl GroupCount = 1\r\n"
+		"[Group0]\r\nl NumberToComplete = 3\r\nst Video = \"v\"\r\nl MissionCount = 3\r\n"
+		"[Group0Mission0]\r\nst FileName = \"lmi_first\"\r\nb Mandatory = true\r\n"
+		"b Hidden = false\r\nb CompletePrevious = false\r\n"
+		"[Group0Mission1]\r\nst FileName = \"lmi_chosen\"\r\nb Mandatory = true\r\n"
+		"b Hidden = false\r\nb CompletePrevious = false\r\n"
+		"b PlaySalvage = true\r\nb PlayPilotPromotion = true\r\n"
+		"[Group0Mission2]\r\nst FileName = \"lmi_last\"\r\nb Mandatory = true\r\n"
+		"b Hidden = false\r\nb CompletePrevious = false\r\n"
+		"b PlaySalvage = false\r\nb PlayPilotPromotion = false\r\n"));
+	REQUIRE(info.setNextMission("lmi_chosen") == 0);
+	info.setMissionComplete();
+	CHECK(info.getLastMission() == "lmi_chosen");
+	CHECK_FALSE(info.skipSalvageScreen());
+	CHECK_FALSE(info.skipPilotReview());
+
+	// and the other way round: the chosen mission's "no screens" is kept
+	LogisticsMissionInfo first;
+	CHECK(initFrom(first, "lmi_results",
+		"[Campaign]\r\nst CampaignName = \"x\"\r\nl GroupCount = 1\r\n"
+		"[Group0]\r\nl NumberToComplete = 2\r\nst Video = \"v\"\r\nl MissionCount = 2\r\n"
+		"[Group0Mission0]\r\nst FileName = \"lmi_first\"\r\nb Mandatory = true\r\n"
+		"b Hidden = false\r\nb CompletePrevious = false\r\n"
+		"b PlaySalvage = false\r\nb PlayPilotPromotion = false\r\n"
+		"[Group0Mission1]\r\nst FileName = \"lmi_last\"\r\nb Mandatory = true\r\n"
+		"b Hidden = false\r\nb CompletePrevious = false\r\n"));
+	REQUIRE(first.setNextMission("lmi_first") == 0);
+	first.setMissionComplete();
+	CHECK(first.skipSalvageScreen());
+	CHECK(first.skipPilotReview());
+
+	for (const std::string& file : files)
+		std::remove(file.c_str());
+}
+
+TEST_CASE("campaign results before any mission is complete skip nothing")
+{
+	LogisticsMissionInfo info;
+	CHECK_FALSE(info.skipSalvageScreen());
+	CHECK_FALSE(info.skipPilotReview());
+}
+
 TEST_CASE("solo mission plays logistics, not the quickstart lance")
 {
 	// beginMission takes MISSION_LOAD_SP_QUICKSTART (the mission's authored

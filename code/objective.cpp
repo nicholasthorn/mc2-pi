@@ -478,6 +478,13 @@ objective_status_type CDestroySpecificEnemyUnit::Status() {
 	}
 }
 
+// As a failure condition this protects a unit, often one of the objective's
+// own team from mission start: that unit counts as captured, so only its
+// destruction fails the objective (Vulkan remaster ffd214382).
+objective_status_type CDestroySpecificEnemyUnit::FailureStatus() {
+	return MoverIsDeadOrDisabled(m_pUnitWID) ? OS_SUCCESSFUL : OS_UNDETERMINED;
+}
+
 EString CSpecificStructureObjectiveCondition::InstanceDescription() {
 	EString tmpEStr;
 	Building * m_pBuilding = (Building *)ObjectManager->getByWatchID(m_pBuildingWID);
@@ -597,6 +604,20 @@ bool CCaptureOrDestroySpecificEnemyUnit::Read( FitIniFile* missionFile )
 			m_pUnitWID = 0;
 	}
 
+	// who holds it at mission start (FailureStatus); a save keeps it
+	if (missionFile->readIdLong("StartTeamID", m_startTeam) != NO_ERR) {
+		GameObjectPtr unit = ObjectManager ? ObjectManager->getByWatchID(m_pUnitWID) : nullptr;
+		m_startTeam = unit ? unit->getTeamId() : -1;
+	}
+
+	return true;
+}
+
+bool CCaptureOrDestroySpecificEnemyUnit::Save( FitIniFile* file )
+{
+	if (!CSpecificEnemyUnitObjectiveCondition::Save(file))
+		return false;
+	file->writeIdLong( "StartTeamID", m_startTeam );
 	return true;
 }
 
@@ -642,6 +663,20 @@ bool CCaptureOrDestroySpecificStructure::Read( FitIniFile* missionFile )
 			m_pBuildingWID = 0;
 	}
 
+	// who holds it at mission start (FailureStatus); a save keeps it
+	if (missionFile->readIdLong("StartTeamID", m_startTeam) != NO_ERR) {
+		GameObjectPtr building = ObjectManager ? ObjectManager->getByWatchID(m_pBuildingWID) : nullptr;
+		m_startTeam = building ? building->getTeamId() : -1;
+	}
+
+	return true;
+}
+
+bool CCaptureOrDestroySpecificStructure::Save( FitIniFile* file )
+{
+	if (!CSpecificStructureObjectiveCondition::Save(file))
+		return false;
+	file->writeIdLong( "StartTeamID", m_startTeam );
 	return true;
 }
 
@@ -660,6 +695,33 @@ objective_status_type CCaptureOrDestroySpecificStructure::Status()
 	{
 		return OS_UNDETERMINED;
 	}
+}
+
+// As failure conditions ("defend the base": fail if it is captured or
+// destroyed) these name something the objective's own team often holds from
+// mission start, which Status() counts as captured at once. Captured here means
+// taken from whoever held it at mission start: by another team if the
+// objective's own did, by the objective's team otherwise (as Status() has it).
+static bool CapturedFromStart (long startTeam, long team, long alignment) {
+	return (startTeam == alignment) ? (team != alignment) : (team == alignment);
+}
+
+objective_status_type CCaptureOrDestroySpecificEnemyUnit::FailureStatus() {
+	MoverPtr unit = static_cast<MoverPtr>(ObjectManager->getByWatchID(m_pUnitWID));
+	if (!unit)
+		return OS_UNDETERMINED;
+	if (MoverIsDeadOrDisabled(unit) || CapturedFromStart(m_startTeam, unit->getTeamId(), Alignment()))
+		return OS_SUCCESSFUL;
+	return OS_UNDETERMINED;
+}
+
+objective_status_type CCaptureOrDestroySpecificStructure::FailureStatus() {
+	Building* building = static_cast<Building*>(ObjectManager->getByWatchID(m_pBuildingWID));
+	if (!building)
+		return OS_UNDETERMINED;
+	if (building->isDestroyed() || CapturedFromStart(m_startTeam, building->getTeamId(), Alignment()))
+		return OS_SUCCESSFUL;
+	return OS_UNDETERMINED;
 }
 
 objective_status_type CDeadOrFledAllEnemyUnits::Status() {
@@ -1945,7 +2007,7 @@ objective_status_type CObjective::Status() {
 			objective_status_type failureStatus = OS_SUCCESSFUL;
 			EIterator it = m_failureConditionList.Begin();
 			while (!it.IsDone()) {
-				objective_status_type conditionStatus = (*it)->Status();
+				objective_status_type conditionStatus = (*it)->FailureStatus();
 				if (OS_FAILED == conditionStatus) {
 					failureStatus = OS_FAILED;
 					break;
@@ -2058,13 +2120,13 @@ bool CObjective::StatusChangedSuccess (void)
 		return false;
 	}
 	
-	if (m_changedStatus)
+	// The flag is cleared only by the outcome it reports, so a script that
+	// asks about success first still hears about a failure (Vulkan remaster
+	// 3652dd0c8), and the other way round.
+	if (m_changedStatus && (m_resolvedStatus == OS_SUCCESSFUL))
 	{
 		m_changedStatus = false;
-        //sebi:
-		//m_resolvedStatus;
-		if (m_resolvedStatus == OS_SUCCESSFUL)
-			return true;
+		return true;
 	}
 	
 	return false;
@@ -2077,11 +2139,10 @@ bool CObjective::StatusChangedFailed (void)
 		return false;
 	}
 	
-	if (m_changedStatus)
+	if (m_changedStatus && (m_resolvedStatus == OS_FAILED))
 	{
 		m_changedStatus = false;
-		if (m_resolvedStatus == OS_FAILED)
-			return true;
+		return true;
 	}
 	
 	return false;
