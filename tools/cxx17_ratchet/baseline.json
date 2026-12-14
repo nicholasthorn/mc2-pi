@@ -1,27 +1,27 @@
 {
  "counts": {
   "GameOS": {
-   "LG01": 212,
+   "LG01": 210,
    "LG02": 305,
-   "LG03": 167,
+   "LG03": 160,
    "LG04": 10,
    "LG05": 45,
    "LG06": 412,
    "LG07": 0,
    "LG08": 58,
-   "LG09": 445,
+   "LG09": 438,
    "LG10": 21,
    "LG11": 34,
-   "LG12a": 265,
+   "LG12a": 197,
    "LG12b": 29,
    "LG13": 534,
    "LG14": 89,
    "LG15": 0,
    "LG16": 5,
-   "LG17": 61,
-   "LG18": 3,
-   "LG19": 39,
-   "LG20": 39
+   "LG17": 57,
+   "LG18": 1,
+   "LG19": 0,
+   "LG20": 12
   },
   "Viewer": {
    "LG01": 17,
@@ -47,27 +47,27 @@
    "LG20": 0
   },
   "code": {
-   "LG01": 1951,
+   "LG01": 1943,
    "LG02": 234,
    "LG03": 990,
-   "LG04": 21,
-   "LG05": 205,
-   "LG06": 320,
+   "LG04": 20,
+   "LG05": 204,
+   "LG06": 318,
    "LG07": 0,
    "LG08": 10,
-   "LG09": 2063,
+   "LG09": 2062,
    "LG10": 176,
    "LG11": 56,
-   "LG12a": 163,
+   "LG12a": 155,
    "LG12b": 726,
    "LG13": 1233,
    "LG14": 107,
    "LG15": 0,
    "LG16": 13,
    "LG17": 54,
-   "LG18": 3,
-   "LG19": 12,
-   "LG20": 12
+   "LG18": 2,
+   "LG19": 0,
+   "LG20": 3
   },
   "data_tools": {
    "LG01": 42,
@@ -116,27 +116,27 @@
    "LG20": 0
   },
   "mclib": {
-   "LG01": 2905,
-   "LG02": 319,
-   "LG03": 1467,
-   "LG04": 16,
+   "LG01": 2872,
+   "LG02": 317,
+   "LG03": 1459,
+   "LG04": 15,
    "LG05": 64,
    "LG06": 554,
    "LG07": 0,
    "LG08": 0,
-   "LG09": 1867,
-   "LG10": 269,
+   "LG09": 1832,
+   "LG10": 268,
    "LG11": 26,
-   "LG12a": 259,
-   "LG12b": 498,
-   "LG13": 1330,
+   "LG12a": 246,
+   "LG12b": 490,
+   "LG13": 1327,
    "LG14": 103,
    "LG15": 0,
    "LG16": 158,
    "LG17": 76,
-   "LG18": 4,
-   "LG19": 3,
-   "LG20": 3
+   "LG18": 3,
+   "LG19": 0,
+   "LG20": 0
   },
   "res": {
    "LG01": 0,
@@ -182,7 +182,7 @@
    "LG17": 0,
    "LG18": 0,
    "LG19": 0,
-   "LG20": 5
+   "LG20": 3
   },
   "text_tool": {
    "LG01": 0,
@@ -244,9 +244,7 @@
    "LG01": 2,
    "LG06": 12,
    "LG12a": 4,
-   "LG12b": 2,
-   "LG19": 1,
-   "LG20": 1
+   "LG12b": 2
   },
   "GameOS/gameos/gameos_fileio.cpp": {
    "LG01": 6,
@@ -265,14 +263,13 @@
    "LG05": 8,
    "LG06": 27,
    "LG08": 8,
-   "LG09": 58,
+   "LG09": 57,
    "LG11": 1,
    "LG12a": 18,
    "LG12b": 4,
    "LG16": 4,
    "LG17": 21,
-   "LG19": 11,
-   "LG20": 11
+   "LG20": 2
   },
   "GameOS/gameos/gameos_graphics_debug.cpp": {},
   "GameOS/gameos/gameos_input.cpp": {
@@ -288,33 +285,30 @@
   },
   "GameOS/gameos/gameos_sound.cpp": {
    "LG01": 20,
-   "LG03": 13,
+   "LG03": 6,
    "LG06": 1,
-   "LG09": 11,
+   "LG09": 6,
    "LG11": 1,
-   "LG12a": 10,
-   "LG17": 4
+   "LG12a": 4
   },
   "GameOS/gameos/gameosmain.cpp": {
-   "LG01": 12,
+   "LG01": 11,
    "LG03": 2,
    "LG04": 2,
    "LG05": 2,
    "LG06": 7,
    "LG08": 2,
-   "LG09": 15,
+   "LG09": 14,
    "LG11": 1,
-   "LG12a": 37,
+   "LG12a": 28,
    "LG12b": 1,
-   "LG19": 5,
-   "LG20": 5
+   "LG20": 4
   },
   "GameOS/gameos/gos_ar.cpp": {
    "LG06": 1,
    "LG09": 13,
    "LG12a": 13,
-   "LG19": 2,
-   "LG20": 2
+   "LG20": 1
   },
   "GameOS/gameos/gos_ar.h": {},
   "GameOS/gameos/gos_font.cpp": {
@@ -341,17 +335,13 @@
    "LG11": 3,
    "LG12a": 4,
    "LG13": 3,
-   "LG17": 4,
-   "LG19": 1,
-   "LG20": 1
+   "LG17": 4
   },
   "GameOS/gameos/gos_logfile.h": {},
   "GameOS/gameos/gos_mods.cpp": {
    "LG05": 1,
    "LG06": 8,
    "LG11": 2,
-   "LG12a": 8,
-   "LG19": 2,
    "LG20": 2
   },
   "GameOS/gameos/gos_net.cpp": {
@@ -366,9 +356,7 @@
    "LG03": 1,
    "LG06": 2,
    "LG08": 3,
-   "LG12a": 2,
-   "LG19": 2,
-   "LG20": 2
+   "LG12a": 2
   },
   "GameOS/gameos/gos_net_lan.cpp": {
    "LG02": 6,
@@ -380,12 +368,10 @@
    "LG06": 1
   },
   "GameOS/gameos/gos_render.cpp": {
-   "LG01": 10,
+   "LG01": 9,
    "LG03": 4,
    "LG09": 12,
-   "LG12a": 90,
-   "LG19": 1,
-   "LG20": 1
+   "LG12a": 45
   },
   "GameOS/gameos/gos_render.h": {
    "LG02": 2,
@@ -393,17 +379,13 @@
   },
   "GameOS/gameos/gos_screen_keyboard.cpp": {
    "LG06": 2,
-   "LG12a": 2,
-   "LG19": 1,
-   "LG20": 1
+   "LG12a": 2
   },
   "GameOS/gameos/gos_screen_keyboard.h": {},
   "GameOS/gameos/gos_touch.cpp": {
    "LG04": 1,
    "LG09": 9,
-   "LG12a": 2,
-   "LG19": 1,
-   "LG20": 1
+   "LG12a": 2
   },
   "GameOS/gameos/gos_touch.h": {},
   "GameOS/gameos/gos_wsl.h": {},
@@ -414,8 +396,7 @@
    "LG10": 8,
    "LG12a": 32,
    "LG14": 2,
-   "LG19": 12,
-   "LG20": 12
+   "LG20": 3
   },
   "GameOS/gameos/gos_xr.h": {},
   "GameOS/gameos/utils/Image.cpp": {
@@ -521,6 +502,8 @@
    "LG09": 7
   },
   "GameOS/gameos/utils/matrix.h": {},
+  "GameOS/gameos/utils/mc2log.cpp": {},
+  "GameOS/gameos/utils/mc2log.h": {},
   "GameOS/gameos/utils/mod_layers.cpp": {
    "LG05": 3,
    "LG06": 10,
@@ -650,8 +633,7 @@
   },
   "GameOS/gameos/utils/touch_gestures.h": {},
   "GameOS/gameos/utils/vec.cpp": {
-   "LG09": 6,
-   "LG18": 2
+   "LG09": 6
   },
   "GameOS/gameos/utils/vec.h": {
    "LG02": 4,
@@ -1053,6 +1035,7 @@
    "LG04": 1,
    "LG13": 9
   },
+  "code/attack_goal_rules.h": {},
   "code/attributemeter.cpp": {
    "LG06": 1,
    "LG09": 5,
@@ -1062,12 +1045,16 @@
    "LG06": 1,
    "LG13": 3
   },
+  "code/battle_value.cpp": {},
+  "code/battle_value.h": {},
+  "code/battle_value_loadout.h": {},
+  "code/battle_value_tiers.cpp": {},
+  "code/battle_value_tiers.h": {},
   "code/benchdirector.cpp": {
    "LG01": 8,
    "LG06": 2,
    "LG09": 13,
-   "LG12a": 16,
-   "LG19": 1,
+   "LG12a": 8,
    "LG20": 1
   },
   "code/benchdirector.h": {
@@ -1138,7 +1125,7 @@
    "LG06": 2
   },
   "code/collsn.cpp": {
-   "LG01": 23,
+   "LG01": 21,
    "LG03": 6,
    "LG09": 11,
    "LG10": 2,
@@ -1254,6 +1241,7 @@
   "code/dgvehicl.h": {
    "LG02": 2
   },
+  "code/difficulty_estimate.h": {},
   "code/dmech.h": {
    "LG02": 2
   },
@@ -1283,6 +1271,7 @@
    "LG13": 1,
    "LG14": 2
   },
+  "code/dropweight_rules.h": {},
   "code/dtacordr.h": {
    "LG02": 1
   },
@@ -1311,6 +1300,7 @@
   "code/dweaponbolt.h": {
    "LG02": 2
   },
+  "code/economy_rules.h": {},
   "code/fastshp.cpp": {
    "LG13": 10
   },
@@ -1344,15 +1334,14 @@
    "LG14": 1,
    "LG17": 2
   },
+  "code/game_rules.h": {},
   "code/gamecam.cpp": {
    "LG01": 12,
    "LG03": 4,
    "LG09": 2,
    "LG10": 1,
    "LG12b": 3,
-   "LG13": 1,
-   "LG19": 1,
-   "LG20": 1
+   "LG13": 1
   },
   "code/gamecam.h": {
    "LG01": 7
@@ -1453,6 +1442,7 @@
    "LG13": 15,
    "LG14": 3
   },
+  "code/heat_model.h": {},
   "code/iconsheet.cpp": {
    "LG09": 9
   },
@@ -1498,7 +1488,7 @@
    "LG06": 3,
    "LG09": 13,
    "LG10": 2,
-   "LG12a": 3,
+   "LG12a": 2,
    "LG12b": 1
   },
   "code/logistics.h": {
@@ -1506,6 +1496,8 @@
    "LG06": 2,
    "LG13": 5
   },
+  "code/logistics_battle_value.cpp": {},
+  "code/logistics_battle_value.h": {},
   "code/logisticscomponent.cpp": {
    "LG01": 2,
    "LG03": 6,
@@ -1576,9 +1568,9 @@
    "LG13": 1
   },
   "code/logisticsmissioninfo.cpp": {
-   "LG01": 14,
+   "LG01": 10,
    "LG03": 11,
-   "LG05": 22,
+   "LG05": 21,
    "LG06": 6,
    "LG09": 4,
    "LG12b": 11
@@ -1787,18 +1779,17 @@
   "code/missaim.h": {
    "LG02": 1
   },
+  "code/missile_volley.h": {},
   "code/mission.cpp": {
-   "LG01": 82,
+   "LG01": 80,
    "LG03": 68,
    "LG05": 2,
    "LG06": 5,
-   "LG09": 50,
+   "LG09": 49,
    "LG10": 10,
    "LG12a": 15,
    "LG12b": 10,
-   "LG13": 4,
-   "LG19": 4,
-   "LG20": 4
+   "LG13": 4
   },
   "code/mission.h": {
    "LG01": 10,
@@ -2058,9 +2049,7 @@
    "LG12a": 72,
    "LG12b": 5,
    "LG13": 1,
-   "LG17": 2,
-   "LG19": 1,
-   "LG20": 1
+   "LG17": 2
   },
   "code/multplyr.h": {
    "LG01": 3,
@@ -2346,12 +2335,11 @@
   "code/uismokedriver.cpp": {
    "LG01": 40,
    "LG05": 3,
-   "LG06": 5,
-   "LG09": 13,
+   "LG06": 3,
+   "LG09": 12,
    "LG12a": 6,
    "LG12b": 8,
-   "LG19": 5,
-   "LG20": 5
+   "LG20": 2
   },
   "code/uismokedriver.h": {
    "LG06": 1
@@ -2395,14 +2383,13 @@
   "code/warrior.h": {
    "LG01": 7,
    "LG02": 34,
-   "LG04": 1,
    "LG05": 2,
    "LG06": 2,
    "LG09": 1,
    "LG13": 42,
-   "LG14": 19,
-   "LG18": 1
+   "LG14": 19
   },
+  "code/weapon_range_rules.h": {},
   "code/weaponbolt.cpp": {
    "LG01": 84,
    "LG03": 52,
@@ -2594,7 +2581,7 @@
    "LG09": 11
   },
   "mclib/ablenv.cpp": {
-   "LG01": 55,
+   "LG01": 53,
    "LG03": 12,
    "LG06": 10,
    "LG09": 44,
@@ -2726,7 +2713,7 @@
    "LG14": 1
   },
   "mclib/appear.cpp": {
-   "LG01": 23,
+   "LG01": 22,
    "LG06": 1,
    "LG09": 32,
    "LG10": 1,
@@ -2740,7 +2727,7 @@
    "LG13": 11
   },
   "mclib/apprtype.cpp": {
-   "LG01": 32,
+   "LG01": 31,
    "LG03": 11,
    "LG05": 2,
    "LG06": 2,
@@ -2768,24 +2755,12 @@
    "LG06": 3,
    "LG13": 2
   },
-  "mclib/bitflag.cpp": {
-   "LG01": 7,
-   "LG03": 8,
-   "LG04": 1,
-   "LG09": 3
-  },
-  "mclib/bitflag.h": {
-   "LG01": 4,
-   "LG13": 3
-  },
   "mclib/camera.cpp": {
    "LG01": 13,
    "LG05": 1,
    "LG09": 27,
    "LG10": 40,
-   "LG13": 13,
-   "LG19": 2,
-   "LG20": 2
+   "LG13": 13
   },
   "mclib/camera.h": {
    "LG01": 11,
@@ -2795,6 +2770,7 @@
    "LG13": 6,
    "LG14": 1
   },
+  "mclib/campaign_mods.h": {},
   "mclib/celement.cpp": {},
   "mclib/celement.h": {},
   "mclib/celine.cpp": {},
@@ -2913,9 +2889,6 @@
   },
   "mclib/dbasegui.h": {
    "LG13": 63
-  },
-  "mclib/dbitflag.h": {
-   "LG02": 2
   },
   "mclib/dcamera.h": {
    "LG02": 1,
@@ -3055,7 +3028,7 @@
    "LG02": 1
   },
   "mclib/ffile.cpp": {
-   "LG01": 18,
+   "LG01": 17,
    "LG03": 7,
    "LG05": 4,
    "LG06": 4,
@@ -3072,7 +3045,7 @@
    "LG17": 2
   },
   "mclib/file.cpp": {
-   "LG01": 41,
+   "LG01": 40,
    "LG03": 1,
    "LG05": 1,
    "LG06": 8,
@@ -3099,7 +3072,7 @@
    "LG13": 1
   },
   "mclib/gamelog.cpp": {
-   "LG01": 6,
+   "LG01": 5,
    "LG03": 4,
    "LG06": 2,
    "LG12b": 1
@@ -3123,6 +3096,7 @@
    "LG06": 1,
    "LG13": 2
   },
+  "mclib/globalmap_limits.h": {},
   "mclib/globalmapio.h": {
    "LG03": 2,
    "LG09": 24,
@@ -3299,20 +3273,18 @@
    "LG13": 5
   },
   "mclib/heap.cpp": {
-   "LG01": 34,
+   "LG01": 21,
    "LG05": 2,
    "LG06": 1,
-   "LG09": 33,
-   "LG10": 1,
-   "LG12a": 4,
-   "LG12b": 20,
+   "LG09": 10,
+   "LG12b": 13,
    "LG17": 1
   },
   "mclib/heap.h": {
-   "LG01": 2,
+   "LG01": 1,
    "LG02": 3,
    "LG05": 1,
-   "LG06": 2,
+   "LG06": 1,
    "LG13": 16
   },
   "mclib/hud_layout.h": {},
@@ -3367,12 +3339,16 @@
    "LG14": 1,
    "LG17": 2
   },
+  "mclib/math/glm_config.h": {},
+  "mclib/math/mc2_math.h": {},
+  "mclib/math/stuff_glm_bridge.h": {},
   "mclib/mathfunc.cpp": {
    "LG10": 2
   },
   "mclib/mathfunc.h": {
    "LG09": 2
   },
+  "mclib/mc2format.h": {},
   "mclib/mc2xart.cpp": {
    "LG06": 5,
    "LG09": 2,
@@ -3778,7 +3754,7 @@
   "mclib/mlr/mlrspotlight.cpp": {
    "LG01": 6,
    "LG03": 6,
-   "LG09": 4
+   "LG09": 2
   },
   "mclib/mlr/mlrspotlight.hpp": {},
   "mclib/mlr/mlrstate.cpp": {
@@ -3988,11 +3964,11 @@
    "LG12a": 2
   },
   "mclib/stuff/angle.cpp": {
-   "LG12a": 3
+   "LG12a": 2
   },
   "mclib/stuff/angle.hpp": {},
   "mclib/stuff/angle_test.cpp": {
-   "LG12a": 3
+   "LG12a": 2
   },
   "mclib/stuff/armorheap.hpp": {},
   "mclib/stuff/armoroff.hpp": {},
@@ -4163,10 +4139,6 @@
    "LG09": 13,
    "LG12a": 18
   },
-  "mclib/stuff/motion.cpp": {
-   "LG12a": 3
-  },
-  "mclib/stuff/motion.hpp": {},
   "mclib/stuff/mstring.cpp": {
    "LG01": 28,
    "LG03": 19,
@@ -4179,7 +4151,7 @@
    "LG01": 3,
    "LG03": 3,
    "LG06": 9,
-   "LG09": 4,
+   "LG09": 2,
    "LG12a": 1
   },
   "mclib/stuff/mstring_test.cpp": {
@@ -4238,9 +4210,9 @@
    "LG12a": 1
   },
   "mclib/stuff/note.cpp": {
-   "LG01": 12,
-   "LG09": 14,
-   "LG12b": 7,
+   "LG01": 11,
+   "LG09": 12,
+   "LG12b": 6,
    "LG13": 1
   },
   "mclib/stuff/note.hpp": {
@@ -4252,18 +4224,11 @@
   "mclib/stuff/obb.hpp": {
    "LG14": 1
   },
-  "mclib/stuff/origin.cpp": {
-   "LG12a": 3
-  },
-  "mclib/stuff/origin.hpp": {},
-  "mclib/stuff/origin_test.cpp": {
-   "LG12a": 1
-  },
   "mclib/stuff/page.cpp": {
    "LG01": 7,
    "LG03": 4,
    "LG06": 4,
-   "LG09": 11,
+   "LG09": 10,
    "LG13": 1
   },
   "mclib/stuff/page.hpp": {
@@ -4355,9 +4320,8 @@
   "mclib/stuff/scalar.hpp": {
    "LG02": 2,
    "LG06": 1,
-   "LG09": 3,
-   "LG13": 1,
-   "LG18": 1
+   "LG09": 1,
+   "LG13": 1
   },
   "mclib/stuff/slot.cpp": {
    "LG01": 13,
@@ -4554,9 +4518,7 @@
    "LG10": 28,
    "LG12b": 22,
    "LG13": 7,
-   "LG17": 1,
-   "LG19": 1,
-   "LG20": 1
+   "LG17": 1
   },
   "mclib/tgl.h": {
    "LG01": 34,
@@ -4701,9 +4663,6 @@
    "LG20": 2
   },
   "tests/unit/test_fuzz_replay.cpp": {
-   "LG20": 2
-  },
-  "tests/unit/test_mod_layers.cpp": {
    "LG20": 1
   },
   "text_tool/main.cpp": {
@@ -4713,7 +4672,7 @@
    "LG12b": 3
   }
  },
- "head": "9e259344",
+ "head": "c3164fe4",
  "idioms": {
   "LG01": "NULL",
   "LG02": "typedef",
