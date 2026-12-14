@@ -32,6 +32,7 @@
 #endif
 
 #include<stuff/stuff.hpp>
+#include "math/mc2_math.h"
 
 struct gosVREyeView;
 namespace vr_eye { struct Basis; }
@@ -97,7 +98,7 @@ class Camera
 		Stuff::LinearMatrix4D		cameraOrigin;					//Translation and rotation of Camera
 		Stuff::LinearMatrix4D		worldToCameraMatrix;			//Inverse of the above.
 
-		Stuff::YawPitchRange		cameraDirection;				//Direction camera is looking.
+		mc2::math::YawPitchRange	cameraDirection;				//Direction camera is looking.
 		
 		Stuff::Vector2DOf<float>	cameraShift;					//Position camera is looking At.
 		
