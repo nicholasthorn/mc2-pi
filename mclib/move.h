@@ -1132,6 +1132,7 @@ class GlobalMap {
 		unsigned char*				pathCostTable;
 #endif
 		unsigned char*				pathExistsTables[NUM_PATH_EXISTS_TABLES];
+		bool						pathExistsStored;	// an answer since the last clear
 
 		int						    numSpecialAreas;
 		GlobalSpecialAreaInfo*		specialAreas;	// used when building data
@@ -1220,6 +1221,7 @@ class GlobalMap {
 
 			for (long t = 0; t < NUM_PATH_EXISTS_TABLES; t++)
 				pathExistsTables[t] = NULL;
+			pathExistsStored = false;
 		}
 
 		GlobalMap (void) {
@@ -1300,6 +1302,13 @@ class GlobalMap {
 		long getPathFlag (long startArea, long goalArea, unsigned char flag);
 #endif
 		void clearPathExistsTable (void);
+
+		void freePathExistsTables (void);
+
+		// bytes in one row of a reachability table: four areas to a byte
+		long pathExistsRowWidth (void) {
+			return(numAreas / 4 + 1);
+		}
 
 		unsigned char* pathExistsTableForMover (bool create);
 		void setPathExists (long fromArea, long toArea, unsigned char set);

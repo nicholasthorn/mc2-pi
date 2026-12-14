@@ -1499,6 +1499,7 @@ void GlobalMap::init (long w, long h) {
 	doorBuildList = NULL;
 	for (long t = 0; t < NUM_PATH_EXISTS_TABLES; t++)
 		pathExistsTables[t] = NULL;
+	pathExistsStored = false;
 #ifdef USE_PATH_COST_TABLE
 	pathCostTable = NULL;
 #endif
@@ -1736,8 +1737,9 @@ long GlobalMap::init (PacketFilePtr packetFile, long whichPacket) {
 
 	//--------------------------------------------------------------------
 	// The reachability tables are made when a team first stores an answer
-	// (pathExistsTableForMover); a reloaded map starts with none.
-	clearPathExistsTable();
+	// (pathExistsTableForMover), sized for this map: none are kept from an
+	// earlier one.
+	freePathExistsTables();
 
 	if (logEnabled && !blank) {
 		char s[256];
@@ -3017,11 +3019,26 @@ void GlobalMap::calcPathCostTable (void) {
 
 void GlobalMap::clearPathExistsTable (void) {
 
-	// every team's answers: a gate, wall or bridge has changed
-	long tableSize = numAreas * (numAreas / 4 + 1);
+	// every team's answers: a gate, wall or bridge has changed (a capture
+	// calls this once per sub-area: only the first finds anything to clear)
+	if (!pathExistsStored)
+		return;
+	pathExistsStored = false;
+	long tableSize = numAreas * pathExistsRowWidth();
 	for (long t = 0; t < NUM_PATH_EXISTS_TABLES; t++)
 		if (pathExistsTables[t])
 			memset(pathExistsTables[t], GLOBALPATH_EXISTS_UNKNOWN, tableSize);
+}
+
+//------------------------------------------------------------------------------------------
+
+void GlobalMap::freePathExistsTables (void) {
+
+	for (long t = 0; t < NUM_PATH_EXISTS_TABLES; t++) {
+		free(pathExistsTables[t]);
+		pathExistsTables[t] = NULL;
+	}
+	pathExistsStored = false;
 }
 
 //------------------------------------------------------------------------------------------
@@ -3035,7 +3052,7 @@ unsigned char* GlobalMap::pathExistsTableForMover (bool create) {
 	if ((index < 0) || (index >= NUM_PATH_EXISTS_TABLES))
 		return(NULL);
 	if (!pathExistsTables[index] && create && (numAreas > 0)) {
-		long tableSize = numAreas * (numAreas / 4 + 1);
+		long tableSize = numAreas * pathExistsRowWidth();
 		pathExistsTables[index] = (unsigned char*)malloc(tableSize);
 		if (pathExistsTables[index])
 			memset(pathExistsTables[index], GLOBALPATH_EXISTS_UNKNOWN, tableSize);
@@ -3054,8 +3071,9 @@ void GlobalMap::setPathExists (long fromArea, long toArea, unsigned char set) {
 		return;
 	if (toArea < 0)
 		return;
+	pathExistsStored = true;
 
-	long rowWidth = numAreas / 4 + 1;
+	long rowWidth = pathExistsRowWidth();
 	unsigned char* pathByte = pathExistsTable;
 	pathByte += (rowWidth * fromArea + (toArea / 4));
 	unsigned char pathShift = (toArea % 4) * 2;
@@ -3077,7 +3095,7 @@ unsigned char GlobalMap::getPathExists (long fromArea, long toArea) {
 	if (toArea < 0)
 		return(false);
 
-	long rowWidth = numAreas / 4 + 1;
+	long rowWidth = pathExistsRowWidth();
 	const unsigned char* pathByte = pathExistsTable;
 	pathByte += (rowWidth * fromArea + (toArea / 4));
 	unsigned char pathShift = (toArea % 4) * 2;
@@ -4082,11 +4100,7 @@ void GlobalMap::destroy (void) {
 		doorLinks = NULL;
 	}
 
-	for (long t = 0; t < NUM_PATH_EXISTS_TABLES; t++)
-		if (pathExistsTables[t]) {
-			free(pathExistsTables[t]);
-			pathExistsTables[t] = NULL;
-		}
+	freePathExistsTables();
 
 #ifdef USE_PATH_COST_TABLE
 	if (pathCostTable) {

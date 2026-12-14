@@ -68,6 +68,7 @@ extern float worldUnitsPerMeter;
 extern bool useSound;
 extern bool useOldProject;
 extern bool drawExtents;
+extern bool IsGateDisabled (int objectWID);		// mission.cpp
 
 //---------------------------------------------------------------------------
 // class GateType
@@ -286,6 +287,18 @@ long Gate::update (void)
 			GlobalMoveMap[0]->setAreaTeamID(subAreas0[i], teamId);
 			GlobalMoveMap[1]->setAreaTeamID(subAreas1[i], teamId);
 		}
+	}
+
+	//-------------------------------------------------------------------------
+	// The cached reachability answers (GlobalMap::getPathExists) assume what
+	// calcPath assumes of a gate: its own team passes unless it is disabled,
+	// other teams never (open or not). A change of team clears them in
+	// setAreaTeamID; a gate disabled or enabled again clears them here.
+	bool disabled = IsGateDisabled(getWatchID());
+	if (disabled != lastDisabled) {
+		GlobalMoveMap[0]->clearPathExistsTable();
+		GlobalMoveMap[1]->clearPathExistsTable();
+		lastDisabled = disabled;
 	}
 
 	//We can call update multiple times now since a gate will be updated
@@ -528,16 +541,6 @@ void Gate::openGate (void)
 			}
 		}
 
-		//-----------------------------------------------------------------------
-		// Other teams' routes run through an open gate only, so cached "no path"
-		// answers go when it opens or closes (not every frame, as the commented
-		// lines below would have done).
-		if ((turn > 3) && (opened != lastMarkedOpen))
-		{
-			GlobalMoveMap[0]->clearPathExistsTable();
-			GlobalMoveMap[1]->clearPathExistsTable();
-		}
-
 		if (opened && (turn >3))
 		{
 			//-----------------------------------------------------------------------------------------
@@ -714,6 +717,7 @@ void Gate::init (bool create, ObjectTypePtr _type)
 	objectClass = GATE;
 	reasonToOpen = false;		//Always reset the electric eye
 	lastMarkedOpen = false;
+	lastDisabled = false;
 	
 	if (((GateTypePtr)_type)->openRadius != 0.0)
 		_type->setExtentRadius(((GateTypePtr)_type)->openRadius);

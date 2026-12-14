@@ -10,7 +10,7 @@
 
 #include "doctest.h"
 
-#include <climits>
+#include <cfloat>
 #include <cstddef>
 
 namespace

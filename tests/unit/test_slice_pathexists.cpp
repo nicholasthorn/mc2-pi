@@ -45,18 +45,17 @@ struct GlobalMapDoor
 struct GlobalMap
 {
 	unsigned char* pathExistsTables[NUM_PATH_EXISTS_TABLES] = {};
+	bool pathExistsStored = false;
 	long numAreas = 0;
 	char moverTeamID = -1;
 	GlobalMapArea* areas = nullptr;
 	DoorInfoPtr* areas_doors = nullptr;
 	GlobalMapDoor* doors = nullptr;
 
-	~GlobalMap()
-	{
-		for (unsigned char* table : pathExistsTables)
-			std::free(table);
-	}
+	~GlobalMap() { freePathExistsTables(); }
+	long pathExistsRowWidth(void) { return numAreas / 4 + 1; } // as in mclib/move.h
 	void clearPathExistsTable(void);
+	void freePathExistsTables(void);
 	unsigned char* pathExistsTableForMover(bool create);
 	void setPathExists(long fromArea, long toArea, unsigned char set);
 	unsigned char getPathExists(long fromArea, long toArea);
@@ -66,10 +65,9 @@ struct GlobalMap
 #include "path_exists.inc"
 #include "area_team.inc"
 
-GlobalMap& withAreas(GlobalMap& map, long numAreas)
+void withAreas(GlobalMap& map, long numAreas)
 {
 	map.numAreas = numAreas;
-	return map;
 }
 
 } // namespace
@@ -194,4 +192,37 @@ TEST_CASE("setAreaTeamID: a gate changing team clears the answers, the same team
 	map.setPathExists(0, 1, GLOBALPATH_EXISTS_FALSE);
 	map.setAreaTeamID(-1, 3);	// no area: nothing changes
 	CHECK(map.getPathExists(0, 1) == GLOBALPATH_EXISTS_FALSE);
+}
+
+TEST_CASE("freePathExistsTables: every team's table goes, and a new one starts unknown")
+{
+	GlobalMap map;
+	withAreas(map, 4);
+	map.moverTeamID = 3;
+	map.setPathExists(0, 1, GLOBALPATH_EXISTS_FALSE);
+	map.moverTeamID = -1;
+	map.setPathExists(0, 1, GLOBALPATH_EXISTS_TRUE);
+	map.freePathExistsTables();
+	for (unsigned char* table : map.pathExistsTables)
+		CHECK(table == nullptr);
+	withAreas(map, 12);	// a reloaded map of another size
+	map.moverTeamID = 3;
+	CHECK(map.getPathExists(0, 1) == GLOBALPATH_EXISTS_UNKNOWN);
+	map.setPathExists(11, 11, GLOBALPATH_EXISTS_TRUE);
+	CHECK(map.getPathExists(11, 11) == GLOBALPATH_EXISTS_TRUE);
+}
+
+TEST_CASE("clearPathExistsTable: a second clear with nothing stored since finds nothing to do")
+{
+	GlobalMap map;
+	withAreas(map, 4);
+	map.moverTeamID = 0;
+	map.setPathExists(0, 1, GLOBALPATH_EXISTS_FALSE);
+	CHECK(map.pathExistsStored);
+	map.clearPathExistsTable();
+	CHECK_FALSE(map.pathExistsStored);
+	CHECK(map.getPathExists(0, 1) == GLOBALPATH_EXISTS_UNKNOWN);
+	map.setPathExists(0, 2, GLOBALPATH_EXISTS_FALSE);
+	map.clearPathExistsTable();
+	CHECK(map.getPathExists(0, 2) == GLOBALPATH_EXISTS_UNKNOWN);
 }

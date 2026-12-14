@@ -4664,8 +4664,10 @@ long Mover::calcMoveGoal (GameObjectPtr target,
 	long curArea = GlobalMoveMap[moveLevel]->calcArea(cellPositionRow, cellPositionCol);
 	long goalArea = GlobalMoveMap[moveLevel]->calcArea(goalCell[0], goalCell[1]);
 	// The reachability answers below are this unit's team's: calcPath opens
-	// its own gates only, and the cache keeps a table per team.
+	// its own gates only, and the cache keeps a table per team. Plain doors
+	// (no closed-area costs), as the answers are cached.
 	GlobalMoveMap[moveLevel]->moverTeamID = getTeamId();
+	GlobalMoveMap[moveLevel]->useClosedAreas = false;
 	if (numValidAreas > 0) {
 		for (long i = 0; i < numValidAreas; i++) {
 			if (validAreas[i] == goalArea) {
