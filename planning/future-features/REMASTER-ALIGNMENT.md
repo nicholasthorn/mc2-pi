@@ -6,30 +6,30 @@ Status: in progress; the table below is the summary (updated 2026-12-14). Writte
 
 ## Where it stands (2026-12-14)
 
-| Item | State | PRs |
-|---|---|---|
-| 0 Decisions | made | |
-| Back-ported crash, data and leak fixes | landed | #211 |
-| 4 Mod format | landed | #213 |
-| 5 Campaign import | landed | #216 |
-| 6 Saves | landed (docs) | #214 |
-| 7 Settings | landed (docs) | #215 |
-| 8 C++ standard | C++20 landed; C++23 not started | #212, #217 |
-| 9 SDL3 | landed; build tidy-up open; hardware checks not run | #219; #234 |
-| 10 Stuff to glm | not started | |
-| 11 Modernisations | ratchet, gates, logging landed; heap slices 1-2 landed, 3 open, 4 in progress, 5-6 to do | #218, #221, #222, #223, #228; #229 |
-| 12 Tests | inventory, file-format and engine batches landed; crash batch open; one more crash batch and 8 gameplay decisions left | #220, #225; #233 |
-| 13 File splits | not started | |
-| 14 Pure-logic headers | open, licence to confirm | #232 |
-| 15 30 Hz tick | not started | |
-| 16 Battle Value, rules, Magic AI | Magic AI landed; spec waits on 4 decisions; mech-bay Battle Value open | #230; #231, #235 |
-| 17 ImGui | not started | |
-| 18 KTX2 and glTF | not started | |
-| 19 Movies, crash reporter, editors | not started | |
+| Item | State | Landed | Open |
+|---|---|---|---|
+| 0 Decisions | made | | |
+| Back-ported crash, data and leak fixes | landed | #211 | |
+| 4 Mod format | landed | #213 | |
+| 5 Campaign import | landed | #216 | |
+| 6 Saves | landed (docs) | #214 | |
+| 7 Settings | landed (docs) | #215 | |
+| 8 C++ standard | C++20 landed; C++23 not started | #212, #217 | |
+| 9 SDL3 | landed; hardware checks not run | #219, #234 | |
+| 10 Stuff to glm | G1 and G2 open; G3 waits on the fused multiply-add decision | | #241, #242 |
+| 11 Modernisations | ratchet, gates, logging, heap slices 1-3 landed; slices 4-6 open | #218, #221, #222, #223, #228, #229, #238 | #239, #240, #243, #244, #245 |
+| 12 Tests | four batches landed; last crash batch open; 8 gameplay decisions left | #220, #225, #233 | #237 |
+| 13 File splits | not started | | |
+| 14 Pure-logic headers | open, licence to confirm | | #232 |
+| 15 30 Hz tick | not started | | |
+| 16 Battle Value, rules, Magic AI | Magic AI landed; spec waits on 4 decisions; mech-bay Battle Value open | #230 | #231, #235 |
+| 17 ImGui | not started | | |
+| 18 KTX2 and glTF | not started | | |
+| 19 Movies, crash reporter, editors | not started | | |
 
-Related, not a numbered item: one Quest app for stock, Omnitech and MC2X, with a
-MODS picker and saves per mod (#224, open; SDL3 run on the headset, some Quest
-checks left).
+Related, not a numbered item: one Quest app for stock, Omnitech and MC2X,
+with a MODS picker and saves per mod (#224, open). SDL3 has run on the
+headset from its branch: four runs passed at the same frame rate as SDL2.
 
 ## Problem
 
@@ -148,15 +148,25 @@ or layout around it move towards theirs.
    has SDL3_mixer 3.x). Sound keeps SDL2_mixer's levels on a track per
    channel. Desktop GL and GLES smoked in WSL, the Quest and phone APKs
    built; audio, fullscreen, DPI and the headset wait on a person
-   (`HARDWARE-TESTS.md`). The SDL3 build has since run on the Quest from
-   #224's branch: four headset runs passed at the same frame rate as SDL2.
-   To do: the build tidy-up, #234 (one CI setup step, one set of version
-   pins, no repeated links); the remaining hardware checks in
+   (`HARDWARE-TESTS.md`). The build tidy-up landed (#234): one CI setup
+   step, the version pins in `cmake/mc2_sdl3.cmake` only (the Android build
+   reads them there), no repeated links. To do: the hardware checks in
    `HARDWARE-TESTS.md` under "SDL3 (#219)"; on X11 the window may open at a
    different size than with SDL2.
 10. **Stuff to glm** (L): they have 4,416 `glm::` uses and 1,769 `Stuff::`
     left. One module at a time, with the bench's game-state checksum proving
     each step changes nothing. Watch matrix layout and handedness.
+    *Status:* plan in `STUFF-TO-GLM.md` (six PRs, G1 to G6, in the
+    remaster's order). G1 (#241, open): GLM 1.0.1 vendored in
+    `thirdparty/glm`, `mclib/math/` (config, exact wrappers, bridge) and an
+    identity test against Stuff; no game code uses glm yet. G2 (#242,
+    open): the unused `Origin3D`, `Motion3D` and `Degree` deleted.
+    Baseline `[STATEHASH]` at 3000 frames, the same on GL and GLES: mc2_01
+    `b0a33e94`, mc2_19 `c69d4bf5`; G2 matches it. Decision before G3: on
+    arm64, GCC and Clang fuse `a*b+c` by default and fuse Stuff and glm code
+    differently, so some results differ by a few bits on the Pi and the
+    Quest. Recommended: `-ffp-contract=off` for the whole build, its own PR
+    first (arm64 results shift once, then glm matches Stuff everywhere).
 11. **Smaller modernisations** (M each): the engine heap replaced by the C
     runtime allocator and standard containers; one `std::format` logging
     facade; `MC2_*` environment switches as their typed gate table
@@ -168,34 +178,34 @@ or layout around it move towards theirs.
     - The logging facade: landed (#222), on our own `std::format`-shaped formatter
       until the Pi's GCC has `<format>`. Only a first slice of call sites
       uses it; the rest move over time.
-    - The heap (plan: `HEAP-TO-CRT.md`): slice 1, the dead free-list
-      allocator removed, landed (#223); slice 2, `UserHeap` straight to the
-      C runtime, landed (#228). Slice 3, `HeapManager` on `calloc`, is open
-      (#229), reviewed, with its blocks kept page-rounded because
-      `BitFlag` / `ByteFlag` can touch one byte past their map. A session
-      is removing those two classes, which are dead; after that the
-      rounding can go. Slice 4 is in progress; slices 5 and 6 (with two
-      old leaks recorded in `HEAP-TO-CRT.md`) are still to do.
+    - The heap (plan: `HEAP-TO-CRT.md`): slices 1 to 3 landed (#223, #228,
+      #229), and the dead `BitFlag` / `ByteFlag` were removed (#238). Open,
+      as a stack that lands in this order, all green, peak memory the same
+      as `pi-port` on three missions: slice 4, the per-class operators
+      (#239 `mclib/`, #240 `code/`); slice 5, about 440 call sites to
+      `malloc` / `free`, then `UserHeap` and the named heaps go (#243,
+      #244); slice 6, the `system.cfg` heap sizes read and ignored (#245).
+    - Left for later: blocks the old heaps freed only when destroyed still
+      leak (follow-up under ASan); `HeapManager` could become plain
+      `calloc`, as theirs did; standard containers in place of the raw
+      arrays are not started.
 12. **Tests** (M, ongoing): take their doctest cases (about 3,000) wherever
     the code under test matches ours.
     *Status:* the inventory (`planning/REMASTER-TESTS.md`) and the
-    file-format batch landed (#220), with the CSV last-row fix (every CSV
-    used to lose its last row; approved 2026-12-13). The engine batch
-    landed (#225). The game crash batch is open (#233): campaign files with
-    no groups, short file names, radio, sensor, HUD and gate-save guards;
-    no stock gameplay change. To do:
-    - one more crash batch, no decision needed: a carnage slot reused
-      before its type is checked, movie mode stuck after an early outro, a
-      radio cue played twice, `GlobalMap::init` header bounds, the
-      `calcAreas` cap;
-    - eight stock-gameplay bugs that need a decision: the medium weight
-      class read from `MaxHeavyMech`, the enemy difficulty modifier never
-      applied, capturing a vehicle runs it over, `getPathExists` bits
-      unshifted, ABL arrays stop copying at a zero byte, objective
-      status-changed flags lose an outcome, campaign results read a guessed
-      previous mission's salvage and promotion flags, `calcBestTarget`
-      ranks a zero-threat defender first.
-    Many of the remaining remaster tests come with item 14.
+    file-format batch landed (#220), with the CSV last-row fix (approved
+    2026-12-13). The engine batch (#225) and the game crash batch (#233:
+    empty campaign files, short file names, radio, sensor, HUD and
+    gate-save guards) landed. The last crash batch is open (#237): carnage
+    slots, movie mode after an early outro, a doubled radio cue, path-map
+    header and area limits; tests can now compile a single game function.
+    None changes stock gameplay. To do: eight stock-gameplay bugs that
+    need a decision: the medium weight class read from `MaxHeavyMech`, the
+    enemy difficulty modifier never applied, capturing a vehicle runs it
+    over, `getPathExists` bits unshifted, ABL arrays stop copying at a zero
+    byte, objective status-changed flags lose an outcome, campaign results
+    read a guessed previous mission's salvage and promotion flags,
+    `calcBestTarget` ranks a zero-threat defender first. Many of the
+    remaining remaster tests come with item 14.
 
 ### C. Code layout (after B)
 
@@ -209,10 +219,10 @@ or layout around it move towards theirs.
     *Status: open, #232.* `game_rules`, `heat_model`, `economy_rules`,
     `battle_value` (and tiers), `difficulty_estimate`, `dropweight_rules`,
     `attack_goal_rules`, copied byte for byte with 71 of their test cases;
-    nothing in the game calls them yet (details: `REMASTER-HEADERS.md` on
-    that branch). To decide: the files carry no licence marking and were
-    treated as MIT under their `LICENSES.md`. Item 16 must define the two
-    functions `game_rules.h` declares that only the remaster defines.
+    nothing in the game calls them yet. To decide: the files carry no
+    licence marking and were treated as MIT under their `LICENSES.md`.
+    Item 16 must define the two functions `game_rules.h` declares that only
+    the remaster defines.
 
 ### D. Features that fit the GL path
 
@@ -224,12 +234,13 @@ or layout around it move towards theirs.
     *Status: the Magic AI mod landed (#230): it runs with
     `-mod magic-brain-1.45` through `tdebugstring` and
     `scripts/magic_brain_compat.py`. Battle Value in the mech bay
-    (ESTIMATED DIFFICULTY) is open (#235), being reworked after review. The
-    spec for Battle Value, the rules and the dialog (#231, `GAME-RULES.md`)
-    waits on four decisions: may campaign saves gain a `[GameRules]` block
-    when a rule is not stock; may a mod's rules file change rule defaults;
-    do new campaigns keep stock rules (theirs turn the Magic AI on); which
-    rules go live first.*
+    (ESTIMATED DIFFICULTY) is open (#235, after #232); on stock data its
+    ratings match the remaster's exactly (Atlas Prime 3073, Mad Cat Prime
+    3500, Urbanmech Prime 634). The spec for Battle Value, the rules and
+    the dialog (#231, `GAME-RULES.md`) waits on four decisions: may
+    campaign saves gain a `[GameRules]` block when a rule is not stock; may
+    a mod's rules file change rule defaults; do new campaigns keep stock
+    rules (theirs turn the Magic AI on); which rules go live first.*
 17. **ImGui overlays** (M): options window, mod and campaign picker; ImGui
     has a GL3/GLES3 backend.
 18. **KTX2 textures and glTF models** from their content cooker (M to L).
@@ -269,5 +280,6 @@ and C++17 pay off soonest; glm needs the most care.
 - Does the Quest NDK's libc++ cover the C++23 features their code uses?
 - Licences of their new files (`LICENSES.md`, `THIRD_PARTY_NOTICES.md`):
   first case is #232 (item 14).
+- Fused multiply-add on arm64 (item 10, before G3).
 - The four rules questions on #231 (item 16) and the eight stock-gameplay
   bugs from item 12.
