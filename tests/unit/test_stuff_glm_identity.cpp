@@ -70,6 +70,52 @@ Stuff::Vector3D legacyPolarToVector(float yaw, float pitch, float range)
 glm::vec3 legacyBoxMin(glm::vec3 a, glm::vec3 b) { return {Min(a.x, b.x), Min(a.y, b.y), Min(a.z, b.z)}; }
 glm::vec3 legacyBoxMax(glm::vec3 a, glm::vec3 b) { return {Max(a.x, b.x), Max(a.y, b.y), Max(a.z, b.z)}; }
 
+// Stuff::UnitQuaternion = YawPitchRoll (rotation.cpp, deleted in G4 with the remaster's S5.9): LinearMatrix4D::
+// BuildRotation(YawPitchRoll) with SinCosPair's sinf/cosf, then UnitQuaternion = LinearMatrix4D. Verbatim.
+Stuff::UnitQuaternion legacyQuaternionFromYawPitchRoll(float yaw, float pitch, float roll)
+{
+	const Stuff::Scalar xSine = sinf(pitch), xCosine = cosf(pitch), ySine = sinf(yaw), yCosine = cosf(yaw),
+		zSine = sinf(roll), zCosine = cosf(roll);
+	Stuff::LinearMatrix4D m = Stuff::LinearMatrix4D::Identity;
+	m(0, 0) = yCosine * zCosine + xSine * ySine * zSine;
+	m(0, 1) = xCosine * zSine;
+	m(0, 2) = xSine * yCosine * zSine - ySine * zCosine;
+	m(1, 0) = xSine * ySine * zCosine - yCosine * zSine;
+	m(1, 1) = xCosine * zCosine;
+	m(1, 2) = ySine * zSine + xSine * yCosine * zCosine;
+	m(2, 0) = xCosine * ySine;
+	m(2, 1) = -xSine;
+	m(2, 2) = xCosine * yCosine;
+	Stuff::UnitQuaternion q;
+	q = m;
+	return q;
+}
+
+// YawPitchRoll = UnitQuaternion, then YawPitchRoll = LinearMatrix4D (rotation.cpp, deleted in G4 with the remaster's
+// S5.9), verbatim: Radian = SinCosPair is Arctan(sine, cosine).
+void legacyYawPitchRollFromQuaternion(const Stuff::UnitQuaternion& q, float* yaw, float* pitch, float* roll)
+{
+	Stuff::LinearMatrix4D matrix;
+	matrix.BuildRotation(q);
+	const Stuff::Scalar pSine = -matrix(2, 1);
+	if (Stuff::Close_Enough(pSine, 1.0f, 0.0001f)) {
+		*yaw = Stuff::Arctan(matrix(1, 0), matrix(0, 0));
+		*pitch = Stuff::Pi_Over_2;
+		*roll = 0.0f;
+		return;
+	}
+	if (Stuff::Close_Enough(pSine, -1.0f, 0.0001f)) {
+		*yaw = Stuff::Arctan(matrix(0, 2), matrix(0, 0));
+		*pitch = -Stuff::Pi_Over_2;
+		*roll = 0.0f;
+		return;
+	}
+	const Stuff::Scalar pCosine = Stuff::Sqrt(1.0f - pSine * pSine);
+	*pitch = Stuff::Arctan(pSine, pCosine);
+	*yaw = Stuff::Arctan(matrix(2, 0) / pCosine, matrix(2, 2) / pCosine);
+	*roll = Stuff::Arctan(matrix(0, 1) / pCosine, matrix(1, 1) / pCosine);
+}
+
 constexpr unsigned seed = 0x53545546;
 constexpr unsigned randomCases = 100000;
 
@@ -317,6 +363,26 @@ void matrices(Corpus& corpus, std::mt19937& rng, unsigned index)
 	qo = qa;
 	qo.Normalize();
 	corpus.quaternion("quaternion.normalize", qo, glm::normalize(gqa));
+	{
+		// The notation-file quaternion conversions (S5.9); every 16th case at each pitch pole, for the singular branches.
+		const float yaw = smallRand(), roll = smallRand();
+		const float pitch = index % 16 == 0 ? Stuff::Pi_Over_2 : (index % 16 == 1 ? -Stuff::Pi_Over_2 : smallRand());
+		const Stuff::UnitQuaternion legacy = legacyQuaternionFromYawPitchRoll(yaw, pitch, roll),
+			ported = Stuff::Quaternion_From_Yaw_Pitch_Roll(yaw, pitch, roll);
+		corpus.record("exact.ypr-to-quaternion", true, same(legacy.x, ported.x) && same(legacy.y, ported.y) &&
+			same(legacy.z, ported.z) && same(legacy.w, ported.w));
+		float oy = 0.0f, op = 0.0f, orr = 0.0f, ny = 0.0f, np = 0.0f, nr = 0.0f;
+		legacyYawPitchRollFromQuaternion(legacy, &oy, &op, &orr);
+		Stuff::Yaw_Pitch_Roll_From_Quaternion(legacy, &ny, &np, &nr);
+		// Arctan and Sqrt are Stuff inlines on the C functions: MSVC binds them per file (float or double), and the copy
+		// here is in another file than rotation.cpp, where the old and the new body both live. Required elsewhere.
+#if defined(_MSC_VER)
+		constexpr bool sameFileBinding = false;
+#else
+		constexpr bool sameFileBinding = true;
+#endif
+		corpus.record("exact.quaternion-to-ypr", sameFileBinding, same(oy, ny) && same(op, np) && same(orr, nr));
+	}
 }
 } // namespace
 

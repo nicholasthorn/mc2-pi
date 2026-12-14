@@ -85,8 +85,6 @@ struct YawPitchRange {
 	YawPitchRange(float y, float p, float r) : yaw(y), pitch(p), range(r) {}
 };
 
-// Stuff::Vector3D = YawPitchRange (vector3d.cpp), verbatim: the float CRT sinf/cosf (== glm::sin/cos, corpus rows), y from
-// the pitch, x and z from the horizontal length. glm::euclidean uses another axis convention.
 // The former Stuff::ExtentBox (S5.14) as a glm min/max pair. unite == ExtentBox::Union bit for bit: Stuff's Min(a, b) is
 // a < b ? a : b == glm::min(b, a) and Max(a, b) is a > b ? a : b == glm::max(b, a); the argument order decides equal values
 // of opposite sign (+0/-0) and NaN, so it is reversed on purpose.
@@ -120,6 +118,8 @@ struct Plane {
 };
 static_assert(sizeof(Plane) == 16, "Stuff::Plane was a UnitVector3D and a Scalar");
 
+// Stuff::Vector3D = YawPitchRange (vector3d.cpp), verbatim: the float CRT sinf/cosf (== glm::sin/cos, corpus rows), y from
+// the pitch, x and z from the horizontal length. glm::euclidean uses another axis convention.
 inline glm::vec3 polarToVector(const YawPitchRange& polar)
 {
 	const float azimuthSine = sinf(polar.yaw), azimuthCosine = cosf(polar.yaw), altitudeSine = sinf(polar.pitch),
