@@ -171,8 +171,10 @@ each runs CI's sanitized smoke and the multiplayer battle.
        flag. That is now a bool, `tilesLoaded`.
      - `File::readRAW` loses its heap argument.
      - The LZ buffers are freed whenever the texture manager goes.
-     - `AppearanceTypeList::pointerCanBeDeleted` returns true, as it did
-       for the list's whole life.
+     - `AppearanceTypeList::pointerCanBeDeleted` goes (always true, and
+       called only in commented-out code), as do the heap sizes
+       `AppearanceTypeList::init` and `CraterManager::init` took, and the
+       texture-cache and colour-map heap sizes.
      - `TG_Shape` keeps plain `malloc` plus placement `new` and is now
        destroyed through its destructor.
      - cppcheck follows `malloc` where it did not follow `UserHeap::Malloc`.
