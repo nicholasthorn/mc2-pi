@@ -116,6 +116,14 @@ set(CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG} -D_ARMOR -D_DEBUG -DBUGLOG -
 if(MSVC)
     set(CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG} /MTd /MP")
     set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} /MP")
+    # Pointer truncation is an error: a pointer cast to a 32-bit integer
+    # (C4311, C4302: long and DWORD are 32-bit on Windows x64) or a 32-bit
+    # integer cast to a pointer (C4312). GCC/Clang already reject (int)ptr,
+    # but (long)ptr compiles there, where long is 64-bit. The 2026-12-14
+    # sweep (PR #255) left none.
+    set(_mc2_ptr_trunc "/we4311 /we4302 /we4312")
+    set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} ${_mc2_ptr_trunc}")
+    set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} ${_mc2_ptr_trunc}")
     #set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} /MP -DWINDOWS_IGNORE_PACKING_MISMATCH")
 endif()
 

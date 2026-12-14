@@ -9,6 +9,10 @@
 #include"mclib.h"
 #endif
 
+#include"game_rules.h"
+
+#include<string>
+
 
 class CPrefs {
 public:
@@ -20,6 +24,11 @@ public:
 	void setNewName( const char* pNewName );
 	void setNewUnit( const char* pNewUnit );
 	void setNewIP( const char* pNewIP );
+
+	// The rules a new campaign or a single mission starts from: stock, then
+	// each mod's data/config/game_rules.cfg, then the player's own GameRules
+	// keys in options.cfg (code/game_rules_start.h).
+	mc2::rules::GameRules gameRules;
 
 public:
 	long DigitalMasterVolume;
@@ -63,6 +72,14 @@ public:
 	bool	saveTranscripts;
 	bool	tutorials;
 
+private:
+	// options.cfg's GameRules lines as last read or written: which keys the
+	// player wrote, so save() keeps them; and stock with the mods' defaults,
+	// the baseline save() compares against.
+	std::string rulesCfgText;
+	mc2::rules::GameRules modRuleDefaults;
+
+public:
 #if 0
 	long FilterState;
 	long TERRAIN_TXM_SIZE;

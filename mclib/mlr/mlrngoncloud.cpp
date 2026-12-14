@@ -7,6 +7,7 @@
 #if !defined(MLR_MLRCLIPTRICK_HPP)
 #include<mlr/mlrcliptrick.hpp>
 #endif
+#include "math/stuff_glm_bridge.h"
 
 extern DWORD gShowClippedPolys;
 
@@ -123,7 +124,7 @@ void
 {
 	Check_Object(this);
 
-	worldToEffect.Invert(*dInfo->effectToWorld);
+	mc2::math::invert(worldToEffect, *dInfo->effectToWorld);
 
 	Transform(*usedNrOfNGons, numOfVertices);
 
