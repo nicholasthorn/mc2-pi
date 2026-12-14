@@ -314,7 +314,9 @@ done
 # each screen settles, then "[UISMOKE] done" (or "[UISMOKE] FAIL: <why>")
 # and quits. Each walk gets a fresh config directory (XDG_CONFIG_HOME) holding
 # only tests/smoke/campaign-save.fit, so the "Single Mission" list has a
-# mission in it, and nothing the walk saves reaches the real one.
+# mission in it, and nothing the walk saves reaches the real one. With
+# MC2_ACTIVE_MOD the game keeps saves in mods/<id>/savegame there
+# (planning/future-features/QUEST-ONE-APP.md), so the save goes there.
 # MC2_UISMOKE_SAVES tells the driver it may save there: without it, a walk
 # that saves fails rather than write into a player's config.
 # The path must be lower case: the game lowercases the save path
@@ -327,8 +329,9 @@ for w in $UI_WALKS; do
     log="$LOG_DIR/ui$n.log"
     cfg="$CFG_BASE/mc2-uismoke-$$-$n"
     rm -rf "$cfg"
-    if ! mkdir -p "$cfg/.mechcommander2/savegame" \
-            || ! cp "$SRC_DIR/tests/smoke/campaign-save.fit" "$cfg/.mechcommander2/savegame/"; then
+    saves="$cfg/.mechcommander2/savegame"
+    [ -n "${MC2_ACTIVE_MOD:-}" ] && saves="$cfg/.mechcommander2/mods/$MC2_ACTIVE_MOD/savegame"
+    if ! mkdir -p "$saves" || ! cp "$SRC_DIR/tests/smoke/campaign-save.fit" "$saves/"; then
         failed=1
         echo "FAIL ui$n: cannot set up a config directory in $CFG_BASE"
         continue

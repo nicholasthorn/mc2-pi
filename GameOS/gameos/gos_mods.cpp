@@ -3,6 +3,7 @@
 #include "gos_mods.h"
 
 #include "utils/mod_layers.h"
+#include "utils/mod_picker.h"
 
 #include <cstdio>
 #include <cstdlib>
@@ -22,6 +23,9 @@ namespace {
 
 std::string g_active;
 std::vector<std::string> g_layers;   // highest priority first; empty: no mods
+bool g_chosenAtLaunch = false;       // by -mod or MC2_ACTIVE_MOD
+bool g_restart = false;
+std::vector<std::string> g_args;     // this run's command line
 
 bool isFile(const std::string& path)
 {
@@ -78,6 +82,7 @@ bool gos_ModsInit(int argc, char** argv)
 {
     g_active.clear();
     g_layers.clear();
+    g_args.assign(argv, argv + argc);
 
     std::string active;
     if (const char* env = mc2::gate::raw<"MC2_ACTIVE_MOD">())
@@ -85,6 +90,18 @@ bool gos_ModsInit(int argc, char** argv)
     for (int i = 1; i + 1 < argc; ++i)
         if (strcmp(argv[i], "-mod") == 0)
             active = argv[i + 1];
+    g_chosenAtLaunch = !active.empty();
+    // the main menu's MODS choice; a mod since removed plays the base game
+    // (an app that cannot start at all would be worse)
+    std::string options;
+    if (active.empty() && readText("options.cfg", options)) {
+        const std::string saved = mod_picker::optionsActiveMod(options);
+        if (!saved.empty() && mod_layers::validId(saved) && isDir("mods/" + saved))
+            active = saved;
+        else if (!saved.empty())
+            MC2_EVENT_NOVER(Assets, "mod", "options.cfg chooses \"{}\", which is not a folder in mods/: playing the base game",
+                        saved.c_str());
+    }
     const char* envDeps = mc2::gate::raw<"MC2_MOD_DEPS">();
     const std::vector<std::string> extra = mod_layers::splitList(envDeps ? envDeps : "");
     if (active.empty() && extra.empty())
@@ -130,6 +147,67 @@ bool gos_ModsInit(int argc, char** argv)
 const char* gos_ActiveModId()
 {
     return g_active.c_str();
+}
+
+bool gos_ModChosenAtLaunch()
+{
+    return g_chosenAtLaunch;
+}
+
+const char* gos_ModLaunchNote()
+{
+#ifdef __ANDROID__
+    return "mc2args.txt chooses the game (-mod): take it out there to choose here.";
+#else
+    return "The command line chooses the game (-mod): start without it to choose here.";
+#endif
+}
+
+std::vector<gosModEntry> gos_ModEntries(std::string_view stockLabel)
+{
+    std::vector<mod_picker::Folder> folders;
+    std::error_code ec;
+    for (std::filesystem::directory_iterator it("mods", ec), end; !ec && it != end; it.increment(ec)) {
+        try {
+            std::error_code entryError;
+            if (!it->is_directory(entryError))
+                continue;
+            const std::string name = it->path().filename().string();
+            if (mod_layers::validId(name))
+                folders.push_back({ name, manifestOf(name) });
+        } catch (const std::exception&) {
+            // a name the narrow encoding cannot hold (Windows): not a mod id
+        }
+    }
+    return mod_picker::entries(folders, stockLabel);
+}
+
+bool gos_ModsOffered()
+{
+    return mod_picker::hasGames(gos_ModEntries(""));
+}
+
+std::string gos_SaveDir(std::string_view userDir)
+{
+    const std::string dir = mod_picker::saveDir(userDir.empty() ? "." : userDir, g_active);
+    std::error_code ec;
+    std::filesystem::create_directories(dir, ec);   // the game says so if a save fails
+    return dir;
+}
+
+void gos_RequestRestart()
+{
+    g_restart = true;
+}
+
+bool gos_RestartRequested()
+{
+    return g_restart;
+}
+
+std::vector<std::string> gos_RestartArgs()
+{
+    return mod_picker::restartArgs(g_args);
 }
 
 std::string gos_ResolveReadPath(const char* path)
