@@ -151,5 +151,5 @@ with the other host callbacks and `initABL`, as in the remaster.
 | group | #272 | split: `[STATEHASH]` unchanged on desktop GL and GLES (mc2_01 `b0a33e94`, mc2_19 `90af67a0`) |
 | gvehicl | #273 | split: `[STATEHASH]` unchanged on desktop GL and GLES; ratchet baseline rewritten for the moved Win32 sites |
 | controlgui | #275 | split: `[STATEHASH]` unchanged on desktop GL and GLES |
-| mover | (stacked on #275) | split: `[STATEHASH]` unchanged on desktop GL and GLES |
-| ablmc2 | | not started |
+| mover | #276 | split: `[STATEHASH]` unchanged on desktop GL and GLES |
+| ablmc2 | (stacked on #276) | split: `[STATEHASH]` unchanged on desktop GL and GLES; the `best_target` test slice follows `calcBestTarget` |
