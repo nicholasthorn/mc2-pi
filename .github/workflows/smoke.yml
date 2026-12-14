@@ -262,9 +262,11 @@ jobs:
         # on mc2_m09; the scenario makes them fight on mc2_m08, damage on.
         if: matrix.part == 'net' || (needs.changes.outputs.multiplayer != 'false' && !matrix.sanitize)
         # --build-dir (the game and its shaders into gamedata, which the later steps
-        # run from): the multiplayer job has no five-mission step to do it.
+        # run from) in the multiplayer job only, which has no five-mission step
+        # to do it. Not in the others: the copy is already there, and making it
+        # again failed on arm64 with "Text file busy".
         run: |
-          scripts/smoke.sh --game-dir gamedata --build-dir build --missions "mc2_m09" --frames 3000 \
+          scripts/smoke.sh --game-dir gamedata ${{ matrix.part == 'net' && '--build-dir build' || '' }} --missions "mc2_m09" --frames 3000 \
             --ui "" --nethost 2 --timeout 1200 --log-dir smoke-logs/nethost
           scripts/smoke.sh --game-dir gamedata --missions "mc2_m08" --frames 3000 \
             --ui "" --nethost 2 --scenario "$PWD/bench/nethost_m08.fit" --timeout 1200 \
