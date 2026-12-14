@@ -9,6 +9,8 @@
 #include "game_rules_save.h"
 
 #include <cstdio>
+#include <fstream>
+#include <iterator>
 #include <string>
 #include <vector>
 
@@ -29,9 +31,9 @@ std::vector<unsigned char> logisticsFit(const GameRules& rules) {
         out.close();
     }
     std::vector<unsigned char> bytes;
-    if (FILE* f = std::fopen(path, "rb")) {
-        for (int c; (c = std::fgetc(f)) != EOF;) bytes.push_back(static_cast<unsigned char>(c));
-        std::fclose(f);
+    {
+        std::ifstream in(path, std::ios::binary);
+        bytes.assign(std::istreambuf_iterator<char>(in), {});
     }
     std::remove(path);
     return bytes;
@@ -60,7 +62,7 @@ void writeSave(const char* path, const std::vector<unsigned char>& logistics, bo
 std::optional<GameRules> readBack(const char* path) {
     PacketFile in;
     REQUIRE(in.open(path) == NO_ERR);
-    auto rules = mc2::rules::savedCampaignRules(in, "game_rules_save_read_scratch.fit");
+    auto rules = mc2::rules::savedCampaignRules(in);
     in.close();
     std::remove(path);
     return rules;
@@ -72,16 +74,13 @@ TEST_CASE("game rules: an in-mission save's campaign rules read before the rest 
     GameRules magic;
     magic.ai = 1;
     magic.cbillMultiplier = 150;
-    writeSave("game_rules_save_magic.ims", logisticsFit(magic));
-    const auto rules = readBack("game_rules_save_magic.ims");
-    REQUIRE(rules.has_value());
-    CHECK(*rules == magic);
-
     // a stock campaign writes no block, and reads back stock
-    writeSave("game_rules_save_stock.ims", logisticsFit(GameRules{}));
-    const auto stock = readBack("game_rules_save_stock.ims");
-    REQUIRE(stock.has_value());
-    CHECK(*stock == GameRules{});
+    for (const GameRules& saved : {magic, GameRules{}}) {
+        writeSave("game_rules_save.ims", logisticsFit(saved));
+        const auto rules = readBack("game_rules_save.ims");
+        REQUIRE(rules.has_value());
+        CHECK(*rules == saved);
+    }
 }
 
 TEST_CASE("game rules: a save that does not end as Mission::save leaves it gives no rules") {

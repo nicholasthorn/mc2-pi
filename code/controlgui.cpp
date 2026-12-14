@@ -781,7 +781,7 @@ void ControlGui::RenderObjectives()
 				renderObjective( (*iter), OBJECTIVESLEFT, pos, bTotal );
 				if ( (*iter)->Status(Team::home->objectives) == OS_SUCCESSFUL && bTotal )
 				{
-					sum += (*iter)->ResourcePoints();
+					sum += LogisticsData::objectivePayout( *iter );
 					if (!playedObjectiveClick[objectiveNum])
 					{
 						playedObjectiveClick[objectiveNum] = true;
@@ -814,7 +814,7 @@ void ControlGui::RenderObjectives()
 				renderObjective( (*iter), OBJECTIVESLEFT, pos, bTotal );
 				if ( (*iter)->Status(Team::home->objectives) == OS_SUCCESSFUL  && bTotal )
 				{
-					sum += (*iter)->ResourcePoints();
+					sum += LogisticsData::objectivePayout( *iter );
 					if (!playedObjectiveClick[objectiveNum])
 					{
 						playedObjectiveClick[objectiveNum] = true;
@@ -945,7 +945,7 @@ void ControlGui::renderObjective( CObjective* pObjective, long xPos, long yPos, 
 		long dotWidth;
 		
 		char total[64];
-		int amount = pObjective->Status(Team::home->objectives) == OS_SUCCESSFUL ? pObjective->ResourcePoints() : 0;
+		int amount = pObjective->Status(Team::home->objectives) == OS_SUCCESSFUL ? LogisticsData::objectivePayout( pObjective ) : 0;
 		sprintf( total, "%d", amount );
 		width = guiFont.width( total );
 		

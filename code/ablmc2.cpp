@@ -112,7 +112,6 @@
 #include"logisticsdata.h"
 #include"mc2xsupport.h"
 #include"msglines.h"
-#include<filesystem>
 #include<string>
 #include<string_view>
 #include<vector>
@@ -6535,32 +6534,33 @@ long ablFileCreateCB (void** file, const char* fName) {
 
 //-----------------------------------------------------------------------------
 
-bool mc2::brainpolicy::profileInstalled(std::string_view root) {
-	const std::filesystem::path base = std::filesystem::path(root) / "magic-brain-1.45";
-	return fileExists((base / "mod.json").generic_string().c_str(), FILE_ON_DISK) &&
-		fileExists((base / "data/missions/corebrain.abx").generic_string().c_str(), FILE_ON_DISK);
+// True when the Magic profile is installed: its manifest and its corebrain.
+static bool magicProfileInstalled () {
+	return fileExists("mods/magic-brain-1.45/mod.json", FILE_ON_DISK) &&
+		fileExists("mods/magic-brain-1.45/data/missions/corebrain.abx", FILE_ON_DISK);
 }
 
 // The file the AI rule picks for an ABL brain (code/brain_execution_policy.h):
-// Magic's under mods/magic-brain-1.45 for a stock brain with Magic Enhanced
-// chosen and no active mod, else "" (the file asked for). Opening the
-// corebrain logs which library runs.
+// Magic's under mods/magic-brain-1.45 for a stock brain (no active mod, no mod
+// layer holding the file) with Magic Enhanced chosen, else "" (the file asked
+// for). Opening the corebrain logs which library runs.
 static std::string ruledBrainFile (std::string_view fName) {
 
 	const std::string key = mc2::brainpolicy::key(fName);
-	if (!mc2::brainpolicy::profileKey(key) || !mc2::brainpolicy::magicCampaign(gos_ActiveModId()))
+	if (mc2::rules::current().ai != 1 || !mc2::brainpolicy::profileKey(key) ||
+		!mc2::brainpolicy::magicCampaign(gos_ActiveModId()) || gos_ResolveReadPath(key.c_str()) != key)
 		return {};
-	const long ai = mc2::rules::current().ai;
-	const bool installed = ai == 1 && mc2::brainpolicy::profileInstalled();
-	std::string profile = mc2::brainpolicy::magicAsset(key, ai, [installed](std::string_view path) {
-		return installed && fileExists(std::string(path).c_str(), FILE_ON_DISK); });
-	if (key == "data/missions/corebrain.abx" && ai == 1) {
+	const bool installed = magicProfileInstalled();
+	if (key == "data/missions/corebrain.abx") {
 		if (installed)
 			MC2_LOG(Io, Info, "[GAME_RULES] AI Magic Enhanced: brains from mods/magic-brain-1.45");
 		else
 			MC2_LOG(Io, Warn, "[GAME_RULES] AI Magic Enhanced chosen, but mods/magic-brain-1.45 is not installed: the original brains run");
 	}
-	return profile;
+	if (!installed)
+		return {};
+	return mc2::brainpolicy::magicAsset(key, 1, [](std::string_view path) {
+		return fileExists(std::string(path).c_str(), FILE_ON_DISK) != 0; });
 }
 
 long ablFileOpenCB (void** file, const char* fName) {

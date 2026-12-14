@@ -3,7 +3,7 @@
 //
 // The AI rule's brain choice (GameRules::ai, code/game_rules.h). From the
 // Vulkan remaster's file of the same name: only the Magic Enhanced part, as
-// theirs. Their TechBrain policy (ai 2 to 5, decide(), the per-mission
+// theirs (their profileInstalled is a static in code/ablmc2.cpp). Their TechBrain policy (ai 2 to 5, decide(), the per-mission
 // Policy) is not ported; those levels are not offered here.
 //
 //   0 Original        the stock ABL brains, untouched.
@@ -52,8 +52,5 @@ inline std::string key(std::string_view path) {
 	}
 	return k;
 }
-
-// True when the Magic profile is installed under `root` ("mods"): its manifest and its corebrain.
-bool profileInstalled(std::string_view root = "mods");
 
 }  // namespace mc2::brainpolicy

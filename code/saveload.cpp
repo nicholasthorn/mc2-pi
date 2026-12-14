@@ -699,16 +699,14 @@ void Mission::load (const char *loadFileName)
 	sprintf(tmpString,"%u",timeGetTime());
 
 	// The AI rule picks the ABL brains loaded below (code/brain_execution_policy.h),
-	// and the saved campaign's rules come with its logistics data near the end:
-	// read them first. They are published again once that data loads.
+	// which must be the ones the save was made with; the saved campaign's rules
+	// come with its logistics data near the end, so read its AI rule first, as
+	// the remaster does. All its rules are published once that data loads.
 	{
-		FullPathFileName rulesTmpName;
-		rulesTmpName.init(savePath,tmpString,".ftr");
-		const std::optional<mc2::rules::GameRules> savedRules = mc2::rules::savedCampaignRules(loadFile, static_cast<const char*>(rulesTmpName));
-		if (savedRules)
-			LogisticsData::publishRules(*savedRules);
-		else
-			LogisticsData::publishRules();
+		mc2::rules::GameRules rules = mc2::rules::current();
+		if (const std::optional<mc2::rules::GameRules> saved = mc2::rules::savedCampaignRules(loadFile))
+			rules.ai = saved->ai;
+		LogisticsData::publishRules(rules);
 	}
 
 	//-------------------------------------------

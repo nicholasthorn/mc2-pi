@@ -1430,8 +1430,7 @@ void	LogisticsData::setMissionCompleted( )
 	{
 		if ( (*oIter)->Status(Team::home->objectives) == OS_SUCCESSFUL )
 		{
-			// the C-Bill multiplier rule (code/economy_rules.h): exact at 100
-			addCBills( mc2::rules::payoutScaled( (*oIter)->ResourcePoints(), mc2::rules::current().cbillMultiplier ) );
+			addCBills( objectivePayout( *oIter ) );
 		}
 	}
 
@@ -2920,6 +2919,12 @@ void	LogisticsData::publishRules( const mc2::rules::GameRules& rules )
 			published.ai, published.calledShots, published.pilotSkillWeight, published.salvage, published.cbillMultiplier );
 	else if ( networked && !( rules == mc2::rules::GameRules{} ) )
 		MC2_LOG( Io, Warn, "[GAME_RULES] networked game: the campaign's rules are set aside, every peer plays stock" );
+}
+
+// the C-Bill multiplier rule (code/economy_rules.h): exact at 100
+int	LogisticsData::objectivePayout( CObjective* objective )
+{
+	return mc2::rules::payoutScaled( objective->ResourcePoints(), mc2::rules::current().cbillMultiplier );
 }
 
 const mc2::rules::GameRules&	LogisticsData::getRules() const

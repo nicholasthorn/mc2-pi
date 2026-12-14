@@ -14,50 +14,40 @@
 #include "game_rules_fit.h"
 #include "packet.h"
 
-#include <cstdio>
 #include <cstring>
 #include <optional>
-#include <string>
-#include <string_view>
 #include <vector>
 
 namespace mc2::rules {
 
 // The saved campaign's rules, or none when the file does not end as
-// Mission::save leaves it. scratchPath is a file name to write the packet to
-// (FitIniFile reads from a file); it is removed again.
-inline std::optional<GameRules> savedCampaignRules(PacketFile& save, std::string_view scratchPath) {
+// Mission::save leaves it.
+inline std::optional<GameRules> savedCampaignRules(PacketFile& save) {
     int end = save.getNumPackets() - 1;
-    for (int type = STORAGE_TYPE_NUL; end >= 0; --end) {
+    int type = STORAGE_TYPE_NUL;
+    for (; end >= 0; --end) {
         save.readPacketOffset(end, &type);
         if (type != STORAGE_TYPE_NUL)
             break;
     }
     char tag[4] = {};
-    if (end < 2 || save.seekPacket(end) != NO_ERR || save.getPacketSize() != sizeof(tag))
+    if (end < 2 || save.readPacket(end, reinterpret_cast<unsigned char*>(tag)) != sizeof(tag) ||
+        std::memcmp(tag, "END", sizeof(tag)) != 0)
         return std::nullopt;
-    save.readPacket(end, reinterpret_cast<unsigned char*>(tag));
     const int logistics = end - 2;
-    if (std::memcmp(tag, "END", sizeof(tag)) != 0 || save.seekPacket(logistics) != NO_ERR || save.getPacketSize() <= 0)
+    if (save.seekPacket(logistics) != NO_ERR || save.getPacketSize() <= 0)
         return std::nullopt;
-    std::vector<unsigned char> data(static_cast<size_t>(save.getPacketSize()));
-    save.readPacket(logistics, data.data());
+    std::vector<char> data(static_cast<size_t>(save.getPacketSize()));
+    save.readPacket(logistics, reinterpret_cast<unsigned char*>(data.data()));
 
-    const std::string scratchFile(scratchPath);
-    std::optional<GameRules> rules;
-    {
-        File scratch;
-        if (scratch.create(scratchFile.c_str()) != NO_ERR)
-            return std::nullopt;
-        scratch.write(data.data(), static_cast<unsigned long>(data.size()));
-    }
-    {
-        FitIniFile fit;
-        if (fit.open(scratchFile.c_str()) == NO_ERR)
-            rules = loadRules(fit);
-    }
-    std::remove(scratchFile.c_str());
-    return rules;
+    // FitIniFile reads a FIT held in memory through a parent File
+    File memory;
+    if (memory.open(data.data(), static_cast<int>(data.size())) != NO_ERR)
+        return std::nullopt;
+    FitIniFile fit;
+    if (fit.open(&memory, static_cast<unsigned long>(data.size())) != NO_ERR)
+        return std::nullopt;
+    return loadRules(fit);
 }
 
 }  // namespace mc2::rules
