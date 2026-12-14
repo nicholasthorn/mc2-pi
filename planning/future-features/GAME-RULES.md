@@ -1,8 +1,8 @@
 # Game rules, Battle Value and the Magic AI rule
 
-Status: spec, not built. Step 16 of `REMASTER-ALIGNMENT.md`, written
-2026-12-13 from the Vulkan remaster at `c5bc87466`. Needs step 14 (the
-headers, `REMASTER-HEADERS.md`, branch `feature/remaster-pure-logic`) and
+Status: part 1 landed (#235); part 2 open (#250); part 3 not built. Step 16 of
+`REMASTER-ALIGNMENT.md`, written 2026-12-13 from the Vulkan remaster at
+`c5bc87466`. Needs step 14 (the headers, `REMASTER-HEADERS.md`, #232) and
 the Magic Brain mod loading (`magic_brain_compat.py`, `tdebugstring`,
 PR #230). The decisions marked **(ask)** were answered on 2026-12-13
 (see "Decisions").
@@ -82,6 +82,23 @@ Three PRs, each behind defaults that play exactly as today.
 - Not taken: their `Mods` selection and `newCampaignDefaults()` (Magic AI
   and two Magic packs on for every new campaign). Ours keeps `GameRules{}`
   for new campaigns. **(ask)** confirm.
+- Built (PR #250):
+  - `code/game_rules_start.h` (pure, `test_game_rules_start.cpp`): the
+    start rules (stock, the mods' rule files lowest priority first, the
+    player's keys) and which keys `options.cfg` keeps.
+  - `CPrefs::gameRules`, read at load; `save()` writes back each key that
+    differs from the mods' defaults or that the file already held, as the
+    2001 writer rewrites the whole file.
+  - `gos_ModLayerTexts` reads one file from every mod layer.
+  - `LogisticsMissionInfo` holds the campaign's rules, saved and read
+    through `code/game_rules_fit.h` (their `readFit` / `writeFit` through
+    our `FitIniFile`). A new campaign, a single mission and the start-up
+    campaign take `prefs.gameRules`.
+  - `LogisticsData::publishRules` at `Mission::init` and after an
+    in-mission save is restored; `MPlayer` publishes stock. The snapshot is
+    logged (`[GAME_RULES]`) only when it is not stock.
+  - Nothing reads the rules yet but the mech bay's estimate (the AI rule):
+    part 3 makes them live.
 
 ### 3. The dialog and the live rules (M)
 

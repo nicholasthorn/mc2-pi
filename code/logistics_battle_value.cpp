@@ -53,6 +53,12 @@ PartKind kindOf(LogisticsComponent& c) {
 }
 }  // namespace
 
+// The rules of the campaign or single mission in logistics: the published
+// snapshot is the last mission's, which may be another campaign's.
+static const mc2::rules::GameRules& bayRules() {
+    return LogisticsData::instance ? LogisticsData::instance->getRules() : mc2::rules::current();
+}
+
 int variantValue(LogisticsVariant& variant) {
     const Profile* profile = loadedProfile();
     if (!profile) return 0;
@@ -70,9 +76,7 @@ int variantValue(LogisticsVariant& variant) {
         loadout.parts.push_back({kindOf(c), c.getID(), c.getRangeType(), c.getDamage(), c.getMissilesOnHit(),
                                  c.getRecycleTime(), c.getHeat()});
     }
-    // Rules are published at mission start; between missions this is the
-    // last published set, or stock rules.
-    return loadoutValue(loadout, *profile, mc2::rules::current());
+    return loadoutValue(loadout, *profile, bayRules());
 }
 
 std::string lanceDifficultyLine() {
@@ -90,7 +94,7 @@ std::string lanceDifficultyLine() {
         lance += dif::mechStrength(variantValue(*mech->getVariant()), pilot ? pilot->getGunnery() : 50.0f,
                                    pilot ? pilot->getPiloting() : 50.0f);
     }
-    const dif::Tier* tier = dif::tierFor(dif::ratio(lance, mission, mc2::rules::current().ai));
+    const dif::Tier* tier = dif::tierFor(dif::ratio(lance, mission, bayRules().ai));
     if (!tier) return {};
     std::string text = std::string("ESTIMATED DIFFICULTY: ") + tier->name;
     for (char& c : text) c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
