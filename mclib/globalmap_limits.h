@@ -2,11 +2,16 @@
 // globalmap_limits.h: the range checks for the counts a global move map
 // reads from a mission .pak, and for the areas the map builder numbers.
 //
-// From the Vulkan remaster's mclib/globalmap_limits.h (16704d09d, 7fd253df3),
-// with our limits: the stock MAX_GLOBALMAP_AREAS / MAX_GLOBALMAP_DOORS /
-// MAX_MAP_CELL_WIDTH, which move.cpp pins equal with static_asserts. A count
-// out of range is mod content to refuse, before it sizes a buffer or walks a
-// table; every stock, Omnitech, MC2X and Dark Gray map is well inside them.
+// From the Vulkan remaster's mclib/globalmap_limits.h (16704d09d, 7fd253df3).
+// The area and door limits are the stock MAX_GLOBALMAP_AREAS /
+// MAX_GLOBALMAP_DOORS, which move.cpp pins equal with static_asserts: fixed
+// tables (and mover.cpp's per-area scratch) are sized by them. No table is
+// sized by the cell count: the area map is allocated from the header's own
+// height and width, so the cell limit only bounds that allocation, and is the
+// remaster's 3,072 a side. (MAX_MAP_CELL_WIDTH, 720, is the terrain part-id
+// stride, not a map size: MC2X's REAP3 maps are 900 x 900 cells.) A count out
+// of range is mod content to refuse, before it sizes a buffer or walks a
+// table; every stock, Omnitech, MC2X and Dark Gray map is inside them.
 //
 // Self-contained (no move.h) so the unit tests can use it.
 //---------------------------------------------------------------------------
@@ -16,7 +21,7 @@
 
 namespace mc2::globalmap
 {
-inline constexpr long kMaxCellsPerSide = 720;
+inline constexpr long kMaxCellsPerSide = 3072;
 inline constexpr long kMaxAreas = 10000;
 inline constexpr long kMaxDoors = 10000;
 // The builder refuses an area with more than 255 doors, so a door side links

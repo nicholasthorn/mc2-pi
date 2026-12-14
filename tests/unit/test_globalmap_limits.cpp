@@ -2,7 +2,7 @@
 //
 // The range checks a global move map applies to the counts it reads from a
 // .pak (mclib/globalmap_limits.h). Ported from the Vulkan remaster
-// (16704d09d, 7fd253df3), at our stock limits. Each count has its own case,
+// (16704d09d, 7fd253df3): its cell limit, our stock area and door limits. Each count has its own case,
 // so a limit cannot be loosened or dropped unseen.
 
 #include "doctest.h"
@@ -16,7 +16,7 @@ namespace gm = mc2::globalmap;
 namespace
 {
 
-// about the largest map in the data: 540 x 540 cells, 1,099 areas, 1,587 doors
+// about the largest stock-sized map: 540 x 540 cells, 1,099 areas, 1,587 doors
 gm::HeaderCounts largeStock()
 {
 	gm::HeaderCounts c;
@@ -31,7 +31,29 @@ gm::HeaderCounts largeStock()
 	return c;
 }
 
+// MC2X's REAP3 maps: 300 tiles a side, so 900 x 900 cells (reap3m24, the
+// most areas of them). #237 tied the cell limit to MAX_MAP_CELL_WIDTH (720)
+// and refused all 24 of them.
+gm::HeaderCounts mc2xReap3()
+{
+	gm::HeaderCounts c;
+	c.height = 900;
+	c.width = 900;
+	c.sectorHeight = 30;
+	c.sectorWidth = 30;
+	c.numAreas = 3304;
+	c.numDoors = 2786;
+	c.numDoorInfos = 5572;
+	c.numDoorLinks = 28976;
+	return c;
+}
+
 } // namespace
+
+TEST_CASE("globalmap: MC2X's 900 x 900 maps are accepted")
+{
+	CHECK(gm::rejectHeaderCounts(mc2xReap3()) == nullptr);
+}
 
 TEST_CASE("globalmap: the area cap refuses a count past the stock limit")
 {
