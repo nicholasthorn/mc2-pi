@@ -120,7 +120,7 @@ TG_MultiShapePtr TG_TypeMultiShape::CreateFrom (void)
 
 	//listOfShapes
 	newShape->numTG_Shapes = numTG_TypeShapes;
-	newShape->listOfShapes = (TG_ShapeRecPtr)TG_Shape::tglHeap->Malloc(sizeof(TG_ShapeRec) * numTG_TypeShapes);
+	newShape->listOfShapes = (TG_ShapeRecPtr)malloc(sizeof(TG_ShapeRec) * numTG_TypeShapes);
 	gosASSERT(newShape->listOfShapes != NULL);
 
 	memset(newShape->listOfShapes,0,sizeof(TG_ShapeRec) * numTG_TypeShapes);
@@ -188,7 +188,7 @@ long TG_TypeMultiShape::LoadBinaryCopy (const char *fileName)
 		//ListOfTextures
 		if (numTextures)
 		{
-			listOfTextures = (TG_TexturePtr)TG_Shape::tglHeap->Malloc(sizeof(TG_Texture) * numTextures);
+			listOfTextures = (TG_TexturePtr)malloc(sizeof(TG_Texture) * numTextures);
 			gosASSERT(listOfTextures != NULL);
 		
 			binFile.read((MemoryPtr)listOfTextures,sizeof(TG_Texture) * numTextures);
@@ -199,7 +199,7 @@ long TG_TypeMultiShape::LoadBinaryCopy (const char *fileName)
 		}
 	
 		//listOfShapes
-		listOfTypeShapes = (TG_TypeNodePtr *)TG_Shape::tglHeap->Malloc(sizeof(TG_TypeNodePtr) * numTG_TypeShapes);
+		listOfTypeShapes = (TG_TypeNodePtr *)malloc(sizeof(TG_TypeNodePtr) * numTG_TypeShapes);
 		gosASSERT(listOfTypeShapes != NULL);
 	
 		memset(listOfTypeShapes,0,sizeof(TG_TypeNodePtr) * numTG_TypeShapes);
@@ -329,12 +329,12 @@ void TG_TypeMultiShape::destroy (void)
 	}
 
 	if (listOfTypeShapes)
-		TG_Shape::tglHeap->Free(listOfTypeShapes);
+		free(listOfTypeShapes);
 		
 	listOfTypeShapes = NULL;
 
 	if (listOfTextures)
-		TG_Shape::tglHeap->Free(listOfTextures);
+		free(listOfTextures);
 	listOfTextures= NULL;
 
 	numTextures = 0;
@@ -356,13 +356,14 @@ void TG_MultiShape::destroy (void)
 	{
 		if (listOfShapes[i].node)
 		{
-			listOfShapes[i].node->destroy();
-			TG_Shape::tglHeap->Free(listOfShapes[i].node);
+			// Made with placement new in CreateFrom; ~TG_Shape calls destroy().
+			listOfShapes[i].node->~TG_Shape();
+			free(listOfShapes[i].node);
 		}
 	}
 
 	if (listOfShapes)
-		TG_Shape::tglHeap->Free(listOfShapes);
+		free(listOfShapes);
 	listOfShapes = NULL;	
 
 	numTG_Shapes = 0;
@@ -558,7 +559,7 @@ long TG_TypeMultiShape::LoadTGMultiShapeFromASE (const char *fileName, bool forc
 		if (numTextures)
 		{
 			numTextures *= 2;
-			listOfTextures = (TG_TexturePtr)TG_Shape::tglHeap->Malloc(sizeof(TG_Texture) * numTextures);
+			listOfTextures = (TG_TexturePtr)malloc(sizeof(TG_Texture) * numTextures);
 			gosASSERT(listOfTextures != NULL);
 			memset(listOfTextures,0x0,sizeof(TG_Texture) * numTextures);
 
@@ -687,7 +688,7 @@ long TG_TypeMultiShape::LoadTGMultiShapeFromASE (const char *fileName, bool forc
 			aseScan = strstr(aseScan,ASE_HELP_OBJECT);
 		}
 	
-		listOfTypeShapes = (TG_TypeNodePtr *)TG_Shape::tglHeap->Malloc(sizeof(TG_TypeNodePtr) * (numTG_TypeShapes+1));
+		listOfTypeShapes = (TG_TypeNodePtr *)malloc(sizeof(TG_TypeNodePtr) * (numTG_TypeShapes+1));
 		gosASSERT(listOfTypeShapes != NULL);
 	
 		memset(listOfTypeShapes,0,sizeof(TG_TypeNodePtr) * (numTG_TypeShapes+1));
@@ -1848,7 +1849,7 @@ TG_MultiShapePtr TG_MultiShape::Detach (const char *nodeName)
 	resultShape->myMultiType = myMultiType;
 	resultShape->numTG_Shapes = curShape;
 	
-	resultShape->listOfShapes = (TG_ShapeRecPtr)TG_Shape::tglHeap->Malloc(sizeof(TG_ShapeRec) * curShape);
+	resultShape->listOfShapes = (TG_ShapeRecPtr)malloc(sizeof(TG_ShapeRec) * curShape);
 	gosASSERT(resultShape->listOfShapes != NULL);
 
 	memset(resultShape->listOfShapes,0,sizeof(TG_ShapeRec) * curShape);
@@ -1892,7 +1893,7 @@ TG_MultiShapePtr TG_MultiShape::Detach (const char *nodeName)
 	
  	//-------------------------------------------------------------
 	// Rebuild the currentShape heirarchy to reflect removed things
-	TG_ShapeRecPtr newListOfShapes = (TG_ShapeRecPtr)TG_Shape::tglHeap->Malloc(sizeof(TG_ShapeRec) * (numTG_Shapes - curShape));
+	TG_ShapeRecPtr newListOfShapes = (TG_ShapeRecPtr)malloc(sizeof(TG_ShapeRec) * (numTG_Shapes - curShape));
 	gosASSERT(newListOfShapes != NULL);
 
 	memset(newListOfShapes,0,sizeof(TG_ShapeRec) * (numTG_Shapes - curShape));
@@ -1910,7 +1911,7 @@ TG_MultiShapePtr TG_MultiShape::Detach (const char *nodeName)
 	//-------------------------------------------------------------
 	// Move the new list over the old list.
 	if (listOfShapes)
-		TG_Shape::tglHeap->Free(listOfShapes);
+		free(listOfShapes);
 	listOfShapes = newListOfShapes;
 	
 	numTG_Shapes -= curShape;
@@ -2037,7 +2038,7 @@ void _TG_Animation::LoadBinaryCopy (File *binFile)
 		size_t quatSize = sizeof(Stuff::UnitQuaternion) * numFrames;
 		if ((size_t)quatRAM > quatSize)
 			quatSize = (size_t)quatRAM;
-		quat = (Stuff::UnitQuaternion *)TG_Shape::tglHeap->Malloc(quatSize); 
+		quat = (Stuff::UnitQuaternion *)malloc(quatSize); 
 		binFile->read((MemoryPtr)quat,quatRAM);	
 	}
 	else
@@ -2050,7 +2051,7 @@ void _TG_Animation::LoadBinaryCopy (File *binFile)
 		size_t posSize = sizeof(Stuff::Point3D) * numFrames;
 		if ((size_t)posRAM > posSize)
 			posSize = (size_t)posRAM;
-		pos = (Stuff::Point3D *)TG_Shape::tglHeap->Malloc(posSize); 
+		pos = (Stuff::Point3D *)malloc(posSize); 
 		binFile->read((MemoryPtr)pos,posRAM);	
 	}
 	else
@@ -2072,7 +2073,7 @@ long TG_AnimateShape::LoadBinaryCopy (const char *fileName)
 		
 		if (count)
 		{
-			listOfAnimation = (TG_AnimationPtr)TG_Shape::tglHeap->Malloc(sizeof(TG_Animation) * count);
+			listOfAnimation = (TG_AnimationPtr)malloc(sizeof(TG_Animation) * count);
 			gosASSERT(listOfAnimation != NULL);
  			
 			for (long i=0;i<count;i++)
@@ -2126,15 +2127,15 @@ void TG_AnimateShape::destroy (void)
 	{
 		for ( int i = 0; i < count; ++i )
 		{
-			TG_Shape::tglHeap->Free( listOfAnimation[i].pos );
+			free(listOfAnimation[i].pos );
 			listOfAnimation[i].pos = NULL;
 
-			TG_Shape::tglHeap->Free( listOfAnimation[i].quat );
+			free(listOfAnimation[i].quat );
 			listOfAnimation[i].quat = NULL;
 		}
 
 		if (listOfAnimation)
-			TG_Shape::tglHeap->Free(listOfAnimation);
+			free(listOfAnimation);
 			
 		listOfAnimation = NULL;
 	}
@@ -2290,7 +2291,7 @@ long TG_AnimateShape::LoadTGMultiShapeAnimationFromASE (const char *fileName, TG
 		//----------------------------------------------------------------------------
 		// For each TG_Shape in MultiShape passed in, find any and all animation Data
 		count = shape->GetNumShapes();
-		listOfAnimation = (TG_AnimationPtr)TG_Shape::tglHeap->Malloc(sizeof(TG_Animation) * shape->GetNumShapes());
+		listOfAnimation = (TG_AnimationPtr)malloc(sizeof(TG_Animation) * shape->GetNumShapes());
 		gosASSERT(listOfAnimation != NULL);
 	
 		//----------------------------------------------------------------------------
@@ -2373,7 +2374,7 @@ long TG_AnimateShape::LoadTGMultiShapeAnimationFromASE (const char *fileName, TG
 		
 						//-----------------------------------------------------------
 						// We have positional data at least.  Store everything off.
-						listOfAnimation[i].pos = (Stuff::Point3D *)TG_Shape::tglHeap->Malloc(sizeof(Stuff::Point3D) * numFrames);
+						listOfAnimation[i].pos = (Stuff::Point3D *)malloc(sizeof(Stuff::Point3D) * numFrames);
 		
 						strcpy(listOfAnimation[i].nodeId,nodeId);
 						listOfAnimation[i].numFrames = numFrames;
@@ -2445,7 +2446,7 @@ long TG_AnimateShape::LoadTGMultiShapeAnimationFromASE (const char *fileName, TG
 		
 						//-----------------------------------------------------------
 						// We have rotational data at least.  Store everything off.
-						listOfAnimation[i].quat = (Stuff::UnitQuaternion *)TG_Shape::tglHeap->Malloc(sizeof(Stuff::UnitQuaternion) * numFrames);
+						listOfAnimation[i].quat = (Stuff::UnitQuaternion *)malloc(sizeof(Stuff::UnitQuaternion) * numFrames);
 						gosASSERT(listOfAnimation[i].quat != NULL);
 		
 						//-------------------------------------------

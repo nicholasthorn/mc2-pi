@@ -129,9 +129,6 @@ extern float			MaxVisualRadius;
 extern float			WeaponRange[NUM_FIRERANGES];
 extern GameLog*			BugLog;
 
-UserHeapPtr				AblStackHeap = NULL;
-UserHeapPtr				AblCodeHeap = NULL;
-UserHeapPtr				AblSymbolHeap = NULL;
 
 extern bool				GeneralAlarm;
 extern bool 			friendlyDestroyed;
@@ -6502,70 +6499,17 @@ void execSetKeepMoving (void) {
 
 //*****************************************************************************
 
-void* ablSystemMallocCallback (unsigned long memSize) {
+// ABL's system, stack, code and symbol memory all come from malloc.
+void* ablMallocCallback (unsigned long memSize) {
 
-	return(systemHeap->Malloc(memSize));
+	return(malloc(memSize));
 }
 
 //-----------------------------------------------------------------------------
 
-void* ablStackMallocCallback (unsigned long memSize) {
+void ablFreeCallback (void* memBlock) {
 
-	if (!AblSymbolHeap)
-		Fatal(0, " ablSymbolMallocCallback: NULL heap ");
-	return(AblStackHeap->Malloc(memSize));
-}
-
-//-----------------------------------------------------------------------------
-
-void* ablCodeMallocCallback (unsigned long memSize) {
-
-	if (!AblCodeHeap)
-		Fatal(0, " ablCodeFreeCallback: NULL heap ");
-	return(AblCodeHeap->Malloc(memSize));
-}
-
-//-----------------------------------------------------------------------------
-
-void* ablSymbolMallocCallback (unsigned long memSize) {
-
-	if (!AblSymbolHeap)
-		Fatal(0, " ablSymbolMallocCallback: NULL heap ");
-	return(AblSymbolHeap->Malloc(memSize));
-}
-
-//-----------------------------------------------------------------------------
-
-void ablSystemFreeCallback (void* memBlock) {
-
-	systemHeap->Free(memBlock);
-}
-
-//-----------------------------------------------------------------------------
-
-void ablStackFreeCallback (void* memBlock) {
-
-	if (!AblStackHeap)
-		Fatal(0, " ablStackFreeCallback: NULL heap ");
-	AblStackHeap->Free(memBlock);
-}
-
-//-----------------------------------------------------------------------------
-
-void ablCodeFreeCallback (void* memBlock) {
-
-	if (!AblCodeHeap)
-		Fatal(0, " ablCodeFreeCallback: NULL heap ");
-	AblCodeHeap->Free(memBlock);
-}
-
-//-----------------------------------------------------------------------------
-
-void ablSymbolFreeCallback (void* memBlock) {
-
-	if (!AblSymbolHeap)
-		Fatal(0, " ablSymbolFreeCallback: NULL heap ");
-	AblSymbolHeap->Free(memBlock);
+	free(memBlock);
 }
 
 //*****************************************************************************
@@ -7769,35 +7713,18 @@ void execSetMechGesture (void) {
 
 void initABL (void) {
 
-	// Twice stock's sizes, for the doubled limits below (Omnitech 6.28 puts
-	// all of ABL in one 4,096,000-byte heap)
-	AblSymbolHeap = new UserHeap;
-	long heapErr = AblSymbolHeap->init(1535999);
-	if (heapErr != NO_ERR)
-		ABL_Fatal(0, "ABLi_init: unable to create ABL symbol table heap");
-
-	AblStackHeap = new UserHeap;
-	heapErr = AblStackHeap->init(1023999);
-	if (heapErr != NO_ERR)
-		ABL_Fatal(0, "ABLi_init: unable to create ABL stack heap");
-
-	AblCodeHeap = new UserHeap;
-	heapErr = AblCodeHeap->init(614399);
-	if (heapErr != NO_ERR)
-		ABL_Fatal(0, "ABLi_init: unable to create ABL code heap");
-
 	ABLi_init(ABL_RUNTIME_STACK_SIZE,
 			  ABL_MAX_CODE_BUFFER_SIZE,
 			  ABL_MAX_REGISTERED_MODULES,
 			  ABL_MAX_STATIC_VARIABLES,
-			  ablSystemMallocCallback,
-			  ablStackMallocCallback,
-			  ablCodeMallocCallback,
-			  ablSymbolMallocCallback,
-			  ablSystemFreeCallback,
-			  ablStackFreeCallback,
-			  ablCodeFreeCallback,
-			  ablSymbolFreeCallback,
+			  ablMallocCallback,
+			  ablMallocCallback,
+			  ablMallocCallback,
+			  ablMallocCallback,
+			  ablFreeCallback,
+			  ablFreeCallback,
+			  ablFreeCallback,
+			  ablFreeCallback,
 			  ablFileCreateCB,
 			  ablFileOpenCB,
 			  ablFileCloseCB,
@@ -8127,19 +8054,6 @@ void initABL (void) {
 void closeABL (void) {
 
 	ABLi_close();
-
-	if (AblSymbolHeap) {
-		delete AblSymbolHeap;
-		AblSymbolHeap = NULL;
-	}
-	if (AblStackHeap) {
-		delete AblStackHeap;
-		AblStackHeap = NULL;
-	}
-	if (AblCodeHeap) {
-		delete AblCodeHeap;
-		AblCodeHeap = NULL;
-	}
 }
 
 //*****************************************************************************

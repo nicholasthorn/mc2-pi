@@ -35,7 +35,6 @@ RadioPtr	  		Radio::radioList[MAX_RADIOS];	//Warriors no longer delete their rad
 bool				Radio::radioListGo = false;
 bool				Radio::messageInfoLoaded = false;
 long				Radio::currentRadio = 0;
-UserHeapPtr			Radio::radioHeap = NULL;
 PacketFilePtr		Radio::messagesFile[MAX_RADIOS];
 
 RadioMessageInfo	messageInfo[RADIO_MESSAGE_COUNT];
@@ -43,7 +42,7 @@ RadioMessageInfo	messageInfo[RADIO_MESSAGE_COUNT];
 //------------------------------------------------------------------------------------------
 // Class Radio
 //------------------------------------------------------------------------------------------
-// The first radio of a game clears the radio list and makes the radio heap.
+// The first radio of a game clears the radio list.
 // This was in Radio::operator new; radios now come from the global new.
 void Radio::setupList (void)
 {
@@ -57,15 +56,31 @@ void Radio::setupList (void)
 		}
 		
 		currentRadio = 0;
-		
-		radioHeap = new UserHeap;
-		radioHeap->init((4096 * 51)-1,"Radios");
-		radioHeap->setMallocFatals(false);
 	}
 }
 
 //-------------------------------------------------------------------------------
-long Radio::init (char *fileName, unsigned long heapSize, char *movie)
+void freeRadioData (RadioData* msg)
+{
+	if (!msg)
+		return;
+
+	for (long j=0;j<MAX_FRAGMENTS;j++)
+	{
+		free(msg->data[j]);
+		msg->data[j] = NULL;
+		// sebi: TEMP AND UGLY! have to make it because noise sample fails to load and then game logic goes belly up
+		// and somehow just plays 2 times main radio message
+		if (msg->noise[j] != (MemoryPtr)-1)
+			free(msg->noise[j]);
+		msg->noise[j] = NULL;
+	}
+
+	free(msg);
+}
+
+//-------------------------------------------------------------------------------
+long Radio::init (char *fileName, char *movie)
 {
 	// radioList[] and messagesFile[] hold MAX_RADIOS: refuse one more, and the
 	// warrior goes without a radio, as when its file does not load (remaster 95ef16a6e)
@@ -178,7 +193,7 @@ long i, roll, callsign, fragmentNum, dropOut = 0;
 	if ((messageInfo[msgType].messageMapping + i) >= messagesFile[radioID]->getNumPackets())
 		return(NO_PLAY);
 
-	RadioData *msgData = (RadioData *)radioHeap->Malloc(sizeof(RadioData));
+	RadioData *msgData = (RadioData *)malloc(sizeof(RadioData));
 	if (!msgData)
 	{
 		return(NO_PLAY);
@@ -190,7 +205,6 @@ long i, roll, callsign, fragmentNum, dropOut = 0;
 	msgData->msgType = msgType;
 	msgData->msgId = messageInfo[msgType].messageMapping + i;
 	msgData->movieCode = messageInfo[msgType].movieCode;
-	msgData->msgHeap = radioHeap;
 	msgData->turnQueued = turn;
 			
 	msgData->priority = messageInfo[msgType].priority;
@@ -236,10 +250,10 @@ long i, roll, callsign, fragmentNum, dropOut = 0;
 		{
 
 			unsigned long messageSize = messagesFile[radioID]->getPacketSize();
-			msgData->data[fragmentNum] = (MemoryPtr)radioHeap->Malloc(messageSize);
+			msgData->data[fragmentNum] = (MemoryPtr)malloc(messageSize);
 			if (!msgData->data[fragmentNum]) 
 			{
-				radioHeap->Free(msgData);
+				free(msgData);
 				return(NO_PLAY);
 			}
 			messagesFile[radioID]->readPacket(callsign,msgData->data[fragmentNum]);
@@ -251,15 +265,15 @@ long i, roll, callsign, fragmentNum, dropOut = 0;
 	if (messagesFile[radioID]->seekPacket(msgData->msgId) == NO_ERR)
 	{
 		unsigned long messageSize = messagesFile[radioID]->getPacketSize();
-		msgData->data[fragmentNum] = (MemoryPtr)radioHeap->Malloc(messageSize);
+		msgData->data[fragmentNum] = (MemoryPtr)malloc(messageSize);
 		if (!msgData->data[fragmentNum]) 
 		{
 			while (fragmentNum >= 0)
 			{
-				radioHeap->Free(msgData->data[fragmentNum]);
+				free(msgData->data[fragmentNum]);
 				fragmentNum--;
 			}
-			radioHeap->Free(msgData);
+			free(msgData);
 			return(NO_PLAY);
 		}
 		
@@ -267,7 +281,7 @@ long i, roll, callsign, fragmentNum, dropOut = 0;
         if(messagesFile[radioID]->readPacket(msgData->msgId,msgData->data[fragmentNum])) {
     		msgData->dataSize[fragmentNum] = messageSize;
         } else {
-            radioHeap->Free(msgData->data[fragmentNum]);
+            free(msgData->data[fragmentNum]);
             msgData->data[fragmentNum] = NULL;
         }
         
@@ -275,12 +289,12 @@ long i, roll, callsign, fragmentNum, dropOut = 0;
 		if (noiseFile->seekPacket(msgData->noiseId) == NO_ERR)
 		{
 			unsigned long messageSize = noiseFile->getPacketSize();
-			msgData->noise[0] = (MemoryPtr)radioHeap->Malloc(messageSize);
+			msgData->noise[0] = (MemoryPtr)malloc(messageSize);
 			if (!msgData->noise[0])
 			{
-				radioHeap->Free(msgData);
 				if (fragmentNum > 0)
-					radioHeap->Free(msgData->data[0]);
+					free(msgData->data[0]);
+				free(msgData);
 
 				return(NO_PLAY);
 			}
@@ -289,7 +303,7 @@ long i, roll, callsign, fragmentNum, dropOut = 0;
 			if(noiseFile->readPacket(msgData->noiseId,msgData->noise[0])) {
 				msgData->noiseSize[fragmentNum] = messageSize;
 			} else {
-				radioHeap->Free(msgData->noise[0]);
+				free(msgData->noise[0]);
 				msgData->noise[0] = (MemoryPtr)-1;
 			}
 		}
@@ -298,25 +312,11 @@ long i, roll, callsign, fragmentNum, dropOut = 0;
 	//------------------------------------------------------
 	// Big ol bug here.  We weren't checking to see if the
 	// queue was full.  If it was, memory would leak from
-	// the smacker window.  It wouldn't leak from the RadioHeap
-	// because we clear the radio heap every mission!!
+	// the smacker window.
 	if (soundSystem->queueRadioMessage(msgData) != NO_ERR)
 	{
-		if (msgData)
-		{
-			for (long j=0;j<MAX_FRAGMENTS;j++)
-			{
-				radioHeap->Free(msgData->data[j]);
-				msgData->data[j] = NULL;
-				if(msgData->noise[j] != (MemoryPtr)-1) {
-					radioHeap->Free(msgData->noise[j]);
-				}
-				msgData->noise[j] = NULL;
-			}
-			
-			radioHeap->Free(msgData);
-			msgData = NULL;
-		}
+		freeRadioData(msgData);
+		msgData = NULL;
 		return (NO_PLAY);
 	}
 	

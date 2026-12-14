@@ -86,37 +86,37 @@ void FireType::destroy (void)
 {
 	if (fireOffsetX) 
 	{
-		systemHeap->Free(fireOffsetX);
+		free(fireOffsetX);
 		fireOffsetX = NULL;
 	}
 
 	if (fireOffsetY) 
 	{
-		systemHeap->Free(fireOffsetY);
+		free(fireOffsetY);
 		fireOffsetY = NULL;
 	}
 	
 	if (fireDelay) 
 	{
-		systemHeap->Free(fireDelay);
+		free(fireDelay);
 		fireDelay = NULL;
 	}
 
 	if (fireRandomOffsetX) 
 	{
-		systemHeap->Free(fireRandomOffsetX);
+		free(fireRandomOffsetX);
 		fireRandomOffsetX = NULL;
 	}
 
 	if (fireRandomOffsetY) 
 	{
-		systemHeap->Free(fireRandomOffsetY);
+		free(fireRandomOffsetY);
 		fireRandomOffsetY = NULL;
 	}
 
 	if (fireRandomDelay) 
 	{
-		systemHeap->Free(fireRandomDelay);
+		free(fireRandomDelay);
 		fireRandomDelay = NULL;
 	}
 
@@ -624,7 +624,7 @@ void Carnage::finishNow (void)
 		if (pointLight)
 		{
 			eye->removeWorldLight(lightId,pointLight);
-			systemHeap->Free(pointLight);
+			free(pointLight);
 			pointLight = NULL;
 		}
 
@@ -683,7 +683,7 @@ long Carnage::update (void)
 			{
 				// Explosion Has Point Light Source
 				// Make and Init it here.
-				pointLight = (TG_LightPtr)systemHeap->Malloc(sizeof(TG_Light));
+				pointLight = (TG_LightPtr)malloc(sizeof(TG_Light));
 				pointLight->init(TG_LIGHT_POINT);
 
 				pointLight->SetaRGB(((ExplosionTypePtr)getObjectType())->lightRGB);
@@ -700,7 +700,7 @@ long Carnage::update (void)
 				{
 					//NO LIGHT ALLOWED!  TOO Many in World!
 					// LightId is now -1 which will cause this to NEVER make a light!
-					systemHeap->Free(pointLight);
+					free(pointLight);
 					pointLight = NULL;
 					duration = 0.0f;
 				}
@@ -749,7 +749,7 @@ long Carnage::update (void)
 			else
 			{
 				eye->removeWorldLight(lightId,pointLight);
-				systemHeap->Free(pointLight);
+				free(pointLight);
 				pointLight = NULL;
 			}
 		}
@@ -794,7 +794,7 @@ long Carnage::update (void)
 				if (pointLight)
 				{
 					eye->removeWorldLight(lightId,pointLight);
-					systemHeap->Free(pointLight);
+					free(pointLight);
 					pointLight = NULL;
 				}
 		
@@ -806,7 +806,7 @@ long Carnage::update (void)
 			if (pointLight)
 			{
 				eye->removeWorldLight(lightId,pointLight);
-				systemHeap->Free(pointLight);
+				free(pointLight);
 				pointLight = NULL;
 			}
 
@@ -879,7 +879,7 @@ void Carnage::destroy (void)
 		{
 			if (eye)
 				eye->removeWorldLight(lightId,pointLight);
-			systemHeap->Free(pointLight);
+			free(pointLight);
 			pointLight = NULL;
 		}
 	}
