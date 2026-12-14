@@ -18,7 +18,7 @@ Status: in progress; the table below is the summary (updated 2026-12-14). Writte
 | 9 SDL3 | landed; hardware checks not run | #219, #234 | |
 | 10 Stuff to glm | G1, G2 and fused multiply-add off (#247) landed; G3 (render inverses) in review | | #241, #242, #247, #252 |
 | 11 Modernisations | ratchet, gates, logging and all six heap slices landed | #218, #221, #222, #223, #228, #229, #238, #239, #240, #243, #244, #245 | |
-| 12 Tests | five batches and the MC2X map limit fix landed; gameplay fixes open (decided: seven fixed, difficulty kept) | #220, #225, #233, #237, #249 | #248 |
+| 12 Tests | landed: five batches, the MC2X map limit fix, the gameplay fixes (seven fixed, difficulty kept) and the capture-or-destroy failure conditions; no bugs left open (`REMASTER-TESTS.md`) | #220, #225, #233, #237, #248, #249, #266 | |
 | 13 File splits | not started | | |
 | 14 Pure-logic headers | landed (taken as MIT under their `LICENSES.md`) | #232 | |
 | 15 30 Hz tick | not started | | |
