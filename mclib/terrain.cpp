@@ -942,7 +942,12 @@ void Terrain::geometry (void)
 	cameraPos.y = eye->getCameraOrigin().z;
 	cameraPos.z = eye->getCameraOrigin().y;
 
-	eyeSignedW = false;		//the game camera's projection below: w unsigned
+	//the game camera's projection below: w unsigned, except on the
+	//cinematic camera, which sits low over the ground as a VR eye can: w
+	//keeps its sign and the GPU clips the triangles that cross its near
+	//plane (TerrainQuad::draw), where the flat game drops them and leaves
+	//a gap at the bottom of the frame
+	eyeSignedW = Camera::isCinematic();
 
 	float vClipConstant = eye->verticalSphereClipConstant;
 	float hClipConstant = eye->horizontalSphereClipConstant;
@@ -1035,6 +1040,12 @@ void Terrain::geometry (void)
 				vrCorner = !vr_edge_fade::vertexInCircle(visibleVerticesPerSide, i % visibleVerticesPerSide, i / visibleVerticesPerSide);
 				onScreen = !vrCorner;
 			}
+			//the cinematic camera, low over the ground: every vertex in the
+			//window is projected, as for VR, so the GPU can clip the ground
+			//under the camera (eyeSignedW, TerrainQuad::draw), whose corners
+			//are off screen (INGAME-CUTSCENES.md)
+			else if (Camera::isCinematic())
+				onScreen = true;
 
 			if (onScreen)
 			{
@@ -1084,7 +1095,7 @@ void Terrain::geometry (void)
 		if (onScreen)
 		{
 			Stuff::Vector3D vertex3D(currentVertex->vx,currentVertex->vy,currentVertex->pVertex->elevation);
-			inView = eye->projectZ(vertex3D,screenPos);
+			inView = eyeSignedW ? eye->projectZSigned(vertex3D,screenPos) : eye->projectZ(vertex3D,screenPos);
 		
 			currentVertex->px = screenPos.x;
 			currentVertex->py = screenPos.y;
