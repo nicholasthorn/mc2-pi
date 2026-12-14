@@ -34,8 +34,6 @@ MultiPlayer* MPlayer = NULL;
 
 extern float frameRate;
 
-// globals used for memory
-
 long GameVisibleVertices = 30;
 bool useLeftRightMouseProfile = true;
 
