@@ -242,6 +242,10 @@ jobs:
           path: gamedata
           key: ${{ needs.data.outputs.key }}
           fail-on-cache-miss: true
+      # Every step below runs the game from gamedata. smoke.sh --build-dir makes
+      # this copy too, but the multiplayer job skips the step that passes it.
+      - name: Game into the data folder
+        run: cp build/mc2 build/out/res/libmc2res_64.so gamedata/
       - name: Smoke
         # Longer runs reach combat, triggers and in-mission videos; 300 frames
         # missed a crash that 3000 found.
