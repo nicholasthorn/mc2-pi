@@ -73,11 +73,6 @@ long HeapManager::commitHeap (unsigned long commitSize)
 	return NO_ERR;
 }
 
-long HeapManager::decommitHeap (unsigned long)
-{
-	return NO_ERR;
-}
-
 MemoryPtr HeapManager::getHeapPtr (void)
 {
 	return heap;

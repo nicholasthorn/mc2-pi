@@ -54,19 +54,45 @@ All landed on 2025-10-19 in its history, pinned at c5bc87466:
 Each slice is one PR. Each keeps the API until its last call site is gone, and
 each runs CI's sanitized smoke and the multiplayer battle.
 
-1. **Remove the dead allocator** (this PR). Resolve `USE_GOS_HEAP` as
+1. **Remove the dead allocator** (#223). Resolve `USE_GOS_HEAP` as
    defined in `heap.cpp` / `heap.h` and drop the define. No code that runs
    changes.
-2. **`UserHeap` straight to the C runtime.**
+2. **`UserHeap` straight to the C runtime** (#228).
    - `Malloc` / `Free` / `calloc` call `std::malloc` / `free` / `calloc`, without the GameOS heap push and pop.
    - `heapReady`, `totalCoreLeft` and `coreLeft` keep their answers.
    - Nothing is lost: `gos_Malloc` keeps no per-heap statistics (its
     accounting is commented out in `GameOS/gameos/gameos.cpp`).
-   - Unit-testable: the test shim already does exactly this.
-3. **`HeapManager` users to `calloc`.** `MapData`, `gos_VERTEXManager`,
-   `gos_RenderShapeManager`, craters, `flagHeap`: one zero-filled `calloc`
-   block each, freed where the manager is destroyed. Pin each one's start
-   state with a characterization test where it has pure logic.
+   - `calloc` was `malloc` plus `memset` with no null check; `std::calloc`
+     returns null instead of writing through it.
+   - No unit test: the tests never link `heap.cpp`. The test shim
+     (`tests/unit/heap_shim.cpp`) is close but not the same: it ignores
+     `heapReady` and turns `Malloc(0)` into a 1-byte block.
+   - Left as they were: `calloc` does not check `heapReady` (so a not-ready
+     heap's `calloc` block leaks at `Free`), and `Free` on a destroyed heap
+     does not free. Both go with the named heaps in slice 5.
+3. **`HeapManager` on `calloc`** (stacked on slice 2). `MapData`,
+   `gos_VERTEXManager`, `gos_RenderShapeManager`, craters and `flagHeap` all
+   reach their block through `HeapManager`'s four calls, so the change is made
+   there once and the users are untouched:
+   - `createHeap` records the size, as the old address-space reservation did.
+   - `commitHeap` takes one zero-filled `calloc` block of the exact size,
+     with the same error codes.
+   - `destroy` frees it, where `VirtualFree(MEM_RELEASE)` did before, so no
+     block lives longer or shorter than it did.
+   - `decommitHeap` is removed: it had no callers, and passed a size to
+     `VirtualFree` as an address.
+   - A block is no longer rounded up to whole pages, so an overrun the page
+     slack used to hide now reaches the next heap block (and ASan). The pools
+     and `MapData` check their bounds, and craters stay inside theirs.
+   - `BitFlag` and `ByteFlag` tested `c > columns`, so `c == columns` read
+     one past the row (and the end, on the last row); now `c >= columns`.
+     No gameplay changes: nothing makes either class. Their only users
+     (`VisibleBits`, `SeenBits`) are null globals read in dead code
+     (`USE_OLD_LOS`, `#if 0`, a commented-out block). Their `setGroup` run
+     check (`r*c + length`) is still wrong, and left: the classes are dead
+     code to remove, not fix.
+   - No unit test: the tests never link `heap.cpp`. The sanitized smoke is
+     the check. The class itself goes with the named heaps in slice 5.
 4. **Per-class `operator new` / `delete`.** Remove them class by class. A
    class with a vtable built in heap memory keeps placement `new`
    (`testing-conventions.md`). This is the step where ASan sees the most
