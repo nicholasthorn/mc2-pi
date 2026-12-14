@@ -65,6 +65,11 @@ Stuff::Vector3D legacyPolarToVector(float yaw, float pitch, float range)
 	return out;
 }
 
+// Stuff::ExtentBox::Union (mclib/stuff/extentbox.cpp, deleted in G4 with the remaster's S5.14) through the Min/Max
+// macros of style.hpp, verbatim (checked against ours).
+glm::vec3 legacyBoxMin(glm::vec3 a, glm::vec3 b) { return {Min(a.x, b.x), Min(a.y, b.y), Min(a.z, b.z)}; }
+glm::vec3 legacyBoxMax(glm::vec3 a, glm::vec3 b) { return {Max(a.x, b.x), Max(a.y, b.y), Max(a.z, b.z)}; }
+
 constexpr unsigned seed = 0x53545546;
 constexpr unsigned randomCases = 100000;
 
@@ -152,6 +157,10 @@ void vectors(Corpus& corpus, const Stuff::Vector3D& a, const Stuff::Vector3D& b,
 		corpus.vector("exact.unit-vector", unit, mc2::math::normalizeExact(ga), true);
 	}
 	Stuff::Point3D point;
+	const mc2::math::Aabb boxA{ga, gb}, boxB{gb, -ga};
+	const auto united = mc2::math::unite(boxA, boxB);
+	corpus.vector("exact.box-union-min", mc2::math::toVector3D(legacyBoxMin(boxA.min, boxB.min)), united.min, true);
+	corpus.vector("exact.box-union-max", mc2::math::toVector3D(legacyBoxMax(boxA.max, boxB.max)), united.max, true);
 	corpus.vector("point.add", point.Add(a, b), ga + gb, true);
 	corpus.vector("point.subtract", point.Subtract(Stuff::Point3D(a), b), ga - gb, true);
 	corpus.vector("bridge.vector-round-trip", mc2::math::toVector3D(ga), ga, true);
