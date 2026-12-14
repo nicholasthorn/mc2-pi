@@ -94,9 +94,17 @@ on the lance at the landing zone, which is then the player's view. Seen:
    ending plays). Two cases the script cannot hold: all
    the player's units down (the engine's own check runs regardless) and
    the mission's time limit. A loss by losing the lance therefore ends
-   with no cut, or the engine gives the script a way to hold that too. If
-   the lance is lost during a win cut, the engine's countdown starts with
-   a loss.
+   with no cut, or the engine gives the script a way to hold that too.
+   The battle goes on under a win cut, so the lance can be lost during
+   it: `Mission::update` does not count that as a loss while the script
+   holds a mission its objectives have won (stock ends the mission before
+   then). An objective that fails during the hold still turns the result
+   into a loss when the cut ends.
+4. **A save mid-cut.** No save can be taken in movie mode on the PC, but
+   the Android suspend save can. On resume, the mission's load turns
+   movie mode off while the script's cut goes on, with no bars and no
+   Escape, to its end. Only a flat Android build can reach this (VR plays
+   no cut); a script that calls `SetMovieMode` again would fix it.
 
 ## Shots
 

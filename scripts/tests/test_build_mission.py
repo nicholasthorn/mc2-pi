@@ -694,7 +694,7 @@ class Cutscenes(unittest.TestCase):
 
     def test_a_cut_reads_the_view_and_gives_it_back(self):
         s = self.script(self.FLY)
-        begin = self.block(s, 'if ((cutPlaying == 0) and (cutDone1 == 0)) then')
+        begin = self.block(s, 'if (isVR) then').split('else')[1]
         for line in ('getCameraPosition(cutView);', 'getCameraRotation(cutRot);', 'cutRot[2] = getCameraAltitude;',
                      'cutFov = getCameraZoom;', 'SetMovieMode;', 'playWave("t1_intro", 0);', 'cutPlaying = 1;'):
             self.assertIn(line, begin)
@@ -744,14 +744,17 @@ class Cutscenes(unittest.TestCase):
     def test_an_objective_sets_a_cut_off(self):
         # "field" is objective 0
         s = self.script(self.LOOK % 'field')
-        self.assertIn('if ((cutPlaying == 0) and (cutDone1 == 0) and (checkObjectiveStatus(0) == 1)) then', s)
+        pending = self.block(s, 'if (cutDone1 == 0) then')
+        self.assertIn('if (checkObjectiveStatus(0) == 1) then', pending)
+        self.assertIn('if (cutPlaying == 0) then', pending)
         self.assertNotIn('ScenarioResult = -1;', s)
 
     def test_a_win_cut_holds_the_ending(self):
         # the engine ends a won mission 5 s on unless the script returns -1
         s = self.script(self.LOOK % 'win')
-        hold = self.block(s, 'if ((cutDone1 == 0) and (getObjectivesStatus == 1)) then')
-        self.assertIn('ScenarioResult = -1;', hold)
+        self.assertIn('if (cutDone1 == 0) then\n\t\t\tcutStatus = getObjectivesStatus;', s)
+        hold = self.block(s, 'if (cutStatus == 1) then')
+        self.assertLess(hold.index('ScenarioResult = -1;'), hold.index('if (cutPlaying == 0) then'))
         end = self.block(s, 'if ((u >= 1.0) or (forceMovieEnd == 1)) then')
         self.assertIn('ScenarioResult = PLAYING;', end)
         # in VR it is not played, and the ending is let go
@@ -759,14 +762,22 @@ class Cutscenes(unittest.TestCase):
 
     def test_a_lose_cut_waits_for_a_loss(self):
         s = self.script(self.LOOK % 'lose')
-        self.assertIn('if ((cutDone1 == 0) and (getObjectivesStatus == 2)) then', s)
+        self.assertIn('if (cutStatus == 2) then', s)
 
     def test_an_ending_cancels_the_cuts_still_waiting(self):
         s = self.script(self.LOOK % 'win' + self.LOOK % 'hangar')
-        begin = self.block(s, 'if ((cutPlaying == 0) and (cutDone1 == 0) and (getObjectivesStatus == 1)) then')
+        begin = self.block(s, 'if (cutStatus == 1) then')
         self.assertIn('cutDone2 = 1;', begin)
         # the ending's code comes first, so it wins a frame where both fire
-        self.assertLess(s.index('getObjectivesStatus == 1)) then'), s.index('checkObjectiveStatus(1) == 1)) then'))
+        self.assertLess(s.index('if (cutStatus == 1) then'), s.index('if (checkObjectiveStatus(1) == 1) then'))
+
+    def test_the_objectives_are_judged_once_a_frame(self):
+        # once for both endings, and only while one waits (ABL evaluates
+        # both sides of an "and", so the tests are nested ifs)
+        s = self.script(self.LOOK % 'win' + self.LOOK % 'lose')
+        self.assertEqual(s.count('getObjectivesStatus'), 1)
+        self.assertIn('if ((cutDone1 == 0) or (cutDone2 == 0)) then\n\t\t\tcutStatus = getObjectivesStatus;', s)
+        self.assertNotIn(' and ', s[s.index('cutPlaying;'):])
 
     def test_cutscene_errors(self):
         cases = [('[[cutscene]]\nwhen = "later"\nfly_in = { over = [0, 0] }\n\n', 'when'),
@@ -777,11 +788,18 @@ class Cutscenes(unittest.TestCase):
                  ('[[cutscene]]\nwhen = "win"\nlook = { at = "nowhere" }\n\n', 'nowhere'),
                  ('[[cutscene]]\nwhen = "start"\nfly_in = { over = [0, 0], seconds = 0 }\n\n', 'seconds'),
                  ('[[cutscene]]\nwhen = "start"\nvoice = "a b"\nfly_in = { over = [0, 0] }\n\n', 'voice'),
+                 ('[[cutscene]]\nwhen = ["hangar"]\nlook = { at = [0, 0] }\n\n', 'when'),
                  (self.FLY + self.FLY, 'one')]
         for cut, word in cases:
             with self.assertRaises(bm.SpecError, msg=cut) as cm:
                 self.script(cut)
             self.assertIn(word, str(cm.exception))
+
+    def test_an_objective_cannot_be_called_win(self):
+        # the cut's moments would hide it: when = "win" is the ending
+        with self.assertRaises(bm.SpecError) as cm:
+            self.t.build(SPEC.replace('id = "hangar"', 'id = "win"', 1))
+        self.assertIn('moment', str(cm.exception))
 
 
 if __name__ == '__main__':

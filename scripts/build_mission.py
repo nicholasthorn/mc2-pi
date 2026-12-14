@@ -467,6 +467,8 @@ def resolve(spec, catalogue, units):
         where = 'objective %s' % oid
         if oid in ids:
             raise SpecError('%s: id used twice' % where)
+        if oid in CUT_WHENS:
+            raise SpecError('%s: start, win and lose name a cutscene\'s moment, not an objective' % where)
         kind = o.get('kind')
         if kind not in KINDS:
             raise SpecError('%s: kind must be one of %s' % (where, ', '.join(KINDS)))
@@ -550,6 +552,10 @@ def resolve(spec, catalogue, units):
 
 
 ENDINGS = {'win': 1, 'lose': 2}     # getObjectivesStatus: CObjectives::Status
+CUT_WHENS = ('start',) + tuple(ENDINGS)
+# a cut's shots: the key that names its point, and the defaults
+SHOTS = {'fly_in': ('over', {'seconds': 8.0, 'orbit': 90.0, 'altitude': 1500.0}),
+         'look': ('at', {'seconds': 6.0, 'orbit': 45.0, 'altitude': 900.0})}
 
 
 def _place(value, ids, where, key):
@@ -568,31 +574,29 @@ def _cutscenes(cuts, ids):
     for i, c in enumerate(cuts):
         where = 'cutscene %d' % (i + 1)
         when = c.get('when')
-        if when not in ('start',) + tuple(ENDINGS) and when not in ids:
+        if not isinstance(when, str) or (when not in CUT_WHENS and when not in ids):
             raise SpecError('%s: when must be "start", "win", "lose" or an objective id' % where)
         if any(o['when'] == when for o in out):
             raise SpecError('%s: a mission has one cutscene for each when' % where)
         voice = c.get('voice')
+        # not _ident: a wav's name may start with a digit
         if voice is not None and not (isinstance(voice, str) and re.match(r'^[A-Za-z0-9_]+$', voice)):
             raise SpecError('%s: voice is a wav name in data/sound, letters, digits and _ only' % where)
-        shots = [k for k in ('fly_in', 'look') if k in c]
-        if len(shots) != 1 or not isinstance(c[shots[0]], dict):
+        kinds = [k for k in SHOTS if k in c]
+        if len(kinds) != 1 or not isinstance(c[kinds[0]], dict):
             raise SpecError('%s: needs one of fly_in = {over = ...} or look = {at = ...}' % where)
-        kind = shots[0]
-        shot = c[kind]
-        x, y = _place(shot.get('over' if kind == 'fly_in' else 'at'), ids, where,
-                      'over' if kind == 'fly_in' else 'at')
-        seconds = float(_number(shot, 'seconds', 8.0 if kind == 'fly_in' else 6.0, where))
-        if seconds <= 0:
+        kind = kinds[0]
+        shot, (place_key, defaults) = c[kind], SHOTS[kind]
+        x, y = _place(shot.get(place_key), ids, where, place_key)
+        cut = {k: float(_number(shot, k, v, where)) for k, v in defaults.items()}
+        if cut['seconds'] <= 0:
             raise SpecError('%s: seconds must be above 0' % where)
         tilt = shot.get('tilt')
-        out.append({'when': when, 'index': ids[when]['index'] if when in ids else None,
-                    'kind': kind, 'voice': voice, 'x': float(x), 'y': float(y), 'seconds': seconds,
-                    'orbit': float(_number(shot, 'orbit', 90.0 if kind == 'fly_in' else 45.0, where)),
-                    'altitude': float(_number(shot, 'altitude', 1500.0 if kind == 'fly_in' else 900.0, where)),
-                    'tilt': None if tilt is None else float(_number(shot, 'tilt', 0, where))})
+        cut.update(when=when, index=ids[when]['index'] if when in ids else None, kind=kind, voice=voice,
+                   x=float(x), y=float(y), tilt=None if tilt is None else float(_number(shot, 'tilt', 0, where)))
+        out.append(cut)
     # the endings first: on a frame where an ending and an objective's cut
-    # both fire, the ending plays and the other is cancelled
+    # both fire, the ending starts and cancels the other (render_cutscenes)
     return sorted(out, key=lambda c: c['when'] not in ENDINGS)
 
 
@@ -1230,70 +1234,79 @@ def _lerp(start, end):
 def render_shot(c):
     """A cut's frame at u (0 to 1, eased): a fly-in from high over its point
     to the view the cut started from; a look circling its point."""
-    tilt = _lerp(c['tilt'], 'cutRot[0]') if c['tilt'] is not None else 'cutRot[0]'
     if c['kind'] == 'fly_in':
+        tilt = _lerp(c['tilt'], 'cutRot[0]') if c['tilt'] is not None else 'cutRot[0]'
         lines = ['cutPos[0] = %s;' % _lerp(c['x'], 'cutView[0]'), 'cutPos[1] = %s;' % _lerp(c['y'], 'cutView[1]'),
-                 'cutCam[0] = %s;' % tilt, 'cutCam[1] = cutRot[1] - %.3f * (1.0 - u);' % c['orbit'],
+                 'cutPos[2] = cutView[2];', 'cutCam[0] = %s;' % tilt,
+                 'cutCam[1] = cutRot[1] - %.3f * (1.0 - u);' % c['orbit'],
                  'cutCam[2] = %s;' % _lerp(c['altitude'], 'cutRot[2]')]
     else:
         tilt = '%.3f' % c['tilt'] if c['tilt'] is not None else 'cutRot[0]'
-        lines = ['cutPos[0] = %.3f;' % c['x'], 'cutPos[1] = %.3f;' % c['y'], 'cutCam[0] = %s;' % tilt,
-                 'cutCam[1] = cutRot[1] + %.3f * u;' % c['orbit'], 'cutCam[2] = %.3f;' % c['altitude']]
-    lines[2:2] = ['cutPos[2] = cutView[2];']
+        lines = ['cutPos[0] = %.3f;' % c['x'], 'cutPos[1] = %.3f;' % c['y'], 'cutPos[2] = cutView[2];',
+                 'cutCam[0] = %s;' % tilt, 'cutCam[1] = cutRot[1] + %.3f * u;' % c['orbit'],
+                 'cutCam[2] = %.3f;' % c['altitude']]
     return lines + ['setCameraPosition(cutPos);', 'setCameraRotation(cutCam);']
+
+
+def _if(cond, then, other=None):
+    """ABL if lines, the bodies a tab deeper than the if."""
+    def deeper(lines):
+        return ['\t' + line for line in lines]
+    return (['if (%s) then' % cond] + deeper(then) + (['else'] + deeper(other) if other else []) +
+            ['endif;'])
+
+
+CUT_STATICS = [('integer', 'cutPlaying'), ('integer', 'cutStatus'), ('real', 'cutStart'), ('real', 'cutFov'),
+               ('real', 'u'), ('real[3]', 'cutView'), ('real[3]', 'cutRot'), ('real[3]', 'cutPos'),
+               ('real[3]', 'cutCam')]
 
 
 def render_cutscenes(cuts):
     """The cuts' declarations, init and code. One plays at a time
-    (cutPlaying: its number); each plays once (cutDone<n>). On its first
-    frame a cut reads the player's view (cutView, cutRot with its distance,
-    cutFov) and turns on movie mode; when its time is up, or on Escape
-    (ForceMovieEnd), it gives the view back exactly. An ending cut returns
-    -1 from the mission's first frame of a result, which holds the engine's
-    ending (Mission::update) until the cut is over, and cancels the cuts
-    still waiting. In the headset, where the head is the camera, a cut is
-    marked done and not played."""
-    decls = ('\t\tstatic integer\t\tcutPlaying;\n\t\tstatic real\t\t\tcutStart;\n'
-             '\t\tstatic real\t\t\tcutFov;\n\t\tstatic real\t\t\tu;\n\t\tstatic real[3]\t\tcutView;\n'
-             '\t\tstatic real[3]\t\tcutRot;\n\t\tstatic real[3]\t\tcutPos;\n\t\tstatic real[3]\t\tcutCam;\n')
-    inits = '\t\tcutPlaying = 0;\n'
-    code = []
+    (cutPlaying: its number); each plays once (cutDone<n>), and a finished
+    cut costs one comparison a frame. On its first frame a cut reads the
+    player's view (cutView, cutRot with its distance, cutFov) and turns on
+    movie mode; when its time is up, or on Escape (ForceMovieEnd), it gives
+    the view back exactly. An ending cut returns -1 from the mission's
+    first frame of a result, which holds the engine's ending
+    (Mission::update) until the cut is over, and cancels the cuts still
+    waiting. In the headset, where the head is the camera, a cut is marked
+    done and not played. ABL evaluates both sides of an "and", so each
+    test is its own if, the cheap ones outside."""
+    statics = CUT_STATICS + [('integer', 'cutDone%d' % n) for n in range(1, len(cuts) + 1)]
+    decls = ''.join('\t\tstatic %s\t\t%s;\n' % kv for kv in statics)
+    inits = ''.join('\t\t%s = 0;\n' % name for typ, name in statics if typ == 'integer')
+    endings = [n for n, c in enumerate(cuts, 1) if c['when'] in ENDINGS]
     waiting = [n for n, c in enumerate(cuts, 1) if c['when'] not in ENDINGS]
-
-    def block(head, body, depth=2):
-        # body lines one deeper; a nested block's own lines start with a tab
-        return ['\t' * depth + head] + ['\t' * (depth + 1) + b for b in body] + ['\t' * depth + 'endif;']
-
+    code = []
+    if endings:
+        # the objectives as the engine judges them, once a frame while an
+        # ending cut waits
+        code += _if(' or '.join('(cutDone%d == 0)' % n for n in endings) if len(endings) > 1 else
+                    'cutDone%d == 0' % endings[0], ['cutStatus = getObjectivesStatus;'])
     for n, c in enumerate(cuts, 1):
-        decls += '\t\tstatic integer\t\tcutDone%d;\n' % n
-        inits += '\t\tcutDone%d = 0;\n' % n
         ending = c['when'] in ENDINGS
-        cond = '(cutDone%d == 0)' % n
-        if ending:
-            cond += ' and (getObjectivesStatus == %d)' % ENDINGS[c['when']]
-        elif c['index'] is not None:
-            cond += ' and (checkObjectiveStatus(%d) == 1)' % c['index']
-        let_go = ['ScenarioResult = PLAYING;'] if ending else []
-        code.append('\t\t// cut %d: %s, a %s' % (n, c['when'], c['kind'].replace('_', '-')))
-        if ending:
-            # hold the ending while the cut waits and plays
-            code += block('if (%s) then' % cond, ['ScenarioResult = -1;'])
+        finish = ['cutDone%d = 1;' % n] + (['ScenarioResult = PLAYING;'] if ending else [])
         begin = (['getCameraPosition(cutView);', 'getCameraRotation(cutRot);', 'cutRot[2] = getCameraAltitude;',
                   'cutFov = getCameraZoom;', 'SetMovieMode;'] +
                  (['playWave("%s", 0);' % c['voice']] if c['voice'] else []) +
                  ['cutStart = getTime;', 'cutPlaying = %d;' % n] +
                  (['cutDone%d = 1;' % w for w in waiting] if ending else []))
-        code += block('if ((cutPlaying == 0) and %s) then' % cond,
-                      ['if (isVR) then'] + ['\t' + x for x in ['cutDone%d = 1;' % n] + let_go] +
-                      ['else'] + ['\t' + x for x in begin] + ['endif;'])
-        done = (['setCameraPosition(cutView);', 'setCameraRotation(cutRot);', 'setCameraZoom(cutFov);',
-                 'EndMovieMode;', 'cutPlaying = 0;', 'cutDone%d = 1;' % n] + let_go)
-        code += block('if (cutPlaying == %d) then' % n,
-                      ['u = (getTime - cutStart) / %.3f;' % c['seconds'],
-                       'if ((u >= 1.0) or (forceMovieEnd == 1)) then'] + ['\t' + x for x in done] +
-                      ['else', '\tu = u * u * (3.0 - 2.0 * u);'] + ['\t' + x for x in render_shot(c)] +
-                      ['endif;'])
-    return decls, inits, ''.join(line + '\n' for line in code)
+        start = _if('cutPlaying == 0', _if('isVR', finish, begin))
+        if ending:
+            # hold the ending while the cut waits and plays
+            start = _if('cutStatus == %d' % ENDINGS[c['when']], ['ScenarioResult = -1;'] + start)
+        elif c['index'] is not None:
+            start = _if('checkObjectiveStatus(%d) == 1' % c['index'], start)
+        code.append('// cut %d: %s, a %s' % (n, c['when'], c['kind'].replace('_', '-')))
+        code += _if('cutDone%d == 0' % n, start)
+        code += _if('cutPlaying == %d' % n,
+                    ['u = (getTime - cutStart) / %.3f;' % c['seconds']] +
+                    _if('(u >= 1.0) or (forceMovieEnd == 1)',
+                        ['setCameraPosition(cutView);', 'setCameraRotation(cutRot);', 'setCameraZoom(cutFov);',
+                         'EndMovieMode;', 'cutPlaying = 0;'] + finish,
+                        ['u = u * u * (3.0 - 2.0 * u);'] + render_shot(c)))
+    return decls, inits, ''.join('\t\t%s\n' % line for line in code)
 
 
 def render_script(mid, objectives=(), neutral=(), cutscenes=()):
@@ -1308,8 +1321,8 @@ def render_script(mid, objectives=(), neutral=(), cutscenes=()):
     inits += ''.join('\t\tdefected%d = false;\n' % o['index'] for o in turns)
     code = ''
     if cutscenes:
-        cd, ci, cc = render_cutscenes(cutscenes)
-        decls, inits, code = decls + cd, inits + ci, code + cc
+        cd, ci, code = render_cutscenes(cutscenes)
+        decls, inits = decls + cd, inits + ci
     for o in turns:
         code += '\t\tif ((not defected%d) and (checkObjectiveStatus(%d) == 1)) then\n' % (o['index'], o['index'])
         code += '\t\t\tdefected%d = true;\n' % o['index']
