@@ -444,7 +444,7 @@ bool GroundVehicleType::handleCollision (GameObjectPtr collidee, GameObjectPtr c
 			{
 				//Something steppable, unless the collider is closing on this
 				// vehicle to capture it (Vulkan remaster ffd214382)
-				TacticalOrderPtr order = ((MoverPtr)collider)->getPilot()->getCurTacOrder();
+				TacticalOrderPtr order = static_cast<MoverPtr>(collider)->getPilot()->getCurTacOrder();
 				collide = !((order->code == TACTICAL_ORDER_CAPTURE)
 					&& (order->targetWID == collidee->getWatchID(false))
 					&& collidee->isCaptureable(collider->getTeamId()));

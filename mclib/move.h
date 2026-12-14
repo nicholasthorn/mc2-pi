@@ -980,7 +980,7 @@ class MovePath {
 
 // One reachability table per team (0 to 7) and one for no team (-1): gates
 // open for their own team only, so the answers differ by team.
-#define	NUM_PATH_EXISTS_TABLES			9
+inline constexpr long NUM_PATH_EXISTS_TABLES = 9;
 
 #pragma pack(1)
 
