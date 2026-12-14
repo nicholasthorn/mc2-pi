@@ -112,19 +112,6 @@ extern ScrollingTextWindow* ABLDebuggerOut;
 // WATCH MANAGER class
 //***************************************************************************
 
-void* WatchManager::operator new (size_t mySize) {
-
-	void *result = ABLStackMallocCallback(mySize);
-	return(result);
-}
-
-//---------------------------------------------------------------------------
-
-void WatchManager::operator delete (void* us) {
-
-	ABLStackFreeCallback(us);
-}
-
 //---------------------------------------------------------------------------
 
 long WatchManager::init (long max) {
@@ -327,19 +314,6 @@ void WatchManager::print (void) {
 // BREAK POINT MANAGER class
 //***************************************************************************
 
-void* BreakPointManager::operator new (size_t mySize) {
-
-	void *result = ABLStackMallocCallback(mySize);
-	return(result);
-}
-
-//---------------------------------------------------------------------------
-
-void BreakPointManager::operator delete (void* us) {
-
-	ABLStackFreeCallback(us);
-}
-
 //---------------------------------------------------------------------------
 
 long BreakPointManager::init (long max) {
@@ -453,19 +427,6 @@ void BreakPointManager::print (void) {
 //***************************************************************************
 // DEBUGGER class
 //***************************************************************************
-
-void* Debugger::operator new (size_t mySize) {
-
-	void *result = ABLStackMallocCallback(mySize);
-	return(result);
-}
-
-//---------------------------------------------------------------------------
-
-void Debugger::operator delete (void* us) {
-
-	ABLStackFreeCallback(us);
-}
 
 //---------------------------------------------------------------------------
 

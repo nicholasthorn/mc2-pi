@@ -63,15 +63,14 @@ jobs:
       - uses: actions/checkout@v7
         with:
           lfs: false
-      - uses: ./.github/actions/mc2-downloads   # GNS and SDL3 sources, SDL3 built
+      - uses: ./.github/actions/mc2-downloads   # dependencies, GNS and SDL3 sources, SDL3 built
         with:
-          sdl3-key: ubuntu-24.04-clang
+          install: true
+          packages: clang
+          sdl3: true
       # libFuzzer ships in the compiler-rt package matching the clang version
-      - name: Install dependencies
+      - name: Install libFuzzer
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq cmake ninja-build pkg-config clang \
-            $(grep -v '^#' scripts/sdl3-apt-packages.txt) zlib1g-dev libglew-dev libgl-dev
           ver="$(clang --version | sed -n 's/.*clang version \([0-9]*\).*/\1/p' | head -1)"
           sudo apt-get install -y -qq "libclang-rt-${ver}-dev"
       - uses: hendrikmuhs/ccache-action@v1.2

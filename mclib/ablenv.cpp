@@ -214,22 +214,6 @@ void ABL_AddToProfileLog (char* profileString) {
 // USER FILE routines
 //***************************************************************************
 
-void* UserFile::operator new (size_t mySize) {
-
-	void* result = NULL;
-	
-	result = ABLSystemMallocCallback(mySize);
-	
-	return(result);
-}
-
-//---------------------------------------------------------------------------
-
-void UserFile::operator delete (void* us) {
-
-	ABLSystemFreeCallback(us);
-}
-
 //---------------------------------------------------------------------------
 
 void UserFile::dump (void) {
@@ -441,22 +425,6 @@ void destroyLibraryRegistry (void) {
 //***************************************************************************
 // ABLMODULE class
 //***************************************************************************
-
-void* ABLModule::operator new (size_t mySize) {
-
-	void* result = NULL;
-	
-	result = ABLSystemMallocCallback(mySize);
-	
-	return(result);
-}
-
-//---------------------------------------------------------------------------
-
-void ABLModule::operator delete (void* us) {
-
-	ABLSystemFreeCallback(us);
-}
 
 //---------------------------------------------------------------------------
 long ABLModule::getRealId (void)
