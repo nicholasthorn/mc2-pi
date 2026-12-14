@@ -19,7 +19,7 @@ Status: in progress; the table below is the summary (updated 2026-12-14). Writte
 | 10 Stuff to glm | G1, G2 and fused multiply-add off (#247) landed; G3 (render inverses) in review | | #241, #242, #247, #252 |
 | 11 Modernisations | ratchet, gates, logging and all six heap slices landed | #218, #221, #222, #223, #228, #229, #238, #239, #240, #243, #244, #245 | |
 | 12 Tests | landed: five batches, the MC2X map limit fix, the gameplay fixes (seven fixed, difficulty kept) and the capture-or-destroy failure conditions; no bugs left open (`REMASTER-TESTS.md`) | #220, #225, #233, #237, #248, #249, #266 | |
-| 13 File splits | all five splits in review as stacked PRs (`FILE-SPLITS.md`) | | #272, #273, #275, #276, ablmc2 |
+| 13 File splits | all five splits in review as stacked PRs (`FILE-SPLITS.md`) | | #272, #273, #275, #276, #277 |
 | 14 Pure-logic headers | landed (taken as MIT under their `LICENSES.md`) | #232 | |
 | 15 30 Hz tick | not started | | |
 | 16 Battle Value, rules, Magic AI | Magic AI, spec and mech-bay Battle Value landed; rules core (part 2) open | #230, #231, #235 | #250 |
@@ -218,7 +218,7 @@ or layout around it move towards theirs.
     Omnitech support) move with the code they sit in.
     *Status: all five split, in review as stacked PRs (merge in order):
     `group` #272, `gvehicl` #273, `controlgui` #275, `mover` #276, then
-    `ablmc2`. Map and rules in `FILE-SPLITS.md`. `[STATEHASH]` unchanged on
+    `ablmc2` #277. Map and rules in `FILE-SPLITS.md`. `[STATEHASH]` unchanged on
     desktop GL and GLES after each.*
 14. **Adopt their pure-logic headers as they are** (S each): `game_rules`,
     `heat_model`, `economy_rules`, `battle_value`, `difficulty_estimate` and
