@@ -16,8 +16,6 @@ set(SOURCES ${SOURCES}
     unitvector.cpp
     vector3d.cpp
     vector4d.cpp
-    matrixstack.cpp
-    memoryblock.cpp
     mstring.cpp
     chain.cpp
     hash.cpp

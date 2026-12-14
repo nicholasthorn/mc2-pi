@@ -85,6 +85,11 @@ TEST_CASE("the files the player owns are never in a manifest") {
     CHECK(data_manifest::playerFile("mc2.log"));
     CHECK_FALSE(data_manifest::playerFile("minprefs.cfg"));
     CHECK_FALSE(data_manifest::playerFile("data/savegame.txt"));
+    // mod folders are pushed by the player, never in the APK, never removed by an update
+    CHECK_FALSE(data_manifest::parse("mc2data s\n3 mods/omnitech/mod.json\n", m, error));
+    CHECK(data_manifest::playerFile("mods/mc2x/mission.fst"));
+    CHECK_FALSE(data_manifest::playerFile("modsx.txt"));
+    CHECK_FALSE(data_manifest::playerFile("data/mods/a.fit"));
 }
 
 TEST_CASE("an update lists the files the new data no longer has") {

@@ -19,7 +19,7 @@
    "LG15": 0,
    "LG16": 5,
    "LG17": 57,
-   "LG18": 3,
+   "LG18": 1,
    "LG19": 0,
    "LG20": 12
   },
@@ -47,11 +47,11 @@
    "LG20": 0
   },
   "code": {
-   "LG01": 1898,
+   "LG01": 1894,
    "LG02": 234,
    "LG03": 952,
-   "LG04": 21,
-   "LG05": 204,
+   "LG04": 20,
+   "LG05": 202,
    "LG06": 318,
    "LG07": 0,
    "LG08": 10,
@@ -65,7 +65,7 @@
    "LG15": 0,
    "LG16": 13,
    "LG17": 54,
-   "LG18": 3,
+   "LG18": 2,
    "LG19": 0,
    "LG20": 3
   },
@@ -116,25 +116,25 @@
    "LG20": 0
   },
   "mclib": {
-   "LG01": 2816,
-   "LG02": 312,
-   "LG03": 1430,
+   "LG01": 2784,
+   "LG02": 311,
+   "LG03": 1407,
    "LG04": 15,
-   "LG05": 60,
+   "LG05": 59,
    "LG06": 552,
    "LG07": 0,
    "LG08": 0,
-   "LG09": 1824,
+   "LG09": 1820,
    "LG10": 268,
    "LG11": 26,
-   "LG12a": 246,
+   "LG12a": 235,
    "LG12b": 477,
-   "LG13": 1313,
-   "LG14": 103,
+   "LG13": 1307,
+   "LG14": 96,
    "LG15": 0,
    "LG16": 158,
    "LG17": 75,
-   "LG18": 4,
+   "LG18": 3,
    "LG19": 0,
    "LG20": 0
   },
@@ -633,8 +633,7 @@
   },
   "GameOS/gameos/utils/touch_gestures.h": {},
   "GameOS/gameos/utils/vec.cpp": {
-   "LG09": 6,
-   "LG18": 2
+   "LG09": 6
   },
   "GameOS/gameos/utils/vec.h": {
    "LG02": 4,
@@ -1336,6 +1335,8 @@
    "LG17": 2
   },
   "code/game_rules.h": {},
+  "code/game_rules_fit.h": {},
+  "code/game_rules_start.h": {},
   "code/gamecam.cpp": {
    "LG01": 12,
    "LG03": 4,
@@ -1364,7 +1365,7 @@
    "LG14": 1
   },
   "code/gamesound.cpp": {
-   "LG01": 26,
+   "LG01": 25,
    "LG03": 2,
    "LG09": 7,
    "LG13": 1
@@ -1569,9 +1570,9 @@
    "LG13": 1
   },
   "code/logisticsmissioninfo.cpp": {
-   "LG01": 10,
+   "LG01": 8,
    "LG03": 11,
-   "LG05": 21,
+   "LG05": 19,
    "LG06": 6,
    "LG09": 4,
    "LG12b": 11
@@ -2218,7 +2219,7 @@
    "LG06": 4
   },
   "code/radio.cpp": {
-   "LG01": 20,
+   "LG01": 19,
    "LG03": 5,
    "LG05": 1,
    "LG09": 8,
@@ -2384,13 +2385,11 @@
   "code/warrior.h": {
    "LG01": 7,
    "LG02": 34,
-   "LG04": 1,
    "LG05": 2,
    "LG06": 2,
    "LG09": 1,
    "LG13": 42,
-   "LG14": 19,
-   "LG18": 1
+   "LG14": 19
   },
   "code/weapon_range_rules.h": {},
   "code/weaponbolt.cpp": {
@@ -2697,7 +2696,7 @@
    "LG01": 16,
    "LG04": 1,
    "LG06": 1,
-   "LG09": 47,
+   "LG09": 46,
    "LG10": 1,
    "LG12a": 1,
    "LG12b": 25
@@ -2847,8 +2846,8 @@
   },
   "mclib/color.h": {},
   "mclib/crater.cpp": {
-   "LG01": 7,
-   "LG03": 3,
+   "LG01": 5,
+   "LG03": 1,
    "LG06": 1,
    "LG09": 12,
    "LG10": 1,
@@ -2856,7 +2855,7 @@
    "LG13": 2
   },
   "mclib/crater.h": {
-   "LG01": 5,
+   "LG01": 4,
    "LG02": 3,
    "LG06": 1,
    "LG13": 3,
@@ -2915,9 +2914,6 @@
    "LG02": 3
   },
   "mclib/dgamelog.h": {
-   "LG02": 1
-  },
-  "mclib/dheap.h": {
    "LG02": 1
   },
   "mclib/dident.h": {
@@ -3274,12 +3270,8 @@
    "LG06": 2,
    "LG13": 5
   },
-  "mclib/heap.cpp": {
-   "LG01": 2,
-   "LG05": 1
-  },
   "mclib/heap.h": {
-   "LG13": 7
+   "LG13": 1
   },
   "mclib/hud_layout.h": {},
   "mclib/inifile.cpp": {
@@ -3591,8 +3583,8 @@
   "mclib/mlr/mlrheaders.cpp": {},
   "mclib/mlr/mlrheaders.hpp": {},
   "mclib/mlr/mlrindexedpolymesh.cpp": {
-   "LG01": 9,
-   "LG03": 13,
+   "LG01": 7,
+   "LG03": 11,
    "LG09": 11,
    "LG17": 1
   },
@@ -3986,13 +3978,12 @@
    "LG09": 1
   },
   "mclib/stuff/chain.cpp": {
-   "LG01": 21,
-   "LG03": 6
+   "LG01": 19,
+   "LG03": 4
   },
   "mclib/stuff/chain.hpp": {
    "LG01": 2,
-   "LG03": 1,
-   "LG14": 1
+   "LG03": 1
   },
   "mclib/stuff/chain_test.cpp": {
    "LG01": 15,
@@ -4101,20 +4092,6 @@
   "mclib/stuff/matrix.hpp": {},
   "mclib/stuff/matrix_test.cpp": {
    "LG12a": 2
-  },
-  "mclib/stuff/matrixstack.cpp": {},
-  "mclib/stuff/matrixstack.hpp": {},
-  "mclib/stuff/memoryblock.cpp": {
-   "LG01": 10,
-   "LG03": 5,
-   "LG09": 1,
-   "LG12a": 7
-  },
-  "mclib/stuff/memoryblock.hpp": {
-   "LG01": 2
-  },
-  "mclib/stuff/memoryblock_test.cpp": {
-   "LG12a": 4
   },
   "mclib/stuff/memoryheap.hpp": {},
   "mclib/stuff/memorystream.cpp": {
@@ -4236,7 +4213,7 @@
   },
   "mclib/stuff/plane.hpp": {},
   "mclib/stuff/plug.cpp": {
-   "LG01": 26,
+   "LG01": 24,
    "LG03": 5
   },
   "mclib/stuff/plug.hpp": {
@@ -4288,12 +4265,11 @@
    "LG13": 1
   },
   "mclib/stuff/safechain.cpp": {
-   "LG01": 27,
-   "LG03": 6
+   "LG01": 25,
+   "LG03": 4
   },
   "mclib/stuff/safechain.hpp": {
-   "LG03": 1,
-   "LG14": 1
+   "LG03": 1
   },
   "mclib/stuff/safechain_test.cpp": {
    "LG01": 8,
@@ -4314,17 +4290,14 @@
   "mclib/stuff/scalar.hpp": {
    "LG02": 2,
    "LG06": 1,
-   "LG09": 3,
-   "LG13": 1,
-   "LG18": 1
+   "LG09": 1,
+   "LG13": 1
   },
   "mclib/stuff/slot.cpp": {
-   "LG01": 13,
-   "LG03": 5
+   "LG01": 11,
+   "LG03": 3
   },
-  "mclib/stuff/slot.hpp": {
-   "LG14": 1
-  },
+  "mclib/stuff/slot.hpp": {},
   "mclib/stuff/socket.cpp": {
    "LG01": 3,
    "LG03": 1
@@ -4336,9 +4309,7 @@
    "LG09": 1
   },
   "mclib/stuff/sortedchain.hpp": {
-   "LG01": 4,
-   "LG03": 6,
-   "LG14": 2
+   "LG03": 2
   },
   "mclib/stuff/sortedchain_test.cpp": {
    "LG01": 8,
@@ -4377,9 +4348,7 @@
    "LG16": 2
   },
   "mclib/stuff/table.hpp": {
-   "LG01": 2,
-   "LG03": 4,
-   "LG14": 1
+   "LG03": 2
   },
   "mclib/stuff/table_test.cpp": {
    "LG01": 8,
@@ -4404,9 +4373,7 @@
    "LG03": 3
   },
   "mclib/stuff/tree.hpp": {
-   "LG01": 2,
-   "LG03": 4,
-   "LG14": 1
+   "LG03": 2
   },
   "mclib/stuff/tree_test.cpp": {
    "LG01": 6,
@@ -4666,7 +4633,7 @@
    "LG12b": 3
   }
  },
- "head": "",
+ "head": "a60d1f3e",
  "idioms": {
   "LG01": "NULL",
   "LG02": "typedef",

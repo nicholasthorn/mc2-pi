@@ -7,8 +7,8 @@
 #   cmake --build build && ctest --test-dir build --output-on-failure
 #
 # Harness ported from mc2-opengl-remastered tests/unit. heap_shim.cpp stands
-# in for mclib/heap.cpp and the GameOS globals, so real engine TUs link
-# without the game, SDL or GL. Never add heap.cpp to this target (ODR).
+# in for the GameOS globals, so real engine TUs link without the game, SDL
+# or GL.
 
 set(MC2_SRC "${CMAKE_SOURCE_DIR}")
 
@@ -48,6 +48,7 @@ add_executable(mc2_tests
     test_uismokewalk.cpp
     test_image_tga.cpp
     test_stereo.cpp
+    test_half.cpp
     test_vr_eye.cpp
     test_results_layout.cpp
     test_vr_hud.cpp
@@ -73,6 +74,7 @@ add_executable(mc2_tests
     test_battle_value_loadout.cpp
     test_game_rules_start.cpp
     test_mod_layers.cpp
+    test_mod_picker.cpp
     test_screen_fit.cpp
     test_log_file.cpp
     test_csvfield.cpp
@@ -168,12 +170,14 @@ add_executable(mc2_tests
     ${MC2_SRC}/GameOS/gameos/utils/stb_image_impl.cpp
     ${MC2_SRC}/GameOS/gameos/utils/pe_strings.cpp
     ${MC2_SRC}/GameOS/gameos/utils/mod_layers.cpp
+    ${MC2_SRC}/GameOS/gameos/utils/mod_picker.cpp
     ${MC2_SRC}/GameOS/gameos/gos_mods.cpp
     ${MC2_SRC}/GameOS/gameos/utils/str_bounded.cpp
     ${MC2_SRC}/GameOS/gameos/utils/Image.cpp
     ${MC2_SRC}/GameOS/gameos/utils/frame_stats.cpp
     ${MC2_SRC}/GameOS/gameos/utils/tga_writer.cpp
     ${MC2_SRC}/GameOS/gameos/utils/stereo.cpp
+    ${MC2_SRC}/GameOS/gameos/utils/vec.cpp
     ${MC2_SRC}/GameOS/gameos/utils/vr_eye.cpp
     ${MC2_SRC}/GameOS/gameos/utils/vr_controls.cpp
     ${MC2_SRC}/GameOS/gameos/utils/table_anchor.cpp
@@ -238,7 +242,7 @@ set_source_files_properties(
     test_fst_roundtrip.cpp test_lzdecomp.cpp test_paths.cpp test_pixel_repack.cpp test_routines.cpp
     test_audio_pan.cpp test_globalmapio.cpp test_frame_stats.cpp test_benchscenario.cpp
     test_uismokewalk.cpp test_iconsheet.cpp test_vr_edge_fade.cpp
-    test_tga_writer.cpp test_render_heuristics.cpp test_hud_layout.cpp test_jpeg_decode.cpp test_pe_strings.cpp test_typename.cpp test_missaim.cpp test_mechtypefit.cpp test_campaignglobals.cpp test_mc2xart.cpp test_shopfilter.cpp test_formation.cpp test_mc2xsupport.cpp test_mc2xhud.cpp test_str_bounded.cpp test_image_tga.cpp test_stereo.cpp test_vr_eye.cpp test_vr_controls.cpp test_table_anchor.cpp test_ar_view.cpp test_touch_gestures.cpp test_touch_bar.cpp test_screen_keyboard.cpp test_input_latch.cpp test_csvfield.cpp test_args_file.cpp test_data_manifest.cpp test_mod_layers.cpp test_screen_fit.cpp test_log_file.cpp test_estring.cpp test_wave_parse.cpp test_pqueue.cpp test_pqueue_contract.cpp test_file_family.cpp test_file_hardening.cpp test_memorystream.cpp test_cast_census.cpp test_fcurve.cpp test_image_bmp.cpp test_platform_str.cpp test_abl_concat.cpp test_abl_longline.cpp test_tga_readers.cpp test_move_save_bounds.cpp test_group_goals.cpp test_tonnage_table.cpp test_txmcachename.cpp test_forcegroupcycle.cpp test_briefingpanes.cpp test_campaignstart.cpp test_msglines.cpp test_gate.cpp test_mc2format.cpp test_mc2log.cpp test_logistics_mission_info.cpp test_cident.cpp test_globalmap_limits.cpp
+    test_tga_writer.cpp test_render_heuristics.cpp test_hud_layout.cpp test_jpeg_decode.cpp test_pe_strings.cpp test_typename.cpp test_missaim.cpp test_mechtypefit.cpp test_campaignglobals.cpp test_mc2xart.cpp test_shopfilter.cpp test_formation.cpp test_mc2xsupport.cpp test_mc2xhud.cpp test_str_bounded.cpp test_image_tga.cpp test_stereo.cpp test_half.cpp test_vr_eye.cpp test_vr_controls.cpp test_table_anchor.cpp test_ar_view.cpp test_touch_gestures.cpp test_touch_bar.cpp test_screen_keyboard.cpp test_input_latch.cpp test_csvfield.cpp test_args_file.cpp test_data_manifest.cpp test_mod_layers.cpp test_mod_picker.cpp test_screen_fit.cpp test_log_file.cpp test_estring.cpp test_wave_parse.cpp test_pqueue.cpp test_pqueue_contract.cpp test_file_family.cpp test_file_hardening.cpp test_memorystream.cpp test_cast_census.cpp test_fcurve.cpp test_image_bmp.cpp test_platform_str.cpp test_abl_concat.cpp test_abl_longline.cpp test_tga_readers.cpp test_move_save_bounds.cpp test_group_goals.cpp test_tonnage_table.cpp test_txmcachename.cpp test_forcegroupcycle.cpp test_briefingpanes.cpp test_campaignstart.cpp test_msglines.cpp test_gate.cpp test_mc2format.cpp test_mc2log.cpp test_logistics_mission_info.cpp test_cident.cpp test_globalmap_limits.cpp
     test_game_rules.cpp test_heat_model.cpp test_economy_rules.cpp test_battle_value.cpp test_battle_value_tiers.cpp test_difficulty_estimate.cpp test_dropweight_rules.cpp test_attack_goal_rules.cpp test_battle_value_loadout.cpp test_game_rules_start.cpp
     ${MC2_SRC}/code/battle_value.cpp ${MC2_SRC}/code/battle_value_tiers.cpp
     test_fuzz_replay.cpp test_ablscan.cpp fuzz/fuzz_support.cpp fuzz/fuzz_fit.cpp fuzz/fuzz_csv.cpp fuzz/fuzz_tga.cpp fuzz/fuzz_abl.cpp
@@ -284,6 +288,7 @@ set_source_files_properties(
     ${MC2_SRC}/GameOS/gameos/utils/jpeg_decode.cpp
     ${MC2_SRC}/GameOS/gameos/utils/pe_strings.cpp
     ${MC2_SRC}/GameOS/gameos/utils/mod_layers.cpp
+    ${MC2_SRC}/GameOS/gameos/utils/mod_picker.cpp
     ${MC2_SRC}/GameOS/gameos/gos_mods.cpp
     ${MC2_SRC}/GameOS/gameos/utils/str_bounded.cpp
     PROPERTIES COMPILE_OPTIONS "${MC2_STRICT_WARNINGS}")
@@ -308,8 +313,31 @@ mc2_source_slice(letterbox_fade mclib/camera.cpp
     "void Camera::updateLetterboxAndFade (void)" "long Camera::update (void)")
 mc2_source_slice(radio_playback code/gamesound.cpp
     "void GameSoundSystem::update (void)" "// End of radio playback")
+mc2_source_slice(path_exists mclib/move.cpp
+    "void GlobalMap::clearPathExistsTable (void)" "long GlobalMap::exitDirection (long doorIndex")
+mc2_source_slice(area_team mclib/move.cpp
+    "void GlobalMap::setAreaTeamID (long area" "void GlobalMap::setAreaOwnerWID (long area")
+mc2_source_slice(objective_destroy_unit code/objective.cpp
+    "objective_status_type CDestroySpecificEnemyUnit::Status() {"
+    "EString CSpecificStructureObjectiveCondition::InstanceDescription() {")
+mc2_source_slice(objective_status code/objective.cpp
+    "objective_status_type CObjective::Status() {" "objective_status_type CObjective::Status(CObjectives &objectives) {")
+mc2_source_slice(objective_changed code/objective.cpp
+    "bool CObjective::StatusChangedSuccess (void)" "EString CObjective::LocalizedTitle() const {")
+mc2_source_slice(objective_capture_failure code/objective.cpp
+    "static bool CapturedFromStart (" "objective_status_type CDeadOrFledAllEnemyUnits::Status() {")
+mc2_source_slice(best_target code/ablmc2.cpp
+    "GameObjectPtr calcBestTarget (MoverPtr attacker" "inline signed int double2long(double _in) {")
+# a part of BattleMech::loadGameSystem (markers without ";", a CMake list separator)
+mc2_source_slice(mech_class_weights code/mech.cpp
+    "result = mechFile->seekBlock(\"Mech:Class\")" "result = mechFile->seekBlock(\"Mech:Movement\")")
+mc2_source_slice(vehicle_collision code/gvehicl.cpp
+    "bool GroundVehicleType::handleCollision (GameObjectPtr collidee"
+    "bool GroundVehicleType::handleDestruction (GameObjectPtr collidee")
 target_sources(mc2_tests PRIVATE test_globalmap_limits.cpp)
-set(_mc2_slice_tests test_slice_explosion.cpp test_slice_letterbox.cpp test_slice_radio.cpp)
+set(_mc2_slice_tests test_slice_explosion.cpp test_slice_letterbox.cpp test_slice_radio.cpp
+    test_slice_pathexists.cpp test_slice_objective.cpp test_slice_target.cpp test_slice_mechclass.cpp
+    test_slice_capture.cpp)
 target_sources(mc2_tests PRIVATE ${_mc2_slice_tests})
 set_source_files_properties(${_mc2_slice_tests} PROPERTIES
     INCLUDE_DIRECTORIES "${CMAKE_CURRENT_BINARY_DIR}/slices"

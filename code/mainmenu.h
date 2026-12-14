@@ -22,6 +22,7 @@ MainMenu.h			: Interface for the MainMenu component.
 #ifndef MC2movie_H
 #include"mc2movie.h"
 #endif
+#include<string_view>
 
 
 class OptionsScreenWrapper;
@@ -100,6 +101,9 @@ class MainMenu: public LogisticsScreen
 		bool	bLoad;
 		bool	bLoadSingle;
 		bool	bLoadCampaign;
+		bool	bMods;			// the MODS list is up
+		bool	bModsOffered;	// mods/ holds a game: Return to Game is MODS at the start menu
+		void	chooseGame( std::string_view id );
 		bool	promptToDisconnect;
 		bool	bLegal;
 

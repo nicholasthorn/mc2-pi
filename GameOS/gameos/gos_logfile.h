@@ -14,6 +14,13 @@ void gos_LogFileStart();
 // last run's log as mc2.previous.log. Call before the file is opened.
 void gos_LogFileKeepPrevious();
 
+// Before the game starts itself again in a new run (the main menu's MODS):
+// the last lines on to the terminal, then stdout and stderr back where they
+// were going, and the log's own descriptors closed on exec. The new run's
+// gos_LogFileStart then begins as this one did, instead of taking this run's
+// file for its terminal.
+void gos_LogFileHandOver();
+
 // Writes a line with the game's version and the time, for telling logs apart.
 void gos_LogFileHeader();
 

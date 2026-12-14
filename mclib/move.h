@@ -978,6 +978,10 @@ class MovePath {
 #define	GLOBALPATH_EXISTS_TRUE			1
 #define	GLOBALPATH_EXISTS_FALSE			2
 
+// One reachability table per team (0 to 7) and one for no team (-1): gates
+// open for their own team only, so the answers differ by team.
+inline constexpr long NUM_PATH_EXISTS_TABLES = 9;
+
 #pragma pack(1)
 
 typedef struct _DoorLink {
@@ -1127,7 +1131,8 @@ class GlobalMap {
 #ifdef USE_PATH_COST_TABLE
 		unsigned char*				pathCostTable;
 #endif
-		unsigned char*				pathExistsTable;
+		unsigned char*				pathExistsTables[NUM_PATH_EXISTS_TABLES];
+		bool						pathExistsStored;	// an answer since the last clear
 
 		int						    numSpecialAreas;
 		GlobalSpecialAreaInfo*		specialAreas;	// used when building data
@@ -1214,7 +1219,9 @@ class GlobalMap {
 			isGateDisabledCallback = NULL;
 			isGateOpenCallback = NULL;
 
-			pathExistsTable = NULL; //sebi:
+			for (long t = 0; t < NUM_PATH_EXISTS_TABLES; t++)
+				pathExistsTables[t] = NULL;
+			pathExistsStored = false;
 		}
 
 		GlobalMap (void) {
@@ -1296,6 +1303,14 @@ class GlobalMap {
 #endif
 		void clearPathExistsTable (void);
 
+		void freePathExistsTables (void);
+
+		// bytes in one row of a reachability table: four areas to a byte
+		long pathExistsRowWidth (void) {
+			return(numAreas / 4 + 1);
+		}
+
+		unsigned char* pathExistsTableForMover (bool create);
 		void setPathExists (long fromArea, long toArea, unsigned char set);
 
 		unsigned char getPathExists (long fromArea, long toArea);

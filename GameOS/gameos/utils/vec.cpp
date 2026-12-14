@@ -1,19 +1,18 @@
 #include "vec.h"
 #include <memory.h>
+#include <bit>
 
 half::half(const float x){
-	union {
-		float floatI;
-		unsigned int i;
-	};
-	floatI = x;
-
-//	unsigned int i = *((unsigned int *) &x);
+	// the float's bits: std::bit_cast, not a union (no inactive-member read)
+	const unsigned int i = std::bit_cast<unsigned int>(x);
 	int e = ((i >> 23) & 0xFF) - 112;
 	int m =  i & 0x007FFFFF;
 
 	sh = (i >> 16) & 0x8000;
-	if (e <= 0){
+	if (e < -10){
+		// Below half the smallest denormal: a signed zero. The shift below
+		// would be 32 bits or more here (up to 113), which is undefined.
+	} else if (e <= 0){
 		// Denorm
 		m = ((m | 0x00800000) >> (1 - e)) + 0x1000;
 		sh |= (m >> 13);
@@ -41,10 +40,7 @@ half::half(const float x){
 }
 
 half::operator float () const {
-	union {
-		unsigned int s;
-		float result;
-	};
+	unsigned int s;
 
 	s = (sh & 0x8000) << 16;
 	unsigned int e = (sh >> 10) & 0x1F;
@@ -52,7 +48,7 @@ half::operator float () const {
 
 	if (e == 0){
 		// +/- 0
-		if (m == 0) return result;
+		if (m == 0) return std::bit_cast<float>(s);
 
 		// Denorm
 		while ((m & 0x0400) == 0){
@@ -64,12 +60,12 @@ half::operator float () const {
 	} else if (e == 31){
 		// INF / NAN
 		s |= 0x7F800000 | (m << 13);
-		return result;
+		return std::bit_cast<float>(s);
 	}
 
 	s |= ((e + 112) << 23) | (m << 13);
 
-	return result;
+	return std::bit_cast<float>(s);
 }
 /* --------------------------------------------------------------------------------- */
 

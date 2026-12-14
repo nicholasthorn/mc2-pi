@@ -150,6 +150,8 @@ support battle.
 `ci.yml` also runs the unit tests under ASan + UBSan and cppcheck on changed
 files; both workflows skip a push that changes only docs or only merges
 `pi-port` in (`scripts/ci_skip.sh`);
+`.github/workflows/cache-trim.yml` deletes old compiler caches after each run on
+`pi-port`, to stay under GitHub's 10 GB (`scripts/ci_trim_caches.sh`);
 `.github/workflows/static.yml` runs cppcheck on the whole tree nightly;
 `.github/workflows/fuzz.yml` runs the libFuzzer targets nightly and on PRs that
 change the fuzzed readers (`tests/unit/fuzz/README.md`). New
@@ -210,6 +212,10 @@ Details in `.claude/rules/agent-workflow.md`. In short:
   GLES-only changes.
 - **The PR:** `/simplify` and `/code-review high` on the branch, started with
   the last push, not after CI is green; mark it ready when both are done.
+- **Auto-fix on every PR, and keep going:** turn Auto-fix on when the draft
+  PR opens, so a red run or a conflict wakes the session without anyone
+  asking. When a PR is ready, report it once and start the next item of the
+  brief; stop only for a decision that is the user's.
 
 Once coverage is measured, the threshold is a **ratchet**:
 

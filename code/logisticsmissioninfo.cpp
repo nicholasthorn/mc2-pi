@@ -35,23 +35,35 @@ LogisticsMissionInfo::LogisticsMissionInfo()
 //	maxTeams = maxPlayers = 2;
 }
 
+// A group, or NULL when there is none at that stage.
+LogisticsMissionInfo::MissionGroup* LogisticsMissionInfo::groupAt( long stage ) const
+{
+	if ( !groups || stage < 0 || stage >= groupCount )
+		return nullptr;
+	return &groups[stage];
+}
+
+// A mission of a group, or NULL when there is none at that slot.
+LogisticsMissionInfo::MissionInfo* LogisticsMissionInfo::infoAt( long stage, long mission ) const
+{
+	MissionGroup* pGroup = groupAt( stage );
+	if ( !pGroup || mission < 0 || mission >= pGroup->infos.Count() )
+		return nullptr;
+	return pGroup->infos[mission];
+}
+
 // The group being played, or NULL when there is none: no campaign loaded, a
 // refused campaign file, or a finished campaign (currentStage == groupCount).
 LogisticsMissionInfo::MissionGroup* LogisticsMissionInfo::currentGroup() const
 {
-	if ( !groups || currentStage < 0 || currentStage >= groupCount )
-		return nullptr;
-	return &groups[currentStage];
+	return groupAt( currentStage );
 }
 
 // The mission being played, or NULL before one is chosen (currentMission -1)
 // or when there is no current group.
 LogisticsMissionInfo::MissionInfo* LogisticsMissionInfo::currentInfo() const
 {
-	MissionGroup* pGroup = currentGroup();
-	if ( !pGroup || currentMission < 0 || currentMission >= pGroup->infos.Count() )
-		return nullptr;
-	return pGroup->infos[currentMission];
+	return infoAt( currentStage, currentMission );
 }
 
 LogisticsMissionInfo::~LogisticsMissionInfo()
@@ -88,6 +100,7 @@ void LogisticsMissionInfo::clear()
 
 
 
+	lastMissionName = "";
 	currentMission = -1;
 	currentStage = 0;
 	groups = 0;
@@ -1215,33 +1228,15 @@ bool	LogisticsMissionInfo::skipPurchasing()
 	return !pInfo->playPurchasing;
 }
 
+// The mission just completed, as setMissionComplete recorded it, or NULL
+// before one is. Completing a mission can move currentMission back to an
+// earlier open slot, or on to the next group, so it was guessed wrong from
+// the current slot (Vulkan remaster af81230e8).
 LogisticsMissionInfo::MissionInfo* LogisticsMissionInfo::getPreviousMission()
 {
-	MissionGroup* pCurrent = currentGroup();
-	if ( currentMission > 0 && pCurrent )
-	{
-		return pCurrent->infos[currentMission-1];
-	}
-	else if ( currentStage > 0 )
-	{
-		MissionGroup* pGroup = &groups[currentStage]-1; 
-		int Count  = pGroup->infos.Count();
-		if ( Count )
-			return pGroup->infos[Count-1];
-		else
-			return NULL;
-	}
-	else if ( currentStage == 0 && pCurrent )	//There may be only one stage.  I.e. Tutorials!
-	{
-		MissionGroup* pGroup = pCurrent;
-		int Count  = pGroup->infos.Count();
-		if ( Count )
-			return pGroup->infos[Count-1];
-		else
-			return NULL;
-	}
-
-	return NULL;
+	if ( !lastMissionName.Length() )
+		return NULL;
+	return infoAt( lastStage, lastMission );
 }
 
 bool LogisticsMissionInfo::isSingleMission() const
