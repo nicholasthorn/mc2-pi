@@ -67,27 +67,6 @@ Stuff::Vector4D Appearance::getEyeScreenPos (void)
 	return result;
 }
 
-void * Appearance::operator new (size_t mySize)
-{
-	void* result = NULL;
-	if (AppearanceTypeList::appearanceHeap && AppearanceTypeList::appearanceHeap->heapReady())
-	{
-		result = AppearanceTypeList::appearanceHeap->Malloc(mySize);
-	}
-		
-	return(result);
-}
-
-//---------------------------------------------------------------------------
-void Appearance::operator delete (void * us)
-{
-	long result;
-	if (AppearanceTypeList::appearanceHeap && AppearanceTypeList::appearanceHeap->heapReady())
-	{
-		result = AppearanceTypeList::appearanceHeap->Free(us);
-	}
-}		
-
 //---------------------------------------------------------------------------
 void Appearance::drawTextHelp (char *text, unsigned long color)
 {

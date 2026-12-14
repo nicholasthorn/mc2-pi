@@ -890,60 +890,8 @@ bool Team::lineOfSight (float startLocal, long mCellRow, long mCellCol, long tCe
 	__int64 x=GetCycles();
 	#endif
 	
-	//-----------------------------------------------------
-	// Once we allow teams to have alliances (for contacts,
-	// etc.), simply set all nec. team bits in this mask...
-
-	//TILE HACK...
-	long tileRow = tCellRow / 3;
-	long tileCol = tCellCol / 3;
-
 	if ((teamId < 0) || (teamId >= MAX_TEAMS))	//Not on any team.  It can see everything!
 		return true;
-
-	if (checkVisibleBits) {
-		unsigned char teamMask = 0x01 << teamId;
-		unsigned char visbBits[4];
-	
-		//----------------------------------------------------------------------------
-		// First check is simple.  Is anyone within the magical line of sight radius?
-		// If not, return false and move on.
-		// If they are, you MUST check LOS between this object and the other one.
-		bool losResult = false;
-		visbBits[0] = Terrain::VisibleBits->getFlag(tileRow, tileCol);
-		if (visbBits[0] & teamMask)
-			losResult = true;
-		
-		if (!losResult)
-		{
-			visbBits[1] = Terrain::VisibleBits->getFlag(tileRow + 1, tileCol);
-			if (visbBits[1] & teamMask)
-				losResult = true;
-		}
-			
-		if (!losResult)
-		{
-			visbBits[2] = Terrain::VisibleBits->getFlag(tileRow + 1, tileCol + 1);
-			if (visbBits[2] & teamMask)
-				losResult = true;
-		}
-		
-		if (!losResult)
-		{
-			visbBits[3] = Terrain::VisibleBits->getFlag(tileRow, tileCol + 1);
-			if (visbBits[3] & teamMask)
-				losResult = true;
-		}
-
-		if (!losResult)
-		{
-	#ifdef LAB_ONLY
-	x=GetCycles()-x;
-	MCTimeLOSCalc += x;
-	#endif
-			return losResult;
-		}
-	}
 
 	if (useRealLOS)
 	{
@@ -1082,62 +1030,8 @@ bool Team::lineOfSight (float startLocal, long mCellRow, long mCellCol, float en
 	__int64 x=GetCycles();
 	#endif
 	
-	//-----------------------------------------------------
-	// Once we allow teams to have alliances (for contacts,
-	// etc.), simply set all nec. team bits in this mask...
-
-	//TILE HACK...
-	long tileRow = tCellRow / 3;
-	long tileCol = tCellCol / 3;
-
 	if ((teamId < 0) || (teamId >= MAX_TEAMS))	//Not on any team.  It can see everything!
 		return true;
-
-#if 0		//Don't need to check this anymore.  We do a distance check outside of this function.
-	if (checkVisibleBits) {
-		unsigned char teamMask = 0x01 << teamId;
-		unsigned char visbBits[4];
-	
-		//----------------------------------------------------------------------------
-		// First check is simple.  Is anyone within the magical line of sight radius?
-		// If not, return false and move on.
-		// If they are, you MUST check LOS between this object and the other one.
-		bool losResult = false;
-		visbBits[0] = Terrain::VisibleBits->getFlag(tileRow, tileCol);
-		if (visbBits[0] & teamMask)
-			losResult = true;
-		
-		if (!losResult)
-		{
-			visbBits[1] = Terrain::VisibleBits->getFlag(tileRow + 1, tileCol);
-			if (visbBits[1] & teamMask)
-				losResult = true;
-		}
-			
-		if (!losResult)
-		{
-			visbBits[2] = Terrain::VisibleBits->getFlag(tileRow + 1, tileCol + 1);
-			if (visbBits[2] & teamMask)
-				losResult = true;
-		}
-		
-		if (!losResult)
-		{
-			visbBits[3] = Terrain::VisibleBits->getFlag(tileRow, tileCol + 1);
-			if (visbBits[3] & teamMask)
-				losResult = true;
-		}
-
-		if (!losResult)
-		{
-	#ifdef LAB_ONLY
-	x=GetCycles()-x;
-	MCTimeLOSCalc += x;
-	#endif
-			return losResult;
-		}
-	}
-#endif
 
 	if (useRealLOS)
 	{

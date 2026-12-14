@@ -27,7 +27,6 @@
 #include "utils/frame_stats.h"
 #include "utils/tga_writer.h"
 #include "utils/args_file.h"
-#include "utils/logging.h"
 #include "utils/str_bounded.h"
 #include "gos_mods.h"
 #include "utils/mod_picker.h"
@@ -725,7 +724,7 @@ static void restart_app()
     JNIEnv* env = static_cast<JNIEnv*>(SDL_GetAndroidJNIEnv());
     jobject activity = static_cast<jobject>(SDL_GetAndroidActivity());
     if(!env || !activity) {
-        log_warning("[MODS] cannot restart: no activity");
+        MC2_EVENT_NOVER(Core, "MODS", "cannot restart: no activity");
         return;
     }
     jclass cls = env->GetObjectClass(activity);
@@ -734,11 +733,11 @@ static void restart_app()
         env->CallVoidMethod(activity, restart);
     if(env->ExceptionCheck()) {
         env->ExceptionClear();
-        log_warning("[MODS] cannot restart: restartApp failed");
+        MC2_EVENT_NOVER(Core, "MODS", "cannot restart: restartApp failed");
     } else if(!restart) {
-        log_warning("[MODS] cannot restart: no MC2Activity.restartApp");
+        MC2_EVENT_NOVER(Core, "MODS", "cannot restart: no MC2Activity.restartApp");
     } else {
-        log_info("[MODS] restarting");
+        MC2_EVENT_NOVER_OUT(Core, "MODS", "restarting");
     }
     if(cls)
         env->DeleteLocalRef(cls);
@@ -755,7 +754,7 @@ static void restart_app()
 #ifdef PLATFORM_WINDOWS
     char* exe = nullptr;   // this program's full path
     if(_get_pgmptr(&exe) != 0 || !exe) {
-        log_warning("[MODS] cannot restart: no program path");
+        MC2_EVENT_NOVER(Core, "MODS", "cannot restart: no program path");
         return;
     }
     // _spawnv joins the arguments with spaces
@@ -769,12 +768,12 @@ static void restart_app()
     gos_LogFileHandOver();
 #ifdef PLATFORM_WINDOWS
     if(_spawnv(_P_NOWAIT, exe, argv.data()) == -1)
-        log_warning("[MODS] cannot restart %s: error %d", exe, errno);
+        MC2_EVENT_NOVER(Core, "MODS", "cannot restart {}: error {}", exe, errno);
 #else
     execv("/proc/self/exe", argv.data());
     // no /proc (not Linux): by the name it was started with
     execvp(argv[0], argv.data());
-    log_warning("[MODS] cannot restart %s: %s", argv[0], strerror(errno));
+    MC2_EVENT_NOVER(Core, "MODS", "cannot restart {}: {}", argv[0], strerror(errno));
 #endif
     fflush(stdout);
 #endif

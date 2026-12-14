@@ -29,7 +29,7 @@ struct DDSURFACEDESC2 {
 
 #include"prefs.h"
 #include"gos_mods.h"
-#include<utils/logging.h>
+#include<utils/mc2log.h>
 #include<string>
 extern CPrefs prefs;
 
@@ -477,11 +477,11 @@ void MainMenu::chooseGame( std::string_view id )
 	if ( prefs.save() != NO_ERR )
 	{
 		// the restart would only come back to this game
-		log_warning( "[MODS] cannot write options.cfg: staying in this game" );
+		MC2_EVENT_NOVER( Ui, "MODS", "cannot write options.cfg: staying in this game" );
 		closeSaveDialog();
 		return;
 	}
-	log_info( "[MODS] restart into %s", pick.size() ? pick.c_str() : "stock" );
+	MC2_EVENT_NOVER_OUT( Ui, "MODS", "restart into {}", pick.size() ? pick.c_str() : "stock" );
 	fflush( stdout );
 	LogisticsSaveDialog::instance()->end();
 	bMods = 0;

@@ -41,27 +41,6 @@ AppearanceTypeListPtr appearanceTypeList = NULL;
 
 //---------------------------------------------------------------------------
 // Class AppearanceType
-void* AppearanceType::operator new (size_t memSize)
-{
-	void* result = NULL;
-	if (AppearanceTypeList::appearanceHeap && AppearanceTypeList::appearanceHeap->heapReady())
-	{
-		result = AppearanceTypeList::appearanceHeap->Malloc(memSize);
-	}
-		
-	return(result);
-}
-
-//---------------------------------------------------------------------------
-void AppearanceType::operator delete (void* treePtr)
-{
-	long result;
-	if (AppearanceTypeList::appearanceHeap && AppearanceTypeList::appearanceHeap->heapReady())
-	{
-		result = AppearanceTypeList::appearanceHeap->Free(treePtr);
-	}
-}
-
 //---------------------------------------------------------------------------
 void AppearanceType::init (const char *fileName)
 {

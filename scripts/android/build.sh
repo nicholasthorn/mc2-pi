@@ -62,13 +62,8 @@ build_deps() {
     [ -d "$DEPS/$SDL3_DIR" ] && [ -d "$DEPS/$SDL3_MIXER_DIR" ] || "$ROOT/scripts/android/fetch_deps.sh"
     cmake_dep $SDL3_DIR -DSDL_SHARED=ON -DSDL_STATIC=OFF -DSDL_TEST_LIBRARY=OFF \
         -DSDL_TESTS=OFF -DSDL_EXAMPLES=OFF -DSDL_INSTALL_DOCS=OFF
-    # the decoders that need no other library (WAV, AIFF, VOC, AU, dr_flac,
-    # dr_mp3, stb_vorbis), as on the desktop builds (cmake/mc2_sdl3.cmake)
-    cmake_dep $SDL3_MIXER_DIR -DBUILD_SHARED_LIBS=ON \
-        -DSDLMIXER_VENDORED=OFF -DSDLMIXER_TESTS=OFF -DSDLMIXER_EXAMPLES=OFF \
-        -DSDLMIXER_FLAC_LIBFLAC=OFF -DSDLMIXER_GME=OFF -DSDLMIXER_MOD=OFF \
-        -DSDLMIXER_MP3_MPG123=OFF -DSDLMIXER_MIDI=OFF -DSDLMIXER_OPUS=OFF \
-        -DSDLMIXER_VORBIS_VORBISFILE=OFF -DSDLMIXER_WAVPACK=OFF
+    # the same SDL_mixer options as the desktop builds (cmake/mc2_sdl3.cmake)
+    cmake_dep $SDL3_MIXER_DIR -DBUILD_SHARED_LIBS=ON "${SDL3_MIXER_OPTS[@]}"
 }
 
 build_game() {

@@ -220,23 +220,6 @@ void WeaponShotInfo::setEntryAngle (float _entryAngle) {
 
 //---------------------------------------------------------------------------
 
-void* WeaponFireChunk::operator new (size_t ourSize) {
-
-	void* result;
-	result = systemHeap->Malloc(ourSize);
-	return(result);
-}
-
-//---------------------------------------------------------------------------
-
-void WeaponFireChunk::operator delete (void* us) {
-
-	systemHeap->Free(us);
-}
-	
-
-//---------------------------------------------------------------------------
-
 void DebugWeaponFireChunk (WeaponFireChunkPtr chunk1, WeaponFireChunkPtr chunk2, GameObjectPtr attacker) {
 
 	ChunkDebugMsg[0] = '\0';
@@ -1110,21 +1093,6 @@ void DebugWeaponHitChunk (WeaponHitChunkPtr chunk1, WeaponHitChunkPtr chunk2) {
 
 //---------------------------------------------------------------------------
 
-void* WeaponHitChunk::operator new (size_t ourSize) {
-
-	void* result = systemHeap->Malloc(ourSize);
-	return(result);
-}
-
-//---------------------------------------------------------------------------
-
-void WeaponHitChunk::operator delete (void* us) {
-
-	systemHeap->Free(us);
-}	
-
-//---------------------------------------------------------------------------
-
 void WeaponHitChunk::buildMoverTarget (GameObjectPtr target,
 									   long _cause,
 									   float _damage,
@@ -1473,20 +1441,6 @@ bool WeaponHitChunk::valid (long from) {
 
 //---------------------------------------------------------------------------
 // class GameObject	
-//---------------------------------------------------------------------------
-
-void* GameObject::operator new (size_t ourSize) {
-
-	void* result = ObjectTypeManager::objectCache->Malloc(ourSize);
-	return(result);
-}
-
-//---------------------------------------------------------------------------
-
-void GameObject::operator delete (void* us) {
-
-	ObjectTypeManager::objectCache->Free(us);
-}	
 
 //---------------------------------------------------------------------------
 

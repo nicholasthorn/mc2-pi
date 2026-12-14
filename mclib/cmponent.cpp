@@ -67,21 +67,6 @@ long					MasterComponent::innerSphereAntiMissileSystemID = 106;
 // MASTER COMPONENT routines
 //******************************************************************************************
 
-void* MasterComponent::operator new (size_t mySize) {
-
-	void* result = systemHeap->Malloc(mySize);
-	return(result);
-}
-
-//******************************************************************************************
-
-void MasterComponent::operator delete (void* us) {
-
-	systemHeap->Free(us);
-}
-
-//******************************************************************************************
-
 void MasterComponent::destroy (void) {
 }
 

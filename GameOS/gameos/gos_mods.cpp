@@ -3,7 +3,6 @@
 #include "gos_mods.h"
 
 #include "utils/mod_layers.h"
-#include "utils/logging.h"
 #include "utils/mod_picker.h"
 
 #include <cstdio>
@@ -99,7 +98,7 @@ bool gos_ModsInit(int argc, char** argv)
         if (!saved.empty() && mod_layers::validId(saved) && isDir("mods/" + saved))
             active = saved;
         else if (!saved.empty())
-            log_warning("[mod] options.cfg chooses \"%s\", which is not a folder in mods/: playing the base game",
+            MC2_EVENT_NOVER(Assets, "mod", "options.cfg chooses \"{}\", which is not a folder in mods/: playing the base game",
                         saved.c_str());
     }
     const char* envDeps = mc2::gate::raw<"MC2_MOD_DEPS">();

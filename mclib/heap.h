@@ -115,7 +115,6 @@ class HeapManager
 
 		long createHeap (unsigned long memSize);
 		long commitHeap (unsigned long commitSize = 0);
-		long decommitHeap (unsigned long decommitSize = 0);
 		
 		MemoryPtr getHeapPtr (void);
 		operator MemoryPtr (void);

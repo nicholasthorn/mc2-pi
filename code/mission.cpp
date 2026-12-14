@@ -202,9 +202,6 @@ extern float loadProgress;
 
 extern char TeamRelations[MAX_TEAMS][MAX_TEAMS];
 
-ByteFlag *VisibleBits = NULL;		//What can currently be seen
-ByteFlag *SeenBits = NULL;			//What HAS been seen
-
 UserHeapPtr missionHeap = NULL;
 
 unsigned int MultiPlayTeamId = 0xFFFFFFFF;
