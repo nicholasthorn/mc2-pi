@@ -93,7 +93,7 @@ Renderers: **GL** is a desktop GL build (`MC2_GLES=OFF`), **GLES** a GLES build
 
 ## In the game (any PC with a display)
 
-- [ ] **The mech bay's difficulty line** (branch `feature/battle-value-bay`, GL and
+- [ ] **The mech bay's difficulty line** (PR #235, GL and
       GLES). Start the stock campaign, open the mech bay with a lance in it:
       "ESTIMATED DIFFICULTY: <tier>" shows in the bottom bar right of BACK, in the
       chassis label's font, and does not overlap NEXT or the bar's art; hovering it

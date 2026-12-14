@@ -163,7 +163,7 @@ or layout around it move towards theirs.
     items 4 and 14).
     *Status: the Magic AI mod runs with `-mod magic-brain-1.45` (PR #230): `tdebugstring` and
     `scripts/magic_brain_compat.py`. Battle Value and the mech bay's
-    difficulty line: branch `feature/battle-value-bay` (`GAME-RULES.md`
+    difficulty line: PR #235 (`GAME-RULES.md`
     part 1). The rules and the dialog: `GAME-RULES.md` parts 2 and 3.*
 17. **ImGui overlays** (M): options window, mod and campaign picker; ImGui
     has a GL3/GLES3 backend.
