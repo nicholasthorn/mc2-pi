@@ -1,7 +1,7 @@
 # Stuff math to glm
 
-Status: G1 (glm in the tree, the bridge, the identity corpus) in review
-(2026-12-14). Step 10 of `REMASTER-ALIGNMENT.md`.
+Status: G1 (#241, glm in the tree, the bridge, the identity corpus) and G2
+(#242) in review; FP (#247, fusing off) in review, decided 2026-12-14. Step 10 of `REMASTER-ALIGNMENT.md`.
 
 ## Problem
 
@@ -218,8 +218,8 @@ the user before it moves.
 
 ## Decisions
 
-1. **Floating-point contract (the user's call, before any game file moves
-   to glm, so before G3).** We set no `-ffp-contract`, and on arm64 both
+1. **Floating-point contract: decided (a), 2026-12-14, by the user; #247.**
+   Before it we set no `-ffp-contract`, and on arm64 both
    compilers fuse `a * b + c` into one FMA instruction by default: GCC in
    C++ (its ISO-mode "off" default covers C only) on the Pi, Clang
    (`-ffp-contract=on`) on the Quest and phone NDK builds and macOS. x64
@@ -241,10 +241,10 @@ the user before it moves.
    - (b) keep fusing, and accept that each glm step moves arm64 results by
      ULPs (stock behaviour on x64 kept, arm64 not provable).
    Multiplayer is host-authoritative (`NETWORKING.md`), so no
-   cross-platform match is needed either way. Recommended: (a), as its own
-   PR before G3, with the arm64 checksum change stated in it. Until then,
-   the identity corpus alone compiles with `-ffp-contract=off`, so it
-   proves identity under the contract (a) would set.
+   cross-platform match is needed either way. Taken: (a), as its own PR
+   (#247) before G3; x64 checksums unchanged. Until #247 lands, the identity
+   corpus alone compiles with `-ffp-contract=off` (redundant after it; the
+   per-file flag goes in whichever of #241 and #247 lands second).
 2. **Relaxations.** The remaster's three relaxations (quaternion normalize,
    `quat_cast`, 4-term products) are taken only on render-only paths, or
    with the user's OK where the corpus shows a difference.
@@ -257,7 +257,7 @@ Smallest blast radius first, following the remaster's order where it fits.
 |---|---|---|---|
 | G1 | glm vendored, `glm_config.h`, `mc2_math.h` exact wrappers, `stuff_glm_bridge.h`, the identity corpus (unit test). No game file changes. | harness, S5.1 | corpus; checksum (unchanged by construction) |
 | G2 | Delete the Stuff math nothing outside Stuff uses: `Motion3D`, `Origin3D`, `YawPitchRoll` (folded into the notation-file quaternion conversions), `Ray3D`, `Degree`, the callerless members, and their legacy `*_test.cpp` self-checks. | S5.3, S5.5, S5.7, S5.9 | build, checksum |
-| (FP) | The floating-point contract, if decided (a); before G3. | S5.8 | checksum per platform, stated change on arm64 |
+| FP (#247) | The floating-point contract, (a): `-ffp-contract=off` on GCC and Clang; before G3. | S5.8 | checksum per platform, stated change on arm64 |
 | G3 | Render-side matrix inverses and inverse transforms on glm (camera, txmmgr, VR overlay maths). | S5.2 | checksum, screenshots |
 | G4 | The small types: `SinCosPair`, `Radian`, `Line3D`, `Normal3D`, `YawPitchRange`, `ExtentBox`, `Sphere`, `Plane` to `mc2::math::` types (mostly gosFX and MLR). | S5.6, S5.10 to S5.16 | corpus rows, checksum, screenshots |
 | G5 | The tail, by layer bottom-up: `mclib/mlr`, `mclib/gosfx`, `mclib` (camera, terrain, movers' engine side), GameOS shims and tools, `code/` (several PRs), `Viewer` and tests. `Vector3D`/`Point3D`/`UnitVector3D` to `glm::vec3`, matrices to `glm::mat4`, `UnitQuaternion` to `glm::quat`, `EulerAngles` to `mc2::math::Euler`, `OBB` to `mc2::math::Obb`, with `mc2_xform.h` and the convention lint. Each layer PR converts its own headers and leaves bridge calls in the layers above. | S5.17 | corpus, checksum, screenshots, Quest build |
