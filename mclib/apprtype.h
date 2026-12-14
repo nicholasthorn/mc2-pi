@@ -132,7 +132,7 @@ class AppearanceTypeList
 			head = last = NULL;
 		}
 
-		void init (unsigned long heapSize);
+		void init (void);
 
 		AppearanceTypePtr getAppearance (unsigned long apprNum, const char * apprFile);
 		
@@ -145,7 +145,6 @@ class AppearanceTypeList
 			destroy();
 		}
 
-		bool pointerCanBeDeleted (void *ptr);
 };
 
 extern AppearanceTypeListPtr appearanceTypeList;
