@@ -89,9 +89,8 @@ each runs CI's sanitized smoke and the multiplayer battle.
      No gameplay changes: nothing makes either class. Their only users
      (`VisibleBits`, `SeenBits`) are null globals read in dead code
      (`USE_OLD_LOS`, `#if 0`, a commented-out block). Their `setGroup` run
-     check (`r*c + length`) was still wrong, and left: #238
-     (branch `remove-bitflag`, stacked on this one) deletes both classes,
-     the two globals and the dead code that named them.
+     check (`r*c + length`) was still wrong, and left: #238 then deleted
+     both classes, the two globals and the dead code that named them.
    - No unit test: the tests never link `heap.cpp`. The sanitized smoke is
      the check. The class itself goes with the named heaps in slice 5.
 4. **Per-class `operator new` / `delete`.** Remove them class by class. A
@@ -125,8 +124,8 @@ each runs CI's sanitized smoke and the multiplayer battle.
      is gone frees the block instead of leaking it. `[MEM] peak resident`
      (WSL, llvmpipe, desktop GL, 3000 frames): mc2_01 273 MB, mc2_03 294 MB,
      mc2_19 295 MB before; 273, 294 and 296 MB after.
-   - **`code/`, 25 classes** (branch `heap-slice4-code`, stacked on the
-     `mclib/` PR): `systemHeap` (`ArtilleryChunk`,
+   - **`code/`, 25 classes** (branch `heap-slice4-code`, PR #240):
+     `systemHeap` (`ArtilleryChunk`,
      `Commander`, `WeaponFireChunk`, `WeaponHitChunk`, `MoverGroup`,
      `MovePathManager`, `MoveChunk`, `StatusChunk`, `WorldChunk`,
      `MultiPlayer`, `GameObjectManager`, `TacticalOrder`,
