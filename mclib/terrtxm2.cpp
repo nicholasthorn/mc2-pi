@@ -50,8 +50,6 @@
 #include<sys/stat.h>
 #include<utils/str_bounded.h>
 
-#define COLOR_MAP_HEAP_SIZE				20480000
-#define COLOR_TXM_HEAP_SIZE				4096
 #define COLOR_MAP_TEXTURE_SIZE			256
 #define COLOR_MAP_RES					float(COLOR_MAP_TEXTURE_SIZE)
 
@@ -74,8 +72,6 @@ DWORD			TerrainColorMap::terrainTypeIDs[ TOTAL_COLORMAP_TYPES ] =
 void TerrainColorMap::init (void)
 {
 	ColorMap = NULL;
-	colorMapHeap = NULL;
-	colorMapRAMHeap = NULL;
 	
 	numTextures = 0;
 	textures = NULL;
@@ -110,7 +106,7 @@ void TerrainColorMap::destroy (void)
 {
 	if (textures)
 	{
-		colorMapHeap->Free(textures);
+		free(textures);
 		textures = NULL;
 	}
 
@@ -118,30 +114,18 @@ void TerrainColorMap::destroy (void)
 	{
 		for (unsigned long i=0;i<numTextures;i++)
 		{
-			colorMapRAMHeap->Free(txmRAM[i].ourRAM);
+			free(txmRAM[i].ourRAM);
 			txmRAM[i].ourRAM = NULL;
 		}
 		
-		colorMapRAMHeap->Free(txmRAM);
+		free(txmRAM);
 		txmRAM = NULL;
 	}
 
 	if (ColorMap)
 	{
-		colorMapRAMHeap->Free(ColorMap);
+		free(ColorMap);
 		ColorMap = NULL;
-	}
-	
- 	if (colorMapHeap)
-	{
-		delete colorMapHeap;
-		colorMapHeap = NULL;
-	}
-	
- 	if (colorMapRAMHeap)
-	{
-		delete colorMapRAMHeap;
-		colorMapRAMHeap = NULL;
 	}
 	
  	numTextures = 0;
@@ -1122,8 +1106,6 @@ void TerrainColorMap::resetWaterDetailTextures (const char *fileName)
 //---------------------------------------------------------------------------
 void TerrainColorMap::recalcLight(const char *fileName)
 {
-	colorMapRAMHeap = new UserHeap;
-	colorMapRAMHeap->init(COLOR_MAP_HEAP_SIZE,"ColorMap");
 		
 	FullPathFileName colorMapName;
 	colorMapName.init(texturePath,fileName,".tga");
@@ -1152,8 +1134,6 @@ void TerrainColorMap::recalcLight(const char *fileName)
 	{
 		PAUSE(("Terrain Color Map %s is not a whole square 24 or 32 bit image.  Press Continue",colorMapFile.getFilename()));
 		free(tgaFileImage);
-		delete colorMapRAMHeap;
-		colorMapRAMHeap = NULL;
 		return;
 	}
 		
@@ -1165,7 +1145,7 @@ void TerrainColorMap::recalcLight(const char *fileName)
 			
 		//-----------------------------------------------------------------
 		// Check if 24 or 32 bit.  If 24, do the necessary stuff to it.
-		ColorMap = (MemoryPtr)colorMapRAMHeap->Malloc(colorMapInfo.width * colorMapInfo.width * sizeof(DWORD));
+		ColorMap = (MemoryPtr)malloc(colorMapInfo.width * colorMapInfo.width * sizeof(DWORD));
 		gosASSERT(ColorMap != NULL);
 			
 		if (colorMapInfo.pixel_depth == 24)
@@ -1210,7 +1190,7 @@ void TerrainColorMap::recalcLight(const char *fileName)
 				
 		numTextures *= numTextures;
 			
-		txmRAM = (ColorMapRAM *)colorMapRAMHeap->Malloc(sizeof(ColorMapRAM) * numTextures);
+		txmRAM = (ColorMapRAM *)malloc(sizeof(ColorMapRAM) * numTextures);
 		gosASSERT(txmRAM != NULL);
 			
 		//------------------------------------------------------------------------
@@ -1234,7 +1214,7 @@ void TerrainColorMap::recalcLight(const char *fileName)
 		{
 			mcTextureManager->removeTextureNode(textures[i].mcTextureNodeIndex);
 			
-			txmRAM[i].ourRAM = (MemoryPtr)colorMapRAMHeap->Malloc(sizeof(DWORD) * COLOR_MAP_TEXTURE_SIZE * COLOR_MAP_TEXTURE_SIZE);
+			txmRAM[i].ourRAM = (MemoryPtr)malloc(sizeof(DWORD) * COLOR_MAP_TEXTURE_SIZE * COLOR_MAP_TEXTURE_SIZE);
 			gosASSERT(txmRAM[i].ourRAM != NULL);
 				
 			getColorMapData(txmRAM[i].ourRAM,i, colorMapInfo.width);
@@ -1247,18 +1227,16 @@ void TerrainColorMap::recalcLight(const char *fileName)
 	// All of the textures have been passed to the mcTextureManager!
 	for (unsigned long i=0;i<numTextures;i++)
 	{
-		colorMapRAMHeap->Free(txmRAM[i].ourRAM);
+		free(txmRAM[i].ourRAM);
 		txmRAM[i].ourRAM = NULL;
 	}
 	
-	colorMapRAMHeap->Free(txmRAM);
+	free(txmRAM);
 	txmRAM = NULL;
 	
-	colorMapRAMHeap->Free(ColorMap);
+	free(ColorMap);
 	ColorMap = NULL;
 
-	delete colorMapRAMHeap;
-	colorMapRAMHeap = NULL;
 }
 
 //---------------------------------------------------------------------------
@@ -1271,8 +1249,6 @@ void TerrainColorMap::resetBaseTexture (const char *fileName)
 		textures[i].mcTextureNodeIndex = 0xffffffff;
 	}
 			
-	colorMapRAMHeap = new UserHeap;
-	colorMapRAMHeap->init(COLOR_MAP_HEAP_SIZE,"ColorMap");
 		
 	FullPathFileName colorMapName;
 	colorMapName.init(texturePath,fileName,".tga");
@@ -1307,8 +1283,6 @@ void TerrainColorMap::resetBaseTexture (const char *fileName)
 	{
 		PAUSE(("Terrain Color Map %s is not a whole square 24 or 32 bit image.  Press Continue",colorMapFile.getFilename()));
 		free(tgaFileImage);
-		delete colorMapRAMHeap;
-		colorMapRAMHeap = NULL;
 		return;
 	}
 		
@@ -1320,7 +1294,7 @@ void TerrainColorMap::resetBaseTexture (const char *fileName)
 			
 		//-----------------------------------------------------------------
 		// Check if 24 or 32 bit.  If 24, do the necessary stuff to it.
-		ColorMap = (MemoryPtr)colorMapRAMHeap->Malloc(colorMapInfo.width * colorMapInfo.width * sizeof(DWORD));
+		ColorMap = (MemoryPtr)malloc(colorMapInfo.width * colorMapInfo.width * sizeof(DWORD));
 		gosASSERT(ColorMap != NULL);
 			
 		if (colorMapInfo.pixel_depth == 24)
@@ -1364,10 +1338,10 @@ void TerrainColorMap::resetBaseTexture (const char *fileName)
 			STOP(("Color Map is %d pixels wide which is not even divisible by %d",colorMapInfo.width,COLOR_MAP_TEXTURE_SIZE));
 			
 		numTextures *= numTextures;
-		textures = (ColorMapTextures *)colorMapHeap->Malloc(sizeof(ColorMapTextures) * numTextures);
+		textures = (ColorMapTextures *)malloc(sizeof(ColorMapTextures) * numTextures);
 		gosASSERT(textures != NULL);
 		
-		txmRAM = (ColorMapRAM *)colorMapRAMHeap->Malloc(sizeof(ColorMapRAM) * numTextures);
+		txmRAM = (ColorMapRAM *)malloc(sizeof(ColorMapRAM) * numTextures);
 		gosASSERT(txmRAM != NULL);
 		
 		//------------------------------------------------------------------------
@@ -1392,7 +1366,7 @@ void TerrainColorMap::resetBaseTexture (const char *fileName)
 		
 		for (unsigned long i=0;i<numTextures;i++)
 		{
-			txmRAM[i].ourRAM = (MemoryPtr)colorMapRAMHeap->Malloc(sizeof(DWORD) * COLOR_MAP_TEXTURE_SIZE * COLOR_MAP_TEXTURE_SIZE);
+			txmRAM[i].ourRAM = (MemoryPtr)malloc(sizeof(DWORD) * COLOR_MAP_TEXTURE_SIZE * COLOR_MAP_TEXTURE_SIZE);
 			gosASSERT(txmRAM[i].ourRAM != NULL);
 			
 			getColorMapData(txmRAM[i].ourRAM,i, colorMapInfo.width);
@@ -1405,18 +1379,16 @@ void TerrainColorMap::resetBaseTexture (const char *fileName)
 	// All of the textures have been passed to the mcTextureManager!
 	for (int i=0;i<numTextures;i++)
 	{
-		colorMapRAMHeap->Free(txmRAM[i].ourRAM);
+		free(txmRAM[i].ourRAM);
 		txmRAM[i].ourRAM = NULL;
 	}
 	
-	colorMapRAMHeap->Free(txmRAM);
+	free(txmRAM);
 	txmRAM = NULL;
 	
-	colorMapRAMHeap->Free(ColorMap);
+	free(ColorMap);
 	ColorMap = NULL;
 
-	delete colorMapRAMHeap;
-	colorMapRAMHeap = NULL;
 }
 
 //---------------------------------------------------------------------------
@@ -1432,8 +1404,6 @@ void TerrainColorMap::getScaledColorMap (MemoryPtr bfr, long dWidth)
 		if (!fileName)
 			fileName = Terrain::terrainName;
 
-		colorMapRAMHeap = new UserHeap;
-		colorMapRAMHeap->init(COLOR_MAP_HEAP_SIZE,"ColorMap");
 
  		FullPathFileName colorMapName;
 		colorMapName.init(texturePath,fileName,".tga");
@@ -1469,8 +1439,6 @@ void TerrainColorMap::getScaledColorMap (MemoryPtr bfr, long dWidth)
 		{
 			PAUSE(("Terrain Color Map %s is not a whole square 24 or 32 bit image.  Press Continue",colorMapFile.getFilename()));
 			free(tgaFileImage);
-			delete colorMapRAMHeap;
-			colorMapRAMHeap = NULL;
 			return;
 		}
 		
@@ -1482,7 +1450,7 @@ void TerrainColorMap::getScaledColorMap (MemoryPtr bfr, long dWidth)
 			
 			//-----------------------------------------------------------------
 			// Check if 24 or 32 bit.  If 24, do the necessary stuff to it.
-			ColorMap = (MemoryPtr)colorMapRAMHeap->Malloc(colorMapInfo.width * colorMapInfo.width * sizeof(DWORD));
+			ColorMap = (MemoryPtr)malloc(colorMapInfo.width * colorMapInfo.width * sizeof(DWORD));
 			gosASSERT(ColorMap != NULL);
 			
 			if (colorMapInfo.pixel_depth == 24)
@@ -1557,8 +1525,6 @@ void TerrainColorMap::getScaledColorMap (MemoryPtr bfr, long dWidth)
 
 	if (!wasColorMapAround)
 	{
-		delete colorMapRAMHeap;
-		colorMapRAMHeap = NULL;
 
 		ColorMap = NULL;
 	}
@@ -1668,11 +1634,7 @@ long TerrainColorMap::init (char *fileName)
 			}
 		}
 
-		colorMapHeap = new UserHeap;
-		colorMapHeap->init(COLOR_TXM_HEAP_SIZE,"ColorTXM");
 		
-		colorMapRAMHeap = new UserHeap;
-		colorMapRAMHeap->init(COLOR_MAP_HEAP_SIZE,"ColorMap");
 		
  		FullPathFileName colorMapName;
 		colorMapName.init(texturePath,fileName,".tga");
@@ -1734,17 +1696,17 @@ long TerrainColorMap::init (char *fileName)
 				STOP(("Color Map is %d pixels wide which is not even divisible by %d",jpgColorMapWidth,COLOR_MAP_TEXTURE_SIZE));
 				
 			numTextures *= numTextures;
-			textures = (ColorMapTextures *)colorMapHeap->Malloc(sizeof(ColorMapTextures) * numTextures);
+			textures = (ColorMapTextures *)malloc(sizeof(ColorMapTextures) * numTextures);
 			gosASSERT(textures != NULL);
 			
-			txmRAM = (ColorMapRAM *)colorMapRAMHeap->Malloc(sizeof(ColorMapRAM) * numTextures);
+			txmRAM = (ColorMapRAM *)malloc(sizeof(ColorMapRAM) * numTextures);
 			gosASSERT(txmRAM != NULL);
 			
 			//Now, divide up the color map into separate COLOR_MAP_TEXTURE_SIZE textures.
 			// and hand the data to the textureManager.
 			for (unsigned long i=0;i<numTextures;i++)
 			{
-				txmRAM[i].ourRAM = (MemoryPtr)colorMapRAMHeap->Malloc(sizeof(DWORD) * COLOR_MAP_TEXTURE_SIZE * COLOR_MAP_TEXTURE_SIZE);
+				txmRAM[i].ourRAM = (MemoryPtr)malloc(sizeof(DWORD) * COLOR_MAP_TEXTURE_SIZE * COLOR_MAP_TEXTURE_SIZE);
 				gosASSERT(txmRAM[i].ourRAM != NULL);
 				
 				getColorMapData(txmRAM[i].ourRAM,i, jpgColorMapWidth);
@@ -1788,7 +1750,7 @@ long TerrainColorMap::init (char *fileName)
 
 				//-----------------------------------------------------------------
 				// Check if 24 or 32 bit.  If 24, do the necessary stuff to it.
-				ColorMap = (MemoryPtr)colorMapRAMHeap->Malloc(colorMapInfo.width * colorMapInfo.width * sizeof(DWORD));
+				ColorMap = (MemoryPtr)malloc(colorMapInfo.width * colorMapInfo.width * sizeof(DWORD));
 				gosASSERT(ColorMap != NULL);
 
 				if (colorMapInfo.pixel_depth == 24)
@@ -1832,10 +1794,10 @@ long TerrainColorMap::init (char *fileName)
 					STOP(("Color Map is %d pixels wide which is not even divisible by %d",colorMapInfo.width,COLOR_MAP_TEXTURE_SIZE));
 
 				numTextures *= numTextures;
-				textures = (ColorMapTextures *)colorMapHeap->Malloc(sizeof(ColorMapTextures) * numTextures);
+				textures = (ColorMapTextures *)malloc(sizeof(ColorMapTextures) * numTextures);
 				gosASSERT(textures != NULL);
 
-				txmRAM = (ColorMapRAM *)colorMapRAMHeap->Malloc(sizeof(ColorMapRAM) * numTextures);
+				txmRAM = (ColorMapRAM *)malloc(sizeof(ColorMapRAM) * numTextures);
 				gosASSERT(txmRAM != NULL);
 
 				//------------------------------------------------------------------------
@@ -1860,7 +1822,7 @@ long TerrainColorMap::init (char *fileName)
 
 				for (unsigned long i=0;i<numTextures;i++)
 				{
-					txmRAM[i].ourRAM = (MemoryPtr)colorMapRAMHeap->Malloc(sizeof(DWORD) * COLOR_MAP_TEXTURE_SIZE * COLOR_MAP_TEXTURE_SIZE);
+					txmRAM[i].ourRAM = (MemoryPtr)malloc(sizeof(DWORD) * COLOR_MAP_TEXTURE_SIZE * COLOR_MAP_TEXTURE_SIZE);
 					gosASSERT(txmRAM[i].ourRAM != NULL);
 
 					getColorMapData(txmRAM[i].ourRAM,i, colorMapInfo.width);
@@ -1877,11 +1839,11 @@ long TerrainColorMap::init (char *fileName)
 	// All of the textures have been passed to the mcTextureManager!
 	for (unsigned long i=0;i<numTextures;i++)
 	{
-		colorMapRAMHeap->Free(txmRAM[i].ourRAM);
+		free(txmRAM[i].ourRAM);
 		txmRAM[i].ourRAM = NULL;
 	}
 	
-	colorMapRAMHeap->Free(txmRAM);
+	free(txmRAM);
 	txmRAM = NULL;
 	
 	if (usedJPG)
@@ -1891,16 +1853,10 @@ long TerrainColorMap::init (char *fileName)
 	}
 	else
 	{
-		colorMapRAMHeap->Free(ColorMap);
+		free(ColorMap);
 		ColorMap = NULL;
 	}
 	
-	if (colorMapRAMHeap)
-	{
-		delete colorMapRAMHeap;
-		colorMapRAMHeap = NULL;
-	}
-
 	return 0;
 }
 

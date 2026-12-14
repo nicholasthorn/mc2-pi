@@ -437,17 +437,3 @@ target_sources(mc2_tests PRIVATE
     ${MC2_SRC}/mclib/stuff/rotation.cpp
 )
 set_source_files_properties(test_stuff_glm_identity.cpp PROPERTIES COMPILE_OPTIONS "${MC2_STRICT_WARNINGS}")
-# The corpus proves identity under the remaster's floating-point contract: no
-# fused multiply-add. GCC (C++, any -std) and Clang fuse a*b+c on arm64 by
-# default, and they fuse Stuff's out-of-line bodies and the inline glm code
-# differently, so without this the arm64 rows measure the compiler's choices
-# (STUFF-TO-GLM.md, "Decisions"). MSVC's /fp:precise does not contract.
-if(NOT MSVC)
-    set_property(SOURCE test_stuff_glm_identity.cpp
-        ${MC2_SRC}/mclib/stuff/angle.cpp ${MC2_SRC}/mclib/stuff/vector3d.cpp
-        ${MC2_SRC}/mclib/stuff/vector4d.cpp ${MC2_SRC}/mclib/stuff/point3d.cpp
-        ${MC2_SRC}/mclib/stuff/unitvector.cpp ${MC2_SRC}/mclib/stuff/matrix.cpp
-        ${MC2_SRC}/mclib/stuff/affinematrix.cpp ${MC2_SRC}/mclib/stuff/linearmatrix.cpp
-        ${MC2_SRC}/mclib/stuff/rotation.cpp
-        APPEND PROPERTY COMPILE_OPTIONS -ffp-contract=off)
-endif()

@@ -619,7 +619,7 @@ long GroundVehicleType::loadHotSpots(FitIniFilePtr vehicleFile) {
 
 		//-------------------------
 		// Pull in the Feet first.
-		fHotSpots = (FootHotSpotData *)ObjectTypeManager::objectTypeCache->malloc(sizeof(FootHotSpotData) * numHotSpots * 2);
+		fHotSpots = (FootHotSpotData *)malloc(sizeof(FootHotSpotData) * numHotSpots * 2);
 		if (!fHotSpots)
 			return(NO_RAM_FOR_FOOT_HS);
 
@@ -674,7 +674,7 @@ long GroundVehicleType::loadHotSpots(FitIniFilePtr vehicleFile) {
 				return(result);
 		}
 
-		drawFootprint = (char *)ObjectTypeManager::objectTypeCache->malloc(NUM_MECH_GESTURES);
+		drawFootprint = (char *)malloc(NUM_MECH_GESTURES);
 		result = vehicleFile->readIdCharArray("DrawFootprint",drawFootprint,NUM_MECH_GESTURES);
 		if (result != NO_ERR)
 			return(result);

@@ -46,7 +46,7 @@ void PacketFile::clear (void)
 	numPackets		= 0;
 
 	if (seekTable)
-		systemHeap->Free(seekTable);
+		free(seekTable);
 
 	seekTable 		= NULL;
 	seekTableInOrder	= false;
@@ -187,7 +187,7 @@ long PacketFile::afterOpen (void)
 	{
 		if (numPackets && !seekTable)
 		{
-			seekTable = (int*)systemHeap->Malloc(numPackets * sizeof(int));
+			seekTable = (int*)malloc(numPackets * sizeof(int));
 			gosASSERT(seekTable != NULL);
 				
 			seek(sizeof(int)*2); //File Version & File Length
@@ -617,7 +617,7 @@ void PacketFile::reserve (unsigned int count, bool useCheckSum)
 	// updated in memory and flushed when the file is closed.
 	if (!seekTable)
 	{
-		seekTable = (int*)systemHeap->Malloc(numPackets * sizeof(int));
+		seekTable = (int*)malloc(numPackets * sizeof(int));
    			
    		if (seekTable != NULL)
    		{

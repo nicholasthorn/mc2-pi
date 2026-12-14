@@ -13,7 +13,7 @@
 
 #include "doctest.h"
 
-#include <cstdlib>
+#include <cstdlib>	// malloc, free: the slice uses them unqualified
 #include <cstring>
 #include <vector>
 
@@ -25,13 +25,6 @@ constexpr unsigned char GLOBALPATH_EXISTS_UNKNOWN = 0;
 constexpr unsigned char GLOBALPATH_EXISTS_TRUE = 1;
 constexpr unsigned char GLOBALPATH_EXISTS_FALSE = 2;
 constexpr long NUM_PATH_EXISTS_TABLES = 9;
-
-struct Heap
-{
-	void* Malloc(size_t size) { return std::malloc(size); }
-};
-Heap heap;
-Heap* systemHeap = &heap;
 
 struct GlobalMapArea
 {

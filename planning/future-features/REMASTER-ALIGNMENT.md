@@ -16,9 +16,9 @@ Status: in progress; the table below is the summary (updated 2026-12-14). Writte
 | 7 Settings | landed (docs) | #215 | |
 | 8 C++ standard | C++20 landed; C++23 not started | #212, #217 | |
 | 9 SDL3 | landed; hardware checks not run | #219, #234 | |
-| 10 Stuff to glm | G1 and G2 open; G3 waits on the fused multiply-add decision | | #241, #242 |
-| 11 Modernisations | ratchet, gates, logging, heap slices 1-3 and slice 4 `mclib/` landed; the rest of slices 4-6 open | #218, #221, #222, #223, #228, #229, #238, #239 | #240, #243, #244, #245 |
-| 12 Tests | five batches landed; gameplay fixes open (decided: seven fixed, difficulty kept) | #220, #225, #233, #237 | #248 |
+| 10 Stuff to glm | G1 and G2 landed; fused multiply-add off for the whole build (#247), then G3 | | #241, #242, #247 |
+| 11 Modernisations | ratchet, gates, logging and all six heap slices landed | #218, #221, #222, #223, #228, #229, #238, #239, #240, #243, #244, #245 | |
+| 12 Tests | five batches and the MC2X map limit fix landed; gameplay fixes open (decided: seven fixed, difficulty kept) | #220, #225, #233, #237, #249 | #248 |
 | 13 File splits | not started | | |
 | 14 Pure-logic headers | landed (taken as MIT under their `LICENSES.md`) | #232 | |
 | 15 30 Hz tick | not started | | |
@@ -157,16 +157,17 @@ or layout around it move towards theirs.
     left. One module at a time, with the bench's game-state checksum proving
     each step changes nothing. Watch matrix layout and handedness.
     *Status:* plan in `STUFF-TO-GLM.md` (six PRs, G1 to G6, in the
-    remaster's order). G1 (#241, open): GLM 1.0.1 vendored in
+    remaster's order). G1 (#241, landed): GLM 1.0.1 vendored in
     `thirdparty/glm`, `mclib/math/` (config, exact wrappers, bridge) and an
     identity test against Stuff; no game code uses glm yet. G2 (#242,
-    open): the unused `Origin3D`, `Motion3D` and `Degree` deleted.
+    landed): the unused `Origin3D`, `Motion3D` and `Degree` deleted.
     Baseline `[STATEHASH]` at 3000 frames, the same on GL and GLES: mc2_01
-    `b0a33e94`, mc2_19 `c69d4bf5`; G2 matches it. Decision before G3: on
-    arm64, GCC and Clang fuse `a*b+c` by default and fuse Stuff and glm code
-    differently, so some results differ by a few bits on the Pi and the
-    Quest. Recommended: `-ffp-contract=off` for the whole build, its own PR
-    first (arm64 results shift once, then glm matches Stuff everywhere).
+    `b0a33e94`, mc2_19 `c69d4bf5`; G2 matches it. On arm64, GCC and Clang
+    fuse `a*b+c` by default and fuse Stuff and glm code differently, so
+    some results differed by a few bits on the Pi and the Quest. Decided
+    2026-12-14: `-ffp-contract=off` for the whole build (#247, before G3;
+    x64 unchanged, arm64 results shift once, then glm matches Stuff
+    everywhere).
 11. **Smaller modernisations** (M each): the engine heap replaced by the C
     runtime allocator and standard containers; one `std::format` logging
     facade; `MC2_*` environment switches as their typed gate table
@@ -179,16 +180,17 @@ or layout around it move towards theirs.
       until the Pi's GCC has `<format>`. Only a first slice of call sites
       uses it; the rest move over time.
     - The heap (plan: `HEAP-TO-CRT.md`): slices 1 to 3 landed (#223, #228,
-      #229), and the dead `BitFlag` / `ByteFlag` were removed (#238). Open,
-      as a stack that lands in this order, all green, peak memory the same
-      as `pi-port` on three missions: slice 4, the per-class operators
-      (`mclib/` landed, #239; `code/` open, #240); slice 5, about 440 call sites to
-      `malloc` / `free`, then `UserHeap` and the named heaps go (#243,
-      #244); slice 6, the `system.cfg` heap sizes read and ignored (#245).
+      #229), and the dead `BitFlag` / `ByteFlag` were removed (#238).
+      Slices 4 to 6 landed on 2026-12-14, peak memory the same as before
+      on three missions: slice 4, the per-class operators (#239, #240);
+      slice 5, about 440 call sites to `malloc` / `free`, then `UserHeap`
+      and the named heaps go (#243, #244); slice 6, the `system.cfg` heap
+      sizes read and ignored (#245).
     - Left for later: blocks the old heaps freed only when destroyed still
       leak (follow-up under ASan); `HeapManager` could become plain
       `calloc`, as theirs did; standard containers in place of the raw
-      arrays are not started.
+      arrays are not started; the `system.cfg` heap sizes could stop being
+      read (deferred 2026-12-14, `HEAP-TO-CRT.md` slice 6).
 12. **Tests** (M, ongoing): take their doctest cases (about 3,000) wherever
     the code under test matches ours.
     *Status:* the inventory (`planning/REMASTER-TESTS.md`) and the

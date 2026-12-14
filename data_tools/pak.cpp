@@ -7,7 +7,6 @@
 
 #include "common.hpp"
 
-UserHeapPtr systemHeap = NULL;
 FastFile** fastFiles = NULL;
 long numFastFiles = 0;
 long maxFastFiles = 0;
@@ -247,13 +246,6 @@ int main(int argc, char** argv)
         usage(argv);
         return 1;
     }
-
-    systemHeap = new UserHeap();
-    if(!systemHeap) {
-        STOP(("Failed to initialize system heap"));
-        return -1;
-    }
-    systemHeap->init(32*1024*1024);
 
     Environment.checkCDForFiles = false;
 

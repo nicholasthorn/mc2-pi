@@ -69,7 +69,7 @@ void Clouds::init (char *textureName, long gSize)
 	// Create the CloudVertices here.
 	gridSize = gSize;
 	long gridTotal = gridSize * gridSize;
-	cloudVertices = (CloudVertexPtr)systemHeap->Malloc(sizeof(CloudVertex)*gridTotal);
+	cloudVertices = (CloudVertexPtr)malloc(sizeof(CloudVertex)*gridTotal);
 	gosASSERT(cloudVertices != NULL);
 	
 	memset(cloudVertices,0,sizeof(CloudVertex)*gridTotal);
@@ -355,7 +355,7 @@ void Clouds::render (void)
 //---------------------------------------------------------------------------
 void Clouds::destroy (void)
 {
-	systemHeap->Free(cloudVertices);
+	free(cloudVertices);
 	cloudVertices = NULL;
 }
 

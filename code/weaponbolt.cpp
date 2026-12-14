@@ -73,7 +73,7 @@ GameObjectPtr WeaponBoltType::createInstance (void)
 void WeaponBoltType::destroy (void)
 {
 	if (textureName)
-		ObjectTypeManager::objectCache->Free(textureName); 
+		free(textureName); 
 		
 	textureName = NULL;
 
@@ -125,7 +125,7 @@ long WeaponBoltType::init (FilePtr objFile, unsigned long fileSize)
 		if (result != NO_ERR)
 			strcpy(txmName,"NONE");
 		
-		textureName = (char *)ObjectTypeManager::objectCache->Malloc(strlen(txmName)+1); 
+		textureName = (char *)malloc(strlen(txmName)+1); 
 		strcpy(textureName,txmName);
 
 		result = bullFile.readIdFloat("UVAnimRate",uvAnimRate);
@@ -347,7 +347,7 @@ TG_LightPtr WeaponBoltType::getLight (void)
 
 	if (lightSource)
 	{
-		pointLight = (TG_LightPtr)systemHeap->Malloc(sizeof(TG_Light));
+		pointLight = (TG_LightPtr)malloc(sizeof(TG_Light));
 		pointLight->init(TG_LIGHT_POINT);
 
 		pointLight->SetaRGB(lightRGB);
@@ -1305,7 +1305,7 @@ long WeaponBolt::update (void)
 			{
 				//NO LIGHT ALLOWED!  TOO Many in World!
 				// LightId is now -1 which will cause this to NEVER make a light!
-				systemHeap->Free(pointLight);
+				free(pointLight);
 				pointLight = NULL;
 			}
 		}
@@ -1399,7 +1399,7 @@ long WeaponBolt::update (void)
 			if (pointLight)
 			{
 				eye->removeWorldLight(lightId,pointLight);
-				systemHeap->Free(pointLight);
+				free(pointLight);
 				pointLight = NULL;
 			}
  		}
@@ -1451,7 +1451,7 @@ long WeaponBolt::update (void)
 				if (pointLight)
 				{
 					eye->removeWorldLight(lightId,pointLight);
-					systemHeap->Free(pointLight);
+					free(pointLight);
 					pointLight = NULL;
 				}
 				
@@ -1476,7 +1476,7 @@ long WeaponBolt::update (void)
 			if (pointLight)
 			{
 				eye->removeWorldLight(lightId,pointLight);
-				systemHeap->Free(pointLight);
+				free(pointLight);
 				pointLight = NULL;
 			}
 		}
@@ -1536,7 +1536,7 @@ long WeaponBolt::update (void)
 				if (pointLight)
 				{
 					eye->removeWorldLight(lightId,pointLight);
-					systemHeap->Free(pointLight);
+					free(pointLight);
 					pointLight = NULL;
 				}
 			}
@@ -1553,7 +1553,7 @@ long WeaponBolt::update (void)
 			if (pointLight)
 			{
 				eye->removeWorldLight(lightId,pointLight);
-				systemHeap->Free(pointLight);
+				free(pointLight);
 				pointLight = NULL;
 			}
 		}
@@ -1613,7 +1613,7 @@ long WeaponBolt::update (void)
 				if (pointLight)
 				{
 					eye->removeWorldLight(lightId,pointLight);
-					systemHeap->Free(pointLight);
+					free(pointLight);
 					pointLight = NULL;
 				}
 			}
@@ -1630,7 +1630,7 @@ long WeaponBolt::update (void)
 			if (pointLight)
 			{
 				eye->removeWorldLight(lightId,pointLight);
-				systemHeap->Free(pointLight);
+				free(pointLight);
 				pointLight = NULL;
 			}
 		}
@@ -2352,7 +2352,7 @@ void WeaponBolt::destroy (void)
 	{
 		if (eye)
 			eye->removeWorldLight(lightId,pointLight);
-		systemHeap->Free(pointLight);
+		free(pointLight);
 		pointLight = NULL;
 	}
 
@@ -2713,7 +2713,7 @@ void WeaponBolt::finishNow (void)
 		{
 			if (eye)
 				eye->removeWorldLight(lightId,pointLight);
-			systemHeap->Free(pointLight);
+			free(pointLight);
 			pointLight = NULL;
 		}
 
