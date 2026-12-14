@@ -628,6 +628,7 @@ change, not as a bug fix.
 
 Newest first. `YYYY-MM-DD: what (commit or PR)`.
 
+- 2026-12-14: `future-features/REMASTER-ALIGNMENT.md` brought up to date: a summary table of every item (landed, open, to do, with PRs), status for items 8, 9, 11, 12, 14 and 16, and the decisions still waiting (the #231 rules questions, the #232 licence, eight stock-gameplay bugs from item 12).
 - 2026-12-13: Engine heap, slice 2 (`HEAP-TO-CRT.md`, branch `a11-heap-slice2`, stacked on #223): `UserHeap::Malloc`, `Free` and `calloc` call `std::malloc`, `free` and `calloc` directly, without pushing the GameOS heap around `gos_Malloc` (which was already plain `malloc` and kept no counts). A heap that is not ready still hands out null; `calloc` no longer writes through a failed allocation. Linux desktop GL: built, unit tests, `check.sh`.
 - 2026-12-13: Logging facade (`REMASTER-ALIGNMENT.md` step 11, third item): the Vulkan remaster's `mc2::log` API (`MC2_LOG`, `MC2_LOGV`, `MC2_LOG_ONCE`/`EVERY`/`TOPIC`, `MC2_EVENT`) in `GameOS/gameos/utils/mc2log.*`, on our own `std::format`-shaped formatter (`mclib/mc2format.h`, checked at compile time, compared with `std::format` in the tests) because Pi OS Bookworm's GCC 12 has no `<format>` and `{fmt}` would be a new dependency everywhere. `MC2_LOG` sets levels and topics per category; unset, everything prints as before. First slice: the `[MISSION]`, `[AUTOEXIT]`, `[STATEHASH]` and `[BENCH]` markers and the `[mod]` lines, byte for byte the same.
 - 2026-12-13: SDL2 to SDL3 (step 9 of `future-features/REMASTER-ALIGNMENT.md`, PR #219): GameOS window, display modes, GL context, input, touch and text input on SDL3; sound on SDL3_mixer (a track per channel at SDL2_mixer's levels, streamed sound through an `SDL_AudioStream`); `text_tool` on SDL3_ttf; the Android build and `MC2Activity` on SDL3; CI, release workflows, licences and BUILD docs. Desktop GL and GLES built, tested and smoked in WSL; Windows, macOS and the APK on CI; audio, fullscreen and the Quest need a person (`HARDWARE-TESTS.md`).
@@ -1003,4 +1004,3 @@ Newest first. `YYYY-MM-DD: what (commit or PR)`.
 - 2026-10-29: GLES 8-bit texture repack (`ce99084`).
 - 2026-10-29: GLES 3.1 renderer (`2e13c0d`).
 - 2026-10-28: Linux build fixes for Ubuntu 22.04 / GCC 11 (`8a4ec96`).
-- 2026-12-14: `future-features/REMASTER-ALIGNMENT.md` brought up to date: a summary table of every item (landed, open, to do, with PRs), status for items 8, 9, 11, 12, 14 and 16, and the decisions still waiting (the #231 rules questions, the #232 licence, eight stock-gameplay bugs from item 12).
