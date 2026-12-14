@@ -793,6 +793,14 @@ long Mission::update (void)
 					}
 			}
 
+			//a script holding a won mission (returning -1 while it plays the
+			//win cut, INGAME-CUTSCENES.md) keeps the win: the battle goes on
+			//under the cut, and stock ends the mission before it could
+			if (playerForceAllDead && (terminationResult == -1) && Team::home &&
+				(Team::home->numPrimaryObjectives > 0) && (1 <= Team::home->objectives.Count()) &&
+				(Team::home->objectives.Status() == OS_SUCCESSFUL))
+				playerForceAllDead = false;
+
 			if (playerForceAllDead && !neverEndingStory)
 			{
 				terminationResult = mis_PLAYER_LOST_BIG;

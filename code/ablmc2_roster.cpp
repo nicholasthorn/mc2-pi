@@ -1288,3 +1288,61 @@ void execSetMechGesture (void) {
 		return;
 	obj->getAppearance()->setGestureGoal(state);
 }
+
+//*****************************************************************************
+
+void execGetCameraAltitude (void) {
+
+	//-----------------------------------------------------
+	//	GET CAMERA ALTITUDE: the camera's distance from its look-at
+	//		point, which getCameraRotation leaves at 0 (stock scripts
+	//		restore that 0, and their view comes back at the nearest
+	//		zoom: kept). setCameraRotation's third value takes it back.
+	//		PARAMS:	NONE
+	//		RETURN: real		the distance, in world units
+	//-----------------------------------------------------
+
+	ABLi_pushReal(eye ? eye->cameraAltitude : 0.0f);
+}
+
+//*****************************************************************************
+
+void execIsVR (void) {
+
+	//-----------------------------------------------------
+	//	IS VR: true in the headset, where the player's head is the
+	//		camera and a cut that moves it moves the player
+	//		(planning/future-features/INGAME-CUTSCENES.md).
+	//		PARAMS:	NONE
+	//		RETURN: boolean
+	//-----------------------------------------------------
+
+	ABLi_pushBoolean(gos_IsVR());
+}
+
+//*****************************************************************************
+
+void execGetObjectivesStatus (void) {
+
+	//-----------------------------------------------------
+	//	GET OBJECTIVES STATUS: the player's objectives as the engine
+	//		judges them to end the mission (CObjectives::Status):
+	//		0 undetermined, 1 won, 2 lost. A script that sees 1 or 2
+	//		and returns -1 holds the ending (Mission::update) while
+	//		it plays a cut (INGAME-CUTSCENES.md). The stock
+	//		getMissionStatus answers only once the 5 s countdown
+	//		to the end has started, too late to hold it.
+	//		PARAMS:	NONE
+	//		RETURN: integer
+	//-----------------------------------------------------
+
+	//the same guards Mission::update applies before it ends a mission on
+	//the objectives: a mission with no primary objectives, a never-ending
+	//one (the tutorials) or multiplayer is never won or lost here
+	long status = 0;
+	if (!MPlayer && !neverEndingStory && Team::home && (Team::home->objectives.Count() >= 1) &&
+		(Team::home->numPrimaryObjectives > 0))
+		status = static_cast<long>(Team::home->objectives.Status());
+	ABLi_pushInteger(status);
+}
+

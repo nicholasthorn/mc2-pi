@@ -126,6 +126,7 @@ extern GameLog*			BugLog;
 extern bool				GeneralAlarm;
 extern bool 			friendlyDestroyed;
 extern float			cameraLookHeight;		//mclib/camera.cpp
+extern bool				neverEndingStory;		//code/mission.cpp
 extern bool				freeCamera;				//mclib/camera.cpp: MC2_FREE_CAMERA
 void setObjectHidden (GameObjectPtr obj, bool hidden);	//code/objmgr.cpp
 extern bool 			enemyDestroyed;
@@ -360,6 +361,9 @@ void execSetFixedBuildingRP (void);
 void execDamageMechArmor (void);
 void execDestroyMechBodyLocation (void);
 void execSetMechGesture (void);
+void execGetCameraAltitude (void);
+void execIsVR (void);
+void execGetObjectivesStatus (void);
 void execSetObjectActive(void);
 void execObjectTypeID (void);
 void execGetTerrainObjectPartID (void);
