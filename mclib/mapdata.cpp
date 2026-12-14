@@ -88,18 +88,6 @@ float					cloudScrollSpeedY = 0.002f;
 float					cloudScrollX = 0.0f;
 float					cloudScrollY = 0.0f;
 
-void *MapData::operator new (size_t mySize)
-{
-	void *result = Terrain::terrainHeap->Malloc(mySize);
-	return(result);
-}
-
-//---------------------------------------------------------------------------
-void MapData::operator delete (void *us)
-{
-	Terrain::terrainHeap->Free(us);
-}
-		
 //---------------------------------------------------------------------------
 // cppcheck-suppress duplInheritedMember ; called through this type only; each destructor calls its own destroy(), which calls HeapManager::destroy()
 void MapData::destroy (void)

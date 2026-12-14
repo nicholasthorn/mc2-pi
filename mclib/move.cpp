@@ -844,21 +844,6 @@ void MOVE_cleanup (void) {
 
 //---------------------------------------------------------------------------
 
-void* MissionMap::operator new (size_t ourSize) {
-
-	void* result = systemHeap->Malloc(ourSize);
-	return(result);
-}
-
-//---------------------------------------------------------------------------
-
-void MissionMap::operator delete (void* us) {
-
-	systemHeap->Free(us);
-}	
-
-//---------------------------------------------------------------------------
-
 void MissionMap::init (long h, long w) {
 
 	height = h;
@@ -1305,20 +1290,6 @@ void MissionMap::destroy (void) {
 // MOVE PATH class
 //***************************************************************************
 
-void* MovePath::operator new (size_t ourSize) {
-
-	void* result;
-	result = systemHeap->Malloc(ourSize);
-	return(result);
-}
-
-//---------------------------------------------------------------------------
-
-void MovePath::operator delete (void* us) {
-
-	systemHeap->Free(us);
-}	
-
 //---------------------------------------------------------------------------
 
 long MovePath::init (long numberOfSteps) {
@@ -1505,19 +1476,6 @@ long MovePath::crossesClosedGate (long start, long range) {
 //**********************************************************************************
 // GLOBAL MAP class
 //**********************************************************************************
-
-void* GlobalMap::operator new (size_t ourSize) {
-
-	void* result = systemHeap->Malloc(ourSize);
-	return(result);
-}
-
-//---------------------------------------------------------------------------
-
-void GlobalMap::operator delete (void* us) {
-
-	systemHeap->Free(us);
-}	
 
 //------------------------------------------------------------------------------------------
 
@@ -4173,19 +4131,6 @@ void GlobalMap::writeLog (char* s) {
 //**********************************************************************************
 // MOVE MAP class
 //**********************************************************************************
-
-void* MoveMap::operator new (size_t ourSize) {
-
-	void* result = systemHeap->Malloc(ourSize);
-	return(result);
-}
-
-//---------------------------------------------------------------------------
-
-void MoveMap::operator delete (void* us) {
-
-	systemHeap->Free(us);
-}	
 
 //---------------------------------------------------------------------------
 

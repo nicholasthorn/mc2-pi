@@ -96,7 +96,52 @@ each runs CI's sanitized smoke and the multiplayer battle.
 4. **Per-class `operator new` / `delete`.** Remove them class by class. A
    class with a vtable built in heap memory keeps placement `new`
    (`testing-conventions.md`). This is the step where ASan sees the most
-   change; one directory per PR.
+   change; one directory per PR. 48 classes in two directories (the "49"
+   above was a rough count); nothing in `gui/` or the live GameOS code.
+   - **`mclib/`, 23 classes** (branch `heap-slice4-mclib`):
+     - `systemHeap`: `File`, `MasterComponent`, `GameDebugWindow`,
+       `MissionMap`, `MovePath`, `GlobalMap`, `MoveMap`;
+     - `tglHeap`: `TG_TypeNode` (and so `TG_TypeShape`), `TG_Shape`,
+       `TG_TypeMultiShape`, `TG_MultiShape`, `TG_AnimateShape`;
+     - `appearanceHeap`: `Appearance` (and every appearance subclass),
+       `AppearanceType`;
+     - `terrainHeap`: `MapData`;
+     - the ABL callbacks (onto the ABL heaps): `UserFile`, `ABLModule`,
+       `ABLFile`, `WatchManager`, `BreakPointManager`, `Debugger`;
+     - already the C runtime, removed for the same end state: `FastFile`
+       (`malloc`), `GameLog` (`gos_Malloc`).
+
+     Every `new` of these classes is paired with a `delete`. Two allocate
+     by hand and stay as they are until slice 5: `TG_Shape` (heap block plus
+     placement `new`, because it has a vtable; freed with
+     `tglHeap->Free` in `TG_MultiShape::destroy`) and the `UserFile` table
+     (`ABLSystemMallocCallback` / `ABLSystemFreeCallback`). The global
+     `operator new` / `delete` (`GameOS/gameos/gameos.cpp`) are `malloc` /
+     `free`, as `UserHeap` is since slice 2, so no block changes
+     allocator family. Two behaviours change, both harmless: a
+     `new Appearance` (or `AppearanceType`) with no ready appearance heap
+     now succeeds instead of returning null, and a `delete` after its heap
+     is gone frees the block instead of leaking it. `[MEM] peak resident`
+     (WSL, llvmpipe, desktop GL, 3000 frames): mc2_01 273 MB, mc2_03 294 MB,
+     mc2_19 295 MB before; 273, 294 and 296 MB after.
+   - **`code/`, 25 classes**, next PR: `systemHeap` (`ArtilleryChunk`,
+     `Commander`, `WeaponFireChunk`, `WeaponHitChunk`, `MoverGroup`,
+     `MovePathManager`, `MoveChunk`, `StatusChunk`, `WorldChunk`,
+     `MultiPlayer`, `GameObjectManager`, `TacticalOrder`,
+     `TriggerAreaManager`, `CollisionSystem`), `missionHeap` (`ContactInfo`, `SensorSystem`,
+     `TeamSensorSystem`, `SensorSystemManager`, `GoalObject`, `GoalManager`,
+     `TargetPriorityList`, `MechWarrior`), `objectCache` (`GameObject`),
+     `objectTypeCache` (`ObjectType`), `collisionHeap` (`CollisionGrid`)
+     and `radioHeap` (`Radio`).
+     `Radio::operator new` also clears the radio list and creates
+     `radioHeap` on first use: that set-up has to move (to the constructor
+     or a static set-up call), not just go.
+   - Not in this slice: the `Stuff::MemoryBlock` pools behind the `Stuff`
+     containers and `MLRIndexedPolyMesh` (not a named heap; the remaster
+     removed `MemoryBlock` too, a candidate after slice 6), and the unused
+     GameOS networking headers (`gungamelist.h` and others, plain `malloc`).
+   - The ratchet's LG03 skips `operator new` / `delete` lines, so this
+     slice does not move it.
 5. **Call sites.** `systemHeap->Malloc/Free` becomes `malloc/free`, or a
    standard container where the block is an array that is grown or copied by
    hand. Then the named heaps go. One directory per PR, `mclib/` first, `code/`

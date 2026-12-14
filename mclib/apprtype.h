@@ -64,9 +64,6 @@ class AppearanceType
 	//-----------------
 	public:
 	
-		void* operator new (size_t memSize);
-		void operator delete (void* treePtr);
-
 		void init (void)
 		{
 			numUsers = 0;

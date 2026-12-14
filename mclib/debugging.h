@@ -35,10 +35,6 @@ class GameDebugWindow {
 
 	public:
 
-		void* operator new (size_t ourSize);
-
-		void operator delete (void* us);
-
 		void init (void) {
 			display = false;
 			pos[0] = 0;
