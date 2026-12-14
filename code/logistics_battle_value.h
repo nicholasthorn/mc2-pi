@@ -13,7 +13,8 @@ class LogisticsVariant;
 namespace mc2bv {
 struct Profile;
 
-// The shared profile, read once; nullptr when the file is missing or invalid
+// The shared profile, read once: a loose or mod data/defs/rules/battle_value.fit
+// if there is one, else the built-in copy; nullptr when it does not parse
 // (callers then show no estimate).
 const Profile* loadedProfile();
 

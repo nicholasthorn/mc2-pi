@@ -110,8 +110,6 @@ else
 fi
 
 cp -r "$SRC/shaders" "$STAGE/"
-# the rule data (Battle Value), which ships with the program like shaders/
-mkdir -p "$STAGE/data" && cp -r "$SRC/data/defs" "$STAGE/data/"
 cp "$SRC/license.txt" "$SRC/dist/INSTALL.md" "$STAGE/"
 mkdir -p "$STAGE/licenses"
 cp "$SRC/dist/licenses/README.md" "$SRC/dist/licenses/pl_mpeg.txt" "$SRC/dist/licenses/stb.txt" "$STAGE/licenses/"

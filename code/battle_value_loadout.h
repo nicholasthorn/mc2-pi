@@ -5,14 +5,12 @@
 // tunedProfile, at c5bc87466), with the variant's numbers passed in rather
 // than read from LogisticsVariant, so it can be tested without game data.
 // code/logistics_battle_value.cpp fills a Loadout from the engine's classes.
-// Also the missile volley it rates: rackSize from their
-// code/component_rules.h, and the missiles that land per volley from their
-// LogisticsComponent::init.
+// The missile volley it rates is read by LogisticsComponent
+// (code/missile_volley.h).
 #pragma once
 
 #include <algorithm>
 #include <cmath>
-#include <string_view>
 #include <vector>
 
 #include "battle_value.h"
@@ -20,7 +18,8 @@
 
 namespace mc2bv {
 
-// LogisticsComponent::WEAPON_RANGE, kept here so this header needs no engine one.
+// LogisticsComponent::WEAPON_RANGE (static_assert in logistics_battle_value.cpp),
+// kept here so this header needs no engine one.
 inline constexpr int kShort = 0, kMedium = 1, kLong = 2, kNoRange = 3;
 
 enum class PartKind { Weapon, JumpJet, Ecm, Sensor, Other };
@@ -63,21 +62,19 @@ inline int loadoutValue(const Loadout& loadout, const Profile& stock, const mc2:
     Variant v;
     v.speed = loadout.speed;
     Components comps;
+    const double bandReach[3] = {profile.rangeShort, profile.rangeMedium, profile.rangeLong};
+    mc2::rules::StockBands bands;
+    for (int b = 0; b < 3; ++b) bands.hi[b] = static_cast<float>(bandReach[b]);
     double jumpHeat = 0;   // jump jets draw from the sink budget before any weapon does
     for (const Part& c : loadout.parts) {
         if (c.kind == PartKind::Weapon) {
-            double reach = c.rangeType == kLong ? profile.rangeLong
-                         : c.rangeType == kMedium ? profile.rangeMedium : profile.rangeShort;
+            if (c.recycle <= 0) continue;
+            double reach = bandReach[c.rangeType >= kShort && c.rangeType <= kLong ? c.rangeType : kShort];
             // The Advanced rules' per-class reach replaces the band's for its weapons.
-            if (profile.version == 2 && c.rangeType <= kLong) {
-                mc2::rules::StockBands bands;
-                bands.hi[0] = static_cast<float>(profile.rangeShort);
-                bands.hi[1] = static_cast<float>(profile.rangeMedium);
-                bands.hi[2] = static_cast<float>(profile.rangeLong);
+            if (profile.version == 2) {
                 const float custom = mc2::rules::overriddenReach(rules.weaponRange, c.id, c.rangeType, bands);
                 if (custom > 0.0f) reach = custom;
             }
-            if (c.recycle <= 0) continue;
             comps.weapons.push_back({weaponRating(c.value, c.missilesOnHit, c.recycle, reach, profile),
                                      std::trunc(c.heat), std::nullopt});
         } else if (c.kind == PartKind::JumpJet) {
@@ -91,40 +88,6 @@ inline int loadoutValue(const Loadout& loadout, const Profile& stock, const mc2:
     }
     v.heatBudget = std::max(0.0, loadout.maxHeat - jumpHeat);
     return compute({loadout.armor, loadout.structure}, v, comps, profile);
-}
-
-// 0 when there is no profile (the data file is missing or invalid).
-inline int loadoutValue(const Loadout& loadout, const Profile* stock, const mc2::rules::GameRules& rules) {
-    return stock ? loadoutValue(loadout, *stock, rules) : 0;
-}
-
-// Launchers in a rack, from the component's authored name (their
-// mc2::components::rackSize). Unnumbered MRM racks take the smallest
-// numbered MRM rack; other unnumbered missiles are single projectiles.
-inline constexpr int kMaxRack = 40;
-inline int rackSize(std::string_view name) {
-    struct Family { std::string_view marker; int unnumbered; };
-    constexpr Family families[] = {{"LRM", 5}, {"SRM", 2}, {"MRM", 10}, {"Missile/", 1}, {"SR Missile", 2}};
-    for (const auto& family : families) {
-        const auto marker = name.find(family.marker);
-        if (marker == name.npos) continue;
-        auto digit = name.find_first_of("0123456789", marker);
-        if (digit == name.npos) return family.unnumbered;
-        int count = 0;
-        while (digit < name.size() && name[digit] >= '0' && name[digit] <= '9') {
-            count = count * 10 + name[digit++] - '0';
-            if (count > kMaxRack) return 1;
-        }
-        return count > 0 ? count : 1;
-    }
-    return 1;
-}
-
-// Missiles that land per volley: a streak rack whole, else half the rack
-// rounded, at least one. Used only to rate the weapon; the game's own
-// missile damage is unchanged.
-inline double missilesOnHit(int rack, bool streak) {
-    return streak ? rack : std::clamp(static_cast<int>(rack / 2.0 + 0.5), 1, rack);
 }
 
 }  // namespace mc2bv

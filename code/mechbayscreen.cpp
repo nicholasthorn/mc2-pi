@@ -17,7 +17,6 @@ MechBayScreen.cpp			: Implementation of the MechBayScreen component.
 #include"chatwindow.h"
 #include"prefs.h"
 #include "logistics_battle_value.h"
-#include <string>
 
 MechBayScreen* MechBayScreen::s_instance = NULL;
 
@@ -621,13 +620,14 @@ void MechBayScreen::update()
 	if ( MPlayer && ChatWindow::instance() )
 		ChatWindow::instance()->update();
 
-	updateDifficulty();
 	if ( difficultyText.text.Length() && difficultyText.pointInside( mouseX, mouseY ) &&
 		( !MPlayer || !ChatWindow::instance() || !ChatWindow::instance()->pointInside( mouseX, mouseY ) ) )
 		textObjects[helpTextArrayID].setText( "Estimated from Battle Value: your lance against the mission's enemy strength." );
 }
 
-// The lance-against-mission line: stock campaign missions only.
+// The lance-against-mission line: stock campaign missions only. Called from
+// reinitMechs, which every force group change and begin() (back from the mech
+// lab or the pilot screen) go through.
 void MechBayScreen::updateDifficulty()
 {
 	const std::string line = mc2bv::lanceDifficultyLine();
@@ -1006,6 +1006,7 @@ void MechBayScreen::reinitMechs()
 				
 			}
 		}
+	updateDifficulty();
 }
 
 void	MechBayScreen::unselectDeploymentTeam()

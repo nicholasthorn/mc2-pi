@@ -14,7 +14,7 @@ LogisticsComponent.cpp			: Implementation of the LogisticsComponent component.
 
 #include "platform_str.h"
 #include "csvfield.h"
-#include "battle_value_loadout.h"
+#include "missile_volley.h"
 
 
 extern const char* ComponentFormString[];

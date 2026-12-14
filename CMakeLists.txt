@@ -352,6 +352,13 @@ set(SOURCES
 
 
 include_directories(${COMMON_INCLUDE_DIRS} "./mclib" "./gui" "./code" "./netlib")
+# The Battle Value profile, built into the game (code/battle_value_profile.h.in);
+# a loose or mod data/defs/rules/battle_value.fit still overrides it.
+set(MC2_BV_PROFILE "${CMAKE_CURRENT_SOURCE_DIR}/data/defs/rules/battle_value.fit")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${MC2_BV_PROFILE}")
+file(READ "${MC2_BV_PROFILE}" MC2_BV_PROFILE_TEXT)
+configure_file(code/battle_value_profile.h.in "${CMAKE_CURRENT_BINARY_DIR}/generated/battle_value_profile.h" @ONLY)
+include_directories("${CMAKE_CURRENT_BINARY_DIR}/generated")
 include_directories(${THIRDPARTY_INCLUDE_DIRS})
 include_directories(${THIRDPARTY_INTREE_DIR})
 

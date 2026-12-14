@@ -2,11 +2,12 @@
 //
 // code/battle_value_loadout.h: a logistics variant's Battle Value from its
 // loadout, the pure half of the remaster's code/logistics_battle_value.cpp
-// (c5bc87466), and the missile volley it rates (their rackSize, from
-// code/component_rules.h, with its cases).
+// (c5bc87466); and code/missile_volley.h, the missile volley it rates (their
+// rackSize, from code/component_rules.h, with its cases).
 #include "doctest.h"
 
 #include "battle_value_loadout.h"
+#include "missile_volley.h"
 #include "test_repo_root.h"
 
 #include <fstream>
@@ -21,8 +22,17 @@ Profile profile() {
     return *p;
 }
 
-Part weapon(double damage, double missiles, double recycle, int band, double heat, int id = 0) {
-    return {PartKind::Weapon, id, band, damage, missiles, recycle, heat};
+Part weapon(double damage, double missiles, double recycle, int band, double heat) {
+    return {PartKind::Weapon, 0, band, damage, missiles, recycle, heat};
+}
+
+// a jump jet, ECM or sensor: its strength (the damage column) and heat
+Part equipment(PartKind kind, double value, double heat = 0) {
+    Part p;
+    p.kind = kind;
+    p.value = value;
+    p.heat = heat;
+    return p;
 }
 
 // The stock Mad Cat Prime (madcat.csv and its components), the remaster's
@@ -37,7 +47,7 @@ Loadout madCat() {
     for (int i = 0; i < 3; ++i) l.parts.push_back(weapon(2.5, 1, 3.3, kMedium, 5));
     for (int i = 0; i < 4; ++i) l.parts.push_back(weapon(3, 3, 4.75, kLong, 4));
     for (int i = 0; i < 4; ++i) l.parts.push_back(weapon(1, 1, 2.5, kShort, 0));
-    l.parts.push_back({PartKind::Sensor, 0, kNoRange, 1, 1, 0, 0});
+    l.parts.push_back(equipment(PartKind::Sensor, 1));
     return l;
 }
 }  // namespace
@@ -49,7 +59,7 @@ TEST_CASE("battle value loadout: the stock Mad Cat rates the remaster's 3500") {
 TEST_CASE("battle value loadout: jump jets draw on the sink budget first and add the jump term") {
     const Profile p = profile();
     Loadout jumper = madCat();
-    jumper.parts.push_back({PartKind::JumpJet, 0, kNoRange, 0, 1, 0, 6});
+    jumper.parts.push_back(equipment(PartKind::JumpJet, 0, 6));
     Loadout manual = madCat();
     manual.maxHeat -= 6;
     // the same as a mech with 6 less sink capacity, plus the value of jumping
@@ -67,9 +77,9 @@ TEST_CASE("battle value loadout: a weapon with no recycle time is not rated") {
 TEST_CASE("battle value loadout: ECM and sensors keep the strongest") {
     const Profile p = profile();
     Loadout one = madCat();
-    one.parts.push_back({PartKind::Ecm, 0, kNoRange, 2, 1, 0, 0});
+    one.parts.push_back(equipment(PartKind::Ecm, 2));
     Loadout two = one;
-    two.parts.push_back({PartKind::Ecm, 0, kNoRange, 1, 1, 0, 0});
+    two.parts.push_back(equipment(PartKind::Ecm, 1));
     CHECK(loadoutValue(one, p, {}) == loadoutValue(two, p, {}));
     CHECK(loadoutValue(one, p, {}) > loadoutValue(madCat(), p, {}));
 }
@@ -85,11 +95,6 @@ TEST_CASE("battle value loadout: the Advanced rules' weights tune the profile, s
     rules.bvArmor = 50;
     CHECK(loadoutValue(madCat(), p, rules) < loadoutValue(madCat(), p, {}));
 }
-
-TEST_CASE("battle value loadout: no profile, no value") {
-    CHECK(loadoutValue(madCat(), static_cast<const Profile*>(nullptr), {}) == 0);
-}
-
 // Their test_component_rules.cpp "components/rack sizes and single-missile weapons".
 TEST_CASE("battle value loadout: rack sizes and single-missile weapons") {
     CHECK(rackSize("LRM5 Rack") == 5);

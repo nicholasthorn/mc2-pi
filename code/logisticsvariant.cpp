@@ -141,7 +141,6 @@ int LogisticsChassis::init( CSVFile* file, int chassisID )
 	// reads (its stupidNewSageColumns; mech.cpp is not in the Viewer's build).
 	// Battle Value only (code/logistics_battle_value.cpp).
 	static const long structureColumns[8] = { 2, 7, 5, 6, 3, 4, 8, 9 };
-	structure = 0;
 	for ( int loc = 0; loc < 8; ++loc )
 	{
 		long value = 0;

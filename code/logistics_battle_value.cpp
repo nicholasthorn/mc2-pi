@@ -5,8 +5,10 @@
 #include <optional>
 #include <sstream>
 #include <string>
+#include <utility>
 
 #include "battle_value_loadout.h"
+#include "battle_value_profile.h"   // generated: the built-in profile
 #include "cmponent.h"
 #include "difficulty_estimate.h"
 #include "file.h"
@@ -19,13 +21,21 @@
 
 namespace mc2bv {
 
+static_assert(kShort == LogisticsComponent::SHORT && kMedium == LogisticsComponent::MEDIUM &&
+              kLong == LogisticsComponent::LONG && kNoRange == LogisticsComponent::NO_RANGE);
+
 const Profile* loadedProfile() {
     static const std::optional<Profile> profile = []() -> std::optional<Profile> {
+        // A loose or mod copy of the profile, where there is one; else the
+        // one built in from this repo's data/defs.
+        std::string text = kBuiltInBattleValueProfile;
         File file;
-        if (file.open("data/defs/rules/battle_value.fit") != NO_ERR) return std::nullopt;
-        std::string text(file.fileSize(), '\0');
-        const long size = static_cast<long>(text.size());
-        if (size && file.read(reinterpret_cast<MemoryPtr>(text.data()), size) != size) return std::nullopt;
+        if (file.open("data/defs/rules/battle_value.fit") == NO_ERR) {
+            std::string loose(file.fileSize(), '\0');
+            if (file.read(reinterpret_cast<MemoryPtr>(loose.data()), static_cast<long>(loose.size())) ==
+                static_cast<long>(loose.size()))
+                text = std::move(loose);
+        }
         std::istringstream in(text);
         return readProfile(in);
     }();
