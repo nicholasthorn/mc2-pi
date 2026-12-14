@@ -31,6 +31,8 @@ class LogisticsComponent
 		inline int getType() const { return Type; }
 		inline int getRange() const{ return range; }
 		inline float getDamage() const { return damage; }
+		// missiles that land per volley (Battle Value only; the game's missile damage is mc2::Weapon's)
+		inline float getMissilesOnHit() const { return missilesOnHit; }
 		inline float getRecycleTime() const { return recycleTime; }
 		inline int getAmmo() const { return Ammo; }
 		void		setAmmo(int newAmmo) { Ammo = newAmmo; }
@@ -85,6 +87,7 @@ class LogisticsComponent
 		WEAPON_RANGE rangeType;
 
 		float damage;
+		float missilesOnHit = 1.0f;
 		float recycleTime;
 		int Ammo;
 		float weight;
