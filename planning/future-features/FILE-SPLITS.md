@@ -146,7 +146,7 @@ with the other host callbacks and `initABL`, as in the remaster.
 
 | File | PR | State |
 |---|---|---|
-| group | | not started |
+| group | (this PR) | split: `[STATEHASH]` unchanged on desktop GL and GLES (mc2_01 `b0a33e94`, mc2_19 `90af67a0`) |
 | gvehicl | | not started |
 | controlgui | | not started |
 | mover | | not started |
