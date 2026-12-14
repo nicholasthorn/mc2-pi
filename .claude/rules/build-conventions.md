@@ -40,6 +40,10 @@ When you can only build one locally, say which ones were not built.
 
 - **`char` signedness.** The code assumes signed `char` (x86/MSVC). GCC/Clang
   builds pass `-fsigned-char` because `char` is unsigned on ARM. Do not remove it.
+- **Fused multiply-add.** GCC/Clang builds pass `-ffp-contract=off` (decided
+  2026-12-14): arm64 has FMA in its base set and both compilers fuse `a*b+c` by
+  default, so float results there changed with inlining. Off, arm64 rounds as
+  x64 does. Do not remove it, and add no `-ffast-math` or `/fp:fast`.
   In new code, use `int8_t` / `uint8_t` when the sign matters.
 - **Pointer size.** Legacy code stores pointers in `long` / `DWORD` in places. On
   64-bit Linux `long` is 64-bit but on Windows it is 32-bit. Use `intptr_t` /

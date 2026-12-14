@@ -40,6 +40,14 @@ if(NOT MSVC)
     # tests); plain char is unsigned on ARM (Raspberry Pi), so pin it.
     set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -fsigned-char")
     set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -fsigned-char")
+    # No fused multiply-add: arm64 (Pi, Quest, Apple Silicon) has FMA in its
+    # base set, and GCC (C++) and Clang fuse a*b+c by default, so float results
+    # there depended on how the compiler inlined the code. Off, every platform
+    # rounds each product, as x64 does, and the Stuff to glm port can be proven
+    # bit identical (planning/future-features/STUFF-TO-GLM.md). MSVC needs
+    # nothing: its default /fp:precise does not contract.
+    set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -ffp-contract=off")
+    set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -ffp-contract=off")
 endif()
 
 # Warnings for NEW code. Applied per source file (set_source_files_properties
