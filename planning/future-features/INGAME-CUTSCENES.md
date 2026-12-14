@@ -8,7 +8,7 @@ set off by something in the mission, and one for a win or a loss.
 **Status (2026-12-14):** built: a mission spec's `[[cutscene]]` played
 at the start, when an objective succeeds, or as the mission is won or
 lost, with two shots (`fly_in`, `look`); three ABL functions for them
-(`getCameraAltitude`, `isVR`, `getMissionStatus`); and the three kinds on
+(`getCameraAltitude`, `isVR`, `getObjectivesStatus`); and the three kinds on
 Thorin's first mission. Staged shots near the ground in a live mission
 (the cinematic camera) and VR cuts are specified here, not built.
 
@@ -42,8 +42,10 @@ Three gaps, closed here:
   That is kept as shipped; the new `getCameraAltitude` returns the
   distance for new scripts instead.
 - A script cannot tell the headset from a screen: the new `isVR`.
-- A script cannot ask how the engine judges the mission: the new
-  `getMissionStatus` returns `CObjectives::Status` (0 undetermined, 1
+- A script cannot ask how the engine judges the mission in time: the
+  stock `getMissionStatus` answers only once the 5 s countdown to the end
+  has started (`Mission::getStatus`), too late to hold it. The new
+  `getObjectivesStatus` returns `CObjectives::Status` (0 undetermined, 1
   won, 2 lost), the call `Mission::update` ends a mission on. The
   objectives are evaluated live each time they are asked, and the script
   runs after the units update in the frame, so it sees a result on the
@@ -85,7 +87,7 @@ on the lance at the landing zone, which is then the player's view. Seen:
    script sees the result (`checkObjectiveStatus` on the primaries, or
    `getObjectiveSuccess` / `getObjectiveFailed`), returns -1 while the cut
    plays, then `PLAYING` again; the engine then resolves the mission as
-   before, with its 5 s countdown. The script asks `getMissionStatus`,
+   before, with its 5 s countdown. The script asks `getObjectivesStatus`,
    holds from the first frame it says won or lost, starts the cut when no
    other is playing, and cancels the triggered cuts still waiting (on a
    frame where the last objective both triggers a cut and wins, the

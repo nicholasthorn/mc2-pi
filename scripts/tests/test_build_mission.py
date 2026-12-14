@@ -750,7 +750,7 @@ class Cutscenes(unittest.TestCase):
     def test_a_win_cut_holds_the_ending(self):
         # the engine ends a won mission 5 s on unless the script returns -1
         s = self.script(self.LOOK % 'win')
-        hold = self.block(s, 'if ((cutDone1 == 0) and (getMissionStatus == 1)) then')
+        hold = self.block(s, 'if ((cutDone1 == 0) and (getObjectivesStatus == 1)) then')
         self.assertIn('ScenarioResult = -1;', hold)
         end = self.block(s, 'if ((u >= 1.0) or (forceMovieEnd == 1)) then')
         self.assertIn('ScenarioResult = PLAYING;', end)
@@ -759,14 +759,14 @@ class Cutscenes(unittest.TestCase):
 
     def test_a_lose_cut_waits_for_a_loss(self):
         s = self.script(self.LOOK % 'lose')
-        self.assertIn('if ((cutDone1 == 0) and (getMissionStatus == 2)) then', s)
+        self.assertIn('if ((cutDone1 == 0) and (getObjectivesStatus == 2)) then', s)
 
     def test_an_ending_cancels_the_cuts_still_waiting(self):
         s = self.script(self.LOOK % 'win' + self.LOOK % 'hangar')
-        begin = self.block(s, 'if ((cutPlaying == 0) and (cutDone1 == 0) and (getMissionStatus == 1)) then')
+        begin = self.block(s, 'if ((cutPlaying == 0) and (cutDone1 == 0) and (getObjectivesStatus == 1)) then')
         self.assertIn('cutDone2 = 1;', begin)
         # the ending's code comes first, so it wins a frame where both fire
-        self.assertLess(s.index('getMissionStatus == 1)) then'), s.index('checkObjectiveStatus(1) == 1)) then'))
+        self.assertLess(s.index('getObjectivesStatus == 1)) then'), s.index('checkObjectiveStatus(1) == 1)) then'))
 
     def test_cutscene_errors(self):
         cases = [('[[cutscene]]\nwhen = "later"\nfly_in = { over = [0, 0] }\n\n', 'when'),

@@ -549,7 +549,7 @@ def resolve(spec, catalogue, units):
             'purchase': spec.get('purchase') or {}}
 
 
-ENDINGS = {'win': 1, 'lose': 2}     # getMissionStatus: CObjectives::Status
+ENDINGS = {'win': 1, 'lose': 2}     # getObjectivesStatus: CObjectives::Status
 
 
 def _place(value, ids, where, key):
@@ -1270,7 +1270,7 @@ def render_cutscenes(cuts):
         ending = c['when'] in ENDINGS
         cond = '(cutDone%d == 0)' % n
         if ending:
-            cond += ' and (getMissionStatus == %d)' % ENDINGS[c['when']]
+            cond += ' and (getObjectivesStatus == %d)' % ENDINGS[c['when']]
         elif c['index'] is not None:
             cond += ' and (checkObjectiveStatus(%d) == 1)' % c['index']
         let_go = ['ScenarioResult = PLAYING;'] if ending else []
