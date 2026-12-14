@@ -45,9 +45,11 @@ When you can only build one locally, say which ones were not built.
   2026-12-14): arm64 has FMA in its base set and both compilers fuse `a*b+c` by
   default, so float results there changed with inlining. Off, arm64 rounds as
   x64 does. Do not remove it, and add no `-ffast-math` or `/fp:fast`.
-- **Pointer size.** Legacy code stores pointers in `long` / `DWORD` in places. On
-  64-bit Linux `long` is 64-bit but on Windows it is 32-bit. Use `intptr_t` /
-  `size_t` in new code and treat any pointer/integer cast as suspect.
+- **Pointer size.** On 64-bit Linux `long` is 64-bit but on Windows it is
+  32-bit. Use `intptr_t` / `uintptr_t` / `size_t` for a pointer held as an
+  integer. GCC and Clang reject `(int)ptr` and `(DWORD)ptr` but accept
+  `(long)ptr`; the MSVC build makes pointer truncation an error (`/we4311
+  /we4302 /we4312`), so CI's Windows job catches it.
 - **Type punning.** GCC `-O2` breaks `*(long*)&someDouble` style punning (see the
   `ablxstd.cpp` fix). Use `memcpy`.
 - **Windows header macros.** On MSVC, `<windows.h>` (reached through the

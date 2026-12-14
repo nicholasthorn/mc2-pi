@@ -2084,6 +2084,10 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, Stu
 
 	terminationResult = mis_PLAYING; 
 
+	// the immutable game-rules snapshot the simulation reads for this mission
+	// (code/game_rules.h)
+	LogisticsData::publishRules();
+
 	loadProgress = 0.0f;
 
 	loadProgress = 1.0f;
