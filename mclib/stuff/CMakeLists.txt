@@ -36,9 +36,6 @@ set(SOURCES ${SOURCES}
     vector3d_test.cpp
     vector4d.cpp
     vector4d_test.cpp
-    matrixstack.cpp
-    memoryblock.cpp
-    memoryblock_test.cpp
     mstring.cpp
     mstring_test.cpp
     chain.cpp

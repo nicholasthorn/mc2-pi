@@ -208,7 +208,8 @@ namespace Stuff {
 #include"filestreammanager.hpp"
 #include"line.hpp"
 #include"marray.hpp"
-#include"matrixstack.hpp"
+#include"matrix.hpp"		// was reached through the deleted matrixstack.hpp
+#include"linearmatrix.hpp"
 #include"auto_ptr.hpp"
 #include"auto_container.hpp"
 #include"noncopyable.hpp"

@@ -7,41 +7,6 @@
 
 #include"stuffheaders.hpp"
 
-MemoryBlock*
-	SlotLink::AllocatedMemory = NULL;
-
-//
-//#############################################################################
-//#############################################################################
-//
-void
-	SlotLink::InitializeClass(
-		size_t block_count,
-		size_t block_delta
-	)
-{
-	Verify(!AllocatedMemory);
-	AllocatedMemory =
-		new MemoryBlock(
-			sizeof(SlotLink),
-			block_count,
-			block_delta,
-			"Stuff::SlotLink",
-			ConnectionEngineHeap
-		);
-}
-
-//
-//#############################################################################
-//#############################################################################
-//
-void
-	SlotLink::TerminateClass()
-{
-	delete AllocatedMemory;
-	AllocatedMemory = NULL;
-}
-
 //
 //###########################################################################
 // SlotLink
