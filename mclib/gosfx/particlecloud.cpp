@@ -390,7 +390,7 @@ bool gosFX::ParticleCloud::Execute(ExecuteInfo *info)
 	{
 		Stuff::LinearMatrix4D local_to_world;
 		local_to_world.Multiply(m_localToParent, *info->m_parentToWorld);
-		mc2::math::fromGlm(new_world_to_local, glm::inverse(mc2::math::toGlm(local_to_world)));
+		mc2::math::invert(new_world_to_local, local_to_world);
 		matrix = &new_world_to_local;
 	}
 

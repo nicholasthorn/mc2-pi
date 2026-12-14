@@ -768,7 +768,7 @@ bool gosFX::Tube::Execute(ExecuteInfo *info)
 	Stuff::LinearMatrix4D new_world_to_local;
 	Stuff::LinearMatrix4D local_to_world;
 	local_to_world.Multiply(m_localToParent, *info->m_parentToWorld);
-	mc2::math::fromGlm(new_world_to_local, glm::inverse(mc2::math::toGlm(local_to_world)));
+	mc2::math::invert(new_world_to_local, local_to_world);
 
 	//
 	//--------------------------
@@ -1186,7 +1186,7 @@ void gosFX::Tube::Draw(DrawInfo *info)
 			Stuff::Point3D
 				camera_in_world(info->m_clipper->GetCameraToWorldMatrix());
 			Stuff::LinearMatrix4D world_to_local;
-			mc2::math::fromGlm(world_to_local, glm::inverse(mc2::math::toGlm(local_to_world)));
+			mc2::math::invert(world_to_local, local_to_world);
 
 			//
 			//----------------------------------------------------------------
@@ -1200,7 +1200,7 @@ void gosFX::Tube::Draw(DrawInfo *info)
 				Profile *profile = GetProfile(i);
 				Check_Object(profile);
 				Stuff::Point3D camera_in_profile;
-				camera_in_profile = mc2::math::toPoint3D(mc2::math::transformPoint(mc2::math::toGlm(camera_in_world), glm::inverse(mc2::math::toGlm(profile->m_profileToWorld))));
+				camera_in_profile = mc2::math::pointByInverse(camera_in_world, profile->m_profileToWorld);
 
 				//
 				//---------------------------------------------------------

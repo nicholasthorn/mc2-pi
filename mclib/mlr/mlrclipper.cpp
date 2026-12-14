@@ -211,7 +211,7 @@ void
 
 	cameraToWorldMatrix = camera_to_world;
 
-	mc2::math::fromGlm(worldToCameraMatrix, glm::inverse(mc2::math::toGlm(cameraToWorldMatrix)));
+	mc2::math::invert(worldToCameraMatrix, cameraToWorldMatrix);
 
 #ifdef LAB_ONLY
 

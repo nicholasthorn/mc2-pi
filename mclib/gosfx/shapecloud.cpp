@@ -347,7 +347,7 @@ void gosFX::ShapeCloud::Draw(DrawInfo *info)
 				Stuff::Point3D
 					camera_in_world(info->m_clipper->GetCameraToWorldMatrix());
 				Stuff::Point3D camera_in_cloud;
-				camera_in_cloud = mc2::math::toPoint3D(mc2::math::transformPoint(mc2::math::toGlm(camera_in_world), glm::inverse(mc2::math::toGlm(local_to_world))));
+				camera_in_cloud = mc2::math::pointByInverse(camera_in_world, local_to_world);
 				for (unsigned i = 0; i < m_activeParticleCount; i++)
 				{
 					Particle *particle = GetParticle(i);
@@ -409,7 +409,7 @@ void gosFX::ShapeCloud::Draw(DrawInfo *info)
 				Stuff::Point3D
 					camera_in_world(info->m_clipper->GetCameraToWorldMatrix());
 				Stuff::Point3D camera_in_cloud;
-				camera_in_cloud = mc2::math::toPoint3D(mc2::math::transformPoint(mc2::math::toGlm(camera_in_world), glm::inverse(mc2::math::toGlm(local_to_world))));
+				camera_in_cloud = mc2::math::pointByInverse(camera_in_world, local_to_world);
 				for (unsigned i = 0; i < m_activeParticleCount; i++)
 				{
 					Particle *particle = GetParticle(i);
@@ -472,7 +472,7 @@ void gosFX::ShapeCloud::Draw(DrawInfo *info)
 			Stuff::Point3D
 				camera_in_world(info->m_clipper->GetCameraToWorldMatrix());
 			Stuff::Point3D camera_in_cloud;
-			camera_in_cloud = mc2::math::toPoint3D(mc2::math::transformPoint(mc2::math::toGlm(camera_in_world), glm::inverse(mc2::math::toGlm(local_to_world))));
+			camera_in_cloud = mc2::math::pointByInverse(camera_in_world, local_to_world);
 			for (unsigned i = 0; i < m_activeParticleCount; i++)
 			{
 				Particle *particle = GetParticle(i);

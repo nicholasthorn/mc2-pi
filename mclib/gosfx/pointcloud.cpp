@@ -360,9 +360,11 @@ bool
 	if (sim_mode == StaticWorldSpaceSimulationMode)
 	{
 		Stuff::LinearMatrix4D world_to_effect;
-		mc2::math::fromGlm(world_to_effect, glm::inverse(mc2::math::toGlm(m_localToWorld)));
+		mc2::math::invert(world_to_effect, m_localToWorld);
 		Stuff::Vector3D local_ether;
-		local_ether = mc2::math::toVector3D(mc2::math::transformVector(mc2::math::toGlm(ether), glm::inverse(mc2::math::toGlm(world_to_effect))));
+		// world_to_effect's inverse is m_localToWorld: Stuff's transpose inverse made the old
+		// MultiplyByInverse these exact products, with no inverse at all
+		local_ether.Multiply(ether, m_localToWorld);
 		Stuff::Vector3D rel_vel;
 		rel_vel.Subtract(*velocity, local_ether);
 		accel.Multiply(rel_vel, drag);

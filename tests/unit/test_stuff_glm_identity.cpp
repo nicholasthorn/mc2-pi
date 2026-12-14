@@ -297,11 +297,14 @@ TEST_CASE("Stuff/glm identity corpus: the exact wrappers and the bridge match St
 }
 
 namespace {
+// Anywhere on a large map.
+constexpr float mapReach = 100000.0f;
+
 // A rigid transform like a camera's, a shape's or an effect's: a random
 // rotation and a translation anywhere on a large map.
 Stuff::LinearMatrix4D rigid(std::mt19937& rng)
 {
-	std::uniform_real_distribution<float> angle(-Stuff::Pi, Stuff::Pi), place(-100000.0f, 100000.0f);
+	std::uniform_real_distribution<float> angle(-Stuff::Pi, Stuff::Pi), place(-mapReach, mapReach);
 	Stuff::LinearMatrix4D m(true);
 	m.BuildRotation(Stuff::EulerAngles(Stuff::Radian(angle(rng)), Stuff::Radian(angle(rng)), Stuff::Radian(angle(rng))));
 	m.BuildTranslation(Stuff::Point3D(place(rng), place(rng), place(rng)));
@@ -310,6 +313,14 @@ Stuff::LinearMatrix4D rigid(std::mt19937& rng)
 
 // How far b is from a, relative to the size of the values involved.
 float relative(float a, float b, float size) { return std::fabs(a - b) / (1.0f + size); }
+
+// The same, the worst of the three components.
+float relative(const Stuff::Point3D& a, const glm::vec3& b, float size)
+{
+	return std::max({relative(a.x, b.x, size), relative(a.y, b.y, size), relative(a.z, b.z, size)});
+}
+
+glm::vec3 dehomogenise(const Stuff::Vector4D& v) { return glm::vec3(v.x, v.y, v.z) / v.w; }
 } // namespace
 
 // G3 (STUFF-TO-GLM.md) moves the render-side inverses (camera, shapes, gosFX,
@@ -319,16 +330,15 @@ float relative(float a, float b, float size) { return std::fabs(a - b) / (1.0f +
 // paths invert.
 TEST_CASE("Stuff/glm render inverses agree with Stuff to rounding")
 {
-	using mc2::math::fromGlm;
-	using mc2::math::transformPoint;
+	using mc2::math::invert;
 	std::mt19937 rng(seed);
-	std::uniform_real_distribution<float> place(-100000.0f, 100000.0f), depth(10.0f, 5000.0f), lateral(-1.0f, 1.0f);
+	std::uniform_real_distribution<float> place(-mapReach, mapReach), depth(10.0f, 5000.0f), lateral(-1.0f, 1.0f);
 	float worstInverse = 0.0f, worstPoint = 0.0f, worstUnproject = 0.0f, worstStuffUnproject = 0.0f;
 	for (int i = 0; i < 2000; ++i) {
 		const Stuff::LinearMatrix4D m = rigid(rng);
 		Stuff::LinearMatrix4D old, candidate;
 		old.Invert(m);
-		fromGlm(candidate, glm::inverse(toGlm(m)));
+		invert(candidate, m);
 		const float size = std::fabs(m(3, 0)) + std::fabs(m(3, 1)) + std::fabs(m(3, 2));
 		for (int r = 0; r < 4; ++r)
 			for (int c = 0; c < 3; ++c)
@@ -337,10 +347,9 @@ TEST_CASE("Stuff/glm render inverses agree with Stuff to rounding")
 		const Stuff::Point3D p(place(rng), place(rng), place(rng));
 		Stuff::Point3D oldPoint;
 		oldPoint.MultiplyByInverse(p, m);
-		const glm::vec3 newPoint = transformPoint(toGlm(p), glm::inverse(toGlm(m)));
+		const Stuff::Point3D newPoint = mc2::math::pointByInverse(p, m);
 		const float pointSize = size + std::fabs(p.x) + std::fabs(p.y) + std::fabs(p.z);
-		worstPoint = std::max({worstPoint, relative(oldPoint.x, newPoint.x, pointSize),
-			relative(oldPoint.y, newPoint.y, pointSize), relative(oldPoint.z, newPoint.z, pointSize)});
+		worstPoint = std::max(worstPoint, relative(oldPoint, toGlm(newPoint), pointSize));
 
 		// The camera: clipToWorld from worldToClip, as camera.cpp builds them,
 		// then a point in view projected and brought back through each.
@@ -348,7 +357,7 @@ TEST_CASE("Stuff/glm render inverses agree with Stuff to rounding")
 		cameraToClip.SetPerspective(1.0f, 20000.0f, Stuff::Radian(1.2f), 0.75f);
 		worldToClip.Multiply(old, cameraToClip);
 		oldClipToWorld.Invert(worldToClip);
-		fromGlm(newClipToWorld, glm::inverse(toGlm(worldToClip)));
+		invert(newClipToWorld, worldToClip);
 		const float d = depth(rng);
 		Stuff::Point3D inCamera(lateral(rng) * d * 0.5f, lateral(rng) * d * 0.5f, d), world;
 		world.Multiply(inCamera, m);
@@ -357,13 +366,8 @@ TEST_CASE("Stuff/glm render inverses agree with Stuff to rounding")
 		oldBack.Multiply(clip, oldClipToWorld);
 		newBack.Multiply(clip, newClipToWorld);
 		const float reach = size + d;
-		const float errors[2] = {
-			std::max({relative(world.x, oldBack.x / oldBack.w, reach), relative(world.y, oldBack.y / oldBack.w, reach),
-				relative(world.z, oldBack.z / oldBack.w, reach)}),
-			std::max({relative(world.x, newBack.x / newBack.w, reach), relative(world.y, newBack.y / newBack.w, reach),
-				relative(world.z, newBack.z / newBack.w, reach)})};
-		worstStuffUnproject = std::max(worstStuffUnproject, errors[0]);
-		worstUnproject = std::max(worstUnproject, errors[1]);
+		worstStuffUnproject = std::max(worstStuffUnproject, relative(world, dehomogenise(oldBack), reach));
+		worstUnproject = std::max(worstUnproject, relative(world, dehomogenise(newBack), reach));
 	}
 	std::printf("[STUFF_GLM] render inverses, worst relative difference: inverse=%g point=%g; unproject error, Stuff=%g glm=%g\n",
 		worstInverse, worstPoint, worstStuffUnproject, worstUnproject);

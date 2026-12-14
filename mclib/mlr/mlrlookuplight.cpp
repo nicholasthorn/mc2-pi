@@ -285,7 +285,7 @@ void
 
 	lightToShape.Multiply(lightToWorld, worldToShape);
 
-	mc2::math::fromGlm(shapeToWorld, glm::inverse(mc2::math::toGlm(worldToShape)));
+	mc2::math::invert(shapeToWorld, worldToShape);
 }
 
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

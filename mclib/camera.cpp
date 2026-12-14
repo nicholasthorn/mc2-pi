@@ -2529,12 +2529,12 @@ void Camera::setCameraOrigin (void)
 	// DO Exactly what MLR does to create its Internal Matrices.
 	Stuff::LinearMatrix4D cameraToWorldMatrix(cameraOrigin);
 																  
-	mc2::math::fromGlm(worldToCameraMatrix, glm::inverse(mc2::math::toGlm(cameraToWorldMatrix)));
+	mc2::math::invert(worldToCameraMatrix, cameraToWorldMatrix);
 
 	worldToClip.Multiply(worldToCameraMatrix, cameraToClip);
 	
 	if (usePerspective)
-		mc2::math::fromGlm(clipToWorld, glm::inverse(mc2::math::toGlm(worldToClip)));
+		mc2::math::invert(clipToWorld, worldToClip);
 }
 
 //---------------------------------------------------------------------------

@@ -1633,7 +1633,7 @@ void TG_Shape::SetCameraMatrices (Stuff::LinearMatrix4D *camOrigin, Stuff::Matri
 	s_cameraOrigin = camOrigin;
 	s_cameraToClip = camToClip;
 
-	mc2::math::fromGlm(s_worldToCamera, glm::inverse(mc2::math::toGlm(*s_cameraOrigin)));
+	mc2::math::invert(s_worldToCamera, *s_cameraOrigin);
 
 	s_worldToClip.Multiply(s_worldToCamera, *s_cameraToClip);
 }	

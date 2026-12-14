@@ -147,7 +147,7 @@ void
 {
 	Check_Object(this);
 
-	mc2::math::fromGlm(worldToEffect, glm::inverse(mc2::math::toGlm(*dInfo->effectToWorld)));
+	mc2::math::invert(worldToEffect, *dInfo->effectToWorld);
 
 	Transform(*usedNrOfCards, 4);
 

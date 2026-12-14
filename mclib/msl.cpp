@@ -1427,7 +1427,7 @@ long TG_MultiShape::TransformMultiShape (Stuff::Point3D *pos, Stuff::UnitQuatern
                         //Then move the piece of the heirarchy into the frame of the parent
                         childChain[j]->shapeToWorld.Multiply(childChain[j]->localShapeToWorld,shapeOrigin);
 
-                        mc2::math::fromGlm(childChain[j]->worldToShape, glm::inverse(mc2::math::toGlm(childChain[j]->shapeToWorld)));
+                        mc2::math::invert(childChain[j]->worldToShape, childChain[j]->shapeToWorld);
                         childChain[j]->calcedThisFrame = turn;
                     }
                     else
@@ -1439,7 +1439,7 @@ long TG_MultiShape::TransformMultiShape (Stuff::Point3D *pos, Stuff::UnitQuatern
 
                         childChain[j]->shapeToWorld.Multiply(childChain[j]->localShapeToWorld,shapeOrigin);
 
-                        mc2::math::fromGlm(childChain[j]->worldToShape, glm::inverse(mc2::math::toGlm(childChain[j]->shapeToWorld)));
+                        mc2::math::invert(childChain[j]->worldToShape, childChain[j]->shapeToWorld);
                         childChain[j]->calcedThisFrame = turn;
                     }
                 }
@@ -1491,7 +1491,7 @@ long TG_MultiShape::TransformMultiShape (Stuff::Point3D *pos, Stuff::UnitQuatern
                         // Then deal with global translation.
                         childChain[j]->shapeToWorld.Multiply(childChain[j]->localShapeToWorld,shapeOrigin);
 
-                        mc2::math::fromGlm(childChain[j]->worldToShape, glm::inverse(mc2::math::toGlm(childChain[j]->shapeToWorld)));
+                        mc2::math::invert(childChain[j]->worldToShape, childChain[j]->shapeToWorld);
                         childChain[j]->calcedThisFrame = turn;
                     }
                     else
@@ -1515,7 +1515,7 @@ long TG_MultiShape::TransformMultiShape (Stuff::Point3D *pos, Stuff::UnitQuatern
                         // Then deal with global translation.
                         childChain[j]->shapeToWorld.Multiply(childChain[j]->localShapeToWorld,shapeOrigin);
 
-                        mc2::math::fromGlm(childChain[j]->worldToShape, glm::inverse(mc2::math::toGlm(childChain[j]->shapeToWorld)));
+                        mc2::math::invert(childChain[j]->worldToShape, childChain[j]->shapeToWorld);
                         childChain[j]->calcedThisFrame = turn;
                     }
                 }

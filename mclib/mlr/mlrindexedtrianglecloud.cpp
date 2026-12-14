@@ -129,7 +129,7 @@ void
 {
 	Check_Object(this);
 
-	mc2::math::fromGlm(worldToEffect, glm::inverse(mc2::math::toGlm(*dInfo->effectToWorld)));
+	mc2::math::invert(worldToEffect, *dInfo->effectToWorld);
 
 	Vector4D *v4 = transformedCoords->GetData();
 	for(int k=0;k<*usedNrOfPoints;k++, v4++)
