@@ -20,6 +20,8 @@ LogisticsDialog.cpp			: Implementation of the LogisticsDialog component.
 #include"gamesound.h"
 #include<utils/str_bounded.h>
 #include"ffile.h"
+#include<algorithm>
+#include<memory>
 #include<set>
 #include<string>
 #include"gos_mods.h"
@@ -430,7 +432,7 @@ void				LogisticsOneButtonDialog::setText( const char* mainText )
 
 LogisticsSaveDialog::LogisticsSaveDialog(  ) 
 {
-	bPromptOverwrite = bDeletePrompt = bLoad = bCampaign = false;
+	bPromptOverwrite = bDeletePrompt = bLoad = bCampaign = bMods = false;
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -491,6 +493,9 @@ void LogisticsSaveDialog::begin()
 	bDeletePrompt = 0;
 	bLoad = 0;
 	bCampaign = 0;
+	bMods = 0;
+	if ( getButton( DELETE_BUTTON ) )	// MODS turns it off
+		getButton( DELETE_BUTTON )->disable( false );
 
 	// need to change all the texts
 	textObjects[0].setText( IDS_DIALOG_SAVE_GAME );
@@ -539,6 +544,9 @@ void LogisticsSaveDialog::beginLoad(bool bSkipSaveScan)
 	bDeletePrompt = 0;
 	bLoad = 1;
 	bCampaign = 0;
+	bMods = 0;
+	if ( getButton( DELETE_BUTTON ) )	// MODS turns it off
+		getButton( DELETE_BUTTON )->disable( false );
 
 	// need to change all the texts...
 	textObjects[0].setText( IDS_DIALOG_LOAD_GAME );
@@ -850,7 +858,11 @@ void LogisticsSaveDialog::update()
 		}
 	}
 
-	if ( (bLoad || bCampaign) && fileName.Length() )
+	if ( bMods )
+	{
+		getButton( YES )->disable( !modPlayable() );
+	}
+	else if ( (bLoad || bCampaign) && fileName.Length() )
 	{
 
 		FullPathFileName path;
@@ -992,6 +1004,12 @@ void LogisticsSaveDialog::updateCampaignMissionInfo()
 }
 void LogisticsSaveDialog::updateMissionInfo()
 {
+	if ( bMods )
+	{
+		updateModInfo();
+		return;
+	}
+
 	if ( !selectedName.Length() )
 	{
 		statics[MAP_STATIC].setColor( 0 );
@@ -1068,6 +1086,95 @@ void LogisticsSaveDialog::updateMissionInfo()
 	}
 
 
+}
+
+// The games to choose from: stock first, the running one picked. A game
+// chosen at launch (-mod, or the environment) would be chosen again at the
+// restart: then nothing can be played from here (modPlayable).
+void LogisticsSaveDialog::beginMods()
+{
+	beginLoad( true );	// the load dialog, without its scan of the saves
+	bLoad = 0;
+	bMods = true;
+	if ( getButton( DELETE_BUTTON ) )	// a game is not deleted from here
+		getButton( DELETE_BUTTON )->disable( true );
+
+	textObjects[0].setText( "CHOOSE GAME" );
+	textObjects[1].setText( "GAMES AND MODS" );
+	buttons[2].setText( "PLAY" );
+	statics[MAP_STATIC].setColor( 0 );
+
+	gameListBox.removeAllItems( true );
+	modEntries = gos_ModEntries( "MechCommander 2" );
+	const std::string active = gos_ActiveModId();
+	int picked = 0;
+	for ( size_t i = 0; i < modEntries.size(); i++ )
+	{
+		// the list box owns its entries from here
+		auto pEntry = std::make_unique<aLocalizedListItem>();
+		*pEntry = s_instance->templateItem;
+		pEntry->setText( modEntries[i].label.c_str() );
+		pEntry->setHiddenText( modEntries[i].id.empty() ? "-" : modEntries[i].id.c_str() );
+		pEntry->setColor( edits[0].getColor() );
+		addGameEntry( gameListBox, pEntry.release() );
+		if ( modEntries[i].id == active )
+			picked = static_cast<int>( i );
+	}
+
+	selectGame( picked );
+}
+
+// Picks a line of the MODS list as a click does: selected, highlighted, in
+// the edit box, its id the selectedName.
+void LogisticsSaveDialog::selectGame( int item )
+{
+	selectedName = "";
+	edits[0].setEntry( "" );
+	for ( int i = 0; i < gameListBox.GetItemCount(); i++ )
+		gameListBox.GetItem( i )->setColor( edits[0].getColor() );
+	aListItem* pItem = gameListBox.GetItem( item );
+	if ( pItem )
+	{
+		gameListBox.SelectItem( item );
+		pItem->setColor( edits[0].getHighlightColor() );
+		edits[0].setEntry( static_cast<aTextListItem*>( pItem )->getText() );
+		selectedName = static_cast<aLocalizedListItem*>( pItem )->getHiddenText();
+	}
+	updateModInfo();
+}
+
+// A game is picked in the list and can be started from here.
+bool LogisticsSaveDialog::modPlayable()
+{
+	// -mod (or the environment) chose the game: it would choose again after
+	// the restart, so the choice stays where it was made
+	if ( gos_ModChosenAtLaunch() )
+		return false;
+	const int item = gameListBox.GetSelectedItem();
+	return item >= 0 && item < gameListBox.GetItemCount() && selectedName.Length() &&
+		selectedName.Compare( static_cast<aLocalizedListItem*>( gameListBox.GetItem( item ) )->getHiddenText(), false ) == 0;
+}
+
+// The picked game's description and version, in the info text.
+void LogisticsSaveDialog::updateModInfo()
+{
+	statics[MAP_STATIC].setColor( 0 );
+	if ( gos_ModChosenAtLaunch() )
+	{
+		textObjects[2].setText( gos_ModLaunchNote() );
+		return;
+	}
+	const std::string id = ( selectedName == "-" ) ? std::string() : std::string( selectedName.Data() );
+	const auto e = std::find_if( modEntries.begin(), modEntries.end(),
+		[&id]( const gosModEntry& m ) { return m.id == id; } );
+	std::string info;
+	if ( selectedName.Length() && e != modEntries.end() )
+	{
+		info = e->description;
+		if ( e->version.size() )
+			info += ( info.size() ? "\n" : "" ) + std::string( "Version " ) + e->version;
+	}
+	textObjects[2].setText( info.c_str() );
 }
 
 void LogisticsSaveDialog::setMission( const char* fileName)
@@ -1193,7 +1300,16 @@ void LogisticsSaveDialog::render()
 
 int	LogisticsSaveDialog::handleMessage( unsigned long what, unsigned long who )
 {
-	
+	// MODS: the picked game's id is selectedName already; nothing to delete
+	if ( bMods && YES == who )
+	{
+		status = YES;
+		end();
+		return 0;
+	}
+	if ( bMods && DELETE_BUTTON == who )
+		return 0;
+
 	if ( YES == who )
 	{
 		EString str;

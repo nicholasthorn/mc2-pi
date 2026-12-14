@@ -81,6 +81,7 @@ CPrefs::CPrefs() {
 	highlightColor = 0xffff7e00;
 	faction = 0;
 	insigniaFile[0] = 0;
+	activeMod[0] = 0;
 	for (int i = 0; i < 10; i++ )
 		unitName[i][0] = 0;
 
@@ -312,6 +313,8 @@ int CPrefs::load( const char* pFileName ) {
 			
 			result = prefsFile->readIdLong( "faction", faction );
 			result = prefsFile->readIdString( "InsigniaFile", insigniaFile, 255 );
+			if ( prefsFile->readIdString( "ActiveMod", activeMod, sizeof(activeMod) - 1 ) != NO_ERR )
+				activeMod[0] = 0;
 
 			result = prefsFile->readIdBoolean( "PilotVideos",	pilotVideos );
 			if ( result != NO_ERR )
@@ -453,6 +456,7 @@ int CPrefs::save() {
 			result = prefsFile->writeIdLong( "Highlightcolor", highlightColor );
 			result = prefsFile->writeIdLong( "faction", faction );
 			result = prefsFile->writeIdString( "InsigniaFile", insigniaFile );
+			result = prefsFile->writeIdString( "ActiveMod", activeMod );
 
 			result = prefsFile->writeIdBoolean( "PilotVideos",	pilotVideos );
 			result = prefsFile->writeIdBoolean( "UseLocalShadows",	useLocalShadows );

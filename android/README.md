@@ -86,6 +86,44 @@ segment and for the whole run, including the `<stage>_ms` stage times
 (`bench/README.md`). If the app dies without a log, `adb logcat -d` has the
 crash.
 
+### Omnitech, MC2X and other mods: one app
+
+The one app plays stock MechCommander 2 and the mods in `mods/` of its files
+folder (`planning/future-features/MOD-FORMAT.md`,
+`planning/future-features/QUEST-ONE-APP.md`). The APK carries stock data only;
+a mod is a folder the player makes from their own install and pushes once
+(mods are not ours to hand out):
+
+```bash
+# on a PC, from a stock game folder and the whole-folder install made from it
+python3 scripts/make_mod.py --base <stock folder> --installed <Omnitech install> \
+    --out mods/omnitech --id omnitech --name "MechCommander Omnitech" --version 6.28 --type campaign
+python3 scripts/make_mod.py --base <stock folder> --installed <MC2X install> \
+    --out mods/mc2x --id mc2x --name "wolfman-MC2X" --type campaign
+
+# then to the headset
+D=/sdcard/Android/data/com.nicholasthorn.mc2/files
+# the Quest refuses adb's own folder making in the app's folder
+# ("secure_mkdirs failed"): make every folder first, then push
+for m in omnitech mc2x; do
+    adb shell mkdir -p $(cd mods && find $m -type d | sed "s|^|$D/mods/|")
+    adb push --sync mods/$m $D/mods/
+done
+```
+
+In the game, **MODS** on the start menu (where Return to Game is in a
+mission) lists stock and every mod; PLAY saves the choice (`ActiveMod` in
+`options.cfg`) and the app starts again with it, so every start after that
+goes straight to the game played last. Each game keeps its own saves:
+stock in `.mechcommander2/savegame/`, a mod in
+`.mechcommander2/mods/<id>/savegame/`, so Load and the resume save only ever
+see the running game's. `-mod <id>` in `mc2args.txt` still wins over the
+choice; while it is there, MODS shows the list but cannot start another game.
+A mod folder that is deleted later starts stock, not an error.
+
+Updating the APK never touches `mods/`: the data manifest refuses a path
+there, and an update removes only files an older APK put down.
+
 ## Phones and tablets
 
 The same app without VR, for phones and tablets

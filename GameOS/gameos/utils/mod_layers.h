@@ -29,6 +29,9 @@ struct Manifest {
 // object or gives one of those keys a value of the wrong kind.
 bool parseManifest(const std::string& text, Manifest& out, std::string& error);
 
+// s in lower case (ASCII), for names compared with case ignored.
+std::string lower(std::string s);
+
 // A mod id: [a-z0-9][a-z0-9._-]* (the remaster's rule), so an id is always
 // one folder name inside mods/.
 bool validId(const std::string& id);

@@ -791,6 +791,28 @@ Quest's MC2X app (`com.nicholasthorn.mc2.mc2x`) where noted.
       formation palette, both support tabs and the unit buttons can be
       reached and clicked on the panel.
 
+## One Quest app: MODS (`future-features/QUEST-ONE-APP.md`, PR #224)
+
+Scripted on the Quest 2 on 2026-12-13 (in the PR): Omnitech and MC2X play
+from `mods/` with `-mod`, `options.cfg`'s `ActiveMod` chooses the game, and
+the MODS walk lists the games and asks to start again. A walk never starts
+again, so these need a person in the headset:
+
+- [x] **Pick and restart** (2026-12-13, Quest 2, by hand in VR, the test
+      APK of this branch with SDL3 from PR #219 merged in, `4e9b4712`):
+      start menu, MODS, pick MechCommander Omnitech, PLAY. The app closed
+      and came back by itself in Omnitech about 20 s later, with no tap
+      (`RestartActivity`). `mc2.previous.log` has `[MODS] restart into
+      omnitech` and `[MODS] restarting`, `mc2.log` `[mod] active: omnitech`;
+      Omnitech's a_0_3 was then played to a loss and, again, a win.
+- [ ] **Back to stock and to MC2X** the same way; each starts in its own
+      game, and the choice stays after the app is closed and opened again.
+- [ ] **Omnitech saves:** Load Game in Omnitech lists the saves copied from
+      the old `.mco` app, and one loads. Saving under a new name works;
+      saving over a copied one fails until PR #209 is in (adb owns them).
+- [ ] **A launch choice locks the list:** with `-mod omnitech` in
+      `mc2args.txt`, MODS shows the note and PLAY is off.
+
 ## Done
 
 Move items here with the date, the machine and the result.

@@ -29,6 +29,7 @@
 #include "utils/args_file.h"
 #include "utils/str_bounded.h"
 #include "gos_mods.h"
+#include "utils/mod_picker.h"
 
 #include <signal.h>
 #include <algorithm>
@@ -40,6 +41,12 @@
 #include <fcntl.h>
 #include <poll.h>
 #include <unistd.h>
+#else
+#include <errno.h>
+#include <process.h>
+#endif
+#ifdef __ANDROID__
+#include <jni.h>
 #endif
 #include "Gates/gate_cold.h"
 #include "utils/mc2log.h"
@@ -701,8 +708,81 @@ static bool android_prepare(int& argc, char**& argv)
 // (SDLActivity.handleNativeState), over this run's globals: the game's sound
 // system outlives the audio engine, a crash at the first volume set. The
 // process ends instead.
+// The game asked to start again (the main menu's MODS,
+// planning/future-features/QUEST-ONE-APP.md): mods bind once, at start, so
+// the game options.cfg now names needs a new process. An automated run ends
+// instead; the line the game printed says what it would have done.
+static void restart_app()
+{
+    if(!gos_RestartRequested() || gos_IsAutomatedRun())
+        return;
+    fflush(stdout);
+    fflush(stderr);
+#if defined(__ANDROID__)
+    // MC2Activity.restartApp(): a small activity in its own process starts
+    // this one again once this process has gone
+    JNIEnv* env = static_cast<JNIEnv*>(SDL_GetAndroidJNIEnv());
+    jobject activity = static_cast<jobject>(SDL_GetAndroidActivity());
+    if(!env || !activity) {
+        MC2_EVENT_NOVER(Core, "MODS", "cannot restart: no activity");
+        return;
+    }
+    jclass cls = env->GetObjectClass(activity);
+    jmethodID restart = cls ? env->GetMethodID(cls, "restartApp", "()V") : nullptr;
+    if(restart)
+        env->CallVoidMethod(activity, restart);
+    if(env->ExceptionCheck()) {
+        env->ExceptionClear();
+        MC2_EVENT_NOVER(Core, "MODS", "cannot restart: restartApp failed");
+    } else if(!restart) {
+        MC2_EVENT_NOVER(Core, "MODS", "cannot restart: no MC2Activity.restartApp");
+    } else {
+        MC2_EVENT_NOVER_OUT(Core, "MODS", "restarting");
+    }
+    if(cls)
+        env->DeleteLocalRef(cls);
+    env->DeleteLocalRef(activity);
+    fflush(stdout);
+#else
+    // this run's command line less what belongs to the run, -mod (which
+    // would win over options.cfg) among it. A game chosen by the environment
+    // cannot be changed in the game (LogisticsSaveDialog::modPlayable), so it
+    // is never here.
+    std::vector<std::string> args = gos_RestartArgs();
+    if(args.empty())
+        return;
+#ifdef PLATFORM_WINDOWS
+    char* exe = nullptr;   // this program's full path
+    if(_get_pgmptr(&exe) != 0 || !exe) {
+        MC2_EVENT_NOVER(Core, "MODS", "cannot restart: no program path");
+        return;
+    }
+    // _spawnv joins the arguments with spaces
+    for(std::string& a : args)
+        a = mod_picker::spawnArgument(a);
+#endif
+    std::vector<char*> argv;
+    for(std::string& a : args)
+        argv.push_back(a.data());
+    argv.push_back(nullptr);
+    gos_LogFileHandOver();
+#ifdef PLATFORM_WINDOWS
+    if(_spawnv(_P_NOWAIT, exe, argv.data()) == -1)
+        MC2_EVENT_NOVER(Core, "MODS", "cannot restart {}: error {}", exe, errno);
+#else
+    execv("/proc/self/exe", argv.data());
+    // no /proc (not Linux): by the name it was started with
+    execvp(argv[0], argv.data());
+    MC2_EVENT_NOVER(Core, "MODS", "cannot restart {}: {}", argv[0], strerror(errno));
+#endif
+    fflush(stdout);
+#endif
+}
+
 static int end_main(int code)
 {
+    if(code == 0)
+        restart_app();
 #ifdef __ANDROID__
     printf("[APP] main ended: closing the process\n");
     fflush(stdout);
