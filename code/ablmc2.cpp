@@ -7766,7 +7766,7 @@ void execGetObjectivesStatus (void) {
 	long status = 0;
 	if (!MPlayer && !neverEndingStory && Team::home && (Team::home->objectives.Count() >= 1) &&
 		(Team::home->numPrimaryObjectives > 0))
-		status = (long)Team::home->objectives.Status();
+		status = static_cast<long>(Team::home->objectives.Status());
 	ABLi_pushInteger(status);
 }
 
@@ -8103,9 +8103,9 @@ void initABL (void) {
 	ABLi_addFunction("setmechgesture", false, "ii", NULL, execSetMechGesture);
 	ABLi_addFunction("setobjectivetype", false, "ii", "i", execSetObjectiveType);
 	ABLi_addFunction("checkobjectivetype", false, "i", "i", execCheckObjectiveType);
-	ABLi_addFunction("getcameraaltitude", false, NULL, "r", execGetCameraAltitude);
-	ABLi_addFunction("isvr", false, NULL, "b", execIsVR);
-	ABLi_addFunction("getobjectivesstatus", false, NULL, "i", execGetObjectivesStatus);
+	ABLi_addFunction("getcameraaltitude", false, nullptr, "r", execGetCameraAltitude);
+	ABLi_addFunction("isvr", false, nullptr, "b", execIsVR);
+	ABLi_addFunction("getobjectivesstatus", false, nullptr, "i", execGetObjectivesStatus);
 
 	//static long Godzilla = 120;
 	//static long GodzillaList[5] = {10, 20, 30, 40, 50};
