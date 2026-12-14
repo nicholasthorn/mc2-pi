@@ -1,0 +1,282 @@
+# Stuff math to glm
+
+Status: G1 (glm in the tree, the bridge, the identity corpus) in progress
+(2026-12-14). Step 10 of `REMASTER-ALIGNMENT.md`.
+
+## Problem
+
+`mclib/stuff/` carries Microsoft's 2001 math library: `Vector3D`, `Point3D`,
+`UnitVector3D`, `Normal3D`, `Matrix4D`, `AffineMatrix4D`, `LinearMatrix4D`,
+`UnitQuaternion`, `EulerAngles`, `YawPitchRoll`, `YawPitchRange`, `Radian`,
+`Motion3D`, `Origin3D`, `Line3D`, `Ray3D`, `Plane`, `Sphere`, `ExtentBox`,
+`OBB` and friends. The Vulkan remaster (`../mc2-vulkan-remastered`, pinned at
+`c5bc87466`) replaced all of them with glm (4,416 `glm::` uses, 1,769
+`Stuff::` left, nearly all of them the non-math parts: streams, containers,
+`Scalar`, `Vector4D`, `Vector2DOf`, `RGBColor`). While we keep Stuff, every
+remaster fix in mover, camera, gosFX or MLR code is a hand port.
+
+Our use, outside `mclib/stuff/` (lines / files, 2026-12-14):
+
+| Type | Lines | Files |
+|---|---|---|
+| `Vector3D` | 1,662 | 141 |
+| `Point3D` | 727 | 120 |
+| `LinearMatrix4D` | 410 | 64 |
+| `Vector4D` (stays, as theirs did) | 246 | 65 |
+| `EulerAngles` | 207 | 14 |
+| `Matrix4D` | 143 | 71 |
+| `UnitQuaternion` | 119 | 12 |
+| `OBB` | 52 | 18 |
+| `Plane`, `UnitVector3D`, `AffineMatrix4D`, `Normal3D`, `Line3D`, `ExtentBox`, `Radian`, `Sphere`, `YawPitchRange`, `Degree`, `SinCosPair` | 1 to 28 each | |
+| `Motion3D`, `Origin3D`, `YawPitchRoll`, `Ray3D` | 0 (used only inside Stuff) | |
+
+## Goal
+
+Every Stuff math type replaced by glm the way the remaster did it, so its
+math-touching fixes port mechanically, with **no change in game behaviour**:
+the game-state checksum and the stock saves stay identical, and the GL and
+GLES renderers, VR, Android and multiplayer keep working.
+
+## How the remaster did it
+
+Their step 5 (the C++23 plan), October 2026, in two halves:
+
+1. **Op by op, S5.1 to S5.16** (`c9ff5eebf` .. `d45c7c33e`): glm brought in,
+   exact wrappers and a Stuff/glm bridge, then the callerless Stuff API and
+   the small types deleted one by one (`Origin3D`, `Motion3D`, `Degree`,
+   `SinCosPair`, `Ray3D`, `YawPitchRoll`, `Radian`, `Line3D`, `Normal3D`,
+   `YawPitchRange`, `ExtentBox`, `Sphere`, `Plane`), each replaced by a small
+   `mc2::math::` type where it still had a user.
+2. **The tail, S5.17** (`a87ced4ac` .. `fe107ea74`, 25 commits built
+   together): `Vector3D`, `Point3D`, `UnitVector3D` became `glm::vec3`; the
+   three matrices `glm::mat4`; `UnitQuaternion` `glm::quat`; `EulerAngles`
+   `mc2::math::Euler`; `OBB` `mc2::math::Obb`. Done with a clang-query
+   inventory of every member call and operator over the 288 files naming the
+   types, rewritten by AST range. They found op-by-op porting cannot delete a
+   type, so the tail went by type.
+
+Their proof was a bit-identity corpus (unit test, Stuff op against glm op
+over 100,000 seeded inputs per row) and their simulation digests and save
+digests staying identical on four missions. The owner ruling of 2026-10-18
+relaxed "exact" to "plausible and reviewed" for the tail except for byte
+formats; three relaxations (glm `normalize` for the quaternion, `quat_cast`,
+4-term matrix products) did not move their digests. **We do not take that
+relaxation by default**: stock behaviour is kept, so every op on the
+simulation side is exact or is the user's decision (see "Decisions").
+
+### Their glm setup
+
+- **GLM 1.0.1**, upstream commit `0af55ccecd98d4e5a8d1fad7de25ba429d60e863`,
+  vendored unmodified (header-only, MIT), included by a path relative to
+  `mclib/math/glm_config.h`, so every target that compiles an mclib source
+  reaches it with no include directory of its own.
+- **`mclib/math/glm_config.h` is the only way in.** It errors if any glm
+  header came first, and defines:
+  - `GLM_FORCE_PURE`: scalar code, no SIMD path that rounds differently
+    (asserted: `GLM_CONFIG_SIMD == GLM_DISABLE`, no aligned gentypes, no
+    `GLM_FORCE_INTRINSICS` / `GLM_FORCE_FMA`).
+  - `GLM_FORCE_CTOR_INIT`: default constructors zero vectors and make
+    matrices and quaternions identity. Stuff left members uninitialised; an
+    ex-`AffineMatrix4D` `glm::mat4` has a fourth column Stuff never had,
+    which must be (0, 0, 0, 1) before a product.
+  - No `GLM_FORCE_QUAT_DATA_WXYZ`: `glm::quat` keeps x, y, z, w storage,
+    which the animation cache's bytes rely on.
+  - A pin: the build fails on any version but 1.0.1.
+  - `static_assert` sizes of `quat` (16), `vec3` (12), `mat4` (64).
+- **No `GLM_FORCE_DEPTH_ZERO_TO_ONE`, no `GLM_FORCE_LEFT_HANDED`**: depth
+  range and handedness only matter to glm's projection and view helpers
+  (`perspective`, `ortho`, `lookAt`), and engine code never calls them. The
+  engine builds its own `cameraToClip`. A lint
+  (`scripts/check-glm-convention.py`) forbids those helpers in engine code.
+- **`cmake/Mc2SimFpContract.cmake`**: `/fp:precise`, and
+  `-fno-fast-math -ffp-contract=off` on GCC and Clang, on every first-party
+  file, so no compiler fuses `a * b + c` into an FMA in some files and not
+  others.
+- **`mclib/math/mc2_math.h`**: the exact wrappers (below).
+  **`mclib/math/mc2_xform.h`**: the convention adapters for the matrices,
+  quaternions, Euler angles and OBBs, each the Stuff body verbatim on glm
+  types. **`mclib/math/stuff_glm_bridge.h`**: Stuff to glm conversions,
+  deleted with the last Stuff math type.
+- Their later `sim_math.h` (OpenLibm kernels for `sin`, `cos`, `pow` in the
+  simulation) **changes results on purpose** and is not part of this step.
+
+## How we take glm
+
+**Vendor GLM 1.0.1 in `thirdparty/glm/`**, unmodified, with
+`mclib/math/glm_config.h` including it by relative path as theirs does. Our
+in-tree third-party code already lives in `thirdparty/` (`stb`, `pl_mpeg`);
+`3rdparty/` is where Windows users unpack `3rdparty.zip`. Only
+`glm_config.h` names the path, so their other files port unchanged.
+
+Why vendoring beats a package:
+
+- **One version everywhere, which the identity proof needs.** Packaged glm
+  differs by platform: Debian Bookworm (the Pi) and Ubuntu 22.04 / 24.04 ship
+  0.9.9.8, newer distributions and Homebrew 1.0.x, the Android NDK has none.
+  The corpus proves identity for one version and one configuration.
+- **No dependency work on any platform.** Header-only and found relative to
+  `glm_config.h`: no `ci.yml` apt line, no change to `3rdparty.zip` (so no
+  LFS fetch), nothing in `scripts/android/` (the NDK build reaches it as the
+  desktop does), nothing for macOS. The `BUILD-*.md` files get one line
+  saying glm is vendored and nothing to install.
+- **Small**: 3.2 MB, 431 files, no build step.
+
+Per platform: Linux x64 (GCC, Clang), Linux arm64 (Pi, GCC 12), Windows
+MSVC, macOS (AppleClang) and the Quest/phone NDK (Clang, arm64) all compile
+the same headers in scalar mode. GLM 1.0.1 needs C++11 at least; we build
+C++20 everywhere.
+
+Settings we take as theirs: `GLM_FORCE_PURE`, `GLM_FORCE_CTOR_INIT`, the
+version pin, x, y, z, w quaternions, no depth or handedness macros, the
+convention lint (ported in G5, when matrices first become glm). The
+floating-point contract is a decision (below).
+
+## Matrix layout and handedness
+
+**Storage needs no transpose.** Stuff `Matrix4D` stores
+`entries[(column << 2) + row]`, column-major, and so does `glm::mat4`
+(`m[column][row]`). So Stuff `M(r, c)` is glm `m[c][r]`, and the bytes are
+the same: the bridge is a `memcpy`. `AffineMatrix4D` and `LinearMatrix4D`
+are 4 rows by 3 columns (48 bytes, 12 entries, same indexing): to `mat4`
+they gain a fourth column (0, 0, 0, 1). (Byte-wise that is `glm::mat3x4`;
+the remaster chose `mat4` with the implicit column, and we follow them.)
+
+**The convention is row vectors.** Stuff computes `p' = p * M` with the
+translation in row 3 (`M(3, 0..2)`, glm `m[0][3]`, `m[1][3]`, `m[2][3]`).
+glm's own helpers assume column vectors, so:
+
+| Trap | glm default | Stuff meaning |
+|---|---|---|
+| Transform a point | `m * v` (column vector) | `glm::vec4(p, 1) * m`, or `mc2::math::transformPoint` |
+| Transform a direction | `m * vec4(v, 0)` | `transformVector`: 3 products per component, as Stuff (a 4th `0 * m` term changes signed zeros and `inf * 0`) |
+| Translation | `glm::translate` writes `m[3]` | row 3, entries `m[0..2][3]` |
+| Quaternion to matrix | `mat4_cast` | the transpose: Stuff's rotation is `transpose(mat4_cast(q))` |
+| Quaternion constructor | `glm::quat(w, x, y, z)` | `quatXYZW(x, y, z, w)` helper; never the raw constructor |
+| Projection / view | `perspective`, `lookAt` (right-handed, clip -1..1 on GL) | the engine's own `cameraToClip`, never glm's |
+| Product order | `A * B` | the same matrices multiply the same way: `C.Multiply(A, B)` is `A * B`; only the helpers above are transposed |
+| Affine products | 4x4, 4 terms | Stuff skips the implicit column: 3 terms plus translation; exact port keeps 3 |
+
+Axes: Stuff's base frame is forward +Z, left +X, up +Y (right-handed). The
+game world (x east, y north, z up) is converted to it by hand where it is
+used (for example `camera.cpp` writes `point.x = -v.x; point.y = v.z;
+point.z = v.y`); those lines are ported verbatim, never folded into a glm
+helper.
+
+**What our renderers consume.** Little of this reaches GL directly. Game
+geometry is transformed on the CPU into `gos_VERTEX` screen space, so the GL
+and GLES backends mostly see no game matrix. The places that do:
+
+- `mclib/txmmgr.cpp` `gos2my()`: copies `Matrix4D` / `LinearMatrix4D`
+  entries into GameOS's own `mat4` (`GameOS/gameos/utils/vec.h`) for the
+  shape and terrain shaders. `vec.h` is the renderer's own math and stays
+  (the remaster kept its copy too); during the transition `gos2my` gets
+  `glm::mat4` overloads reading the same 16 floats.
+- `mclib/camera.h` / `camera.cpp`: `cameraToClip`, `worldToClip`,
+  `clipToWorld` (`Matrix4D`), `cameraOrigin` and `worldToCameraMatrix`
+  (`LinearMatrix4D`); and our VR members, which the remaster does not have:
+  `gameClipToWorld`, `gameToEyeClip`, `vrGameOrigin`. The OpenXR eye poses
+  arrive as plain floats through `gos_xr.h` and the GL-free
+  `utils/vr_eye*` helpers, so the VR path changes only where camera.cpp
+  multiplies Stuff matrices.
+- `code/gamecam.cpp`: calls into the camera, holds `Vector3D` state.
+- `mclib/mlr/`: transforms on the CPU (clipping, lighting), `LinearMatrix4D`
+  and `Matrix4D` throughout.
+
+**Where conversions sit during the transition**: one header,
+`mclib/math/stuff_glm_bridge.h` (`toGlm`, `toVector3D`, `toPoint3D`,
+`fromGlm`), called at the boundary of each converted module, and removed by
+the module that converts the other side. The bridge goes when the last Stuff
+math type goes.
+
+## Known float differences between Stuff and glm
+
+From the remaster's corpus, confirmed by ours in G1:
+
+- `Vector3D::Divide(v, s)`: one reciprocal then three multiplies; glm
+  `v / s` divides each component (1 ULP apart). Exact: `mc2::math::divide`.
+- `Vector3D::Lerp`: `a + t * (b - a)`; `glm::mix` is `a * (1 - t) + b * t`.
+  Exact: `mc2::math::lerp`.
+- `Normalize`: Stuff multiplies by one reciprocal of the length; glm
+  `normalize` multiplies by `inversesqrt`. Exact helper needed where a sim
+  path normalizes.
+- `Radian::Normalize`: double `fmod`, two intervals ((-Pi, Pi] static,
+  [-Pi, Pi] member). Exact: `wrapAngleStatic` / `wrapAngleMember`.
+- `Stuff::Sin`, `Cos`, `Arccos`, `Arctan`: bound to the float or the double
+  C function depending on which `<math.h>` / `<cmath>` the file saw first.
+  Each conversion keeps the binding the file had (`sinD` etc. when double).
+- Affine products: 3 terms (Stuff) against 4 (glm `mat4`): signed zero and
+  `inf * 0` differ. Exact adapters in `mc2_xform.h`.
+- `GetApproximateLength`: with `USE_ASSEMBLER_CODE=0` it is `sqrt` of the
+  squared length, the same as `glm::length` only if the corpus says so.
+
+Any other op the corpus shows different on a simulation path is reported to
+the user before it moves.
+
+## Decisions
+
+1. **Floating-point contract (the user's call, before G5).** We set no
+   `-ffp-contract`. GCC in ISO mode (`CMAKE_CXX_EXTENSIONS OFF`) does not
+   fuse, but Clang defaults to `-ffp-contract=on`, which fuses `a * b + c`
+   within one expression on targets with FMA: the Quest and phone (NDK,
+   arm64), macOS on Apple Silicon, and Clang on the Pi. Moving code from
+   Stuff's out-of-line functions to inline glm changes which expressions are
+   fused there, so on those targets a conversion can move the checksum even
+   when x64 holds. Options: (a) take the remaster's contract
+   (`-ffp-contract=off` everywhere), which is itself a one-time behaviour
+   change on those Clang arm64 builds, then prove each step against it; or
+   (b) keep the default and accept that arm64 Clang builds may drift by
+   ULPs. Multiplayer is host-authoritative (`NETWORKING.md`), so no
+   cross-platform match is needed either way. Recommended: (a), as its own
+   PR before G5, with the arm64 checksum change stated.
+2. **Relaxations.** The remaster's three relaxations (quaternion normalize,
+   `quat_cast`, 4-term products) are taken only on render-only paths, or
+   with the user's OK where the corpus shows a difference.
+
+## Module order (one PR each)
+
+Smallest blast radius first, following the remaster's order where it fits.
+
+| PR | Scope | Remaster | Proof |
+|---|---|---|---|
+| G1 | glm vendored, `glm_config.h`, `mc2_math.h` exact wrappers, `stuff_glm_bridge.h`, the identity corpus (unit test). No game file changes. | harness, S5.1 | corpus; checksum (unchanged by construction) |
+| G2 | Delete the Stuff math nothing outside Stuff uses: `Motion3D`, `Origin3D`, `YawPitchRoll` (folded into the notation-file quaternion conversions), `Ray3D`, `Degree`, the callerless members, and their legacy `*_test.cpp` self-checks. | S5.3, S5.5, S5.7, S5.9 | build, checksum |
+| G3 | Render-side matrix inverses and inverse transforms on glm (camera, txmmgr, VR overlay maths). | S5.2 | checksum, screenshots |
+| G4 | The small types: `SinCosPair`, `Radian`, `Line3D`, `Normal3D`, `YawPitchRange`, `ExtentBox`, `Sphere`, `Plane` to `mc2::math::` types (mostly gosFX and MLR). | S5.6, S5.10 to S5.16 | corpus rows, checksum, screenshots |
+| (FP) | The floating-point contract, if decided (a). | S5.8 | checksum per platform, stated change on arm64 Clang |
+| G5 | The tail, by layer bottom-up: `mclib/mlr`, `mclib/gosfx`, `mclib` (camera, terrain, movers' engine side), GameOS shims and tools, `code/` (several PRs), `Viewer` and tests. `Vector3D`/`Point3D`/`UnitVector3D` to `glm::vec3`, matrices to `glm::mat4`, `UnitQuaternion` to `glm::quat`, `EulerAngles` to `mc2::math::Euler`, `OBB` to `mc2::math::Obb`, with `mc2_xform.h` and the convention lint. Each layer PR converts its own headers and leaves bridge calls in the layers above. | S5.17 | corpus, checksum, screenshots, Quest build |
+| G6 | Delete the Stuff math types and the bridge; `Vector4D`, `Vector2DOf`, `RGBColor`, streams and containers stay, as in the remaster. | S5.17 end | build, checksum |
+
+The remaster did G5 as one change set because a type change ripples through
+every header that names it. Our layer-by-layer split needs the bridge at each
+boundary; if that churn proves larger than the change itself in the first
+layer (MLR), G5 falls back to their approach: one PR, many commits, built
+together, with the checksum as the gate. That choice is made in G5a, with
+numbers.
+
+Out of scope: their `sim_math.h` (OpenLibm, changes results), the renderer's
+own `utils/vec.h`, C++23.
+
+## Proof for each step
+
+- **Checksum.** `-bench` and `-deterministic` print `[STATEHASH]`, an FNV-1a
+  over every mover's position, facing and status after the last fixed-step
+  frame (`code/benchdirector.cpp`). For each PR, run mc2_01 and mc2_19 for
+  3000 frames with `scripts/smoke.sh --deterministic` on the base
+  (`pi/pi-port`) and on the branch, desktop GL and GLES, under llvmpipe in
+  WSL. The four hashes must match base for base. A mismatch that cannot be
+  explained stops the step and goes to the user.
+- **Unit tests.** The identity corpus (`tests/unit/test_stuff_glm_identity.cpp`)
+  holds a row per ported op: Stuff op against glm op over a seeded corpus,
+  bit for bit; a REQUIRED row fails the build on one mismatch. New helpers
+  get their row first (TDD).
+- **Render-only modules** (MLR, gosFX, camera projection) do not touch the
+  checksum. Their proof is the bench scenario's screenshots
+  (`bench/mc2_19.fit`) compared byte for byte, base against branch, on
+  llvmpipe.
+- **Other platforms.** CI builds all four configurations; `smoke.yml` runs
+  arm64 GLES. The Quest APK builds with each G5 PR; a headset run only on
+  request.
+
+## Verification so far
+
+See the dated log in `planning/PROGRESS.md`.
