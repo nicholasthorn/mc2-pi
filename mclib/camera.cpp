@@ -16,6 +16,8 @@
 #include"terrain.h"
 #endif
 
+#include"vfx.h"
+
 #ifndef VERTEX_H
 #include"vertex.h"
 #endif
