@@ -138,7 +138,7 @@ or layout around it move towards theirs.
       straight to the C runtime, landed (#228); slice 3, `HeapManager` on
       `calloc`, is #229. Slice 4 (the per-class `operator new`) is #239 and
       #240; slice 5 (the call sites and the named heaps) is #243 for `mclib/` and
-      #244 for `code/`.
+      #244 for `code/`; slice 6 (`system.cfg` sizes read and ignored) is #245.
 12. **Tests** (M, ongoing): take their doctest cases (about 3,000) wherever
     the code under test matches ours.
 

@@ -210,6 +210,15 @@ each runs CI's sanitized smoke and the multiplayer battle.
      - `[MEM] peak resident`: 273 / 294 / 283 MB, as slice 4.
 6. **`system.cfg` heap sizes.** Keep reading them, so old configs load, and
    ignore them, as the remaster does.
+   - #245 (branch `heap-slice6`, stacked on #244):
+     - `systemHeapSize`, `guiHeapSize` and `logisticsHeapSize` in
+       `system.cfg`, and `soundHeapSize` in the sound file, are read into
+       locals that nothing uses. The viewer does the same.
+     - The size globals in `mechcmd2.cpp` and their externs go, with the
+       terrain heap size and the viewer's and `aseconv`'s TGL sizes.
+     - Still passed and unused: the sizes given to
+       `AppearanceTypeList::init` and `GameObjectManager::init` /
+       `ObjectTypeManager::init`, and the crater manager's size fields.
 
 ### Decided for us
 
