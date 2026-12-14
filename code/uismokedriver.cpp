@@ -41,6 +41,7 @@
 
 #include <chrono>
 #include "Gates/gate_cold.h"
+#include "logistics_battle_value.h"
 
 // mechcmd2.cpp: the options screen of a mission (Ctrl+O), and the flag that
 // asks for it
@@ -712,6 +713,9 @@ void UiSmokeDriver::update()
 	case UiSmokeWalk::Event::Shown:
 		// scripts/smoke.sh checks these, in order, against the walk
 		printf("[SCREEN] %s shown\n", uiScreenName(r.screen));
+		// the bay's Battle Value estimate (empty off the stock campaign)
+		if (r.screen == UiScreen::MechBay)
+			printf("[UISMOKE] mechbay difficulty: \"%s\"\n", mc2bv::lanceDifficultyLine().c_str());
 		fflush(stdout);
 		g_from = r.screen;
 		break;

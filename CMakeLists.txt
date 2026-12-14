@@ -297,6 +297,8 @@ set(SOURCES
     "code/msglines.cpp"
     "code/formation.cpp"
     "code/mc2xsupport.cpp"
+    "code/battle_value.cpp"
+    "code/logistics_battle_value.cpp"
     "code/mc2xunits.cpp"
     "code/missiongui.cpp"
     "code/mpconnectiontype.cpp"
@@ -350,6 +352,13 @@ set(SOURCES
 
 
 include_directories(${COMMON_INCLUDE_DIRS} "./mclib" "./gui" "./code" "./netlib")
+# The Battle Value profile, built into the game (code/battle_value_profile.h.in);
+# a loose or mod data/defs/rules/battle_value.fit still overrides it.
+set(MC2_BV_PROFILE "${CMAKE_CURRENT_SOURCE_DIR}/data/defs/rules/battle_value.fit")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${MC2_BV_PROFILE}")
+file(READ "${MC2_BV_PROFILE}" MC2_BV_PROFILE_TEXT)
+configure_file(code/battle_value_profile.h.in "${CMAKE_CURRENT_BINARY_DIR}/generated/battle_value_profile.h" @ONLY)
+include_directories("${CMAKE_CURRENT_BINARY_DIR}/generated")
 include_directories(${THIRDPARTY_INCLUDE_DIRS})
 include_directories(${THIRDPARTY_INTREE_DIR})
 
@@ -370,15 +379,17 @@ if(ANDROID)
 else()
     add_executable(mc2 ${SOURCES} ${MAIN_SRC})
 endif()
-# new, game-free code: strict warnings. benchdirector.cpp stays on the legacy
-# flags: it is glue that includes most of the game's 2001 headers.
+# new, game-free code: strict warnings. benchdirector.cpp and
+# logistics_battle_value.cpp stay on the legacy flags: they are glue that
+# includes the game's 2001 headers (the maths behind the second is strict, in
+# code/battle_value_loadout.h and the unit tests).
 # benchscenario.cpp includes inifile.h, whose dstd.h has MSVC-only
 # "#pragma warning" lines; the unit tests see it as a SYSTEM header, the game
 # target cannot, so only that warning is relaxed here.
 if(MC2_STRICT_WARNINGS)
     set_source_files_properties(code/benchscenario.cpp code/typename.cpp code/campaignglobals.cpp code/campaignstart.cpp
         PROPERTIES COMPILE_OPTIONS "${MC2_STRICT_WARNINGS};-Wno-unknown-pragmas")
-    set_source_files_properties(code/uismokewalk.cpp code/netwire.cpp code/netsession.cpp code/netlan.cpp code/netlobby.cpp code/netrules.cpp code/netforce.cpp code/iconsheet.cpp code/forcegroupcycle.cpp code/briefingpanes.cpp code/msglines.cpp code/formation.cpp code/mc2xsupport.cpp code/missaim.cpp
+    set_source_files_properties(code/uismokewalk.cpp code/netwire.cpp code/netsession.cpp code/netlan.cpp code/netlobby.cpp code/netrules.cpp code/netforce.cpp code/iconsheet.cpp code/forcegroupcycle.cpp code/briefingpanes.cpp code/msglines.cpp code/formation.cpp code/mc2xsupport.cpp code/missaim.cpp code/battle_value.cpp
         PROPERTIES COMPILE_OPTIONS "${MC2_STRICT_WARNINGS}")
     # uismokedriver.cpp is game glue (like benchdirector.cpp) but new code, as is
     # ondisksizes.cpp (compile-time size checks over the game's structs):
