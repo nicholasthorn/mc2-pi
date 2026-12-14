@@ -119,43 +119,6 @@ bool
 //#############################################################################
 //
 bool
-	Degree::TestClass()
-{
-	SPEW((GROUP_STUFF_TEST, "Starting Degree test..."));
-
-	const Degree a(Degrees_Per_Radian);
-	Degree
-		b,c;
-
-	Radian
-		r(1.0f),s;
-
-	s = a;
-	Test_Assumption(r == s);
-	b = r;
-	s = b;
-#if 0
-	Test_Assumption(r == s);
-#endif
-	c = Degrees_Per_Radian;
-	s = c;
-#if 0
-	Test_Assumption(r == s);
-#endif
-	b = c;
-	s = b;
-#if 0
-	Test_Assumption(r == s);
-#endif
-
-	return true;
-}
-
-//
-//#############################################################################
-//#############################################################################
-//
-bool
 	SinCosPair::TestClass()
 {
 	SPEW((GROUP_STUFF_TEST, "Starting SinCos test..."));

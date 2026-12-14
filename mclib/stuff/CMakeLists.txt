@@ -15,12 +15,9 @@ set(SOURCES ${SOURCES}
     linearmatrix_test.cpp
     matrix.cpp
     matrix_test.cpp
-    motion.cpp
     normal.cpp
     normal_test.cpp
     obb.cpp
-    origin.cpp
-    origin_test.cpp
     plane.cpp
     point3d.cpp
     point3d_test.cpp
