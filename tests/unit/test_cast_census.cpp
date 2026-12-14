@@ -6,7 +6,7 @@
 // Ported from mc2-vulkan-remastered tests/unit/test_cast_census.cpp
 // (c5bc87466, fixes 248e1ac7e and 7b05b88cc). Their third case,
 // double2long, tests a function that is file-local in ablxstd.cpp and
-// ablmc2.cpp here; it already reads the double's bytes with memcpy.
+// ablmc2_internal.h here; it already reads the double's bytes with memcpy.
 
 #include "doctest.h"
 

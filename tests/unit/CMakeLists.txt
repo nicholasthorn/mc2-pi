@@ -326,8 +326,8 @@ mc2_source_slice(objective_changed code/objective.cpp
     "bool CObjective::StatusChangedSuccess (void)" "EString CObjective::LocalizedTitle() const {")
 mc2_source_slice(objective_capture_failure code/objective.cpp
     "static bool CapturedFromStart (" "objective_status_type CDeadOrFledAllEnemyUnits::Status() {")
-mc2_source_slice(best_target code/ablmc2.cpp
-    "GameObjectPtr calcBestTarget (MoverPtr attacker" "inline signed int double2long(double _in) {")
+mc2_source_slice(best_target code/ablmc2_camera.cpp
+    "GameObjectPtr calcBestTarget (MoverPtr attacker" "void execSetMovieMode (void)")
 # a part of BattleMech::loadGameSystem (markers without ";", a CMake list separator)
 mc2_source_slice(mech_class_weights code/mech.cpp
     "result = mechFile->seekBlock(\"Mech:Class\")" "result = mechFile->seekBlock(\"Mech:Movement\")")
