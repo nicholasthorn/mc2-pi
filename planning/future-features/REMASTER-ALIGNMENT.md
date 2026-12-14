@@ -20,7 +20,7 @@ Status: in progress; the table below is the summary (updated 2026-12-14). Writte
 | 11 Modernisations | ratchet, gates, logging, heap slices 1-3 and slice 4 `mclib/` landed; the rest of slices 4-6 open | #218, #221, #222, #223, #228, #229, #238, #239 | #240, #243, #244, #245 |
 | 12 Tests | four batches landed; last crash batch open; 8 gameplay decisions left | #220, #225, #233 | #237 |
 | 13 File splits | not started | | |
-| 14 Pure-logic headers | open, licence to confirm | | #232 |
+| 14 Pure-logic headers | landed (taken as MIT under their `LICENSES.md`) | #232 | |
 | 15 30 Hz tick | not started | | |
 | 16 Battle Value, rules, Magic AI | Magic AI landed; spec decided (#231); mech-bay Battle Value open (#235) | #230 | #231, #235 |
 | 17 ImGui | not started | | |
@@ -216,7 +216,7 @@ or layout around it move towards theirs.
 14. **Adopt their pure-logic headers as they are** (S each): `game_rules`,
     `heat_model`, `economy_rules`, `battle_value`, `difficulty_estimate` and
     others. Check each file's licence first.
-    *Status: open, #232.* `game_rules`, `heat_model`, `economy_rules`,
+    *Status: landed, #232.* `game_rules`, `heat_model`, `economy_rules`,
     `battle_value` (and tiers), `difficulty_estimate`, `dropweight_rules`,
     `attack_goal_rules`, copied byte for byte with 71 of their test cases;
     nothing in the game calls them yet. To decide: the files carry no
@@ -234,7 +234,7 @@ or layout around it move towards theirs.
     *Status: the Magic AI mod landed (#230): it runs with
     `-mod magic-brain-1.45` through `tdebugstring` and
     `scripts/magic_brain_compat.py`. Battle Value in the mech bay
-    (ESTIMATED DIFFICULTY) is open (#235, after #232); on stock data its
+    (ESTIMATED DIFFICULTY) is open (#235); on stock data its
     ratings match the remaster's exactly (Atlas Prime 3073, Mad Cat Prime
     3500, Urbanmech Prime 634). The spec for Battle Value, the rules and
     the dialog (#231, `GAME-RULES.md`) records the four decisions
