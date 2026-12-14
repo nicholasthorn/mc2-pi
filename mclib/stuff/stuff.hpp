@@ -206,7 +206,6 @@ namespace Stuff {
 #include"extentbox.hpp"
 #include"filestream.hpp"
 #include"filestreammanager.hpp"
-#include"line.hpp"
 #include"marray.hpp"
 #include"matrixstack.hpp"
 #include"auto_ptr.hpp"
