@@ -100,7 +100,6 @@ class Terrain
 	//-------------
 	protected:
 
-		unsigned long							terrainHeapSize;
 		
 		long									numberVertices;
 		long									numberQuads;
@@ -182,7 +181,6 @@ class Terrain
 
 		Terrain (void)
 		{
-			terrainHeapSize = 0;
 			init();
 		}
 

@@ -160,7 +160,7 @@ each runs CI's sanitized smoke and the multiplayer battle.
    standard container where the block is an array that is grown or copied by
    hand. Then the named heaps go. One directory per PR, `mclib/` first, `code/`
    last.
-   - **`mclib/`** (#243, branch `heap-slice5-mclib`, stacked on #240):
+   - **`mclib/`** (#243, branch `heap-slice5-mclib`):
      - About 300 `Malloc` / `Free` / `calloc` sites become `malloc` /
        `free` / `calloc`. They were converted mechanically (the heap
        expression dropped, nothing else changed), then read.
@@ -217,6 +217,23 @@ each runs CI's sanitized smoke and the multiplayer battle.
      - `[MEM] peak resident`: 273 / 294 / 283 MB, as slice 4.
 6. **`system.cfg` heap sizes.** Keep reading them, so old configs load, and
    ignore them, as the remaster does.
+   - #245 (branch `heap-slice6`):
+     - `systemHeapSize`, `guiHeapSize` and `logisticsHeapSize` in
+       `system.cfg`, and `soundHeapSize` in the sound file, are read into
+       locals that nothing uses. The viewer does the same.
+     - The size globals in `mechcmd2.cpp` and their externs go, with the
+       terrain heap size and the viewer's and `aseconv`'s TGL sizes.
+     - The sizes the engine still passed around (`AppearanceTypeList`,
+       `GameObjectManager` / `ObjectTypeManager`, `Radio` and the crater
+       manager) went with slice 5's clean-up.
+   - **Deferred: stop reading the sizes.** Reading them is not what lets an
+     old file load: `FitIniFile` finds a key by name, so a key nobody reads
+     is skipped. Each read is followed by a `gosASSERT`, so an `_ARMOR`
+     build needs the obsolete keys (as it always did). Dropping the reads,
+     the asserts and the `systemHeap` block seek (`code/mechcmd2.cpp`,
+     `Viewer/View.cpp`, `mclib/soundsys.cpp`, and `TextureMemSize` in
+     `mclib/terrtxm.cpp`) would let new files leave the keys out. Kept for
+     now, as planned (decided 2026-12-14).
 
 ### Decided for us
 

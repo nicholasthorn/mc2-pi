@@ -156,7 +156,6 @@ unsigned char 				godMode = 0;			//Can I simply see everything, enemy and friend
 
 extern long 				DrawDebugCells;
 
-#define						MAX_TERRAIN_HEAP_SIZE		1024000
 
 long						visualRangeTable[256];
 extern bool 				justResaveAllMaps;
@@ -381,7 +380,6 @@ long Terrain::init( unsigned long verticesPerMapSide, PacketFile* pakFile, unsig
 
 	Terrain::numObjBlocks = blocksMapSide * blocksMapSide;
 	visibleVerticesPerSide = visibleVertices;
-	terrainHeapSize = MAX_TERRAIN_HEAP_SIZE;
 
 	percent += percentRange/5.f;
 	//-----------------------------------------------------------------

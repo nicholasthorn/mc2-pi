@@ -34,16 +34,11 @@ MultiPlayer* MPlayer = NULL;
 
 extern float frameRate;
 
-// globals used for memory
-
 long GameVisibleVertices = 30;
 bool useLeftRightMouseProfile = true;
 
 float MaxMinUV = 8.0f;
 
-unsigned long systemHeapSize = 65535000;
-unsigned long guiHeapSize = 1023999;
-unsigned long tglHeapSize = 32767000;
 bool		  GeneralAlarm = 0;
 
 extern long DigitalMasterVolume;
@@ -283,6 +278,8 @@ void __stdcall InitializeGameEngine()
 		systemFile.seekBlock("systemHeap");
 		gosASSERT(systemBlockResult == NO_ERR);
 		{
+			// Read, so an old system.cfg still loads, and ignored.
+			unsigned long systemHeapSize = 0;
 			long result = systemFile.readIdULong("systemHeapSize",systemHeapSize);
             (void)result;
 			gosASSERT(result == NO_ERR);
