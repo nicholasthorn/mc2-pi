@@ -28,6 +28,7 @@
 #endif
 
 #include<memory.h>
+#include<stdint.h>
 
 #include"gameos.hpp"
 //---------------------------------------------------------------------------
@@ -92,7 +93,7 @@ class HeapManager
 		bool					memReserved;
 		unsigned long   		totalSize;
 		unsigned long   		committedSize;
-		unsigned long			whoMadeMe;
+		uintptr_t				whoMadeMe;		// return address: needs pointer width
 
 //		BOOL	VMQuery (PVOID pvAddress, PVMQUERY pVMQ);
 //		LPCTSTR GetMemStorageText (DWORD dwStorage);
@@ -126,7 +127,7 @@ class HeapManager
 			return BASE_HEAP;
 		}
 		
-		unsigned long owner (void)
+		uintptr_t owner (void)
 		{
 			return whoMadeMe;
 		}

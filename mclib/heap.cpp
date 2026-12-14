@@ -480,7 +480,7 @@ long longToText (char *result, long num, unsigned long bufLen)
 }	
 
 //--------------------------------------------------------------------------
-long getStringFromMap (File &mapFile, unsigned long addr, char *result)
+long getStringFromMap (File &mapFile, uintptr_t addr, char *result)
 {
 	//----------------------------------------
 	// Convert function address to raw offset
@@ -490,8 +490,8 @@ long getStringFromMap (File &mapFile, unsigned long addr, char *result)
 	unsigned long offsetAdd = 0x00601000;
 	#endif
 	
-	unsigned long function = addr;
-	function -= offsetAdd;
+	// A .map file of the 32-bit build: its offsets fit in 32 bits.
+	unsigned long function = (unsigned long)(addr - offsetAdd);
 	
 	char actualAddr[10];
 	longToText(actualAddr,function,9);
@@ -570,7 +570,7 @@ void HeapList::dumpLog (void)
 		
 		if (currentHeap)
 		{
-			sprintf(msg,"ListNo: %ld     Heap: %lu     Type: %d     Made by: %08lu",i,heapNumber,currentHeap->heapType(),currentHeap->owner());
+			sprintf(msg,"ListNo: %ld     Heap: %lu     Type: %d     Made by: %08llu",i,heapNumber,currentHeap->heapType(),(unsigned long long)currentHeap->owner());
 			logFile.writeLine(msg);
 
 			if (mapResult == NO_ERR)
