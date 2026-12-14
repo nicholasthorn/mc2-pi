@@ -45,6 +45,7 @@ public:
 	float			getMaxWeight() const{ return maxWeight; }
 	const EString&	getMechClass() const  { return mechClass; }
 	long			getArmor() const { return baseArmor; }
+	long			getStructure() const { return structure; }	// internal structure, all locations
 	int				getArmorClass() const;
 	float			getSpeed() const { return speed; }
 	int				getDisplaySpeed() const;
@@ -67,6 +68,7 @@ protected:
 	long				maxHeat;
 	long				baseArmor;
 	long				maxArmor;
+	long				structure = 0;
 
 	float					speed;
 	float				scale;
