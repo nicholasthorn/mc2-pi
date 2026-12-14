@@ -188,11 +188,11 @@ or layout around it move towards theirs.
       slice 5, about 440 call sites to `malloc` / `free`, then `UserHeap`
       and the named heaps go (#243, #244); slice 6, the `system.cfg` heap
       sizes read and ignored (#245).
-    - Left for later: blocks the old heaps freed only when destroyed still
-      leak (follow-up under ASan); `HeapManager` could become plain
-      `calloc`, as theirs did; standard containers in place of the raw
-      arrays are not started; the `system.cfg` heap sizes could stop being
-      read (deferred 2026-12-14, `HEAP-TO-CRT.md` slice 6).
+    - The blocks the old heaps leaked are freed and `HeapManager` is gone
+      (branch `heap-leak-fixes`). Left for later: the `Stuff::MemoryBlock`
+      pools, standard containers in place of the raw arrays, and the
+      `system.cfg` heap sizes, which could stop being read (deferred
+      2026-12-14, `HEAP-TO-CRT.md` slice 6).
 12. **Tests** (M, ongoing): take their doctest cases (about 3,000) wherever
     the code under test matches ours.
     *Status:* the inventory (`planning/REMASTER-TESTS.md`) and the

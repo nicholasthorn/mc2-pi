@@ -1,17 +1,13 @@
 // tests/unit/heap_shim.cpp
 //
-// HeapManager + GameOS-global shim so REAL engine TUs (mclib/file.cpp,
+// GameOS-global shim so REAL engine TUs (mclib/file.cpp,
 // inifile.cpp, packet.cpp, ffile.cpp, ...) link into mc2_tests WITHOUT
-// mclib/heap.cpp and WITHOUT the GameOS runtime. Ported from
+// the GameOS runtime. Ported from
 // mc2-opengl-remastered tests/unit.
 //
-// Why not link heap.cpp? It pulls in the GameOS heap and debugging runtime.
-//
-// Why is this legitimate? The engine allocates with malloc / free (the named
-// heaps are gone, HEAP-TO-CRT.md); only HeapManager is left in heap.h, and
-// this TU supplies its symbols as bookkeeping.
-// heap.cpp is deliberately NOT in the target, so there is exactly one
-// definition of each symbol (no ODR violation). Game behavior is untouched:
+// Why is this legitimate? The engine allocates with malloc / free (the 2001
+// heap layer is gone, HEAP-TO-CRT.md); this TU supplies only the GameOS
+// globals the engine files expect. Game behavior is untouched:
 // this file is linked ONLY by tests/unit/mc2_tests.
 //
 // Rules for extending:
@@ -26,57 +22,6 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
-
-//---------------------------------------------------------------------------
-// HeapManager -- bookkeeping only; no VirtualAlloc, no committed region.
-//---------------------------------------------------------------------------
-HeapManager::HeapManager (void)
-{
-	init();
-}
-
-HeapManager::~HeapManager (void)
-{
-	destroy();
-}
-
-void HeapManager::init (void)
-{
-	heap = NULL;
-	memReserved = false;
-	totalSize = 0;
-	committedSize = 0;
-}
-
-void HeapManager::destroy (void)
-{
-	heap = NULL;
-	memReserved = false;
-	totalSize = 0;
-	committedSize = 0;
-}
-
-long HeapManager::createHeap (unsigned long memSize)
-{
-	totalSize = memSize;
-	return NO_ERR;
-}
-
-long HeapManager::commitHeap (unsigned long commitSize)
-{
-	committedSize = commitSize ? commitSize : totalSize;
-	return NO_ERR;
-}
-
-MemoryPtr HeapManager::getHeapPtr (void)
-{
-	return heap;
-}
-
-HeapManager::operator MemoryPtr (void)
-{
-	return heap;
-}
 
 //---------------------------------------------------------------------------
 // Globals the file stack expects the engine to own.

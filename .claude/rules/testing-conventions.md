@@ -82,10 +82,9 @@ Coverage is still to come (`planning/QUALITY-ROADMAP.md`).
   run `build/out/tests/unit/mc2_tests` directly (doctest options:
   `--test-suite=Paths`, `--list-test-cases`).
 - Tests link **real engine `.cpp` files** listed in `tests/unit/CMakeLists.txt`,
-  plus `heap_shim.cpp`, which replaces `mclib/heap.cpp` and the few GameOS
-  globals they need (`systemHeap`, `Environment`, `STOP`, the FST registry). Add
-  a file to the list only when a test needs it; add a symbol to the shim only
-  when the linker demands it. Never link `heap.cpp` into the tests.
+  plus `heap_shim.cpp`, which supplies the few GameOS globals they need
+  (`Environment`, `STOP`, the FST registry). Add a file to the list only when
+  a test needs it; add a symbol to the shim only when the linker demands it.
 - A dependency that drags in GameOS (like `gos_rand()`) can be replaced by a
   definition in the test file itself, as `test_routines.cpp` does.
 - Fixtures live in `tests/unit/fixtures/`, are copied into the build tree, and

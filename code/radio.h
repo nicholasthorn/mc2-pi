@@ -17,6 +17,8 @@
 #include"mclib.h"
 #endif
 
+#include <memory>
+
 #ifndef DRADIO_H
 #include"dradio.h"
 #endif
@@ -109,8 +111,8 @@ class Radio
 
 	public:		
 		static PacketFilePtr 	noiseFile;
-		static RadioPtr			radioList[MAX_RADIOS];		//Warriors no longer delete their radios.  We do when the
-															//SoundSystem Shutdown occurs.
+		static std::unique_ptr<Radio>	radioList[MAX_RADIOS];		//Warriors no longer delete their radios.  The list owns
+															//them; the SoundSystem purge frees them.
 
 		static PacketFilePtr	messagesFile[MAX_RADIOS];	//Do these when the shutdown occurs too to avoid leaks
 														
