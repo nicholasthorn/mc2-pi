@@ -10,6 +10,16 @@
 //#define MEMORY_VERIFY
 //#define MEMORY_BLOCK_VERIFY
 
+// Blocks are malloc / free. Running out ends the game, as the old new did.
+static void*
+	Block_Alloc(size_t bytes)
+{
+	void *block = malloc(bytes);
+	if (!block)
+		gos_FatalExit("MemoryBlock: out of memory");
+	return block;
+}
+
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ MemoryBlockBase ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 MemoryBlockBase*
@@ -71,7 +81,7 @@ MemoryBlockBase::MemoryBlockBase(
 		blockMemory =
 			Cast_Pointer(
 				MemoryBlockHeader*,
-				malloc(sizeof(MemoryBlockHeader) + blockSize)	// blocks are malloc / free
+				Block_Alloc(sizeof(MemoryBlockHeader) + blockSize)
 			);
 		Check_Object(blockMemory);
 		blockMemory->nextBlock = NULL;
@@ -219,7 +229,7 @@ void*
 	//
 	blockSize = deltaSize;
 	firstHeaderRecord -= sizeof(MemoryBlockHeader);
-	BYTE *new_block = static_cast<BYTE*>(malloc(blockSize + sizeof(MemoryBlockHeader)));
+	BYTE *new_block = static_cast<BYTE*>(Block_Alloc(blockSize + sizeof(MemoryBlockHeader)));
 	Check_Pointer(new_block);
 
 	MemoryBlockHeader *header =
@@ -371,7 +381,7 @@ void
 	// the chain
 	//--------------------------------------------------------------------------
 	//
-	BYTE **deletions = static_cast<BYTE**>(malloc(sizeof(BYTE*) * (deletion_count+1)));
+	BYTE **deletions = static_cast<BYTE**>(Block_Alloc(sizeof(BYTE*) * (deletion_count+1)));
 	deletion = deletedRecord;
 	int i=deletion_count-1;
 	// end marker for the insertion sort below: must sort above every address
@@ -570,7 +580,7 @@ void*
 {
 	void *result;
 	#if defined(MEMORY_VERIFY)
-		result = malloc(recordSize);
+		result = Block_Alloc(recordSize);
 	#else
 		//
 		//----------------------------------------------------------------------
