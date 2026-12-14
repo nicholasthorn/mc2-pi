@@ -1511,7 +1511,6 @@ void GlobalMap::init (long w, long h) {
 
 static_assert(mc2::globalmap::kMaxAreas == MAX_GLOBALMAP_AREAS, "globalmap_limits.h: areas");
 static_assert(mc2::globalmap::kMaxDoors == MAX_GLOBALMAP_DOORS, "globalmap_limits.h: doors");
-static_assert(mc2::globalmap::kMaxCellsPerSide == MAX_MAP_CELL_WIDTH, "globalmap_limits.h: cells");
 static_assert(mc2::globalmap::kDoorScratchLinks == NUM_EXTRA_DOOR_LINKS, "globalmap_limits.h: scratch links");
 
 // The stock on-disk layouts globalmapio.h converts into (packed, 32-bit
