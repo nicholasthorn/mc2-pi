@@ -219,7 +219,6 @@ inline long aiTechLevel(long ai) { return ai < kTechBrainFirst ? 0 : ai > kTechB
 inline long aiFromChoice(AiMode mode, long techLevel) {
     if (mode == AiMode::Stock) return 0;
     if (mode == AiMode::Magic) return 1;
-    // cppcheck-suppress compareBoolExpressionWithInt ; ours: it reads the nested ?: clamp of a long as a bool
     return kTechBrainFirst + (techLevel < 0 ? 0 : techLevel > kTechBrainLevels - 1 ? kTechBrainLevels - 1 : techLevel);
 }
 

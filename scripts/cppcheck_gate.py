@@ -121,6 +121,15 @@ def in_project(build_dir, files):
     return kept
 
 
+# Headers adopted word for word from the Vulkan remaster stay as theirs
+# (planning/future-features/REMASTER-HEADERS.md), so a false positive in one
+# is suppressed here, by check and file, with the reason.
+ADOPTED_SUPPRESS = [
+    # aiFromChoice's nested ?: clamp of a long, read as a bool comparison
+    "compareBoolExpressionWithInt:*code/game_rules.h",
+]
+
+
 def run_cppcheck(build_dir, files, jobs):
     if files:
         files = in_project(build_dir, files)
@@ -130,6 +139,7 @@ def run_cppcheck(build_dir, files, jobs):
            "--enable=warning,portability", "--inline-suppr", "--quiet",
            "-j", str(jobs), "--template=" + TEMPLATE]
     cmd += ["-i" + os.path.join(ROOT, d) for d in EXCLUDE]
+    cmd += ["--suppress=" + s for s in ADOPTED_SUPPRESS]
     cmd += ["--file-filter=*" + f.replace("\\", "/").lstrip("./") for f in files]
     r = subprocess.run(cmd, capture_output=True, text=True)
     findings = collections.Counter()
