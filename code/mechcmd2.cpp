@@ -85,6 +85,7 @@ extern CPrefs prefs;
 #include<gosfx/gosfxheaders.hpp>
 
 #include "platform_str.h"
+#include "gos_mods.h"
 #include<utils/str_bounded.h>
 
 //------------------------------------------------------------------------------------------------------------
@@ -1127,7 +1128,9 @@ void __stdcall InitializeGameEngine()
                     gos_TerminateApplication();
                 }
     
-                S_snprintf(savePath, sizeof(savePath), "%s" PATH_SEPARATOR "%s" PATH_SEPARATOR, userDataDir, "savegame" );
+                // each game its own: savegame/, or mods/<id>/savegame/ with a mod
+                // (planning/future-features/QUEST-ONE-APP.md)
+                S_snprintf(savePath, sizeof(savePath), "%s", gos_SaveDir(userDataDir).c_str());
 
                 SPEW(("SAVELOAD", savePath));
 

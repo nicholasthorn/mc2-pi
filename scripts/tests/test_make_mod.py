@@ -55,6 +55,17 @@ class MakeModTest(unittest.TestCase):
         self.assertEqual(make_mod.differing_files(self.base, self.inst),
                          ['data/missions/m1.fit', 'data/objects/new.csv', 'prefs.cfg', 'tgl.fst'])
 
+    def test_the_installs_windows_programs_and_shortcuts_are_not_taken(self):
+        # wolfman-MC2X's install: its launcher, wipe script and web shortcut
+        write(self.inst, 'mc2xgame.exe', b'launcher')
+        write(self.inst, 'mc2xwipe.bat', b'wipe')
+        write(self.inst, 'operation delta.url', b'link')
+        write(self.inst, 'mc2xres.dll', b'string table')
+        files = make_mod.differing_files(self.base, self.inst)
+        self.assertIn('mc2xres.dll', files)
+        for name in ('mc2xgame.exe', 'mc2xwipe.bat', 'operation delta.url'):
+            self.assertNotIn(name, files)
+
     def test_writes_the_files_and_a_manifest(self):
         self.assertEqual(self.run_main(), 0)
         with open(os.path.join(self.out, 'tgl.fst'), 'rb') as f:

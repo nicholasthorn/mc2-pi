@@ -73,7 +73,9 @@ bool playerFile(const std::string& path)
             return true;
     // HOME is the files folder: the user data directory (settings, saves) is
     // a hidden folder in it; savegame/ is the old place for saves
-    return !path.empty() && (path[0] == '.' || path.compare(0, 9, "savegame/") == 0);
+    // mods/ holds the mods the player pushed: never in the APK's data
+    return !path.empty() && (path[0] == '.' || path.compare(0, 9, "savegame/") == 0 ||
+                             path.compare(0, 5, "mods/") == 0);
 }
 
 std::vector<std::string> removed(const Manifest& before, const Manifest& after)

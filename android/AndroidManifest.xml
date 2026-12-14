@@ -62,5 +62,14 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <!-- starts the game again after the main menu's MODS choice
+             (MC2Activity.restartApp), from a process of its own -->
+        <activity
+            android:name="com.nicholasthorn.mc2.RestartActivity"
+            android:exported="false"
+            android:process=":restart"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.NoDisplay" />
     </application>
 </manifest>

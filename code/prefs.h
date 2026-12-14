@@ -57,6 +57,9 @@ public:
 	long highlightColor;
 	long faction;
 	char insigniaFile[256];
+	// the game the main menu's MODS list chose: mods/<id>/, "" for the base
+	// game; read again at start by gos_ModsInit (QUEST-ONE-APP.md)
+	char activeMod[64];
 	char unitName[10][256];
 	char playerName[10][256];
 	char ipAddresses[10][24];
