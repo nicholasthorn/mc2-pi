@@ -195,7 +195,7 @@ long FitIniFile::afterOpen (void)
 		totalBlocks = countBlocks();
 		
 		//--------------------------------------------------------------------------
-		// Allocate RAM for the BlockInfoNodes.  Check if system Heap is available
+		// Allocate RAM for the BlockInfoNodes.
 		fileBlocks = (IniBlockNode *)malloc(sizeof(IniBlockNode) * totalBlocks);
 		
 		gosASSERT(fileBlocks != NULL);

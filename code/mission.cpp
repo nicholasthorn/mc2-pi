@@ -2612,7 +2612,7 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, Stu
 	craterManager = (CraterManagerPtr)malloc(sizeof(CraterManager));
 	gosASSERT(craterManager != NULL);
 		
-	result = craterManager->init(1000,20479,"feet");
+	result = craterManager->init(1000,"feet");
 	gosASSERT(result == NO_ERR);
 	
 	//-----------------------------------------------------------------

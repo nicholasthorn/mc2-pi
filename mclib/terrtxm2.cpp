@@ -50,8 +50,6 @@
 #include<sys/stat.h>
 #include<utils/str_bounded.h>
 
-#define COLOR_MAP_HEAP_SIZE				20480000
-#define COLOR_TXM_HEAP_SIZE				4096
 #define COLOR_MAP_TEXTURE_SIZE			256
 #define COLOR_MAP_RES					float(COLOR_MAP_TEXTURE_SIZE)
 

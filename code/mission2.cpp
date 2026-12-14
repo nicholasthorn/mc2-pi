@@ -125,12 +125,11 @@ void Mission::initBareMinimum()
 
 	//----------------------------------------------
 	// Start Appearance Type Lists.
-	unsigned long spriteHeapSize = 3072000;
 	if ( !appearanceTypeList )
 	{
 		appearanceTypeList = new AppearanceTypeList;
 		gosASSERT(appearanceTypeList != NULL);
-		appearanceTypeList->init(spriteHeapSize);
+		appearanceTypeList->init();
 		gosASSERT(result == NO_ERR);
 
 	}
