@@ -213,7 +213,8 @@ follow-up rather than fixed in passing.
 
 Change stock gameplay (the user's call): #211 fixed three; the gameplay
 batch above fixed seven more, and a protected-unit objective found with
-them; the enemy difficulty modifier is kept as shipped. None open.
+them, and the capture-or-destroy failure conditions (#266); the enemy
+difficulty modifier is kept as shipped. None open.
 
 Crashes and memory errors on unusual data (no gameplay change). Fixed since:
 the Stuff stream bugs, the multipass mesh `Load`, the `Event` copy and the
