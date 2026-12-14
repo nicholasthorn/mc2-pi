@@ -46,7 +46,6 @@ typedef enum {
 // EXTERN vars
 
 extern void memclear(void *Dest,int Length);
-extern UserHeapPtr systemHeap;
 extern float metersPerWorldUnit;
 
 extern char* ExceptionGameMsg;
@@ -562,12 +561,12 @@ void MOVE_buildData (long height, long width, MissionMapCellInfo* mapData, long 
 		}
 
 	if (tempSpecialAreaFootPrints) {
-		systemHeap->Free(tempSpecialAreaFootPrints);
+		free(tempSpecialAreaFootPrints);
 		tempSpecialAreaFootPrints = NULL;
 	}
 	tempNumSpecialAreas = numSpecialAreas;
 	if (tempNumSpecialAreas) {
-		tempSpecialAreaFootPrints = (GameObjectFootPrint*)systemHeap->Malloc(sizeof(GameObjectFootPrint) * tempNumSpecialAreas);
+		tempSpecialAreaFootPrints = (GameObjectFootPrint*)malloc(sizeof(GameObjectFootPrint) * tempNumSpecialAreas);
 		memcpy(tempSpecialAreaFootPrints, specialAreaFootPrints, sizeof(GameObjectFootPrint) * tempNumSpecialAreas);
 	}
 	if (!PathFindMap[SECTOR_PATHMAP])
@@ -742,7 +741,7 @@ long MOVE_readData (PacketFile* packetFile, long whichPacket) {
 		}
 		//------------------------------------------------------------------
 		// Delete the pathExistsTable for this one, since we don't use it...
-		systemHeap->Free(GlobalMoveMap[2]->pathExistsTable);
+		free(GlobalMoveMap[2]->pathExistsTable);
 		GlobalMoveMap[2]->pathExistsTable = NULL;
 
 		// The count is a long: 4 bytes in maps written on Windows, 8 in ones
@@ -762,7 +761,7 @@ long MOVE_readData (PacketFile* packetFile, long whichPacket) {
 		tempNumSpecialAreas = (int32_t)((uint32_t)countBytes[0] | ((uint32_t)countBytes[1] << 8) |
 										((uint32_t)countBytes[2] << 16) | ((uint32_t)countBytes[3] << 24));
 		if (tempSpecialAreaFootPrints) {
-			systemHeap->Free(tempSpecialAreaFootPrints);
+			free(tempSpecialAreaFootPrints);
 			tempSpecialAreaFootPrints = NULL;
 		}
 		if ((tempNumSpecialAreas < 0) || (tempNumSpecialAreas > MAX_SPECIAL_AREAS)) {
@@ -774,7 +773,7 @@ long MOVE_readData (PacketFile* packetFile, long whichPacket) {
 		if (tempNumSpecialAreas > 0) {
 			// Stock, Omnitech wide (528 bytes each, Clan Wars) or MC2X (520)
 			// footprints; reading the wide ones raw used to overflow this buffer.
-			tempSpecialAreaFootPrints = (GameObjectFootPrint*)systemHeap->Malloc(sizeof(GameObjectFootPrint) * tempNumSpecialAreas);
+			tempSpecialAreaFootPrints = (GameObjectFootPrint*)malloc(sizeof(GameObjectFootPrint) * tempNumSpecialAreas);
 			gosASSERT(tempSpecialAreaFootPrints != NULL);
 			if (!readFootPrints(packetFile, countPacket + 1, tempSpecialAreaFootPrints, tempNumSpecialAreas)) {
 				reportBadPathPacket(packetFile, countPacket + 1, "special area footprints", 0, tempNumSpecialAreas);
@@ -873,12 +872,12 @@ void MissionMap::init (long h, long w) {
 		Terrain::cellColToWorldCoord[i] = (i * Terrain::worldUnitsPerCell) - (Terrain::worldUnitsMapSide / 2.0);
 
 	if (map) {
-		systemHeap->Free(map);
+		free(map);
 		map = NULL;
 	}
 	long mapSize = sizeof(MapCell) * width * height;
 	if (mapSize > 0)
-		map = (MapCellPtr)systemHeap->Malloc(sizeof(MapCell) * width * height);
+		map = (MapCellPtr)malloc(sizeof(MapCell) * width * height);
 	gosASSERT(map != NULL);
 	memclear(map, sizeof(MapCell) * width * height);
 }
@@ -1282,7 +1281,7 @@ void MissionMap::print (char* fileName) {
 void MissionMap::destroy (void) {
 
 	if (map) {
-		systemHeap->Free(map);
+		free(map);
 		map = NULL;
 	}
 }
@@ -1484,7 +1483,7 @@ void GlobalMap::init (long w, long h) {
 
 	width = w;
 	height = h;
-	areaMap = (short*)systemHeap->Malloc(sizeof(short) * w * h);
+	areaMap = (short*)malloc(sizeof(short) * w * h);
 	gosASSERT(areaMap != NULL);
 	for (long r = 0; r < height; r++)
 		for (long c = 0; c < width; c++)
@@ -1596,7 +1595,7 @@ long GlobalMap::init (PacketFilePtr packetFile, long whichPacket) {
 		return(whichPacket - startPacket);
 	}
 
-	areaMap = (short*)systemHeap->Malloc(sizeof(short) * height * width);
+	areaMap = (short*)malloc(sizeof(short) * height * width);
 	gosASSERT(areaMap != NULL);
 	if (!readPathRecords(packetFile, whichPacket++, areaMap, (long)height * width, narrowAreaMapCell)) {
 		reportBadPathPacket(packetFile, whichPacket - 1, "areaMap", 0, (long)height * width);
@@ -1608,12 +1607,12 @@ long GlobalMap::init (PacketFilePtr packetFile, long whichPacket) {
 	// fail: destroy() treats a map with areas but no doorInfos as one built
 	// by the editor and frees areas_cellsCovered[i] / areas_doors[i], which
 	// here are uninitialised Malloc memory.
-	doorInfos = (DoorInfoPtr)systemHeap->Malloc(sizeof(DoorInfo) * numDoorInfos);
+	doorInfos = (DoorInfoPtr)malloc(sizeof(DoorInfo) * numDoorInfos);
 	gosASSERT(doorInfos != NULL);
 
-	areas = (GlobalMapAreaPtr)systemHeap->Malloc(sizeof(GlobalMapArea) * numAreas);
-	areas_cellsCovered = (short**)systemHeap->Malloc(sizeof(short*) * numAreas);
-	areas_doors = (DoorInfoPtr*)systemHeap->Malloc(sizeof(DoorInfoPtr) * numAreas);
+	areas = (GlobalMapAreaPtr)malloc(sizeof(GlobalMapArea) * numAreas);
+	areas_cellsCovered = (short**)malloc(sizeof(short*) * numAreas);
+	areas_doors = (DoorInfoPtr*)malloc(sizeof(DoorInfoPtr) * numAreas);
 	gosASSERT(areas != NULL);
 	gosASSERT(areas_cellsCovered != NULL);
 	gosASSERT(areas_doors != NULL);
@@ -1647,11 +1646,11 @@ long GlobalMap::init (PacketFilePtr packetFile, long whichPacket) {
 	}
 
 	// before the doors read, for the same reason as doorInfos above
-	doorLinks = (DoorLinkPtr)systemHeap->Malloc(sizeof(DoorLink) * numDoorLinks);
+	doorLinks = (DoorLinkPtr)malloc(sizeof(DoorLink) * numDoorLinks);
 	gosASSERT(doorLinks != NULL);
 
-	doors = (GlobalMapDoorPtr)systemHeap->Malloc(sizeof(GlobalMapDoor) * (numDoors + NUM_DOOR_OFFSETS));
-	doors_links = static_cast<DoorInfoLinksPtr*>(systemHeap->Malloc(sizeof(DoorInfoLinksPtr) * (numDoors + NUM_DOOR_OFFSETS)));
+	doors = (GlobalMapDoorPtr)malloc(sizeof(GlobalMapDoor) * (numDoors + NUM_DOOR_OFFSETS));
+	doors_links = static_cast<DoorInfoLinksPtr*>(malloc(sizeof(DoorInfoLinksPtr) * (numDoors + NUM_DOOR_OFFSETS)));
 	gosASSERT(doors != NULL);
 	if (!readPathRecords(packetFile, whichPacket++, doors, numDoors + NUM_DOOR_OFFSETS, narrowGlobalMapDoor<GlobalMapDoor>)) {
 		reportBadPathPacket(packetFile, whichPacket - 1, "doors", 0, numDoors + NUM_DOOR_OFFSETS);
@@ -1681,9 +1680,9 @@ long GlobalMap::init (PacketFilePtr packetFile, long whichPacket) {
 	if (totalGrow) {
 		// doorLinks was allocated before the doors read (so a half-loaded map
 		// destroys safely); swap it for the bigger block, never leaving it NULL
-		DoorLinkPtr bigger = (DoorLinkPtr)systemHeap->Malloc(sizeof(DoorLink) * (numDoorLinks + totalGrow));
+		DoorLinkPtr bigger = (DoorLinkPtr)malloc(sizeof(DoorLink) * (numDoorLinks + totalGrow));
 		gosASSERT(bigger != NULL);
-		systemHeap->Free(doorLinks);
+		free(doorLinks);
 		doorLinks = bigger;
 		numDoorLinks += totalGrow;
 		fprintf(stderr, "GlobalMap: start/goal door link lists grown by %ld to %ld (stale counts in the map)\n", totalGrow, maxDoors);
@@ -1737,7 +1736,7 @@ long GlobalMap::init (PacketFilePtr packetFile, long whichPacket) {
 
 	//--------------------------
 	// Create pathExistsTable...
-	pathExistsTable = (unsigned char*)systemHeap->Malloc(numAreas * (numAreas / 4 + 1));
+	pathExistsTable = (unsigned char*)malloc(numAreas * (numAreas / 4 + 1));
 	if (!pathExistsTable)
 		STOP(("GlobalMap.init: unable to malloc pathExistsTable"));
 	clearPathExistsTable();
@@ -2206,7 +2205,7 @@ void GlobalMap::calcAreas (void) {
 	// NOTE: We allocate one extra area--this is used by the calcPath routine
 	// as a "scratch" area in some cases...
 	gosASSERT(numAreas <= MAX_GLOBALMAP_AREAS);
-	areas = (GlobalMapAreaPtr)systemHeap->Malloc(sizeof(GlobalMapArea) * (numAreas + 1));
+	areas = (GlobalMapAreaPtr)malloc(sizeof(GlobalMapArea) * (numAreas + 1));
 	gosASSERT(areas != NULL);
 	for (long i = 0; i < (numAreas + 1); i++) {
 		areas[i].sectorR = 0;
@@ -2289,7 +2288,7 @@ void GlobalMap::calcSpecialTypes (void) {
 void GlobalMap::beginDoorProcessing (void) {
 
 //systemHeap->walkHeap();
-	doorBuildList = (GlobalMapDoorPtr)systemHeap->Malloc(sizeof(GlobalMapDoor) * MAX_GLOBALMAP_DOORS);
+	doorBuildList = (GlobalMapDoorPtr)malloc(sizeof(GlobalMapDoor) * MAX_GLOBALMAP_DOORS);
 	for (long i = 0; i < MAX_GLOBALMAP_DOORS; i++) {
 		doorBuildList[i].row = -1;
 		doorBuildList[i].col = -1;
@@ -2365,11 +2364,11 @@ void GlobalMap::endDoorProcessing (void) {
 		//-----------------------------------------------------------------------
 		// First, save the door list. Note that we make 2 extra doors, to be used
 		// by the pathfinder...
-		doors = (GlobalMapDoorPtr)systemHeap->Malloc(sizeof(GlobalMapDoor) * (numDoors + NUM_DOOR_OFFSETS));
+		doors = (GlobalMapDoorPtr)malloc(sizeof(GlobalMapDoor) * (numDoors + NUM_DOOR_OFFSETS));
 		memcpy(doors, doorBuildList, sizeof(GlobalMapDoor) * (numDoors + NUM_DOOR_OFFSETS));
 		//----------------------------
 		// Free the temp build list...
-		systemHeap->Free(doorBuildList);
+		free(doorBuildList);
 		doorBuildList = NULL;
 	}
 //	systemHeap->walkHeap();
@@ -2525,7 +2524,7 @@ void GlobalMap::calcAreaDoors (void) {
 		areas[area].numDoors = numAreaDoors(area);
 		numDoorInfos += areas[area].numDoors;
 		if (areas[area].numDoors) {
-			areas_doors[area] = (DoorInfoPtr)systemHeap->Malloc(sizeof(DoorInfo) * areas[area].numDoors);
+			areas_doors[area] = (DoorInfoPtr)malloc(sizeof(DoorInfo) * areas[area].numDoors);
 			getAreaDoors(area, areas_doors[area]);
 			}
 		else
@@ -2726,7 +2725,7 @@ void GlobalMap::calcDoorLinks (void) {
 				//----------------------------------------------------------------
 				// Allocate enough links for all links to this door plus a scratch
 				// link used during path calc...
-				thisDoor_links[s] = (DoorLinkPtr)systemHeap->Malloc(sizeof(DoorLink) * (thisDoor->numLinks[s] + NUM_EXTRA_DOOR_LINKS));
+				thisDoor_links[s] = (DoorLinkPtr)malloc(sizeof(DoorLink) * (thisDoor->numLinks[s] + NUM_EXTRA_DOOR_LINKS));
 				numDoorLinks += (thisDoor->numLinks[s] + NUM_EXTRA_DOOR_LINKS);
 				gosASSERT(thisDoor_links[s] != NULL);
 				long linkIndex = 0;
@@ -2752,17 +2751,17 @@ void GlobalMap::calcDoorLinks (void) {
 	// Now, set up the start and goal doors...
 	doors[numDoors + DOOR_OFFSET_START].numLinks[0] = maxDoors;
 	numDoorLinks += (doors[numDoors + DOOR_OFFSET_START].numLinks[0] + NUM_EXTRA_DOOR_LINKS);
-	doors_links[numDoors + DOOR_OFFSET_START][0] = (DoorLinkPtr)systemHeap->Malloc(sizeof(DoorLink) * (doors[numDoors + DOOR_OFFSET_START].numLinks[0] + NUM_EXTRA_DOOR_LINKS));
+	doors_links[numDoors + DOOR_OFFSET_START][0] = (DoorLinkPtr)malloc(sizeof(DoorLink) * (doors[numDoors + DOOR_OFFSET_START].numLinks[0] + NUM_EXTRA_DOOR_LINKS));
 	doors[numDoors + DOOR_OFFSET_START].numLinks[1] = 0;
 	numDoorLinks += (doors[numDoors + DOOR_OFFSET_START].numLinks[1] + NUM_EXTRA_DOOR_LINKS);
-	doors_links[numDoors + DOOR_OFFSET_START][1] = (DoorLinkPtr)systemHeap->Malloc(sizeof(DoorLink) * (doors[numDoors + DOOR_OFFSET_START].numLinks[1] + NUM_EXTRA_DOOR_LINKS));
+	doors_links[numDoors + DOOR_OFFSET_START][1] = (DoorLinkPtr)malloc(sizeof(DoorLink) * (doors[numDoors + DOOR_OFFSET_START].numLinks[1] + NUM_EXTRA_DOOR_LINKS));
 
 	doors[numDoors + DOOR_OFFSET_GOAL].numLinks[0] = maxDoors;
 	numDoorLinks += (doors[numDoors + DOOR_OFFSET_GOAL].numLinks[0] + NUM_EXTRA_DOOR_LINKS);
-	doors_links[numDoors + DOOR_OFFSET_GOAL][0] = (DoorLinkPtr)systemHeap->Malloc(sizeof(DoorLink) * (doors[numDoors + DOOR_OFFSET_GOAL].numLinks[0] + NUM_EXTRA_DOOR_LINKS));
+	doors_links[numDoors + DOOR_OFFSET_GOAL][0] = (DoorLinkPtr)malloc(sizeof(DoorLink) * (doors[numDoors + DOOR_OFFSET_GOAL].numLinks[0] + NUM_EXTRA_DOOR_LINKS));
 	doors[numDoors + DOOR_OFFSET_GOAL].numLinks[1] = 0;
 	numDoorLinks += (doors[numDoors + DOOR_OFFSET_GOAL].numLinks[1] + NUM_EXTRA_DOOR_LINKS);
-	doors_links[numDoors + DOOR_OFFSET_GOAL][1] = (DoorLinkPtr)systemHeap->Malloc(sizeof(DoorLink) * (doors[numDoors + DOOR_OFFSET_GOAL].numLinks[1] + NUM_EXTRA_DOOR_LINKS));
+	doors_links[numDoors + DOOR_OFFSET_GOAL][1] = (DoorLinkPtr)malloc(sizeof(DoorLink) * (doors[numDoors + DOOR_OFFSET_GOAL].numLinks[1] + NUM_EXTRA_DOOR_LINKS));
 
 	long numberL = 0;
 	for (long i = 0; i < (numDoors + NUM_DOOR_OFFSETS); i++) {
@@ -2921,7 +2920,7 @@ void GlobalMap::setPathCost (long startArea, long goalArea, bool withSpecialArea
 void GlobalMap::initPathCostTable (void) {
 
 	if (pathCostTable) {
-		systemHeap->Free(pathCostTable);
+		free(pathCostTable);
 		pathCostTable = NULL;
 	}
 
@@ -2929,7 +2928,7 @@ void GlobalMap::initPathCostTable (void) {
 //	if (numAreas > 600)
 //		numAreas = 600;
 
-	pathCostTable = (unsigned char*)systemHeap->Malloc(numAreas * numAreas);
+	pathCostTable = (unsigned char*)malloc(numAreas * numAreas);
 	gosASSERT(pathCostTable != NULL);
 
 	for (long startArea = 0; startArea < numAreas; startArea++)
@@ -2972,10 +2971,10 @@ void GlobalMap::resetPathCostTable (void) {
 void GlobalMap::calcPathCostTable (void) {
 
 	if (pathCostTable) {
-		systemHeap->Free(pathCostTable);
+		free(pathCostTable);
 		pathCostTable = NULL;
 	}
-	pathCostTable = (unsigned char*)systemHeap->Malloc(numAreas * numAreas);
+	pathCostTable = (unsigned char*)malloc(numAreas * numAreas);
 	gosASSERT(pathCostTable != NULL);
 
 	for (long i = 0; i < numAreas; i++)
@@ -3156,11 +3155,11 @@ long GlobalMap::build (MissionMapCellInfo* mapData) {
 	numAreas = 0;
 	numSpecialAreas = 0;
 	if (specialAreas) {
-		systemHeap->Free(specialAreas);
+		free(specialAreas);
 		specialAreas = NULL;
 	}
 	if (mapData) {
-		specialAreas = (GlobalSpecialAreaInfo*)systemHeap->Malloc(sizeof(GlobalSpecialAreaInfo) * MAX_SPECIAL_AREAS);
+		specialAreas = (GlobalSpecialAreaInfo*)malloc(sizeof(GlobalSpecialAreaInfo) * MAX_SPECIAL_AREAS);
 		if (specialAreas == NULL)
 			Fatal(0, " GlobalMap.build: unable to malloc specialAreas ");
 		calcSpecialAreas(mapData);
@@ -3192,7 +3191,7 @@ long GlobalMap::build (MissionMapCellInfo* mapData) {
 	//	calcPathCostTable();
 
 	if (specialAreas) {
-		systemHeap->Free(specialAreas);
+		free(specialAreas);
 		specialAreas = NULL;
 	}
 
@@ -4007,7 +4006,7 @@ void GlobalMap::destroy (void) {
 	#endif
 
 	if (areaMap) {
-		systemHeap->Free(areaMap);
+		free(areaMap);
 		areaMap = NULL;
 	}
 
@@ -4015,26 +4014,26 @@ void GlobalMap::destroy (void) {
 		if (!doorInfos) {
 			for (long i = 0; i < (numAreas + 1); i++) {
 				if (areas_cellsCovered[i]) {
-					systemHeap->Free(areas_cellsCovered[i]);
+					free(areas_cellsCovered[i]);
 				    areas_cellsCovered[i] = NULL;
 				}
 				if (areas_doors[i]) {
-					systemHeap->Free(areas_doors[i]);
+					free(areas_doors[i]);
 					areas_doors[i] = NULL;
 				}
 			}
 		}
-		systemHeap->Free(areas);
+		free(areas);
 		areas = NULL;
 	}
 	// the pointer arrays themselves, allocated by init(PacketFile...): freed so
 	// each mission load does not leak them
 	if (areas_cellsCovered) {
-		systemHeap->Free(areas_cellsCovered);
+		free(areas_cellsCovered);
 		areas_cellsCovered = NULL;
 	}
 	if (areas_doors) {
-		systemHeap->Free(areas_doors);
+		free(areas_doors);
 		areas_doors = NULL;
 	}
 
@@ -4043,37 +4042,37 @@ void GlobalMap::destroy (void) {
 			for (long i = 0; i < (numDoors + NUM_DOOR_OFFSETS); i++)
 				for (long s = 0; s < 2; s++) {
 					if (doors_links[i][s]) {
-						systemHeap->Free(doors_links[i][s]);
+						free(doors_links[i][s]);
 						doors_links[i][s] = NULL;
 					}
 				}
 		}
-		systemHeap->Free(doors);
+		free(doors);
 		doors = NULL;
 	}
 	if (doors_links) {
-		systemHeap->Free(doors_links);
+		free(doors_links);
 		doors_links = NULL;
 	}
 
 	if (doorInfos) {
-		systemHeap->Free(doorInfos);
+		free(doorInfos);
 		doorInfos = NULL;
 	}
 
 	if (doorLinks) {
-		systemHeap->Free(doorLinks);
+		free(doorLinks);
 		doorLinks = NULL;
 	}
 
 	if (pathExistsTable) {
-		systemHeap->Free(pathExistsTable);
+		free(pathExistsTable);
 		pathExistsTable = NULL;
 	}
 
 #ifdef USE_PATH_COST_TABLE
 	if (pathCostTable) {
-		systemHeap->Free(pathCostTable);
+		free(pathCostTable);
 		pathCostTable = NULL;
 	}
 #endif
@@ -4157,17 +4156,17 @@ void MoveMap::init (long maxW, long maxH) {
 	width = maxWidth = maxW;
 	height = maxHeight = maxH;
 	long mapByteSize = sizeof(MoveMapNode) * maxWidth * maxHeight;
-	map = (MoveMapNodePtr)systemHeap->Malloc(mapByteSize);
+	map = (MoveMapNodePtr)malloc(mapByteSize);
 	gosASSERT(map != NULL);
 
-	mapRowStartTable = (int*)systemHeap->Malloc(maxHeight * sizeof(int));
+	mapRowStartTable = (int*)malloc(maxHeight * sizeof(int));
 	gosASSERT(mapRowStartTable != NULL);
 	for (long r = 0; r < maxHeight; r++)
 		mapRowStartTable[r] = r * maxWidth;
 
-	mapRowTable = (int*)systemHeap->Malloc(maxHeight * maxWidth * sizeof(int));
+	mapRowTable = (int*)malloc(maxHeight * maxWidth * sizeof(int));
 	gosASSERT(mapRowTable != NULL);
-	mapColTable = (int*)systemHeap->Malloc(maxHeight * maxWidth * sizeof(int));
+	mapColTable = (int*)malloc(maxHeight * maxWidth * sizeof(int));
 	gosASSERT(mapColTable != NULL);
 	for (int r = 0; r < maxHeight; r++)
 		for (int c = 0; c < maxWidth; c++) {
@@ -6628,25 +6627,25 @@ void MoveMap::destroy (void) {
 
 	if (map) 
 	{
-		systemHeap->Free(map);
+		free(map);
 		map = NULL;
 	}
 
 	if (mapRowStartTable)
 	{
-		systemHeap->Free(mapRowStartTable);
+		free(mapRowStartTable);
 		mapRowStartTable = NULL;
 	}
 
 	if (mapRowTable)
 	{
-		systemHeap->Free(mapRowTable);
+		free(mapRowTable);
 		mapRowTable = NULL;
 	}
 
 	if (mapColTable)
 	{
-		systemHeap->Free(mapColTable);
+		free(mapColTable);
 		mapColTable = NULL;
 	}
 
