@@ -101,9 +101,12 @@ A batch is 3 to 5 commits or one finished logical step.
 - The app reports the CI result. A red run is fixed before the next batch.
 - After a green run, a push that changes only docs (`*.md`, `planning/`,
   `.claude/`), or only merges `pi-port` in, skips both workflows
-  (`scripts/ci_skip.sh`). Syncing with `pi-port`, including resolving the
-  usual `PROGRESS.md` conflict, therefore costs nothing; a conflict fix that
-  changes code runs everything. Code that came in from `pi-port` is tested
+  (`scripts/ci_skip.sh`). Syncing with `pi-port` therefore costs nothing; a
+  conflict fix that changes code runs everything. `planning/PROGRESS.md` no
+  longer conflicts in a local merge: `.gitattributes` gives it `merge=union`,
+  which keeps both sides' lines, so after a merge that touched its "Current
+  state" section, read that section for a line kept twice. GitHub may still
+  show the PR as conflicting until the local merge is pushed. Code that came in from `pi-port` is tested
   in combination with yours only by `pi-port`'s own run after the merge.
 
 Run `scripts/check.sh --level batch` (both renderers plus a local smoke)
