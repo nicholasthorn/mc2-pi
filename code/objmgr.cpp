@@ -2763,10 +2763,16 @@ CarnagePtr GameObjectManager::createExplosion (long effectId,
 	long explosionObjTypeHandle = weaponEffects->GetEffectObjNum(effectId);
 	if (explosionObjTypeHandle != INVALID_OBJECT) 
 	{
+		// An effect can name a type that is not loaded, or one that is neither
+		// an explosion nor a fire: turn it down before getCarnage recycles a
+		// slot, which puts out whatever burns there (remaster 7d82975b1)
+		ObjectTypePtr objectType = getObjectType(explosionObjTypeHandle);
+		if (!objectType || ((objectType->getObjectClass() != EXPLOSION) && (objectType->getObjectClass() != FIRE)))
+			return(nullptr);
+
 		CarnagePtr explosion = getCarnage(CARNAGE_EXPLOSION);
 		if (explosion)
 		{
-			ObjectTypePtr objectType = getObjectType(explosionObjTypeHandle);
 			if (objectType && (objectType->getObjectClass() == EXPLOSION))
 			{
 				//Call in this order or badness.

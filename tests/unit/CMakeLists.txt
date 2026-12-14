@@ -270,6 +270,34 @@ set_source_files_properties(
     ${MC2_SRC}/GameOS/gameos/gos_mods.cpp
     ${MC2_SRC}/GameOS/gameos/utils/str_bounded.cpp
     PROPERTIES COMPILE_OPTIONS "${MC2_STRICT_WARNINGS}")
+# Source slices (as in the Vulkan remaster's tests): a test compiles one
+# production function, cut from its file between two markers, against stubs of
+# what it calls, so legacy game code is tested without linking the game. A
+# marker that moves fails the configure step, so a slice cannot go stale.
+function(mc2_source_slice name source begin end)
+    file(READ "${MC2_SRC}/${source}" text)
+    string(FIND "${text}" "${begin}" first)
+    string(FIND "${text}" "${end}" last)
+    if(first LESS 0 OR last LESS first)
+        message(FATAL_ERROR "mc2_source_slice ${name}: a marker is missing from ${source}")
+    endif()
+    math(EXPR length "${last} - ${first}")
+    string(SUBSTRING "${text}" ${first} ${length} body)
+    file(GENERATE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/slices/${name}.inc" CONTENT "${body}")
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${MC2_SRC}/${source}")
+endfunction()
+mc2_source_slice(create_explosion code/objmgr.cpp
+    "CarnagePtr GameObjectManager::createExplosion (" "LightPtr GameObjectManager::createLight (")
+mc2_source_slice(letterbox_fade mclib/camera.cpp
+    "void Camera::updateLetterboxAndFade (void)" "long Camera::update (void)")
+mc2_source_slice(radio_playback code/gamesound.cpp
+    "void GameSoundSystem::update (void)" "// End of radio playback")
+set(_mc2_slice_tests test_slice_explosion.cpp test_slice_letterbox.cpp test_slice_radio.cpp)
+target_sources(mc2_tests PRIVATE ${_mc2_slice_tests})
+set_source_files_properties(${_mc2_slice_tests} PROPERTIES
+    INCLUDE_DIRECTORIES "${CMAKE_CURRENT_BINARY_DIR}/slices"
+    COMPILE_OPTIONS "${MC2_STRICT_WARNINGS}")
+
 # mc2xart.cpp includes file.h from its own folder, so not as a SYSTEM header:
 # dstd.h's MSVC "#pragma warning" lines are allowed, as in mclib/CMakeLists.txt
 if(MC2_STRICT_WARNINGS)
