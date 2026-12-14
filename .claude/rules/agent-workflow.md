@@ -98,7 +98,15 @@ A batch is 3 to 5 commits or one finished logical step.
   review and CI check different things, and waiting only adds the CI time to
   every batch. A red CI run and review findings are fixed together, in the
   next push.
-- The app reports the CI result. A red run is fixed before the next batch.
+- **Turn on Auto-fix in the turn that opens the draft PR** (the desktop
+  app's watch on the session's PR). The app then wakes the session on a
+  failed check, a merge conflict or a review comment, and the session fixes
+  it and pushes without being asked. Nobody should have to ask a session to
+  "check CI": never poll CI yourself either (no `gh` loops, no scheduled
+  wake-ups). Where Auto-fix is not available (a terminal session), say so in
+  the PR description, and check the last run once at the start of each later
+  turn.
+- A red run is fixed before the next batch.
 - After a green run, a push that changes only docs (`*.md`, `planning/`,
   `.claude/`), or only merges `pi-port` in, skips both workflows
   (`scripts/ci_skip.sh`). Syncing with `pi-port` therefore costs nothing; a
@@ -122,9 +130,38 @@ only when CI's round trip is the slower path:
   same turn as the last code push, while CI runs on it. Do not wait for CI to
   pass first. Fix real findings; list the ones you defer in the PR
   description.
-- Mark the PR ready once both are done: review findings handled and CI green
-  on the final push.
+- Mark the PR ready once both are done and the review findings are handled.
+  Do not hold it for CI: you would have to be asked to look. A red run on the
+  final push comes back through Auto-fix, and you then fix it and say so.
 - The PR description says what was verified where (which renderer, which
   platform, run or only built).
 - Update `planning/PROGRESS.md` (see `CLAUDE.md`).
 - Pi hardware runs (`scripts/bench.sh`) only on request.
+
+## Keep going: stop only for a decision
+
+The user runs several sessions at once. A session that stops after each push
+and waits to be asked "what's next" turns the user into its scheduler, and a
+stopped session then tells them nothing.
+
+- **After a PR is ready, report once and carry on.** Say "ready to merge"
+  with the PR number, in the format `CLAUDE.md` asks for, then start the next
+  item of your brief (the next step of the plan or roadmap you were given) on
+  a new branch in your pair's free worktree. Do not wait for the merge, for
+  CI, or for an acknowledgement. If the next item needs the unmerged one,
+  branch from it and say so in the new PR.
+- **Stop, and ask, only when the next move is the user's:**
+  - a choice between designs that changes what the game does or how a mod
+    must be written;
+  - anything "Kept as shipped", or a new case like it (`code-conventions.md`);
+  - merging (never yours), a force push, deleting something you did not make,
+    or anything else that cannot be undone;
+  - work that needs the headset, the Pi or a display;
+  - a failure you have tried to fix and cannot, with what you tried;
+  - the end of your brief, with nothing written down to do next.
+- **Ask well.** One question, the options, and your recommendation, so it can
+  be answered in a word. Carry on with whatever does not depend on the answer.
+- **Not a reason to stop:** CI is running; a PR is waiting to be merged; a
+  check is slow; you would like the work so far confirmed.
+- This does not widen what a session may do: never merge, never push to
+  `origin`, never work in another session's worktree.
