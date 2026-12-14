@@ -159,7 +159,7 @@ static std::string readRulesCfgText( std::string_view path )
 	if ( file.open( std::string( path ).c_str() ) != NO_ERR )
 		return text;
 	text.resize( file.fileSize() );
-	if ( !text.empty() && file.read( (MemoryPtr)text.data(), (long)text.size() ) != (long)text.size() )
+	if ( !text.empty() && file.read( reinterpret_cast<MemoryPtr>( text.data() ), static_cast<long>( text.size() ) ) != static_cast<long>( text.size() ) )
 		text.clear();
 	return text;
 }
@@ -376,7 +376,7 @@ int CPrefs::load( const char* pFileName ) {
 	rulesReported = true;
 	for ( const std::string& line : report )
 		MC2_LOG( Io, Info, "[MOD] rules: {}", line );
-	rulesCfgText = readRulesCfgText( (const char*)prefsPathname );
+	rulesCfgText = readRulesCfgText( static_cast<const char*>( prefsPathname ) );
 	gameRules = mc2::rules::startRules( mods, rulesCfgText );
 
 	return 0;

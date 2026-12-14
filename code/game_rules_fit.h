@@ -19,7 +19,7 @@ struct FitAdapter {
     long writeBlock(std::string_view b) { return f.writeBlock(std::string(b).c_str()); }
     long writeIdBoolean(std::string_view k, bool v) { return f.writeIdBoolean(std::string(k).c_str(), v); }
     long writeIdLong(std::string_view k, long v) { return f.writeIdLong(std::string(k).c_str(), v); }
-    long writeIdString(std::string_view k, const char* v) { return f.writeIdString(std::string(k).c_str(), v); }
+    long writeIdString(std::string_view k, std::string_view v) { return f.writeIdString(std::string(k).c_str(), std::string(v).c_str()); }
     long seekBlock(std::string_view b) { return f.seekBlock(std::string(b).c_str()); }
     long readIdBoolean(std::string_view k, bool& v) { return f.readIdBoolean(std::string(k).c_str(), v); }
     long readIdLong(std::string_view k, long& v) { return f.readIdLong(std::string(k).c_str(), v); }

@@ -2905,7 +2905,7 @@ bool				LogisticsData::showChooseMission()
 // stock, so a stock run's log is unchanged.
 void	LogisticsData::publishRules()
 {
-	const bool networked = MPlayer != NULL;
+	const bool networked = MPlayer != nullptr;
 	const mc2::rules::GameRules& rules = instance ? instance->getRules() : prefs.gameRules;
 	const mc2::rules::GameRules published = mc2::rules::rulesToPublish( networked, rules );
 	mc2::rules::publish( published );
