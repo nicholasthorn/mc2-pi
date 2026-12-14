@@ -2773,36 +2773,15 @@ CarnagePtr GameObjectManager::createExplosion (long effectId,
 		CarnagePtr explosion = getCarnage(CARNAGE_EXPLOSION);
 		if (explosion)
 		{
-			if (objectType && (objectType->getObjectClass() == EXPLOSION))
-			{
-				//Call in this order or badness.
-				explosion->init(effectId);
-				explosion->init(false, objectType);
-				explosion->setPosition(position);
-				explosion->setExtentRadius(radius);
-				explosion->setExplDmg(damage);
-				explosion->setExists(true);
-				explosion->setOwner(owner);
-				return(explosion);
-			}
-			else if (objectType && (objectType->getObjectClass() == FIRE))
-			{
-				//Call in this order or badness.
-				explosion->init(effectId);
-				explosion->init(false, objectType);
-				explosion->setPosition(position);
-				explosion->setExtentRadius(radius);
-				explosion->setExplDmg(damage);
-				explosion->setExists(true);
-				explosion->setOwner(owner);
-				return(explosion);
-			}
-			else
-			{
-				//Turn on when effects are officially working!
-				// Don't really care if nothing happens.  Should be a bug not a crash!
-				// -fs
-			}
+			//Call in this order or badness.
+			explosion->init(effectId);
+			explosion->init(false, objectType);
+			explosion->setPosition(position);
+			explosion->setExtentRadius(radius);
+			explosion->setExplDmg(damage);
+			explosion->setExists(true);
+			explosion->setOwner(owner);
+			return(explosion);
 		}
 		else
 		{

@@ -272,19 +272,18 @@ set_source_files_properties(
     PROPERTIES COMPILE_OPTIONS "${MC2_STRICT_WARNINGS}")
 # Source slices (as in the Vulkan remaster's tests): a test compiles one
 # production function, cut from its file between two markers, against stubs of
-# what it calls, so legacy game code is tested without linking the game. A
-# marker that moves fails the configure step, so a slice cannot go stale.
+# what it calls, so legacy game code is tested without linking the game. The
+# slice is cut at build time (source_slice.cmake), when its file changes, so an
+# edit to the file costs no configure run; a marker that moved fails the build.
 function(mc2_source_slice name source begin end)
-    file(READ "${MC2_SRC}/${source}" text)
-    string(FIND "${text}" "${begin}" first)
-    string(FIND "${text}" "${end}" last)
-    if(first LESS 0 OR last LESS first)
-        message(FATAL_ERROR "mc2_source_slice ${name}: a marker is missing from ${source}")
-    endif()
-    math(EXPR length "${last} - ${first}")
-    string(SUBSTRING "${text}" ${first} ${length} body)
-    file(GENERATE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/slices/${name}.inc" CONTENT "${body}")
-    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${MC2_SRC}/${source}")
+    set(out "${CMAKE_CURRENT_BINARY_DIR}/slices/${name}.inc")
+    add_custom_command(OUTPUT "${out}"
+        COMMAND ${CMAKE_COMMAND} "-DSOURCE=${MC2_SRC}/${source}" "-DBEGIN=${begin}" "-DEND=${end}"
+                "-DOUTPUT=${out}" -P "${CMAKE_CURRENT_SOURCE_DIR}/source_slice.cmake"
+        DEPENDS "${MC2_SRC}/${source}" "${CMAKE_CURRENT_SOURCE_DIR}/source_slice.cmake"
+        COMMENT "Cutting ${name} from ${source}"
+        VERBATIM)
+    target_sources(mc2_tests PRIVATE "${out}")
 endfunction()
 mc2_source_slice(create_explosion code/objmgr.cpp
     "CarnagePtr GameObjectManager::createExplosion (" "LightPtr GameObjectManager::createLight (")
@@ -363,7 +362,7 @@ if(MC2_FUZZ)
     set(_mc2_fuzz_sources "")
     foreach(_src ${_mc2_test_sources})
         get_filename_component(_name "${_src}" NAME)
-        if(NOT _name MATCHES "^test_" AND NOT _name STREQUAL "gos_net_gns.cpp")
+        if(NOT _name MATCHES "^test_" AND NOT _name MATCHES "\\.inc$" AND NOT _name STREQUAL "gos_net_gns.cpp")
             list(APPEND _mc2_fuzz_sources "${_src}")
         endif()
     endforeach()

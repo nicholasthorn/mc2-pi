@@ -131,7 +131,7 @@ changes which target the AI picks and is listed below.
 The tests here compile one production function, cut from its file by
 `mc2_source_slice` (`tests/unit/CMakeLists.txt`, after the remaster's source
 slices), against stubs of what it calls, so legacy game code is tested
-without linking the game. A marker that moves fails the configure step.
+without linking the game. The slice is cut at build time, when its file changes; a marker that moves fails the build.
 
 | Ours | From theirs | Cases |
 |---|---|---|

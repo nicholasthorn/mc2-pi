@@ -1555,6 +1555,7 @@ void GlobalMap::init (long w, long h) {
 static_assert(mc2::globalmap::kMaxAreas == MAX_GLOBALMAP_AREAS, "globalmap_limits.h: areas");
 static_assert(mc2::globalmap::kMaxDoors == MAX_GLOBALMAP_DOORS, "globalmap_limits.h: doors");
 static_assert(mc2::globalmap::kMaxCellsPerSide == MAX_MAP_CELL_WIDTH, "globalmap_limits.h: cells");
+static_assert(mc2::globalmap::kDoorScratchLinks == NUM_EXTRA_DOOR_LINKS, "globalmap_limits.h: scratch links");
 
 // The stock on-disk layouts globalmapio.h converts into (packed, 32-bit
 // legacy pointer fields).
@@ -2111,10 +2112,6 @@ bool GlobalMap::fillSpecialArea (long row, long col, long area, long specialID) 
 	//----------------------------------------------------------------------
 	// This is used to fill any dynamic or "special" areas. Currently, these
 	// are: wall, gate and forest.
-	// (An area id past the cap would overflow the short areaMap and, at
-	// calcAreas, the tables; gosASSERT only checked there: remaster 7fd253df3.)
-	if (!mc2::globalmap::areaCountInRange(area + 1))
-		Fatal(area, " GlobalMap: too many areas ");
 	areaMap[row * width + col] = area;
 	GameMap->setBuildNotSet(row, col, false);
 
@@ -2170,8 +2167,6 @@ bool GlobalMap::fillArea (long row, long col, long area, bool offMap) {
 	}
 
 	gosASSERT(area != -1);
-	if (!mc2::globalmap::areaCountInRange(area + 1))
-		Fatal(area, " GlobalMap: too many areas ");
 	areaMap[row * width + col] = area;
 	for (long dir = 0; dir < 4; dir ++) {
 		long adjR = row + adjTile[dir][0];
@@ -2186,6 +2181,15 @@ bool GlobalMap::fillArea (long row, long col, long area, bool offMap) {
 
 //------------------------------------------------------------------------------------------
 
+// Each cell that starts a fill may number a new area: past the cap, its id
+// would overflow the short areaMap, then the tables calcAreas allocates (a
+// gosASSERT there was the only check; remaster 7fd253df3).
+static void checkAreaCap (long numAreas) {
+
+	if (!mc2::globalmap::areaCountInRange(numAreas + 1))
+		Fatal(numAreas, " GlobalMap.calcSectorAreas: too many areas ");
+}
+
 void GlobalMap::calcSectorAreas (long sectorR, long sectorC) {
 
 	minRow = sectorR * SECTOR_DIM;
@@ -2197,6 +2201,7 @@ void GlobalMap::calcSectorAreas (long sectorR, long sectorC) {
 		for (long r = minRow; r < maxRow; r++)
 			for (long c = minCol; c < maxCol; c++)
 				if (GameMap->getBuildNotSet(r, c)) {
+					checkAreaCap(numAreas);
 					if (fillArea(r, c, numAreas, GameMap->getOffMap(r, c)))
 						numAreas++;
 				}
@@ -2205,6 +2210,7 @@ void GlobalMap::calcSectorAreas (long sectorR, long sectorC) {
 		for (long r = minRow; r < maxRow; r++)
 			for (long c = minCol; c < maxCol; c++)
 				if (GameMap->getBuildNotSet(r, c)) {
+					checkAreaCap(numAreas);
 					if (GameMap->getBuildSpecial(r, c)) {
 						long specialHere = areaMap[r * width + c];
 						gosASSERT(specialHere > -1);
@@ -2243,8 +2249,7 @@ void GlobalMap::calcAreas (void) {
 	//-----------------------------------------------------------------------
 	// NOTE: We allocate one extra area--this is used by the calcPath routine
 	// as a "scratch" area in some cases...
-	if (!mc2::globalmap::areaCountInRange(numAreas))
-		Fatal(numAreas, " GlobalMap: too many areas ");
+	gosASSERT(numAreas <= MAX_GLOBALMAP_AREAS);
 	areas = (GlobalMapAreaPtr)systemHeap->Malloc(sizeof(GlobalMapArea) * (numAreas + 1));
 	gosASSERT(areas != NULL);
 	for (long i = 0; i < (numAreas + 1); i++) {
@@ -2422,7 +2427,7 @@ long GlobalMap::numAreaDoors (long area) {
 	for (long doorIndex = 0; doorIndex < numDoors; doorIndex++)
 		if ((doors[doorIndex].area[0] == area) || (doors[doorIndex].area[1] == area))
 			doorCount++;
-	if (doorCount > 255)
+	if (doorCount > mc2::globalmap::kMaxDoorsPerArea)
 		Fatal(doorCount, " Too many area doors ");
 	return(doorCount);
 }
