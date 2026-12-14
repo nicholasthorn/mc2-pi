@@ -7745,6 +7745,23 @@ void execIsVR (void) {
 
 //*****************************************************************************
 
+void execGetMissionStatus (void) {
+
+	//-----------------------------------------------------
+	//	GET MISSION STATUS: the player's objectives as the engine
+	//		judges them to end the mission (CObjectives::Status):
+	//		0 undetermined, 1 won, 2 lost. A script that sees 1 or 2
+	//		and returns -1 holds the ending (Mission::update) while
+	//		it plays a cut (INGAME-CUTSCENES.md).
+	//		PARAMS:	NONE
+	//		RETURN: integer
+	//-----------------------------------------------------
+
+	ABLi_pushInteger(Team::home ? (long)Team::home->objectives.Status() : 0);
+}
+
+//*****************************************************************************
+
 void initABL (void) {
 
 	ABLi_init(ABL_RUNTIME_STACK_SIZE,
@@ -8078,6 +8095,7 @@ void initABL (void) {
 	ABLi_addFunction("checkobjectivetype", false, "i", "i", execCheckObjectiveType);
 	ABLi_addFunction("getcameraaltitude", false, NULL, "r", execGetCameraAltitude);
 	ABLi_addFunction("isvr", false, NULL, "b", execIsVR);
+	ABLi_addFunction("getmissionstatus", false, NULL, "i", execGetMissionStatus);
 
 	//static long Godzilla = 120;
 	//static long GodzillaList[5] = {10, 20, 30, 40, 50};
