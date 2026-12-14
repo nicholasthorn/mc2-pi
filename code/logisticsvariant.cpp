@@ -137,6 +137,17 @@ int LogisticsChassis::init( CSVFile* file, int chassisID )
 	result = file->readLong( 6, 5, baseArmor );
 	gosASSERT( result == NO_ERR );
 
+	// internal structure, all locations: row 17, in the columns BattleMech::init
+	// reads (its stupidNewSageColumns; mech.cpp is not in the Viewer's build).
+	// Battle Value only (code/logistics_battle_value.cpp).
+	static const long structureColumns[8] = { 2, 7, 5, 6, 3, 4, 8, 9 };
+	for ( int loc = 0; loc < 8; ++loc )
+	{
+		long value = 0;
+		if ( file->readLong( 17, structureColumns[loc], value ) == NO_ERR && value > 0 )
+			structure += value;
+	}
+
 	result = file->readLong( 13, 2, componentAreaWidth );
 	gosASSERT( result == NO_ERR );
 
