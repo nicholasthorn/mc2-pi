@@ -114,9 +114,23 @@ else
 fi
 
 # The first configure for a key builds SDL3 into the shared folder: one at a
-# time, so a second tree waits and then finds it built.
+# time, so a second tree waits and then finds it built. Once its three
+# libraries are there, configures only read the folder and run side by side
+# (a shared lock, which still waits for a build in progress). A configure that
+# names its own compiler, generator or toolchain may build SDL3 again there,
+# so it keeps the folder to itself.
+LOCK_MODE=-x
+if [ -f "$MC2_SDL3_DIR/sdl3.stamp" ] && [ -f "$MC2_SDL3_DIR/sdl3_mixer.stamp" ] \
+        && [ -f "$MC2_SDL3_DIR/sdl3_ttf.stamp" ] && [ -z "${CC:-}${CXX:-}" ]; then
+    LOCK_MODE=-s
+    for a in "$@"; do
+        case "$a" in
+            -G*|-T*|-A*|*COMPILER*|*TOOLCHAIN*|*MC2_SDL3*) LOCK_MODE=-x ;;
+        esac
+    done
+fi
 if command -v flock >/dev/null; then
-    flock "$MC2_SDL3_DIR.lock" cmake "${ARGS[@]}" "$@"
+    flock "$LOCK_MODE" "$MC2_SDL3_DIR.lock" cmake "${ARGS[@]}" "$@"
 else
     cmake "${ARGS[@]}" "$@"
 fi
