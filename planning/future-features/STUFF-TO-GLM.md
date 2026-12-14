@@ -311,3 +311,23 @@ the toolchain unchanged; otherwise it records a new base pair first.
 G1: the identity corpus passes on GCC x64 (GL and GLES builds); CI covers
 Clang, MSVC and arm64. No game file changed, so the game binary is the
 base's.
+
+## Deferred improvements
+
+- **An exact rigid inverse for `msl.cpp`** (from G3's review). G3 replaced
+  Stuff's `LinearMatrix4D::Invert` (a transpose plus offsets, valid only for
+  rotation and translation) with `glm::inverse`, a general 4x4 inverse, in
+  the per-node shape transform loop (`mclib/msl.cpp`, the four
+  `childChain` `worldToShape` sites). Measured on the Quest 2 on 2026-12-14:
+  base `a7068bb0` against G3 `1cea01ba`, alternated over two rounds, mono and
+  stereo, the `bench/mc2_19.fit` scenario at 3600 frames. Both builds held
+  72 fps in every run, and frame, logic and render ms overlapped completely
+  (frame 13.94 to 13.96 ms in all eight). Only `shape_xform_ms` moved, the
+  same way in all four pairs: 0.207 to 0.210 ms on base, 0.224 to 0.228 ms
+  on G3, about +0.017 ms a frame (8% of that stage, 0.1% of the frame; each
+  frame waits about 5.7 ms on the compositor). Parked as not worth a helper
+  now. Pick it up if a heavier scene makes `shape_xform` matter: add
+  `mc2::math::rigidInverse` (transpose the 3x3, negate the rotated
+  translation) with a corpus row against Stuff's `Invert`, and use it at
+  those sites. G5 is the natural place, when the matrices themselves move
+  to glm.
