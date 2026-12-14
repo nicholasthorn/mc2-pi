@@ -139,6 +139,8 @@ fi
 if [ -n "$BUILD_DIR" ]; then
     cp "$BUILD_DIR/mc2" "$BUILD_DIR/out/res/libmc2res_64.so" "$GAME_DIR/" || exit 2
     rm -rf "$GAME_DIR/shaders" && cp -r "$SRC_DIR/shaders" "$GAME_DIR/" || exit 2
+    # the rule data (Battle Value), from this checkout like the shaders
+    mkdir -p "$GAME_DIR/data" && rm -rf "$GAME_DIR/data/defs" && cp -r "$SRC_DIR/data/defs" "$GAME_DIR/data/" || exit 2
 fi
 
 # Without options.cfg the game's first launch only runs the hardware "sniffer"

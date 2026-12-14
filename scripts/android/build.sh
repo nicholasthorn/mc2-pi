@@ -94,6 +94,7 @@ stage_data() {
         ! -name mc2data.installed ! -path './.*' ! -path './savegame/*' ! -path './shaders/*'         ! -path ./mc2 ! -path ./mc2.exe ! -path './*.so' ! -path './*.dll' ! -path './*.pdb' -print0) \
         | (cd "$src" && xargs -0 cp --parents -t "$out")
     mkdir -p "$out/shaders" && cp -r "$ROOT/shaders/." "$out/shaders/"
+    mkdir -p "$out/data/defs" && cp -r "$ROOT/data/defs/." "$out/data/defs/"
     local list stamp
     list=$(cd "$out" && find . -type f -printf '%s %P\n' | LC_ALL=C sort -k2)
     stamp=$(cd "$out" && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -c1-16)

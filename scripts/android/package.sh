@@ -7,7 +7,7 @@
 #
 # Writes to <out> (default: dist):
 #   mc2-<ver>-quest-arm64.apk
-#   mc2-<ver>-quest-arm64-files.tar.gz    shaders/, INSTALL.md, licences, VERSION
+#   mc2-<ver>-quest-arm64-files.tar.gz    shaders/, data/defs/, INSTALL.md, licences, VERSION
 #   mc2-<ver>-quest-arm64-symbols.tar.gz  for reading crash stacks
 set -e
 . "$(dirname "$0")/env.sh"
@@ -41,6 +41,7 @@ mkdir -p "$STAGE/licenses" "$SYMS"
 cp "$APK" "$OUT/$NAME.apk"
 
 cp -r "$ROOT/shaders" "$STAGE/"
+mkdir -p "$STAGE/data" && cp -r "$ROOT/data/defs" "$STAGE/data/"
 cp "$ROOT/license.txt" "$ROOT/dist/INSTALL.md" "$STAGE/"
 cp "$ROOT/dist/licenses/README.md" "$ROOT/dist/licenses/pl_mpeg.txt" "$ROOT/dist/licenses/stb.txt" "$STAGE/licenses/"
 # what the APK bundles: SDL3 and SDL3_mixer (build.sh turns off every decoder
