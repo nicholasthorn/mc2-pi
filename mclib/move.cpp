@@ -1610,7 +1610,7 @@ long GlobalMap::init (PacketFilePtr packetFile, long whichPacket) {
 	doorInfos = doorInfosStore.data();
 
 	areasStore.assign(numAreas, GlobalMapArea{});
-	areasCellsCoveredStore.assign(numAreas, nullptr);	// calcCellsCovered sets none
+	areasCellsCoveredStore.assign(numAreas, nullptr);	// nothing here fills it: nulls, as the build leaves it
 	areasDoorsStore.assign(numAreas, nullptr);
 	areas = areasStore.data();
 	areas_cellsCovered = areasCellsCoveredStore.data();
