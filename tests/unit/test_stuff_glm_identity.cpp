@@ -29,6 +29,28 @@
 #endif
 
 namespace {
+// The two Stuff::Radian::Normalize bodies (mclib/stuff/angle.cpp, deleted in G4 with the remaster's S5.10), verbatim, as
+// the oracle of the exact wrappers that replaced them: the same unqualified fmod as the stuff library (stuff.hpp comes
+// before <cmath> here).
+float legacyRadianNormalizeStatic(float Value)
+{
+	float temp = static_cast<float>(fmod(Value, Stuff::Two_Pi));
+	if (temp > Stuff::Pi)
+		temp -= Stuff::Two_Pi;
+	else if (temp <= -Stuff::Pi)
+		temp += Stuff::Two_Pi;
+	return temp;
+}
+float legacyRadianNormalizeMember(float angle)
+{
+	angle = static_cast<float>(fmod(angle, Stuff::Two_Pi));
+	if (angle > Stuff::Pi)
+		angle -= Stuff::Two_Pi;
+	else if (angle < -Stuff::Pi)
+		angle += Stuff::Two_Pi;
+	return angle;
+}
+
 constexpr unsigned seed = 0x53545546;
 constexpr unsigned randomCases = 100000;
 
@@ -159,16 +181,12 @@ void scalars(Corpus& corpus, float x, float y)
 	if (!Stuff::Small_Enough(x) || !Stuff::Small_Enough(y))
 		corpus.scalar("double.atan2", Stuff::Arctan(y, x), mc2::math::atan2D(y, x));
 	corpus.scalar("double.acos", Stuff::Arccos(bounded), mc2::math::acosD(bounded));
-	corpus.scalar("exact.wrap-static", Stuff::Radian::Normalize(x), mc2::math::wrapAngleStatic(x), true);
-	{
-		Stuff::Radian member(x);
-		member.Normalize();
-		corpus.scalar("exact.wrap-member", member.angle, mc2::math::wrapAngleMember(x), true);
-	}
+	corpus.scalar("exact.wrap-static", legacyRadianNormalizeStatic(x), mc2::math::wrapAngleStatic(x), true);
+	corpus.scalar("exact.wrap-member", legacyRadianNormalizeMember(x), mc2::math::wrapAngleMember(x), true);
 	// G4 (S5.6): SinCosPair is gone; its sites call sinf/cosf (Stuff) or glm::sin/cos (gosFX tube).
 	corpus.scalar("angle.sincos-sin", sinf(x), glm::sin(x));
 	corpus.scalar("angle.sincos-cos", cosf(x), glm::cos(x));
-	corpus.scalar("angle.wrap-static", Stuff::Radian::Normalize(x), glm::mod(x + Stuff::Pi, Stuff::Two_Pi) - Stuff::Pi);
+	corpus.scalar("angle.wrap-static", mc2::math::wrapAngleStatic(x), glm::mod(x + Stuff::Pi, Stuff::Two_Pi) - Stuff::Pi);
 }
 
 void matrices(Corpus& corpus, std::mt19937& rng, unsigned index)
@@ -306,7 +324,7 @@ Stuff::LinearMatrix4D rigid(std::mt19937& rng)
 {
 	std::uniform_real_distribution<float> angle(-Stuff::Pi, Stuff::Pi), place(-mapReach, mapReach);
 	Stuff::LinearMatrix4D m(true);
-	m.BuildRotation(Stuff::EulerAngles(Stuff::Radian(angle(rng)), Stuff::Radian(angle(rng)), Stuff::Radian(angle(rng))));
+	m.BuildRotation(Stuff::EulerAngles(angle(rng), angle(rng), angle(rng)));
 	m.BuildTranslation(Stuff::Point3D(place(rng), place(rng), place(rng)));
 	return m;
 }
@@ -354,7 +372,7 @@ TEST_CASE("Stuff/glm render inverses agree with Stuff to rounding")
 		// The camera: clipToWorld from worldToClip, as camera.cpp builds them,
 		// then a point in view projected and brought back through each.
 		Stuff::Matrix4D cameraToClip, worldToClip, oldClipToWorld, newClipToWorld;
-		cameraToClip.SetPerspective(1.0f, 20000.0f, Stuff::Radian(1.2f), 0.75f);
+		cameraToClip.SetPerspective(1.0f, 20000.0f, 1.2f, 0.75f);
 		worldToClip.Multiply(old, cameraToClip);
 		oldClipToWorld.Invert(worldToClip);
 		invert(newClipToWorld, worldToClip);
