@@ -261,9 +261,22 @@ each runs CI's sanitized smoke and the multiplayer battle.
   `MLRIndexedPolyMesh` use the global `operator new`. The unused
   `MatrixStack` and the `ConnectionEngine` heap the pools drew from go
   with it.
-- **Still left:** standard containers for the hand-copied arrays
-  (special-area footprints, doors, ASE data, texture data), and the
-  `system.cfg` reads above.
+- **`GlobalMap` owns its buffers** (branch `heap-containers`, as the
+  remaster's 85b6a283): the area map, areas, doors, door infos and links,
+  the door build list and the special areas are `std::vector` stores,
+  and the raw pointers the game reads stay as views. The editor's build
+  pools door infos and links as the pak load does, so `destroy()` has one
+  path, and it now allocates the two view arrays it used to write
+  through unallocated (nothing in this repo runs the build). The
+  deterministic state hashes of mc2_01, mc2_03 and mc2_19 are unchanged.
+  The path tables (`pathCostTable`, `pathExistsTables`) stay `malloc`.
+- **Overlay mips need no decision:** `initOverlay` keeps one mip per
+  overlay texture in one slot, but `MC_MAX_MIP_LEVELS` is 1, so that
+  slot is the per-level index too, and indexing by level would change
+  nothing.
+- **Still left:** standard containers for the other hand-copied arrays
+  (special-area footprints, which the remaster also kept raw, ASE data,
+  texture data), and the `system.cfg` reads above.
 
 ### Decided for us
 
