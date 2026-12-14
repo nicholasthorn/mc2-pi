@@ -58,10 +58,6 @@ class WatchManager {
 
 	public:
 
-		void* operator new (size_t mySize);
-
-		void operator delete (void* us);
-
 		void init (void) {
 			maxWatches = 0;
 			numWatches = 0;
@@ -108,10 +104,6 @@ class BreakPointManager {
 		long*			breakPoints;
 
 	public:
-
-		void* operator new (size_t mySize);
-
-		void operator delete (void* us);
 
 		void init (void) {
 			maxBreakPoints = 0;
@@ -173,10 +165,6 @@ class Debugger {
 		void (*printCallback)(const char* s);
 
 	public:
-
-		void* operator new (size_t mySize);
-
-		void operator delete (void* us);
 
 		void init (void) {
 			module = NULL;
