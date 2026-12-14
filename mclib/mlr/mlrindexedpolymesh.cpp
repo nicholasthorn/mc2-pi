@@ -21,24 +21,12 @@
 
 MLRIndexedPolyMesh::ClassData*
 	MLRIndexedPolyMesh::DefaultData = NULL;
-MemoryBlock*
-	MLRIndexedPolyMesh::AllocatedMemory = NULL;
 
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 //
 void
 	MLRIndexedPolyMesh::InitializeClass()
 {
-	Verify(!AllocatedMemory);
-	AllocatedMemory =
-		new MemoryBlock(
-			sizeof(MLRIndexedPolyMesh),
-			100,
-			100,
-			"MLRIndexedPolyMesh"
-		);
-	Register_Object(AllocatedMemory);
-
 	Verify(!DefaultData);
 	DefaultData =
 		new ClassData(
@@ -63,10 +51,6 @@ void
 	Unregister_Object(DefaultData);
 	delete DefaultData;
 	DefaultData = NULL;
-
-	Unregister_Object(AllocatedMemory);
-	delete AllocatedMemory;
-	AllocatedMemory = NULL;
 
 	#if defined(TRACE_ENABLED) && defined(MLR_TRACE)
 		Unregister_Object(MLRIndexedPolyMesh_Clip);

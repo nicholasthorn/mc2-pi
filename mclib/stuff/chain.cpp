@@ -9,41 +9,6 @@
 
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ ChainLink ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-MemoryBlock*
-	ChainLink::AllocatedMemory = NULL;
-
-//
-//#############################################################################
-//#############################################################################
-//
-void
-	ChainLink::InitializeClass(
-		size_t block_count,
-		size_t block_delta
-	)
-{
-	Verify(!AllocatedMemory);
-	AllocatedMemory =
-		new MemoryBlock(
-			sizeof(ChainLink),
-			block_count,
-			block_delta,
-			"Stuff::ChainLink",
-			ConnectionEngineHeap
-		);
-}
-
-//
-//#############################################################################
-//#############################################################################
-//
-void
-	ChainLink::TerminateClass()
-{
-	delete AllocatedMemory;
-	AllocatedMemory = NULL;
-}
-
 //
 //#############################################################################
 // ChainLink

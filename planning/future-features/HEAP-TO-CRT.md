@@ -157,8 +157,8 @@ each runs CI's sanitized smoke and the multiplayer battle.
        mc2_19 varies between runs of one binary: the `mclib/` build gave
        both 296 and 283 MB.
    - Not in this slice: the `Stuff::MemoryBlock` pools behind the `Stuff`
-     containers and `MLRIndexedPolyMesh` (not a named heap; the remaster
-     removed `MemoryBlock` too, a candidate after slice 6), and the unused
+     containers and `MLRIndexedPolyMesh` (not a named heap; removed later,
+     on branch `heap-memoryblock`, as the remaster did), and the unused
      GameOS networking headers (`gungamelist.h` and others, plain `malloc`).
    - The ratchet's LG03 skips `operator new` / `delete` lines, so this
      slice does not move it.

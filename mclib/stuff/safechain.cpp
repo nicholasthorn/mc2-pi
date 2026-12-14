@@ -13,41 +13,6 @@
 //###########################################################################
 //
 
-MemoryBlock*
-	SafeChainLink::AllocatedMemory = NULL;
-
-//
-//###########################################################################
-//###########################################################################
-//
-void
-	SafeChainLink::InitializeClass(
-		size_t block_count,
-		size_t block_delta
-	)
-{
-	Verify(!AllocatedMemory);
-	AllocatedMemory =
-		new MemoryBlock(
-			sizeof(SafeChainLink),
-			block_count,
-			block_delta,
-			"Stuff::SafeChainLink",
-			ConnectionEngineHeap
-		);
-}
-
-//
-//###########################################################################
-//###########################################################################
-//
-void
-	SafeChainLink::TerminateClass()
-{
-	delete AllocatedMemory;
-	AllocatedMemory = NULL;
-}
-
 //
 //###########################################################################
 // SafeChainLink
