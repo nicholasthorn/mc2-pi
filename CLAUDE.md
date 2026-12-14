@@ -210,6 +210,10 @@ Details in `.claude/rules/agent-workflow.md`. In short:
   GLES-only changes.
 - **The PR:** `/simplify` and `/code-review high` on the branch, started with
   the last push, not after CI is green; mark it ready when both are done.
+- **Auto-fix on every PR, and keep going:** turn Auto-fix on when the draft
+  PR opens, so a red run or a conflict wakes the session without anyone
+  asking. When a PR is ready, report it once and start the next item of the
+  brief; stop only for a decision that is the user's.
 
 Once coverage is measured, the threshold is a **ratchet**:
 
