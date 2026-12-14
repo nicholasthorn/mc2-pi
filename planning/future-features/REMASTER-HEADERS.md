@@ -65,7 +65,9 @@ points their `MC2_REPO_ROOT` there (theirs finds the checkout at run time).
 - `code/component_rules.h`: the mech lab's hardpoint rules; it needs error
   codes we lack (`NO_COMPATIBLE_MOUNT`) and their location table.
 - `code/logistics_battle_value.*`: the engine side of Battle Value
-  (a variant's value from its loadout). Step 16.
+  (a variant's value from its loadout). Taken in step 16 part 1, adapted:
+  its maths is ours in `code/battle_value_loadout.h` (tested without game
+  data), with their `rackSize` from `component_rules.h`.
 - `code/brain_execution_policy.*`: the per-mission brain choice behind the
   Magic and TechBrain AI rules. Step 16 for the Magic part; TechBrain is
   not ported.
@@ -80,4 +82,6 @@ here yet; the code that wires the rules into the game (step 16,
 ## Keeping them in step
 
 When the snapshot moves, copy the files again and diff the tests; a change
-here that is not theirs goes in a separate file, never in these.
+here that is not theirs goes in a separate file, never in these. A
+cppcheck false positive in one is suppressed in `scripts/cppcheck_gate.py`
+(`ADOPTED_SUPPRESS`), not in the file.
