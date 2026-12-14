@@ -9,6 +9,7 @@
 
 #include"stuff.hpp"
 #include"memorystream.hpp"
+#include <bit>
 
 namespace Stuff {
 
@@ -137,8 +138,8 @@ namespace Stuff {
 #if USE_ASSEMBLER_CODE
 				float temp;
 
-				int _i = 2 * FP_ONE_BITS - *(int *)&(f);
-				temp = *(float *)&_i;
+				int _i = 2 * FP_ONE_BITS - std::bit_cast<int>(f);
+				temp = std::bit_cast<float>(_i);
 				temp = temp * (2.0f - (f) * temp);
 
 				return temp;
