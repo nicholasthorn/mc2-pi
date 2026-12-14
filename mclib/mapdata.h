@@ -84,7 +84,6 @@ class MapData
 
 		void init (void)
 		{
-
 			topLeftVertex.Zero();			
 
 			blocks = NULL;

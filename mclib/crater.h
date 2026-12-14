@@ -64,8 +64,6 @@ class CraterManager
 	//-------------
 	protected:
 		
-		
-		
 		PacketFilePtr		craterFile;
 		
 		unsigned long		maxCraters;
@@ -84,8 +82,6 @@ class CraterManager
 	
 		void init (void)
 		{
-
-			
 			currentCrater = maxCraters = 0;
 			craterList = NULL;
 

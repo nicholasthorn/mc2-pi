@@ -61,7 +61,6 @@ void GameSoundSystem::purgeSoundSystem (void)
 	// dump the Radio Message Queue. The clip above played from the current
 	// message's data, so it goes first. The pilots were deleted before this
 	// (MechWarrior::shutdown), so their message flags are not cleared.
-	// When the messages lived in the radio heap, deleting it freed nothing.
 	freeRadioData(currentMessage);
 	currentMessage = NULL;
 	for (long i=0;i<MAX_QUEUED_MESSAGES;i++)

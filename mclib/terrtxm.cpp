@@ -760,8 +760,8 @@ long TerrainTextures::initOverlay (long overlayNum, long txmNum, char *txmName)
 
 			loadTGATexture(&tgaFile,ourRAM,mipSize,mipSize);
 
-			// Each mip level lands in this one slot; the last one is kept, as
-			// before, and the earlier ones are freed rather than leaked.
+			// Each mip level lands in this one slot and the last one is kept,
+			// so the one before it is freed.
 			free(overlays[overlayNum].overlayData[txmNum]);
 			overlays[overlayNum].overlayData[txmNum] = ourRAM;
 
@@ -1582,8 +1582,7 @@ void TerrainTextures::update (void)
 	{
 		//We can now safely purge all transitions cause the MC2 texture manager has them all!!
 		// The texture manager keeps its own compressed copies, so the load-time
-		// tables and their pixel data are freed here. When they lived in
-		// tileRAMHeap, deleting it freed nothing, so they leaked on every load.
+		// tables and their pixel data are freed here.
 		for (long i=0;i<numTypes;i++)
 		{
 			free(types[i].terrainName);
