@@ -1,8 +1,8 @@
 # Stuff math to glm
 
-Status: G1 (#241, glm in the tree, the bridge, the identity corpus) and G2
-(#242) landed 2026-12-14; FP (#247, fusing off for the whole build) in
-review. G3 next. Step 10 of `REMASTER-ALIGNMENT.md`.
+Status: G1 (#241, glm in the tree, the bridge, the identity corpus), G2
+(#242) and FP (#247, fusing off for the whole build) landed 2026-12-14; G3
+(#252, render inverses) in review. Step 10 of `REMASTER-ALIGNMENT.md`.
 
 ## Problem
 
@@ -311,6 +311,15 @@ the toolchain unchanged; otherwise it records a new base pair first.
 G1: the identity corpus passes on GCC x64 (GL and GLES builds); CI covers
 Clang, MSVC and arm64. No game file changed, so the game binary is the
 base's.
+
+G3 (#252): `[STATEHASH]` unchanged on desktop GL and GLES, twice each. The
+bench scenario's four screenshots (llvmpipe, desktop GL) repeat exactly run
+to run within each build, and differ base against G3 in 0.45 to 0.74% of
+pixels, nearly all by 8 levels of 255 or less, only on object edges (trees,
+mechs, beams): sub-pixel rounding of the new inverses. Terrain, HUD and
+object positions are unchanged, so no inverted matrix carried a scale that
+Stuff's transpose had got wrong. Quest 2 A/B: below, "Deferred
+improvements".
 
 ## Deferred improvements
 
