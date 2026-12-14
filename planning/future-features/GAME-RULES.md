@@ -1,7 +1,6 @@
 # Game rules, Battle Value and the Magic AI rule
 
-Status: part 1 landed (#235); part 2 built on branch
-`feature/game-rules-core`; part 3 not built. Step 16 of
+Status: part 1 landed (#235); part 2 open (#250); part 3 not built. Step 16 of
 `REMASTER-ALIGNMENT.md`, written 2026-12-13 from the Vulkan remaster at
 `c5bc87466`. Needs step 14 (the headers, `REMASTER-HEADERS.md`, #232) and
 the Magic Brain mod loading (`magic_brain_compat.py`, `tdebugstring`,
@@ -83,7 +82,7 @@ Three PRs, each behind defaults that play exactly as today.
 - Not taken: their `Mods` selection and `newCampaignDefaults()` (Magic AI
   and two Magic packs on for every new campaign). Ours keeps `GameRules{}`
   for new campaigns. **(ask)** confirm.
-- Built (branch `feature/game-rules-core`):
+- Built (PR #250):
   - `code/game_rules_start.h` (pure, `test_game_rules_start.cpp`): the
     start rules (stock, the mods' rule files lowest priority first, the
     player's keys) and which keys `options.cfg` keeps.
