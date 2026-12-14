@@ -219,75 +219,65 @@ void Mission::initializeStatistics()
 
 	statisticsInitialized = true;
 
-	HeapList::initializeStatistics();
 	TerrainTextures::initializeStatistics();
 
 #endif
 }
 
 
+// The TGL RAM pools, ended before each set (mission or logistics) starts its own.
+void Mission::destroyTGLPools()
+{
+	if (colorPool)
+	{
+		colorPool->destroy();
+		delete colorPool;
+		colorPool = NULL;
+	}
+	
+	if (vertexPool)
+	{
+		vertexPool->destroy();
+		delete vertexPool;
+		vertexPool = NULL;
+	}
+
+	if (facePool)
+	{
+		facePool->destroy();
+		delete facePool;
+		facePool = NULL;
+	}
+
+	if (shadowPool)
+	{
+		shadowPool->destroy();
+		delete shadowPool;
+		shadowPool = NULL;
+	}
+
+	if (trianglePool)
+	{
+		trianglePool->destroy();
+		delete trianglePool;
+		trianglePool = NULL;
+	}
+}
+
+//----------------------------------------------------------------------------------
 void Mission::initTGLForLogistics()
 {
-	//---------------------------------------------------------
-	unsigned long tglHeapSize = 4 * 1024 * 1024;
-
 	//---------------------------------------------------------
 	//Reset the lightening in case they exitted with a flash on screen!!
 	TG_Shape::lighteningLevel = 0;
 
 	//---------------------------------------------------------
-	// End the Tiny Geometry Layer Heap for the Mission
-	if (TG_Shape::tglHeap)
-	{
-		//Shut down the TGL RAM pools.
-		if (colorPool)
-		{
-			colorPool->destroy();
-			delete colorPool;
-			colorPool = NULL;
-		}
-		
-		if (vertexPool)
-		{
-			vertexPool->destroy();
-			delete vertexPool;
-			vertexPool = NULL;
-		}
-
-		if (facePool)
-		{
-			facePool->destroy();
-			delete facePool;
-			facePool = NULL;
-		}
-
-		if (shadowPool)
-		{
-			shadowPool->destroy();
-			delete shadowPool;
-			shadowPool = NULL;
-		}
-
-		if (trianglePool)
-		{
-			trianglePool->destroy();
-			delete trianglePool;
-			trianglePool = NULL;
-		}
-		
-		TG_Shape::tglHeap->destroy();
-
-		delete TG_Shape::tglHeap;
-		TG_Shape::tglHeap = NULL;
-	}
+	// End the Tiny Geometry Layer pools for the Mission
+	destroyTGLPools();
 
 	//------------------------------------------------------
-	// Start the Tiny Geometry Layer Heap for Logistics
-	if ( !TG_Shape::tglHeap )
+	// Start the Tiny Geometry Layer pools for Logistics
 	{
-		TG_Shape::tglHeap = new UserHeap;
-		TG_Shape::tglHeap->init(tglHeapSize,"TinyGeom");
-		
 		//Start up the TGL RAM pools.
 		// Sixteen times the original sizes, as for missions: the 3D mech in the
 		// logistics screens is one shape set, and a mod's large mech (wolfman-MC2X's

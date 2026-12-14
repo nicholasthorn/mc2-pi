@@ -2257,7 +2257,6 @@ void GlobalMap::calcCellsCovered (void) {
 
 void GlobalMap::calcSpecialTypes (void) {
 
-//systemHeap->walkHeap();
 	for (long i = 0; i < numSpecialAreas; i++) {
 		if (specialAreas[i].type == SPECIAL_WALL)
 			for (long j = 0; j < specialAreas[i].numSubAreas; j++)
@@ -2280,14 +2279,12 @@ void GlobalMap::calcSpecialTypes (void) {
 				if (area > -1)
 					areas[area].offMap = true;
 			}
-//systemHeap->walkHeap();
 }
 
 //------------------------------------------------------------------------------------------
 
 void GlobalMap::beginDoorProcessing (void) {
 
-//systemHeap->walkHeap();
 	doorBuildList = (GlobalMapDoorPtr)malloc(sizeof(GlobalMapDoor) * MAX_GLOBALMAP_DOORS);
 	for (long i = 0; i < MAX_GLOBALMAP_DOORS; i++) {
 		doorBuildList[i].row = -1;
@@ -2359,7 +2356,6 @@ void GlobalMap::addDoor (long area1, long area2, long row, long col, long length
 
 void GlobalMap::endDoorProcessing (void) {
 
-//	systemHeap->walkHeap();
 	if (doorBuildList) {
 		//-----------------------------------------------------------------------
 		// First, save the door list. Note that we make 2 extra doors, to be used
@@ -2371,7 +2367,6 @@ void GlobalMap::endDoorProcessing (void) {
 		free(doorBuildList);
 		doorBuildList = NULL;
 	}
-//	systemHeap->walkHeap();
 }
 
 //------------------------------------------------------------------------------------------
@@ -3139,7 +3134,6 @@ Stuff::Vector3D GlobalMap::getDoorWorldPos (long area, long door, long* prevGoal
 long GlobalMap::build (MissionMapCellInfo* mapData) {
 
 	#ifdef _DEBUG
-	//systemHeap->walkHeap(false,false,"GlobalMap BAD HEAP1\n");
 	#endif
 
 	//--------------------------------
@@ -3184,7 +3178,6 @@ long GlobalMap::build (MissionMapCellInfo* mapData) {
 			calcSectorPaths(scenarioMap, r, c);
 */
 	#ifdef _DEBUG
-	//systemHeap->walkHeap(false,false,"GlobalMap BAD HEAP2\n");
 	#endif
 
 	//if (blank)
@@ -3519,7 +3512,6 @@ long GlobalMap::calcPath (long startArea,
 						  long goalCol) {
 
 	#ifdef _DEBUG
-	//systemHeap->walkHeap(false,false,"GlobalMap:calc BAD HEAP1\n");
 	#endif
 
 	if ((startArea == -1) || (goalArea == -1))
@@ -3835,7 +3827,6 @@ long GlobalMap::calcPath (long startArea,
 		}
 
 		#ifdef _DEBUG
-		//systemHeap->walkHeap(false,false,"GlobalMap:calc BAD HEAP2\n");
 		#endif
 
 #ifdef USE_PATH_COST_TABLE
@@ -4002,7 +3993,6 @@ void GlobalMap::print (char* fileName) {
 void GlobalMap::destroy (void) {
 
 	#ifdef _DEBUG
-//	systemHeap->walkHeap(false,false,"GlobalMap BAD HEAP1\n");
 	#endif
 
 	if (areaMap) {

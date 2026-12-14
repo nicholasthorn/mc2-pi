@@ -24,9 +24,9 @@
    "LG20": 12
   },
   "Viewer": {
-   "LG01": 17,
+   "LG01": 11,
    "LG02": 0,
-   "LG03": 25,
+   "LG03": 21,
    "LG04": 0,
    "LG05": 0,
    "LG06": 2,
@@ -47,20 +47,20 @@
    "LG20": 0
   },
   "code": {
-   "LG01": 1943,
+   "LG01": 1898,
    "LG02": 234,
-   "LG03": 990,
+   "LG03": 952,
    "LG04": 21,
    "LG05": 204,
    "LG06": 318,
    "LG07": 0,
    "LG08": 10,
-   "LG09": 2062,
+   "LG09": 2059,
    "LG10": 176,
    "LG11": 56,
    "LG12a": 155,
    "LG12b": 726,
-   "LG13": 1233,
+   "LG13": 1231,
    "LG14": 107,
    "LG15": 0,
    "LG16": 13,
@@ -70,11 +70,11 @@
    "LG20": 3
   },
   "data_tools": {
-   "LG01": 42,
+   "LG01": 35,
    "LG02": 0,
-   "LG03": 74,
+   "LG03": 68,
    "LG04": 0,
-   "LG05": 19,
+   "LG05": 16,
    "LG06": 8,
    "LG07": 0,
    "LG08": 0,
@@ -116,24 +116,24 @@
    "LG20": 0
   },
   "mclib": {
-   "LG01": 2838,
-   "LG02": 317,
+   "LG01": 2816,
+   "LG02": 312,
    "LG03": 1430,
    "LG04": 15,
-   "LG05": 62,
-   "LG06": 554,
+   "LG05": 60,
+   "LG06": 552,
    "LG07": 0,
    "LG08": 0,
-   "LG09": 1839,
+   "LG09": 1824,
    "LG10": 268,
    "LG11": 26,
-   "LG12a": 255,
-   "LG12b": 491,
-   "LG13": 1323,
+   "LG12a": 246,
+   "LG12b": 477,
+   "LG13": 1314,
    "LG14": 103,
    "LG15": 0,
    "LG16": 158,
-   "LG17": 76,
+   "LG17": 75,
    "LG18": 4,
    "LG19": 0,
    "LG20": 0
@@ -987,8 +987,8 @@
    "LG12a": 2
   },
   "Viewer/View.cpp": {
-   "LG01": 17,
-   "LG03": 25,
+   "LG01": 11,
+   "LG03": 21,
    "LG06": 2,
    "LG09": 3,
    "LG10": 1,
@@ -1000,8 +1000,8 @@
    "LG13": 5
   },
   "code/ablmc2.cpp": {
-   "LG01": 197,
-   "LG03": 11,
+   "LG01": 191,
+   "LG03": 5,
    "LG04": 1,
    "LG06": 9,
    "LG09": 106,
@@ -1126,8 +1126,8 @@
    "LG06": 2
   },
   "code/collsn.cpp": {
-   "LG01": 21,
-   "LG03": 6,
+   "LG01": 18,
+   "LG03": 4,
    "LG09": 11,
    "LG10": 2,
    "LG13": 1
@@ -1264,7 +1264,7 @@
   },
   "code/dobjtype.h": {
    "LG02": 3,
-   "LG13": 11,
+   "LG13": 9,
    "LG14": 1
   },
   "code/dradio.h": {
@@ -1364,9 +1364,9 @@
    "LG14": 1
   },
   "code/gamesound.cpp": {
-   "LG01": 31,
-   "LG03": 3,
-   "LG09": 9,
+   "LG01": 26,
+   "LG03": 2,
+   "LG09": 7,
    "LG13": 1
   },
   "code/gamesound.h": {
@@ -1399,7 +1399,7 @@
   },
   "code/goal.cpp": {
    "LG01": 15,
-   "LG09": 3,
+   "LG09": 2,
    "LG16": 6
   },
   "code/goal.h": {
@@ -1699,9 +1699,9 @@
    "LG14": 3
   },
   "code/mechcmd2.cpp": {
-   "LG01": 74,
+   "LG01": 66,
    "LG02": 1,
-   "LG03": 57,
+   "LG03": 51,
    "LG06": 6,
    "LG09": 31,
    "LG10": 1,
@@ -1782,8 +1782,8 @@
   },
   "code/missile_volley.h": {},
   "code/mission.cpp": {
-   "LG01": 80,
-   "LG03": 68,
+   "LG01": 65,
+   "LG03": 53,
    "LG05": 2,
    "LG06": 5,
    "LG09": 49,
@@ -1801,8 +1801,8 @@
    "LG14": 1
   },
   "code/mission2.cpp": {
-   "LG01": 7,
-   "LG03": 15,
+   "LG01": 6,
+   "LG03": 13,
    "LG09": 42
   },
   "code/missionbegin.cpp": {
@@ -2101,7 +2101,7 @@
    "LG14": 1
   },
   "code/objblck.h": {
-   "LG01": 4,
+   "LG01": 3,
    "LG02": 1,
    "LG13": 17
   },
@@ -2137,8 +2137,8 @@
    "LG13": 26
   },
   "code/objtype.cpp": {
-   "LG01": 17,
-   "LG03": 19,
+   "LG01": 13,
+   "LG03": 15,
    "LG05": 1,
    "LG06": 1,
    "LG09": 6
@@ -2218,8 +2218,8 @@
    "LG06": 4
   },
   "code/radio.cpp": {
-   "LG01": 21,
-   "LG03": 6,
+   "LG01": 20,
+   "LG03": 5,
    "LG05": 1,
    "LG09": 8,
    "LG13": 1
@@ -2239,8 +2239,8 @@
   },
   "code/salvagemecharea.h": {},
   "code/saveload.cpp": {
-   "LG01": 18,
-   "LG03": 16,
+   "LG01": 17,
+   "LG03": 15,
    "LG06": 2,
    "LG09": 19,
    "LG11": 6,
@@ -2417,8 +2417,8 @@
    "LG13": 15
   },
   "data_tools/aseconv.cpp": {
-   "LG01": 31,
-   "LG03": 21,
+   "LG01": 27,
+   "LG03": 18,
    "LG06": 2,
    "LG09": 2,
    "LG11": 5,
@@ -2434,9 +2434,9 @@
    "LG12a": 2
   },
   "data_tools/makefst.cpp": {
-   "LG01": 4,
-   "LG03": 25,
-   "LG05": 7,
+   "LG01": 3,
+   "LG03": 24,
+   "LG05": 6,
    "LG06": 2,
    "LG09": 1,
    "LG11": 4,
@@ -2444,18 +2444,18 @@
    "LG12b": 6
   },
   "data_tools/makersp.cpp": {
-   "LG01": 2,
-   "LG03": 7,
-   "LG05": 3,
+   "LG01": 1,
+   "LG03": 6,
+   "LG05": 2,
    "LG06": 1,
    "LG11": 3,
    "LG12a": 3,
    "LG12b": 2
   },
   "data_tools/pak.cpp": {
-   "LG01": 3,
-   "LG03": 17,
-   "LG05": 7,
+   "LG01": 2,
+   "LG03": 16,
+   "LG05": 6,
    "LG06": 2,
    "LG09": 2,
    "LG11": 2,
@@ -2918,7 +2918,7 @@
    "LG02": 1
   },
   "mclib/dheap.h": {
-   "LG02": 3
+   "LG02": 1
   },
   "mclib/dident.h": {
    "LG02": 2,
@@ -3275,19 +3275,11 @@
    "LG13": 5
   },
   "mclib/heap.cpp": {
-   "LG01": 21,
-   "LG05": 2,
-   "LG06": 1,
-   "LG09": 10,
-   "LG12b": 13,
-   "LG17": 1
+   "LG01": 2,
+   "LG05": 1
   },
   "mclib/heap.h": {
-   "LG01": 1,
-   "LG02": 3,
-   "LG05": 1,
-   "LG06": 1,
-   "LG13": 16
+   "LG13": 7
   },
   "mclib/hud_layout.h": {},
   "mclib/inifile.cpp": {
@@ -3756,7 +3748,7 @@
   "mclib/mlr/mlrspotlight.cpp": {
    "LG01": 6,
    "LG03": 6,
-   "LG09": 4
+   "LG09": 2
   },
   "mclib/mlr/mlrspotlight.hpp": {},
   "mclib/mlr/mlrstate.cpp": {
@@ -3966,11 +3958,11 @@
    "LG12a": 2
   },
   "mclib/stuff/angle.cpp": {
-   "LG12a": 3
+   "LG12a": 2
   },
   "mclib/stuff/angle.hpp": {},
   "mclib/stuff/angle_test.cpp": {
-   "LG12a": 3
+   "LG12a": 2
   },
   "mclib/stuff/armorheap.hpp": {},
   "mclib/stuff/armoroff.hpp": {},
@@ -4141,10 +4133,6 @@
    "LG09": 13,
    "LG12a": 18
   },
-  "mclib/stuff/motion.cpp": {
-   "LG12a": 3
-  },
-  "mclib/stuff/motion.hpp": {},
   "mclib/stuff/mstring.cpp": {
    "LG01": 28,
    "LG03": 19,
@@ -4216,9 +4204,9 @@
    "LG12a": 1
   },
   "mclib/stuff/note.cpp": {
-   "LG01": 12,
-   "LG09": 14,
-   "LG12b": 7,
+   "LG01": 11,
+   "LG09": 12,
+   "LG12b": 6,
    "LG13": 1
   },
   "mclib/stuff/note.hpp": {
@@ -4230,18 +4218,11 @@
   "mclib/stuff/obb.hpp": {
    "LG14": 1
   },
-  "mclib/stuff/origin.cpp": {
-   "LG12a": 3
-  },
-  "mclib/stuff/origin.hpp": {},
-  "mclib/stuff/origin_test.cpp": {
-   "LG12a": 1
-  },
   "mclib/stuff/page.cpp": {
    "LG01": 7,
    "LG03": 4,
    "LG06": 4,
-   "LG09": 11,
+   "LG09": 10,
    "LG13": 1
   },
   "mclib/stuff/page.hpp": {
@@ -4523,7 +4504,7 @@
    "LG14": 1
   },
   "mclib/tgl.cpp": {
-   "LG01": 105,
+   "LG01": 104,
    "LG03": 8,
    "LG04": 3,
    "LG06": 4,

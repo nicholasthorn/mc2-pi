@@ -65,11 +65,15 @@ class MC2Movie
 			b_got_any_frame = false;
 		}
 
+		// Owns MC2Surface and the GL resources: not copied.
+		MC2Movie (const MC2Movie&) = delete;
+		MC2Movie& operator= (const MC2Movie&) = delete;
+
 		~MC2Movie (void)
 		{
 			if (MC2Surface)
 			{
-				systemHeap->Free(MC2Surface);
+				free(MC2Surface);
 				MC2Surface = NULL;
 			}
 
