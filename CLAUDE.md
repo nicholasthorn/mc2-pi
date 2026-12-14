@@ -39,7 +39,7 @@ mc2/
 │   ├── include/   ← gos_* API headers
 │   └── src/       ← platform_*.cpp Win32 API emulation for Linux
 ├── mclib/         ← engine: files/FST/packets, terrain, textures (txmmgr), ABL script VM, heap
-│   ├── stuff/     ← Microsoft math/containers library (+ legacy *_test.cpp self-checks)
+│   ├── stuff/     ← Microsoft math/containers library
 │   ├── mlr/       ← MLR renderer (meshes, clipping)
 │   └── gosfx/     ← particle effects
 ├── code/          ← game: missions, mechs, AI, movers, logistics/UI screens, save/load
