@@ -1,13 +1,9 @@
 // tests/unit/test_memoryblock.cpp
 //
-// Stuff::MemoryBlock, the fixed-size record pool behind Stuff's chains,
-// slots and MLR's meshes. Its blocks come from new(heap) BYTE[] (an array
-// new) and must go back with delete[] on a BYTE*: they went back with a
-// scalar delete on MemoryBlockHeader*, which the sanitized run (ASan's
-// alloc_dealloc_mismatch check, on by default) reports. These cases grow a
-// pool, free records, collapse and destroy it, so the sanitized run releases
-// blocks the way the game does. CollapseBlocks has no caller in the game; its
-// case also pins the 64-bit end-marker fix in Collapse's sort.
+// Stuff::MemoryBlock, the fixed-size record pool behind Stuff's chains and
+// slots. Each case grows a pool past its first block and releases the blocks
+// again (destructor, Collapse), so the sanitized unit-test run checks how
+// blocks are freed.
 
 #include "doctest.h"
 

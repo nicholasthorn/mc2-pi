@@ -209,9 +209,6 @@ jobs:
             part: net
     env:
       # Sanitizer runtime options (only matter for the sanitize entry).
-      # alloc_dealloc_mismatch stays on (ASan's default): it was off for a
-      # report blamed on Mesa that came from the game's own partial
-      # operator new / delete replacement, now removed.
       # detect_leaks: the game and Mesa leak at exit; leak checking runs on
       # the unit tests instead (ci.yml). There is no UBSan baseline: any
       # finding fails the run.

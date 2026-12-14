@@ -1149,13 +1149,6 @@ void* __stdcall gos_Malloc( size_t bytes, HGOSHEAP Heap = 0 );
 void __stdcall gos_Free( void* ptr );
 
 //
-// Not filling in the heap parameter on new's tells the Memory Manager to allocate memory in
-// the heap currently on top of the heap stack.
-//
-void* __cdecl operator new (size_t size, HGOSHEAP Heap);
-void* __cdecl operator new[] (size_t size, HGOSHEAP Heap);
-
-//
 // Allows an application to create a named memory heap.
 //
 // The DWORD returned is a heap number that can be the second parameter passed to new or gos_Malloc.

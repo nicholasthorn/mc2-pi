@@ -182,15 +182,8 @@ void __stdcall gos_WalkMemoryHeap(HGOSHEAP pHeap, bool vociferous/* = false*/)
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-// The global operator new / delete are the standard ones. They were replaced by
-// gos_Malloc / gos_Free (malloc / free) without the sized and array forms, so
-// under ASan every sized delete looked like a malloc / delete mismatch, and a
-// new / free mismatch could not be seen at all.
-// new(heap) T[n] is an array new: release it with delete[] on the same type.
-void* __cdecl operator new[](size_t size, HGOSHEAP Heap)
-{
-    return ::operator new[](size);
-}
+// No replacement global operator new / delete: a partial one (no sized delete)
+// made ASan report every sized delete as a mismatch.
 
 void* __stdcall gos_Malloc(size_t bytes, HGOSHEAP Heap/* = 0*/)
 {

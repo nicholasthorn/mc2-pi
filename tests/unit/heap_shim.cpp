@@ -167,11 +167,9 @@ HGOSHEAP __stdcall gos_GetCurrentHeap (void) { return NULL; }
 // gosFX's heap handle, set by gosFX::InitializeClasses (gosfx.cpp, not linked)
 namespace gosFX { HGOSHEAP Heap = NULL; }
 
-// Named heaps (Stuff::MemoryBlock creates one per pool). Tests allocate from
-// the CRT; new(heap) T[] is an array new, as in GameOS/gameos/gameos.cpp.
+// Named heaps (Stuff::MemoryBlock creates one per pool and does not use it).
 HGOSHEAP ParentClientHeap = NULL;
 HGOSHEAP __stdcall gos_CreateMemoryHeap (const char*, DWORD, HGOSHEAP) { return NULL; }
-void* __cdecl operator new[] (size_t size, HGOSHEAP) { return ::operator new[](size); }
 
 // Statistics and debugger menu registration (stuff.cpp, the Stuff matrix and
 // rotation class init, gosFX, MLR): no debugger in tests.

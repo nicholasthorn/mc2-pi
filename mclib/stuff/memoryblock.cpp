@@ -71,7 +71,7 @@ MemoryBlockBase::MemoryBlockBase(
 		blockMemory =
 			Cast_Pointer(
 				MemoryBlockHeader*,
-				new(blockHeap) BYTE[sizeof(MemoryBlockHeader) + blockSize]
+				malloc(sizeof(MemoryBlockHeader) + blockSize)	// blocks are malloc / free
 			);
 		Check_Object(blockMemory);
 		blockMemory->nextBlock = NULL;
@@ -144,7 +144,7 @@ MemoryBlockBase::~MemoryBlockBase()
 		//
 		Check_Object(block);
 		MemoryBlockHeader *next_block = block->nextBlock;
-		delete[] Cast_Pointer(BYTE*, block);	// allocated as new(blockHeap) BYTE[]
+		free(block);
 		block = next_block;
 	}
 #endif
@@ -219,7 +219,7 @@ void*
 	//
 	blockSize = deltaSize;
 	firstHeaderRecord -= sizeof(MemoryBlockHeader);
-	BYTE *new_block = new(blockHeap) BYTE[blockSize + sizeof(MemoryBlockHeader)];
+	BYTE *new_block = static_cast<BYTE*>(malloc(blockSize + sizeof(MemoryBlockHeader)));
 	Check_Pointer(new_block);
 
 	MemoryBlockHeader *header =
@@ -371,12 +371,11 @@ void
 	// the chain
 	//--------------------------------------------------------------------------
 	//
-	BYTE **deletions = new(blockHeap) BYTE*[deletion_count+1];
+	BYTE **deletions = static_cast<BYTE**>(malloc(sizeof(BYTE*) * (deletion_count+1)));
 	deletion = deletedRecord;
 	int i=deletion_count-1;
-	// the insertion sort below stops at this end marker, so it must be above
-	// every address: 0xffb1ffb1 (SNAN_NEGATIVE_INT32) is below the heap on 64-bit
-	deletions[deletion_count] = reinterpret_cast<BYTE*>(~static_cast<uintptr_t>(0));
+	// end marker for the insertion sort below: must sort above every address
+	deletions[deletion_count] = reinterpret_cast<BYTE*>(UINTPTR_MAX);
 	deletions[i--] = deletion;
 	deletion = *Cast_Pointer(BYTE**, deletion);
 	int j;
@@ -494,7 +493,7 @@ Real_Block:
 		//------------------------------------------------------------------
 		//
 		MemoryBlockHeader *next_block = header->nextBlock;
-		delete[] Cast_Pointer(BYTE*, header);	// allocated as new(blockHeap) BYTE[]
+		free(header);
 
 		//
 		//-----------------------------------------------------------------------
@@ -534,7 +533,7 @@ Real_Block:
 		deletion = deletions[i];
 	}
 	deletedRecord = deletion;
-	delete[] deletions;
+	free(deletions);
 
 	//
 	//--------------------------------------------------------------------------
@@ -571,7 +570,7 @@ void*
 {
 	void *result;
 	#if defined(MEMORY_VERIFY)
-		result = new(blockHeap) char[recordSize];
+		result = malloc(recordSize);
 	#else
 		//
 		//----------------------------------------------------------------------
@@ -624,7 +623,7 @@ void
 	)
 {
 	#if defined(MEMORY_VERIFY)
-		delete where;
+		free(where);
 	#else
 		//
 		//--------------------------------------------------------------------
@@ -866,7 +865,7 @@ void
 					Check_Object(block);
 				}
 
-				delete new_block;
+				free(new_block);
 				block->nextBlock = NULL;
 				firstHeaderRecord = Cast_Pointer(BYTE*, block + 1);
 				blockSize = block->blockSize;
