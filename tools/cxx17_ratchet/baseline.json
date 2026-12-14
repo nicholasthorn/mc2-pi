@@ -116,21 +116,21 @@
    "LG20": 0
   },
   "mclib": {
-   "LG01": 2814,
+   "LG01": 2784,
    "LG02": 311,
-   "LG03": 1428,
+   "LG03": 1407,
    "LG04": 15,
    "LG05": 59,
    "LG06": 552,
    "LG07": 0,
    "LG08": 0,
-   "LG09": 1821,
+   "LG09": 1820,
    "LG10": 268,
    "LG11": 26,
-   "LG12a": 246,
+   "LG12a": 235,
    "LG12b": 477,
    "LG13": 1307,
-   "LG14": 103,
+   "LG14": 96,
    "LG15": 0,
    "LG16": 158,
    "LG17": 75,
@@ -3583,8 +3583,8 @@
   "mclib/mlr/mlrheaders.cpp": {},
   "mclib/mlr/mlrheaders.hpp": {},
   "mclib/mlr/mlrindexedpolymesh.cpp": {
-   "LG01": 9,
-   "LG03": 13,
+   "LG01": 7,
+   "LG03": 11,
    "LG09": 11,
    "LG17": 1
   },
@@ -3978,13 +3978,12 @@
    "LG09": 1
   },
   "mclib/stuff/chain.cpp": {
-   "LG01": 21,
-   "LG03": 6
+   "LG01": 19,
+   "LG03": 4
   },
   "mclib/stuff/chain.hpp": {
    "LG01": 2,
-   "LG03": 1,
-   "LG14": 1
+   "LG03": 1
   },
   "mclib/stuff/chain_test.cpp": {
    "LG01": 15,
@@ -4093,20 +4092,6 @@
   "mclib/stuff/matrix.hpp": {},
   "mclib/stuff/matrix_test.cpp": {
    "LG12a": 2
-  },
-  "mclib/stuff/matrixstack.cpp": {},
-  "mclib/stuff/matrixstack.hpp": {},
-  "mclib/stuff/memoryblock.cpp": {
-   "LG01": 10,
-   "LG03": 5,
-   "LG09": 1,
-   "LG12a": 7
-  },
-  "mclib/stuff/memoryblock.hpp": {
-   "LG01": 2
-  },
-  "mclib/stuff/memoryblock_test.cpp": {
-   "LG12a": 4
   },
   "mclib/stuff/memoryheap.hpp": {},
   "mclib/stuff/memorystream.cpp": {
@@ -4228,7 +4213,7 @@
   },
   "mclib/stuff/plane.hpp": {},
   "mclib/stuff/plug.cpp": {
-   "LG01": 26,
+   "LG01": 24,
    "LG03": 5
   },
   "mclib/stuff/plug.hpp": {
@@ -4280,12 +4265,11 @@
    "LG13": 1
   },
   "mclib/stuff/safechain.cpp": {
-   "LG01": 27,
-   "LG03": 6
+   "LG01": 25,
+   "LG03": 4
   },
   "mclib/stuff/safechain.hpp": {
-   "LG03": 1,
-   "LG14": 1
+   "LG03": 1
   },
   "mclib/stuff/safechain_test.cpp": {
    "LG01": 8,
@@ -4310,12 +4294,10 @@
    "LG13": 1
   },
   "mclib/stuff/slot.cpp": {
-   "LG01": 13,
-   "LG03": 5
+   "LG01": 11,
+   "LG03": 3
   },
-  "mclib/stuff/slot.hpp": {
-   "LG14": 1
-  },
+  "mclib/stuff/slot.hpp": {},
   "mclib/stuff/socket.cpp": {
    "LG01": 3,
    "LG03": 1
@@ -4327,9 +4309,7 @@
    "LG09": 1
   },
   "mclib/stuff/sortedchain.hpp": {
-   "LG01": 4,
-   "LG03": 6,
-   "LG14": 2
+   "LG03": 2
   },
   "mclib/stuff/sortedchain_test.cpp": {
    "LG01": 8,
@@ -4368,9 +4348,7 @@
    "LG16": 2
   },
   "mclib/stuff/table.hpp": {
-   "LG01": 2,
-   "LG03": 4,
-   "LG14": 1
+   "LG03": 2
   },
   "mclib/stuff/table_test.cpp": {
    "LG01": 8,
@@ -4395,9 +4373,7 @@
    "LG03": 3
   },
   "mclib/stuff/tree.hpp": {
-   "LG01": 2,
-   "LG03": 4,
-   "LG14": 1
+   "LG03": 2
   },
   "mclib/stuff/tree_test.cpp": {
    "LG01": 6,
@@ -4657,7 +4633,7 @@
    "LG12b": 3
   }
  },
- "head": "37bda88c",
+ "head": "a60d1f3e",
  "idioms": {
   "LG01": "NULL",
   "LG02": "typedef",

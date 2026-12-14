@@ -14,8 +14,11 @@ Coverage is still to come (`planning/QUALITY-ROADMAP.md`).
 - **Unit tests** run sanitized with the rest of `ci.yml` (job "Unit tests (ASan +
   UBSan)") with leak checking on and `UBSAN_OPTIONS=halt_on_error=1`.
 - **Smoke missions** run sanitized nightly and on PRs (`smoke.yml`, x64 desktop GL) with
-  `ASAN_OPTIONS=alloc_dealloc_mismatch=0:detect_leaks=0` (Mesa's swrast driver
-  trips the mismatch check while loading; the game and Mesa leak at exit).
+  `ASAN_OPTIONS=detect_leaks=0` (the game and Mesa leak at exit). The
+  alloc/dealloc mismatch check stays on: `new[]` goes with `delete[]`, `new`
+  with `delete`, `malloc` / `gos_Malloc` with `free` / `gos_Free`. Do not
+  replace the global `operator new` / `delete` again: a partial replacement
+  makes every sized `delete` look like a mismatch and hides real ones.
   `smoke.sh` fails on any `runtime error:` or sanitizer `ERROR:` line.
 - **There is no UBSan suppression list.** The five smoke missions run clean at
   3000 frames. A new finding gets fixed, not suppressed; if a suppression is

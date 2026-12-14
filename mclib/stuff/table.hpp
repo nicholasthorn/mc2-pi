@@ -9,7 +9,6 @@
 
 #include"stuff.hpp"
 #include"sortedsocket.hpp"
-#include"memoryblock.hpp"
 
 namespace Stuff {
 
@@ -30,8 +29,6 @@ namespace Stuff {
 
 	//~~~~~~~~~~~~~~~~~~~~~~~~~~~~ TableEntryOf ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-	enum {TableEntry_Memoryblock_Allocation=100};
-
 	template <class V> class TableEntryOf:
 		public TableEntry
 	{
@@ -43,11 +40,6 @@ namespace Stuff {
 		);
 		~TableEntryOf();
 
-		void*
-			operator new(size_t);
-		void
-			operator delete(void *where);
-
 		V
 			GetValue()
 				{return value;}
@@ -56,20 +48,11 @@ namespace Stuff {
 				{return &value;}
 
 	private:
-		static MemoryBlock
-			*allocatedMemory;
-		static CollectionSize
-			allocationCount;
 
 		V value;
 	};
 
 	//~~~~~~~~~~~~~~~~~~~~~~~~~~ TableEntryOf templates ~~~~~~~~~~~~~~~~~~~~~~~~
-
-	template <class V> MemoryBlock*
-		TableEntryOf<V>::allocatedMemory = NULL;
-	template <class V> CollectionSize
-		TableEntryOf<V>::allocationCount = 0;
 
 	template <class V>
 		TableEntryOf<V>::TableEntryOf(
@@ -85,41 +68,6 @@ namespace Stuff {
 	template <class V>
 		TableEntryOf<V>::~TableEntryOf()
 	{
-	}
-
-	template <class V> void*
-		TableEntryOf<V>::operator new(size_t)
-	{
-		Verify(allocationCount >= 0);
-		if (allocationCount++ == 0)
-		{
-			allocatedMemory =
-				new MemoryBlock(
-					sizeof(TableEntryOf<V>),
-					TableEntry_Memoryblock_Allocation,
-					TableEntry_Memoryblock_Allocation,
-					"Stuff::TableEntryOf",
-					Stuff::ConnectionEngineHeap
-				);
-			Register_Object(allocatedMemory);
-		}
-		Verify(allocationCount < INT_MAX);
-		Check_Object(allocatedMemory);
-		return allocatedMemory->New();
-	}
-
-	template <class V> void
-		TableEntryOf<V>::operator delete(void *where)
-	{
-		Check_Object(allocatedMemory);
-		allocatedMemory->Delete(where);
-		if (--allocationCount == 0)
-		{
-			Unregister_Object(allocatedMemory);
-			delete allocatedMemory;
-			allocatedMemory = NULL;
-		}
-		Verify(allocationCount >= 0);
 	}
 
 	//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ Table ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
