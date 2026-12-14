@@ -664,5 +664,77 @@ class Defaults(unittest.TestCase):
         self.assertIn('patrolPath0[0, 0] = 300.0', auto)    # the field is played first
 
 
+class Cutscenes(unittest.TestCase):
+    """[[cutscene]]: a fly-in as the mission starts
+    (planning/future-features/INGAME-CUTSCENES.md)."""
+
+    FLY = ('[[cutscene]]\nwhen = "start"\nvoice = "t1_intro"\n'
+           'fly_in = { seconds = 6.0, over = "hangar", orbit = 90.0, altitude = 1400.0, tilt = 50.0 }\n\n')
+
+    def setUp(self):
+        self.t = Tree(self)
+
+    def script(self, cut):
+        files, _ = self.t.build(SPEC.replace('[purchase]', cut + '[purchase]'))
+        return files['data/missions/t1.abl']
+
+    def test_no_cutscene_no_movie_mode(self):
+        files, _ = self.t.build(SPEC)
+        self.assertNotIn('SetMovieMode', files['data/missions/t1.abl'])
+
+    def test_fly_in_reads_the_start_view_and_gives_it_back(self):
+        s = self.script(self.FLY)
+        self.assertIn('getCameraPosition(cutView);', s)
+        self.assertIn('getCameraRotation(cutRot);', s)
+        self.assertIn('cutRot[2] = getCameraAltitude;', s)
+        self.assertIn('cutFov = getCameraZoom;', s)
+        self.assertIn('SetMovieMode;', s)
+        self.assertIn('playWave("t1_intro", 0);', s)
+        # the end, by time or by the player's Escape, puts the view back
+        end = s[s.index('(forceMovieEnd == 1)'):]
+        self.assertLess(end.index('setCameraPosition(cutView);'), end.index('EndMovieMode;'))
+        self.assertIn('setCameraRotation(cutRot);', end)
+        self.assertIn('setCameraZoom(cutFov);', end)
+
+    def test_fly_in_starts_over_its_objective(self):
+        s = self.script(self.FLY)
+        # the hangar's point, 1400 out, tilted 50, turned 90 round
+        self.assertIn('cutPos[0] = 500.500 + (cutView[0] - 500.500) * u;', s)
+        self.assertIn('cutPos[1] = 600.250 + (cutView[1] - 600.250) * u;', s)
+        self.assertIn('cutCam[2] = 1400.000 + (cutRot[2] - 1400.000) * u;', s)
+        self.assertIn('cutCam[0] = 50.000 + (cutRot[0] - 50.000) * u;', s)
+        self.assertIn('cutCam[1] = cutRot[1] - 90.000 * (1.0 - u);', s)
+        self.assertIn('u = u * u * (3.0 - 2.0 * u);', s)
+
+    def test_fly_in_over_a_point_with_the_start_tilt(self):
+        s = self.script('[[cutscene]]\nwhen = "start"\nfly_in = { over = [10, 20] }\n\n')
+        self.assertIn('cutPos[0] = 10.000 + (cutView[0] - 10.000) * u;', s)
+        self.assertIn('cutCam[0] = cutRot[0];', s)
+        self.assertNotIn('playWave', s)
+
+    def test_a_negative_point_has_no_double_minus(self):
+        # ABL takes "x - -5" as a syntax error
+        s = self.script('[[cutscene]]\nwhen = "start"\nfly_in = { over = [-4970, -3306] }\n\n')
+        self.assertIn('cutPos[0] = -4970.000 + (cutView[0] + 4970.000) * u;', s)
+        self.assertNotIn('- -', s)
+
+    def test_not_in_the_headset(self):
+        # the head is the camera there: the cut is skipped
+        s = self.script(self.FLY)
+        self.assertIn('if (isVR) then', s)
+
+    def test_cutscene_errors(self):
+        cases = [('[[cutscene]]\nwhen = "later"\nfly_in = { over = [0, 0] }\n\n', 'when'),
+                 ('[[cutscene]]\nwhen = "start"\n\n', 'fly_in'),
+                 ('[[cutscene]]\nwhen = "start"\nfly_in = { over = "nowhere" }\n\n', 'nowhere'),
+                 ('[[cutscene]]\nwhen = "start"\nfly_in = { over = [0, 0], seconds = 0 }\n\n', 'seconds'),
+                 ('[[cutscene]]\nwhen = "start"\nvoice = "a b"\nfly_in = { over = [0, 0] }\n\n', 'voice'),
+                 (self.FLY + self.FLY, 'one')]
+        for cut, word in cases:
+            with self.assertRaises(bm.SpecError, msg=cut) as cm:
+                self.script(cut)
+            self.assertIn(word, str(cm.exception))
+
+
 if __name__ == '__main__':
     unittest.main()

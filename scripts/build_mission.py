@@ -42,6 +42,15 @@ campaigns/testbed/tb_01.toml):
               for the comms window), defect ([{building, near}, ...]: on
               success those buildings change to the player's side; a Gate
               Control's gates then open for the player)
+  [[cutscene]] when ("start": as the mission begins, before the player has
+              control; the only value so far), voice (optional: a wav in
+              data/sound, played as it starts), fly_in ({over, seconds,
+              orbit, altitude, tilt}: the camera starts over an objective
+              or [x, y], that far out (the engine caps it for the tilt),
+              at that tilt (default the start view's) and turned orbit
+              degrees round, and glides to the player's start view, which
+              it gives back exactly; Escape skips it, and in VR it is not
+              played: planning/future-features/INGAME-CUTSCENES.md)
   [purchase]  mechs, pilots
 
 Positions come from the map catalogue (campaigns/maps.json,
@@ -531,7 +540,44 @@ def resolve(spec, catalogue, units):
                 raise SpecError('units of group %s share one brain: give them the same route, exit, release, '
                                 'withdraw and duds' % p['group'])
     return {'mission': m, 'map': entry, 'parts': parts, 'objectives': objectives, 'neutral': neutral,
+            'cutscenes': _cutscenes(spec.get('cutscene') or [], ids),
             'purchase': spec.get('purchase') or {}}
+
+
+CUT_WHEN = ('start',)
+
+
+def _cutscenes(cuts, ids):
+    """[[cutscene]] made concrete: when, voice and the fly-in's numbers."""
+    out = []
+    for i, c in enumerate(cuts):
+        where = 'cutscene %d' % (i + 1)
+        if c.get('when') not in CUT_WHEN:
+            raise SpecError('%s: when must be one of %s' % (where, ', '.join(CUT_WHEN)))
+        if any(o['when'] == c['when'] for o in out):
+            raise SpecError('%s: a mission has one cutscene when it starts' % where)
+        voice = c.get('voice')
+        if voice is not None and not (isinstance(voice, str) and re.match(r'^[A-Za-z0-9_]+$', voice)):
+            raise SpecError('%s: voice is a wav name in data/sound, letters, digits and _ only' % where)
+        fly = c.get('fly_in')
+        if not isinstance(fly, dict):
+            raise SpecError('%s: needs fly_in = {over = <objective id or [x, y]>, ...}' % where)
+        over = fly.get('over')
+        if isinstance(over, str):
+            if over not in ids or 'x' not in ids[over]:
+                raise SpecError('%s: over %s is not an objective with a place' % (where, over))
+            x, y = ids[over]['x'], ids[over]['y']
+        else:
+            x, y = _point(over, '%s: over' % where)
+        seconds = float(_number(fly, 'seconds', 8.0, where))
+        if seconds <= 0:
+            raise SpecError('%s: seconds must be above 0' % where)
+        tilt = fly.get('tilt')
+        out.append({'when': c['when'], 'voice': voice, 'x': float(x), 'y': float(y), 'seconds': seconds,
+                    'orbit': float(_number(fly, 'orbit', 90.0, where)),
+                    'altitude': float(_number(fly, 'altitude', 1500.0, where)),
+                    'tilt': None if tilt is None else float(_number(fly, 'tilt', 0, where))})
+    return out
 
 
 #---------------------------------------------------------------- mission file
@@ -1160,7 +1206,61 @@ endfsm.
        'checks': '\n'.join(checks), 'states': '\n'.join(states), 'last': max(last, 0)}
 
 
-def render_script(mid, objectives=(), neutral=()):
+CUT_DECLS = ('\t\tstatic integer\t\tcutStage;\n\t\tstatic real\t\t\tcutStart;\n\t\tstatic real\t\t\tcutFov;\n'
+             '\t\tstatic real\t\t\tu;\n\t\tstatic real[3]\t\tcutView;\n\t\tstatic real[3]\t\tcutRot;\n'
+             '\t\tstatic real[3]\t\tcutPos;\n\t\tstatic real[3]\t\tcutCam;\n')
+
+
+def render_fly_in(c):
+    """The opening cut's code: on the first run the player's start view is
+    read (cutView, cutRot with its distance, cutFov) and the camera starts
+    over its point; then it glides, eased, to that view and hands it back.
+    Escape (ForceMovieEnd) ends it at once; in the headset, where the head
+    is the camera, it is not played."""
+    def lerp(start, end):
+        # ABL reads no "- -": the sign goes with the number
+        return '%.3f + (%s %s %.3f) * u' % (start, end, '-' if start >= 0 else '+', abs(start))
+    tilt = lerp(c['tilt'], 'cutRot[0]') if c['tilt'] is not None else 'cutRot[0]'
+    voice = '\t\t\t\tplayWave("%s", 0);\n' % c['voice'] if c['voice'] else ''
+    return ('\t\t// the opening cut: a fly-in to the start view\n'
+            '\t\tif (cutStage == 0) then\n'
+            '\t\t\tif (isVR) then\n'
+            '\t\t\t\tcutStage = 2;\n'
+            '\t\t\telse\n'
+            '\t\t\t\tgetCameraPosition(cutView);\n'
+            '\t\t\t\tgetCameraRotation(cutRot);\n'
+            '\t\t\t\tcutRot[2] = getCameraAltitude;\n'
+            '\t\t\t\tcutFov = getCameraZoom;\n'
+            '\t\t\t\tSetMovieMode;\n'
+            '%s'
+            '\t\t\t\tcutStart = getTime;\n'
+            '\t\t\t\tcutStage = 1;\n'
+            '\t\t\tendif;\n'
+            '\t\tendif;\n'
+            '\t\tif (cutStage == 1) then\n'
+            '\t\t\tu = (getTime - cutStart) / %.3f;\n'
+            '\t\t\tif ((u >= 1.0) or (forceMovieEnd == 1)) then\n'
+            '\t\t\t\tsetCameraPosition(cutView);\n'
+            '\t\t\t\tsetCameraRotation(cutRot);\n'
+            '\t\t\t\tsetCameraZoom(cutFov);\n'
+            '\t\t\t\tEndMovieMode;\n'
+            '\t\t\t\tcutStage = 2;\n'
+            '\t\t\telse\n'
+            '\t\t\t\tu = u * u * (3.0 - 2.0 * u);\n'
+            '\t\t\t\tcutPos[0] = %s;\n'
+            '\t\t\t\tcutPos[1] = %s;\n'
+            '\t\t\t\tcutPos[2] = cutView[2];\n'
+            '\t\t\t\tcutCam[0] = %s;\n'
+            '\t\t\t\tcutCam[1] = cutRot[1] - %.3f * (1.0 - u);\n'
+            '\t\t\t\tcutCam[2] = %s;\n'
+            '\t\t\t\tsetCameraPosition(cutPos);\n'
+            '\t\t\t\tsetCameraRotation(cutCam);\n'
+            '\t\t\tendif;\n'
+            '\t\tendif;\n') % (voice, c['seconds'], lerp(c['x'], 'cutView[0]'), lerp(c['y'], 'cutView[1]'),
+                                tilt, c['orbit'], lerp(c['altitude'], 'cutRot[2]'))
+
+
+def render_script(mid, objectives=(), neutral=(), cutscenes=()):
     """The mission's script. Neutral buildings start on no side (team -1); an
     objective's defect buildings change to the player's side (team 0) when it
     succeeds. Gates and turrets follow their control's team (code/gate.cpp,
@@ -1171,6 +1271,11 @@ def render_script(mid, objectives=(), neutral=()):
     inits = ''.join('\t\tobjectChangeSides(%d, -1);\n' % b['part_id'] for b in neutral)
     inits += ''.join('\t\tdefected%d = false;\n' % o['index'] for o in turns)
     code = ''
+    start = [c for c in cutscenes if c['when'] == 'start']
+    if start:
+        decls += CUT_DECLS
+        inits += '\t\tcutStage = 0;\n'
+        code += render_fly_in(start[0])
     for o in turns:
         code += '\t\tif ((not defected%d) and (checkObjectiveStatus(%d) == 1)) then\n' % (o['index'], o['index'])
         code += '\t\t\tdefected%d = true;\n' % o['index']
@@ -1242,7 +1347,8 @@ def build(spec_text, data, catalogue, units, autoplay=False):
             raise SpecError('lighting: no missions/%s.fit in the source data' % m['lighting'])
         blocks = relight(blocks, light)
     files['data/missions/%s.fit' % mid] = render_fit(model, blocks)
-    files['data/missions/%s.abl' % mid] = render_script(mid, model['objectives'], model['neutral'])
+    files['data/missions/%s.abl' % mid] = render_script(mid, model['objectives'], model['neutral'],
+                                                               model['cutscenes'])
     files['data/missions/purchase_%s.fit' % mid] = render_purchase(model, data)
     ids = {o['id']: o for o in model['objectives']}
     for p in model['parts']:
