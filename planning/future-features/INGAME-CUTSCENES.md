@@ -5,11 +5,12 @@ The user's idea (2026-12-14): the engine-staged cutscenes
 mission that opens with one (a "fly in", as some stock missions do), one
 set off by something in the mission, and one for a win or a loss.
 
-**Status (2026-12-14):** the first stage is built: a mission spec's
-`[[cutscene]]` with `when = "start"` and a `fly_in` (below), two ABL
-functions for it (`getCameraAltitude`, `isVR`), and a fly-in on Thorin's
-first mission. Triggered and ending cuts, and staged shots near the
-ground in a live mission, are specified here, not built.
+**Status (2026-12-14):** built: a mission spec's `[[cutscene]]` played
+at the start, when an objective succeeds, or as the mission is won or
+lost, with two shots (`fly_in`, `look`); three ABL functions for them
+(`getCameraAltitude`, `isVR`, `getMissionStatus`); and the three kinds on
+Thorin's first mission. Staged shots near the ground in a live mission
+(the cinematic camera) and VR cuts are specified here, not built.
 
 ## What the engine already has
 
@@ -32,7 +33,7 @@ The 2001 scripting has a cutscene mode, and eight stock missions use it
 - The game goes on during a cut: units move and fight. Stock cuts run
   while nothing is close.
 
-Two gaps, closed by the first stage:
+Three gaps, closed here:
 
 - `getCameraRotation` returns 0 for the distance (`Camera::getRotation`
   leaves `z` empty), so a script cannot put the player's view back
@@ -41,6 +42,16 @@ Two gaps, closed by the first stage:
   That is kept as shipped; the new `getCameraAltitude` returns the
   distance for new scripts instead.
 - A script cannot tell the headset from a screen: the new `isVR`.
+- A script cannot ask how the engine judges the mission: the new
+  `getMissionStatus` returns `CObjectives::Status` (0 undetermined, 1
+  won, 2 lost), the call `Mission::update` ends a mission on. The
+  objectives are evaluated live each time they are asked, and the script
+  runs after the units update in the frame, so it sees a result on the
+  same frame the engine would.
+- `SetMovieMode` did nothing while the last cut's bars were still opening,
+  so a cut right after another lost its letterbox partway through, and an
+  Escape that ended the first ended the second too. Now the bars close
+  again from where they are and the skip is cleared (`Camera::setMovieMode`).
 
 ## The first run (2026-12-14)
 
@@ -62,25 +73,28 @@ on the lance at the landing zone, which is then the player's view. Seen:
 
 1. **Mission start.** The script's first run, before the player has
    control. Built.
-2. **On a trigger** (spec, not built): `when = "<objective id>"` plays the
-   cut when that objective succeeds (the script already watches objective
-   status for `defect`: `checkObjectiveStatus`). Other triggers that fit
-   the existing ABL: an area reached, a unit destroyed, a time. The battle
-   goes on during the cut; a triggered cut is for a quiet moment (an
-   objective done, the enemy gone), or it is short.
-3. **Win and loss** (spec, not built). The engine ends a mission 5 s after
+2. **On a trigger** (built): `when = "<objective id>"` plays the cut when
+   that objective succeeds (`checkObjectiveStatus`). Other triggers that
+   fit the existing ABL, not built: an area reached, a unit destroyed, a
+   time. The battle goes on during the cut; a triggered cut is for a quiet
+   moment (an objective done, the enemy gone), or it is short.
+3. **Win and loss** (built). The engine ends a mission 5 s after
    its primary objectives resolve (`Mission::update`, `code/mission.cpp`),
    **unless the script returns -1**: "As long as the ABL script returns -1,
    we won't do this. NEEDED for Tutorials". So an ending cut is: the
    script sees the result (`checkObjectiveStatus` on the primaries, or
    `getObjectiveSuccess` / `getObjectiveFailed`), returns -1 while the cut
    plays, then `PLAYING` again; the engine then resolves the mission as
-   before, with its 5 s countdown. Two cases the script cannot hold: all
+   before, with its 5 s countdown. The script asks `getMissionStatus`,
+   holds from the first frame it says won or lost, starts the cut when no
+   other is playing, and cancels the triggered cuts still waiting (on a
+   frame where the last objective both triggers a cut and wins, the
+   ending plays). Two cases the script cannot hold: all
    the player's units down (the engine's own check runs regardless) and
    the mission's time limit. A loss by losing the lance therefore ends
-   with no cut, or the engine gives the script a way to hold that too.
-   To check when it is built: that the objectives' result screen
-   (`ControlGui::resultsDone`) and the win and loss music wait as well.
+   with no cut, or the engine gives the script a way to hold that too. If
+   the lance is lost during a win cut, the engine's countdown starts with
+   a loss.
 
 ## Shots
 
@@ -91,6 +105,10 @@ on the lance at the landing zone, which is then the player's view. Seen:
   player exactly. Everything stays within the normal camera's limits
   (distance from `AltitudeMinimum` to the maximum for the tilt), so it
   needs nothing from the free camera.
+- **Look (built).** The camera cuts to a point (an objective or a map
+  point), at a distance and tilt, and circles it by `orbit` degrees
+  (eased), then gives the player's view back: the dish falling, the lance
+  at the landing zone.
 - **Staged shots (spec).** The boards `direct.py path` films are a list of
   keyed camera poses per shot. In a mission the same keys become the cut
   (a list of shots, each a few keys, joined by the script as
@@ -132,25 +150,31 @@ Escape on a keyboard. To check on the Quest: which controller button sends
 Escape during movie mode (the menu button opens the in-game menu), and the
 same for a gamepad.
 
-## The spec format (built part)
+## The spec format
 
 ```toml
 [[cutscene]]
-when = "start"            # the only value so far
+when = "start"            # "start", "win", "lose", or an objective id (when it succeeds)
 voice = "th01_intro"      # optional: data/sound/th01_intro.wav, played as the cut starts
 fly_in = { seconds = 8.0, over = "dish", orbit = 120.0, altitude = 1500.0, tilt = 50.0 }
+
+[[cutscene]]
+when = "dish"
+look = { at = "dish", seconds = 6.0, orbit = 50.0, altitude = 900.0, tilt = 40.0 }
 ```
 
-`over` is an objective id (its marker point) or `[x, y]`; `altitude` the
-starting distance (the engine caps it at the maximum for the tilt);
-`tilt` the starting tilt, the start view's own if left out.
+One shot per cut, `fly_in` or `look`. `over` and `at` are an objective id
+(its marker point) or `[x, y]`; `altitude` the distance (the engine caps
+it at the maximum for the tilt, and keeps it above `AltitudeMinimum`);
+`tilt` the view's own if left out. One cut for each `when`. Defaults:
+fly-in 8 s, 90 degrees, 1500; look 6 s, 45 degrees, 900.
 
 ## Next steps
 
-1. Triggered cuts (`when = "<objective id>"`), the fly-in form and a
-   held-shots form.
-2. Ending cuts with the -1 hold, and a check of what the engine does with
-   the results screen and music while it is held.
-3. The cinematic camera (engine), then staged shots from a board in a
-   mission (`direct.py` writing keys for `build_mission`).
-4. VR: hard cuts with fades, then the panel.
+1. The cinematic camera (engine), then staged shots from a board in a
+   mission (`direct.py` writing keys for `build_mission`), and a cut of
+   several shots.
+2. VR: hard cuts with fades, then the panel.
+3. More triggers (an area, a unit, a time) and holding the loss of the
+   whole lance.
+4. A shorter close for the bars after a cut that ends on the player's view.

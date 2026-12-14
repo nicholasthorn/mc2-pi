@@ -665,11 +665,13 @@ class Defaults(unittest.TestCase):
 
 
 class Cutscenes(unittest.TestCase):
-    """[[cutscene]]: a fly-in as the mission starts
+    """[[cutscene]]: cuts played in the mission itself, at its start, when an
+    objective succeeds, and as it is won or lost
     (planning/future-features/INGAME-CUTSCENES.md)."""
 
     FLY = ('[[cutscene]]\nwhen = "start"\nvoice = "t1_intro"\n'
            'fly_in = { seconds = 6.0, over = "hangar", orbit = 90.0, altitude = 1400.0, tilt = 50.0 }\n\n')
+    LOOK = '[[cutscene]]\nwhen = "%s"\nlook = { at = "hangar", seconds = 5.0, orbit = 40.0, altitude = 800.0 }\n\n'
 
     def setUp(self):
         self.t = Tree(self)
@@ -678,23 +680,29 @@ class Cutscenes(unittest.TestCase):
         files, _ = self.t.build(SPEC.replace('[purchase]', cut + '[purchase]'))
         return files['data/missions/t1.abl']
 
+    @staticmethod
+    def block(s, head):
+        # the if block that starts with head, to its endif at the same depth
+        i = s.index(head)
+        depth = len(s[s.rindex('\n', 0, i) + 1:i])
+        end = s.index('\n' + '\t' * depth + 'endif;', i)
+        return s[i:end]
+
     def test_no_cutscene_no_movie_mode(self):
         files, _ = self.t.build(SPEC)
         self.assertNotIn('SetMovieMode', files['data/missions/t1.abl'])
 
-    def test_fly_in_reads_the_start_view_and_gives_it_back(self):
+    def test_a_cut_reads_the_view_and_gives_it_back(self):
         s = self.script(self.FLY)
-        self.assertIn('getCameraPosition(cutView);', s)
-        self.assertIn('getCameraRotation(cutRot);', s)
-        self.assertIn('cutRot[2] = getCameraAltitude;', s)
-        self.assertIn('cutFov = getCameraZoom;', s)
-        self.assertIn('SetMovieMode;', s)
-        self.assertIn('playWave("t1_intro", 0);', s)
+        begin = self.block(s, 'if ((cutPlaying == 0) and (cutDone1 == 0)) then')
+        for line in ('getCameraPosition(cutView);', 'getCameraRotation(cutRot);', 'cutRot[2] = getCameraAltitude;',
+                     'cutFov = getCameraZoom;', 'SetMovieMode;', 'playWave("t1_intro", 0);', 'cutPlaying = 1;'):
+            self.assertIn(line, begin)
         # the end, by time or by the player's Escape, puts the view back
-        end = s[s.index('(forceMovieEnd == 1)'):]
+        end = self.block(s, 'if ((u >= 1.0) or (forceMovieEnd == 1)) then')
         self.assertLess(end.index('setCameraPosition(cutView);'), end.index('EndMovieMode;'))
-        self.assertIn('setCameraRotation(cutRot);', end)
-        self.assertIn('setCameraZoom(cutFov);', end)
+        for line in ('setCameraRotation(cutRot);', 'setCameraZoom(cutFov);', 'cutPlaying = 0;', 'cutDone1 = 1;'):
+            self.assertIn(line, end)
 
     def test_fly_in_starts_over_its_objective(self):
         s = self.script(self.FLY)
@@ -719,14 +727,54 @@ class Cutscenes(unittest.TestCase):
         self.assertNotIn('- -', s)
 
     def test_not_in_the_headset(self):
-        # the head is the camera there: the cut is skipped
+        # the head is the camera there: the cut is marked done, not played
         s = self.script(self.FLY)
-        self.assertIn('if (isVR) then', s)
+        vr = self.block(s, 'if (isVR) then').split('else')[0]
+        self.assertIn('cutDone1 = 1;', vr)
+        self.assertNotIn('SetMovieMode', vr)
+
+    def test_look_circles_a_point(self):
+        s = self.script(self.LOOK % 'field')
+        self.assertIn('cutPos[0] = 500.500;', s)
+        self.assertIn('cutPos[1] = 600.250;', s)
+        self.assertIn('cutCam[1] = cutRot[1] + 40.000 * u;', s)
+        self.assertIn('cutCam[2] = 800.000;', s)
+        self.assertIn('cutCam[0] = cutRot[0];', s)
+
+    def test_an_objective_sets_a_cut_off(self):
+        # "field" is objective 0
+        s = self.script(self.LOOK % 'field')
+        self.assertIn('if ((cutPlaying == 0) and (cutDone1 == 0) and (checkObjectiveStatus(0) == 1)) then', s)
+        self.assertNotIn('ScenarioResult = -1;', s)
+
+    def test_a_win_cut_holds_the_ending(self):
+        # the engine ends a won mission 5 s on unless the script returns -1
+        s = self.script(self.LOOK % 'win')
+        hold = self.block(s, 'if ((cutDone1 == 0) and (getMissionStatus == 1)) then')
+        self.assertIn('ScenarioResult = -1;', hold)
+        end = self.block(s, 'if ((u >= 1.0) or (forceMovieEnd == 1)) then')
+        self.assertIn('ScenarioResult = PLAYING;', end)
+        # in VR it is not played, and the ending is let go
+        self.assertIn('ScenarioResult = PLAYING;', self.block(s, 'if (isVR) then').split('else')[0])
+
+    def test_a_lose_cut_waits_for_a_loss(self):
+        s = self.script(self.LOOK % 'lose')
+        self.assertIn('if ((cutDone1 == 0) and (getMissionStatus == 2)) then', s)
+
+    def test_an_ending_cancels_the_cuts_still_waiting(self):
+        s = self.script(self.LOOK % 'win' + self.LOOK % 'hangar')
+        begin = self.block(s, 'if ((cutPlaying == 0) and (cutDone1 == 0) and (getMissionStatus == 1)) then')
+        self.assertIn('cutDone2 = 1;', begin)
+        # the ending's code comes first, so it wins a frame where both fire
+        self.assertLess(s.index('getMissionStatus == 1)) then'), s.index('checkObjectiveStatus(1) == 1)) then'))
 
     def test_cutscene_errors(self):
         cases = [('[[cutscene]]\nwhen = "later"\nfly_in = { over = [0, 0] }\n\n', 'when'),
                  ('[[cutscene]]\nwhen = "start"\n\n', 'fly_in'),
+                 ('[[cutscene]]\nwhen = "start"\nfly_in = { over = [0, 0] }\nlook = { at = [0, 0] }\n\n',
+                  'one of'),
                  ('[[cutscene]]\nwhen = "start"\nfly_in = { over = "nowhere" }\n\n', 'nowhere'),
+                 ('[[cutscene]]\nwhen = "win"\nlook = { at = "nowhere" }\n\n', 'nowhere'),
                  ('[[cutscene]]\nwhen = "start"\nfly_in = { over = [0, 0], seconds = 0 }\n\n', 'seconds'),
                  ('[[cutscene]]\nwhen = "start"\nvoice = "a b"\nfly_in = { over = [0, 0] }\n\n', 'voice'),
                  (self.FLY + self.FLY, 'one')]
