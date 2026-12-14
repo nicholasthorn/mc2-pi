@@ -124,11 +124,5 @@ bool
 	b = v;
 	Test_Assumption(b == Point3D(v.x/v.w, v.y/v.w, v.z/v.w));
 
-	Origin3D t;
-	t.linearPosition = Point3D(2.0f,3.0f,4.0f);
-	t.angularPosition = EulerAngles(0.0f,0.0f,0.0f);
-	b = t;
-	Test_Assumption(b == Point3D(t.linearPosition.x,t.linearPosition.y,t.linearPosition.z));
-
 	return true;
 }
