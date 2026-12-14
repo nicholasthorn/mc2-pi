@@ -124,7 +124,8 @@ each runs CI's sanitized smoke and the multiplayer battle.
      is gone frees the block instead of leaking it. `[MEM] peak resident`
      (WSL, llvmpipe, desktop GL, 3000 frames): mc2_01 273 MB, mc2_03 294 MB,
      mc2_19 295 MB before; 273, 294 and 296 MB after.
-   - **`code/`, 25 classes**, next PR: `systemHeap` (`ArtilleryChunk`,
+   - **`code/`, 25 classes** (branch `heap-slice4-code`, PR #240):
+     `systemHeap` (`ArtilleryChunk`,
      `Commander`, `WeaponFireChunk`, `WeaponHitChunk`, `MoverGroup`,
      `MovePathManager`, `MoveChunk`, `StatusChunk`, `WorldChunk`,
      `MultiPlayer`, `GameObjectManager`, `TacticalOrder`,
@@ -133,9 +134,22 @@ each runs CI's sanitized smoke and the multiplayer battle.
      `TargetPriorityList`, `MechWarrior`), `objectCache` (`GameObject`),
      `objectTypeCache` (`ObjectType`), `collisionHeap` (`CollisionGrid`)
      and `radioHeap` (`Radio`).
-     `Radio::operator new` also clears the radio list and creates
-     `radioHeap` on first use: that set-up has to move (to the constructor
-     or a static set-up call), not just go.
+     - `Radio::operator new` also cleared the radio list and made
+       `radioHeap` on first use. That set-up is now `Radio::setupList`, called
+       by the constructor. `radioHeap` stays, because `radio.cpp` still
+       mallocs its messages from it until slice 5.
+     - `ObjectType` keeps its `operator delete`, now forwarding to
+       `::operator delete`. Its guard reads `inUse()` after the destructor
+       ran and does not free a type still in use; the remaster keeps it
+       the same way.
+     - `CollisionGrid`'s `new` returned null when the collision heap was
+       not ready. It is only made after that heap, in
+       `CollisionSystem::init`, so nothing relied on that.
+     - Radios are still never deleted: shutdown drops the list and the
+       heap, as before ("Decided for us").
+     - `[MEM] peak resident`: mc2_01 272 MB, mc2_03 294 MB, mc2_19 283 MB.
+       mc2_19 varies between runs of one binary: the `mclib/` build gave
+       both 296 and 283 MB.
    - Not in this slice: the `Stuff::MemoryBlock` pools behind the `Stuff`
      containers and `MLRIndexedPolyMesh` (not a named heap; the remaster
      removed `MemoryBlock` too, a candidate after slice 6), and the unused
