@@ -305,3 +305,9 @@ HGOSHEAP __stdcall gos_GetCurrentHeap (void) { return NULL; }
 
 // gosFX's heap handle, set by gosFX::InitializeClasses (gosfx.cpp, not linked)
 namespace gosFX { HGOSHEAP Heap = NULL; }
+
+// Statistics and debugger menu registration (stuff.cpp, the Stuff matrix and
+// rotation class init, gosFX, MLR): no debugger in tests.
+void __stdcall AddStatistic (const char*, const char*, gosType, void*, DWORD) {}
+void __stdcall AddDebuggerMenuItem (const char*, bool (__stdcall*)(), void (__stdcall*)(),
+	bool (__stdcall*)(), DWORD (__stdcall*)(const char*, DWORD)) {}

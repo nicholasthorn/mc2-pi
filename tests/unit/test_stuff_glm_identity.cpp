@@ -9,8 +9,6 @@
 // wraps on glm::mod, every inverse, the quaternion normalize, the 4-term vector transform; and the double C sin/cos
 // (Stuff::Sin binds sinf with GCC).
 #include <stuff/stuff.hpp>
-#include "math/glm_config.h"
-#include "math/mc2_math.h"
 #include "math/stuff_glm_bridge.h"
 #include "doctest.h"
 
@@ -29,20 +27,6 @@
 #error "Bit identity needs precise floating point (no fast math)"
 #endif
 
-// Link stubs: the class-init and diagnostic code of rotation.cpp and the matrix files, never called here, names these
-// engine services.
-void __stdcall AddStatistic(const char*, const char*, gosType, void*, DWORD) {}
-void __stdcall AddDebuggerMenuItem(const char*, bool(__stdcall*)(), void(__stdcall*)(), bool(__stdcall*)(),
-	DWORD(__stdcall*)(const char*, DWORD))
-{
-}
-namespace Stuff {
-bool Small_Enough(const Vector4D& v, Scalar e)
-{
-	return Small_Enough(v.x, e) && Small_Enough(v.y, e) && Small_Enough(v.z, e) && Small_Enough(v.w, e);
-}
-} // namespace Stuff
-
 namespace {
 constexpr unsigned seed = 0x53545546;
 constexpr unsigned randomCases = 100000;
@@ -60,12 +44,14 @@ struct Corpus {
 	void record(const char* name, bool required, bool equal)
 	{
 		auto& row = rows[name];
-		row.requireIdentity = row.requireIdentity || required;
+		row.requireIdentity = required;
 		++row.samples;
 		row.mismatches += !equal;
 	}
-	void scalar(const char* name, float old, float candidate) { record(name, false, same(old, candidate)); }
-	void exact(const char* name, float old, float candidate) { record(name, true, same(old, candidate)); }
+	void scalar(const char* name, float old, float candidate, bool required = false)
+	{
+		record(name, required, same(old, candidate));
+	}
 	void vector(const char* name, const Stuff::Vector3D& old, glm::vec3 candidate, bool required = false)
 	{
 		record(name, required, same(old.x, candidate.x) && same(old.y, candidate.y) && same(old.z, candidate.z));
@@ -79,9 +65,9 @@ struct Corpus {
 				equal = equal && same(old(r, c), candidate[c][r]);
 		record(name, required, equal);
 	}
-	void quaternion(const char* name, const Stuff::UnitQuaternion& old, glm::quat candidate)
+	void quaternion(const char* name, const Stuff::UnitQuaternion& old, glm::quat candidate, bool required = false)
 	{
-		record(name, false, same(old.x, candidate.x) && same(old.y, candidate.y) && same(old.z, candidate.z) &&
+		record(name, required, same(old.x, candidate.x) && same(old.y, candidate.y) && same(old.z, candidate.z) &&
 			same(old.w, candidate.w));
 	}
 };
@@ -105,15 +91,15 @@ void vectors(Corpus& corpus, const Stuff::Vector3D& a, const Stuff::Vector3D& b,
 	corpus.vector("vector.subtract", out.Subtract(a, b), ga - gb, true);
 	corpus.vector("vector.scale", out.Multiply(a, t), ga * t, true);
 	corpus.vector("vector.component-multiply", out.Multiply(a, b), ga * gb, true);
-	corpus.vector("vector.add-scaled", out.AddScaled(a, b, t), ga + gb * t);
-	corpus.vector("vector.combine", out.Combine(a, t, b, 1.0f - t), t * ga + (1.0f - t) * gb);
+	corpus.vector("vector.add-scaled", out.AddScaled(a, b, t), ga + gb * t, true);
+	corpus.vector("vector.combine", out.Combine(a, t, b, 1.0f - t), t * ga + (1.0f - t) * gb, true);
 	corpus.vector("vector.lerp", out.Lerp(a, b, t), glm::mix(ga, gb, t));
 	corpus.vector("exact.lerp", out.Lerp(a, b, t), mc2::math::lerp(ga, gb, t), true);
-	corpus.vector("vector.cross", out.Cross(a, b), glm::cross(ga, gb));
-	corpus.scalar("vector.dot", a * b, glm::dot(ga, gb));
-	corpus.scalar("vector.length-squared", a.GetLengthSquared(), glm::dot(ga, ga));
-	corpus.scalar("vector.length", a.GetLength(), glm::length(ga));
-	corpus.scalar("vector.approximate-length", a.GetApproximateLength(), glm::length(ga));
+	corpus.vector("vector.cross", out.Cross(a, b), glm::cross(ga, gb), true);
+	corpus.scalar("vector.dot", a * b, glm::dot(ga, gb), true);
+	corpus.scalar("vector.length-squared", a.GetLengthSquared(), glm::dot(ga, ga), true);
+	corpus.scalar("vector.length", a.GetLength(), glm::length(ga), true);
+	corpus.scalar("vector.approximate-length", a.GetApproximateLength(), glm::length(ga), true);
 	if (!Stuff::Small_Enough(t)) {
 		corpus.vector("vector.scalar-divide", out.Divide(a, t), ga / t);
 		corpus.vector("exact.divide", out.Divide(a, t), mc2::math::divide(ga, t), true);
@@ -122,10 +108,10 @@ void vectors(Corpus& corpus, const Stuff::Vector3D& a, const Stuff::Vector3D& b,
 		corpus.vector("vector.component-divide", out.Divide(a, b), ga / gb, true);
 	const float length = a.GetLength();
 	if (std::isfinite(length) && !Stuff::Small_Enough(length)) {
-		corpus.vector("vector.normalize", out.Normalize(a), glm::normalize(ga));
+		corpus.vector("vector.normalize", out.Normalize(a), glm::normalize(ga), true);
 		corpus.vector("exact.normalize", out.Normalize(a), mc2::math::normalizeExact(ga), true);
 		Stuff::UnitVector3D unit(a);
-		corpus.vector("unit-vector.normalize", unit, glm::normalize(ga));
+		corpus.vector("unit-vector.normalize", unit, glm::normalize(ga), true);
 		corpus.vector("exact.unit-vector", unit, mc2::math::normalizeExact(ga), true);
 	}
 	Stuff::Point3D point;
@@ -136,25 +122,27 @@ void vectors(Corpus& corpus, const Stuff::Vector3D& a, const Stuff::Vector3D& b,
 	// Short chains the movers run every frame: a distance, an integration step, a step along a line of sight.
 	Stuff::Vector3D delta;
 	delta.Subtract(a, b);
-	corpus.scalar("chain.path-distance", delta.GetApproximateLength(), glm::distance(ga, gb));
+	corpus.scalar("chain.path-distance", delta.GetApproximateLength(), glm::distance(ga, gb), true);
 	Stuff::Vector3D velocity, position;
 	velocity.Multiply(b, t);
 	position.Add(a, velocity);
-	corpus.vector("chain.mover-integration", position, ga + gb * t);
+	corpus.vector("chain.mover-integration", position, ga + gb * t, true);
 	if (std::isfinite(delta.GetLength()) && !Stuff::Small_Enough(delta.GetLength())) {
 		Stuff::Vector3D direction, step;
 		direction.Normalize(delta);
 		step.Multiply(direction, t);
 		position.Add(b, step);
-		corpus.vector("chain.line-of-sight-step", position, gb + glm::normalize(ga - gb) * t);
+		corpus.vector("chain.line-of-sight-step", position, gb + glm::normalize(ga - gb) * t, true);
 	}
 }
 
 void scalars(Corpus& corpus, float x, float y)
 {
 	const float positive = std::fabs(x);
-	corpus.scalar("scalar.sqrt", Stuff::Sqrt(positive), glm::sqrt(positive));
-	corpus.scalar("scalar.approximate-sqrt", Stuff::SqrtApproximate(positive), glm::sqrt(positive));
+	corpus.scalar("scalar.sqrt", Stuff::Sqrt(positive), glm::sqrt(positive), true);
+	corpus.scalar("scalar.approximate-sqrt", Stuff::SqrtApproximate(positive), glm::sqrt(positive), true);
+	// The trig rows stay characterized: Stuff's sin and cos bind the float or the double C function by platform (the
+	// remaster found MSVC files with only <math.h> bind the double one).
 	corpus.scalar("scalar.sin", Stuff::Sin(x), glm::sin(x));
 	corpus.scalar("scalar.cos", Stuff::Cos(x), glm::cos(x));
 	corpus.scalar("scalar.tan", Stuff::Tan(x), glm::tan(x));
@@ -170,11 +158,11 @@ void scalars(Corpus& corpus, float x, float y)
 	if (!Stuff::Small_Enough(x) || !Stuff::Small_Enough(y))
 		corpus.scalar("double.atan2", Stuff::Arctan(y, x), mc2::math::atan2D(y, x));
 	corpus.scalar("double.acos", Stuff::Arccos(bounded), mc2::math::acosD(bounded));
-	corpus.exact("exact.wrap-static", Stuff::Radian::Normalize(x), mc2::math::wrapAngleStatic(x));
+	corpus.scalar("exact.wrap-static", Stuff::Radian::Normalize(x), mc2::math::wrapAngleStatic(x), true);
 	{
 		Stuff::Radian member(x);
 		member.Normalize();
-		corpus.exact("exact.wrap-member", member.angle, mc2::math::wrapAngleMember(x));
+		corpus.scalar("exact.wrap-member", member.angle, mc2::math::wrapAngleMember(x), true);
 	}
 	const Stuff::SinCosPair pair{Stuff::Radian(x)};
 	corpus.scalar("angle.sincos-sin", pair.sine, glm::sin(x));
@@ -212,10 +200,11 @@ void matrices(Corpus& corpus, std::mt19937& rng, unsigned index)
 	corpus.vector("exact.transform-vector", transformed, mc2::math::transformVector(toGlm(v), ga), true);
 	Stuff::Point3D p(v), point;
 	point.Multiply(p, a);
-	corpus.vector("exact.transform-point", point, mc2::math::transformPoint(toGlm(p), ga));
+	corpus.vector("exact.transform-point", point, mc2::math::transformPoint(toGlm(p), ga), true);
 	Stuff::Point3D world;
 	world.Multiply(point, b);
-	corpus.vector("chain.row-transform", world, mc2::math::transformPoint(mc2::math::transformPoint(toGlm(p), ga), gb));
+	corpus.vector("chain.row-transform", world,
+		mc2::math::transformPoint(mc2::math::transformPoint(toGlm(p), ga), gb), true);
 	const float determinant = a(0, 0) * (a(1, 1) * a(2, 2) - a(1, 2) * a(2, 1)) +
 		a(0, 1) * (a(1, 2) * a(2, 0) - a(1, 0) * a(2, 2)) + a(0, 2) * (a(1, 0) * a(2, 1) - a(1, 1) * a(2, 0));
 	if (!Stuff::Small_Enough(determinant)) {
@@ -234,7 +223,7 @@ void matrices(Corpus& corpus, std::mt19937& rng, unsigned index)
 		corpus.matrix("bridge.matrix-round-trip", back, gma, 4, true);
 	}
 	mo.Multiply(ma, mb);
-	corpus.matrix("matrix.multiply", mo, gma * gmb, 4);
+	corpus.matrix("matrix.multiply", mo, gma * gmb, 4, true);
 	mo.Invert(ma);
 	corpus.matrix("matrix.inverse", mo, glm::inverse(gma), 4);
 	Stuff::LinearMatrix4D la(true), lb(true), lo;
@@ -247,7 +236,7 @@ void matrices(Corpus& corpus, std::mt19937& rng, unsigned index)
 	lb(3, 1) = smallRand();
 	lb(3, 2) = smallRand();
 	lo.Multiply(la, lb);
-	corpus.matrix("linear.multiply", lo, toGlm(la) * toGlm(lb), 3);
+	corpus.matrix("linear.multiply", lo, toGlm(la) * toGlm(lb), 3, true);
 	lo.Invert(la);
 	corpus.matrix("linear.inverse", lo, glm::inverse(toGlm(la)), 3);
 	transformed.MultiplyByInverse(v, la);
@@ -259,7 +248,7 @@ void matrices(Corpus& corpus, std::mt19937& rng, unsigned index)
 	const glm::quat gqa(qa.w, qa.x, qa.y, qa.z), gqb(qb.w, qb.x, qb.y, qb.z);
 	Stuff::UnitQuaternion qo;
 	qo.Multiply(qa, qb);
-	corpus.quaternion("quaternion.multiply", qo, gqb * gqa);
+	corpus.quaternion("quaternion.multiply", qo, gqb * gqa, true);
 	qo = qa;
 	qo.Normalize();
 	corpus.quaternion("quaternion.normalize", qo, glm::normalize(gqa));
@@ -294,18 +283,6 @@ TEST_CASE("Stuff/glm identity corpus: the exact wrappers and the bridge match St
 			static_cast<float>(rng() >> 8) / 16777216.0f);
 		scalars(corpus, x, y);
 		matrices(corpus, rng, i);
-	}
-	// Plain glm ops shown identical to Stuff on every platform CI builds: a port may use them directly.
-	// Not the trig rows (scalar.sin, angle.sincos-*): Stuff's sin and cos bind the float or the double C function by
-	// platform (the remaster found MSVC files with only <math.h> bind the double one), so they stay characterized.
-	static const char* const identical[] = {"chain.line-of-sight-step",
-		"chain.mover-integration", "chain.path-distance", "chain.row-transform", "exact.transform-point",
-		"linear.multiply", "matrix.multiply", "quaternion.multiply", "scalar.approximate-sqrt", "scalar.sqrt",
-		"unit-vector.normalize", "vector.add-scaled", "vector.approximate-length", "vector.combine", "vector.cross",
-		"vector.dot", "vector.length", "vector.length-squared", "vector.normalize"};
-	for (const char* name : identical) {
-		REQUIRE(corpus.rows.count(name) == 1);
-		corpus.rows[name].requireIdentity = true;
 	}
 	std::printf("[STUFF_GLM] seed=%u random_cases=%u glm=1.0.1 scalar\n", seed, randomCases);
 	for (const auto& [name, row] : corpus.rows) {

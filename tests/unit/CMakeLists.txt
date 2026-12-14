@@ -349,13 +349,15 @@ if(MC2_FUZZ)
     endforeach()
 endif()
 
-# The Stuff/glm identity corpus (planning/future-features/STUFF-TO-GLM.md): the
-# Stuff math sources it compares against. Added after the fuzz targets, which
-# copy this target's sources and do not need them.
-set(MC2_STUFF_GLM_SOURCES
+# The Stuff/glm identity corpus (planning/future-features/STUFF-TO-GLM.md) and
+# the Stuff math sources it compares against. Kept in its own block, after the
+# fuzz targets (which copy this target's sources and do not need these), so
+# the long lists above, which other branches edit, stay untouched.
+target_sources(mc2_tests PRIVATE
     test_stuff_glm_identity.cpp
     ${MC2_SRC}/mclib/stuff/angle.cpp
     ${MC2_SRC}/mclib/stuff/vector3d.cpp
+    ${MC2_SRC}/mclib/stuff/vector4d.cpp
     ${MC2_SRC}/mclib/stuff/point3d.cpp
     ${MC2_SRC}/mclib/stuff/unitvector.cpp
     ${MC2_SRC}/mclib/stuff/matrix.cpp
@@ -363,5 +365,4 @@ set(MC2_STUFF_GLM_SOURCES
     ${MC2_SRC}/mclib/stuff/linearmatrix.cpp
     ${MC2_SRC}/mclib/stuff/rotation.cpp
 )
-target_sources(mc2_tests PRIVATE ${MC2_STUFF_GLM_SOURCES})
 set_source_files_properties(test_stuff_glm_identity.cpp PROPERTIES COMPILE_OPTIONS "${MC2_STRICT_WARNINGS}")
