@@ -87,6 +87,18 @@ TEST_CASE("game rules: a save that does not end as Mission::save leaves it gives
     writeSave("game_rules_save_noend.ims", logisticsFit(GameRules{}), false);
     CHECK_FALSE(readBack("game_rules_save_noend.ims").has_value());
 
+    // a last packet longer than "END" is rejected before it is read
+    {
+        PacketFile save;
+        REQUIRE(save.create("game_rules_save_bigend.ims") == NO_ERR);
+        save.reserve(8);
+        std::vector<unsigned char> big(4096, 0x41);
+        for (int packet = 0; packet < 4; ++packet)
+            save.writePacket(packet, big.data(), static_cast<unsigned int>(big.size()), STORAGE_TYPE_RAW);
+        save.close();
+    }
+    CHECK_FALSE(readBack("game_rules_save_bigend.ims").has_value());
+
     {
         PacketFile empty;
         REQUIRE(empty.create("game_rules_save_empty.ims") == NO_ERR);

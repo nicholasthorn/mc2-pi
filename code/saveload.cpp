@@ -702,11 +702,12 @@ void Mission::load (const char *loadFileName)
 	// which must be the ones the save was made with; the saved campaign's rules
 	// come with its logistics data near the end, so read its AI rule first, as
 	// the remaster does. All its rules are published once that data loads.
+	// Only the AI rule changes here, so the snapshot is not logged until then.
 	{
 		mc2::rules::GameRules rules = mc2::rules::current();
 		if (const std::optional<mc2::rules::GameRules> saved = mc2::rules::savedCampaignRules(loadFile))
-			rules.ai = saved->ai;
-		LogisticsData::publishRules(rules);
+			rules.ai = MPlayer ? 0 : saved->ai;
+		mc2::rules::publish(rules);
 	}
 
 	//-------------------------------------------

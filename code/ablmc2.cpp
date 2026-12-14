@@ -6546,12 +6546,17 @@ static bool magicProfileInstalled () {
 // for). Opening the corebrain logs which library runs.
 static std::string ruledBrainFile (std::string_view fName) {
 
+	static const char* const kCoreBrain = "data/missions/corebrain.abx";
 	const std::string key = mc2::brainpolicy::key(fName);
 	if (mc2::rules::current().ai != 1 || !mc2::brainpolicy::profileKey(key) ||
 		!mc2::brainpolicy::magicCampaign(gos_ActiveModId()) || gos_ResolveReadPath(key.c_str()) != key)
 		return {};
+	// Magic's warriors need Magic's library: none when the mission loads
+	// another one (stockOrMC2XFileName picks mc2xcore.abx without the stock file)
+	if (key != kCoreBrain && !fileExists(kCoreBrain))
+		return {};
 	const bool installed = magicProfileInstalled();
-	if (key == "data/missions/corebrain.abx") {
+	if (key == kCoreBrain) {
 		if (installed)
 			MC2_LOG(Io, Info, "[GAME_RULES] AI Magic Enhanced: brains from mods/magic-brain-1.45");
 		else

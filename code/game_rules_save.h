@@ -30,8 +30,10 @@ inline std::optional<GameRules> savedCampaignRules(PacketFile& save) {
         if (type != STORAGE_TYPE_NUL)
             break;
     }
+    // the size first: readPacket copies the whole packet
     char tag[4] = {};
-    if (end < 2 || save.readPacket(end, reinterpret_cast<unsigned char*>(tag)) != sizeof(tag) ||
+    if (end < 2 || save.seekPacket(end) != NO_ERR || save.getPacketSize() != sizeof(tag) ||
+        save.readPacket(end, reinterpret_cast<unsigned char*>(tag)) != sizeof(tag) ||
         std::memcmp(tag, "END", sizeof(tag)) != 0)
         return std::nullopt;
     const int logistics = end - 2;
