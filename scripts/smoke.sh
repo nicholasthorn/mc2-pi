@@ -160,6 +160,8 @@ export SDL_AUDIODRIVER=dummy
 # a STOP (Fatal, Assert, ABL fatal) ends the run: the default, set here so
 # an MC2_STOP_EXITS=0 left in the environment cannot keep a broken run going
 export MC2_STOP_EXITS=1
+# and an MC2_LOG that turns categories off cannot hide the [MISSION] and [BENCH] lines
+unset MC2_LOG
 
 RUN=()
 if [ "$USE_DISPLAY" = 1 ]; then

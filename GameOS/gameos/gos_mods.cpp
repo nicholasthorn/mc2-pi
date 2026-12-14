@@ -15,6 +15,7 @@
 #endif
 #include <vector>
 #include "Gates/gate_cold.h"
+#include "utils/mc2log.h"
 
 namespace {
 
@@ -58,16 +59,15 @@ mod_layers::Manifest manifestOf(const std::string& id)
         return m;
     }
     if (!mod_layers::parseManifest(text, m, error)) {
-        fprintf(stderr, "[mod] %s: %s; read as a mod with no dependencies\n", path.c_str(), error.c_str());
+        MC2_EVENT_NOVER(Assets, "mod", "{}: {}; read as a mod with no dependencies", path, error);
         m = mod_layers::Manifest();
         m.id = id;
         return m;
     }
     if (m.id != id)
-        fprintf(stderr, "[mod] %s names its id \"%s\": the folder name \"%s\" is used\n", path.c_str(),
-                m.id.c_str(), id.c_str());
+        MC2_EVENT_NOVER(Assets, "mod", "{} names its id \"{}\": the folder name \"{}\" is used", path, m.id, id);
     if (!m.schema.empty() && m.schema != "mc2-mod/1")
-        fprintf(stderr, "[mod] %s: unknown schema \"%s\", read as mc2-mod/1\n", path.c_str(), m.schema.c_str());
+        MC2_EVENT_NOVER(Assets, "mod", "{}: unknown schema \"{}\", read as mc2-mod/1", path, m.schema);
     return m;
 }
 
@@ -91,12 +91,11 @@ bool gos_ModsInit(int argc, char** argv)
 
     if (!active.empty()) {
         if (!mod_layers::validId(active)) {
-            fprintf(stderr, "[mod] \"%s\" is not a mod id (lowercase letters, digits, '.', '_', '-')\n",
-                    active.c_str());
+            MC2_EVENT_NOVER(Assets, "mod", "\"{}\" is not a mod id (lowercase letters, digits, '.', '_', '-')", active);
             return false;
         }
         if (!isDir("mods/" + active)) {
-            fprintf(stderr, "[mod] no mods/%s/ folder in the game folder\n", active.c_str());
+            MC2_EVENT_NOVER(Assets, "mod", "no mods/{}/ folder in the game folder", active);
             return false;
         }
     }
@@ -105,7 +104,7 @@ bool gos_ModsInit(int argc, char** argv)
         active, [](const std::string& id) { return manifestOf(id).dependencies; }, extra);
     for (const std::string& id : order) {
         if (!isDir("mods/" + id)) {
-            fprintf(stderr, "[mod] dependency '%s' not found in mods/, skipped\n", id.c_str());
+            MC2_EVENT_NOVER(Assets, "mod", "dependency '{}' not found in mods/, skipped", id);
             continue;
         }
         g_layers.push_back(id);
@@ -115,13 +114,13 @@ bool gos_ModsInit(int argc, char** argv)
     std::string line = "base";
     for (size_t i = g_layers.size(); i-- > 0;)
         line += " < " + g_layers[i];
-    printf("[mod] load order (lowest to highest priority): %s\n", line.c_str());
+    MC2_EVENT_NOVER_OUT(Assets, "mod", "load order (lowest to highest priority): {}", line);
     if (!active.empty()) {
         const mod_layers::Manifest m = manifestOf(active);
         std::string about = active;
         if (!m.name.empty())
             about += " (" + m.name + (m.version.empty() ? "" : " " + m.version) + ")";
-        printf("[mod] active: %s\n", about.c_str());
+        MC2_EVENT_NOVER_OUT(Assets, "mod", "active: {}", about);
     }
     fflush(stdout);
     return true;
