@@ -56,28 +56,33 @@ extern bool GeneralAlarm;
 //---------------------------------------------------------------------------
 void GameSoundSystem::purgeSoundSystem (void)
 {
-	wholeMsgDone = true;
-	currentMessage = NULL;
-	messagesInQueue = 0;
-	currentFragment = 0;
-	playingNoise = false;
 	gosAudio_DestroyResource(&radioHandle);	// a clip still playing at mission end leaked
 	//------------------------------------------------------------
-	// dump the Radio Message Queue.
+	// dump the Radio Message Queue. The clip above played from the current
+	// message's data, so it goes first. The pilots were deleted before this
+	// (MechWarrior::shutdown), so their message flags are not cleared.
+	// When the messages lived in the radio heap, deleting it freed nothing.
+	freeRadioData(currentMessage);
+	currentMessage = NULL;
+	for (long i=0;i<MAX_QUEUED_MESSAGES;i++)
+	{
+		freeRadioData(queue[i]);
+		queue[i] = NULL;
+	}
 	messagesInQueue = 0;
 	wholeMsgDone = true;
-	for (long i=0;i<MAX_QUEUED_MESSAGES;i++)
-		queue[i] = NULL;
+	currentFragment = 0;
+	playingNoise = false;
 
 	generalAlarmTimer = 0.0f;
 			
 	//---------------------------------------------------------
 	// Toss everybody's radio.  This MUST happen AFTER
 	// all of the currently queued radio messages are dumped.
-	// Radios all come from the Radio Heap now.  This dumps 'em.
+	// Warriors do not delete their radios; the list owns them.
 	for (long i=0;i<MAX_RADIOS;i++)
 	{
-		Radio::radioList[i] = NULL;
+		Radio::radioList[i].reset();
 		delete Radio::messagesFile[i];
 		Radio::messagesFile[i] = NULL; 
 	}
