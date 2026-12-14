@@ -160,6 +160,28 @@ each runs CI's sanitized smoke and the multiplayer battle.
    standard container where the block is an array that is grown or copied by
    hand. Then the named heaps go. One directory per PR, `mclib/` first, `code/`
    last.
+   - **`mclib/`** (#243, branch `heap-slice5-mclib`, stacked on #240):
+     - About 300 `Malloc` / `Free` / `calloc` sites become `malloc` /
+       `free` / `calloc`. They were converted mechanically (the heap
+       expression dropped, nothing else changed), then read.
+     - The heaps only `mclib` made go: terrain, tile and tile RAM, colour
+       map and colour map RAM, texture cache and texture string, sound,
+       appearance, and the crater shape heap nothing ever made.
+     - `TerrainTextures::update` used `tileRAMHeap` as its "not purged yet"
+       flag. That is now a bool, `tilesLoaded`.
+     - `File::readRAW` loses its heap argument.
+     - The LZ buffers are freed whenever the texture manager goes.
+     - `AppearanceTypeList::pointerCanBeDeleted` returns true, as it did
+       for the list's whole life.
+     - `TG_Shape` keeps plain `malloc` plus placement `new` and is now
+       destroyed through its destructor.
+     - cppcheck follows `malloc` where it did not follow `UserHeap::Malloc`.
+       `FullPathFileName` and `FloatHelp` now stop on a failed allocation,
+       and `EList::CreateElement` no longer reassigns its pointer.
+     - No standard containers. The hand-copied blocks (special-area
+       footprints, doors, ASE data, texture data) are raw pointer fields
+       read in several files, so changing their type is a separate change.
+     - `[MEM] peak resident` (mc2_01 / 03 / 19): 261 / 294 / 283 MB.
 6. **`system.cfg` heap sizes.** Keep reading them, so old configs load, and
    ignore them, as the remaster does.
 
