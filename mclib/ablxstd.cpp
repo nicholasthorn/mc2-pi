@@ -964,13 +964,14 @@ void execStdSetState (void) {
 
 void execStdGetFunctionHandle (void) {
 
-    assert(0 && "function handle is pointer cannot pass through int");
-
 	char* name = ABLi_popCharPtr();
 
+	// The handle used to be the function's address cut to 32 bits, which a
+	// 64-bit pointer does not survive (and could even cut to 0). callfunction
+	// never used it, so the handle is now only a found (1) / not found (0) flag.
 	SymTableNodePtr function = CurModule->findFunction(name, false);
 	if (function)
-		ABLi_pushInteger((unsigned int)reinterpret_cast<size_t>(function));
+		ABLi_pushInteger(1);
 	else
 		ABLi_pushInteger(0);
 }
