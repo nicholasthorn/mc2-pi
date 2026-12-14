@@ -19,8 +19,6 @@
 #include<string.h>
 #include<utils/str_bounded.h>
 
-extern UserHeapPtr systemHeap;
-
 HGOSFONT3D GameDebugWindow::font = NULL;
 long GameDebugWindow::fontHeight = 0;
 

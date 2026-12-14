@@ -181,9 +181,6 @@ void CraterManager::destroy (void)
 	
 	//----------------------------------------------
 	// Whack the Happy Crater Heaps
-	delete craterShpHeap;
-	craterShpHeap = NULL;
-	
 	delete craterPosHeap;
 	craterPosHeap = NULL;
 	

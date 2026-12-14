@@ -95,7 +95,6 @@ class SoundSystem
 		bool				fadeDown[MAX_DIGITAL_SAMPLES];
 		
 		unsigned long		soundHeapSize;
-		UserHeapPtr			soundHeap;
 		
 		unsigned long		numSoundBites;
 		SoundBite			*sounds;
@@ -177,7 +176,6 @@ class SoundSystem
 			memset(fadeDown,0,sizeof(bool)*MAX_DIGITAL_SAMPLES);
 			
 			soundHeapSize = 0;
-			soundHeap = NULL;
 
 			numSoundBites = 0;
 			sounds = NULL;

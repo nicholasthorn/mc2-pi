@@ -373,8 +373,6 @@ class MC_TextureManager
 		MC_HardwareVertexArrayNode 		*masterHardwareVertexNodes;			//Dynamically allocated from an MC Heap.
 		size_t							nextAvailableHardwareVertexNode;	//index to next available hardware vertex Node
 													
-		UserHeapPtr						textureCacheHeap;			//Heap used to cache textures from vidCard to system RAM.
-		UserHeapPtr						textureStringHeap;			//Heap used to store filenames of textures so no dupes.
 		bool 							textureManagerInstrumented;	//Texture Manager Instrumented.
 		long							totalCacheMisses;			//NUmber of times flush has been called.
 		
@@ -413,8 +411,6 @@ class MC_TextureManager
 		{
 			masterTextureNodes = NULL;
 
-			textureCacheHeap = NULL;
-			textureStringHeap = NULL;
 			textureManagerInstrumented = false;
 			totalCacheMisses = 0;
 			currentUsedTextures = 0;
@@ -1143,16 +1139,6 @@ class MC_TextureManager
 		// up GOS Handles which haven't been used in some time.  Some Time TBD 
 		// more accurately with time.
 		DWORD update (void);
-		
-		bool checkCacheHeap (void)
-		{
-			if (textureCacheHeap->totalCoreLeft() <= (TEXTURE_CACHE_SIZE - MAX_CACHE_SIZE))
-			{
-				return false;
-			}
-			
-			return true;
-		}
 		
 };
 

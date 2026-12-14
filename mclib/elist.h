@@ -1377,7 +1377,7 @@ ELIST_TPL_DEF inline bool EList<ELIST_TPL_ARG>::AddFirstElement(T_ARG New_Elemen
 // Note: m_pNext and m_pPrev are not initialized
 ELIST_TPL_DEF inline typename EList<ELIST_TPL_ARG>::ENode* EList<ELIST_TPL_ARG>::CreateElement(T_ARG New_Element)
 {
-	ENode*	pNode = (ENode*)systemHeap->Malloc( sizeof( ENode ) );	// Allocate memory for the node and data
+	ENode*	pNode = (ENode*)malloc(sizeof( ENode ) );	// Allocate memory for the node and data
 	if(!pNode)
 	{
 		return(NULL);						// return NULL if it fails
@@ -1392,7 +1392,7 @@ ELIST_TPL_DEF inline void EList<ELIST_TPL_ARG>::KillElement(ENode* pElement)
 {
 	gosASSERT(pElement);
 	pElement->m_Data.~T();			// Destruct the data component of the element
-	systemHeap->Free(pElement);					// Now free the element		
+	free(pElement);					// Now free the element		
 }
 	
 //-------------------------------------------------------------------------------------------------

@@ -397,26 +397,26 @@ long Camera::init (FitIniFilePtr cameraFile )
 	//Replace with TGL
 	if ( !worldLights ) // only do the alloc once
 	{
-		worldLights = (TG_LightPtr *)systemHeap->Malloc(sizeof(TG_LightPtr) * MAX_LIGHTS_IN_WORLD);
+		worldLights = (TG_LightPtr *)malloc(sizeof(TG_LightPtr) * MAX_LIGHTS_IN_WORLD);
 		memset(worldLights,0,sizeof(TG_LightPtr) * MAX_LIGHTS_IN_WORLD);
 		numLights = 2;
 
 		//---------------------------------------------------------
 		// First light is sun.
-		worldLights[0] = (TG_LightPtr)systemHeap->Malloc(sizeof(TG_Light));
+		worldLights[0] = (TG_LightPtr)malloc(sizeof(TG_Light));
 		worldLights[0]->init(TG_LIGHT_INFINITE);
 	}
 	
 	if ( !activeLights ) // only do the alloc once
 	{
-		activeLights = (TG_LightPtr *)systemHeap->Malloc(sizeof(TG_LightPtr) * MAX_LIGHTS_IN_WORLD);
+		activeLights = (TG_LightPtr *)malloc(sizeof(TG_LightPtr) * MAX_LIGHTS_IN_WORLD);
 		memset(activeLights,0,sizeof(TG_LightPtr) * MAX_LIGHTS_IN_WORLD);
 		numActiveLights = 0;
 	}
 	
 	if ( !terrainLights ) // only do the alloc once
 	{
-		terrainLights = (TG_LightPtr *)systemHeap->Malloc(sizeof(TG_LightPtr) * MAX_LIGHTS_IN_WORLD);
+		terrainLights = (TG_LightPtr *)malloc(sizeof(TG_LightPtr) * MAX_LIGHTS_IN_WORLD);
 		memset(terrainLights,0,sizeof(TG_LightPtr) * MAX_LIGHTS_IN_WORLD);
 		numTerrainLights = 0;
 	}
@@ -430,7 +430,7 @@ long Camera::init (FitIniFilePtr cameraFile )
 
 	//---------------------------------------------------------
 	// Second light is ambient.
-	worldLights[1] = (TG_LightPtr)systemHeap->Malloc(sizeof(TG_Light));
+	worldLights[1] = (TG_LightPtr)malloc(sizeof(TG_Light));
 	worldLights[1]->init(TG_LIGHT_AMBIENT);
 
 	//---------------------
@@ -531,25 +531,25 @@ void Camera::destroy (void)
 {
 	if (worldLights)
 	{
-		systemHeap->Free(worldLights[1]);
+		free(worldLights[1]);
 		worldLights[1] = NULL;
 
-		systemHeap->Free(worldLights[0]);
+		free(worldLights[0]);
 		worldLights[0] = NULL;
 
-		systemHeap->Free(worldLights);
+		free(worldLights);
 		worldLights = NULL;
 	}
 	
 	if (activeLights)
 	{
-		systemHeap->Free(activeLights);
+		free(activeLights);
 		activeLights = NULL;
 	}
 	
 	if (terrainLights)
 	{
-		systemHeap->Free(terrainLights);
+		free(terrainLights);
 		terrainLights = NULL;
 	}
 }

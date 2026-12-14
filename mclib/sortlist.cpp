@@ -35,7 +35,7 @@ long SortList::init (long _numItems) {
 	//-------------------------
 	// Create the sort list...
 	numItems = _numItems;
-	list = (SortListNode*)systemHeap->Malloc(sizeof(SortListNode) * numItems);
+	list = (SortListNode*)malloc(sizeof(SortListNode) * numItems);
 	if (!list)
 		Fatal(0, " Unable to init sortList ");
 	return(list == NULL);
@@ -102,7 +102,7 @@ void SortList::sort (bool descendingOrder) {
 
 void SortList::destroy (void) {
 
-	systemHeap->Free(list);
+	free(list);
 	list = NULL;
 }
 

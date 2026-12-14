@@ -196,7 +196,7 @@ long FitIniFile::afterOpen (void)
 		
 		//--------------------------------------------------------------------------
 		// Allocate RAM for the BlockInfoNodes.  Check if system Heap is available
-		fileBlocks = (IniBlockNode *)systemHeap->Malloc(sizeof(IniBlockNode) * totalBlocks);
+		fileBlocks = (IniBlockNode *)malloc(sizeof(IniBlockNode) * totalBlocks);
 		
 		gosASSERT(fileBlocks != NULL);
 
@@ -267,7 +267,7 @@ void FitIniFile::atClose (void)
 
 	//-----------------------------
 	// Free up the fileBlocks
-	systemHeap->Free(fileBlocks);
+	free(fileBlocks);
 	fileBlocks = NULL;
 }
 
