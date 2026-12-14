@@ -11,8 +11,8 @@ lost, with two shots (`fly_in`, `look`); three ABL functions for them
 (`getCameraAltitude`, `isVR`, `getObjectivesStatus`); and the three kinds on
 Thorin's first mission. Since then (same day): the cinematic camera, a
 script's switch for what `MC2_FREE_CAMERA` does, and a `staged` shot of
-keys on it. VR cuts and a cut of several shots are specified here, not
-built.
+keys on it. Then: in the headset, held views joined by fades ("VR").
+A cut of several shots is specified here, not built.
 
 ## What the engine already has
 
@@ -105,8 +105,7 @@ on the lance at the landing zone, which is then the player's view. Seen:
 4. **A save mid-cut.** No save can be taken in movie mode on the PC, but
    the Android suspend save can. On resume, the mission's load turns
    movie mode off while the script's cut goes on, with no bars and no
-   Escape, to its end. Only a flat Android build can reach this (VR plays
-   no cut); a script that calls `SetMovieMode` again would fix it.
+   Escape, to its end. Android builds can reach this; a script that calls `SetMovieMode` again would fix it.
 
 ## Shots
 
@@ -167,20 +166,39 @@ on the lance at the landing zone, which is then the player's view. Seen:
 
 In the headset the player's head sits at the game camera (`VR-HEAD-CAMERA.md`):
 a cut that moves the camera moves the player, which is the classic cause of
-motion sickness. Built: a cut does not play in VR (`isVR`: the script skips
-straight to the end). Later, in order of effort:
+motion sickness. Built: in the headset (`isVR`) a cut is held views, no
+moving camera (`render_vr_cut` in `build_mission.py`):
 
-1. Hard cuts only: each shot's first pose held, joined by a fade to black
-   (`FadeToColor`), no moving camera. Cheap, comfortable.
-2. The cut on a flat panel in front of the player (the game camera
-   rendered to a texture, the head free), as films are shown in VR. Needs
-   a render-to-texture path on both renderers.
+1. a fade to black (`FadeToColor`, 1 s) from the player's view;
+2. the shot's first pose (a fly-in high over its point, a look at the
+   circle's start, a staged shot's first key, on the cinematic camera),
+   the voice line, and the fade in;
+3. the pose held for the shot's length, or to the skip once the fade is in;
+4. black again, the player's view put back, the fade in, the end.
+
+Each step waits 1.1 s for its 1 s fade: `fadeToColor` ignores a fade asked
+for while one runs. The fade is whole seconds, because `execFadeToColor`
+reads its time into a `DWORD`: 0.5 s is 0, and the fade is ignored (the
+stock scripts' `fadeToColor(0, 0.1)` does nothing for the same reason;
+left as shipped). A cut is 3.3 s longer than its shot, a skipped one
+about 4.4 s in all. The headset keeps its own field of view (a staged key's
+`fov` is not set), and the head turns as ever: the pose is where the player
+stands and the direction they face.
+
+The fade is a screen-space quad drawn at the end of each eye's pass
+(`GameCamera::render`), so it fills each eye. The letterbox bars are drawn
+the same way and would sit on the player's face: in the headset they are
+not drawn. The flat game's cut is unchanged.
+
+Later: the cut on a flat panel in front of the player (the game camera
+rendered to a texture, the head free), as films are shown in VR. Needs a
+render-to-texture path on both renderers.
 
 ## Skipping
 
-Escape on a keyboard. To check on the Quest: which controller button sends
-Escape during movie mode (the menu button opens the in-game menu), and the
-same for a gamepad.
+Escape on a keyboard. On the Quest, the left controller's menu button
+(`gos_xr`: the "escape" action sends Escape), which in movie mode ends the
+cut (`MissionInterface::update`) and opens no menu. A gamepad: not checked.
 
 ## The spec format
 
@@ -217,7 +235,7 @@ fly-in 8 s, 90 degrees, 1500; look 6 s, 45 degrees, 900.
 
 1. A cut of several shots, and `direct.py` writing a board's picks as a
    mission's keys; poses in the spec.
-2. VR: hard cuts with fades, then the panel.
+2. VR: the cut on a panel (held views with fades are built).
 3. More triggers (an area, a unit, a time) and holding the loss of the
    whole lance.
 4. A shorter close for the bars after a cut that ends on the player's view.

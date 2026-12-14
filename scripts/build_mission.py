@@ -1335,9 +1335,51 @@ def _if(cond, then, other=None):
             ['endif;'])
 
 
-CUT_STATICS = [('integer', 'cutPlaying'), ('integer', 'cutStatus'), ('real', 'cutStart'), ('real', 'cutFov'),
-               ('real', 'u'), ('real[3]', 'cutView'), ('real[3]', 'cutRot'), ('real[3]', 'cutPos'),
+CUT_STATICS = [('integer', 'cutPlaying'), ('integer', 'cutStatus'), ('integer', 'cutVR'), ('real', 'cutStart'),
+               ('real', 'cutFov'), ('real', 'u'), ('real', 'cutE'), ('real[3]', 'cutView'), ('real[3]', 'cutRot'), ('real[3]', 'cutPos'),
                ('real[3]', 'cutCam')]
+
+
+# VR (INGAME-CUTSCENES.md, "VR"): a cut is the shot's first pose, held, with
+# fades to and from black between it and the player's view. Each step waits
+# VR_STEP for a fade of VR_FADE: a fade asked for while one runs is ignored.
+# Whole seconds: execFadeToColor reads the time as a whole number (a stock
+# fadeToColor(0, 0.1) does nothing).
+VR_FADE = 1.0
+VR_STEP = 1.1
+BLACK = 4278190080  # 0xFF000000, as the stock scripts write it
+
+
+def render_pose(c):
+    """A cut's first pose, held: a fly-in high over its point, a look at the
+    circle's start, a staged shot's first key. The headset keeps its own
+    field of view."""
+    if c['kind'] == 'staged':
+        key = c['keys'][0]
+        return (_staged_frame(['%.3f' % key[n] for n in STAGED_VALUES], None) +
+                ['setCameraPosition(cutPos);', 'setCameraRotation(cutCam);'])
+    return ['u = 0.0;'] + render_shot(c)
+
+
+def render_vr_cut(c, restore, finish):
+    """A cut in the headset, after its begin has faded to black (cutVR 1):
+    the pose and the voice, faded in (2), held for the shot's length or to
+    Escape, then black (3), the player's view faded in (4), done."""
+    pose = render_pose(c)
+    step = lambda n: ['cutVR = %d;' % n, 'cutStart = getTime;']
+    show = (pose + (['setCinematicCamera(true);'] if c['kind'] == 'staged' else []) +
+            (['playWave("%s", 0);' % c['voice']] if c['voice'] else []) +
+            ['fadeToColor(0, %.1f);' % VR_FADE] + step(2))
+    out = ['fadeToColor(%d, %.1f);' % (BLACK, VR_FADE)] + step(3)
+    ready = 'cutE >= %.1f' % VR_STEP
+    hold = pose + _if('cutE >= %.3f' % max(c['seconds'], VR_STEP), out,
+                      _if('forceMovieEnd == 1', _if(ready, out)))
+    back = restore + ['fadeToColor(0, %.1f);' % VR_FADE] + step(4)
+    done = ['EndMovieMode;', 'cutPlaying = 0;', 'cutVR = 0;'] + finish
+    return (['cutE = getTime - cutStart;'] +
+            _if('cutVR == 1', _if(ready, show),
+                _if('cutVR == 2', hold,
+                    _if('cutVR == 3', _if(ready, back), _if(ready, done)))))
 
 
 def render_cutscenes(cuts):
@@ -1349,8 +1391,8 @@ def render_cutscenes(cuts):
     the view back exactly. An ending cut returns -1 from the mission's
     first frame of a result, which holds the engine's ending
     (Mission::update) until the cut is over, and cancels the cuts still
-    waiting. In the headset, where the head is the camera, a cut is marked
-    done and not played. ABL evaluates both sides of an "and", so each
+    waiting. In the headset, where the head is the camera, a cut is held
+    views joined by fades (render_vr_cut), and nothing moves. ABL evaluates both sides of an "and", so each
     test is its own if, the cheap ones outside."""
     statics = CUT_STATICS + [('integer', 'cutDone%d' % n) for n in range(1, len(cuts) + 1)]
     decls = ''.join('\t\tstatic %s\t\t%s;\n' % kv for kv in statics)
@@ -1366,13 +1408,14 @@ def render_cutscenes(cuts):
     for n, c in enumerate(cuts, 1):
         ending = c['when'] in ENDINGS
         finish = ['cutDone%d = 1;' % n] + (['ScenarioResult = PLAYING;'] if ending else [])
+        flat = ((['setCinematicCamera(true);'] if c['kind'] == 'staged' else []) +
+                (['playWave("%s", 0);' % c['voice']] if c['voice'] else []))
         begin = (['getCameraPosition(cutView);', 'getCameraRotation(cutRot);', 'cutRot[2] = getCameraAltitude;',
                   'cutFov = getCameraZoom;', 'SetMovieMode;'] +
-                 (['setCinematicCamera(true);'] if c['kind'] == 'staged' else []) +
-                 (['playWave("%s", 0);' % c['voice']] if c['voice'] else []) +
+                 _if('isVR', ['fadeToColor(%d, %.1f);' % (BLACK, VR_FADE), 'cutVR = 1;'], flat) +
                  ['cutStart = getTime;', 'cutPlaying = %d;' % n] +
                  (['cutDone%d = 1;' % w for w in waiting] if ending else []))
-        start = _if('cutPlaying == 0', _if('isVR', finish, begin))
+        start = _if('cutPlaying == 0', begin)
         if ending:
             # hold the ending while the cut waits and plays
             start = _if('cutStatus == %d' % ENDINGS[c['when']], ['ScenarioResult = -1;'] + start)
@@ -1380,13 +1423,13 @@ def render_cutscenes(cuts):
             start = _if('checkObjectiveStatus(%d) == 1' % c['index'], start)
         code.append('// cut %d: %s, a %s' % (n, c['when'], c['kind'].replace('_', '-')))
         code += _if('cutDone%d == 0' % n, start)
-        code += _if('cutPlaying == %d' % n,
-                    ['u = (getTime - cutStart) / %.3f;' % c['seconds']] +
-                    _if('(u >= 1.0) or (forceMovieEnd == 1)',
-                        ['setCameraPosition(cutView);', 'setCameraRotation(cutRot);', 'setCameraZoom(cutFov);',
-                         'EndMovieMode;', 'cutPlaying = 0;'] + finish,
-                        render_staged(c) if c['kind'] == 'staged' else
-                        ['u = u * u * (3.0 - 2.0 * u);'] + render_shot(c)))
+        restore = ['setCameraPosition(cutView);', 'setCameraRotation(cutRot);', 'setCameraZoom(cutFov);']
+        flat = (['u = (getTime - cutStart) / %.3f;' % c['seconds']] +
+                _if('(u >= 1.0) or (forceMovieEnd == 1)',
+                    restore + ['EndMovieMode;', 'cutPlaying = 0;'] + finish,
+                    render_staged(c) if c['kind'] == 'staged' else
+                    ['u = u * u * (3.0 - 2.0 * u);'] + render_shot(c)))
+        code += _if('cutPlaying == %d' % n, _if('cutVR == 0', flat, render_vr_cut(c, restore, finish)))
     return decls, inits, ''.join('\t\t%s\n' % line for line in code)
 
 

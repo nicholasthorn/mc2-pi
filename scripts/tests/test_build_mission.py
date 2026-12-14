@@ -694,10 +694,11 @@ class Cutscenes(unittest.TestCase):
 
     def test_a_cut_reads_the_view_and_gives_it_back(self):
         s = self.script(self.FLY)
-        begin = self.block(s, 'if (isVR) then').split('else')[1]
+        begin = self.block(s, 'if (cutPlaying == 0) then')
         for line in ('getCameraPosition(cutView);', 'getCameraRotation(cutRot);', 'cutRot[2] = getCameraAltitude;',
-                     'cutFov = getCameraZoom;', 'SetMovieMode;', 'playWave("t1_intro", 0);', 'cutPlaying = 1;'):
+                     'cutFov = getCameraZoom;', 'SetMovieMode;', 'cutPlaying = 1;'):
             self.assertIn(line, begin)
+        self.assertIn('playWave("t1_intro", 0);', self.block(s, 'if (isVR) then').split('else')[1])
         # the end, by time or by the player's Escape, puts the view back
         end = self.block(s, 'if ((u >= 1.0) or (forceMovieEnd == 1)) then')
         self.assertLess(end.index('setCameraPosition(cutView);'), end.index('EndMovieMode;'))
@@ -726,12 +727,54 @@ class Cutscenes(unittest.TestCase):
         self.assertIn('cutPos[0] = -4970.000 + (cutView[0] + 4970.000) * u;', s)
         self.assertNotIn('- -', s)
 
-    def test_not_in_the_headset(self):
-        # the head is the camera there: the cut is marked done, not played
+    def vr_steps(self, s):
+        # the headset's cut, after its begin: steps 1 to 4, each in the
+        # last one's else
+        vr = self.block(s, 'if (cutVR == 0) then').split('\n', 1)[1]
+        return vr[vr.index('cutE = getTime - cutStart;'):]
+
+    def test_in_the_headset_held_views_and_fades(self):
+        # the head is the camera there: no moving camera, the shot's first
+        # pose held between fades to black
         s = self.script(self.FLY)
-        vr = self.block(s, 'if (isVR) then').split('else')[0]
-        self.assertIn('cutDone1 = 1;', vr)
-        self.assertNotIn('SetMovieMode', vr)
+        begin = self.block(s, 'if (isVR) then').split('else')[0]
+        self.assertIn('fadeToColor(4278190080, 1.0);', begin)
+        self.assertIn('cutVR = 1;', begin)
+        self.assertNotIn('playWave', begin)
+        vr = self.vr_steps(s)
+        show = self.block(vr, 'if (cutVR == 1) then')
+        # black first, then the pose (the fly-in high over its point, u = 0),
+        # the voice and the fade in
+        self.assertIn('if (cutE >= 1.1) then', show)
+        self.assertLess(show.index('u = 0.0;'), show.index('cutPos[0] = 500.500 + (cutView[0] - 500.500) * u;'))
+        self.assertLess(show.index('setCameraRotation(cutCam);'), show.index('playWave("t1_intro", 0);'))
+        self.assertIn('fadeToColor(0, 1.0);', show)
+        self.assertNotIn('u = (getTime', vr)
+        self.assertNotIn('3.0 - 2.0 * u', vr)
+        # held for the shot's length (6 s), or to Escape once the fade is in
+        hold = self.block(vr, 'if (cutVR == 2) then')
+        self.assertIn('setCameraPosition(cutPos);', hold)
+        self.assertIn('if (cutE >= 6.000) then', hold)
+        self.assertIn('if (forceMovieEnd == 1) then', hold)
+        # then black, the player's view, the fade in, and done
+        back = self.block(vr, 'if (cutVR == 3) then')
+        self.assertLess(back.index('setCameraPosition(cutView);'), back.index('fadeToColor(0, 1.0);'))
+        done = back[back.index('cutVR = 4;'):]
+        self.assertLess(done.index('EndMovieMode;'), done.index('cutDone1 = 1;'))
+        self.assertIn('cutVR = 0;', done)
+        self.assertNotIn(' and ', vr)
+
+    def test_in_the_headset_a_look_and_a_staged_shot_hold_their_start(self):
+        look = self.vr_steps(self.script(self.LOOK % 'field'))
+        self.assertIn('cutCam[1] = cutRot[1] + 40.000 * u;', self.block(look, 'if (cutVR == 2) then'))
+        staged = self.vr_steps(self.script(self.STAGED))
+        show = staged[:staged.index('if (cutVR == 3) then')]
+        # the first key, on the cinematic camera, the headset's own field of view
+        self.assertIn('cutCam[0] = -4.000;', show)
+        self.assertIn('cutCam[2] = 90.000;', show)
+        self.assertIn('setCinematicCamera(true);', show)
+        self.assertNotIn('setCameraZoom', show)
+        self.assertNotIn('12.000', staged)
 
     def test_look_circles_a_point(self):
         s = self.script(self.LOOK % 'field')
@@ -757,8 +800,8 @@ class Cutscenes(unittest.TestCase):
         self.assertLess(hold.index('ScenarioResult = -1;'), hold.index('if (cutPlaying == 0) then'))
         end = self.block(s, 'if ((u >= 1.0) or (forceMovieEnd == 1)) then')
         self.assertIn('ScenarioResult = PLAYING;', end)
-        # in VR it is not played, and the ending is let go
-        self.assertIn('ScenarioResult = PLAYING;', self.block(s, 'if (isVR) then').split('else')[0])
+        # in VR too the ending is let go when the cut is done
+        self.assertIn('ScenarioResult = PLAYING;', self.vr_steps(s).split('cutVR = 4;')[1])
 
     def test_a_lose_cut_waits_for_a_loss(self):
         s = self.script(self.LOOK % 'lose')
@@ -802,7 +845,7 @@ class Cutscenes(unittest.TestCase):
 
     def test_a_staged_shot_is_on_the_cinematic_camera(self):
         s = self.script(self.STAGED)
-        begin = self.block(s, 'if (isVR) then').split('else')[1]
+        begin = self.block(s, 'if (cutPlaying == 0) then')
         self.assertLess(begin.index('SetMovieMode;'), begin.index('setCinematicCamera(true);'))
         play = self.block(s, 'if (cutPlaying == 1) then')
         self.assertIn('u = (getTime - cutStart) / 6.000;', play)
