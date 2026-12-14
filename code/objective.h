@@ -276,11 +276,15 @@ public:
 };
 
 class CCaptureOrDestroySpecificEnemyUnit: public CSpecificEnemyUnitObjectiveCondition {
+	long m_startTeam;	// who held it at mission start (FailureStatus)
 public:
-	CCaptureOrDestroySpecificEnemyUnit(int alignment) : CSpecificEnemyUnitObjectiveCondition(alignment) {}
+	CCaptureOrDestroySpecificEnemyUnit(int alignment) : CSpecificEnemyUnitObjectiveCondition(alignment) { m_startTeam = -1; }
 	condition_species_type Species() { return CAPTURE_OR_DESTROY_SPECIFIC_ENEMY_UNIT; }
 	bool Read( FitIniFile* missionFile );
+	bool Save( FitIniFile* file );
+	virtual void CastAndCopy(const CObjectiveCondition *pMaster) { (*this) = (*(dynamic_cast<const CCaptureOrDestroySpecificEnemyUnit *>(pMaster))); }
 	objective_status_type Status();
+	objective_status_type FailureStatus();
 	EString Description() {
 		EString retval = "CaptureOrDestroySpecificEnemyUnit"; /* needs to be put somewhere localizable */
 		return retval;
@@ -288,11 +292,15 @@ public:
 };
 
 class CCaptureOrDestroySpecificStructure: public CSpecificStructureObjectiveCondition {
+	long m_startTeam;	// who held it at mission start (FailureStatus)
 public:
-	CCaptureOrDestroySpecificStructure(int alignment) : CSpecificStructureObjectiveCondition(alignment) {}
+	CCaptureOrDestroySpecificStructure(int alignment) : CSpecificStructureObjectiveCondition(alignment) { m_startTeam = -1; }
 	condition_species_type Species() { return CAPTURE_OR_DESTROY_SPECIFIC_STRUCTURE; }
 	bool Read( FitIniFile* missionFile );
+	bool Save( FitIniFile* file );
+	virtual void CastAndCopy(const CObjectiveCondition *pMaster) { (*this) = (*(dynamic_cast<const CCaptureOrDestroySpecificStructure *>(pMaster))); }
 	objective_status_type Status();
+	objective_status_type FailureStatus();
 	EString Description() {
 		EString retval = "CaptureOrDestroySpecificStructure"; /* needs to be put somewhere localizable */
 		return retval;
