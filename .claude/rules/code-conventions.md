@@ -43,6 +43,12 @@ New code (new files, or substantial new functions):
 - Put pure logic in a file with no GL / SDL dependency so it can be unit-tested.
 - Platform differences go behind `GameOS/`, not as `#ifdef`s scattered through
   `code/`.
+- Log through `GameOS/gameos/utils/mc2log.h` (`MC2_LOG(Cat, Level, "{}", x)`,
+  the Vulkan remaster's API): format strings are checked at compile time, and
+  `MC2_LOG=cat:level,...` picks what prints. Tagged lines that scripts read
+  (`[MISSION]`, `[BENCH]`, ...) are `MC2_EVENT_NOVER_OUT(Cat, "TAG", ...)`, which
+  keeps their bytes. Formatting without logging: `mc2::fmt::format` /
+  `to_buf` (`mclib/mc2format.h`), until the Pi's GCC has `std::format`.
 
 ## Paths and files
 

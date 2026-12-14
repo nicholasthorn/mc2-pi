@@ -38,6 +38,8 @@ add_executable(mc2_tests
     test_iconsheet.cpp
     test_str_bounded.cpp
     test_gate.cpp
+    test_mc2format.cpp
+    test_mc2log.cpp
     test_frame_stats.cpp
     test_benchscenario.cpp
     test_tga_writer.cpp
@@ -219,7 +221,7 @@ set_source_files_properties(
     test_fst_roundtrip.cpp test_lzdecomp.cpp test_paths.cpp test_pixel_repack.cpp test_routines.cpp
     test_audio_pan.cpp test_globalmapio.cpp test_frame_stats.cpp test_benchscenario.cpp
     test_uismokewalk.cpp test_iconsheet.cpp test_vr_edge_fade.cpp
-    test_tga_writer.cpp test_render_heuristics.cpp test_hud_layout.cpp test_jpeg_decode.cpp test_pe_strings.cpp test_typename.cpp test_missaim.cpp test_mechtypefit.cpp test_campaignglobals.cpp test_mc2xart.cpp test_shopfilter.cpp test_formation.cpp test_mc2xsupport.cpp test_mc2xhud.cpp test_str_bounded.cpp test_image_tga.cpp test_stereo.cpp test_vr_eye.cpp test_vr_controls.cpp test_table_anchor.cpp test_ar_view.cpp test_touch_gestures.cpp test_touch_bar.cpp test_screen_keyboard.cpp test_input_latch.cpp test_csvfield.cpp test_args_file.cpp test_data_manifest.cpp test_mod_layers.cpp test_screen_fit.cpp test_log_file.cpp test_estring.cpp test_wave_parse.cpp test_pqueue.cpp test_pqueue_contract.cpp test_file_family.cpp test_file_hardening.cpp test_memorystream.cpp test_cast_census.cpp test_fcurve.cpp test_image_bmp.cpp test_platform_str.cpp test_abl_concat.cpp test_abl_longline.cpp test_tga_readers.cpp test_move_save_bounds.cpp test_group_goals.cpp test_tonnage_table.cpp test_txmcachename.cpp test_forcegroupcycle.cpp test_briefingpanes.cpp test_campaignstart.cpp test_msglines.cpp test_gate.cpp
+    test_tga_writer.cpp test_render_heuristics.cpp test_hud_layout.cpp test_jpeg_decode.cpp test_pe_strings.cpp test_typename.cpp test_missaim.cpp test_mechtypefit.cpp test_campaignglobals.cpp test_mc2xart.cpp test_shopfilter.cpp test_formation.cpp test_mc2xsupport.cpp test_mc2xhud.cpp test_str_bounded.cpp test_image_tga.cpp test_stereo.cpp test_vr_eye.cpp test_vr_controls.cpp test_table_anchor.cpp test_ar_view.cpp test_touch_gestures.cpp test_touch_bar.cpp test_screen_keyboard.cpp test_input_latch.cpp test_csvfield.cpp test_args_file.cpp test_data_manifest.cpp test_mod_layers.cpp test_screen_fit.cpp test_log_file.cpp test_estring.cpp test_wave_parse.cpp test_pqueue.cpp test_pqueue_contract.cpp test_file_family.cpp test_file_hardening.cpp test_memorystream.cpp test_cast_census.cpp test_fcurve.cpp test_image_bmp.cpp test_platform_str.cpp test_abl_concat.cpp test_abl_longline.cpp test_tga_readers.cpp test_move_save_bounds.cpp test_group_goals.cpp test_tonnage_table.cpp test_txmcachename.cpp test_forcegroupcycle.cpp test_briefingpanes.cpp test_campaignstart.cpp test_msglines.cpp test_gate.cpp test_mc2format.cpp test_mc2log.cpp
     test_fuzz_replay.cpp test_ablscan.cpp fuzz/fuzz_support.cpp fuzz/fuzz_fit.cpp fuzz/fuzz_csv.cpp fuzz/fuzz_tga.cpp fuzz/fuzz_abl.cpp
     fuzz/libfuzzer_main.cpp fuzz/fuzz_gos_stubs.cpp
     test_netwire.cpp test_netlan.cpp test_netlobby.cpp test_netsession.cpp test_netrules.cpp test_netforce.cpp test_gos_net.cpp test_gos_net_gns.cpp
@@ -304,7 +306,7 @@ add_dependencies(mc2_tests mc2_test_fixtures)
 target_compile_definitions(mc2_tests PRIVATE MC2_TEST_FIXTURE_DIR="fixtures")
 
 # windows = GameOS/src Win32 emulation (S_strlwr, _filelength, MessageBoxA...)
-target_link_libraries(mc2_tests PRIVATE mc2_gate windows ZLIB::ZLIB ${ADDITIONAL_LIBS})
+target_link_libraries(mc2_tests PRIVATE mc2_gate mc2_log windows ZLIB::ZLIB ${ADDITIONAL_LIBS})
 if(MSVC)
     target_link_libraries(mc2_tests PRIVATE ws2_32)	# gos_net_lan.cpp
 endif()
@@ -343,6 +345,6 @@ if(MC2_FUZZ)
         mc2_test_includes(mc2_fuzz_${_target})
         target_compile_definitions(mc2_fuzz_${_target} PRIVATE MC2_FUZZ_TARGET=${_fn})
         target_link_options(mc2_fuzz_${_target} PRIVATE -fsanitize=fuzzer)
-        target_link_libraries(mc2_fuzz_${_target} PRIVATE mc2_gate windows ZLIB::ZLIB ${ADDITIONAL_LIBS})
+        target_link_libraries(mc2_fuzz_${_target} PRIVATE mc2_gate mc2_log windows ZLIB::ZLIB ${ADDITIONAL_LIBS})
     endforeach()
 endif()
