@@ -760,6 +760,9 @@ long TerrainTextures::initOverlay (long overlayNum, long txmNum, char *txmName)
 
 			loadTGATexture(&tgaFile,ourRAM,mipSize,mipSize);
 
+			// Each mip level lands in this one slot; the last one is kept, as
+			// before, and the earlier ones are freed rather than leaked.
+			free(overlays[overlayNum].overlayData[txmNum]);
 			overlays[overlayNum].overlayData[txmNum] = ourRAM;
 
 			tgaFile.close();

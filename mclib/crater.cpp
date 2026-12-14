@@ -121,7 +121,12 @@ long CraterManager::init (long numCraters, const char *craterFileName)
 	// Allocate the crater list
 	maxCraters = numCraters;
 	craterList = (CraterDataPtr)malloc(maxCraters * sizeof(CraterData));
-	gosASSERT(craterList != NULL);
+	if (!craterList)
+	{
+		// gosASSERT is compiled out: no craters rather than a write through NULL
+		maxCraters = 0;
+		return(-1);
+	}
 	memset(craterList,-1,maxCraters * sizeof(CraterData));
 
 	numCraterTextures = MAX_CRATER_TEXTURES;
@@ -181,7 +186,7 @@ void CraterManager::destroy (void)
 //---------------------------------------------------------------------
 long CraterManager::addCrater (long craterType, Stuff::Vector3D &position, float rotation)
 {
-	if (!useNonWeaponEffects)
+	if (!useNonWeaponEffects || !craterList)	// no list: its allocation failed
 		return NO_ERR;
 
 	//----------------------------------------------------------------
