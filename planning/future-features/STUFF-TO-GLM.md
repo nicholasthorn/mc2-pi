@@ -1,6 +1,6 @@
 # Stuff math to glm
 
-Status: G1 (glm in the tree, the bridge, the identity corpus) in progress
+Status: G1 (glm in the tree, the bridge, the identity corpus) in review
 (2026-12-14). Step 10 of `REMASTER-ALIGNMENT.md`.
 
 ## Problem
@@ -279,4 +279,18 @@ own `utils/vec.h`, C++23.
 
 ## Verification so far
 
-See the dated log in `planning/PROGRESS.md`.
+Baseline at `pi-port` 782c43d0 (2026-12-14, WSL Ubuntu 26.04, GCC 15,
+llvmpipe, `smoke.sh --deterministic --frames 3000`), the same on desktop GL
+and GLES and on both runs of each:
+
+| Mission | `[STATEHASH]` |
+|---|---|
+| mc2_01 | `b0a33e94` |
+| mc2_19 | `c69d4bf5` |
+
+A later PR compares against these only if its base is the same commit and
+the toolchain unchanged; otherwise it records a new base pair first.
+
+G1: the identity corpus passes on GCC x64 (GL and GLES builds); CI covers
+Clang, MSVC and arm64. No game file changed, so the game binary is the
+base's.
