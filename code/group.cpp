@@ -494,7 +494,7 @@ long MoverGroup::calcMoveGoals (Stuff::Vector3D goal, long numMovers, Stuff::Vec
 		return 0;
 
 	if (!goalMap) {
-		goalMap = (GoalMapNode*)systemHeap->Malloc(sizeof(GoalMapNode) * GOALMAP_DIM * GOALMAP_DIM);
+		goalMap = (GoalMapNode*)malloc(sizeof(GoalMapNode) * GOALMAP_DIM * GOALMAP_DIM);
 		if (!goalMap)
 			Fatal(0, " MoverGroup.calcMoveGoals: unable to malloc goalMap ");
 	}

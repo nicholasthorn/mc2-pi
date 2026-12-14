@@ -145,7 +145,6 @@ extern float WeaponRanges[NUM_WEAPON_RANGE_TYPES][2];
 extern float OptimalRangePoints[NUM_WEAPON_RANGE_TYPES];
 extern bool OptimalRangePointInRange[NUM_WEAPON_RANGE_TYPES][3];
 
-extern unsigned long missionHeapSize;
 
 //--------------------------------------------------
 // Game System Constants -- Declarations here.
@@ -713,13 +712,6 @@ void Mission::load (const char *loadFileName)
 	loadProgress = 4.0f;
 	initTGLForMission();
 	
-	//--------------------------------------------------------------
-	// Start the Mission Heap
-	missionHeap = new UserHeap;
-	gosASSERT(missionHeap != NULL);
-	
-	missionHeap->init(missionHeapSize,"MISSION");
-	
 	//--------------------------
 	// Load Game System stuff...
 	FullPathFileName fullGameSystemName;
@@ -1057,10 +1049,10 @@ void Mission::load (const char *loadFileName)
 
 	//-----------------------------------------
 	// Startup the Crater Manager.
-	craterManager = (CraterManagerPtr)missionHeap->Malloc(sizeof(CraterManager));
+	craterManager = (CraterManagerPtr)malloc(sizeof(CraterManager));
 	gosASSERT(craterManager != NULL);
 		
-	result = craterManager->init(1000,20479,"feet");
+	result = craterManager->init(1000,"feet");
 	gosASSERT(result == NO_ERR);
 	
 	//-----------------------------------------------------------------
@@ -1068,7 +1060,7 @@ void Mission::load (const char *loadFileName)
 	ObjectManager = new GameObjectManager;
 	if (!ObjectManager)
 		Fatal(0, " Mission.init: unable to create ObjectManager ");
-	ObjectManager->init("object2", 716799, 3072000);
+	ObjectManager->init("object2");
 	gosASSERT(result == NO_ERR);
 
 	//-----------------------------------------------------------------
@@ -1224,7 +1216,7 @@ void Mission::load (const char *loadFileName)
 	{
 		//-----------------------------------------------------
 		// Since we leave part 0 unused, malloc numParts + 1...
-		parts = (PartPtr)missionHeap->Malloc(sizeof(Part) * (numParts + 1));
+		parts = (PartPtr)malloc(sizeof(Part) * (numParts + 1));
 		gosASSERT(parts != NULL);
 		
 		memset(parts,0,sizeof(Part) * (numParts + 1));
@@ -1466,7 +1458,7 @@ void Mission::load (const char *loadFileName)
 
 	if (tempSpecialAreaFootPrints) 
 	{
-		systemHeap->Free(tempSpecialAreaFootPrints);
+		free(tempSpecialAreaFootPrints);
 		tempSpecialAreaFootPrints = NULL;
 		tempNumSpecialAreas = 0;
 	}

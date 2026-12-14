@@ -1305,7 +1305,6 @@ long	LogisticsData::load( FitIniFile& file )
 
 
 	//Start finding the Leaks
-	//systemHeap->dumpRecordLog();
 
 	return 0;
 }

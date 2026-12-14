@@ -55,7 +55,6 @@ bool						TeamSensorSystem::homeTeamInContact = false;
 bool						SensorSystemManager::enemyInLOS = true;
 
 extern float scenarioTime;
-extern UserHeapPtr missionHeap;
 
 #define	VISUAL_CONTACT_FLAG	0x8000
 
@@ -1127,7 +1126,7 @@ long SensorSystemManager::init (bool debug) {
 	if (MAX_SENSORS < 2)
 		Fatal(0, " Way too few sensors in Sensor System Manager! ");
 
-	sensorPool = (SensorSystemPtr*)missionHeap->Malloc(MAX_SENSORS * sizeof(SensorSystemPtr));
+	sensorPool = (SensorSystemPtr*)malloc(MAX_SENSORS * sizeof(SensorSystemPtr));
 	gosASSERT(sensorPool!=NULL);
 
 	for (long i = 0; i < MAX_SENSORS; i++)
@@ -1251,7 +1250,7 @@ void SensorSystemManager::destroy (void) {
 			sensorPool[i] = NULL;
 		}
 		
-		missionHeap->Free(sensorPool);
+		free(sensorPool);
 		sensorPool = NULL;
 	}
 

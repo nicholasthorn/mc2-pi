@@ -15,14 +15,8 @@
 //---------------------------------------------------------------------------
 // Class declarations
 
-struct HeapBlock;
-typedef HeapBlock *HeapBlockPtr;
-
 class HeapManager;
 typedef HeapManager *HeapManagerPtr;
-
-class UserHeap;
-typedef UserHeap *UserHeapPtr;
 
 //---------------------------------------------------------------------------
 #endif

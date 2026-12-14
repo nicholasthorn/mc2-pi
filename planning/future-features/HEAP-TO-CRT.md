@@ -6,7 +6,13 @@ and allocates with the C runtime. This is our path to the same place, one safe
 slice at a time, behind the existing API, so each slice is a small PR that CI's
 sanitized smoke and the Quest build can judge on its own.
 
-## Where we are
+**Status: all six slices landed** (#223, #228, #229, #239, #240, #243,
+#244, #245; the last three on 2026-12-14). Only `HeapManager` is left of
+the 2001 heap layer. What is left for later is under each slice and in
+`REMASTER-ALIGNMENT.md` step 11. "Where we are" below is the state before
+slice 1.
+
+## Where we are (before slice 1)
 
 - `heap.h` defines `USE_GOS_HEAP` under `LINUX_BUILD`, which every build
   defines (Windows too). So `UserHeap::Malloc` / `Free` already go to
@@ -160,8 +166,80 @@ each runs CI's sanitized smoke and the multiplayer battle.
    standard container where the block is an array that is grown or copied by
    hand. Then the named heaps go. One directory per PR, `mclib/` first, `code/`
    last.
+   - **`mclib/`** (#243, branch `heap-slice5-mclib`):
+     - About 300 `Malloc` / `Free` / `calloc` sites become `malloc` /
+       `free` / `calloc`. They were converted mechanically (the heap
+       expression dropped, nothing else changed), then read.
+     - The heaps only `mclib` made go: terrain, tile and tile RAM, colour
+       map and colour map RAM, texture cache and texture string, sound,
+       appearance, and the crater shape heap nothing ever made.
+     - `TerrainTextures::update` used `tileRAMHeap` as its "not purged yet"
+       flag. That is now a bool, `tilesLoaded`.
+     - `File::readRAW` loses its heap argument.
+     - The LZ buffers are freed whenever the texture manager goes.
+     - `AppearanceTypeList::pointerCanBeDeleted` goes (always true, and
+       called only in commented-out code), as do the heap sizes
+       `AppearanceTypeList::init` and `CraterManager::init` took, and the
+       texture-cache and colour-map heap sizes.
+     - `TG_Shape` keeps plain `malloc` plus placement `new` and is now
+       destroyed through its destructor.
+     - cppcheck follows `malloc` where it did not follow `UserHeap::Malloc`.
+       `FullPathFileName` and `FloatHelp` now stop on a failed allocation,
+       and `EList::CreateElement` no longer reassigns its pointer.
+     - No standard containers. The hand-copied blocks (special-area
+       footprints, doors, ASE data, texture data) are raw pointer fields
+       read in several files, so changing their type is a separate change.
+     - `[MEM] peak resident` (mc2_01 / 03 / 19): 261 / 294 / 283 MB.
+   - **`code/`, then the classes** (#244, branch `heap-slice5-code`):
+     - About 140 sites in `code/` become `malloc` / `free`.
+     - The game's heaps go: system, GUI, mission, TinyGeom, the object and
+       object type caches, collision, radio and the three ABL heaps.
+     - Radio messages no longer carry their heap. A failed noise
+       allocation freed the message before reading its first fragment;
+       the fragment is now freed first.
+     - The ABL callbacks lose their null-heap `Fatal` checks.
+     - The TGL pools are torn down on their own guards; they and the
+       TinyGeom heap were always made and dropped together. The three
+       copies of that teardown are one function, `Mission::destroyTGLPools`.
+     - What only the heaps needed goes with them: the heap sizes
+       `GameObjectManager::init`, `ObjectTypeManager::init` and
+       `Radio::init` took; `HeapManager`'s list link, owner, type and dump;
+       four identical ABL callbacks of each kind, now one of each; and the
+       three copies of the radio message free, now `freeRadioData`.
+     - Then `UserHeap`, `HeapList`, `globalHeapList`, `systemHeap` and
+       `TG_Shape::tglHeap` go, and the data tools, the viewer and the test
+       shim stop making or faking them.
+     - `HeapManager` stays: `MapData`, the vertex and shape pools, craters
+       and the bit flags still carve its one `calloc` block. The remaster
+       turned those users into plain `calloc`; that is a candidate after
+       slice 6, with `Stuff::MemoryBlock`.
+     - The teardown leak ends as a rule with the heaps, but no new free was
+       added. A block the old code never freed still leaks (for example
+       the terrain tables `TerrainTextures::update` drops, and queued radio
+       messages at a purge). A `Free` after its heap was destroyed used to
+       do nothing and is now a real free; none was found, because every
+       heap was deleted and nulled together, so a later `Free` would have
+       crashed. Freeing the dropped tables is a follow-up, under ASan.
+     - `[MEM] peak resident`: 273 / 294 / 283 MB, as slice 4.
 6. **`system.cfg` heap sizes.** Keep reading them, so old configs load, and
    ignore them, as the remaster does.
+   - #245 (branch `heap-slice6`):
+     - `systemHeapSize`, `guiHeapSize` and `logisticsHeapSize` in
+       `system.cfg`, and `soundHeapSize` in the sound file, are read into
+       locals that nothing uses. The viewer does the same.
+     - The size globals in `mechcmd2.cpp` and their externs go, with the
+       terrain heap size and the viewer's and `aseconv`'s TGL sizes.
+     - The sizes the engine still passed around (`AppearanceTypeList`,
+       `GameObjectManager` / `ObjectTypeManager`, `Radio` and the crater
+       manager) went with slice 5's clean-up.
+   - **Deferred: stop reading the sizes.** Reading them is not what lets an
+     old file load: `FitIniFile` finds a key by name, so a key nobody reads
+     is skipped. Each read is followed by a `gosASSERT`, so an `_ARMOR`
+     build needs the obsolete keys (as it always did). Dropping the reads,
+     the asserts and the `systemHeap` block seek (`code/mechcmd2.cpp`,
+     `Viewer/View.cpp`, `mclib/soundsys.cpp`, and `TextureMemSize` in
+     `mclib/terrtxm.cpp`) would let new files leave the keys out. Kept for
+     now, as planned (decided 2026-12-14).
 
 ### Decided for us
 

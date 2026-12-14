@@ -73,9 +73,11 @@ jobs:
         run: |
           ver="$(clang --version | sed -n 's/.*clang version \([0-9]*\).*/\1/p' | head -1)"
           sudo apt-get install -y -qq "libclang-rt-${ver}-dev"
+      # Saved by the nightly and manual runs only (see ci.yml): PR runs restore.
       - uses: hendrikmuhs/ccache-action@v1.2
         with:
           key: fuzz
+          save: ${{ github.event_name != 'pull_request' }}
       - name: Build
         run: |
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo \

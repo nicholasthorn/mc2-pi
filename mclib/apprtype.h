@@ -123,8 +123,6 @@ class AppearanceTypeList
 		
 	public:
 
-		static UserHeapPtr	appearanceHeap;
-		
 	//Member Functions
 	//----------------
 	public:
@@ -132,10 +130,9 @@ class AppearanceTypeList
 		AppearanceTypeList (void)
 		{
 			head = last = NULL;
-			appearanceHeap = NULL;
 		}
 
-		void init (unsigned long heapSize);
+		void init (void);
 
 		AppearanceTypePtr getAppearance (unsigned long apprNum, const char * apprFile);
 		
@@ -148,7 +145,6 @@ class AppearanceTypeList
 			destroy();
 		}
 
-		bool pointerCanBeDeleted (void *ptr);
 };
 
 extern AppearanceTypeListPtr appearanceTypeList;

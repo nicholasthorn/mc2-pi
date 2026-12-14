@@ -180,13 +180,8 @@ extern DWORD ServerPlayerNum;
 
 extern bool useNonWeaponEffects;
 
-extern unsigned long elementHeapSize;
 extern unsigned long maxElements;
 extern unsigned long maxGroups;
-extern unsigned long missionHeapSize;
-extern unsigned long polyHeapSize;
-extern unsigned long spriteDataHeapSize;
-extern unsigned long spriteHeapSize;
 
 extern long	CurMultiplayCode;
 extern long	CurMultiplayParam;
@@ -202,7 +197,6 @@ extern float loadProgress;
 
 extern char TeamRelations[MAX_TEAMS][MAX_TEAMS];
 
-UserHeapPtr missionHeap = NULL;
 
 unsigned int MultiPlayTeamId = 0xFFFFFFFF;
 unsigned int MultiPlayCommanderId = 0xFFFFFFFF;
@@ -1871,7 +1865,7 @@ long Mission::addMover (MoverInitData* moveSpec, LogisticsMech* mechData)
 	
 	if ( totalComponents )
 	{
-		componentList = (long *)systemHeap->Malloc(sizeof(long) * totalComponents);
+		componentList = (long *)malloc(sizeof(long) * totalComponents);
 	
 		long otherCount = totalComponents;
 		mechData->getComponents(otherCount, componentList);
@@ -2094,10 +2088,6 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, Stu
 	// (code/game_rules.h)
 	LogisticsData::publishRules();
 
-	//Start finding the Leaks
-	//systemHeap->startHeapMallocLog();
-	//systemHeap->dumpRecordLog();
-
 	loadProgress = 0.0f;
 
 	loadProgress = 1.0f;
@@ -2169,13 +2159,6 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, Stu
 	initBareMinimum();
 	loadProgress = 4.0f;
 	initTGLForMission();
-	
-	//--------------------------------------------------------------
-	// Start the Mission Heap
-	missionHeap = new UserHeap;
-	gosASSERT(missionHeap != NULL);
-	
-	missionHeap->init(missionHeapSize,"MISSION");
 	
 	//--------------------------
 	// Load Game System stuff...
@@ -2621,10 +2604,10 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, Stu
 		result = missionFile->readIdULong("NumRandomRPbuildings", MPlayer->numRandomResourceBuildings);
 	}
 
-	craterManager = (CraterManagerPtr)missionHeap->Malloc(sizeof(CraterManager));
+	craterManager = (CraterManagerPtr)malloc(sizeof(CraterManager));
 	gosASSERT(craterManager != NULL);
 		
-	result = craterManager->init(1000,20479,"feet");
+	result = craterManager->init(1000,"feet");
 	gosASSERT(result == NO_ERR);
 	
 	//-----------------------------------------------------------------
@@ -2632,7 +2615,7 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, Stu
 	ObjectManager = new GameObjectManager;
 	if (!ObjectManager)
 		Fatal(0, " Mission.init: unable to create ObjectManager ");
-	ObjectManager->init("object2", 716799, 3072000);
+	ObjectManager->init("object2");
 	gosASSERT(result == NO_ERR);
 
 	
@@ -2916,7 +2899,7 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, Stu
 	{
 		//-----------------------------------------------------
 		// Since we leave part 0 unused, malloc numParts + 1...
-		parts = (PartPtr)missionHeap->Malloc(sizeof(Part) * (numParts + 1));
+		parts = (PartPtr)malloc(sizeof(Part) * (numParts + 1));
 		gosASSERT(parts != NULL);
 		
 		memset(parts,0,sizeof(Part) * (numParts + 1));
@@ -3451,7 +3434,7 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, Stu
 	//MechWarrior::initGoalManager(200);
 
 	if (tempSpecialAreaFootPrints) {
-		systemHeap->Free(tempSpecialAreaFootPrints);
+		free(tempSpecialAreaFootPrints);
 		tempSpecialAreaFootPrints = NULL;
 		tempNumSpecialAreas = 0;
 	}
@@ -3520,65 +3503,14 @@ void Mission::start (void)
 void Mission::initTGLForMission()
 {
 	//---------------------------------------------------------
-	// End the Tiny Geometry Layer Heap for Logistics
-	if (TG_Shape::tglHeap)
-	{
-		//Shut down the TGL RAM pools.
-		if (colorPool)
-		{
-			colorPool->destroy();
-			delete colorPool;
-			colorPool = NULL;
-		}
-		
-		if (vertexPool)
-		{
-			vertexPool->destroy();
-			delete vertexPool;
-			vertexPool = NULL;
-		}
-
-		if (facePool)
-		{
-			facePool->destroy();
-			delete facePool;
-			facePool = NULL;
-		}
-
-		if (shadowPool)
-		{
-			shadowPool->destroy();
-			delete shadowPool;
-			shadowPool = NULL;
-		}
-
-		if (trianglePool)
-		{
-			trianglePool->destroy();
-			delete trianglePool;
-			trianglePool = NULL;
-		}
-		
-		TG_Shape::tglHeap->destroy();
-
-		delete TG_Shape::tglHeap;
-		TG_Shape::tglHeap = NULL;
-	}
+	// End the Tiny Geometry Layer pools for Logistics
+	destroyTGLPools();
 
 	loadProgress += 1.0f;
 
 	//------------------------------------------------------
-	// Start the Tiny Geometry Layer Heap for the Mission.
-	if ( !TG_Shape::tglHeap )
+	// Start the Tiny Geometry Layer pools for the Mission.
 	{
-		//---------------------------------------------------------
-		// 128 MB, not 40: room for the larger pools below (about 37 MB) and
-		// the shapes. Reserved, not touched: pages cost memory only once used.
-		unsigned long tglHeapSize = 128 * 1024 * 1024;
-
-		TG_Shape::tglHeap = new UserHeap;
-		TG_Shape::tglHeap->init(tglHeapSize,"TinyGeom");
-		
 		//Start up the TGL RAM pools.
 		// Sixteen times the original sizes: a shape that finds a pool empty is
 		// not drawn that turn (TG_Shape::MultiTransformShape), and in VR, where
@@ -3728,7 +3660,7 @@ void Mission::destroy (bool initLogistics)
 	if ( craterManager )
 	{
 		craterManager->destroy();
-		missionHeap->Free( craterManager );
+		free(craterManager );
 		craterManager = NULL;
 	}
 
@@ -3768,7 +3700,7 @@ void Mission::destroy (bool initLogistics)
 
 	if (MoverGroup::goalMap)
 	{
-		systemHeap->Free(MoverGroup::goalMap);
+		free(MoverGroup::goalMap);
 		MoverGroup::goalMap = NULL;
 	}
 
@@ -3792,16 +3724,6 @@ void Mission::destroy (bool initLogistics)
 
 	closeABL();
 
-	//------------------------------------------------------------
-	// End the Mission Heap
-	if (missionHeap)
-	{
-		missionHeap->destroy();
-		
-		delete missionHeap;
-		missionHeap = NULL;
-	}
-	
 	if ( appearanceTypeList )
 	{
 		appearanceTypeList->destroy();
@@ -3814,50 +3736,8 @@ void Mission::destroy (bool initLogistics)
 	else
 	{
 		//---------------------------------------------------------
-		// End the Tiny Geometry Layer Heap for Logistics
-		if (TG_Shape::tglHeap)
-		{
-			//Shut down the TGL RAM pools.
-			if (colorPool)
-			{
-				colorPool->destroy();
-				delete colorPool;
-				colorPool = NULL;
-			}
-
-			if (vertexPool)
-			{
-				vertexPool->destroy();
-				delete vertexPool;
-				vertexPool = NULL;
-			}
-
-			if (facePool)
-			{
-				facePool->destroy();
-				delete facePool;
-				facePool = NULL;
-			}
-
-			if (shadowPool)
-			{
-				shadowPool->destroy();
-				delete shadowPool;
-				shadowPool = NULL;
-			}
-
-			if (trianglePool)
-			{
-				trianglePool->destroy();
-				delete trianglePool;
-				trianglePool = NULL;
-			}
-
-			TG_Shape::tglHeap->destroy();
-
-			delete TG_Shape::tglHeap;
-			TG_Shape::tglHeap = NULL;
-		}
+		// End the Tiny Geometry Layer pools for Logistics
+		destroyTGLPools();
 	}
 	
 //	userInput->mouseOff();
@@ -3892,9 +3772,6 @@ void Mission::destroy (bool initLogistics)
 //		gos_SetScreenMode(800,600,16,0,0,0,true,false,0,false,0,renderer);
 //	else
 //		gos_SetScreenMode(800,600,16,0,0,0,0,false,0,false,0,renderer);
-
-	//Start finding the Leaks
-	//systemHeap->dumpRecordLog();
 }
 
 //----------------------------------------------------------------------------------
