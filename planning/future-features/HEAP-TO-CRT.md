@@ -89,7 +89,7 @@ each runs CI's sanitized smoke and the multiplayer battle.
      No gameplay changes: nothing makes either class. Their only users
      (`VisibleBits`, `SeenBits`) are null globals read in dead code
      (`USE_OLD_LOS`, `#if 0`, a commented-out block). Their `setGroup` run
-     check (`r*c + length`) was still wrong, and left: a follow-up PR
+     check (`r*c + length`) was still wrong, and left: #238
      (branch `remove-bitflag`, stacked on this one) deletes both classes,
      the two globals and the dead code that named them.
    - No unit test: the tests never link `heap.cpp`. The sanitized smoke is
