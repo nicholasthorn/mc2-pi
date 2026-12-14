@@ -377,10 +377,6 @@ class TargetPriorityList {
 
 	public:
 
-		void* operator new (size_t ourSize);
-
-		void operator delete (void* us);
-		
 		void init (void);
 
 		TargetPriorityList (void) {
@@ -964,9 +960,6 @@ class MechWarrior {
 
 	public:
 
-		void* operator new (size_t ourSize);
-		void operator delete (void* us);
-		
 		static void setup (void);
 
 		static void shutdown (void);

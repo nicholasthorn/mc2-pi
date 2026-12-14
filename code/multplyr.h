@@ -346,10 +346,6 @@ class WorldChunk {
 
 	public:
 
-		void* operator new (size_t mySize);
-
-		void operator delete (void* us);
-		
 		void init (void) {
 			type = -1;
 			tileRC[0] = -1;
@@ -1471,10 +1467,6 @@ class MultiPlayer : public MultiPlayerState {
 
 	public:
 
-		void* operator new (size_t mySize);
-
-		void operator delete (void* us);
-		
 		void init (void);
 
 		long setup (void);
