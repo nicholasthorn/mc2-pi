@@ -212,6 +212,48 @@ TEST_CASE("game rules: the [GameRules] block is written only off default and rou
     std::remove(path.c_str());
 }
 
+// The block's place in a campaign save (code/logisticsmissioninfo.cpp, through
+// code/game_rules_fit.h): after [AdditionalPurchaseFiles], before the pilots.
+// The blocks around it must read back unchanged, and it must hold only its own
+// keys.
+TEST_CASE("game rules: the block sits between the save's other blocks") {
+    GameRules custom;
+    custom.cbillMultiplier = 150;
+    custom.salvage = kSalvageScarce;
+    const char* path = "game_rules_save_scratch.fit";
+    {
+        FitIniFile out;
+        REQUIRE(out.create(path) == NO_ERR);
+        out.writeBlock("General");
+        out.writeIdLong("CBills", 1234);
+        out.writeBlock("AdditionalPurchaseFiles");
+        out.writeIdString("File0", "extra.csv");
+        saveRules(out, custom);
+        out.writeBlock("Pilot0");
+        out.writeIdString("FileName", "pmw00031");
+        out.close();
+    }
+    FitIniFile in;
+    REQUIRE(in.open(path) == NO_ERR);
+    long cbills = 0;
+    REQUIRE(in.seekBlock("General") == NO_ERR);
+    CHECK(in.readIdLong("CBills", cbills) == NO_ERR);
+    CHECK(cbills == 1234);
+    char text[64] = {};
+    REQUIRE(in.seekBlock("AdditionalPurchaseFiles") == NO_ERR);
+    CHECK(in.readIdString("File0", text, 63) == NO_ERR);
+    CHECK(std::string(text) == "extra.csv");
+    CHECK(in.readIdString("File1", text, 63) != NO_ERR);   // the reader's loop ends here
+    CHECK(loadRules(in) == custom);
+    long ignored = 0;
+    CHECK(in.readIdLong("CBills", ignored) != NO_ERR);     // the block holds only its own keys
+    REQUIRE(in.seekBlock("Pilot0") == NO_ERR);
+    CHECK(in.readIdString("FileName", text, 63) == NO_ERR);
+    CHECK(std::string(text) == "pmw00031");
+    in.close();
+    std::remove(path);
+}
+
 
 TEST_CASE("game rules: numeric rules are snapping sliders and the presets land on notches") {
     const std::size_t pilot = *find("PilotSkillWeight"), cbill = *find("CBillMultiplier"), step = *find("DropWeightStep");

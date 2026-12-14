@@ -14,6 +14,7 @@ LogisticsData.h			: Interface for the LogisticsData component.  This thing holds
 #include"logisticsmech.h"
 #include"logisticscomponent.h"
 #include"logisticspilot.h"
+#include"game_rules.h"
 
 class FitIniFile;
 class LogisticsMissionInfo;
@@ -131,6 +132,9 @@ public:
 	int					setCurrentMission( const EString& missionName );
 	void				setSingleMission( const char* pName );
 	static void			publishRules();
+	// the rules of the campaign or single mission in logistics; the
+	// player's when there is none yet
+	const mc2::rules::GameRules&	getRules() const;
 	bool				isSingleMission();
 	long				getCurrentMissionTune();
 	const char *		getCurrentABLScript() const;

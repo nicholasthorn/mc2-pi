@@ -2907,7 +2907,7 @@ bool				LogisticsData::showChooseMission()
 void	LogisticsData::publishRules()
 {
 	const bool networked = MPlayer != NULL;
-	const mc2::rules::GameRules& rules = instance && instance->missionInfo ? instance->missionInfo->getRules() : prefs.gameRules;
+	const mc2::rules::GameRules& rules = instance ? instance->getRules() : prefs.gameRules;
 	const mc2::rules::GameRules published = mc2::rules::rulesToPublish( networked, rules );
 	mc2::rules::publish( published );
 	if ( !( published == mc2::rules::GameRules{} ) )
@@ -2915,6 +2915,11 @@ void	LogisticsData::publishRules()
 			published.ai, published.calledShots, published.pilotSkillWeight, published.salvage, published.cbillMultiplier );
 	else if ( networked && !( rules == mc2::rules::GameRules{} ) )
 		MC2_LOG( Io, Warn, "[GAME_RULES] networked game: the campaign's rules are set aside, every peer plays stock" );
+}
+
+const mc2::rules::GameRules&	LogisticsData::getRules() const
+{
+	return missionInfo ? missionInfo->getRules() : prefs.gameRules;
 }
 
 void	LogisticsData::setSingleMission( const char* pName )
