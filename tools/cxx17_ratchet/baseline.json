@@ -58,7 +58,7 @@
    "LG09": 2059,
    "LG10": 176,
    "LG11": 56,
-   "LG12a": 154,
+   "LG12a": 155,
    "LG12b": 726,
    "LG13": 1231,
    "LG14": 107,
@@ -1036,6 +1036,7 @@
    "LG04": 1,
    "LG13": 9
   },
+  "code/attack_goal_rules.h": {},
   "code/attributemeter.cpp": {
    "LG06": 1,
    "LG09": 5,
@@ -1045,6 +1046,11 @@
    "LG06": 1,
    "LG13": 3
   },
+  "code/battle_value.cpp": {},
+  "code/battle_value.h": {},
+  "code/battle_value_loadout.h": {},
+  "code/battle_value_tiers.cpp": {},
+  "code/battle_value_tiers.h": {},
   "code/benchdirector.cpp": {
    "LG01": 8,
    "LG06": 2,
@@ -1236,6 +1242,7 @@
   "code/dgvehicl.h": {
    "LG02": 2
   },
+  "code/difficulty_estimate.h": {},
   "code/dmech.h": {
    "LG02": 2
   },
@@ -1265,6 +1272,7 @@
    "LG13": 1,
    "LG14": 2
   },
+  "code/dropweight_rules.h": {},
   "code/dtacordr.h": {
    "LG02": 1
   },
@@ -1293,6 +1301,7 @@
   "code/dweaponbolt.h": {
    "LG02": 2
   },
+  "code/economy_rules.h": {},
   "code/fastshp.cpp": {
    "LG13": 10
   },
@@ -1326,6 +1335,7 @@
    "LG14": 1,
    "LG17": 2
   },
+  "code/game_rules.h": {},
   "code/gamecam.cpp": {
    "LG01": 12,
    "LG03": 4,
@@ -1433,6 +1443,7 @@
    "LG13": 15,
    "LG14": 3
   },
+  "code/heat_model.h": {},
   "code/iconsheet.cpp": {
    "LG09": 9
   },
@@ -1486,6 +1497,8 @@
    "LG06": 2,
    "LG13": 5
   },
+  "code/logistics_battle_value.cpp": {},
+  "code/logistics_battle_value.h": {},
   "code/logisticscomponent.cpp": {
    "LG01": 2,
    "LG03": 6,
@@ -1767,6 +1780,7 @@
   "code/missaim.h": {
    "LG02": 1
   },
+  "code/missile_volley.h": {},
   "code/mission.cpp": {
    "LG01": 65,
    "LG03": 53,
@@ -2378,6 +2392,7 @@
    "LG14": 19,
    "LG18": 1
   },
+  "code/weapon_range_rules.h": {},
   "code/weaponbolt.cpp": {
    "LG01": 84,
    "LG03": 52,
@@ -2757,6 +2772,7 @@
    "LG13": 6,
    "LG14": 1
   },
+  "mclib/campaign_mods.h": {},
   "mclib/celement.cpp": {},
   "mclib/celement.h": {},
   "mclib/celine.cpp": {},
@@ -3317,6 +3333,9 @@
    "LG14": 1,
    "LG17": 2
   },
+  "mclib/math/glm_config.h": {},
+  "mclib/math/mc2_math.h": {},
+  "mclib/math/stuff_glm_bridge.h": {},
   "mclib/mathfunc.cpp": {
    "LG10": 2
   },
