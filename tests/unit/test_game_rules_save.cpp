@@ -1,7 +1,7 @@
 // tests/unit/test_game_rules_save.cpp
 //
-// Reading an in-mission save's campaign rules before the rest of it
-// (code/game_rules_save.h). The saves here are laid out as Mission::save
+// Reading an in-mission save's campaign rules and brain library before the
+// rest of it (code/game_rules_save.h). The saves here are laid out as Mission::save
 // writes one: slots reserved, a run of packets, the logistics FIT third
 // from the end, then the mission number and "END".
 #include "doctest.h"
@@ -18,7 +18,9 @@ using mc2::rules::GameRules;
 
 namespace {
 
-std::vector<unsigned char> logisticsFit(const GameRules& rules) {
+// brains: the library Mission::save records after the logistics data; empty
+// for a save from before the record.
+std::vector<unsigned char> logisticsFit(const GameRules& rules, const char* brains = "") {
     const char* path = "game_rules_save_fit_scratch.fit";
     {
         FitIniFile out;
@@ -28,6 +30,8 @@ std::vector<unsigned char> logisticsFit(const GameRules& rules) {
         mc2::rules::saveRules(out, rules);
         out.writeBlock("Pilot0");
         out.writeIdString("FileName", "pmw00031");
+        if (*brains)
+            mc2::rules::saveBrainLibrary(out, brains);
         out.close();
     }
     std::vector<unsigned char> bytes;
@@ -59,10 +63,10 @@ void writeSave(const char* path, const std::vector<unsigned char>& logistics, bo
     save.close();
 }
 
-std::optional<GameRules> readBack(const char* path) {
+std::optional<mc2::rules::SavedCampaign> readBack(const char* path) {
     PacketFile in;
     REQUIRE(in.open(path) == NO_ERR);
-    auto rules = mc2::rules::savedCampaignRules(in);
+    auto rules = mc2::rules::savedCampaign(in);
     in.close();
     std::remove(path);
     return rules;
@@ -77,9 +81,23 @@ TEST_CASE("game rules: an in-mission save's campaign rules read before the rest 
     // a stock campaign writes no block, and reads back stock
     for (const GameRules& saved : {magic, GameRules{}}) {
         writeSave("game_rules_save.ims", logisticsFit(saved));
-        const auto rules = readBack("game_rules_save.ims");
-        REQUIRE(rules.has_value());
-        CHECK(*rules == saved);
+        const auto read = readBack("game_rules_save.ims");
+        REQUIRE(read.has_value());
+        CHECK(read->rules == saved);
+        // no record: a save from before it
+        CHECK(read->brainLibrary.empty());
+    }
+}
+
+TEST_CASE("game rules: an in-mission save records the brain library its mission ran") {
+    GameRules magic;
+    magic.ai = 1;
+    for (const char* library : {"magic-brain-1.45", "stock"}) {
+        writeSave("game_rules_save_brains.ims", logisticsFit(magic, library));
+        const auto read = readBack("game_rules_save_brains.ims");
+        REQUIRE(read.has_value());
+        CHECK(read->rules == magic);
+        CHECK(read->brainLibrary == library);
     }
 }
 

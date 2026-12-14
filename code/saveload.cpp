@@ -115,6 +115,7 @@
 #include "../resource.h"
 #include<gameos.hpp>
 #include"mc2xunits.h"
+#include"brain_library.h"
 #include"game_rules_save.h"
 #include<optional>
 #ifndef LINUX_BUILD
@@ -464,6 +465,8 @@ void Mission::save (const char *saveFileName)
 	tmpSaveFile.create(tmpName);
 
 	LogisticsData::instance->save(tmpSaveFile);
+	// the brain library this mission runs, read first when it loads
+	mc2::rules::saveBrainLibrary(tmpSaveFile, mc2::brainpolicy::libraryName(ABL_MissionBrainLibrary()));
 
 	tmpSaveFile.close();
 
@@ -690,6 +693,24 @@ void Mission::load (const char *loadFileName)
 	delete [] campName;
 	campName = NULL;
 
+	// The brains are rebuilt from the library they ran (code/brain_library.h):
+	// a save whose library this install cannot run is refused, as a wrong
+	// version is, before anything is torn down. A save from before the record
+	// takes the library its campaign's AI rule picks now.
+	const std::optional<mc2::rules::SavedCampaign> saveRecord = mc2::rules::savedCampaign(loadFile);
+	std::optional<mc2::brainpolicy::Library> savedBrains;
+	if (saveRecord && !saveRecord->brainLibrary.empty() && !MPlayer)
+	{
+		const char* name = saveRecord->brainLibrary.c_str();
+		savedBrains = mc2::brainpolicy::libraryNamed(name);
+		const std::string why = savedBrains ? ABL_BrainLibraryUnavailable(*savedBrains) : std::string("this build does not have it");
+		if (!why.empty())
+		{
+			PAUSE(("This save's AI brains (%s) cannot be loaded: %s.", name, why.c_str()));
+			return;
+		}
+	}
+
 	//Used to call this before the version check.  Wow.
 	destroy();
 
@@ -698,15 +719,14 @@ void Mission::load (const char *loadFileName)
 	char tmpString[2048];
 	sprintf(tmpString,"%u",timeGetTime());
 
-	// The AI rule picks the ABL brains loaded below (code/brain_execution_policy.h),
-	// which must be the ones the save was made with; the saved campaign's rules
-	// come with its logistics data near the end, so read its AI rule first, as
-	// the remaster does. All its rules are published once that data loads.
-	// Only the AI rule changes here, so the snapshot is not logged until then.
+	// The saved campaign's AI rule, as the remaster reads it: it picks the
+	// brains of a save from before the library was recorded. All its rules
+	// are published once its logistics data loads; only the AI rule changes
+	// here, so the snapshot is not logged until then.
 	{
 		mc2::rules::GameRules rules = mc2::rules::current();
-		if (const std::optional<mc2::rules::GameRules> saved = mc2::rules::savedCampaignRules(loadFile))
-			rules.ai = MPlayer ? 0 : saved->ai;
+		if (saveRecord)
+			rules.ai = MPlayer ? 0 : saveRecord->rules.ai;
 		mc2::rules::publish(rules);
 	}
 
@@ -721,6 +741,8 @@ void Mission::load (const char *loadFileName)
 	//-----------------------
 	// Init the ABL system...
 	initABL();
+	if (savedBrains)
+		ABL_SetMissionBrainLibrary(*savedBrains);
 
 	initBareMinimum();
 	loadProgress = 4.0f;
