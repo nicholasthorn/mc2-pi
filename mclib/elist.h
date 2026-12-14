@@ -1383,8 +1383,7 @@ ELIST_TPL_DEF inline typename EList<ELIST_TPL_ARG>::ENode* EList<ELIST_TPL_ARG>:
 		return(NULL);						// return NULL if it fails
 	}
 
-	pNode = new(pNode) ENode(New_Element);	// and construct the data object explicitly
-	gosASSERT(pNode);
+	new(pNode) ENode(New_Element);			// and construct the data object explicitly
 	return(pNode);							// return the pointer to the Node of the element we created
 }
 //-------------------------------------------------------------------------------------------------

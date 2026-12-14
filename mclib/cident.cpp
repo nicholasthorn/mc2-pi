@@ -61,7 +61,11 @@ void FullPathFileName::init (const char * dir_path, const char * name, const cha
 
 
 	fullName = (char *)malloc(total_length);
-	gosASSERT(fullName != NULL);
+	if (!fullName)
+	{
+		STOP(("FullPathFileName: out of memory"));
+		return;
+	}
 	fullName[0] = 0;
 
 	if ( strstr( name, dir_path ) != name )

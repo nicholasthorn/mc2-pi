@@ -26,7 +26,11 @@ FloatHelp*	FloatHelp::floatHelps = NULL;			//POinters to all of them.
 void FloatHelp::init (long maxHelps)
 {
 	floatHelps = (FloatHelp *)malloc(sizeof(FloatHelp) * MAX_FLOAT_HELPS);
-	gosASSERT(floatHelps != NULL);
+	if (!floatHelps)
+	{
+		STOP(("FloatHelp: out of memory"));
+		return;
+	}
 	
 	FloatHelp *tmp = floatHelps;
 	for (long i=0;i<MAX_FLOAT_HELPS;i++,tmp++)
