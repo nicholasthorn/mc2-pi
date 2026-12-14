@@ -1044,7 +1044,7 @@ void Terrain::geometry (void)
 			//window is projected, as for VR, so the GPU can clip the ground
 			//under the camera (eyeSignedW, TerrainQuad::draw), whose corners
 			//are off screen (INGAME-CUTSCENES.md)
-			else if (Camera::isCinematic())
+			else if (eyeSignedW)
 				onScreen = true;
 
 			if (onScreen)
@@ -1095,7 +1095,7 @@ void Terrain::geometry (void)
 		if (onScreen)
 		{
 			Stuff::Vector3D vertex3D(currentVertex->vx,currentVertex->vy,currentVertex->pVertex->elevation);
-			inView = eyeSignedW ? eye->projectZSigned(vertex3D,screenPos) : eye->projectZ(vertex3D,screenPos);
+			inView = eye->projectZWith(vertex3D,screenPos,eyeSignedW);
 		
 			currentVertex->px = screenPos.x;
 			currentVertex->py = screenPos.y;
@@ -1221,10 +1221,7 @@ void Terrain::projectForEye (bool signedW)
 		if (currentVertex->calcThisFrame & 4)
 		{
 			Stuff::Vector3D vertex3D(currentVertex->vx,currentVertex->vy,currentVertex->pVertex->elevation);
-			if (signedW)
-				eye->projectZSigned(vertex3D,screenPos);
-			else
-				eye->projectZ(vertex3D,screenPos);
+			eye->projectZWith(vertex3D,screenPos,signedW);
 			currentVertex->px = screenPos.x;
 			currentVertex->py = screenPos.y;
 			currentVertex->pz = screenPos.z;
@@ -1234,10 +1231,7 @@ void Terrain::projectForEye (bool signedW)
 		if (currentVertex->calcThisFrame & 2)
 		{
 			Stuff::Vector3D vertex3D(currentVertex->vx,currentVertex->vy,currentVertex->wElevation);
-			if (signedW)
-				eye->projectZSigned(vertex3D,screenPos);
-			else
-				eye->projectZ(vertex3D,screenPos);
+			eye->projectZWith(vertex3D,screenPos,signedW);
 			currentVertex->wx = screenPos.x;
 			currentVertex->wy = screenPos.y;
 			currentVertex->wz = screenPos.z;

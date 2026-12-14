@@ -1327,7 +1327,8 @@ void execSetCinematicCamera (void) {
 	//-----------------------------------------------------
 	//	SET CINEMATIC CAMERA: on for a cut's staged shots near the
 	//		ground (Camera::setCinematic): a 20 m near plane, a 25 m
-	//		distance floor, no line-of-sight lift, setCameraPosition's
+	//		distance floor, the camera kept 8 m over the ground under
+	//		it (the player's lift is higher), setCameraPosition's
 	//		z as the look-at point's height above the ground, no unit
 	//		bars in movie mode, setMechGesture on any mech. EndMovieMode
 	//		turns it off; give the player's view back before then.

@@ -2442,6 +2442,12 @@ void Camera::setCameraOrigin (void)
 			translation.y += cameraShiftZ;
 			if (isCinematic())
 				translation.y += cameraLookHeight;
+			//a script's cinematic camera sits low, but the camera itself is
+			//kept just clear of the ground under it (inside a hill nothing is
+			//drawn); the free camera (MC2_FREE_CAMERA), whose filming tools
+			//place every shot, keeps the lift off, as the player may too
+			//(useLOSAngle)
+			const float clearance = cinematic ? (CinematicGroundClearance - ELEVATION_BUFFER) : 75.0f;
 			
 			actualPosition.x = -translation.x;
 			actualPosition.y = translation.z;
@@ -2450,10 +2456,6 @@ void Camera::setCameraOrigin (void)
 			if (land && (turn > 3) && (useLOSAngle || cinematic))
 			{
 				//bool isLOS = CameraLineOfSight(actualPosition,position);
-				//the cinematic camera sits low, but not under rising ground
-				//between it and its subject (seen from below, the terrain is
-				//not drawn): the camera itself kept just clear of the ground
-				const float clearance = cinematic ? (CinematicGroundClearance - ELEVATION_BUFFER) : 75.0f;
 				bool isLOS = actualPosition.z > (land->getTerrainElevation(actualPosition) + clearance);
 				// straight down and still too low (a short altitude over rising
 				// ground): take it, or this loop never ends

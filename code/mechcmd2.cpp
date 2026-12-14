@@ -135,7 +135,6 @@ bool useLeftRightMouseProfile = true; // if false, use old style commands
 bool justResaveAllMaps = false;
 extern bool useWaterInterestTexture;
 extern bool useShadows;
-extern bool freeCamera;			//mclib/camera.cpp: MC2_FREE_CAMERA
 
 extern bool aborted;
 bool gotBombData = false;

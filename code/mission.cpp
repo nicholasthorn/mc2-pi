@@ -3575,6 +3575,10 @@ void Mission::destroy (bool initLogistics)
 	delete missionBrainParams;
 	missionBrainParams = NULL;
 
+	//a mission left in a cut gives the player's camera limits back, for
+	//whatever loads next (Mission::load as well as Mission::init)
+	Camera::setCinematic(false);
+
 	//Team::home->objectives.Clear();
 
 	//---------------------------------------------------------------

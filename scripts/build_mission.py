@@ -563,6 +563,7 @@ CUT_WHENS = ('start',) + tuple(ENDINGS)
 # a cut's shots: the key that names its point, and the defaults
 SHOTS = {'fly_in': ('over', {'seconds': 8.0, 'orbit': 90.0, 'altitude': 1500.0}),
          'look': ('at', {'seconds': 6.0, 'orbit': 45.0, 'altitude': 900.0})}
+CUT_KINDS = tuple(SHOTS) + ('staged',)
 
 
 def _place(value, ids, where, key):
@@ -620,7 +621,7 @@ def _cutscenes(cuts, ids):
         # not _ident: a wav's name may start with a digit
         if voice is not None and not (isinstance(voice, str) and re.match(r'^[A-Za-z0-9_]+$', voice)):
             raise SpecError('%s: voice is a wav name in data/sound, letters, digits and _ only' % where)
-        kinds = [k for k in tuple(SHOTS) + ('staged',) if k in c]
+        kinds = [k for k in CUT_KINDS if k in c]
         if len(kinds) != 1 or not isinstance(c[kinds[0]], dict):
             raise SpecError('%s: needs one of fly_in = {over = ...}, look = {at = ...} or staged = {keys = ...}'
                             % where)
@@ -1280,30 +1281,32 @@ def _toward(a, b, f0, k):
     return '%.3f %s %.4f * (u - %.4f)' % (a, '-' if b < a else '+', abs(b - a) * k, f0)
 
 
+def _staged_frame(vals, fov):
+    """A staged shot's camera from its six values (ABL expressions) and fov."""
+    return (['cutPos[0] = %s;' % vals[0], 'cutPos[1] = %s;' % vals[1], 'cutPos[2] = %s;' % vals[2],
+             'cutCam[0] = %s;' % vals[3], 'cutCam[1] = %s;' % vals[4], 'cutCam[2] = %s;' % vals[5]] +
+            (['setCameraZoom(%s);' % fov] if fov is not None else []))
+
+
+STAGED_VALUES = ('x', 'y', 'h', 'tilt', 'yaw', 'dist')
+
+
 def render_staged(c):
     """A staged shot's frame at u (0 to 1, not eased): straight lines
     between its keys, as direct.py's paths are; the last key held."""
     keys, secs = c['keys'], c['seconds']
     lines = []
-    spans = list(zip(keys, keys[1:])) + [(keys[-1], keys[-1])]
-    for i, (a, b) in enumerate(spans):
-        f0 = a['t'] / secs
-        f1 = b['t'] / secs if b is not a else None
-        k = 1.0 / (f1 - f0) if f1 is not None else 0.0
-        val = {n: _toward(a[n], b[n], f0, k) if f1 is not None else '%.3f' % a[n]
-               for n in ('x', 'y', 'h', 'tilt', 'yaw', 'dist')}
-        body = ['cutPos[0] = %s;' % val['x'], 'cutPos[1] = %s;' % val['y'], 'cutPos[2] = %s;' % val['h'],
-                'cutCam[0] = %s;' % val['tilt'], 'cutCam[1] = %s;' % val['yaw'], 'cutCam[2] = %s;' % val['dist']]
-        if a['fov'] is not None:
-            body.append('setCameraZoom(%s);' % (_toward(a['fov'], b['fov'], f0, k) if f1 is not None
-                                                else '%.3f' % a['fov']))
-        if f1 is None:
-            cond = 'u >= %.4f' % f0
-        elif i == 0:
-            cond = 'u < %.4f' % f1
-        else:
-            cond = '(u >= %.4f) and (u < %.4f)' % (f0, f1)
-        lines += _if(cond, body)
+    for i, (a, b) in enumerate(zip(keys, keys[1:])):
+        f0, f1 = a['t'] / secs, b['t'] / secs
+        k = 1.0 / (f1 - f0)
+        vals = [_toward(a[n], b[n], f0, k) for n in STAGED_VALUES]
+        fov = _toward(a['fov'], b['fov'], f0, k) if a['fov'] is not None else None
+        cond = 'u < %.4f' % f1 if i == 0 else '(u >= %.4f) and (u < %.4f)' % (f0, f1)
+        lines += _if(cond, _staged_frame(vals, fov))
+    last = keys[-1]
+    hold = _staged_frame(['%.3f' % last[n] for n in STAGED_VALUES],
+                         '%.3f' % last['fov'] if last['fov'] is not None else None)
+    lines += _if('u >= %.4f' % (last['t'] / secs), hold) if len(keys) > 1 else hold
     return lines + ['setCameraPosition(cutPos);', 'setCameraRotation(cutCam);']
 
 

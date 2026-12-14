@@ -76,9 +76,7 @@ static inline bool gpuClipsQuad (VertexPtr const* v, DWORD projected)
 // the water corners): true when on screen
 static inline bool projectForPass (Stuff::Vector3D &point, Stuff::Vector4D &screen)
 {
-	if (Terrain::eyeSignedW)
-		return eye->projectZSigned(point,screen);
-	return eye->projectZ(point,screen);
+	return eye->projectZWith(point,screen,Terrain::eyeSignedW);
 }
 //---------------------------------------------------------------------------
 //---------------------------------------------------------------------------

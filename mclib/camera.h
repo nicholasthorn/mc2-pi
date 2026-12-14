@@ -48,9 +48,9 @@ inline signed short int float2short(float _in)
 }
 
 extern float zero;
-extern bool freeCamera;		//camera.cpp: MC2_FREE_CAMERA
 extern float one;
 extern float point1;
+extern bool freeCamera;		//camera.cpp: MC2_FREE_CAMERA
 
 //---------------------------------------------------------------------------
 // Also defined in Stuff but not getting into here somehow.
@@ -276,7 +276,7 @@ class Camera
 		static float 			NearPlaneDistance;
 		static float			FarPlaneDistance;
 
-		static float            AltitudeMinimum;
+		static float            AltitudeMinimum;		//lowered while the cinematic camera is on (setCinematic)
 		static float            AltitudeMaximumLo;
 		static float			AltitudeMaximumHi;
 		static float            AltitudeTight;
