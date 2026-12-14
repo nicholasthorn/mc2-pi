@@ -2745,40 +2745,25 @@ CarnagePtr GameObjectManager::createExplosion (long effectId,
 	long explosionObjTypeHandle = weaponEffects->GetEffectObjNum(effectId);
 	if (explosionObjTypeHandle != INVALID_OBJECT) 
 	{
+		// An effect can name a type that is not loaded, or one that is neither
+		// an explosion nor a fire: turn it down before getCarnage recycles a
+		// slot, which puts out whatever burns there (remaster 7d82975b1)
+		ObjectTypePtr objectType = getObjectType(explosionObjTypeHandle);
+		if (!objectType || ((objectType->getObjectClass() != EXPLOSION) && (objectType->getObjectClass() != FIRE)))
+			return(nullptr);
+
 		CarnagePtr explosion = getCarnage(CARNAGE_EXPLOSION);
 		if (explosion)
 		{
-			ObjectTypePtr objectType = getObjectType(explosionObjTypeHandle);
-			if (objectType && (objectType->getObjectClass() == EXPLOSION))
-			{
-				//Call in this order or badness.
-				explosion->init(effectId);
-				explosion->init(false, objectType);
-				explosion->setPosition(position);
-				explosion->setExtentRadius(radius);
-				explosion->setExplDmg(damage);
-				explosion->setExists(true);
-				explosion->setOwner(owner);
-				return(explosion);
-			}
-			else if (objectType && (objectType->getObjectClass() == FIRE))
-			{
-				//Call in this order or badness.
-				explosion->init(effectId);
-				explosion->init(false, objectType);
-				explosion->setPosition(position);
-				explosion->setExtentRadius(radius);
-				explosion->setExplDmg(damage);
-				explosion->setExists(true);
-				explosion->setOwner(owner);
-				return(explosion);
-			}
-			else
-			{
-				//Turn on when effects are officially working!
-				// Don't really care if nothing happens.  Should be a bug not a crash!
-				// -fs
-			}
+			//Call in this order or badness.
+			explosion->init(effectId);
+			explosion->init(false, objectType);
+			explosion->setPosition(position);
+			explosion->setExtentRadius(radius);
+			explosion->setExplDmg(damage);
+			explosion->setExists(true);
+			explosion->setOwner(owner);
+			return(explosion);
 		}
 		else
 		{

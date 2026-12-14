@@ -225,7 +225,7 @@ set_source_files_properties(
     test_fst_roundtrip.cpp test_lzdecomp.cpp test_paths.cpp test_pixel_repack.cpp test_routines.cpp
     test_audio_pan.cpp test_globalmapio.cpp test_frame_stats.cpp test_benchscenario.cpp
     test_uismokewalk.cpp test_iconsheet.cpp test_vr_edge_fade.cpp
-    test_tga_writer.cpp test_render_heuristics.cpp test_hud_layout.cpp test_jpeg_decode.cpp test_pe_strings.cpp test_typename.cpp test_missaim.cpp test_mechtypefit.cpp test_campaignglobals.cpp test_mc2xart.cpp test_shopfilter.cpp test_formation.cpp test_mc2xsupport.cpp test_mc2xhud.cpp test_str_bounded.cpp test_image_tga.cpp test_stereo.cpp test_vr_eye.cpp test_vr_controls.cpp test_table_anchor.cpp test_ar_view.cpp test_touch_gestures.cpp test_touch_bar.cpp test_screen_keyboard.cpp test_input_latch.cpp test_csvfield.cpp test_args_file.cpp test_data_manifest.cpp test_mod_layers.cpp test_screen_fit.cpp test_log_file.cpp test_estring.cpp test_wave_parse.cpp test_pqueue.cpp test_pqueue_contract.cpp test_file_family.cpp test_file_hardening.cpp test_memorystream.cpp test_cast_census.cpp test_fcurve.cpp test_image_bmp.cpp test_platform_str.cpp test_abl_concat.cpp test_abl_longline.cpp test_tga_readers.cpp test_move_save_bounds.cpp test_group_goals.cpp test_tonnage_table.cpp test_txmcachename.cpp test_forcegroupcycle.cpp test_briefingpanes.cpp test_campaignstart.cpp test_msglines.cpp test_gate.cpp test_mc2format.cpp test_mc2log.cpp test_logistics_mission_info.cpp test_cident.cpp
+    test_tga_writer.cpp test_render_heuristics.cpp test_hud_layout.cpp test_jpeg_decode.cpp test_pe_strings.cpp test_typename.cpp test_missaim.cpp test_mechtypefit.cpp test_campaignglobals.cpp test_mc2xart.cpp test_shopfilter.cpp test_formation.cpp test_mc2xsupport.cpp test_mc2xhud.cpp test_str_bounded.cpp test_image_tga.cpp test_stereo.cpp test_vr_eye.cpp test_vr_controls.cpp test_table_anchor.cpp test_ar_view.cpp test_touch_gestures.cpp test_touch_bar.cpp test_screen_keyboard.cpp test_input_latch.cpp test_csvfield.cpp test_args_file.cpp test_data_manifest.cpp test_mod_layers.cpp test_screen_fit.cpp test_log_file.cpp test_estring.cpp test_wave_parse.cpp test_pqueue.cpp test_pqueue_contract.cpp test_file_family.cpp test_file_hardening.cpp test_memorystream.cpp test_cast_census.cpp test_fcurve.cpp test_image_bmp.cpp test_platform_str.cpp test_abl_concat.cpp test_abl_longline.cpp test_tga_readers.cpp test_move_save_bounds.cpp test_group_goals.cpp test_tonnage_table.cpp test_txmcachename.cpp test_forcegroupcycle.cpp test_briefingpanes.cpp test_campaignstart.cpp test_msglines.cpp test_gate.cpp test_mc2format.cpp test_mc2log.cpp test_logistics_mission_info.cpp test_cident.cpp test_globalmap_limits.cpp
     test_fuzz_replay.cpp test_ablscan.cpp fuzz/fuzz_support.cpp fuzz/fuzz_fit.cpp fuzz/fuzz_csv.cpp fuzz/fuzz_tga.cpp fuzz/fuzz_abl.cpp
     fuzz/libfuzzer_main.cpp fuzz/fuzz_gos_stubs.cpp
     test_netwire.cpp test_netlan.cpp test_netlobby.cpp test_netsession.cpp test_netrules.cpp test_netforce.cpp test_gos_net.cpp test_gos_net_gns.cpp
@@ -272,6 +272,34 @@ set_source_files_properties(
     ${MC2_SRC}/GameOS/gameos/gos_mods.cpp
     ${MC2_SRC}/GameOS/gameos/utils/str_bounded.cpp
     PROPERTIES COMPILE_OPTIONS "${MC2_STRICT_WARNINGS}")
+# Source slices (as in the Vulkan remaster's tests): a test compiles one
+# production function, cut from its file between two markers, against stubs of
+# what it calls, so legacy game code is tested without linking the game. The
+# slice is cut at build time (source_slice.cmake), when its file changes, so an
+# edit to the file costs no configure run; a marker that moved fails the build.
+function(mc2_source_slice name source begin end)
+    set(out "${CMAKE_CURRENT_BINARY_DIR}/slices/${name}.inc")
+    add_custom_command(OUTPUT "${out}"
+        COMMAND ${CMAKE_COMMAND} "-DSOURCE=${MC2_SRC}/${source}" "-DBEGIN=${begin}" "-DEND=${end}"
+                "-DOUTPUT=${out}" -P "${CMAKE_CURRENT_SOURCE_DIR}/source_slice.cmake"
+        DEPENDS "${MC2_SRC}/${source}" "${CMAKE_CURRENT_SOURCE_DIR}/source_slice.cmake"
+        COMMENT "Cutting ${name} from ${source}"
+        VERBATIM)
+    target_sources(mc2_tests PRIVATE "${out}")
+endfunction()
+mc2_source_slice(create_explosion code/objmgr.cpp
+    "CarnagePtr GameObjectManager::createExplosion (" "LightPtr GameObjectManager::createLight (")
+mc2_source_slice(letterbox_fade mclib/camera.cpp
+    "void Camera::updateLetterboxAndFade (void)" "long Camera::update (void)")
+mc2_source_slice(radio_playback code/gamesound.cpp
+    "void GameSoundSystem::update (void)" "// End of radio playback")
+target_sources(mc2_tests PRIVATE test_globalmap_limits.cpp)
+set(_mc2_slice_tests test_slice_explosion.cpp test_slice_letterbox.cpp test_slice_radio.cpp)
+target_sources(mc2_tests PRIVATE ${_mc2_slice_tests})
+set_source_files_properties(${_mc2_slice_tests} PROPERTIES
+    INCLUDE_DIRECTORIES "${CMAKE_CURRENT_BINARY_DIR}/slices"
+    COMPILE_OPTIONS "${MC2_STRICT_WARNINGS}")
+
 # mc2xart.cpp includes file.h from its own folder, so not as a SYSTEM header:
 # dstd.h's MSVC "#pragma warning" lines are allowed, as in mclib/CMakeLists.txt
 if(MC2_STRICT_WARNINGS)
@@ -336,7 +364,7 @@ if(MC2_FUZZ)
     set(_mc2_fuzz_sources "")
     foreach(_src ${_mc2_test_sources})
         get_filename_component(_name "${_src}" NAME)
-        if(NOT _name MATCHES "^test_" AND NOT _name STREQUAL "gos_net_gns.cpp")
+        if(NOT _name MATCHES "^test_" AND NOT _name MATCHES "\\.inc$" AND NOT _name STREQUAL "gos_net_gns.cpp")
             list(APPEND _mc2_fuzz_sources "${_src}")
         endif()
     endforeach()

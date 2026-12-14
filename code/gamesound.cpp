@@ -510,6 +510,7 @@ void GameSoundSystem::update (void)
 		}
 #endif
 
+		wholeMsgDone = FALSE;
 		if (currentMessage->noise[currentFragment])
 		{
 
@@ -590,10 +591,15 @@ void GameSoundSystem::update (void)
 				if (currentMessage->pilot)
 					currentMessage->pilot->setMessagePlaying();
 			}
+			else
+				wholeMsgDone = TRUE;
+
+			// past the first fragment, as after opening static: the next update
+			// played it again (remaster e1c2a4d27)
+			currentFragment++;
 		}
-			
-		wholeMsgDone = FALSE;
 	}
 }
+// End of radio playback
 
 
