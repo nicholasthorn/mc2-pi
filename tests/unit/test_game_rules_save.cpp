@@ -99,6 +99,12 @@ TEST_CASE("game rules: an in-mission save records the brain library its mission 
         CHECK(read->rules == magic);
         CHECK(read->brainLibrary == library);
     }
+    // a record too long to read is not taken for no record: it names no library
+    const std::string longName(80, 'x');
+    writeSave("game_rules_save_brains.ims", logisticsFit(magic, longName.c_str()));
+    const auto read = readBack("game_rules_save_brains.ims");
+    REQUIRE(read.has_value());
+    CHECK(read->brainLibrary == mc2::rules::kUnreadableLibrary);
 }
 
 TEST_CASE("game rules: a save that does not end as Mission::save leaves it gives no rules") {

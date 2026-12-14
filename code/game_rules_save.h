@@ -31,6 +31,7 @@ struct SavedCampaign {
 
 inline constexpr const char* kBrainBlock = "MissionBrains";
 inline constexpr const char* kBrainLibraryKey = "Library";
+inline constexpr const char* kUnreadableLibrary = "(unreadable)";
 
 // Mission::save's record of the brain library, after the logistics data.
 inline void saveBrainLibrary(FitIniFile& fit, std::string_view library) {
@@ -68,10 +69,12 @@ inline std::optional<SavedCampaign> savedCampaign(PacketFile& save) {
     if (fit.open(&memory, static_cast<unsigned long>(data.size())) != NO_ERR)
         return std::nullopt;
     SavedCampaign saved{loadRules(fit), {}};
+    // a record that cannot be read names no library, and is refused as one
+    // this build does not have
     char library[64] = {};
-    if (fit.seekBlock(kBrainBlock) == NO_ERR &&
-        fit.readIdString(kBrainLibraryKey, library, sizeof(library)) == NO_ERR)
-        saved.brainLibrary = library;
+    if (fit.seekBlock(kBrainBlock) == NO_ERR)
+        saved.brainLibrary = fit.readIdString(kBrainLibraryKey, library, sizeof(library)) == NO_ERR && library[0]
+            ? library : kUnreadableLibrary;
     return saved;
 }
 

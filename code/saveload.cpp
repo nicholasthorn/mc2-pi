@@ -651,11 +651,23 @@ void Mission::load (const char *loadFileName)
 	mc2UseAsyncMouse = true;			
 	AsynFunc = ProgressTimer;
 
+	// A save that is not loaded leaves the mission as it was: the loading
+	// screen's mouse and progress are put back as the end of a load does.
+	auto notLoaded = [&]() {
+		AsynFunc = nullptr;
+		mc2UseAsyncMouse = turnOffAsyncMouse;
+		if ( !mc2UseAsyncMouse)
+			MouseTimerKill();
+		LoadScreen::xProgressLoc = oldXLoc;
+		LoadScreen::yProgressLoc = oldYLoc;
+		userInput->mouseOn();
+	};
+
 	//Open the In-Mission Save packet file.
 	PacketFile loadFile;
 	long result = loadFile.open((char *)loadFileName);
 	if (result != NO_ERR)
-		return;		//Can't load.  No File.  Dialog?  Probably not.
+		return notLoaded();		//Can't load.  No File.  Dialog?  Probably not.
 
 	DWORD currentPacket = 0;
 
@@ -668,7 +680,7 @@ void Mission::load (const char *loadFileName)
 		char msg[2048];
 		cLoadString(IDS_QUICKSAVE_VERSION_WRONG,msg,2047);
 		PAUSE(("%s", msg));
-		return;
+		return notLoaded();
 	}
 
 	loadFile.seekPacket(currentPacket);
@@ -707,7 +719,7 @@ void Mission::load (const char *loadFileName)
 		if (!why.empty())
 		{
 			PAUSE(("This save's AI brains (%s) cannot be loaded: %s.", name, why.c_str()));
-			return;
+			return notLoaded();
 		}
 	}
 

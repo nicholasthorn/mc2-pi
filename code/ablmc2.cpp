@@ -6559,9 +6559,10 @@ static std::vector<std::string> stockWarriorBrains () {
 			if (files[j].pfe)
 				keys.push_back(mc2::brainpolicy::key(files[j].pfe->name));
 	}
+	// the error_code forms throughout: a folder that cannot be read ends the list
 	std::error_code error;
-	for (const auto& entry : std::filesystem::directory_iterator("data/missions/warriors", error))
-		keys.push_back(mc2::brainpolicy::key(entry.path().generic_string()));
+	for (std::filesystem::directory_iterator it("data/missions/warriors", error), end; !error && it != end; it.increment(error))
+		keys.push_back(mc2::brainpolicy::key(it->path().generic_string()));
 	return keys;
 }
 
@@ -6607,7 +6608,7 @@ mc2::brainpolicy::Library ABL_MissionBrainLibrary () {
 void ABL_SetMissionBrainLibrary (mc2::brainpolicy::Library library) {
 
 	missionBrainLibrary = library;
-	MC2_LOG(Io, Info, "[GAME_RULES] brains from the save: {}", mc2::brainpolicy::libraryName(library));
+	MC2_LOG(Io, Info, "[GAME_RULES] loading a save: its brains are {}, whatever the AI rule picked", mc2::brainpolicy::libraryName(library));
 }
 
 // The file this mission's library gives for an ABL brain: Magic's under
