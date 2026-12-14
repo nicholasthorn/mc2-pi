@@ -116,7 +116,7 @@
    "LG20": 0
   },
   "mclib": {
-   "LG01": 2786,
+   "LG01": 2784,
    "LG02": 311,
    "LG03": 1407,
    "LG04": 15,
@@ -4213,7 +4213,7 @@
   },
   "mclib/stuff/plane.hpp": {},
   "mclib/stuff/plug.cpp": {
-   "LG01": 26,
+   "LG01": 24,
    "LG03": 5
   },
   "mclib/stuff/plug.hpp": {
@@ -4633,7 +4633,7 @@
    "LG12b": 3
   }
  },
- "head": "be66d1a6",
+ "head": "a60d1f3e",
  "idioms": {
   "LG01": "NULL",
   "LG02": "typedef",

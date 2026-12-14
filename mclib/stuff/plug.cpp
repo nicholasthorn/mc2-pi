@@ -14,18 +14,11 @@
 Plug::ClassData*
 	Plug::DefaultData = NULL;
 
-HGOSHEAP
-	Stuff::ConnectionEngineHeap = NULL;
-
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 //
 void
 	Plug::InitializeClass()
 {
-	Verify(!ConnectionEngineHeap);
-	ConnectionEngineHeap = gos_CreateMemoryHeap("ConnectionEngine");
-	Check_Pointer(ConnectionEngineHeap);
-
 	Verify(!DefaultData);
 	DefaultData =
 		new ClassData(
@@ -44,10 +37,6 @@ void
 	Unregister_Object(DefaultData);
 	delete DefaultData;
 	DefaultData = NULL;
-
-	Check_Pointer(ConnectionEngineHeap);
-	gos_DestroyMemoryHeap(ConnectionEngineHeap);
-	ConnectionEngineHeap = NULL;
 }
 
 //

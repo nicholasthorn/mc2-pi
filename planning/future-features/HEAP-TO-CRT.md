@@ -256,10 +256,14 @@ each runs CI's sanitized smoke and the multiplayer battle.
   allocation fails now hands out `NULL` (it used to hand out offsets from
   `NULL`). `heap.cpp` and `dheap.h` are deleted; `heap.h` keeps its
   includes and `NO_ERR` for the files that include it.
-- **Still left:** the `Stuff::MemoryBlock` pools behind the `Stuff`
-  containers and meshes (the remaster removed them too), standard
-  containers for the hand-copied arrays (special-area footprints, doors,
-  ASE data, texture data), and the `system.cfg` reads above.
+- **`Stuff::MemoryBlock` goes** (branch `heap-memoryblock`, as the
+  remaster's 86cb6721): the `Stuff` links, nodes and sorted chains and
+  `MLRIndexedPolyMesh` use the global `operator new`. The unused
+  `MatrixStack` and the `ConnectionEngine` heap the pools drew from go
+  with it.
+- **Still left:** standard containers for the hand-copied arrays
+  (special-area footprints, doors, ASE data, texture data), and the
+  `system.cfg` reads above.
 
 ### Decided for us
 
