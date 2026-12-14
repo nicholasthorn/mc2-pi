@@ -3,6 +3,7 @@
 //===========================================================================//
 
 #include"mlrheaders.hpp"
+#include "math/stuff_glm_bridge.h"
 
 extern DWORD gShowBirdView, gEnableDetailTexture, gEnableMultiTexture, gEnableLightMaps;
 
@@ -210,7 +211,7 @@ void
 
 	cameraToWorldMatrix = camera_to_world;
 
-	worldToCameraMatrix.Invert(cameraToWorldMatrix);
+	mc2::math::fromGlm(worldToCameraMatrix, glm::inverse(mc2::math::toGlm(cameraToWorldMatrix)));
 
 #ifdef LAB_ONLY
 

@@ -12,6 +12,7 @@
 #include "math/stuff_glm_bridge.h"
 #include "doctest.h"
 
+#include <algorithm>
 #include <array>
 #include <bit>
 #include <cmath>
@@ -293,4 +294,82 @@ TEST_CASE("Stuff/glm identity corpus: the exact wrappers and the bridge match St
 		if (row.requireIdentity)
 			CHECK(row.mismatches == 0);
 	}
+}
+
+namespace {
+// A rigid transform like a camera's, a shape's or an effect's: a random
+// rotation and a translation anywhere on a large map.
+Stuff::LinearMatrix4D rigid(std::mt19937& rng)
+{
+	std::uniform_real_distribution<float> angle(-Stuff::Pi, Stuff::Pi), place(-100000.0f, 100000.0f);
+	Stuff::LinearMatrix4D m(true);
+	m.BuildRotation(Stuff::EulerAngles(Stuff::Radian(angle(rng)), Stuff::Radian(angle(rng)), Stuff::Radian(angle(rng))));
+	m.BuildTranslation(Stuff::Point3D(place(rng), place(rng), place(rng)));
+	return m;
+}
+
+// How far b is from a, relative to the size of the values involved.
+float relative(float a, float b, float size) { return std::fabs(a - b) / (1.0f + size); }
+} // namespace
+
+// G3 (STUFF-TO-GLM.md) moves the render-side inverses (camera, shapes, gosFX,
+// MLR) to glm::inverse. They are not bit identical to Stuff's (the corpus rows
+// above), so they are only taken where nothing in the game state reads them;
+// this checks the difference stays at rounding level for the matrices those
+// paths invert.
+TEST_CASE("Stuff/glm render inverses agree with Stuff to rounding")
+{
+	using mc2::math::fromGlm;
+	using mc2::math::transformPoint;
+	std::mt19937 rng(seed);
+	std::uniform_real_distribution<float> place(-100000.0f, 100000.0f), depth(10.0f, 5000.0f), lateral(-1.0f, 1.0f);
+	float worstInverse = 0.0f, worstPoint = 0.0f, worstUnproject = 0.0f, worstStuffUnproject = 0.0f;
+	for (int i = 0; i < 2000; ++i) {
+		const Stuff::LinearMatrix4D m = rigid(rng);
+		Stuff::LinearMatrix4D old, candidate;
+		old.Invert(m);
+		fromGlm(candidate, glm::inverse(toGlm(m)));
+		const float size = std::fabs(m(3, 0)) + std::fabs(m(3, 1)) + std::fabs(m(3, 2));
+		for (int r = 0; r < 4; ++r)
+			for (int c = 0; c < 3; ++c)
+				worstInverse = std::max(worstInverse, relative(old(r, c), candidate(r, c), size));
+
+		const Stuff::Point3D p(place(rng), place(rng), place(rng));
+		Stuff::Point3D oldPoint;
+		oldPoint.MultiplyByInverse(p, m);
+		const glm::vec3 newPoint = transformPoint(toGlm(p), glm::inverse(toGlm(m)));
+		const float pointSize = size + std::fabs(p.x) + std::fabs(p.y) + std::fabs(p.z);
+		worstPoint = std::max({worstPoint, relative(oldPoint.x, newPoint.x, pointSize),
+			relative(oldPoint.y, newPoint.y, pointSize), relative(oldPoint.z, newPoint.z, pointSize)});
+
+		// The camera: clipToWorld from worldToClip, as camera.cpp builds them,
+		// then a point in view projected and brought back through each.
+		Stuff::Matrix4D cameraToClip, worldToClip, oldClipToWorld, newClipToWorld;
+		cameraToClip.SetPerspective(1.0f, 20000.0f, Stuff::Radian(1.2f), 0.75f);
+		worldToClip.Multiply(old, cameraToClip);
+		oldClipToWorld.Invert(worldToClip);
+		fromGlm(newClipToWorld, glm::inverse(toGlm(worldToClip)));
+		const float d = depth(rng);
+		Stuff::Point3D inCamera(lateral(rng) * d * 0.5f, lateral(rng) * d * 0.5f, d), world;
+		world.Multiply(inCamera, m);
+		Stuff::Vector4D clip, oldBack, newBack;
+		clip.Multiply(world, worldToClip);
+		oldBack.Multiply(clip, oldClipToWorld);
+		newBack.Multiply(clip, newClipToWorld);
+		const float reach = size + d;
+		const float errors[2] = {
+			std::max({relative(world.x, oldBack.x / oldBack.w, reach), relative(world.y, oldBack.y / oldBack.w, reach),
+				relative(world.z, oldBack.z / oldBack.w, reach)}),
+			std::max({relative(world.x, newBack.x / newBack.w, reach), relative(world.y, newBack.y / newBack.w, reach),
+				relative(world.z, newBack.z / newBack.w, reach)})};
+		worstStuffUnproject = std::max(worstStuffUnproject, errors[0]);
+		worstUnproject = std::max(worstUnproject, errors[1]);
+	}
+	std::printf("[STUFF_GLM] render inverses, worst relative difference: inverse=%g point=%g; unproject error, Stuff=%g glm=%g\n",
+		worstInverse, worstPoint, worstStuffUnproject, worstUnproject);
+	CHECK(worstInverse < 1e-5f);
+	CHECK(worstPoint < 1e-5f);
+	// A float perspective inverse loses about three digits in both: glm must
+	// bring points back no worse than Stuff does.
+	CHECK(worstUnproject <= 1.25f * worstStuffUnproject);
 }

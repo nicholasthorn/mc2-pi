@@ -52,6 +52,7 @@
 #include"userinput.h"
 #endif
 #include "Gates/gate.h"
+#include "math/stuff_glm_bridge.h"
 
 extern void AG_ellipse_draw(PANE *pane, LONG xc, LONG yc, LONG width, LONG height, LONG color);
 extern void AG_ellipse_fill(PANE *pane, LONG xc, LONG yc, LONG width, LONG height, LONG color);
@@ -2528,12 +2529,12 @@ void Camera::setCameraOrigin (void)
 	// DO Exactly what MLR does to create its Internal Matrices.
 	Stuff::LinearMatrix4D cameraToWorldMatrix(cameraOrigin);
 																  
-	worldToCameraMatrix.Invert(cameraToWorldMatrix);
+	mc2::math::fromGlm(worldToCameraMatrix, glm::inverse(mc2::math::toGlm(cameraToWorldMatrix)));
 
 	worldToClip.Multiply(worldToCameraMatrix, cameraToClip);
 	
 	if (usePerspective)
-		clipToWorld.Invert(worldToClip);
+		mc2::math::fromGlm(clipToWorld, glm::inverse(mc2::math::toGlm(worldToClip)));
 }
 
 //---------------------------------------------------------------------------

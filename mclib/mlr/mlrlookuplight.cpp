@@ -3,6 +3,7 @@
 //===========================================================================//
 
 #include"mlrheaders.hpp"
+#include "math/stuff_glm_bridge.h"
 
 //#############################################################################
 //#########################    MLRLookUpLight    ################################
@@ -284,7 +285,7 @@ void
 
 	lightToShape.Multiply(lightToWorld, worldToShape);
 
-	shapeToWorld.Invert(worldToShape);
+	mc2::math::fromGlm(shapeToWorld, glm::inverse(mc2::math::toGlm(worldToShape)));
 }
 
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

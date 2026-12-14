@@ -1,4 +1,5 @@
 #include"gosfxheaders.hpp"
+#include "math/stuff_glm_bridge.h"
 
 //==========================================================================//
 // File:	 gosFX_ParticleCloud.cpp										//
@@ -389,7 +390,7 @@ bool gosFX::ParticleCloud::Execute(ExecuteInfo *info)
 	{
 		Stuff::LinearMatrix4D local_to_world;
 		local_to_world.Multiply(m_localToParent, *info->m_parentToWorld);
-		new_world_to_local.Invert(local_to_world);
+		mc2::math::fromGlm(new_world_to_local, glm::inverse(mc2::math::toGlm(local_to_world)));
 		matrix = &new_world_to_local;
 	}
 
