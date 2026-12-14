@@ -218,20 +218,33 @@ the user before it moves.
 
 ## Decisions
 
-1. **Floating-point contract (the user's call, before G5).** We set no
-   `-ffp-contract`. GCC in ISO mode (`CMAKE_CXX_EXTENSIONS OFF`) does not
-   fuse, but Clang defaults to `-ffp-contract=on`, which fuses `a * b + c`
-   within one expression on targets with FMA: the Quest and phone (NDK,
-   arm64), macOS on Apple Silicon, and Clang on the Pi. Moving code from
-   Stuff's out-of-line functions to inline glm changes which expressions are
-   fused there, so on those targets a conversion can move the checksum even
-   when x64 holds. Options: (a) take the remaster's contract
-   (`-ffp-contract=off` everywhere), which is itself a one-time behaviour
-   change on those Clang arm64 builds, then prove each step against it; or
-   (b) keep the default and accept that arm64 Clang builds may drift by
-   ULPs. Multiplayer is host-authoritative (`NETWORKING.md`), so no
+1. **Floating-point contract (the user's call, before any game file moves
+   to glm, so before G3).** We set no `-ffp-contract`, and on arm64 both
+   compilers fuse `a * b + c` into one FMA instruction by default: GCC in
+   C++ (its ISO-mode "off" default covers C only) on the Pi, Clang
+   (`-ffp-contract=on`) on the Quest and phone NDK builds and macOS. x64
+   has no FMA in our baseline ISA, so x64 builds never fuse. Fusing is
+   decided per expression after inlining, so Stuff's out-of-line bodies
+   and the same arithmetic as inline glm are fused differently. **CI
+   measured it on G1 (2026-12-14)**: on Linux arm64 GCC and macOS arm64
+   Apple Clang, rows identical on x64 differ, for example `vector.dot`
+   (4,768 of 100,305), `vector.add-scaled` (8,537), `matrix.multiply`
+   (89,954 on Clang), and the exact wrappers `transformPoint` (16,581) and
+   `transformVector` (20,885) on GCC. So on arm64, every module that moves
+   simulation math to glm would change the game's results unless fusing is
+   off. Options:
+   - (a) the remaster's contract, `-ffp-contract=off` (GCC/Clang) on every
+     first-party file. A one-time change of results on arm64 builds (the
+     Pi, Quest, phone, macOS) where today some expressions are fused; x64
+     and Windows are unchanged. After it, each glm step is provable on
+     arm64 as on x64.
+   - (b) keep fusing, and accept that each glm step moves arm64 results by
+     ULPs (stock behaviour on x64 kept, arm64 not provable).
+   Multiplayer is host-authoritative (`NETWORKING.md`), so no
    cross-platform match is needed either way. Recommended: (a), as its own
-   PR before G5, with the arm64 checksum change stated.
+   PR before G3, with the arm64 checksum change stated in it. Until then,
+   the identity corpus alone compiles with `-ffp-contract=off`, so it
+   proves identity under the contract (a) would set.
 2. **Relaxations.** The remaster's three relaxations (quaternion normalize,
    `quat_cast`, 4-term products) are taken only on render-only paths, or
    with the user's OK where the corpus shows a difference.
@@ -244,9 +257,9 @@ Smallest blast radius first, following the remaster's order where it fits.
 |---|---|---|---|
 | G1 | glm vendored, `glm_config.h`, `mc2_math.h` exact wrappers, `stuff_glm_bridge.h`, the identity corpus (unit test). No game file changes. | harness, S5.1 | corpus; checksum (unchanged by construction) |
 | G2 | Delete the Stuff math nothing outside Stuff uses: `Motion3D`, `Origin3D`, `YawPitchRoll` (folded into the notation-file quaternion conversions), `Ray3D`, `Degree`, the callerless members, and their legacy `*_test.cpp` self-checks. | S5.3, S5.5, S5.7, S5.9 | build, checksum |
+| (FP) | The floating-point contract, if decided (a); before G3. | S5.8 | checksum per platform, stated change on arm64 |
 | G3 | Render-side matrix inverses and inverse transforms on glm (camera, txmmgr, VR overlay maths). | S5.2 | checksum, screenshots |
 | G4 | The small types: `SinCosPair`, `Radian`, `Line3D`, `Normal3D`, `YawPitchRange`, `ExtentBox`, `Sphere`, `Plane` to `mc2::math::` types (mostly gosFX and MLR). | S5.6, S5.10 to S5.16 | corpus rows, checksum, screenshots |
-| (FP) | The floating-point contract, if decided (a). | S5.8 | checksum per platform, stated change on arm64 Clang |
 | G5 | The tail, by layer bottom-up: `mclib/mlr`, `mclib/gosfx`, `mclib` (camera, terrain, movers' engine side), GameOS shims and tools, `code/` (several PRs), `Viewer` and tests. `Vector3D`/`Point3D`/`UnitVector3D` to `glm::vec3`, matrices to `glm::mat4`, `UnitQuaternion` to `glm::quat`, `EulerAngles` to `mc2::math::Euler`, `OBB` to `mc2::math::Obb`, with `mc2_xform.h` and the convention lint. Each layer PR converts its own headers and leaves bridge calls in the layers above. | S5.17 | corpus, checksum, screenshots, Quest build |
 | G6 | Delete the Stuff math types and the bridge; `Vector4D`, `Vector2DOf`, `RGBColor`, streams and containers stay, as in the remaster. | S5.17 end | build, checksum |
 
