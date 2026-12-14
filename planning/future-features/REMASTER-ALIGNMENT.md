@@ -17,7 +17,7 @@ Status: in progress; the table below is the summary (updated 2026-12-14). Writte
 | 8 C++ standard | C++20 landed; C++23 not started | #212, #217 | |
 | 9 SDL3 | landed; hardware checks not run | #219, #234 | |
 | 10 Stuff to glm | G1 and G2 open; G3 waits on the fused multiply-add decision | | #241, #242 |
-| 11 Modernisations | ratchet, gates, logging, heap slices 1-3 landed; slices 4-6 open | #218, #221, #222, #223, #228, #229, #238 | #239, #240, #243, #244, #245 |
+| 11 Modernisations | ratchet, gates, logging, heap slices 1-3 and slice 4 `mclib/` landed; the rest of slices 4-6 open | #218, #221, #222, #223, #228, #229, #238, #239 | #240, #243, #244, #245 |
 | 12 Tests | four batches landed; last crash batch open; 8 gameplay decisions left | #220, #225, #233 | #237 |
 | 13 File splits | not started | | |
 | 14 Pure-logic headers | open, licence to confirm | | #232 |
@@ -182,7 +182,7 @@ or layout around it move towards theirs.
       #229), and the dead `BitFlag` / `ByteFlag` were removed (#238). Open,
       as a stack that lands in this order, all green, peak memory the same
       as `pi-port` on three missions: slice 4, the per-class operators
-      (#239 `mclib/`, #240 `code/`); slice 5, about 440 call sites to
+      (`mclib/` landed, #239; `code/` open, #240); slice 5, about 440 call sites to
       `malloc` / `free`, then `UserHeap` and the named heaps go (#243,
       #244); slice 6, the `system.cfg` heap sizes read and ignored (#245).
     - Left for later: blocks the old heaps freed only when destroyed still
