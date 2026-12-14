@@ -6499,56 +6499,15 @@ void execSetKeepMoving (void) {
 
 //*****************************************************************************
 
-void* ablSystemMallocCallback (unsigned long memSize) {
+// ABL's system, stack, code and symbol memory all come from malloc.
+void* ablMallocCallback (unsigned long memSize) {
 
 	return(malloc(memSize));
 }
 
 //-----------------------------------------------------------------------------
 
-void* ablStackMallocCallback (unsigned long memSize) {
-
-	return(malloc(memSize));
-}
-
-//-----------------------------------------------------------------------------
-
-void* ablCodeMallocCallback (unsigned long memSize) {
-
-	return(malloc(memSize));
-}
-
-//-----------------------------------------------------------------------------
-
-void* ablSymbolMallocCallback (unsigned long memSize) {
-
-	return(malloc(memSize));
-}
-
-//-----------------------------------------------------------------------------
-
-void ablSystemFreeCallback (void* memBlock) {
-
-	free(memBlock);
-}
-
-//-----------------------------------------------------------------------------
-
-void ablStackFreeCallback (void* memBlock) {
-
-	free(memBlock);
-}
-
-//-----------------------------------------------------------------------------
-
-void ablCodeFreeCallback (void* memBlock) {
-
-	free(memBlock);
-}
-
-//-----------------------------------------------------------------------------
-
-void ablSymbolFreeCallback (void* memBlock) {
+void ablFreeCallback (void* memBlock) {
 
 	free(memBlock);
 }
@@ -7758,14 +7717,14 @@ void initABL (void) {
 			  ABL_MAX_CODE_BUFFER_SIZE,
 			  ABL_MAX_REGISTERED_MODULES,
 			  ABL_MAX_STATIC_VARIABLES,
-			  ablSystemMallocCallback,
-			  ablStackMallocCallback,
-			  ablCodeMallocCallback,
-			  ablSymbolMallocCallback,
-			  ablSystemFreeCallback,
-			  ablStackFreeCallback,
-			  ablCodeFreeCallback,
-			  ablSymbolFreeCallback,
+			  ablMallocCallback,
+			  ablMallocCallback,
+			  ablMallocCallback,
+			  ablMallocCallback,
+			  ablFreeCallback,
+			  ablFreeCallback,
+			  ablFreeCallback,
+			  ablFreeCallback,
 			  ablFileCreateCB,
 			  ablFileOpenCB,
 			  ablFileCloseCB,

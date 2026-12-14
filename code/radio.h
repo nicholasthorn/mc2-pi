@@ -80,6 +80,9 @@ struct RadioData
 	MechWarriorPtr	pilot;
 };
 
+// Frees a message's fragments and noise, then the message itself.
+void freeRadioData (RadioData* msg);
+
 struct RadioMessageInfo
 {
 	byte			priority;
@@ -144,7 +147,7 @@ class Radio
 			destroy();
 		}
 	
-		long init (char *fileName, unsigned long heapSize, char *movie);
+		long init (char *fileName, char *movie);
 
 		void setOwner (MechWarriorPtr _owner)
 		{

@@ -226,7 +226,7 @@ class ObjectTypeManager {
 		}
 
 		// 4096 as in Omnitech, whose types go past object2.pak (see objtype.cpp)
-		long init (const char* objectFileName, long objectTypeCacheSize, long objectCacheSize, long maxObjectTypes = 4096);
+		long init (const char* objectFileName, long maxObjectTypes = 4096);
 			
 		void destroy (void);
 

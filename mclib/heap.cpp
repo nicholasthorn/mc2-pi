@@ -20,7 +20,6 @@
 #include<gameos.hpp>
 
 
-#include <cstdint> // uintptr_t
 #include <cstdlib> // malloc, calloc, free
 
 //---------------------------------------------------------------------------
@@ -52,8 +51,6 @@ void HeapManager::init (void)
 	memReserved = FALSE;
 	totalSize = 0;
 	committedSize = 0;
-	nxt = NULL;
-	whoMadeMe = 0;
 }
 		
 //---------------------------------------------------------------------------
@@ -109,12 +106,6 @@ long HeapManager::commitHeap (unsigned long commitSize)
 		return COULDNT_COMMIT;
 
 	committedSize = totalSize;
-
-	// Who called this, for owner(). GCC/Clang only; MSVC has no portable form.
-#ifndef PLATFORM_WINDOWS
-	whoMadeMe = reinterpret_cast<uintptr_t>(__builtin_return_address(0));
-#endif
-
 	return NO_ERR;
 }
 

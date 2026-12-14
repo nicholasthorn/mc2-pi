@@ -1061,7 +1061,7 @@ void Mission::load (const char *loadFileName)
 	ObjectManager = new GameObjectManager;
 	if (!ObjectManager)
 		Fatal(0, " Mission.init: unable to create ObjectManager ");
-	ObjectManager->init("object2", 716799, 3072000);
+	ObjectManager->init("object2");
 	gosASSERT(result == NO_ERR);
 
 	//-----------------------------------------------------------------

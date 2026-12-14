@@ -2089,10 +2089,6 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, Stu
 
 	terminationResult = mis_PLAYING; 
 
-	//Start finding the Leaks
-	//systemHeap->startHeapMallocLog();
-	//systemHeap->dumpRecordLog();
-
 	loadProgress = 0.0f;
 
 	loadProgress = 1.0f;
@@ -2620,7 +2616,7 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, Stu
 	ObjectManager = new GameObjectManager;
 	if (!ObjectManager)
 		Fatal(0, " Mission.init: unable to create ObjectManager ");
-	ObjectManager->init("object2", 716799, 3072000);
+	ObjectManager->init("object2");
 	gosASSERT(result == NO_ERR);
 
 	
@@ -3509,41 +3505,7 @@ void Mission::initTGLForMission()
 {
 	//---------------------------------------------------------
 	// End the Tiny Geometry Layer pools for Logistics
-	//Shut down the TGL RAM pools.
-	if (colorPool)
-	{
-		colorPool->destroy();
-		delete colorPool;
-		colorPool = NULL;
-	}
-	
-	if (vertexPool)
-	{
-		vertexPool->destroy();
-		delete vertexPool;
-		vertexPool = NULL;
-	}
-
-	if (facePool)
-	{
-		facePool->destroy();
-		delete facePool;
-		facePool = NULL;
-	}
-
-	if (shadowPool)
-	{
-		shadowPool->destroy();
-		delete shadowPool;
-		shadowPool = NULL;
-	}
-
-	if (trianglePool)
-	{
-		trianglePool->destroy();
-		delete trianglePool;
-		trianglePool = NULL;
-	}
+	destroyTGLPools();
 
 	loadProgress += 1.0f;
 
@@ -3776,41 +3738,7 @@ void Mission::destroy (bool initLogistics)
 	{
 		//---------------------------------------------------------
 		// End the Tiny Geometry Layer pools for Logistics
-		//Shut down the TGL RAM pools.
-		if (colorPool)
-		{
-			colorPool->destroy();
-			delete colorPool;
-			colorPool = NULL;
-		}
-
-		if (vertexPool)
-		{
-			vertexPool->destroy();
-			delete vertexPool;
-			vertexPool = NULL;
-		}
-
-		if (facePool)
-		{
-			facePool->destroy();
-			delete facePool;
-			facePool = NULL;
-		}
-
-		if (shadowPool)
-		{
-			shadowPool->destroy();
-			delete shadowPool;
-			shadowPool = NULL;
-		}
-
-		if (trianglePool)
-		{
-			trianglePool->destroy();
-			delete trianglePool;
-			trianglePool = NULL;
-		}
+		destroyTGLPools();
 	}
 	
 //	userInput->mouseOff();
@@ -3845,9 +3773,6 @@ void Mission::destroy (bool initLogistics)
 //		gos_SetScreenMode(800,600,16,0,0,0,true,false,0,false,0,renderer);
 //	else
 //		gos_SetScreenMode(800,600,16,0,0,0,0,false,0,false,0,renderer);
-
-	//Start finding the Leaks
-	//systemHeap->dumpRecordLog();
 }
 
 //----------------------------------------------------------------------------------

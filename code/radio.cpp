@@ -60,7 +60,27 @@ void Radio::setupList (void)
 }
 
 //-------------------------------------------------------------------------------
-long Radio::init (char *fileName, unsigned long heapSize, char *movie)
+void freeRadioData (RadioData* msg)
+{
+	if (!msg)
+		return;
+
+	for (long j=0;j<MAX_FRAGMENTS;j++)
+	{
+		free(msg->data[j]);
+		msg->data[j] = NULL;
+		// sebi: TEMP AND UGLY! have to make it because noise sample fails to load and then game logic goes belly up
+		// and somehow just plays 2 times main radio message
+		if (msg->noise[j] != (MemoryPtr)-1)
+			free(msg->noise[j]);
+		msg->noise[j] = NULL;
+	}
+
+	free(msg);
+}
+
+//-------------------------------------------------------------------------------
+long Radio::init (char *fileName, char *movie)
 {
 	// radioList[] and messagesFile[] hold MAX_RADIOS: refuse one more, and the
 	// warrior goes without a radio, as when its file does not load (remaster 95ef16a6e)
@@ -292,25 +312,11 @@ long i, roll, callsign, fragmentNum, dropOut = 0;
 	//------------------------------------------------------
 	// Big ol bug here.  We weren't checking to see if the
 	// queue was full.  If it was, memory would leak from
-	// the smacker window.  It wouldn't leak from the RadioHeap
-	// because we clear the radio heap every mission!!
+	// the smacker window.
 	if (soundSystem->queueRadioMessage(msgData) != NO_ERR)
 	{
-		if (msgData)
-		{
-			for (long j=0;j<MAX_FRAGMENTS;j++)
-			{
-				free(msgData->data[j]);
-				msgData->data[j] = NULL;
-				if(msgData->noise[j] != (MemoryPtr)-1) {
-					free(msgData->noise[j]);
-				}
-				msgData->noise[j] = NULL;
-			}
-			
-			free(msgData);
-			msgData = NULL;
-		}
+		freeRadioData(msgData);
+		msgData = NULL;
 		return (NO_PLAY);
 	}
 	

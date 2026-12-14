@@ -273,7 +273,7 @@ long ObjectTypeManager::openProfile (long objTypeNum, FitIniFile& profile) {
 }
 
 //---------------------------------------------------------------------------
-long ObjectTypeManager::init (const char* objectFileName, long objectTypeCacheSize, long objectCacheSize, long maxObjectTypes) {
+long ObjectTypeManager::init (const char* objectFileName, long maxObjectTypes) {
 
 	FullPathFileName objectName;
 	objectName.init(objectPath,objectFileName,".pak");

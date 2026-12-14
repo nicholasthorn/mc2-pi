@@ -46,8 +46,6 @@ void HeapManager::init (void)
 	memReserved = false;
 	totalSize = 0;
 	committedSize = 0;
-	whoMadeMe = 0;
-	nxt = NULL;
 }
 
 void HeapManager::destroy (void)
@@ -78,10 +76,6 @@ MemoryPtr HeapManager::getHeapPtr (void)
 HeapManager::operator MemoryPtr (void)
 {
 	return heap;
-}
-
-void HeapManager::MemoryDump ()
-{
 }
 
 //---------------------------------------------------------------------------
