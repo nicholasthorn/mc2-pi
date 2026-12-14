@@ -1,6 +1,6 @@
 // tests/unit/test_slice_target.cpp
 //
-// calcBestTarget (code/ablmc2.cpp, behind the ABL command that picks a unit's
+// calcBestTarget (code/ablmc2_camera.cpp, behind the ABL command that picks a unit's
 // target from the enemies near its group), compiled from a source slice
 // against stub movers. Each enemy is ranked by how much of the group already
 // attacks it for its threat rating, lowest first. An enemy with a threat
