@@ -7714,6 +7714,37 @@ void execSetMechGesture (void) {
 
 //*****************************************************************************
 
+void execGetCameraAltitude (void) {
+
+	//-----------------------------------------------------
+	//	GET CAMERA ALTITUDE: the camera's distance from its look-at
+	//		point, which getCameraRotation leaves at 0 (stock scripts
+	//		restore that 0, and their view comes back at the nearest
+	//		zoom: kept). setCameraRotation's third value takes it back.
+	//		PARAMS:	NONE
+	//		RETURN: real		the distance, in world units
+	//-----------------------------------------------------
+
+	ABLi_pushReal(eye ? eye->cameraAltitude : 0.0f);
+}
+
+//*****************************************************************************
+
+void execIsVR (void) {
+
+	//-----------------------------------------------------
+	//	IS VR: true in the headset, where the player's head is the
+	//		camera and a cut that moves it moves the player
+	//		(planning/future-features/INGAME-CUTSCENES.md).
+	//		PARAMS:	NONE
+	//		RETURN: boolean
+	//-----------------------------------------------------
+
+	ABLi_pushBoolean(gos_IsVR());
+}
+
+//*****************************************************************************
+
 void initABL (void) {
 
 	ABLi_init(ABL_RUNTIME_STACK_SIZE,
@@ -8045,6 +8076,8 @@ void initABL (void) {
 	ABLi_addFunction("setmechgesture", false, "ii", NULL, execSetMechGesture);
 	ABLi_addFunction("setobjectivetype", false, "ii", "i", execSetObjectiveType);
 	ABLi_addFunction("checkobjectivetype", false, "i", "i", execCheckObjectiveType);
+	ABLi_addFunction("getcameraaltitude", false, NULL, "r", execGetCameraAltitude);
+	ABLi_addFunction("isvr", false, NULL, "b", execIsVR);
 
 	//static long Godzilla = 120;
 	//static long GodzillaList[5] = {10, 20, 30, 40, 50};
