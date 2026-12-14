@@ -24,6 +24,7 @@ set(SOURCES ${SOURCES}
     utils/stb_image_impl.cpp
     utils/pe_strings.cpp
     utils/mod_layers.cpp
+    utils/mod_picker.cpp
     gos_mods.cpp
     utils/str_bounded.cpp
     utils/stereo.cpp
@@ -95,7 +96,7 @@ target_link_libraries(gameos_main PUBLIC mc2_gate mc2_log)
 
 # new, GL-free code: strict warnings (see MC2_STRICT_WARNINGS)
 set_source_files_properties(utils/pixel_repack.cpp utils/audio_pan.cpp utils/frame_stats.cpp utils/tga_writer.cpp
-    utils/jpeg_decode.cpp utils/pe_strings.cpp utils/str_bounded.cpp utils/stereo.cpp utils/vr_eye.cpp utils/vr_controls.cpp utils/table_anchor.cpp utils/ar_view.cpp utils/touch_gestures.cpp utils/touch_bar.cpp utils/args_file.cpp utils/data_manifest.cpp utils/screen_fit.cpp utils/mod_layers.cpp gos_mods.cpp
+    utils/jpeg_decode.cpp utils/pe_strings.cpp utils/str_bounded.cpp utils/stereo.cpp utils/vr_eye.cpp utils/vr_controls.cpp utils/table_anchor.cpp utils/ar_view.cpp utils/touch_gestures.cpp utils/touch_bar.cpp utils/args_file.cpp utils/data_manifest.cpp utils/screen_fit.cpp utils/mod_layers.cpp utils/mod_picker.cpp gos_mods.cpp
     utils/log_file.cpp android_data.cpp gos_logfile.cpp gos_net.cpp gos_net_lan.cpp gos_touch.cpp
     gos_screen_keyboard.cpp utils/screen_keyboard.cpp
     PROPERTIES COMPILE_OPTIONS "${MC2_STRICT_WARNINGS}")

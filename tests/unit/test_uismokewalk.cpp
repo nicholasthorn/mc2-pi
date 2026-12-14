@@ -123,6 +123,20 @@ TEST_CASE("Mechlopedia, main menu from logistics, save and load") {
 	// the tutorials launch from mission selection
 	CHECK(uiRoute(UiScreen::MissionSelection, UiScreen::Mission) == UiAction::Next);
 	CHECK(uiScreenAction(UiScreen::Load, "pick", 4) == UiAction::PickSave);
+}
+
+TEST_CASE("the start menu's MODS list: opened from the main menu, Cancel goes back, play picks a game") {
+	CHECK(std::strcmp(uiScreenName(UiScreen::Mods), "mods") == 0);
+	CHECK(uiScreenFromName("mods", 4) == UiScreen::Mods);
+	CHECK(uiRoute(UiScreen::MainMenu, UiScreen::Mods) == UiAction::OpenMods);
+	CHECK(uiRoute(UiScreen::Mods, UiScreen::MainMenu) == UiAction::DialogCancel);
+	// PLAY restarts the game: no screen follows it in this run
+	CHECK(uiRoute(UiScreen::Mods, UiScreen::CampaignSelect) == UiAction::None);
+	CHECK(uiScreenAction(UiScreen::Mods, "play", 4) == UiAction::PlayMod);
+	CHECK(uiScreenAction(UiScreen::CampaignSelect, "play", 4) == UiAction::None);
+	UiSmokeWalk walk;
+	char err[128];
+	CHECK(walk.parse("mainmenu,mods,mainmenu,mods+play", err, sizeof(err)));
 	CHECK(uiScreenAction(UiScreen::Load, "name", 4) == UiAction::None);
 }
 

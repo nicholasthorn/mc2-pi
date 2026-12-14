@@ -35,6 +35,7 @@ const char* const SCREEN_NAMES[(int)UiScreen::Count] = {
 	"mp-browser",
 	"mp-params",
 	"mp-prefs",
+	"mods",
 };
 
 bool isOptions(UiScreen s)
@@ -109,6 +110,8 @@ UiAction uiRoute(UiScreen from, UiScreen to)
 			return UiAction::OpenLoad;
 		if (to == UiScreen::MpConnection)
 			return UiAction::OpenMultiplayer;
+		if (to == UiScreen::Mods)
+			return UiAction::OpenMods;
 		if (hasMainMenuButton(to))
 			return UiAction::ReturnToGame;
 		break;
@@ -154,6 +157,10 @@ UiAction uiRoute(UiScreen from, UiScreen to)
 			return UiAction::LoadAccept;
 		// Cancel at the start menu; opened from a logistics screen, Cancel
 		// goes back to that screen (and Save's too), which no walk uses yet
+		if (to == UiScreen::MainMenu)
+			return UiAction::DialogCancel;
+		break;
+	case UiScreen::Mods:
 		if (to == UiScreen::MainMenu)
 			return UiAction::DialogCancel;
 		break;
@@ -271,6 +278,7 @@ const ScreenAction SCREEN_ACTIONS[] = {
 	{ UiScreen::MpParams, "others", UiAction::MpOthers },
 	{ UiScreen::MpParams, "alone", UiAction::MpAlone },
 	{ UiScreen::MpParams, "mechs", UiAction::MpChooseMechs },
+	{ UiScreen::Mods, "play", UiAction::PlayMod },
 };
 
 } // namespace
