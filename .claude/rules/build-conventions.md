@@ -98,15 +98,18 @@ When you can only build one locally, say which ones were not built.
   SHA-256, the remaster's versions): an installed package if it has the
   version, else on MSVC SDL's `*-devel-VC.zip`, else the sources built static
   at configure time into `MC2_SDL3_DIR`, which CI caches through the same
-  action (`sdl3-key`: compiler and image). Their build needs the headers in
-  `scripts/sdl3-apt-packages.txt`, which every workflow installs.
-  `scripts/android/env.sh` pins the same versions for the APK.
+  action (`sdl3: true`; the key is the system and the compiler). Their build
+  needs the headers in `scripts/sdl3-apt-packages.txt`: a Linux job installs
+  them, with the rest of its build dependencies, through that action's
+  `install: true` (`scripts/ci_linux_deps.sh`). `scripts/android/env.sh`
+  reads the versions, hashes and SDL_mixer options for the APK from
+  `cmake/mc2_sdl3.cmake`, so they are pinned once.
 - Linux: system packages (`zlib1g-dev`, `libglew-dev` / `libgles-dev`, and
   SDL3's list above).
 - Windows: `3rdparty.zip` (git-lfs), now for GLEW and zlib only. CI caches it
   by LFS object id to save LFS bandwidth: do not make CI fetch LFS objects on
   every run.
-- Adding a dependency means updating: the apt list in `ci.yml`, the Windows
+- Adding a dependency means updating: the apt list in `scripts/ci_linux_deps.sh`, the Windows
   `3rdparty` story, and all three `BUILD-*.md` files.
 
 ## Commits
