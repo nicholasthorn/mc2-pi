@@ -36,7 +36,6 @@
 
 //---------------------------------------------------------------------------
 // static Globals
-UserHeapPtr AppearanceTypeList::appearanceHeap = NULL;
 AppearanceTypeListPtr appearanceTypeList = NULL;
 
 //---------------------------------------------------------------------------
@@ -44,7 +43,7 @@ AppearanceTypeListPtr appearanceTypeList = NULL;
 //---------------------------------------------------------------------------
 void AppearanceType::init (const char *fileName)
 {
-	name = (char *)AppearanceTypeList::appearanceHeap->Malloc(strlen(fileName)+1);
+	name = (char *)malloc(strlen(fileName)+1);
 	strcpy(name,fileName);
 
 	//Dig out the Type Bounds here for selections
@@ -163,19 +162,14 @@ void AppearanceType::reinit (void)
 //---------------------------------------------------------------------------
 void AppearanceType::destroy (void)
 {
-	AppearanceTypeList::appearanceHeap->Free(name);
+	free(name);
 	name = NULL;
 }
 
 //---------------------------------------------------------------------------
 // class AppearanceTypeList
-void AppearanceTypeList::init (unsigned long heapSize)
+void AppearanceTypeList::init (void)
 {
-	appearanceHeap = new UserHeap;
-	gosASSERT(appearanceHeap != NULL);
-
-	appearanceHeap->init(heapSize,"APPEAR");
-
 	//No More sprite files.  Objects now have direct control over their appearances.
 	
 }
@@ -433,9 +427,6 @@ void AppearanceTypeList::destroy (void)
 
 	head = last = NULL;
 	
-	delete appearanceHeap;
-	appearanceHeap = NULL;
-	
  	if (GVAppearanceType::SensorCircleShape)
 	{
 		delete GVAppearanceType::SensorCircleShape;
@@ -453,15 +444,6 @@ void AppearanceTypeList::destroy (void)
 		delete Mech3DAppearanceType::SensorSquareShape;
 		Mech3DAppearanceType::SensorSquareShape = NULL;
 	}
-}
-
-//---------------------------------------------------------------------------
-bool AppearanceTypeList::pointerCanBeDeleted (void *ptr)
-{
-	if (appearanceHeap && appearanceHeap->pointerOnHeap(ptr))
-		return true;
-
-	return false;
 }
 
 //---------------------------------------------------------------------------

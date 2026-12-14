@@ -642,19 +642,19 @@ void TerrainObject::destroy (void)
 	if (cellsCovered) 
 	{
 		numCellsCovered = 0;
-		systemHeap->Free(cellsCovered);
+		free(cellsCovered);
 		cellsCovered = NULL;
 	}
 
 	if (subAreas0)
 	{
-		ObjectTypeManager::objectCache->Free(subAreas0);
+		free(subAreas0);
 		subAreas0 = NULL;
 	}
 
 	if (subAreas1)
 	{
-		ObjectTypeManager::objectCache->Free(subAreas1);
+		free(subAreas1);
 		subAreas1 = NULL;
 	}
 
@@ -1047,7 +1047,7 @@ void TerrainObject::setCellsCoveredOnly (Stuff::Vector3D& pos) {
 	}
 	if (numCells <= 0 || cellsCovered)
 		return;
-	cellsCovered = (short*)systemHeap->Malloc(sizeof(short) * 2 * numCells);
+	cellsCovered = (short*)malloc(sizeof(short) * 2 * numCells);
 	if (!cellsCovered)
 		return;
 	memcpy(cellsCovered, cellList, sizeof(short) * 2 * numCells);
@@ -1062,7 +1062,7 @@ void TerrainObject::calcSubAreas (long numCells, short cells[MAX_GAME_OBJECT_CEL
 
 	numCellsCovered = numCells;
 	if (numCellsCovered) {
-		cellsCovered = (short*)systemHeap->Malloc(4 * numCellsCovered);
+		cellsCovered = (short*)malloc(4 * numCellsCovered);
 		// The loops below both read cellsCovered.
 		if (!cellsCovered)
 			Fatal(numCellsCovered, " TerrainObject: unable to malloc cellsCovered ");
@@ -1091,7 +1091,7 @@ void TerrainObject::calcSubAreas (long numCells, short cells[MAX_GAME_OBJECT_CEL
 			{
 				if (!subAreas0)
 				{
-					subAreas0 = (short *)ObjectTypeManager::objectCache->Malloc(sizeof(short) * MAX_SPECIAL_SUB_AREAS);
+					subAreas0 = (short *)malloc(sizeof(short) * MAX_SPECIAL_SUB_AREAS);
 					memset(subAreas0,0,sizeof(short) * MAX_SPECIAL_SUB_AREAS);
 				}
 
@@ -1118,7 +1118,7 @@ void TerrainObject::calcSubAreas (long numCells, short cells[MAX_GAME_OBJECT_CEL
 			{
 				if (!subAreas1)
 				{
-					subAreas1 = (short *)ObjectTypeManager::objectCache->Malloc(sizeof(short) * MAX_SPECIAL_SUB_AREAS);
+					subAreas1 = (short *)malloc(sizeof(short) * MAX_SPECIAL_SUB_AREAS);
 					memset(subAreas1,0,sizeof(short) * MAX_SPECIAL_SUB_AREAS);
 				}
 
@@ -1321,13 +1321,13 @@ void TerrainObject::Load (TerrainObjectData *data)
 
 	if (numSubAreas0)
 	{
-		subAreas0 = (short *)ObjectTypeManager::objectCache->Malloc(sizeof(short) * MAX_SPECIAL_SUB_AREAS);
+		subAreas0 = (short *)malloc(sizeof(short) * MAX_SPECIAL_SUB_AREAS);
 		memcpy(subAreas0,data->subAreas0,sizeof(short) * MAX_SPECIAL_SUB_AREAS);
 	}
 
 	if (numSubAreas1)
 	{
-		subAreas1 = (short *)ObjectTypeManager::objectCache->Malloc(sizeof(short) * MAX_SPECIAL_SUB_AREAS);
+		subAreas1 = (short *)malloc(sizeof(short) * MAX_SPECIAL_SUB_AREAS);
 		memcpy(subAreas1,data->subAreas1,sizeof(short) * MAX_SPECIAL_SUB_AREAS);
 	}
 
@@ -1336,7 +1336,7 @@ void TerrainObject::Load (TerrainObjectData *data)
 	numCellsCovered = data->numCellsCovered;
 	if (numCellsCovered)
 	{
-		cellsCovered = (short*)systemHeap->Malloc(sizeof(short) * numCellsCovered * 2);
+		cellsCovered = (short*)malloc(sizeof(short) * numCellsCovered * 2);
 		memcpy(cellsCovered, data->cellsCovered,sizeof(short) * numCellsCovered * 2);
 	}
 }

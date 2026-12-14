@@ -22,6 +22,12 @@ recompiles only what differs from that worktree's last branch.
   (ccache), the SDL3 build and the source archives with every other worktree,
   so even a new pair's first build is mostly cache hits. A build directory
   configured by hand (`~/build-wt<N>a-gl`) still works; it just shares nothing.
+- **Build narrow.** WSL's processors and 8 GB are shared by every session.
+  `scripts/check.sh` limits itself (half the processors, and it waits while
+  the machine is loaded). When you run `cmake --build` yourself, always pass
+  `-j`, no more than half the processors: without it ninja starts 18 jobs on
+  this machine and each network library's build 18 more, which stalls every
+  other session.
 - **Claim a pair when the session starts.** `git worktree list` shows which
   worktrees are locked. Take the lowest `N` whose two worktrees are both
   unlocked, and lock them with the session's name:

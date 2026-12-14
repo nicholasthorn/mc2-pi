@@ -223,7 +223,7 @@ void File::releaseStaleName (void)
 {
 	if ((parent == NULL) && (fileName != NULL) && !isOpen())
 	{
-		systemHeap->Free(fileName);
+		free(fileName);
 		fileName = NULL;
 	}
 }
@@ -236,7 +236,7 @@ long File::open (const char* fName, FileMode _mode, long numChild, bool doNotLow
 	//-------------------------------------------------------------
 	long fNameLength = strlen(fName);
 	
-	fileName = (char *)systemHeap->Malloc(fNameLength+1);
+	fileName = (char *)malloc(fNameLength+1);
 	gosASSERT(fileName != NULL);
 
 #ifdef LINUX_BUILD
@@ -375,7 +375,7 @@ long File::open (const char* fName, FileMode _mode, long numChild, bool doNotLow
 					//
 					// There is now an open which takes a FilePtr and a size.
 					maxChildren = numChild;
-					childList = (FilePtr *)systemHeap->Malloc(sizeof(FilePtr) * maxChildren);
+					childList = (FilePtr *)malloc(sizeof(FilePtr) * maxChildren);
 
 					if (!childList)
 					{
@@ -474,7 +474,7 @@ long File::open (const char* fName, FileMode _mode, long numChild, bool doNotLow
 			//
 			// There is now an open which takes a FilePtr and a size.
 			maxChildren = numChild;
-			childList = (FilePtr *)systemHeap->Malloc(sizeof(FilePtr) * maxChildren);
+			childList = (FilePtr *)malloc(sizeof(FilePtr) * maxChildren);
 			
 			if (!childList)
 			{
@@ -549,7 +549,7 @@ long File::open (FilePtr _parent, unsigned long fileSize, long numChild)
 		if (numChild != -1)
 		{
 			maxChildren = numChild;
-			childList = (FilePtr *)systemHeap->Malloc(sizeof(FilePtr) * maxChildren);
+			childList = (FilePtr *)malloc(sizeof(FilePtr) * maxChildren);
 			
 			gosASSERT(childList != NULL);
 
@@ -622,7 +622,7 @@ long File::createWithCase(const char* fName )
 	//-------------------------------------------------------------
 	long fNameLength = strlen(fName);
 	
-	fileName = (char *)systemHeap->Malloc(fNameLength+1);
+	fileName = (char *)malloc(fNameLength+1);
 	gosASSERT(fileName != NULL);
 		
 	strncpy(fileName,fName,fNameLength+1);
@@ -689,7 +689,7 @@ void File::close (void)
 
 	if ((parent == NULL) && (fileName != NULL))
 	{
-		systemHeap->Free(fileName);
+		free(fileName);
 	}
 
 	fileName = NULL;
@@ -728,7 +728,7 @@ void File::close (void)
 		}
 
 		if (childList)
-			systemHeap->Free(childList);
+			free(childList);
 	}
 	
 	if (parent != NULL)
@@ -1201,16 +1201,14 @@ long File::read (MemoryPtr buffer, long length)
 }
 
 //---------------------------------------------------------------------------
-long File::readRAW (DWORD* &buffer, UserHeapPtr heap)
+long File::readRAW (DWORD* &buffer)
 {
 	long result = 0;
 	
-	if (fastFile && heap && fastFile->isLZCompressed())
+	if (fastFile && fastFile->isLZCompressed())
 	{
 		long lzSizeNeeded = fastFile->lzSizeFast(fastFileHandle);
-        // sebi
-		//buffer = (unsigned long *)heap->Malloc(lzSizeNeeded);
-		buffer = (DWORD*)heap->Malloc(lzSizeNeeded);
+		buffer = (DWORD*)malloc(lzSizeNeeded);
 
 		result = fastFile->readFastRAW(fastFileHandle,buffer,lzSizeNeeded);
 		logicalPosition += result;

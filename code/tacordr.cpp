@@ -127,7 +127,6 @@
 #define	TACORDERCHUNK_TRAINCAR_MASK			0x000000FF
 
 extern TeamPtr homeTeam;
-extern UserHeapPtr systemHeap;
 extern float scenarioTime;
 extern float FireArc;
 extern long LastMoveCalcErr;
