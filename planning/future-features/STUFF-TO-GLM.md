@@ -319,7 +319,9 @@ verbatim, with a required corpus row against a copy of the deleted code
 seen-by). The remaster's S5.9 digest test is not taken: its digest was
 recorded on MSVC, and GCC's sinf/cosf give another (3cabe415ae7aa685),
 so the bit identity rests on the line-by-line comparison of the two
-conversion bodies with the deleted class. SCREENSHOTS_G4
+conversion bodies with the deleted class. The bench scenario's four screenshots
+(llvmpipe, desktop GL, two runs each) are byte-identical base (`pi-port`
+6e683aaa) against G4.
 
 G3 (#252): `[STATEHASH]` unchanged on desktop GL and GLES, twice each. The
 bench scenario's four screenshots (llvmpipe, desktop GL) repeat exactly run
