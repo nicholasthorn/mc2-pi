@@ -261,6 +261,8 @@ set(SOURCES
     "code/gate.cpp"
     "code/goal.cpp"
     "code/group.cpp"
+    "code/group_goals.cpp"
+    "code/group_orders.cpp"
     "code/gvehicl.cpp"
     "code/light.cpp"
     "code/mech.cpp"
