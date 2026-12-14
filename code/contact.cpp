@@ -753,8 +753,13 @@ void TeamSensorSystem::addSensor (SensorSystemPtr sensor) {
 
 void TeamSensorSystem::removeSensor (SensorSystemPtr sensor) {
 
-	sensor->clearContacts();
+	// a sensor that never joined this team would write sensors[-1] (index -1)
+	// or unhook another unit's sensor (remaster e7efdb562): createVehiclePilot
+	// drops a fresh pilot's sensor, never added to a team, this way
 	long index = sensor->getMasterIndex();
+	if ((index < 0) || (index >= numSensors) || (sensors[index] != sensor))
+		return;
+	sensor->clearContacts();
 	sensor->setMasterIndex(-1);
 
 	sensors[index] = NULL;

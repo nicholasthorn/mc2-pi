@@ -121,7 +121,9 @@ void LogisticsData::init()
 	const char* missionNames[32];
 	missionInfo->getAvailableMissions( missionNames, count );
 
-	setCurrentMission( missionNames[0] );
+	// a campaign file with no group gives no mission, and missionNames[0] is unset
+	if ( count > 0 )
+		setCurrentMission( missionNames[0] );
 }
 
 //*************************************************************************************************
@@ -2497,7 +2499,12 @@ bool				LogisticsData::startNewCampaign( const char* fileName )
 	hiredPilots.Clear();
 	initPilots();
 
-	missionInfo->init( file );
+	// hasFirstMission let it through, but init also wants a campaign name
+	if ( missionInfo->init( file ) != NO_ERR )
+	{
+		PAUSE(("Campaign %s could not be read", (const char*)path));
+		return false;
+	}
 
 	// temporary, just so we can test
 	int count = 32;
