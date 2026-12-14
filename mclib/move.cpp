@@ -17,6 +17,7 @@
 #endif
 
 #include"globalmapio.h"
+#include"globalmap_limits.h"
 #include <stdio.h>		// [PATHS] tally in MOVE_cleanup
 
 #define	MOVELOG
@@ -1551,6 +1552,10 @@ void GlobalMap::init (long w, long h) {
 
 #define	GLOBALMAP_VERSION_NUMBER	0x022523	// My 51st birthday:)
 
+static_assert(mc2::globalmap::kMaxAreas == MAX_GLOBALMAP_AREAS, "globalmap_limits.h: areas");
+static_assert(mc2::globalmap::kMaxDoors == MAX_GLOBALMAP_DOORS, "globalmap_limits.h: doors");
+static_assert(mc2::globalmap::kMaxCellsPerSide == MAX_MAP_CELL_WIDTH, "globalmap_limits.h: cells");
+
 // The stock on-disk layouts globalmapio.h converts into (packed, 32-bit
 // legacy pointer fields).
 static_assert(sizeof(GlobalMapArea) == 25, "stock GlobalMapArea layout");
@@ -1624,8 +1629,11 @@ long GlobalMap::init (PacketFilePtr packetFile, long whichPacket) {
 	// Records may be in the stock or the Omnitech (wide) layout; see
 	// globalmapio.h. On any mismatch mark the map bad and stop reading:
 	// the caller treats badLoad as an unloadable mission.
-	if ((height <= 0) || (width <= 0) || (numAreas < 0) || (numDoors < 0) || (numDoorInfos < 0) || (numDoorLinks < 0)) {
-		STOP(("GlobalMap.init: bad header (%d x %d, %d areas, %d doors)", height, width, numAreas, numDoors));
+	// The counts size the tables below, and mover.cpp's per-area scratch is
+	// MAX_GLOBALMAP_AREAS long: refuse any past the limits (remaster 16704d09d).
+	const mc2::globalmap::HeaderCounts counts{height, width, sectorHeight, sectorWidth, numAreas, numDoors, numDoorInfos, numDoorLinks};
+	if (const char* badCount = mc2::globalmap::rejectHeaderCounts(counts)) {
+		STOP(("GlobalMap.init: bad header: %s out of range (%d x %d, %d areas, %d doors)", badCount, height, width, numAreas, numDoors));
 		badLoad = true;
 		return(whichPacket - startPacket);
 	}
@@ -2103,6 +2111,10 @@ bool GlobalMap::fillSpecialArea (long row, long col, long area, long specialID) 
 	//----------------------------------------------------------------------
 	// This is used to fill any dynamic or "special" areas. Currently, these
 	// are: wall, gate and forest.
+	// (An area id past the cap would overflow the short areaMap and, at
+	// calcAreas, the tables; gosASSERT only checked there: remaster 7fd253df3.)
+	if (!mc2::globalmap::areaCountInRange(area + 1))
+		Fatal(area, " GlobalMap: too many areas ");
 	areaMap[row * width + col] = area;
 	GameMap->setBuildNotSet(row, col, false);
 
@@ -2158,6 +2170,8 @@ bool GlobalMap::fillArea (long row, long col, long area, bool offMap) {
 	}
 
 	gosASSERT(area != -1);
+	if (!mc2::globalmap::areaCountInRange(area + 1))
+		Fatal(area, " GlobalMap: too many areas ");
 	areaMap[row * width + col] = area;
 	for (long dir = 0; dir < 4; dir ++) {
 		long adjR = row + adjTile[dir][0];
@@ -2229,7 +2243,8 @@ void GlobalMap::calcAreas (void) {
 	//-----------------------------------------------------------------------
 	// NOTE: We allocate one extra area--this is used by the calcPath routine
 	// as a "scratch" area in some cases...
-	gosASSERT(numAreas <= MAX_GLOBALMAP_AREAS);
+	if (!mc2::globalmap::areaCountInRange(numAreas))
+		Fatal(numAreas, " GlobalMap: too many areas ");
 	areas = (GlobalMapAreaPtr)systemHeap->Malloc(sizeof(GlobalMapArea) * (numAreas + 1));
 	gosASSERT(areas != NULL);
 	for (long i = 0; i < (numAreas + 1); i++) {
