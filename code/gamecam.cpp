@@ -206,7 +206,10 @@ void GameCamera::render (void)
 	//---------------------------------------------------------	
 	//Check if we are inMovieMode and should be letterboxed.
 	// draw letterboxes here.
-	if (inMovieMode && (letterBoxPos != 0.0f))
+	// VR: not in the headset, where they would sit on the player's face in
+	// each eye; a cut there is held views joined by the fade below
+	// (INGAME-CUTSCENES.md)
+	if (inMovieMode && (letterBoxPos != 0.0f) && !gos_IsVR())
 	{
 		//Figure out the two faces we need to draw based on letterBox Pos and Alpha
 		float barTopX = screenResolution.y * letterBoxPos;
