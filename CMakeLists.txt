@@ -118,9 +118,9 @@ add_definitions(-DLINUX_BUILD)
 # SDL3, SDL3_mixer and (for text_tool) SDL3_ttf: installed, SDL's Visual C++
 # packages, or built from the pinned sources (cmake/mc2_sdl3.cmake). There is no
 # SDL3main: <SDL3/SDL_main.h> in gameosmain.cpp does its work, and on Android
-# makes main() the SDL_main that SDL's Java activity calls.
+# makes main() the SDL_main that SDL's Java activity calls. gameos links SDL3
+# and SDL3_mixer PUBLIC, so whatever links gameos gets them.
 include(mc2_sdl3)
-set(SDL3_LIBRARIES SDL3::SDL3)
 find_package(ZLIB REQUIRED)
 
 # MC2_GLES: render through OpenGL ES 3.1 (Raspberry Pi 4/400) instead of
@@ -404,7 +404,7 @@ if(MC2_STRICT_WARNINGS)
         PROPERTIES COMPILE_OPTIONS
         "${MC2_STRICT_WARNINGS};-Wno-unknown-pragmas;${_mc2_legacy_isystem}")
 endif()
-target_link_libraries(mc2 mclib gosfx mlr stuff gui gameos gameos_main mc2_gate windows ZLIB::ZLIB ${SDL3_LIBRARIES} SDL3_mixer::SDL3_mixer ${ADDITIONAL_LIBS} ${MC2_GL_LIBS})
+target_link_libraries(mc2 mclib gosfx mlr stuff gui gameos gameos_main mc2_gate windows ZLIB::ZLIB ${ADDITIONAL_LIBS} ${MC2_GL_LIBS})
 if(MC2_SDL3_RUNTIME_DLLS)
     # Windows: SDL's DLLs next to mc2.exe, so it runs from the build tree
     add_custom_command(TARGET mc2 POST_BUILD

@@ -184,10 +184,6 @@ class ABLFile {
 
 	public:
 
-		void* operator new (size_t ourSize);
-
-		void operator delete (void *us);
-
 		void init (void);
 	
 		ABLFile (void) {

@@ -102,18 +102,6 @@ extern bool silentMode;			//Used for automated builds to keep errors from poppin
 
 //-------------------------------------------------------------------------------
 // TG_TypeMultiShape
-void *TG_TypeMultiShape::operator new (size_t mySize)
-{
-	void *result = TG_Shape::tglHeap->Malloc(mySize);
-	return result;
-}
- 
-//-------------------------------------------------------------------------------
- void TG_TypeMultiShape::operator delete (void *us)
-{
-	TG_Shape::tglHeap->Free(us);
-}
-
 //-------------------------------------------------------------------------------
 // TG_MultiShape & TG_TypeMultiShape
 //This function copies the entire multi-shape to the new pointer.
@@ -911,20 +899,6 @@ long TG_TypeMultiShape::LoadTGMultiShapeFromASE (const char *fileName, bool forc
 
 	return(0);
 }	
-
-//-------------------------------------------------------------------------------
-// TG_TypeMultiShape
-void *TG_MultiShape::operator new (size_t mySize)
-{
-	void *result = TG_Shape::tglHeap->Malloc(mySize);
-	return result;
-}
- 
-//-------------------------------------------------------------------------------
- void TG_MultiShape::operator delete (void *us)
-{
-	TG_Shape::tglHeap->Free(us);
-}
 
 //-------------------------------------------------------------------------------
 //Function returns 0 if OK.  realLength if textureName is longer then nameLength-1.
@@ -2012,18 +1986,6 @@ bool TG_MultiShape::isChildOf (const char *nodeName, const char* parentName)
 
 //-------------------------------------------------------------------------------
 // class TG_AnimateShape
-//-------------------------------------------------------------------------------
-void *TG_AnimateShape::operator new (size_t mySize)
-{
-	void *result = TG_Shape::tglHeap->Malloc(mySize);
-	return result;
-}
- 
-//-------------------------------------------------------------------------------
- void TG_AnimateShape::operator delete (void *us)
-{
-	TG_Shape::tglHeap->Free(us);
-}
 //-------------------------------------------------------------------------------
 void _TG_Animation::SaveBinaryCopy (File *binFile)
 {

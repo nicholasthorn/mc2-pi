@@ -189,19 +189,6 @@ void GetNameData (char *rawData, char *result)
 // Class TG_TypeNode
 
 //-------------------------------------------------------------------------------
- void *TG_TypeNode::operator new (size_t mySize)
- {
-	void *result = TG_Shape::tglHeap->Malloc(mySize);
-	return result;
- }
- 
-//-------------------------------------------------------------------------------
- void TG_TypeNode::operator delete (void *us)
- {
-	TG_Shape::tglHeap->Free(us);
- }
- 
-//-------------------------------------------------------------------------------
 // Frees memory and resets locals to defaults.
 void TG_TypeNode::destroy (void)
 {
@@ -1637,18 +1624,6 @@ long TG_TypeShape::SetTextureAlpha (DWORD textureNum, bool alphaFlag)
 
 //-------------------------------------------------------------------------------
 // TG_Shape
-void *TG_Shape::operator new (size_t mySize)
-{
-	void *result = TG_Shape::tglHeap->Malloc(mySize);
-	return result;
-}
- 
-//-------------------------------------------------------------------------------
- void TG_Shape::operator delete (void *us)
-{
-	TG_Shape::tglHeap->Free(us);
-}
-
 //-------------------------------------------------------------------------------
 //This function sets up the camera Matrices for this TG_Shape to transform
 //itself with.  These matrices are static and only need to be set once per

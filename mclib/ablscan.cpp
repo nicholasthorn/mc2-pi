@@ -324,19 +324,6 @@ long (*ABLFile::writeStringCB) (void* file, const char* buffer) = NULL;
 // ABL FILE routines
 //***************************************************************************
 
-void* ABLFile::operator new (size_t ourSize) {
-
-	void* result = ABLSystemMallocCallback(ourSize);
-	return(result);
-}
-
-//---------------------------------------------------------------------------
-
-void ABLFile::operator delete (void* us) {
-
-	ABLSystemFreeCallback(us);
-}	
-
 //---------------------------------------------------------------------------
 
 void ABLFile::init (void) {
