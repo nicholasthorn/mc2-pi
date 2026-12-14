@@ -189,8 +189,9 @@ or layout around it move towards theirs.
       and the named heaps go (#243, #244); slice 6, the `system.cfg` heap
       sizes read and ignored (#245).
     - The blocks the old heaps leaked are freed and `HeapManager` is gone
-      (branch `heap-leak-fixes`). Left for later: the `Stuff::MemoryBlock`
-      pools, standard containers in place of the raw arrays, and the
+      (branch `heap-leak-fixes`), and so are the `Stuff::MemoryBlock`
+      pools (branch `heap-memoryblock`). Left for later: standard
+      containers in place of the raw arrays, and the
       `system.cfg` heap sizes, which could stop being read (deferred
       2026-12-14, `HEAP-TO-CRT.md` slice 6).
 12. **Tests** (M, ongoing): take their doctest cases (about 3,000) wherever

@@ -9,7 +9,6 @@
 
 #include"stuff.hpp"
 #include"socket.hpp"
-#include"memoryblock.hpp"
 
 namespace Stuff {
 
@@ -17,24 +16,12 @@ namespace Stuff {
 
 	//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ SlotLink ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-	enum {
-		SlotLink_MemoryBlock_Allocation = 100
-	};
-
 	class SlotLink:
 		public Link
 	{
 		friend class Slot;
 
 	public:
-		static void
-			InitializeClass(
-				size_t block_count = SlotLink_MemoryBlock_Allocation,
-				size_t block_delta = SlotLink_MemoryBlock_Allocation
-			);
-		static void
-			TerminateClass();
-
 	public:
 		~SlotLink();
 
@@ -44,16 +31,6 @@ namespace Stuff {
 			Plug *plug
 		);
 
-	private:
-		static MemoryBlock
-      	*AllocatedMemory;
-
-		void*
-			operator new(size_t)
-				{return AllocatedMemory->New();}
-		void
-			operator delete(void *where)
-				{AllocatedMemory->Delete(where);}
 	};
 
 	//~~~~~~~~~~~~~~~~~~~~~~~~~~~ Slot ~~~~~~~~~~~~~~~~~~~~~~~~~~~
