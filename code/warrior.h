@@ -83,6 +83,8 @@
 #include"dgamelog.h"
 #endif
 
+#include <bit>
+
 extern float scenarioTime;
 
 class BldgAppearance;
@@ -639,8 +641,10 @@ typedef struct _RoleOrders {
 
 #define	NUM_MEMORY_CELLS		60
 
-typedef union _MemoryCell {
-	float						real;
+// One ABL memory cell: 32 bits a script reads and writes as an integer or a
+// real. Real access goes through std::bit_cast, not a union member, so a
+// script reading a cell as the other type is defined behaviour.
+typedef struct _MemoryCell {
 	int                         integer;
 } MemoryCell;
 
@@ -1458,7 +1462,7 @@ class MechWarrior {
 		}
 
 		void setRealMemory (long index, float val) {
-			memory[index].real = val;
+			memory[index].integer = std::bit_cast<int>(val);
 		}
 
 		long getIntegerMemory (long index) {
@@ -1466,7 +1470,7 @@ class MechWarrior {
 		}
 
 		float getRealMemory (long index) {
-			return(memory[index].real);
+			return(std::bit_cast<float>(memory[index].integer));
 		}
 
 		void updateAttackerStatus (unsigned long attackerWID, float time);

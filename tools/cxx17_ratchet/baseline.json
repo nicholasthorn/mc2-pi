@@ -19,7 +19,7 @@
    "LG15": 0,
    "LG16": 5,
    "LG17": 57,
-   "LG18": 3,
+   "LG18": 1,
    "LG19": 0,
    "LG20": 12
   },
@@ -50,7 +50,7 @@
    "LG01": 1896,
    "LG02": 234,
    "LG03": 952,
-   "LG04": 21,
+   "LG04": 20,
    "LG05": 204,
    "LG06": 318,
    "LG07": 0,
@@ -65,7 +65,7 @@
    "LG15": 0,
    "LG16": 13,
    "LG17": 54,
-   "LG18": 3,
+   "LG18": 2,
    "LG19": 0,
    "LG20": 3
   },
@@ -116,7 +116,7 @@
    "LG20": 0
   },
   "mclib": {
-   "LG01": 2815,
+   "LG01": 2814,
    "LG02": 311,
    "LG03": 1428,
    "LG04": 15,
@@ -124,7 +124,7 @@
    "LG06": 552,
    "LG07": 0,
    "LG08": 0,
-   "LG09": 1823,
+   "LG09": 1821,
    "LG10": 268,
    "LG11": 26,
    "LG12a": 246,
@@ -134,7 +134,7 @@
    "LG15": 0,
    "LG16": 158,
    "LG17": 75,
-   "LG18": 4,
+   "LG18": 3,
    "LG19": 0,
    "LG20": 0
   },
@@ -633,8 +633,7 @@
   },
   "GameOS/gameos/utils/touch_gestures.h": {},
   "GameOS/gameos/utils/vec.cpp": {
-   "LG09": 6,
-   "LG18": 2
+   "LG09": 6
   },
   "GameOS/gameos/utils/vec.h": {
    "LG02": 4,
@@ -1336,6 +1335,8 @@
    "LG17": 2
   },
   "code/game_rules.h": {},
+  "code/game_rules_fit.h": {},
+  "code/game_rules_start.h": {},
   "code/gamecam.cpp": {
    "LG01": 12,
    "LG03": 4,
@@ -2384,13 +2385,11 @@
   "code/warrior.h": {
    "LG01": 7,
    "LG02": 34,
-   "LG04": 1,
    "LG05": 2,
    "LG06": 2,
    "LG09": 1,
    "LG13": 42,
-   "LG14": 19,
-   "LG18": 1
+   "LG14": 19
   },
   "code/weapon_range_rules.h": {},
   "code/weaponbolt.cpp": {
@@ -4307,9 +4306,8 @@
   "mclib/stuff/scalar.hpp": {
    "LG02": 2,
    "LG06": 1,
-   "LG09": 3,
-   "LG13": 1,
-   "LG18": 1
+   "LG09": 1,
+   "LG13": 1
   },
   "mclib/stuff/slot.cpp": {
    "LG01": 13,
