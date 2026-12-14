@@ -4913,6 +4913,21 @@ void execSetDebugString (void) {
 
 //*****************************************************************************
 
+// tdebugstring(string): a debug print, from the Vulkan remaster
+// (ablmc2_roster.cpp at c5bc87466), to the ABL debug window like
+// setdebugstring. Magic's corebrain library 1.45 calls it with
+// "[MAGIC_ATTACK] tactic=<n>" on every attack decision; stock brains never
+// do. Theirs also copies those lines to stderr; ours waits for the logging
+// facade (REMASTER-ALIGNMENT.md step 11).
+void execTDebugString (void) {
+
+	const char* s = ABLi_popCharPtr();
+	if (s)
+		DEBUGWINS_print(s, 0);
+}
+
+//*****************************************************************************
+
 void execBreak (void) {
 
 	if (ABLi_getCurrentState()) {
@@ -7953,6 +7968,7 @@ void initABL (void) {
 	ABLi_addFunction("isserver", false, NULL, "b", execIsServer);
 	ABLi_addFunction("calcpartid", false, "iiii", "i", execCalcPartID);
 	ABLi_addFunction("setdebugstring", false, "iiC", NULL, execSetDebugString);
+	ABLi_addFunction("tdebugstring", false, "C", nullptr, execTDebugString);
 	ABLi_addFunction("break", false, NULL, NULL, execBreak);
 	ABLi_addFunction("pathexists", false, "iiiii", "i", execPathExists);
 	ABLi_addFunction("convertcoords", false, "iRI", "i", execConvertCoords);
