@@ -272,6 +272,7 @@ class Mission
 		
 		static void initTGLForMission();
 		static void initTGLForLogistics();
+		static void destroyTGLPools();
 		
 		void start (void);
 

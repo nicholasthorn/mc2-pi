@@ -168,7 +168,7 @@ void AppearanceType::destroy (void)
 
 //---------------------------------------------------------------------------
 // class AppearanceTypeList
-void AppearanceTypeList::init (unsigned long heapSize)
+void AppearanceTypeList::init (void)
 {
 	//No More sprite files.  Objects now have direct control over their appearances.
 	
@@ -444,13 +444,6 @@ void AppearanceTypeList::destroy (void)
 		delete Mech3DAppearanceType::SensorSquareShape;
 		Mech3DAppearanceType::SensorSquareShape = NULL;
 	}
-}
-
-//---------------------------------------------------------------------------
-bool AppearanceTypeList::pointerCanBeDeleted (void *ptr)
-{
-	// pointerOnHeap was always true; the heap existed for the list's whole life.
-	return true;
 }
 
 //---------------------------------------------------------------------------

@@ -52,10 +52,6 @@ enum COMMAND_KEY_INDEX
 	
 };
 //--------------------------------------------------------------------------------------
-// Externs
-void *gMalloc (long size);
-void gFree (void *me);
-
 #define MAX_COMMAND 112
 //--------------------------------------------------------------------------------------
 class MissionInterfaceManager

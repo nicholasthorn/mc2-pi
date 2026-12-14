@@ -1052,7 +1052,7 @@ void Mission::load (const char *loadFileName)
 	craterManager = (CraterManagerPtr)malloc(sizeof(CraterManager));
 	gosASSERT(craterManager != NULL);
 		
-	result = craterManager->init(1000,20479,"feet");
+	result = craterManager->init(1000,"feet");
 	gosASSERT(result == NO_ERR);
 	
 	//-----------------------------------------------------------------
@@ -1060,7 +1060,7 @@ void Mission::load (const char *loadFileName)
 	ObjectManager = new GameObjectManager;
 	if (!ObjectManager)
 		Fatal(0, " Mission.init: unable to create ObjectManager ");
-	ObjectManager->init("object2", 716799, 3072000);
+	ObjectManager->init("object2");
 	gosASSERT(result == NO_ERR);
 
 	//-----------------------------------------------------------------

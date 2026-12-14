@@ -38,11 +38,6 @@
 #endif
 
 #define OUT_OF_MEMORY	0xBADD0001
-#define ALLOC_ZERO		0xBADD0002
-#define ALLOC_OVERFLOW	0xBADD0003
-#define NULL_FREE_LIST	0xBADD0004
-#define HEAP_CORRUPTED	0xBADD0005
-#define BAD_FREED_PTR	0xBADD0006
 #define ALLOC_TOO_BIG	0xBADD0007
 #define COULDNT_COMMIT	0xBADD0008
 #define COULDNT_CREATE	0xBADD0009
@@ -52,8 +47,6 @@
 #else
 #define allocatedBlockSize 8
 #endif
-
-#define BASE_HEAP		0
 
 //---------------------------------------------------------------------------
 // Class Definitions
@@ -67,7 +60,6 @@ class HeapManager
 		bool					memReserved;
 		unsigned long   		totalSize;
 		unsigned long   		committedSize;
-		unsigned long			whoMadeMe;
 
 //		BOOL	VMQuery (PVOID pvAddress, PVMQUERY pVMQ);
 //		LPCTSTR GetMemStorageText (DWORD dwStorage);
@@ -75,9 +67,6 @@ class HeapManager
 //		void	ConstructRgnInfoLine (PVMQUERY pVMQ, LPTSTR szLine, int nMaxLen);
 //		void	ConstructBlkInfoLine (PVMQUERY pVMQ, LPTSTR szLine, int nMaxLen);
 
-	public:
-		HeapManagerPtr			nxt;
-	
 	//Member Functions
 	//-----------------
 	public:
@@ -94,18 +83,6 @@ class HeapManager
 		MemoryPtr getHeapPtr (void);
 		operator MemoryPtr (void);
 
-		void MemoryDump();
-		
-		virtual unsigned char heapType (void)
-		{
-			return BASE_HEAP;
-		}
-		
-		unsigned long owner (void)
-		{
-			return whoMadeMe;
-		}
-		
 		unsigned long tSize (void)
 		{
 			return committedSize;

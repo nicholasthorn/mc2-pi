@@ -77,8 +77,8 @@ DWORD compressedTextureSize = 0;
 
 extern int ObjectTextureSize;
 
-// Compressed texture data held in RAM (the texture cache; plain malloc
-// blocks, not capped at TEXTURE_CACHE_SIZE). Logged at each new
+// Compressed texture data held in RAM (the texture cache, plain malloc with
+// no cap). Logged at each new
 // 4 MB high-water step, for the Pi 400 and for mods with 512 textures.
 static long s_cacheBytes = 0;
 static long s_cacheLogged = 0;
@@ -202,7 +202,7 @@ void MC_TextureManager::start (void)
 	init();
 
 	//------------------------------------------
-	// Create nodes from systemHeap.
+	// Create nodes.
 	long nodeRAM = MC_MAXTEXTURES * sizeof(MC_TextureNode);
 	masterTextureNodes = (MC_TextureNode *)malloc(nodeRAM);
 	gosASSERT(masterTextureNodes != NULL);
@@ -211,7 +211,7 @@ void MC_TextureManager::start (void)
 		masterTextureNodes[i].init();
 		
 	//-------------------------------------------
-	// Create VertexNodes from systemHeap
+	// Create VertexNodes
 	nodeRAM = MC_MAXTEXTURES * sizeof(MC_VertexArrayNode);
 	masterVertexNodes = (MC_VertexArrayNode *)malloc(nodeRAM);
 	gosASSERT(masterVertexNodes != NULL);
@@ -304,7 +304,7 @@ void MC_TextureManager::destroy (void)
 	gos_PopCurrentHeap();
 
 	//------------------------------------------
-	// free SystemHeap Memory
+	// free the node arrays
 	free(masterTextureNodes);
 	masterTextureNodes = NULL;
 	

@@ -50,8 +50,6 @@ enum MC_TextureKey
 // fog 75), and then every new texture failed. Unused ones are still freed
 // after 2 seconds (update()), so the cap only matters when a view needs them.
 #define MAX_MC2_GOS_TEXTURES		2048
-#define TEXTURE_CACHE_SIZE			(40*1024*1024)	//Extra space here to facilitate editting
-#define MAX_CACHE_SIZE				(40*1024*1024)	//Actual amount map must run in!
 #define MC_MAXFACES					50000
 // One texture file, raw or LZ compressed: up to a 1024x1024 32-bit TGA with
 // room for its header, ID and footer (MechCommander Omnitech's main menu
@@ -364,13 +362,13 @@ class MC_TextureManager
 	//------------
 	protected:
 
-		MC_TextureNode					*masterTextureNodes;		//Dynamically allocated from an MC Heap.
+		MC_TextureNode					*masterTextureNodes;		//Dynamically allocated.
 		long							currentUsedTextures;		//Number of textures on video card.
 													
-		MC_VertexArrayNode 				*masterVertexNodes;			//Dynamically allocated from an MC Heap.
+		MC_VertexArrayNode 				*masterVertexNodes;			//Dynamically allocated.
 		long							nextAvailableVertexNode;	//index to next available vertex Node
 
-		MC_HardwareVertexArrayNode 		*masterHardwareVertexNodes;			//Dynamically allocated from an MC Heap.
+		MC_HardwareVertexArrayNode 		*masterHardwareVertexNodes;			//Dynamically allocated.
 		size_t							nextAvailableHardwareVertexNode;	//index to next available hardware vertex Node
 													
 		bool 							textureManagerInstrumented;	//Texture Manager Instrumented.
@@ -441,7 +439,7 @@ class MC_TextureManager
 
 		~MC_TextureManager (void);
 
-		void start (void);					// This function creates the Blank Nodes from an MC Heap.
+		void start (void);					// This function creates the Blank Nodes.
 
 		//-----------------------------------------------------------------------------
 		// Returns whether or not loadTexture() would return a handle to a texture instance

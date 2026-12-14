@@ -125,12 +125,11 @@ void Mission::initBareMinimum()
 
 	//----------------------------------------------
 	// Start Appearance Type Lists.
-	unsigned long spriteHeapSize = 3072000;
 	if ( !appearanceTypeList )
 	{
 		appearanceTypeList = new AppearanceTypeList;
 		gosASSERT(appearanceTypeList != NULL);
-		appearanceTypeList->init(spriteHeapSize);
+		appearanceTypeList->init();
 		gosASSERT(result == NO_ERR);
 
 	}
@@ -226,15 +225,9 @@ void Mission::initializeStatistics()
 }
 
 
-void Mission::initTGLForLogistics()
+// The TGL RAM pools, ended before each set (mission or logistics) starts its own.
+void Mission::destroyTGLPools()
 {
-	//---------------------------------------------------------
-	//Reset the lightening in case they exitted with a flash on screen!!
-	TG_Shape::lighteningLevel = 0;
-
-	//---------------------------------------------------------
-	// End the Tiny Geometry Layer pools for the Mission
-	//Shut down the TGL RAM pools.
 	if (colorPool)
 	{
 		colorPool->destroy();
@@ -269,6 +262,18 @@ void Mission::initTGLForLogistics()
 		delete trianglePool;
 		trianglePool = NULL;
 	}
+}
+
+//----------------------------------------------------------------------------------
+void Mission::initTGLForLogistics()
+{
+	//---------------------------------------------------------
+	//Reset the lightening in case they exitted with a flash on screen!!
+	TG_Shape::lighteningLevel = 0;
+
+	//---------------------------------------------------------
+	// End the Tiny Geometry Layer pools for the Mission
+	destroyTGLPools();
 
 	//------------------------------------------------------
 	// Start the Tiny Geometry Layer pools for Logistics

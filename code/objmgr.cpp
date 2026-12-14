@@ -284,7 +284,7 @@ void GameObjectManager::init (void) {
 
 //---------------------------------------------------------------------------
 
-void GameObjectManager::init (const char* objTypeDataFile, long objTypeHeapSize, long objHeapSize) {
+void GameObjectManager::init (const char* objTypeDataFile) {
 
 	if (objTypeManager)
 		delete objTypeManager;
@@ -292,7 +292,7 @@ void GameObjectManager::init (const char* objTypeDataFile, long objTypeHeapSize,
 	objTypeManager = new ObjectTypeManager;
 	if (!objTypeManager)
 		Fatal(0, " GameObjectManager.init: unable to create objTypeManager ");
-	long result = objTypeManager->init(objTypeDataFile, objTypeHeapSize, objHeapSize);
+	long result = objTypeManager->init(objTypeDataFile);
 	if (result != NO_ERR)
 		Fatal(0, " GameObjectManager.init: unable to init objTypeManager ");
 }
