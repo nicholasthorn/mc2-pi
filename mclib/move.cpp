@@ -87,6 +87,11 @@ bool BlockWallTiles = true;
 MissionMapPtr GameMap = NULL;
 GlobalMapPtr GlobalMoveMap[3] = {NULL, NULL, NULL};
 
+// Frees a GlobalMap store's memory, not just its elements.
+template <class T> static void releaseStore (std::vector<T>& store) {
+	std::vector<T>().swap(store);
+}
+
 extern float worldUnitsPerMeter;		//Assumes 90 pixel mechs
 extern float metersPerWorldUnit;			//Assumes 90 pixel mechs
 
@@ -1482,11 +1487,8 @@ void GlobalMap::init (long w, long h) {
 
 	width = w;
 	height = h;
-	areaMap = (short*)malloc(sizeof(short) * w * h);
-	gosASSERT(areaMap != NULL);
-	for (long r = 0; r < height; r++)
-		for (long c = 0; c < width; c++)
-			areaMap[r * width + c] = -1;
+	areaMapStore.assign(static_cast<size_t>(w) * h, -1);
+	areaMap = areaMapStore.data();
 
 	gosASSERT(((width % SECTOR_DIM) == 0) && ((height % SECTOR_DIM) == 0));
 	sectorWidth = w / SECTOR_DIM;
@@ -1596,27 +1598,23 @@ long GlobalMap::init (PacketFilePtr packetFile, long whichPacket) {
 		return(whichPacket - startPacket);
 	}
 
-	areaMap = (short*)malloc(sizeof(short) * height * width);
-	gosASSERT(areaMap != NULL);
+	areaMapStore.assign(static_cast<size_t>(height) * width, 0);
+	areaMap = areaMapStore.data();
 	if (!readPathRecords(packetFile, whichPacket++, areaMap, (long)height * width, narrowAreaMapCell)) {
 		reportBadPathPacket(packetFile, whichPacket - 1, "areaMap", 0, (long)height * width);
 		badLoad = true;
 		return(whichPacket - startPacket);
 	}
 
-	// doorInfos (and doorLinks below) are allocated before the reads that can
-	// fail: destroy() treats a map with areas but no doorInfos as one built
-	// by the editor and frees areas_cellsCovered[i] / areas_doors[i], which
-	// here are uninitialised Malloc memory.
-	doorInfos = (DoorInfoPtr)malloc(sizeof(DoorInfo) * numDoorInfos);
-	gosASSERT(doorInfos != NULL);
+	doorInfosStore.assign(numDoorInfos, DoorInfo{});
+	doorInfos = doorInfosStore.data();
 
-	areas = (GlobalMapAreaPtr)malloc(sizeof(GlobalMapArea) * numAreas);
-	areas_cellsCovered = (short**)malloc(sizeof(short*) * numAreas);
-	areas_doors = (DoorInfoPtr*)malloc(sizeof(DoorInfoPtr) * numAreas);
-	gosASSERT(areas != NULL);
-	gosASSERT(areas_cellsCovered != NULL);
-	gosASSERT(areas_doors != NULL);
+	areasStore.assign(numAreas, GlobalMapArea{});
+	areasCellsCoveredStore.assign(numAreas, nullptr);	// nothing here fills it: nulls, as the build leaves it
+	areasDoorsStore.assign(numAreas, nullptr);
+	areas = areasStore.data();
+	areas_cellsCovered = areasCellsCoveredStore.data();
+	areas_doors = areasDoorsStore.data();
 	if (!readPathRecords(packetFile, whichPacket++, areas, numAreas, narrowGlobalMapArea<GlobalMapArea>)) {
 		reportBadPathPacket(packetFile, whichPacket - 1, "areas", 0, numAreas);
 		badLoad = true;
@@ -1646,13 +1644,10 @@ long GlobalMap::init (PacketFilePtr packetFile, long whichPacket) {
 		curDoorInfo += areas[curArea].numDoors;
 	}
 
-	// before the doors read, for the same reason as doorInfos above
-	doorLinks = (DoorLinkPtr)malloc(sizeof(DoorLink) * numDoorLinks);
-	gosASSERT(doorLinks != NULL);
-
-	doors = (GlobalMapDoorPtr)malloc(sizeof(GlobalMapDoor) * (numDoors + NUM_DOOR_OFFSETS));
-	doors_links = static_cast<DoorInfoLinksPtr*>(malloc(sizeof(DoorInfoLinksPtr) * (numDoors + NUM_DOOR_OFFSETS)));
-	gosASSERT(doors != NULL);
+	doorsStore.assign(numDoors + NUM_DOOR_OFFSETS, GlobalMapDoor{});
+	doors = doorsStore.data();
+	doorLinkViewStore = std::make_unique<DoorInfoLinksPtr[]>(numDoors + NUM_DOOR_OFFSETS);
+	doors_links = doorLinkViewStore.get();
 	if (!readPathRecords(packetFile, whichPacket++, doors, numDoors + NUM_DOOR_OFFSETS, narrowGlobalMapDoor<GlobalMapDoor>)) {
 		reportBadPathPacket(packetFile, whichPacket - 1, "doors", 0, numDoors + NUM_DOOR_OFFSETS);
 		badLoad = true;
@@ -1679,15 +1674,11 @@ long GlobalMap::init (PacketFilePtr packetFile, long whichPacket) {
 		totalGrow += scratchGrow[k];
 	}
 	if (totalGrow) {
-		// doorLinks was allocated before the doors read (so a half-loaded map
-		// destroys safely); swap it for the bigger block, never leaving it NULL
-		DoorLinkPtr bigger = (DoorLinkPtr)malloc(sizeof(DoorLink) * (numDoorLinks + totalGrow));
-		gosASSERT(bigger != NULL);
-		free(doorLinks);
-		doorLinks = bigger;
 		numDoorLinks += totalGrow;
 		fprintf(stderr, "GlobalMap: start/goal door link lists grown by %ld to %ld (stale counts in the map)\n", totalGrow, maxDoors);
 	}
+	doorLinksStore.assign(numDoorLinks, DoorLink{});
+	doorLinks = doorLinksStore.data();
 	long numLinksRead = 0;
 	for (int i = 0; i < (numDoors + NUM_DOOR_OFFSETS); i++) {
 		for (long side = 0; side < 2; side++) {
@@ -2205,8 +2196,14 @@ void GlobalMap::calcAreas (void) {
 	// NOTE: We allocate one extra area--this is used by the calcPath routine
 	// as a "scratch" area in some cases...
 	gosASSERT(numAreas <= MAX_GLOBALMAP_AREAS);
-	areas = (GlobalMapAreaPtr)malloc(sizeof(GlobalMapArea) * (numAreas + 1));
-	gosASSERT(areas != NULL);
+	areasStore.assign(numAreas + 1, GlobalMapArea{});
+	// The build never allocated these two, which the loop below and
+	// calcAreaDoors write (the editor path; nothing in this repo runs it).
+	areasCellsCoveredStore.assign(numAreas + 1, nullptr);
+	areasDoorsStore.assign(numAreas + 1, nullptr);
+	areas = areasStore.data();
+	areas_cellsCovered = areasCellsCoveredStore.data();
+	areas_doors = areasDoorsStore.data();
 	for (long i = 0; i < (numAreas + 1); i++) {
 		areas[i].sectorR = 0;
 		areas[i].sectorC = 0;
@@ -2285,7 +2282,8 @@ void GlobalMap::calcSpecialTypes (void) {
 
 void GlobalMap::beginDoorProcessing (void) {
 
-	doorBuildList = (GlobalMapDoorPtr)malloc(sizeof(GlobalMapDoor) * MAX_GLOBALMAP_DOORS);
+	doorBuildStore.assign(MAX_GLOBALMAP_DOORS, GlobalMapDoor{});
+	doorBuildList = doorBuildStore.data();
 	for (long i = 0; i < MAX_GLOBALMAP_DOORS; i++) {
 		doorBuildList[i].row = -1;
 		doorBuildList[i].col = -1;
@@ -2295,7 +2293,6 @@ void GlobalMap::beginDoorProcessing (void) {
 		doorBuildList[i].numLinks[0] = 0;
 		doorBuildList[i].numLinks[1] = 0;
 	}
-	gosASSERT(doorBuildList != NULL);
 }
 
 //------------------------------------------------------------------------------------------
@@ -2360,11 +2357,13 @@ void GlobalMap::endDoorProcessing (void) {
 		//-----------------------------------------------------------------------
 		// First, save the door list. Note that we make 2 extra doors, to be used
 		// by the pathfinder...
-		doors = (GlobalMapDoorPtr)malloc(sizeof(GlobalMapDoor) * (numDoors + NUM_DOOR_OFFSETS));
-		memcpy(doors, doorBuildList, sizeof(GlobalMapDoor) * (numDoors + NUM_DOOR_OFFSETS));
+		doorsStore.assign(doorBuildList, doorBuildList + numDoors + NUM_DOOR_OFFSETS);
+		doors = doorsStore.data();
+		doorLinkViewStore = std::make_unique<DoorInfoLinksPtr[]>(numDoors + NUM_DOOR_OFFSETS);
+		doors_links = doorLinkViewStore.get();
 		//----------------------------
 		// Free the temp build list...
-		free(doorBuildList);
+		releaseStore(doorBuildStore);
 		doorBuildList = NULL;
 	}
 }
@@ -2518,9 +2517,17 @@ void GlobalMap::calcAreaDoors (void) {
 	for (long area = 0; area < numAreas; area++) {
 		areas[area].numDoors = numAreaDoors(area);
 		numDoorInfos += areas[area].numDoors;
+	}
+
+	// One pool, laid out as the pak load lays it out
+	doorInfosStore.assign(numDoorInfos, DoorInfo{});
+	doorInfos = doorInfosStore.data();
+	long curDoorInfo = 0;
+	for (long area = 0; area < numAreas; area++) {
 		if (areas[area].numDoors) {
-			areas_doors[area] = (DoorInfoPtr)malloc(sizeof(DoorInfo) * areas[area].numDoors);
+			areas_doors[area] = &doorInfos[curDoorInfo];
 			getAreaDoors(area, areas_doors[area]);
+			curDoorInfo += areas[area].numDoors;
 			}
 		else
 			areas_doors[area] = NULL;
@@ -2703,60 +2710,58 @@ void GlobalMap::changeAreaLinkCost (long area, long cost) {
 
 void GlobalMap::calcDoorLinks (void) {
 
+	//------------------------------------------------------------------
+	// Each side of a door links to every other door of its area, plus a
+	// scratch link used during path calc. The start and goal doors link
+	// to as many doors as the biggest area has.
 	numDoorLinks = 0;
-
 	long maxDoors = 0;
+	for (long d = 0; d < numDoors; d++)
+		for (long s = 0; s < 2; s++) {
+			long areaNumDoors = areas[doors[d].area[s]].numDoors;
+			doors[d].numLinks[s] = areaNumDoors - 1;
+			if (areaNumDoors > maxDoors)
+				maxDoors = areaNumDoors;
+		}
+	doors[numDoors + DOOR_OFFSET_START].numLinks[0] = maxDoors;
+	doors[numDoors + DOOR_OFFSET_START].numLinks[1] = 0;
+	doors[numDoors + DOOR_OFFSET_GOAL].numLinks[0] = maxDoors;
+	doors[numDoors + DOOR_OFFSET_GOAL].numLinks[1] = 0;
+
+	//------------------------------------------------------------
+	// One pool, laid out as the pak load lays it out
+	for (long i = 0; i < (numDoors + NUM_DOOR_OFFSETS); i++)
+		for (long s = 0; s < 2; s++)
+			numDoorLinks += (doors[i].numLinks[s] + NUM_EXTRA_DOOR_LINKS);
+	doorLinksStore.assign(numDoorLinks, DoorLink{});
+	doorLinks = doorLinksStore.data();
+	long nextLink = 0;
+	for (long i = 0; i < (numDoors + NUM_DOOR_OFFSETS); i++)
+		for (long s = 0; s < 2; s++) {
+			doors_links[i][s] = &doorLinks[nextLink];
+			nextLink += (doors[i].numLinks[s] + NUM_EXTRA_DOOR_LINKS);
+		}
+
 	for (long d = 0; d < numDoors; d++) {
 		GlobalMapDoorPtr thisDoor = &doors[d];
 		DoorInfoLinksPtr& thisDoor_links = doors_links[d];
 		for (long s = 0; s < 2; s++) {
-			thisDoor->numLinks[s] = 0;
-			thisDoor_links[s] = NULL;
-
 			long area = thisDoor->area[s];
 			long areaNumDoors = areas[area].numDoors;
-			//if (areaNumDoors >= 0) {
-				thisDoor->numLinks[s] = areaNumDoors - 1;
-				//----------------------------------------------------------------
-				// Allocate enough links for all links to this door plus a scratch
-				// link used during path calc...
-				thisDoor_links[s] = (DoorLinkPtr)malloc(sizeof(DoorLink) * (thisDoor->numLinks[s] + NUM_EXTRA_DOOR_LINKS));
-				numDoorLinks += (thisDoor->numLinks[s] + NUM_EXTRA_DOOR_LINKS);
-				gosASSERT(thisDoor_links[s] != NULL);
-				long linkIndex = 0;
-				for (long areaDoor = 0; areaDoor < areaNumDoors; areaDoor++) {
-					//long doorIndex = areas[area].doors[areaDoor].doorIndex;
-					long doorIndex = areas_doors[area][areaDoor].doorIndex;
-					GlobalMapDoorPtr curDoor = &doors[doorIndex];
-					if (curDoor != thisDoor) {
-						thisDoor_links[s][linkIndex].doorIndex = doorIndex;
-						thisDoor_links[s][linkIndex].doorSide = (curDoor->area[1] == area);
-						thisDoor_links[s][linkIndex].cost = calcLinkCost(d, area, doorIndex);
-						thisDoor_links[s][linkIndex].openCost = thisDoor_links[s][linkIndex].cost;
-						linkIndex++;
-					}
+			long linkIndex = 0;
+			for (long areaDoor = 0; areaDoor < areaNumDoors; areaDoor++) {
+				long doorIndex = areas_doors[area][areaDoor].doorIndex;
+				GlobalMapDoorPtr curDoor = &doors[doorIndex];
+				if (curDoor != thisDoor) {
+					thisDoor_links[s][linkIndex].doorIndex = doorIndex;
+					thisDoor_links[s][linkIndex].doorSide = (curDoor->area[1] == area);
+					thisDoor_links[s][linkIndex].cost = calcLinkCost(d, area, doorIndex);
+					thisDoor_links[s][linkIndex].openCost = thisDoor_links[s][linkIndex].cost;
+					linkIndex++;
 				}
-			//}
-			if (areaNumDoors > maxDoors)
-				maxDoors = areaNumDoors;
+			}
 		}
 	}
-
-	//----------------------------------------
-	// Now, set up the start and goal doors...
-	doors[numDoors + DOOR_OFFSET_START].numLinks[0] = maxDoors;
-	numDoorLinks += (doors[numDoors + DOOR_OFFSET_START].numLinks[0] + NUM_EXTRA_DOOR_LINKS);
-	doors_links[numDoors + DOOR_OFFSET_START][0] = (DoorLinkPtr)malloc(sizeof(DoorLink) * (doors[numDoors + DOOR_OFFSET_START].numLinks[0] + NUM_EXTRA_DOOR_LINKS));
-	doors[numDoors + DOOR_OFFSET_START].numLinks[1] = 0;
-	numDoorLinks += (doors[numDoors + DOOR_OFFSET_START].numLinks[1] + NUM_EXTRA_DOOR_LINKS);
-	doors_links[numDoors + DOOR_OFFSET_START][1] = (DoorLinkPtr)malloc(sizeof(DoorLink) * (doors[numDoors + DOOR_OFFSET_START].numLinks[1] + NUM_EXTRA_DOOR_LINKS));
-
-	doors[numDoors + DOOR_OFFSET_GOAL].numLinks[0] = maxDoors;
-	numDoorLinks += (doors[numDoors + DOOR_OFFSET_GOAL].numLinks[0] + NUM_EXTRA_DOOR_LINKS);
-	doors_links[numDoors + DOOR_OFFSET_GOAL][0] = (DoorLinkPtr)malloc(sizeof(DoorLink) * (doors[numDoors + DOOR_OFFSET_GOAL].numLinks[0] + NUM_EXTRA_DOOR_LINKS));
-	doors[numDoors + DOOR_OFFSET_GOAL].numLinks[1] = 0;
-	numDoorLinks += (doors[numDoors + DOOR_OFFSET_GOAL].numLinks[1] + NUM_EXTRA_DOOR_LINKS);
-	doors_links[numDoors + DOOR_OFFSET_GOAL][1] = (DoorLinkPtr)malloc(sizeof(DoorLink) * (doors[numDoors + DOOR_OFFSET_GOAL].numLinks[1] + NUM_EXTRA_DOOR_LINKS));
 
 	long numberL = 0;
 	for (long i = 0; i < (numDoors + NUM_DOOR_OFFSETS); i++) {
@@ -3189,14 +3194,11 @@ long GlobalMap::build (MissionMapCellInfo* mapData) {
 
 	numAreas = 0;
 	numSpecialAreas = 0;
-	if (specialAreas) {
-		free(specialAreas);
-		specialAreas = NULL;
-	}
+	specialAreas = NULL;
+	releaseStore(specialAreasStore);
 	if (mapData) {
-		specialAreas = (GlobalSpecialAreaInfo*)malloc(sizeof(GlobalSpecialAreaInfo) * MAX_SPECIAL_AREAS);
-		if (specialAreas == NULL)
-			Fatal(0, " GlobalMap.build: unable to malloc specialAreas ");
+		specialAreasStore.assign(MAX_SPECIAL_AREAS, GlobalSpecialAreaInfo{});
+		specialAreas = specialAreasStore.data();
 		calcSpecialAreas(mapData);
 	}
 
@@ -3224,10 +3226,8 @@ long GlobalMap::build (MissionMapCellInfo* mapData) {
 	//if (blank)
 	//	calcPathCostTable();
 
-	if (specialAreas) {
-		free(specialAreas);
-		specialAreas = NULL;
-	}
+	specialAreas = NULL;
+	releaseStore(specialAreasStore);
 
 #ifdef DEBUG_GLOBALMAP_BUILD
 	if (logEnabled && !blank) {
@@ -4037,68 +4037,29 @@ void GlobalMap::print (char* fileName) {
 
 void GlobalMap::destroy (void) {
 
-	#ifdef _DEBUG
-	#endif
-
-	if (areaMap) {
-		free(areaMap);
-		areaMap = NULL;
-	}
-
-	if (areas) {
-		if (!doorInfos) {
-			for (long i = 0; i < (numAreas + 1); i++) {
-				if (areas_cellsCovered[i]) {
-					free(areas_cellsCovered[i]);
-				    areas_cellsCovered[i] = NULL;
-				}
-				if (areas_doors[i]) {
-					free(areas_doors[i]);
-					areas_doors[i] = NULL;
-				}
-			}
-		}
-		free(areas);
-		areas = NULL;
-	}
-	// the pointer arrays themselves, allocated by init(PacketFile...): freed so
-	// each mission load does not leak them
-	if (areas_cellsCovered) {
-		free(areas_cellsCovered);
-		areas_cellsCovered = NULL;
-	}
-	if (areas_doors) {
-		free(areas_doors);
-		areas_doors = NULL;
-	}
-
-	if (doors) {
-		if (!doorLinks) {
-			for (long i = 0; i < (numDoors + NUM_DOOR_OFFSETS); i++)
-				for (long s = 0; s < 2; s++) {
-					if (doors_links[i][s]) {
-						free(doors_links[i][s]);
-						doors_links[i][s] = NULL;
-					}
-				}
-		}
-		free(doors);
-		doors = NULL;
-	}
-	if (doors_links) {
-		free(doors_links);
-		doors_links = NULL;
-	}
-
-	if (doorInfos) {
-		free(doorInfos);
-		doorInfos = NULL;
-	}
-
-	if (doorLinks) {
-		free(doorLinks);
-		doorLinks = NULL;
-	}
+	//--------------------------------------------------------------
+	// The pointers view the stores, so they go with them. The pak
+	// load and the build lay the stores out alike: one path here.
+	areaMap = NULL;
+	areas = NULL;
+	areas_cellsCovered = NULL;
+	areas_doors = NULL;
+	doors = NULL;
+	doors_links = NULL;
+	doorInfos = NULL;
+	doorLinks = NULL;
+	doorBuildList = NULL;
+	specialAreas = NULL;
+	releaseStore(areaMapStore);
+	releaseStore(areasStore);
+	releaseStore(areasCellsCoveredStore);
+	releaseStore(areasDoorsStore);
+	releaseStore(doorsStore);
+	doorLinkViewStore.reset();
+	releaseStore(doorInfosStore);
+	releaseStore(doorLinksStore);
+	releaseStore(doorBuildStore);
+	releaseStore(specialAreasStore);
 
 	freePathExistsTables();
 

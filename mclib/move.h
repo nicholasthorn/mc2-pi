@@ -39,6 +39,9 @@
 
 #include<gameos.hpp>
 
+#include<memory>
+#include<vector>
+
 //***************************************************************************
 
 #define	USE_FORESTS			0
@@ -1127,7 +1130,6 @@ class GlobalMap {
 		DoorInfoPtr					doorInfos;
 		DoorLinkPtr					doorLinks;
 		GlobalMapDoorPtr			doorBuildList;
-        DoorInfoLinksPtr*           doorBuildList_links;
 #ifdef USE_PATH_COST_TABLE
 		unsigned char*				pathCostTable;
 #endif
@@ -1136,6 +1138,21 @@ class GlobalMap {
 
 		int						    numSpecialAreas;
 		GlobalSpecialAreaInfo*		specialAreas;	// used when building data
+
+		// The owners of the buffers the pointers above view, for the pak
+		// load and the editor's build alike (as the remaster's 85b6a283).
+		// Each is sized once and not regrown while its views are held;
+		// destroy() drops the views with the stores.
+		std::vector<short>					areaMapStore;
+		std::vector<GlobalMapArea>			areasStore;
+		std::vector<short*>					areasCellsCoveredStore;
+		std::vector<DoorInfoPtr>			areasDoorsStore;	// each views a run of doorInfosStore
+		std::vector<GlobalMapDoor>			doorsStore;
+		std::unique_ptr<DoorInfoLinksPtr[]>	doorLinkViewStore;	// doors_links[d][side]: each views a run of doorLinksStore
+		std::vector<DoorInfo>				doorInfosStore;
+		std::vector<DoorLink>				doorLinksStore;
+		std::vector<GlobalMapDoor>			doorBuildStore;
+		std::vector<GlobalSpecialAreaInfo>	specialAreasStore;
 
 		bool						closes;
 		bool						opens;
@@ -1190,7 +1207,6 @@ class GlobalMap {
 			doorInfos = NULL;
 			doorLinks = NULL;
 			doorBuildList = NULL;
-			doorBuildList_links = NULL;
 
 			goalSector[0] = goalSector[1] = 0;
 			blank = false;
@@ -1227,7 +1243,11 @@ class GlobalMap {
 		GlobalMap (void) {
 			init();
 		}
-		
+
+		// The pointer members view the stores, so a copy would share them.
+		GlobalMap (const GlobalMap&) = delete;
+		GlobalMap& operator= (const GlobalMap&) = delete;
+
 		void destroy (void);
 
 		~GlobalMap (void) {
