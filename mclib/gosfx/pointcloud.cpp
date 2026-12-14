@@ -1,5 +1,6 @@
 #include"gosfxheaders.hpp"
 #include<mlr/mlrpointcloud.hpp>
+#include "math/stuff_glm_bridge.h"
 
 //==========================================================================//
 // File:	 gosFX_PointCloud.cpp											//
@@ -359,9 +360,11 @@ bool
 	if (sim_mode == StaticWorldSpaceSimulationMode)
 	{
 		Stuff::LinearMatrix4D world_to_effect;
-		world_to_effect.Invert(m_localToWorld);
+		mc2::math::invert(world_to_effect, m_localToWorld);
 		Stuff::Vector3D local_ether;
-		local_ether.MultiplyByInverse(ether, world_to_effect);
+		// world_to_effect's inverse is m_localToWorld: Stuff's transpose inverse made the old
+		// MultiplyByInverse these exact products, with no inverse at all
+		local_ether.Multiply(ether, m_localToWorld);
 		Stuff::Vector3D rel_vel;
 		rel_vel.Subtract(*velocity, local_ether);
 		accel.Multiply(rel_vel, drag);

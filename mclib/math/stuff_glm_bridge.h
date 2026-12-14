@@ -42,4 +42,14 @@ inline void fromGlm(Stuff::Matrix4D& out, const glm::mat4& g) { std::memcpy(out.
 // AffineMatrix4D: its entries are written as they are, with no re-orthogonalisation.
 inline void fromGlm(Stuff::AffineMatrix4D& out, const glm::mat4& g) { std::memcpy(out.entries, &g, sizeof(out.entries)); }
 
+// Stuff's out.Invert(in), by glm's general inverse, written back as out's Stuff type. Not bit identical to Stuff's
+// (the identity corpus's inverse rows); used only where the result is drawn, never stored in game state.
+template <class Out, class In> inline void invert(Out& out, const In& in) { fromGlm(out, glm::inverse(toGlm(in))); }
+
+// Stuff's Point3D::MultiplyByInverse(p, m): p transformed by the inverse of m, as above.
+template <class M> inline Stuff::Point3D pointByInverse(const Stuff::Point3D& p, const M& m)
+{
+	return toPoint3D(transformPoint(toGlm(p), glm::inverse(toGlm(m))));
+}
+
 } // namespace mc2::math

@@ -55,6 +55,7 @@
 #include "../ARM/Microsoft.Xna.Arm.h"
 #include<utils/str_bounded.h>
 #include"gos_mods.h"
+#include "math/stuff_glm_bridge.h"
 using namespace Microsoft::Xna::Arm;
 
 //-------------------------------------------------------------------------------
@@ -1426,7 +1427,7 @@ long TG_MultiShape::TransformMultiShape (Stuff::Point3D *pos, Stuff::UnitQuatern
                         //Then move the piece of the heirarchy into the frame of the parent
                         childChain[j]->shapeToWorld.Multiply(childChain[j]->localShapeToWorld,shapeOrigin);
 
-                        childChain[j]->worldToShape.Invert(childChain[j]->shapeToWorld);
+                        mc2::math::invert(childChain[j]->worldToShape, childChain[j]->shapeToWorld);
                         childChain[j]->calcedThisFrame = turn;
                     }
                     else
@@ -1438,7 +1439,7 @@ long TG_MultiShape::TransformMultiShape (Stuff::Point3D *pos, Stuff::UnitQuatern
 
                         childChain[j]->shapeToWorld.Multiply(childChain[j]->localShapeToWorld,shapeOrigin);
 
-                        childChain[j]->worldToShape.Invert(childChain[j]->shapeToWorld);
+                        mc2::math::invert(childChain[j]->worldToShape, childChain[j]->shapeToWorld);
                         childChain[j]->calcedThisFrame = turn;
                     }
                 }
@@ -1490,7 +1491,7 @@ long TG_MultiShape::TransformMultiShape (Stuff::Point3D *pos, Stuff::UnitQuatern
                         // Then deal with global translation.
                         childChain[j]->shapeToWorld.Multiply(childChain[j]->localShapeToWorld,shapeOrigin);
 
-                        childChain[j]->worldToShape.Invert(childChain[j]->shapeToWorld);
+                        mc2::math::invert(childChain[j]->worldToShape, childChain[j]->shapeToWorld);
                         childChain[j]->calcedThisFrame = turn;
                     }
                     else
@@ -1514,7 +1515,7 @@ long TG_MultiShape::TransformMultiShape (Stuff::Point3D *pos, Stuff::UnitQuatern
                         // Then deal with global translation.
                         childChain[j]->shapeToWorld.Multiply(childChain[j]->localShapeToWorld,shapeOrigin);
 
-                        childChain[j]->worldToShape.Invert(childChain[j]->shapeToWorld);
+                        mc2::math::invert(childChain[j]->worldToShape, childChain[j]->shapeToWorld);
                         childChain[j]->calcedThisFrame = turn;
                     }
                 }

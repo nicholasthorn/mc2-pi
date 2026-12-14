@@ -1,5 +1,6 @@
 #include"gosfxheaders.hpp"
 #include<mlr/mlrngoncloud.hpp>
+#include "math/stuff_glm_bridge.h"
 
 //==========================================================================//
 // File:	 gosFX_gosFX::PertCloud.cpp										//
@@ -432,10 +433,7 @@ void gosFX::PertCloud::Draw(DrawInfo *info)
 				Stuff::Point3D
 					camera_in_world(info->m_clipper->GetCameraToWorldMatrix());
 				Stuff::Point3D camera_in_cloud;
-				camera_in_cloud.MultiplyByInverse(
-					camera_in_world,
-					local_to_world
-				);
+				camera_in_cloud = mc2::math::pointByInverse(camera_in_world, local_to_world);
 
 				//
 				//--------------------------------------
@@ -502,10 +500,7 @@ void gosFX::PertCloud::Draw(DrawInfo *info)
 				Stuff::Point3D
 					camera_in_world(info->m_clipper->GetCameraToWorldMatrix());
 				Stuff::Point3D camera_in_cloud;
-				camera_in_cloud.MultiplyByInverse(
-					camera_in_world,
-					local_to_world
-				);
+				camera_in_cloud = mc2::math::pointByInverse(camera_in_world, local_to_world);
 
 				//
 				//--------------------------------------
@@ -573,10 +568,7 @@ void gosFX::PertCloud::Draw(DrawInfo *info)
 			Stuff::Point3D
 				camera_in_world(info->m_clipper->GetCameraToWorldMatrix());
 			Stuff::Point3D camera_in_cloud;
-			camera_in_cloud.MultiplyByInverse(
-				camera_in_world,
-				local_to_world
-			);
+			camera_in_cloud = mc2::math::pointByInverse(camera_in_world, local_to_world);
 
 			//
 			//--------------------------------------
