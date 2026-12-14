@@ -140,9 +140,13 @@ jobs:
         with:
           install: true
           sdl3: true
+      # ccache: PR runs restore the newest cache pi-port's runs saved and save
+      # none. A save per PR run filled the repository's 10 GB of cache within the
+      # hour, which pushed out the caches the smoke jobs and the game data need.
       - uses: hendrikmuhs/ccache-action@v1.2
         with:
           key: sanitizers
+          save: ${{ github.event_name != 'pull_request' }}
       - name: Build
         run: |
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo \
@@ -196,6 +200,7 @@ jobs:
       - uses: hendrikmuhs/ccache-action@v1.2
         with:
           key: ${{ matrix.os }}-${{ matrix.cc }}-gles${{ matrix.gles }}
+          save: ${{ github.event_name != 'pull_request' }}
       - name: Configure
         run: >
           cmake -S . -B build -G Ninja
@@ -242,6 +247,7 @@ jobs:
       - uses: hendrikmuhs/ccache-action@v1.2
         with:
           key: macos-15-arm64
+          save: ${{ github.event_name != 'pull_request' }}
       - name: Configure
         run: >
           cmake -S . -B build -G Ninja
