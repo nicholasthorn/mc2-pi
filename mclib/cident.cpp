@@ -43,7 +43,7 @@ FullPathFileName::~FullPathFileName (void)
 void FullPathFileName::destroy (void)
 {
 	if (fullName)
-		systemHeap->Free(fullName);
+		free(fullName);
 
 	fullName = NULL;
 }
@@ -60,8 +60,12 @@ void FullPathFileName::init (const char * dir_path, const char * name, const cha
 	total_length++;
 
 
-	fullName = (char *)systemHeap->Malloc(total_length);
-	gosASSERT(fullName != NULL);
+	fullName = (char *)malloc(total_length);
+	if (!fullName)
+	{
+		STOP(("FullPathFileName: out of memory"));
+		return;
+	}
 	fullName[0] = 0;
 
 	if ( strstr( name, dir_path ) != name )

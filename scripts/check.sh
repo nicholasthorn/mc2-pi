@@ -25,6 +25,10 @@
 # usage: scripts/check.sh --build-dir DIR [--build-dir DIR] [--level commit|batch]
 #                         [--game-dir DIR] [--base REF] [--missions "..."] [--frames N]
 #
+# The build runs half as many jobs as there are processors and holds back
+# while the machine is loaded (see "Build and unit tests" below); set
+# CMAKE_BUILD_PARALLEL_LEVEL to choose the number.
+#
 # Exit status: 0 if every check passed, 1 otherwise, 2 for bad arguments.
 
 set -u
@@ -45,7 +49,7 @@ while [ $# -gt 0 ]; do
         --base)      BASE="$2"; shift 2 ;;
         --missions)  MISSIONS="$2"; shift 2 ;;
         --frames)    FRAMES="$2"; shift 2 ;;
-        -h|--help)   sed -n '2,28p' "$0"; exit 0 ;;
+        -h|--help)   sed -n '2,32p' "$0"; exit 0 ;;
         *) echo "check: unknown option $1" >&2; exit 2 ;;
     esac
 done
@@ -102,8 +106,23 @@ echo "check ($LEVEL): $(echo "$CHANGED" | grep -c .) changed file(s) against $($
 
 #---------------------------------------------------------------------------
 # Build and unit tests
+#
+# How wide to build. A session is one of several on the machine, and with no
+# limit ninja runs as many jobs as there are processors plus two, and so does
+# each of the network libraries' own builds (ExternalProject) during a first
+# build: one check held 76 compilers and 5 GB of WSL's 8 that way. So:
+#   - CMAKE_BUILD_PARALLEL_LEVEL, half the processors unless the caller set it:
+#     "cmake --build" reads it, the nested builds included.
+#   - -l, ninja's and make's load limit: no new job starts while the machine's
+#     load is above one and a half times its processor count, whoever is
+#     causing it. Not lower: at the processor count itself, three sessions
+#     building four jobs each left a fourth with one job at a time.
+NPROC=$(nproc 2>/dev/null || echo 4)
+if [ -z "${CMAKE_BUILD_PARALLEL_LEVEL:-}" ]; then
+    export CMAKE_BUILD_PARALLEL_LEVEL=$(( NPROC > 3 ? NPROC / 2 : 1 ))
+fi
 for d in "${BUILD_DIRS[@]}"; do
-    if cmake --build "$d" > "$d/check-build.log" 2>&1; then
+    if cmake --build "$d" -- -l "$(( NPROC * 3 / 2 ))" > "$d/check-build.log" 2>&1; then
         ok "build $d"
     else
         fail "build $d (log: $d/check-build.log)"

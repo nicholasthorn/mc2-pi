@@ -300,7 +300,7 @@ class GameObjectManager {
 			destroy();
 		}
 		
-		void init (const char* objTypeDataFile, long objTypeCacheSize, long objCacheSize);
+		void init (const char* objTypeDataFile);
 
 		void setNumObjects (long nMechs,
 							long nVehicles,

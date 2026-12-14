@@ -82,9 +82,6 @@ void GameSoundSystem::purgeSoundSystem (void)
 		Radio::messagesFile[i] = NULL; 
 	}
 
-	delete Radio::radioHeap;
-	Radio::radioHeap = NULL;
-		
 	delete Radio::noiseFile;
 	Radio::noiseFile = NULL;
 
@@ -122,20 +119,7 @@ long i;
 		if (queue[msgNumber]->pilot)
 			queue[msgNumber]->pilot->clearMessagePlaying();
 
-		UserHeapPtr msgHeap = queue[msgNumber]->msgHeap;
-		for (i=0;i<MAX_FRAGMENTS;i++)
-		{
-			msgHeap->Free(queue[msgNumber]->data[i]);
-			queue[msgNumber]->data[i] = NULL;
-
-            // sebi: TEMP AND UGLY! have to make it because noise sample fails to load and then game logic goes belly up
-            // and somehow just plays 2 times main radio message
-			if(queue[msgNumber]->noise[i]!=(MemoryPtr)-1)
-				msgHeap->Free(queue[msgNumber]->noise[i]);
-			queue[msgNumber]->noise[i] = NULL;
-		}
-		
-		msgHeap->Free(queue[msgNumber]);
+		freeRadioData(queue[msgNumber]);
 		if (messagesInQueue > 0)
 			messagesInQueue--;
 
@@ -211,19 +195,7 @@ void GameSoundSystem::removeCurrentMessage(void)
 		if (currentMessage->pilot)
 			currentMessage->pilot->clearMessagePlaying();
 
-		UserHeapPtr msgHeap = currentMessage->msgHeap;
-		for (long j=0;j<MAX_FRAGMENTS;j++)
-		{
-			msgHeap->Free(currentMessage->data[j]);
-			currentMessage->data[j] = NULL;
-            // sebi: TEMP AND UGLY! have to make it because noise sample fails to load and then game logic goes belly up
-            // and somehow just plays 2 times main radio message
-			if(currentMessage->noise[j]!=(MemoryPtr)-1)
-				msgHeap->Free(currentMessage->noise[j]);
-			currentMessage->noise[j] = NULL;
-		}
-		
-		msgHeap->Free(currentMessage);
+		freeRadioData(currentMessage);
 		currentMessage = NULL;
 	}
 

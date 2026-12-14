@@ -292,7 +292,7 @@ void GVAppearanceType::init (const char * fileName)
 	numWeaponNodes = MAX_WEAPON_NODES;
 	numFootNodes = MAX_FOOT_NODES;
 		
-	nodeData = (NodeData *)AppearanceTypeList::appearanceHeap->Malloc(sizeof(NodeData)*(numWeaponNodes+numSmokeNodes+numFootNodes));
+	nodeData = (NodeData *)malloc(sizeof(NodeData)*(numWeaponNodes+numSmokeNodes+numFootNodes));
 	gosASSERT(nodeData != NULL);
 	memset(nodeData,0,sizeof(NodeData)*(numWeaponNodes+numSmokeNodes+numFootNodes));
 		
@@ -301,7 +301,7 @@ void GVAppearanceType::init (const char * fileName)
 		char blockId[512];
 		sprintf(blockId,"Smoke_%02d",i);
 			
-		nodeData[i-1].nodeId = (char *)AppearanceTypeList::appearanceHeap->Malloc(strlen(blockId)+1); 
+		nodeData[i-1].nodeId = (char *)malloc(strlen(blockId)+1); 
 		gosASSERT(nodeData[i-1].nodeId != NULL);
 			
 		strcpy(nodeData[i-1].nodeId,blockId);
@@ -313,7 +313,7 @@ void GVAppearanceType::init (const char * fileName)
 		char blockId[512];
 		sprintf(blockId,"Weapon_%02d",i);
 		
-		nodeData[(i-1)+numSmokeNodes].nodeId = (char *)AppearanceTypeList::appearanceHeap->Malloc(strlen(blockId)+1);
+		nodeData[(i-1)+numSmokeNodes].nodeId = (char *)malloc(strlen(blockId)+1);
 		gosASSERT(nodeData[(i-1)+numSmokeNodes].nodeId != NULL);
 		
 		strcpy(nodeData[(i-1)+numSmokeNodes].nodeId,blockId);
@@ -326,7 +326,7 @@ void GVAppearanceType::init (const char * fileName)
 		char blockId[512];
 		sprintf(blockId,"FootNode_%02d",i);
 			
-		nodeData[(i-1)+numSmokeNodes+numWeaponNodes].nodeId = (char *)AppearanceTypeList::appearanceHeap->Malloc(strlen(blockId)+1);       
+		nodeData[(i-1)+numSmokeNodes+numWeaponNodes].nodeId = (char *)malloc(strlen(blockId)+1);       
 		gosASSERT(nodeData[(i-1)+numSmokeNodes+numWeaponNodes].nodeId != NULL);
 			
 		strcpy(nodeData[(i-1)+numSmokeNodes+numWeaponNodes].nodeId,blockId);
@@ -394,11 +394,11 @@ void GVAppearanceType::destroy (void)
 	{
 		for (int i=0;i<getTotalNodes();i++)
 		{
-			AppearanceTypeList::appearanceHeap->Free(nodeData[i].nodeId);
+			free(nodeData[i].nodeId);
 			nodeData[i].nodeId = NULL;
 		}
 		
-		AppearanceTypeList::appearanceHeap->Free(nodeData);
+		free(nodeData);
 		nodeData = NULL;
 	}
 }
@@ -970,11 +970,11 @@ void GVAppearance::init (AppearanceTypePtr tree, GameObjectPtr obj)
 		
  		if (appearType->numWeaponNodes)
 		{
-			nodeUsed = (long *)AppearanceTypeList::appearanceHeap->Malloc(sizeof(long) * appearType->numWeaponNodes);
+			nodeUsed = (long *)malloc(sizeof(long) * appearType->numWeaponNodes);
 			gosASSERT(nodeUsed != NULL);
 			memset(nodeUsed,0,sizeof(long) * appearType->numWeaponNodes);
 			
-			nodeRecycle = (float *)AppearanceTypeList::appearanceHeap->Malloc(sizeof(float) * appearType->numWeaponNodes);
+			nodeRecycle = (float *)malloc(sizeof(float) * appearType->numWeaponNodes);
 			gosASSERT(nodeRecycle != NULL);
 			
 			for (long i=0;i<appearType->numWeaponNodes;i++)

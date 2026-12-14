@@ -127,8 +127,7 @@ class TerrainTextures
 		TransitionTypePtr	transitions;
 		long				nextTransition;
 
-		UserHeapPtr			tileHeap;
-		UserHeapPtr			tileRAMHeap;
+		bool				tilesLoaded;		// load-time tables not yet purged by update()
 
 		long				globalMipLevel;
 		long				firstOverlay;
@@ -165,8 +164,7 @@ class TerrainTextures
 	
 		void init (void)
 		{
-			tileHeap = NULL;
-			tileRAMHeap = NULL;
+			tilesLoaded = false;
 
 			//----------------------------------------------
 			// Stores composited and raw textures in VidMem
