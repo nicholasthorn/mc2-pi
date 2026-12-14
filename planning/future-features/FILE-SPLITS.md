@@ -37,9 +37,11 @@ so a fix they make to `gvehicl_weapons.cpp` lands in our `gvehicl_weapons.cpp`.
 - **Verification per split.** `scripts/check.sh` on the GL and the GLES build
   dirs, and a deterministic `[STATEHASH]` run
   (`scripts/smoke.sh --deterministic --missions 'mc2_01 mc2_19'`) that must
-  match `pi-port` before the split. A script (kept in the PR description)
-  checks that the set of top-level items before and after is identical byte
-  for byte, apart from the line-ending change and the `static` edits.
+  match `pi-port` before the split. Each PR also says it was checked that
+  every top-level item of the old file appears byte for byte (line endings
+  aside) in exactly one new file, and that the new files' lines equal the
+  old ones plus only the listed additions (includes, comments, guards,
+  `extern`s) and the `static` edits.
 - **Order.** Smallest risk first, one PR each: `group`, `gvehicl`,
   `controlgui`, `mover`, `ablmc2`.
 
@@ -146,7 +148,7 @@ with the other host callbacks and `initABL`, as in the remaster.
 
 | File | PR | State |
 |---|---|---|
-| group | (this PR) | split: `[STATEHASH]` unchanged on desktop GL and GLES (mc2_01 `b0a33e94`, mc2_19 `90af67a0`) |
+| group | #272 | split: `[STATEHASH]` unchanged on desktop GL and GLES (mc2_01 `b0a33e94`, mc2_19 `90af67a0`) |
 | gvehicl | | not started |
 | controlgui | | not started |
 | mover | | not started |
