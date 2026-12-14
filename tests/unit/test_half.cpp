@@ -6,7 +6,9 @@
 // union version produced, so the change (and any later one) cannot move them:
 // named values, every one of the 65536 half patterns read back as a float,
 // and a sweep of float patterns written as halves (hashed, so a single moved
-// bit fails).
+// bit fails). One deliberate change: floats below 2^-25 now give a signed
+// zero. The old code shifted by up to 113 bits there (undefined behaviour);
+// on x86 some of them came out as nonzero halves.
 
 #include "doctest.h"
 
@@ -60,6 +62,11 @@ TEST_CASE("float to half: named values")
 	CHECK(halfBits(std::bit_cast<float>(0x7FC00000u)) == 0x7E00); // quiet NaN
 	CHECK(halfBits(std::bit_cast<float>(0x33800000u)) == 0x0001); // 2^-24, smallest denormal
 	CHECK(halfBits(std::bit_cast<float>(0x38800000u)) == 0x0400); // 2^-14, smallest normal
+	CHECK(halfBits(std::bit_cast<float>(0x33000000u)) == 0x0001); // 2^-25 rounds half up
+	CHECK(halfBits(std::bit_cast<float>(0x32800000u)) == 0x0000); // 2^-26 rounds to zero
+	CHECK(halfBits(std::bit_cast<float>(0x28000000u)) == 0x0000); // 2^-47, too small
+	CHECK(halfBits(std::bit_cast<float>(0xA8000000u)) == 0x8000); // -2^-47, signed zero
+	CHECK(halfBits(std::bit_cast<float>(0x00000001u)) == 0x0000); // smallest float denormal
 }
 
 TEST_CASE("half to float: named values")
@@ -92,7 +99,7 @@ TEST_CASE("a sweep of float bit patterns writes the same halves")
 	Fnv hash;
 	for (uint64_t f = 0; f <= 0xFFFFFFFFu; f += 0x10001u)
 		hash.add(halfBits(std::bit_cast<float>(static_cast<uint32_t>(f))));
-	CHECK(hash.h == 0x56b1dcc5u);
+	CHECK(hash.h == 0x081f017au);
 }
 
 } // TEST_SUITE

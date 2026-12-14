@@ -9,7 +9,10 @@ half::half(const float x){
 	int m =  i & 0x007FFFFF;
 
 	sh = (i >> 16) & 0x8000;
-	if (e <= 0){
+	if (e < -10){
+		// Below half the smallest denormal: a signed zero. The shift below
+		// would be 32 bits or more here (up to 113), which is undefined.
+	} else if (e <= 0){
 		// Denorm
 		m = ((m | 0x00800000) >> (1 - e)) + 0x1000;
 		sh |= (m >> 13);
