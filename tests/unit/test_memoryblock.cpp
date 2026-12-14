@@ -5,15 +5,15 @@
 // new) and must go back with delete[] on a BYTE*: they went back with a
 // scalar delete on MemoryBlockHeader*, which the sanitized run (ASan's
 // alloc_dealloc_mismatch check, on by default) reports. These cases grow a
-// block, free records, collapse and destroy it, so that run covers every
-// path that releases a block.
+// pool, free records, collapse and destroy it, so the sanitized run releases
+// blocks the way the game does. CollapseBlocks has no caller in the game; its
+// case also pins the 64-bit end-marker fix in Collapse's sort.
 
 #include "doctest.h"
 
 #include "stuff/stuff.hpp"
 
 #include <cstdint>
-#include <cstring>
 #include <vector>
 
 namespace
@@ -62,7 +62,7 @@ TEST_SUITE("MemoryBlock")
 		pool.Delete(second);
 	}
 
-	TEST_CASE("collapsing releases emptied blocks")
+	TEST_CASE("collapsing a pool with emptied blocks keeps it usable")
 	{
 		Stuff::MemoryBlockOf<Record> pool(2, 2, "test pool");
 		std::vector<Record*> records;
