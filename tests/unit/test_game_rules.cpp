@@ -14,6 +14,7 @@
 #include "doctest.h"
 
 #include "game_rules.h"
+#include "game_rules_fit.h"
 #include "heat_model.h"
 #include "inifile.h"
 
@@ -32,20 +33,6 @@ struct Unpublished {
     GameRules current = g_current;
     Unpublished() { g_published = false; }
     ~Unpublished() { g_current = current; g_published = was; }
-};
-
-// writeFit / readFit pass rule keys as std::string_view; our FitIniFile
-// takes C strings. The adapter is the only difference from theirs.
-struct FitAdapter {
-    FitIniFile& f;
-    long writeBlock(std::string_view b) { return f.writeBlock(std::string(b).c_str()); }
-    long writeIdBoolean(std::string_view k, bool v) { return f.writeIdBoolean(std::string(k).c_str(), v); }
-    long writeIdLong(std::string_view k, long v) { return f.writeIdLong(std::string(k).c_str(), v); }
-    long writeIdString(std::string_view k, const char* v) { return f.writeIdString(std::string(k).c_str(), v); }
-    long seekBlock(std::string_view b) { return f.seekBlock(std::string(b).c_str()); }
-    long readIdBoolean(std::string_view k, bool& v) { return f.readIdBoolean(std::string(k).c_str(), v); }
-    long readIdLong(std::string_view k, long& v) { return f.readIdLong(std::string(k).c_str(), v); }
-    long readIdString(std::string_view k, char* out, unsigned long n) { return f.readIdString(std::string(k).c_str(), out, n); }
 };
 
 std::string writeRules(const GameRules& g, const char* name, bool force = false) {
@@ -223,6 +210,48 @@ TEST_CASE("game rules: the [GameRules] block is written only off default and rou
     CHECK(readRules(path, &has) == custom);
     CHECK(has);
     std::remove(path.c_str());
+}
+
+// The block's place in a campaign save (code/logisticsmissioninfo.cpp, through
+// code/game_rules_fit.h): after [AdditionalPurchaseFiles], before the pilots.
+// The blocks around it must read back unchanged, and it must hold only its own
+// keys.
+TEST_CASE("game rules: the block sits between the save's other blocks") {
+    GameRules custom;
+    custom.cbillMultiplier = 150;
+    custom.salvage = kSalvageScarce;
+    const char* path = "game_rules_save_scratch.fit";
+    {
+        FitIniFile out;
+        REQUIRE(out.create(path) == NO_ERR);
+        out.writeBlock("General");
+        out.writeIdLong("CBills", 1234);
+        out.writeBlock("AdditionalPurchaseFiles");
+        out.writeIdString("File0", "extra.csv");
+        saveRules(out, custom);
+        out.writeBlock("Pilot0");
+        out.writeIdString("FileName", "pmw00031");
+        out.close();
+    }
+    FitIniFile in;
+    REQUIRE(in.open(path) == NO_ERR);
+    long cbills = 0;
+    REQUIRE(in.seekBlock("General") == NO_ERR);
+    CHECK(in.readIdLong("CBills", cbills) == NO_ERR);
+    CHECK(cbills == 1234);
+    char text[64] = {};
+    REQUIRE(in.seekBlock("AdditionalPurchaseFiles") == NO_ERR);
+    CHECK(in.readIdString("File0", text, 63) == NO_ERR);
+    CHECK(std::string(text) == "extra.csv");
+    CHECK(in.readIdString("File1", text, 63) != NO_ERR);   // the reader's loop ends here
+    CHECK(loadRules(in) == custom);
+    long ignored = 0;
+    CHECK(in.readIdLong("CBills", ignored) != NO_ERR);     // the block holds only its own keys
+    REQUIRE(in.seekBlock("Pilot0") == NO_ERR);
+    CHECK(in.readIdString("FileName", text, 63) == NO_ERR);
+    CHECK(std::string(text) == "pmw00031");
+    in.close();
+    std::remove(path);
 }
 
 

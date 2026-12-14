@@ -3,6 +3,7 @@
 
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include <utils/mod_picker.h>
@@ -71,5 +72,10 @@ std::string gos_CachePath(const char* path);
 // a name two layers hold comes twice. None without mods. For listings that
 // should show what mods add; the files themselves read through the layers.
 std::vector<std::string> gos_ModLayerFiles(std::string_view dir, std::string_view ext);
+
+// The text of path in each mod layer that holds it, as (mod id, text),
+// lowest priority first: for a file every mod adds to rather than replaces,
+// such as data/config/game_rules.cfg. None without mods.
+std::vector<std::pair<std::string, std::string>> gos_ModLayerTexts(std::string_view path);
 
 #endif

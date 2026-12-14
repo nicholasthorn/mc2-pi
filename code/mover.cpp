@@ -4663,6 +4663,11 @@ long Mover::calcMoveGoal (GameObjectPtr target,
 		validAreaTable[i] = -1;
 	long curArea = GlobalMoveMap[moveLevel]->calcArea(cellPositionRow, cellPositionCol);
 	long goalArea = GlobalMoveMap[moveLevel]->calcArea(goalCell[0], goalCell[1]);
+	// The reachability answers below are this unit's team's: calcPath opens
+	// its own gates only, and the cache keeps a table per team. Plain doors
+	// (no closed-area costs), as the answers are cached.
+	GlobalMoveMap[moveLevel]->moverTeamID = getTeamId();
+	GlobalMoveMap[moveLevel]->useClosedAreas = false;
 	if (numValidAreas > 0) {
 		for (long i = 0; i < numValidAreas; i++) {
 			if (validAreas[i] == goalArea) {
@@ -4728,8 +4733,8 @@ long Mover::calcMoveGoal (GameObjectPtr target,
 									GlobalMoveMap[moveLevel]->setPathExists(curArea, area, GLOBALPATH_EXISTS_FALSE);
 								}
 								}
-							else
-								GlobalMoveMap[moveLevel]->setPathExists(curArea, area, GLOBALPATH_EXISTS_FALSE);
+							// (not calculating: left unknown, so not avoided; storing
+							// "no path" here made every other area a dead end)
 						}
 						if (GlobalMoveMap[moveLevel]->getPathExists(curArea, area) == GLOBALPATH_EXISTS_FALSE)
 							goalMap[goalMapRowStart[r] + c] -= 50000;
@@ -6282,6 +6287,8 @@ float Mover::calcAttackChance (GameObjectPtr target, long aimLocation, float tar
 
 	float attackChance = pilot->getSkill(MWS_GUNNERY);
 	
+	// Kept as shipped (PROGRESS.md): both tests are "the player's unit", so
+	// the enemy branch never runs and EnemySkills is never applied.
 	if (!MPlayer && (getCommanderId() == Commander::home->getId()))		//Up the gunnery Skill by the difficulty modifier
 		attackChance = applyDifficultySkill(attackChance,TRUE);
 	else if (!MPlayer && (getCommanderId() == Commander::home->getId()))	//Up the gunnery Skill by the difficulty modifier

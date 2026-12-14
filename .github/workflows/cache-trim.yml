@@ -1,0 +1,42 @@
+name: Cache trim
+
+# Keeps the repository's Actions cache under GitHub's 10 GB: after each run
+# on pi-port that saves compiler caches, delete the ones no run will restore
+# again (scripts/ci_trim_caches.sh says which and why). Without it the
+# timestamped ccache saves pile up until GitHub evicts by last use, which
+# costs the game data and the compiler caches PR runs rely on.
+
+on:
+  workflow_run:
+    workflows: [CI, Smoke, Fuzz]
+    types: [completed]
+    branches: [pi-port]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# one at a time; a later run sees everything an earlier one would have
+concurrency:
+  group: cache-trim
+  cancel-in-progress: false
+
+jobs:
+  trim:
+    name: Trim compiler caches
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          lfs: false
+          sparse-checkout: scripts/ci_trim_caches.sh
+          sparse-checkout-cone-mode: false
+      - name: Trim
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: scripts/ci_trim_caches.sh

@@ -11,6 +11,7 @@
 #include <filesystem>
 #include <string>
 #include <sys/stat.h>
+#include <utility>
 #ifdef PLATFORM_WINDOWS
 #include <direct.h>
 #endif
@@ -233,6 +234,20 @@ std::vector<std::string> gos_ModLayerFiles(std::string_view dir, std::string_vie
                 // a name the narrow encoding cannot hold (Windows): not one of ours
             }
         }
+    }
+    return out;
+}
+
+std::vector<std::pair<std::string, std::string>> gos_ModLayerTexts(std::string_view path)
+{
+    std::vector<std::pair<std::string, std::string>> out;
+    std::string norm;
+    if (!mod_layers::layerable(std::string(path), norm))
+        return out;
+    for (auto it = g_layers.rbegin(); it != g_layers.rend(); ++it) {
+        std::string text;
+        if (readText((std::filesystem::path("mods") / *it / norm).generic_string(), text))
+            out.emplace_back(*it, std::move(text));
     }
     return out;
 }

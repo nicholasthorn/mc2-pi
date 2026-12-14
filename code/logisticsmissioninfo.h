@@ -22,6 +22,7 @@ CLASS DESCRIPTION
 LogisticsMissionInfo:
 **************************************************************************************************/
 #include"mc2xsupport.h"
+#include"game_rules_fit.h"
 
 class LogisticsMissionInfo
 {
@@ -120,9 +121,16 @@ class LogisticsMissionInfo
 			currentMission = cMission;
 		}
 
+		// the campaign's game rules (code/game_rules.h): saved as a
+		// [GameRules] block only when one differs from stock
+		const mc2::rules::GameRules&	getRules() const { return rules; }
+		void				setRules( const mc2::rules::GameRules& r ) { rules = r; }
+
 
 	
 	private:
+
+		mc2::rules::GameRules rules;
 
 	
 		class MissionInfo
@@ -202,6 +210,8 @@ class LogisticsMissionInfo
 
 		FILE_LIST				additionalPurchaseFiles;
 
+		MissionGroup*			groupAt( long stage ) const;
+		MissionInfo*			infoAt( long stage, long mission ) const;
 		MissionGroup*			currentGroup() const;
 		MissionInfo*			currentInfo() const;
 		LogisticsMissionInfo::MissionInfo* getPreviousMission();

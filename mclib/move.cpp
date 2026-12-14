@@ -313,6 +313,8 @@ char mineLayout[4][MAPCELL_DIM * MAPCELL_DIM] = {
 	{0,0,0,0,0,0,0,0,0}
 };
 
+static_assert(NUM_PATH_EXISTS_TABLES == MAX_TEAMS + 1, "a reachability table per team, and one for no team");
+
 char TeamRelations[MAX_TEAMS][MAX_TEAMS] = {
 	{0, 2, RELATION_NEUTRAL, 2, 2, 2, 2, 2},
 	{2, 0, 2, 2, 2, 2, 2, 2},
@@ -739,10 +741,7 @@ long MOVE_readData (PacketFile* packetFile, long whichPacket) {
 			GlobalMoveMap[0]->badLoad = true;
 			return(numMissionMapPackets + numGlobalMap0Packets + numGlobalMap1Packets + numGlobalMap2Packets);
 		}
-		//------------------------------------------------------------------
-		// Delete the pathExistsTable for this one, since we don't use it...
-		free(GlobalMoveMap[2]->pathExistsTable);
-		GlobalMoveMap[2]->pathExistsTable = NULL;
+		// (map 2 makes no reachability tables: only levels 0 and 1 ask)
 
 		// The count is a long: 4 bytes in maps written on Windows, 8 in ones
 		// saved on Linux (little-endian, so the low 4 bytes are the value).
@@ -1498,7 +1497,9 @@ void GlobalMap::init (long w, long h) {
 	numDoors = 0;
 	doors = NULL;
 	doorBuildList = NULL;
-	pathExistsTable = NULL;
+	for (long t = 0; t < NUM_PATH_EXISTS_TABLES; t++)
+		pathExistsTables[t] = NULL;
+	pathExistsStored = false;
 #ifdef USE_PATH_COST_TABLE
 	pathCostTable = NULL;
 #endif
@@ -1734,12 +1735,11 @@ long GlobalMap::init (PacketFilePtr packetFile, long whichPacket) {
 		else
 			openArea(i);
 
-	//--------------------------
-	// Create pathExistsTable...
-	pathExistsTable = (unsigned char*)malloc(numAreas * (numAreas / 4 + 1));
-	if (!pathExistsTable)
-		STOP(("GlobalMap.init: unable to malloc pathExistsTable"));
-	clearPathExistsTable();
+	//--------------------------------------------------------------------
+	// The reachability tables are made when a team first stores an answer
+	// (pathExistsTableForMover), sized for this map: none are kept from an
+	// earlier one.
+	freePathExistsTables();
 
 	if (logEnabled && !blank) {
 		char s[256];
@@ -3019,22 +3019,61 @@ void GlobalMap::calcPathCostTable (void) {
 
 void GlobalMap::clearPathExistsTable (void) {
 
-	long tableSize = numAreas * (numAreas / 4 + 1);
-	memset(pathExistsTable, GLOBALPATH_EXISTS_UNKNOWN, tableSize);
+	// every team's answers: a gate, wall or bridge has changed (a capture
+	// calls this once per sub-area: only the first finds anything to clear)
+	if (!pathExistsStored)
+		return;
+	pathExistsStored = false;
+	long tableSize = numAreas * pathExistsRowWidth();
+	for (long t = 0; t < NUM_PATH_EXISTS_TABLES; t++)
+		if (pathExistsTables[t])
+			memset(pathExistsTables[t], GLOBALPATH_EXISTS_UNKNOWN, tableSize);
+}
+
+//------------------------------------------------------------------------------------------
+
+void GlobalMap::freePathExistsTables (void) {
+
+	for (long t = 0; t < NUM_PATH_EXISTS_TABLES; t++) {
+		free(pathExistsTables[t]);
+		pathExistsTables[t] = NULL;
+	}
+	pathExistsStored = false;
+}
+
+//------------------------------------------------------------------------------------------
+
+// The answers of moverTeamID, the team calcPath works a route out for. Made
+// (all unknown) when create is set and the team has none yet; NULL for a team
+// out of range, or before the team has stored an answer.
+unsigned char* GlobalMap::pathExistsTableForMover (bool create) {
+
+	long index = moverTeamID + 1;
+	if ((index < 0) || (index >= NUM_PATH_EXISTS_TABLES))
+		return(NULL);
+	if (!pathExistsTables[index] && create && (numAreas > 0)) {
+		long tableSize = numAreas * pathExistsRowWidth();
+		pathExistsTables[index] = (unsigned char*)malloc(tableSize);
+		if (pathExistsTables[index])
+			memset(pathExistsTables[index], GLOBALPATH_EXISTS_UNKNOWN, tableSize);
+	}
+	return(pathExistsTables[index]);
 }
 
 //------------------------------------------------------------------------------------------
 
 void GlobalMap::setPathExists (long fromArea, long toArea, unsigned char set) {
 
+	unsigned char* pathExistsTable = pathExistsTableForMover(true);
 	if (!pathExistsTable)
 		return;
 	if (fromArea < 0)
 		return;
 	if (toArea < 0)
 		return;
+	pathExistsStored = true;
 
-	long rowWidth = numAreas / 4 + 1;
+	long rowWidth = pathExistsRowWidth();
 	unsigned char* pathByte = pathExistsTable;
 	pathByte += (rowWidth * fromArea + (toArea / 4));
 	unsigned char pathShift = (toArea % 4) * 2;
@@ -3048,19 +3087,21 @@ void GlobalMap::setPathExists (long fromArea, long toArea, unsigned char set) {
 
 unsigned char GlobalMap::getPathExists (long fromArea, long toArea) {
 
+	const unsigned char* pathExistsTable = pathExistsTableForMover(false);
 	if (!pathExistsTable)
-		return(false);
+		return(GLOBALPATH_EXISTS_UNKNOWN);
 	if (fromArea < 0)
 		return(false);
 	if (toArea < 0)
 		return(false);
 
-	long rowWidth = numAreas / 4 + 1;
-	unsigned char* pathByte = pathExistsTable;
+	long rowWidth = pathExistsRowWidth();
+	const unsigned char* pathByte = pathExistsTable;
 	pathByte += (rowWidth * fromArea + (toArea / 4));
 	unsigned char pathShift = (toArea % 4) * 2;
 	unsigned char pathBit = 0x03 << pathShift;
-	return(*pathByte & pathBit);
+	// shifted down to the GLOBALPATH_EXISTS_ value setPathExists stored
+	return((*pathByte & pathBit) >> pathShift);
 }
 
 //------------------------------------------------------------------------------------------
@@ -3325,6 +3366,10 @@ void GlobalMap::setAreaTeamID (long area, char teamID) {
 
 	GlobalMapAreaPtr curArea = &areas[area];
 	const DoorInfoPtr curArea_doors = areas_doors[area];
+	// Gates set this every frame; a new team changes who can pass, so the
+	// cached reachability answers go (only then).
+	if (curArea->teamID != teamID)
+		clearPathExistsTable();
 	curArea->teamID = teamID;
 	for (long d = 0; d < curArea->numDoors; d++) {
 		doors[curArea_doors[d].doorIndex].teamID = teamID;
@@ -4055,10 +4100,7 @@ void GlobalMap::destroy (void) {
 		doorLinks = NULL;
 	}
 
-	if (pathExistsTable) {
-		free(pathExistsTable);
-		pathExistsTable = NULL;
-	}
+	freePathExistsTables();
 
 #ifdef USE_PATH_COST_TABLE
 	if (pathCostTable) {

@@ -16,13 +16,13 @@ Status: in progress; the table below is the summary (updated 2026-12-14). Writte
 | 7 Settings | landed (docs) | #215 | |
 | 8 C++ standard | C++20 landed; C++23 not started | #212, #217 | |
 | 9 SDL3 | landed; hardware checks not run | #219, #234 | |
-| 10 Stuff to glm | G1 and G2 landed; fused multiply-add off for the whole build (#247), then G3 | | #241, #242, #247 |
+| 10 Stuff to glm | G1, G2 and fused multiply-add off (#247) landed; G3 (render inverses) in review | | #241, #242, #247, #252 |
 | 11 Modernisations | ratchet, gates, logging and all six heap slices landed | #218, #221, #222, #223, #228, #229, #238, #239, #240, #243, #244, #245 | |
-| 12 Tests | four batches landed; last crash batch open; 8 gameplay decisions left | #220, #225, #233 | #237 |
+| 12 Tests | five batches and the MC2X map limit fix landed; gameplay fixes open (decided: seven fixed, difficulty kept) | #220, #225, #233, #237, #249 | #248 |
 | 13 File splits | not started | | |
 | 14 Pure-logic headers | landed (taken as MIT under their `LICENSES.md`) | #232 | |
 | 15 30 Hz tick | not started | | |
-| 16 Battle Value, rules, Magic AI | Magic AI landed; spec decided (#231); mech-bay Battle Value open (#235) | #230 | #231, #235 |
+| 16 Battle Value, rules, Magic AI | Magic AI, spec and mech-bay Battle Value landed; rules core (part 2) open | #230, #231, #235 | #250 |
 | 17 ImGui | not started | | |
 | 18 KTX2 and glTF | not started | | |
 | 19 Movies, crash reporter, editors | not started | | |
@@ -167,7 +167,9 @@ or layout around it move towards theirs.
     some results differed by a few bits on the Pi and the Quest. Decided
     2026-12-14: `-ffp-contract=off` for the whole build (#247, before G3;
     x64 unchanged, arm64 results shift once, then glm matches Stuff
-    everywhere).
+    everywhere). G3 (#252, in review): the 37 render-side inverses on glm;
+    checksums unchanged, screenshots differ only by sub-pixel edge
+    rounding, no cost on the Quest beyond 0.017 ms a frame.
 11. **Smaller modernisations** (M each): the engine heap replaced by the C
     runtime allocator and standard containers; one `std::format` logging
     facade; `MC2_*` environment switches as their typed gate table
@@ -197,17 +199,15 @@ or layout around it move towards theirs.
     file-format batch landed (#220), with the CSV last-row fix (approved
     2026-12-13). The engine batch (#225) and the game crash batch (#233:
     empty campaign files, short file names, radio, sensor, HUD and
-    gate-save guards) landed. The last crash batch is open (#237): carnage
+    gate-save guards) landed, then the last crash batch (#237: carnage
     slots, movie mode after an early outro, a doubled radio cue, path-map
-    header and area limits; tests can now compile a single game function.
-    None changes stock gameplay. To do: eight stock-gameplay bugs that
-    need a decision: the medium weight class read from `MaxHeavyMech`, the
-    enemy difficulty modifier never applied, capturing a vehicle runs it
-    over, `getPathExists` bits unshifted, ABL arrays stop copying at a zero
-    byte, objective status-changed flags lose an outcome, campaign results
-    read a guessed previous mission's salvage and promotion flags,
-    `calcBestTarget` ranks a zero-threat defender first. Many of the
-    remaining remaster tests come with item 14.
+    header and area limits; tests can now compile a single game function).
+    The eight stock-gameplay bugs were decided 2026-12-14: seven fixed in
+    #248, with a protected-unit objective found alongside
+    (medium weight class, `getPathExists`, objective flags, zero-threat
+    targets, vehicle capture, ABL arrays, campaign results); the enemy
+    difficulty modifier kept as shipped. Many of the remaining remaster
+    tests come with item 14.
 
 ### C. Code layout (after B)
 
@@ -236,14 +236,16 @@ or layout around it move towards theirs.
     *Status: the Magic AI mod landed (#230): it runs with
     `-mod magic-brain-1.45` through `tdebugstring` and
     `scripts/magic_brain_compat.py`. Battle Value in the mech bay
-    (ESTIMATED DIFFICULTY) is open (#235); on stock data its
+    (ESTIMATED DIFFICULTY) landed (#235); on stock data its
     ratings match the remaster's exactly (Atlas Prime 3073, Mad Cat Prime
     3500, Urbanmech Prime 634). The spec for Battle Value, the rules and
     the dialog (#231, `GAME-RULES.md`) records the four decisions
     (2026-12-13): campaign saves gain a `[GameRules]` block when a rule is
     not stock; a mod's rules file may change rule defaults; new campaigns
     keep stock rules; the AI rule, C-Bill multiplier and salvage go live
-    first. #235 is its part 1.*
+    first. #235 was its part 1; part 2, the rules core (`options.cfg`
+    keys, mod rule files, the save block, the published snapshot), is open
+    (#250).*
 17. **ImGui overlays** (M): options window, mod and campaign picker; ImGui
     has a GL3/GLES3 backend.
 18. **KTX2 textures and glTF models** from their content cooker (M to L).
@@ -284,5 +286,4 @@ and C++17 pay off soonest; glm needs the most care.
 - Licences of their new files (`LICENSES.md`, `THIRD_PARTY_NOTICES.md`):
   first case is #232 (item 14).
 - Fused multiply-add on arm64 (item 10, before G3).
-- The four rules questions on #231 (item 16) and the eight stock-gameplay
-  bugs from item 12.
+- The four rules questions on #231 (item 16).

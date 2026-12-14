@@ -4,6 +4,8 @@
 
 //----------------------------------------------------------------------------------
 // Include Files
+#include<cfloat>
+
 #ifndef ABL_H
 #include"abl.h"
 #endif
@@ -304,10 +306,11 @@ GameObjectPtr calcBestTarget (MoverPtr attacker, long numAttackers, MoverPtr* at
 			}
 	}
 	// A zero threat rating (a unit with no weapons left) would be an
-	// integer divide by zero (SIGFPE).
+	// integer divide by zero (SIGFPE). Such a unit is ranked last, as in
+	// the Vulkan remaster (7a3db8566): 0 made it everyone's first pick.
 	for (int d = 0; d < numDefenders; d++) {
 		long threat = defenders[d]->getThreatRating();
-		attackRatio[d] = threat ? attackTotal[d] / threat : 0;
+		attackRatio[d] = threat ? attackTotal[d] / threat : FLT_MAX;
 	}
 
 	//----------------------------------------------
@@ -324,7 +327,7 @@ GameObjectPtr calcBestTarget (MoverPtr attacker, long numAttackers, MoverPtr* at
 		}
 	attackTotal[bestTarget] += attacker->getThreatRating();
 	long bestThreat = defenders[bestTarget]->getThreatRating();
-	attackRatio[bestTarget] = bestThreat ? attackTotal[bestTarget] / bestThreat : 0;
+	attackRatio[bestTarget] = bestThreat ? attackTotal[bestTarget] / bestThreat : FLT_MAX;
 	return(defenders[bestTarget]);
 }
 

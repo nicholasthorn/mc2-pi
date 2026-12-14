@@ -153,6 +153,9 @@ class Gate : public TerrainObject
 			bool					justDestroyed;
 
 			bool					lastMarkedOpen;
+			// IsGateDisabled last frame: not saved, so a gate loaded disabled
+			// clears the reachability answers once (harmless)
+			bool					lastDisabled;
 
 			MoverPtr				closestObject;
 			
@@ -181,6 +184,7 @@ class Gate : public TerrainObject
 			closing = opening = opened = FALSE;
 			justDestroyed = FALSE;
 			lastMarkedOpen = false;
+			lastDisabled = false;
 
 			closestObject = NULL;
 			
