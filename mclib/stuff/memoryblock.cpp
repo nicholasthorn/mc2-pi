@@ -144,7 +144,7 @@ MemoryBlockBase::~MemoryBlockBase()
 		//
 		Check_Object(block);
 		MemoryBlockHeader *next_block = block->nextBlock;
-		delete block;
+		delete[] Cast_Pointer(BYTE*, block);	// allocated as new(blockHeap) BYTE[]
 		block = next_block;
 	}
 #endif
@@ -492,7 +492,7 @@ Real_Block:
 		//------------------------------------------------------------------
 		//
 		MemoryBlockHeader *next_block = header->nextBlock;
-		delete header;
+		delete[] Cast_Pointer(BYTE*, header);	// allocated as new(blockHeap) BYTE[]
 
 		//
 		//-----------------------------------------------------------------------
