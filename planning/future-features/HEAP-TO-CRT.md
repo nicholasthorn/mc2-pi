@@ -160,7 +160,7 @@ each runs CI's sanitized smoke and the multiplayer battle.
    standard container where the block is an array that is grown or copied by
    hand. Then the named heaps go. One directory per PR, `mclib/` first, `code/`
    last.
-   - **`mclib/`** (#243, branch `heap-slice5-mclib`, stacked on #240):
+   - **`mclib/`** (#243, branch `heap-slice5-mclib`):
      - About 300 `Malloc` / `Free` / `calloc` sites become `malloc` /
        `free` / `calloc`. They were converted mechanically (the heap
        expression dropped, nothing else changed), then read.
@@ -184,8 +184,7 @@ each runs CI's sanitized smoke and the multiplayer battle.
        footprints, doors, ASE data, texture data) are raw pointer fields
        read in several files, so changing their type is a separate change.
      - `[MEM] peak resident` (mc2_01 / 03 / 19): 261 / 294 / 283 MB.
-   - **`code/`, then the classes** (#244, branch `heap-slice5-code`,
-     stacked on #243):
+   - **`code/`, then the classes** (#244, branch `heap-slice5-code`):
      - About 140 sites in `code/` become `malloc` / `free`.
      - The game's heaps go: system, GUI, mission, TinyGeom, the object and
        object type caches, collision, radio and the three ABL heaps.
@@ -218,7 +217,7 @@ each runs CI's sanitized smoke and the multiplayer battle.
      - `[MEM] peak resident`: 273 / 294 / 283 MB, as slice 4.
 6. **`system.cfg` heap sizes.** Keep reading them, so old configs load, and
    ignore them, as the remaster does.
-   - #245 (branch `heap-slice6`, stacked on #244):
+   - #245 (branch `heap-slice6`):
      - `systemHeapSize`, `guiHeapSize` and `logisticsHeapSize` in
        `system.cfg`, and `soundHeapSize` in the sound file, are read into
        locals that nothing uses. The viewer does the same.

@@ -116,7 +116,7 @@
    "LG20": 0
   },
   "mclib": {
-   "LG01": 2817,
+   "LG01": 2816,
    "LG02": 312,
    "LG03": 1430,
    "LG04": 15,
@@ -124,11 +124,11 @@
    "LG06": 552,
    "LG07": 0,
    "LG08": 0,
-   "LG09": 1829,
+   "LG09": 1824,
    "LG10": 268,
    "LG11": 26,
-   "LG12a": 255,
-   "LG12b": 478,
+   "LG12a": 246,
+   "LG12b": 477,
    "LG13": 1313,
    "LG14": 103,
    "LG15": 0,
@@ -3748,7 +3748,7 @@
   "mclib/mlr/mlrspotlight.cpp": {
    "LG01": 6,
    "LG03": 6,
-   "LG09": 4
+   "LG09": 2
   },
   "mclib/mlr/mlrspotlight.hpp": {},
   "mclib/mlr/mlrstate.cpp": {
@@ -3958,11 +3958,11 @@
    "LG12a": 2
   },
   "mclib/stuff/angle.cpp": {
-   "LG12a": 3
+   "LG12a": 2
   },
   "mclib/stuff/angle.hpp": {},
   "mclib/stuff/angle_test.cpp": {
-   "LG12a": 3
+   "LG12a": 2
   },
   "mclib/stuff/armorheap.hpp": {},
   "mclib/stuff/armoroff.hpp": {},
@@ -4133,10 +4133,6 @@
    "LG09": 13,
    "LG12a": 18
   },
-  "mclib/stuff/motion.cpp": {
-   "LG12a": 3
-  },
-  "mclib/stuff/motion.hpp": {},
   "mclib/stuff/mstring.cpp": {
    "LG01": 28,
    "LG03": 19,
@@ -4208,9 +4204,9 @@
    "LG12a": 1
   },
   "mclib/stuff/note.cpp": {
-   "LG01": 12,
-   "LG09": 14,
-   "LG12b": 7,
+   "LG01": 11,
+   "LG09": 12,
+   "LG12b": 6,
    "LG13": 1
   },
   "mclib/stuff/note.hpp": {
@@ -4222,18 +4218,11 @@
   "mclib/stuff/obb.hpp": {
    "LG14": 1
   },
-  "mclib/stuff/origin.cpp": {
-   "LG12a": 3
-  },
-  "mclib/stuff/origin.hpp": {},
-  "mclib/stuff/origin_test.cpp": {
-   "LG12a": 1
-  },
   "mclib/stuff/page.cpp": {
    "LG01": 7,
    "LG03": 4,
    "LG06": 4,
-   "LG09": 11,
+   "LG09": 10,
    "LG13": 1
   },
   "mclib/stuff/page.hpp": {
