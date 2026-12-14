@@ -113,7 +113,7 @@ float craterUVTable [136] =
 
 //---------------------------------------------------------------------
 // class CraterManager
-long CraterManager::init (long numCraters, unsigned long craterTypeSize, const char *craterFileName)
+long CraterManager::init (long numCraters, const char *craterFileName)
 {
 	init();
 	
@@ -181,13 +181,10 @@ void CraterManager::destroy (void)
 	
 	//----------------------------------------------
 	// Whack the Happy Crater Heaps
-	delete craterShpHeap;
-	craterShpHeap = NULL;
-	
 	delete craterPosHeap;
 	craterPosHeap = NULL;
 	
-	craterPosHeapSize = craterShpHeapSize = 0;
+	craterPosHeapSize = 0;
 	craterList = NULL;
 	currentCrater = 0;
 

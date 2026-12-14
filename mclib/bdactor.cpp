@@ -353,7 +353,7 @@ void BldgAppearanceType::init (const char * fileName)
 	result = iniFile.seekBlock("WeaponNode");
 	if (result == NO_ERR)
 	{
-		nodeData = (NodeData *)AppearanceTypeList::appearanceHeap->Malloc(sizeof(NodeData)*(MAX_WEAPON_NODES));
+		nodeData = (NodeData *)malloc(sizeof(NodeData)*(MAX_WEAPON_NODES));
 		gosASSERT(nodeData != NULL);
 		
 		for (int i=0;i<MAX_WEAPON_NODES;i++)
@@ -368,7 +368,7 @@ void BldgAppearanceType::init (const char * fileName)
 				strcpy(weaponName,"NONE");
 			}
 			
-			nodeData[i].nodeId = (char *)AppearanceTypeList::appearanceHeap->Malloc(strlen(weaponName)+1);
+			nodeData[i].nodeId = (char *)malloc(strlen(weaponName)+1);
 			gosASSERT(nodeData[i].nodeId != NULL);
 				
 			strcpy(nodeData[i].nodeId,weaponName);
@@ -733,11 +733,11 @@ void BldgAppearance::init (AppearanceTypePtr tree, GameObjectPtr obj)
 		
  		if (appearType->numWeaponNodes)
 		{
-			nodeUsed = (long *)AppearanceTypeList::appearanceHeap->Malloc(sizeof(long) * appearType->numWeaponNodes);
+			nodeUsed = (long *)malloc(sizeof(long) * appearType->numWeaponNodes);
 			gosASSERT(nodeUsed != NULL);
 			memset(nodeUsed,0,sizeof(long) * appearType->numWeaponNodes);
 			
-			nodeRecycle = (float *)AppearanceTypeList::appearanceHeap->Malloc(sizeof(float) * appearType->numWeaponNodes);
+			nodeRecycle = (float *)malloc(sizeof(float) * appearType->numWeaponNodes);
 			gosASSERT(nodeRecycle != NULL);
 			
 			for (long i=0;i<appearType->numWeaponNodes;i++)

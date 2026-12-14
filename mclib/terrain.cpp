@@ -96,7 +96,6 @@ long						Terrain::realVerticesMapSide = 0;
 Stuff::Vector3D				Terrain::mapTopLeft3d;					//Calced during load.
 bool						Terrain::eyeSignedW = false;
 
-UserHeapPtr					Terrain::terrainHeap = NULL;			//Setup at load time.
 char *						Terrain::terrainName = NULL;
 char * 						Terrain::colorMapName = NULL;			
 
@@ -237,31 +236,31 @@ void Terrain::initMapCellArrays (void)
 {
 	if (!tileRowToWorldCoord)
 	{
-		tileRowToWorldCoord = (float *)terrainHeap->Malloc(sizeof(float) * realVerticesMapSide);
+		tileRowToWorldCoord = (float *)malloc(sizeof(float) * realVerticesMapSide);
 		gosASSERT(tileRowToWorldCoord != NULL);
 	}
 
 	if (!tileColToWorldCoord)
 	{
-		tileColToWorldCoord = (float *)terrainHeap->Malloc(sizeof(float) * realVerticesMapSide); 
+		tileColToWorldCoord = (float *)malloc(sizeof(float) * realVerticesMapSide); 
 		gosASSERT(tileColToWorldCoord != NULL);
 	}
 
 	if (!cellToWorldCoord)
 	{
-		cellToWorldCoord = (float *)terrainHeap->Malloc(sizeof(float) * MAPCELL_DIM); 
+		cellToWorldCoord = (float *)malloc(sizeof(float) * MAPCELL_DIM); 
 		gosASSERT(cellToWorldCoord != NULL);
 	}
 
 	if (!cellColToWorldCoord)
 	{
-		cellColToWorldCoord = (float *)terrainHeap->Malloc(sizeof(float) * realVerticesMapSide * MAPCELL_DIM); 
+		cellColToWorldCoord = (float *)malloc(sizeof(float) * realVerticesMapSide * MAPCELL_DIM); 
 		gosASSERT(cellColToWorldCoord != NULL);
 	}
 
 	if (!cellRowToWorldCoord)
 	{
-		cellRowToWorldCoord = (float *)terrainHeap->Malloc(sizeof(float) * realVerticesMapSide * MAPCELL_DIM); 
+		cellRowToWorldCoord = (float *)malloc(sizeof(float) * realVerticesMapSide * MAPCELL_DIM); 
 		gosASSERT(cellRowToWorldCoord != NULL);
 	}
 
@@ -384,15 +383,6 @@ long Terrain::init( unsigned long verticesPerMapSide, PacketFile* pakFile, unsig
 	visibleVerticesPerSide = visibleVertices;
 	terrainHeapSize = MAX_TERRAIN_HEAP_SIZE;
 
-	//-----------------------------------------------------------------
-	// Startup to Terrain Heap
-	if( !terrainHeap )
-	{
-		terrainHeap = new UserHeap;
-		gosASSERT(terrainHeap != NULL);
-		terrainHeap->init(terrainHeapSize,"TERRAIN");
-	}
-
 	percent += percentRange/5.f;
 	//-----------------------------------------------------------------
 	// Startup the Terrain Texture Maps
@@ -460,24 +450,24 @@ long Terrain::init( unsigned long verticesPerMapSide, PacketFile* pakFile, unsig
 	long numberBlocks = blocksMapSide * blocksMapSide;
 	
 	numObjBlocks = numberBlocks;
-	objBlockInfo = (ObjBlockInfo *)terrainHeap->Malloc(sizeof(ObjBlockInfo)*numObjBlocks);
+	objBlockInfo = (ObjBlockInfo *)malloc(sizeof(ObjBlockInfo)*numObjBlocks);
 	gosASSERT(objBlockInfo != NULL);
 	
 	memset(objBlockInfo,0,sizeof(ObjBlockInfo)*numObjBlocks);
 	
-	objVertexActive = (bool *)terrainHeap->Malloc(sizeof(bool) * realVerticesMapSide * realVerticesMapSide);
+	objVertexActive = (bool *)malloc(sizeof(bool) * realVerticesMapSide * realVerticesMapSide);
 	gosASSERT(objVertexActive != NULL);
 	
 	memset(objVertexActive,0,sizeof(bool)*numObjBlocks);
 
-	objVertexDrawn = (bool *)terrainHeap->Malloc(sizeof(bool) * realVerticesMapSide * realVerticesMapSide);
+	objVertexDrawn = (bool *)malloc(sizeof(bool) * realVerticesMapSide * realVerticesMapSide);
 	gosASSERT(objVertexDrawn != NULL);
 	memset(objVertexDrawn,0,sizeof(bool) * realVerticesMapSide * realVerticesMapSide);
 	
-	moverBlockList = (long *)terrainHeap->Malloc(sizeof(long) * numberBlocks);
+	moverBlockList = (long *)malloc(sizeof(long) * numberBlocks);
 	gosASSERT(moverBlockList != NULL);
 	
-	usedBlockList = (long *)terrainHeap->Malloc(sizeof(long) * numberBlocks);
+	usedBlockList = (long *)malloc(sizeof(long) * numberBlocks);
 	gosASSERT(usedBlockList != NULL);
 	
 	clearList();
@@ -507,14 +497,14 @@ long Terrain::init( unsigned long verticesPerMapSide, PacketFile* pakFile, unsig
 	//----------------------------------------------------------------------
 	// Create the VertexList
 	numberVertices = 0;
-	vertexList = (VertexPtr)terrainHeap->Malloc(sizeof(Vertex) * visibleVertices * visibleVertices);
+	vertexList = (VertexPtr)malloc(sizeof(Vertex) * visibleVertices * visibleVertices);
 	gosASSERT(vertexList != NULL);
 	memset(vertexList,0,sizeof(Vertex) * visibleVertices * visibleVertices);
 
 	//----------------------------------------------------------------------
 	// Create the QuadList
 	numberQuads = 0;
-	quadList = (TerrainQuadPtr)terrainHeap->Malloc(sizeof(TerrainQuad) * visibleVertices * visibleVertices);
+	quadList = (TerrainQuadPtr)malloc(sizeof(TerrainQuad) * visibleVertices * visibleVertices);
 	gosASSERT(quadList != NULL);
 	memset(quadList,0,sizeof(TerrainQuad) * visibleVertices * visibleVertices);
 
@@ -536,24 +526,24 @@ long Terrain::init( unsigned long verticesPerMapSide, PacketFile* pakFile, unsig
 
 void Terrain::resetVisibleVertices (long maxVisibleVertices)
 {
-	terrainHeap->Free(vertexList);
+	free(vertexList);
 	vertexList = NULL;
 
-	terrainHeap->Free(quadList);
+	free(quadList);
 	quadList = NULL;
 
 	visibleVerticesPerSide = maxVisibleVertices;
 	//----------------------------------------------------------------------
 	// Create the VertexList
 	numberVertices = 0;
-	vertexList = (VertexPtr)terrainHeap->Malloc(sizeof(Vertex) * visibleVerticesPerSide * visibleVerticesPerSide);
+	vertexList = (VertexPtr)malloc(sizeof(Vertex) * visibleVerticesPerSide * visibleVerticesPerSide);
 	gosASSERT(vertexList != NULL);
 	memset(vertexList,0,sizeof(Vertex) * visibleVerticesPerSide * visibleVerticesPerSide);
 
 	//----------------------------------------------------------------------
 	// Create the QuadList
 	numberQuads = 0;
-	quadList = (TerrainQuadPtr)terrainHeap->Malloc(sizeof(TerrainQuad) * visibleVerticesPerSide * visibleVerticesPerSide);
+	quadList = (TerrainQuadPtr)malloc(sizeof(TerrainQuad) * visibleVerticesPerSide * visibleVerticesPerSide);
 	gosASSERT(quadList != NULL);
 	memset(quadList,0,sizeof(TerrainQuad) * visibleVerticesPerSide * visibleVerticesPerSide);
 
@@ -649,81 +639,74 @@ void Terrain::destroy (void)
 
 	if (tileRowToWorldCoord)
 	{
-		terrainHeap->Free(tileRowToWorldCoord);
+		free(tileRowToWorldCoord);
 		tileRowToWorldCoord = NULL;
 	}
 
 	if (tileColToWorldCoord)
 	{
-		terrainHeap->Free(tileColToWorldCoord); 
+		free(tileColToWorldCoord); 
 		tileColToWorldCoord = NULL;
 	}
 
 	if (cellToWorldCoord)
 	{
-		terrainHeap->Free(cellToWorldCoord); 
+		free(cellToWorldCoord); 
 		cellToWorldCoord = NULL;
 	}
 
 	if (cellColToWorldCoord)
 	{
-		terrainHeap->Free(cellColToWorldCoord); 
+		free(cellColToWorldCoord); 
 		cellColToWorldCoord = NULL;
 	}
 
 	if (cellRowToWorldCoord)
 	{
-		terrainHeap->Free(cellRowToWorldCoord); 
+		free(cellRowToWorldCoord); 
 		cellRowToWorldCoord = NULL;
 	}
 
 	if (moverBlockList)
 	{
-		terrainHeap->Free(moverBlockList);
+		free(moverBlockList);
 		moverBlockList = NULL;
 	}
 
 	if (usedBlockList)
 	{
-		terrainHeap->Free(usedBlockList);
+		free(usedBlockList);
 		usedBlockList = NULL;
 	}
 
 	if (vertexList)
 	{
-		terrainHeap->Free(vertexList);
+		free(vertexList);
 		vertexList = NULL;
 	}
 
 	if (quadList)
 	{
-		terrainHeap->Free(quadList);
+		free(quadList);
 		quadList = NULL;
 	}
 
 	if (objBlockInfo)
 	{
-		terrainHeap->Free(objBlockInfo);
+		free(objBlockInfo);
 		objBlockInfo = NULL;
 	}
 	
 	if (objVertexActive)
 	{
-		terrainHeap->Free(objVertexActive);
+		free(objVertexActive);
 		objVertexActive = NULL;
 	}
 
 	if (objVertexDrawn)
 	{
-		terrainHeap->Free(objVertexDrawn);
+		free(objVertexDrawn);
 		objVertexDrawn = NULL;
-	}
-	
- 	if (terrainHeap)
-	{
-		terrainHeap->destroy();
-		delete terrainHeap;
-		terrainHeap = NULL;
 	}
 	
 	numberVertices =

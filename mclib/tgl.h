@@ -966,14 +966,14 @@ class TG_VertexPool
 		
 		void destroy (void)
 		{
-			TG_Shape::tglHeap->Free(tgVertexPool);
+			free(tgVertexPool);
 			tgVertexPool = nextVertex = NULL;
 			totalVertices = numVertices = 0;
 		}
 		
 		void init (DWORD maxVertices)
 		{
-			tgVertexPool = (TG_VertexPtr)TG_Shape::tglHeap->Malloc(sizeof(TG_Vertex) * maxVertices);
+			tgVertexPool = (TG_VertexPtr)malloc(sizeof(TG_Vertex) * maxVertices);
 			gosASSERT(tgVertexPool != NULL);
 			
 			nextVertex = tgVertexPool;
@@ -1025,14 +1025,14 @@ class TG_GOSVertexPool
 		
 		void destroy (void)
 		{
-			TG_Shape::tglHeap->Free(gVertexPool);
+			free(gVertexPool);
 			gVertexPool = nextVertex = NULL;
 			totalVertices = numVertices = 0;
 		}
 		
 		void init (DWORD maxVertices)
 		{
-			gVertexPool = (gos_VERTEX *)TG_Shape::tglHeap->Malloc(sizeof(gos_VERTEX) * maxVertices);
+			gVertexPool = (gos_VERTEX *)malloc(sizeof(gos_VERTEX) * maxVertices);
 			gosASSERT(gVertexPool != NULL);
 			
 			nextVertex = gVertexPool;
@@ -1084,14 +1084,14 @@ class TG_TrianglePool
 		
 		void destroy (void)
 		{
-			TG_Shape::tglHeap->Free(trianglePool);
+			free(trianglePool);
 			trianglePool = nextTriangle = NULL;
 			totalTriangles = numTriangles = 0;
 		}
 		
 		void init (DWORD maxTriangles)
 		{
-			trianglePool = (TG_Triangle *)TG_Shape::tglHeap->Malloc(sizeof(TG_Triangle) * maxTriangles);
+			trianglePool = (TG_Triangle *)malloc(sizeof(TG_Triangle) * maxTriangles);
 			gosASSERT(trianglePool != NULL);
 			
 			nextTriangle = trianglePool;
@@ -1143,14 +1143,14 @@ class TG_ShadowPool
 		
 		void destroy (void)
 		{
-			TG_Shape::tglHeap->Free(tVertexPool);
+			free(tVertexPool);
 			tVertexPool = nextVertex = NULL;
 			totalVertices = numVertices = 0;
 		}
 		
 		void init (DWORD maxVertices)
 		{
-			tVertexPool = (TG_ShadowVertexTempPtr)TG_Shape::tglHeap->Malloc(sizeof(TG_ShadowVertexTemp) * maxVertices);
+			tVertexPool = (TG_ShadowVertexTempPtr)malloc(sizeof(TG_ShadowVertexTemp) * maxVertices);
 			gosASSERT(tVertexPool != NULL);
 			
 			nextVertex = tVertexPool;
@@ -1202,14 +1202,14 @@ class TG_DWORDPool
 		
 		void destroy (void)
 		{
-			TG_Shape::tglHeap->Free(triPool);
+			free(triPool);
 			triPool = nextTri = NULL;
 			totalTriangles = numTriangles = 0;
 		}
 		
 		void init (DWORD maxTriangles)
 		{
-			triPool = (DWORD *)TG_Shape::tglHeap->Malloc(sizeof(DWORD) * maxTriangles);
+			triPool = (DWORD *)malloc(sizeof(DWORD) * maxTriangles);
 			gosASSERT(triPool != NULL);
 			
 			nextTri = triPool;

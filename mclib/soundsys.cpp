@@ -47,14 +47,6 @@ long		SoundSystem::largestSensorContact = -1;
 //---------------------------------------------------------------------------
 void SoundSystem::destroy (void)
 {
-	if (soundHeap)
-	{
-		soundHeap->destroy();
-
-		delete soundHeap;
-		soundHeap = NULL;
-	}
-
     delete soundDataFile;
     soundDataFile = NULL;
     delete bettyDataFile;
@@ -83,12 +75,6 @@ long SoundSystem::init (const char *soundFileName)
 		gosASSERT(result == NO_ERR);
 		
 		result = soundFile.readIdFloat("MaxSoundDistance",maxSoundDistance);
-		gosASSERT(result == NO_ERR);
-
-		soundHeap = new UserHeap;
-		gosASSERT(soundHeap != NULL);
-
-		result = soundHeap->init(soundHeapSize,"SOUND");
 		gosASSERT(result == NO_ERR);
 
 		//-----------------------------------------------------------------------
@@ -138,7 +124,7 @@ long SoundSystem::init (const char *soundFileName)
 
 		//-----------------------------------------------------------------------
 		// Preallocate SoundBites
-		sounds = (SoundBite *)soundHeap->Malloc(sizeof(SoundBite) * numSoundBites);
+		sounds = (SoundBite *)malloc(sizeof(SoundBite) * numSoundBites);
 		gosASSERT(sounds != NULL);
 		memset(sounds,0,sizeof(SoundBite) * numSoundBites);
 		
@@ -182,13 +168,13 @@ long SoundSystem::init (const char *soundFileName)
 		result = soundFile.readIdULong("StreamChannels",digitalStreamChannels);
 		gosASSERT(result == NO_ERR);
 
-		digitalMusicIds = (char **)soundHeap->Malloc(sizeof(char *) * numDMS);
+		digitalMusicIds = (char **)malloc(sizeof(char *) * numDMS);
 		gosASSERT(digitalMusicIds != NULL);
 			
-		digitalMusicLoopFlags = (bool *)soundHeap->Malloc(sizeof(bool)*numDMS);
+		digitalMusicLoopFlags = (bool *)malloc(sizeof(bool)*numDMS);
 		gosASSERT(digitalMusicLoopFlags != NULL);
 
-		digitalMusicVolume = (float *)soundHeap->Malloc(sizeof(float) * numDMS);
+		digitalMusicVolume = (float *)malloc(sizeof(float) * numDMS);
 			
 		for (int i=0;i<numDMS;i++)
 		{
@@ -201,7 +187,7 @@ long SoundSystem::init (const char *soundFileName)
 			char digitalMSVId[25];
 			sprintf(digitalMSVId,"DMSVolume%d",i);
 			
-			digitalMusicIds[i] = (char *)soundHeap->Malloc(30);
+			digitalMusicIds[i] = (char *)malloc(30);
 			result = soundFile.readIdString(digitalMSId,digitalMusicIds[i],29);
 			gosASSERT(result == NO_ERR);
 			
@@ -257,7 +243,7 @@ void SoundSystem::preloadSoundBite (long soundId)
 		if (thisSoundBite->biteSize == 0 || thisSoundBite->biteData == NULL)
 		{
 			thisSoundBite->biteSize = packetSize;
-			thisSoundBite->biteData = (MemoryPtr)soundHeap->Malloc(packetSize);
+			thisSoundBite->biteData = (MemoryPtr)malloc(packetSize);
 			if (!thisSoundBite->biteData)
 				return;
 		}
@@ -340,7 +326,7 @@ void SoundSystem::update (void)
 		if (sampleStatus != gosAudio_PlayOnce)
 		{
 			gosAudio_DestroyResource(&bettyHandle);
-			soundHeap->Free(bettySoundBite);
+			free(bettySoundBite);
 			bettySoundBite = NULL;
 			bettyHandle = NULL;
 		}
@@ -354,7 +340,7 @@ void SoundSystem::update (void)
 		if (sampleStatus != gosAudio_PlayOnce)
 		{
 			gosAudio_DestroyResource(&supportHandle);
-			soundHeap->Free(supportSoundBite);
+			free(supportSoundBite);
 			supportSoundBite = NULL;
 		}
 	}
@@ -749,7 +735,7 @@ long SoundSystem::playBettySample (unsigned long bettySampleId)
 			return(-1);
 			
 		long bettySize = bettyDataFile->getPacketSize();
-		bettySoundBite = (MemoryPtr)soundHeap->Malloc(bettySize);
+		bettySoundBite = (MemoryPtr)malloc(bettySize);
 		gosASSERT(bettySoundBite != NULL);
 		
 		bettyDataFile->readPacket(bettySampleId,bettySoundBite);
@@ -767,7 +753,7 @@ long SoundSystem::playBettySample (unsigned long bettySampleId)
 		if (!waveFormat || !dataOffset || !waveFormat->nChannels)
 		{
 			// not a sound (a short or broken packet): nothing to play
-			soundHeap->Free(bettySoundBite);
+			free(bettySoundBite);
 			bettySoundBite = NULL;
 			return(-1);
 		}
@@ -825,7 +811,7 @@ long SoundSystem::playSupportSample (unsigned long supportSampleId, const char* 
 			supportSize = supportDataFile->getPacketSize();
 			if (supportSize > 0)
 			{
-				supportSoundBite = (MemoryPtr)soundHeap->Malloc(supportSize);
+				supportSoundBite = (MemoryPtr)malloc(supportSize);
 				gosASSERT(supportSoundBite != NULL);
 			}
 			else
@@ -849,7 +835,7 @@ long SoundSystem::playSupportSample (unsigned long supportSampleId, const char* 
 		if (!waveFormat || !dataOffset || !waveFormat->nChannels)
 		{
 			// not a sound (a short or broken packet): nothing to play
-			soundHeap->Free(supportSoundBite);
+			free(supportSoundBite);
 			supportSoundBite = NULL;
 			return(-1);
 		}
@@ -1047,7 +1033,7 @@ void SoundSystem::stopBettySample (void)
 	{
 			gosAudio_SetChannelPlayMode(BETTY_CHANNEL, gosAudio_Stop);
 			gosAudio_DestroyResource(&bettyHandle);
-			soundHeap->Free(bettySoundBite);
+			free(bettySoundBite);
 			bettySoundBite = NULL;
 			bettyHandle = NULL;
 
