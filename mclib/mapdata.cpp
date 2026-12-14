@@ -89,10 +89,10 @@ float					cloudScrollX = 0.0f;
 float					cloudScrollY = 0.0f;
 
 //---------------------------------------------------------------------------
-// cppcheck-suppress duplInheritedMember ; called through this type only; each destructor calls its own destroy(), which calls HeapManager::destroy()
 void MapData::destroy (void)
 {
-	HeapManager::destroy();
+	free(blocks);
+	blocks = NULL;
 
 	if (blankVertex)
 	{
@@ -104,21 +104,15 @@ void MapData::destroy (void)
 //---------------------------------------------------------------------------
 void MapData::newInit (long numVertices)
 {
-	if (heap)
+	if (blocks)
 		destroy();
-
-	long result = createHeap((numVertices+1) * sizeof(PostcompVertex));
-	gosASSERT(result == NO_ERR);
-
-	result = commitHeap();
-	gosASSERT(result == NO_ERR);
 
 	//-----------------------------------------------------------
 	// There is one (1) block of memory for the ENTIRE terrain now.
 	// Since we no longer cache any aspect of the terrain, this is
 	// FAR more efficient and easier to understand.
-	MemoryPtr start = getHeapPtr();
-	blocks = (PostcompVertexPtr)start;
+	blocks = (PostcompVertexPtr)calloc(numVertices+1, sizeof(PostcompVertex));
+	gosASSERT(blocks != NULL);
 
 	PostcompVertex* pTmp = blocks;
 

@@ -26,10 +26,6 @@
 #include<dpacket.h>
 #endif
 
-#ifndef DHEAP_H
-#include<dheap.h>
-#endif
-
 #ifndef cVMATH_H
 #include<cvmath.h>
 #endif

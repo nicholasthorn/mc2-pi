@@ -9,7 +9,6 @@ set(SOURCES ${SOURCES}
     debugging.cpp
     err.cpp
     floathelp.cpp
-    heap.cpp
     lzcomp.cpp
     lzdecomp.cpp
     mathfunc.cpp

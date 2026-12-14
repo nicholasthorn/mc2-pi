@@ -118,20 +118,11 @@ long CraterManager::init (long numCraters, const char *craterFileName)
 	init();
 	
 	//-----------------------------------------------------
-	// Allocate Heap to store crater Info
+	// Allocate the crater list
 	maxCraters = numCraters;
-	craterPosHeapSize = numCraters * (sizeof(CraterData) + allocatedBlockSize);
-	
-	//-----------------------------------------------------
-	// create Heaps
-	craterPosHeap = new HeapManager;
-	gosASSERT(craterPosHeap != NULL);
-	
-	long result = craterPosHeap->createHeap(craterPosHeapSize);
-	gosASSERT(result == NO_ERR);
-		
-	result = craterPosHeap->commitHeap(craterPosHeapSize);
-	gosASSERT(result == NO_ERR);
+	craterList = (CraterDataPtr)malloc(maxCraters * sizeof(CraterData));
+	gosASSERT(craterList != NULL);
+	memset(craterList,-1,maxCraters * sizeof(CraterData));
 
 	numCraterTextures = MAX_CRATER_TEXTURES;
 	//---------------------------------------------------------
@@ -160,11 +151,6 @@ long CraterManager::init (long numCraters, const char *craterFileName)
 			craterTextureIndices[i] = mcTextureManager->loadTexture(craterPath, gos_Texture_Alpha, gosHint_DisableMipmap);
 	}
 
-	//-----------------------------------------------------
-	// Setup pointer and initial values
-	craterList = (CraterDataPtr)craterPosHeap->getHeapPtr();
-	memset(craterPosHeap->getHeapPtr(),-1,craterPosHeapSize);
-
 	return(NO_ERR);
 }	
 
@@ -180,11 +166,8 @@ void CraterManager::destroy (void)
 	craterFile = NULL;
 	
 	//----------------------------------------------
-	// Whack the Happy Crater Heaps
-	delete craterPosHeap;
-	craterPosHeap = NULL;
-	
-	craterPosHeapSize = 0;
+	// Whack the crater list
+	free(craterList);
 	craterList = NULL;
 	currentCrater = 0;
 

@@ -7,8 +7,8 @@
 #   cmake --build build && ctest --test-dir build --output-on-failure
 #
 # Harness ported from mc2-opengl-remastered tests/unit. heap_shim.cpp stands
-# in for mclib/heap.cpp and the GameOS globals, so real engine TUs link
-# without the game, SDL or GL. Never add heap.cpp to this target (ODR).
+# in for the GameOS globals, so real engine TUs link without the game, SDL
+# or GL.
 
 set(MC2_SRC "${CMAKE_SOURCE_DIR}")
 

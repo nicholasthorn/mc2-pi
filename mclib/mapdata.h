@@ -61,7 +61,7 @@ enum  Overlays
 
 //---------------------------------------------------------------------------
 // Classes
-class MapData : public HeapManager
+class MapData
 {
 	//Data Members
 	//-------------
@@ -84,7 +84,6 @@ class MapData : public HeapManager
 
 		void init (void)
 		{
-			HeapManager::init();
 
 			topLeftVertex.Zero();			
 
@@ -101,12 +100,11 @@ class MapData : public HeapManager
 			WaterTXMData = 0xffffffff;
 		}
 
-		MapData (void) : HeapManager()
+		MapData (void)
 		{
 			init();
 		}
 
-		// cppcheck-suppress duplInheritedMember ; called through this type only; each destructor calls its own destroy(), which calls HeapManager::destroy()
 		void destroy (void);
 		
 		~MapData (void)

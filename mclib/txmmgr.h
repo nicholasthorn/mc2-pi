@@ -207,12 +207,13 @@ struct MC_TextureNode
 };
 
 //---------------------------------------------------------------------------
-class gos_VERTEXManager : public HeapManager
+class gos_VERTEXManager
 {
 	//Data Members
 	//-------------
 	protected:
 	
+		gos_VERTEX					*vertices;			//The pool, zero-filled.
 		long						totalVertices;		//Total number of vertices in pool.
 		long						currentVertex;		//Pointer to next available vertex in pool.
 
@@ -222,21 +223,20 @@ class gos_VERTEXManager : public HeapManager
 
 		void init (void)
 		{
-			HeapManager::init();
-
+			vertices = NULL;
 			totalVertices = 0;
 			currentVertex = 0;
 		}
 
-		gos_VERTEXManager (void) : HeapManager()
+		gos_VERTEXManager (void)
 		{
 			init();
 		}
 
-		// cppcheck-suppress duplInheritedMember ; called through this type only; each destructor calls its own destroy(), which calls HeapManager::destroy()
 		void destroy (void)
 		{
-			HeapManager::destroy();
+			free(vertices);
+			vertices = NULL;
 			reset();
 			totalVertices = 0;
 		}
@@ -249,9 +249,9 @@ class gos_VERTEXManager : public HeapManager
 		void init (long maxVertices)
 		{
 			totalVertices = maxVertices;
-			DWORD heapSize = totalVertices * sizeof(gos_VERTEX);
-			createHeap(heapSize);
-			commitHeap();
+			vertices = totalVertices > 0 ? static_cast<gos_VERTEX *>(calloc(totalVertices, sizeof(gos_VERTEX))) : nullptr;
+			if (!vertices)
+				totalVertices = 0;		// every request then gets NULL
 			reset();
 		}
 		
@@ -261,8 +261,7 @@ class gos_VERTEXManager : public HeapManager
 			// handed out memory past the heap. Callers skip the copy on NULL.
 			if ((numVertices < 0) || (currentVertex + numVertices > totalVertices))
 				return NULL;
-			gos_VERTEX *start = reinterpret_cast<gos_VERTEX *>(getHeapPtr());
-			start = &(start[currentVertex]);
+			gos_VERTEX *start = &(vertices[currentVertex]);
 			currentVertex += numVertices;
 			return start;
 		}
@@ -275,12 +274,13 @@ class gos_VERTEXManager : public HeapManager
 
 //---------------------------------------------------------------------------
 template<typename T>
-class gos_RenderShapeManager : public HeapManager
+class gos_RenderShapeManager
 {
 	//Data Members
 	//-------------
 protected:
 
+	T							*shapes;	//The pool, zero-filled.
 	long						count;		//Total number of vertices in pool.
 	long						current;	//Pointer to next available vertex in pool.
 
@@ -288,21 +288,20 @@ public:
 
 	void init(void)
 	{
-		HeapManager::init();
-
+		shapes = NULL;
 		count = 0;
 		current = 0;
 	}
 
-	gos_RenderShapeManager(void) : HeapManager()
+	gos_RenderShapeManager(void)
 	{
 		init();
 	}
 
-	// cppcheck-suppress duplInheritedMember ; called through this type only; each destructor calls its own destroy(), which calls HeapManager::destroy()
 	void destroy(void)
 	{
-		HeapManager::destroy();
+		free(shapes);
+		shapes = NULL;
 		reset();
 		count = 0;
 	}
@@ -315,9 +314,9 @@ public:
 	void init(long maxShapes)
 	{
 		count = maxShapes;
-		DWORD heapSize = count * sizeof(T);
-		createHeap(heapSize);
-		commitHeap();
+		shapes = count > 0 ? static_cast<T*>(calloc(count, sizeof(T))) : nullptr;
+		if (!shapes)
+			count = 0;		// every request then gets NULL
 		reset();
 	}
 
@@ -326,8 +325,7 @@ public:
 		// as getVertexBlock: NULL when the pool is full
 		if (current + (long)num > count)
 			return NULL;
-		T *start = reinterpret_cast<T*>(getHeapPtr());
-		start = &(start[current]);
+		T *start = &(shapes[current]);
 		current += num;
 		return start;
 	}
