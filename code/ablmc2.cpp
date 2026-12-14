@@ -572,6 +572,7 @@ void initABL (void) {
 	ABLi_addFunction("checkobjectivetype", false, "i", "i", execCheckObjectiveType);
 	ABLi_addFunction("getcameraaltitude", false, nullptr, "r", execGetCameraAltitude);
 	ABLi_addFunction("isvr", false, nullptr, "b", execIsVR);
+	ABLi_addFunction("setcinematiccamera", false, "b", nullptr, execSetCinematicCamera);
 	ABLi_addFunction("getobjectivesstatus", false, nullptr, "i", execGetObjectivesStatus);
 
 	//static long Godzilla = 120;

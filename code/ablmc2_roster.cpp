@@ -1268,7 +1268,7 @@ void execSetMechGesture (void) {
 
 	//-----------------------------------------------------
 	//	SET MECH GESTURE (Omnitech): poses a disabled mech;
-	//		ignored for others, except with MC2_FREE_CAMERA (staged
+	//		ignored for others, except with the cinematic camera (staged
 	//		cutscene shots), which poses any mech. The id is taken as a mech state
 	//		goal (MECH_STATE_*: 7 fallen forward, 8 fallen
 	//		backward): Omnitech documents "7 (fallen backward)",
@@ -1283,7 +1283,7 @@ void execSetMechGesture (void) {
 	long state = ABLi_popInteger();
 
 	GameObjectPtr obj = getObject(partId);
-	if (!obj || (obj->getObjectClass() != BATTLEMECH) || !(obj->isDisabled() || freeCamera) ||
+	if (!obj || (obj->getObjectClass() != BATTLEMECH) || !(obj->isDisabled() || Camera::isCinematic()) ||
 		(state < MECH_STATE_PARKED) || (state > MECH_STATE_LIMPING_RIGHT) || !obj->getAppearance())
 		return;
 	obj->getAppearance()->setGestureGoal(state);
@@ -1318,6 +1318,24 @@ void execIsVR (void) {
 	//-----------------------------------------------------
 
 	ABLi_pushBoolean(gos_IsVR());
+}
+
+//*****************************************************************************
+
+void execSetCinematicCamera (void) {
+
+	//-----------------------------------------------------
+	//	SET CINEMATIC CAMERA: on for a cut's staged shots near the
+	//		ground (Camera::setCinematic): a 20 m near plane, a 25 m
+	//		distance floor, no line-of-sight lift, setCameraPosition's
+	//		z as the look-at point's height above the ground, no unit
+	//		bars in movie mode, setMechGesture on any mech. EndMovieMode
+	//		turns it off; give the player's view back before then.
+	//		PARAMS:	boolean		on
+	//		RETURN: NONE
+	//-----------------------------------------------------
+
+	Camera::setCinematic(ABLi_popBoolean());
 }
 
 //*****************************************************************************

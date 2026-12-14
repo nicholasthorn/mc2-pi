@@ -3407,6 +3407,7 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, Stu
 	gosASSERT(result == NO_ERR);
 
 	eye->inMovieMode = false;
+	Camera::setCinematic(false);
 
 	loadProgress = 99.0;
 

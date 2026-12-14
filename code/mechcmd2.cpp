@@ -1279,7 +1279,7 @@ void __stdcall InitializeGameEngine()
 
 				//a free camera (MC2_FREE_CAMERA, staged cutscene shots) may come
 				//as close as its 20 m near plane allows
-				const float altitudeFloor = freeCamera ? 25.0f : 110.0f;
+				const float altitudeFloor = freeCamera ? Camera::CinematicAltitudeMinimum : 110.0f;
 				if (Camera::AltitudeMinimum < altitudeFloor)
 					Camera::AltitudeMinimum = altitudeFloor;
 
