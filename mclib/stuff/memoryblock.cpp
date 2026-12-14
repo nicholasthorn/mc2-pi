@@ -374,7 +374,9 @@ void
 	BYTE **deletions = new(blockHeap) BYTE*[deletion_count+1];
 	deletion = deletedRecord;
 	int i=deletion_count-1;
-	deletions[deletion_count] = reinterpret_cast<BYTE*>(SNAN_NEGATIVE_INT32);
+	// the insertion sort below stops at this end marker, so it must be above
+	// every address: 0xffb1ffb1 (SNAN_NEGATIVE_INT32) is below the heap on 64-bit
+	deletions[deletion_count] = reinterpret_cast<BYTE*>(~static_cast<uintptr_t>(0));
 	deletions[i--] = deletion;
 	deletion = *Cast_Pointer(BYTE**, deletion);
 	int j;
