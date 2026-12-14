@@ -5,7 +5,9 @@
 // rest of the save. Mission::load builds the brains long before it reaches the
 // save's logistics data, and they must be built from the library they were
 // saved with. Mission::save adds that library after the logistics data, in a
-// [MissionBrains] block; a save from before the record has none.
+// [MissionBrains] block; a save from before the record has none. It rides in
+// that packet, not a new one, so the save's packets stay where older builds
+// look for them (the mission number and "END" after it).
 //
 // Mission::save writes the logistics data (a FIT file, with the [GameRules]
 // block of code/game_rules_fit.h) as the third packet from the end: then the

@@ -6550,19 +6550,30 @@ static std::optional<mc2::brainpolicy::Library> missionBrainLibrary;
 // The stock warrior brains, as keys: the archives' and the loose files'.
 static std::vector<std::string> stockWarriorBrains () {
 
+	static const std::string_view kWarriors = "data/missions/warriors/";
 	std::vector<std::string> keys;
+	auto add = [&keys](std::string_view path) {
+		std::string k = mc2::brainpolicy::key(path);
+		if (k.starts_with(kWarriors))
+			keys.push_back(std::move(k));
+	};
 	for (long i = 0; fastFiles && i < maxFastFiles; i++) {
 		if (!fastFiles[i])
 			continue;
 		const FILE_HANDLE* files = fastFiles[i]->getFilesInfo();
 		for (long j = 0; files && j < fastFiles[i]->getNumFiles(); j++)
 			if (files[j].pfe)
-				keys.push_back(mc2::brainpolicy::key(files[j].pfe->name));
+				add(files[j].pfe->name);
 	}
-	// the error_code forms throughout: a folder that cannot be read ends the list
+	// the error_code forms throughout: a folder that cannot be read ends the
+	// list; a name Windows cannot convert is skipped (as gos_ModLayerFiles)
 	std::error_code error;
-	for (std::filesystem::directory_iterator it("data/missions/warriors", error), end; !error && it != end; it.increment(error))
-		keys.push_back(mc2::brainpolicy::key(it->path().generic_string()));
+	for (std::filesystem::directory_iterator it("data/missions/warriors", error), end; !error && it != end; it.increment(error)) {
+		if (!it->is_regular_file(error))
+			continue;
+		try { add(it->path().generic_string()); }
+		catch (const std::exception&) {}
+	}
 	return keys;
 }
 
