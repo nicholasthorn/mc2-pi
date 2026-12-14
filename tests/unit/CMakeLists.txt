@@ -293,8 +293,27 @@ mc2_source_slice(letterbox_fade mclib/camera.cpp
     "void Camera::updateLetterboxAndFade (void)" "long Camera::update (void)")
 mc2_source_slice(radio_playback code/gamesound.cpp
     "void GameSoundSystem::update (void)" "// End of radio playback")
+mc2_source_slice(path_exists mclib/move.cpp
+    "void GlobalMap::setPathExists (long fromArea" "long GlobalMap::exitDirection (long doorIndex")
+mc2_source_slice(objective_destroy_unit code/objective.cpp
+    "objective_status_type CDestroySpecificEnemyUnit::Status() {"
+    "EString CSpecificStructureObjectiveCondition::InstanceDescription() {")
+mc2_source_slice(objective_status code/objective.cpp
+    "objective_status_type CObjective::Status() {" "objective_status_type CObjective::Status(CObjectives &objectives) {")
+mc2_source_slice(objective_changed code/objective.cpp
+    "bool CObjective::StatusChangedSuccess (void)" "EString CObjective::LocalizedTitle() const {")
+mc2_source_slice(best_target code/ablmc2.cpp
+    "GameObjectPtr calcBestTarget (MoverPtr attacker" "inline signed int double2long(double _in) {")
+# a part of BattleMech::loadGameSystem (markers without ";", a CMake list separator)
+mc2_source_slice(mech_class_weights code/mech.cpp
+    "result = mechFile->seekBlock(\"Mech:Class\")" "result = mechFile->seekBlock(\"Mech:Movement\")")
+mc2_source_slice(vehicle_collision code/gvehicl.cpp
+    "bool GroundVehicleType::handleCollision (GameObjectPtr collidee"
+    "bool GroundVehicleType::handleDestruction (GameObjectPtr collidee")
 target_sources(mc2_tests PRIVATE test_globalmap_limits.cpp)
-set(_mc2_slice_tests test_slice_explosion.cpp test_slice_letterbox.cpp test_slice_radio.cpp)
+set(_mc2_slice_tests test_slice_explosion.cpp test_slice_letterbox.cpp test_slice_radio.cpp
+    test_slice_pathexists.cpp test_slice_objective.cpp test_slice_target.cpp test_slice_mechclass.cpp
+    test_slice_capture.cpp)
 target_sources(mc2_tests PRIVATE ${_mc2_slice_tests})
 set_source_files_properties(${_mc2_slice_tests} PROPERTIES
     INCLUDE_DIRECTORIES "${CMAKE_CURRENT_BINARY_DIR}/slices"

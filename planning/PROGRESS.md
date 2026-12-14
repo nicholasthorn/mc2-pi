@@ -607,6 +607,13 @@ change, not as a bug fix.
   !sameTeam`, although its comment describes double damage when both mechs
   jump, for every case. Removing the team check would make friendly jump
   collisions hurt. Marked at the test.
+- **Difficulty scales only the player's gunnery** (decided 2026-12-14).
+  `Mover::calcAttackChance` tests "is this the player's unit" in both
+  branches, so `gamesys.fit`'s `EnemySkills` (50, 100, 125, 150 percent by
+  difficulty) is never applied and enemies always shoot at 100 percent;
+  `PlayerSkills` (125, 100, 75, 50) is. The Vulkan remaster applies it
+  (58ea0c56a), which would make Easy much easier and Hard much harder.
+  Marked at the test in `code/mover.cpp`.
 - **Fog byte semantics differ between actors and terrain** (original
   behaviour, kept): actors (and crater/gvactor/mech3d) turn "no fog"
   (fogFactor 256) into 0, terrain (`quad.cpp`) uses 0xff. Worth checking
@@ -628,6 +635,7 @@ change, not as a bug fix.
 
 Newest first. `YYYY-MM-DD: what (commit or PR)`.
 
+- 2026-12-14: Remaster tests, the gameplay fixes (`REMASTER-ALIGNMENT.md` step 12, branch `align-tests-gameplay`; approved by the user): the medium mech class limit is read from `MaxMediumMech` (no mech was heavy); `getPathExists` shifts the reachability bits down, so units avoid goal cells they cannot reach; a protected friendly unit no longer fails its objective at mission start; the objective success and failure flags no longer clear each other; the AI ranks an enemy with no threat last instead of first; a unit capturing a vehicle no longer crushes it; ABL integer and real array assignment copies the whole array; the salvage and pilot review screens follow the mission just completed. Each red first in a test (source slices for the game code, `REMASTER-TESTS.md`). The enemy difficulty modifier is kept as shipped ("Kept as shipped"). Every `gamesys.fit` on the WSL machine has `MaxMediumMech`. Linux desktop GL only locally.
 - 2026-12-14: Remaster tests, the last crash fixes (`REMASTER-ALIGNMENT.md` step 12, branch `align-tests-crash2`): `mc2_tests` can compile one production function cut from its file (`mc2_source_slice`), so legacy game code is tested against stubs. Fixed, red first: an explosion with a missing or wrong type no longer recycles a carnage slot (it put out a live fire), a movie whose outro ends before the bars first move leaves movie mode, and a radio message without opening static plays its first fragment once, not twice. `globalmap_limits.h` refuses a path map header past the stock limits (a map over 10,000 areas overran the mover's scratch) and the map builder checks its area cap as it numbers areas; a scan of every mission pak on the WSL machine (stock, Omnitech, MC2X, Dark Gray, campaigns) found no map it refuses. The step's crash list is empty; the gameplay list waits for a decision.
 - 2026-12-14: `future-features/REMASTER-ALIGNMENT.md` brought up to date: a summary table of every item (landed, open, not started, with PRs), status for items 8 to 12, 14 and 16, and the decisions still waiting (fused multiply-add before glm G3, the #232 licence, the #231 rules questions, eight stock-gameplay bugs from item 12).
 - 2026-12-14: Engine heap, slice 4, `mclib/` (`HEAP-TO-CRT.md`, branch `heap-slice4-mclib`): the per-class `operator new` / `delete` of 23 `mclib` classes are gone (`File`, the TGL shapes, `Appearance` and `AppearanceType`, `MapData`, the move maps, the ABL file, module and debugger classes and others), so the global `operator new` (`malloc`) serves them. Every `new` of them has its `delete`; `TG_Shape` and the ABL `UserFile` table still allocate by hand until slice 5. `[MEM] peak resident` unchanged (273 / 294 / 296 MB on mc2_01 / 03 / 19, 295 before on mc2_19). Linux desktop GL: built, unit tests, `check.sh`, three missions and three UI walks; GLES, Clang, MSVC and the sanitized smoke on CI. `code/` (25 classes) is the next PR.

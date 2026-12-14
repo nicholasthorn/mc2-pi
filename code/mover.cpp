@@ -6313,6 +6313,8 @@ float Mover::calcAttackChance (GameObjectPtr target, long aimLocation, float tar
 
 	float attackChance = pilot->getSkill(MWS_GUNNERY);
 	
+	// Kept as shipped (PROGRESS.md): both tests are "the player's unit", so
+	// the enemy branch never runs and EnemySkills is never applied.
 	if (!MPlayer && (getCommanderId() == Commander::home->getId()))		//Up the gunnery Skill by the difficulty modifier
 		attackChance = applyDifficultySkill(attackChance,TRUE);
 	else if (!MPlayer && (getCommanderId() == Commander::home->getId()))	//Up the gunnery Skill by the difficulty modifier

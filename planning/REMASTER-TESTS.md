@@ -160,6 +160,35 @@ checks refuse. The rest of 16704d09d (a refused first map returns its layout
 size so the second is read from the right packet) does not apply: our loader
 stops at the first refused map.
 
+## Ported: the gameplay fixes
+
+Bugs that change stock play, fixed with the user's approval (2026-12-14),
+each test red first. Mostly source slices, as above.
+
+| Ours | From theirs | Cases |
+|---|---|---|
+| `test_slice_mechclass.cpp` (part of `mech.cpp`'s `loadGameSystem`) | `test_carbon_correctness.cpp` | 2 |
+| `test_slice_pathexists.cpp` (slice of `move.cpp`) | `test_globalmap_init_refusal.cpp` packed reachability | 3 |
+| `test_slice_objective.cpp` (three slices of `objective.cpp`) | `test_authored_movement_fixture.cpp` objective protection; none for the flags | 5 |
+| `test_slice_target.cpp` (slice of `ablmc2.cpp`) | none | 3 |
+| `test_slice_capture.cpp` (slice of `gvehicl.cpp`) | `test_authored_movement_fixture.cpp` vehicle capture | 4 |
+| `test_ablscan.cpp`, one case | `test_authored_order_seam.cpp` binary array assignment | 1 |
+| `test_logistics_mission_info.cpp`, two cases | `test_logistics_mission_info_guards.cpp` campaign results | 2 |
+
+| Fix | Remaster commit |
+|---|---|
+| The medium weight limit was read from `MaxHeavyMech`, so 55 to 74 t mechs were medium and none heavy (kill experience and statistics). Every `gamesys.fit` on the WSL machine (stock, Omnitech, MC2X, the Magic tweaks) has `MaxMediumMech = 55.0` | 2f7fa6e9a |
+| `getPathExists` returned the reachability bits unshifted, so units chose goal cells in areas they cannot reach for three areas in four | 0d444e1ce |
+| A "destroy this unit" failure condition protecting one of the team's own units failed the objective at mission start; as a failure condition it now waits for the unit to be destroyed (`FailureStatus`) | ffd214382 (objective part) |
+| `StatusChangedSuccess` / `StatusChangedFailed` cleared the flag whatever the outcome, so a script lost one of the two | 3652dd0c8 (objective part) |
+| `calcBestTarget` ranked an enemy with no threat (no weapons left) first; it is last | 7a3db8566 |
+| A unit closing in to capture a vehicle crushed it | ffd214382 (vehicle part) |
+| ABL assignment of integer and real arrays stopped at the first zero byte (alariq's 2017 string fix applied to every array); only text ends at a zero now | dd56665c4 (array part) |
+| The salvage and pilot review screens followed a guessed previous mission's flags instead of the mission just completed | af81230e8 |
+
+Kept as shipped instead (the user's decision): the enemy difficulty
+modifier (58ea0c56a), listed in `PROGRESS.md`.
+
 ## Not taken, with reasons
 
 - **Differs on purpose.** Ours `STOP`s or asserts where theirs logs and
@@ -181,26 +210,9 @@ stops at the first refused map.
 Each needs a decision or a larger link than this PR's, so they are listed for
 follow-up rather than fixed in passing.
 
-Change stock gameplay (the user's call). Fixed since by #211, approved:
-leg armour in `getTotalEffectiveness` and `crashYieldTime` (2f7fa6e9a), and
-`propogateCost`'s door id (f00894207). Still open:
-
-- The medium class weight is read from "MaxHeavyMech" (`mech.cpp`,
-  2f7fa6e9a).
-- Enemy difficulty modifier never applied: both branches test `==`
-  (`mover.cpp`, 58ea0c56a).
-- A unit ordered to capture a vehicle runs it over (`gvehicl.cpp`,
-  ffd214382).
-- `getPathExists` returns the reachability bits unshifted, so it never
-  equals the values `mover.cpp` compares with (0d444e1ce).
-- ABL array assignment copies with `strnlen`, so integer and real arrays stop
-  at the first zero byte (`ablxstmt.cpp`, dd56665c4).
-- Objective `StatusChangedSuccess` / `StatusChangedFailed` clear the flag
-  whatever the status, so one outcome is lost (3652dd0c8).
-- Campaign results read the salvage and promotion flags of a guessed previous
-  mission (af81230e8).
-- A defender with threat 0 is ranked first by `calcBestTarget`; the remaster
-  ranks it last (7a3db8566).
+Change stock gameplay (the user's call): #211 fixed three; the gameplay
+batch above fixed seven more, and a protected-unit objective found with
+them; the enemy difficulty modifier is kept as shipped. None open.
 
 Crashes and memory errors on unusual data (no gameplay change). Fixed since:
 the Stuff stream bugs, the multipass mesh `Load`, the `Event` copy and the

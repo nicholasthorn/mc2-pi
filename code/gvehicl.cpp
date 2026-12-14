@@ -440,10 +440,14 @@ bool GroundVehicleType::handleCollision (GameObjectPtr collidee, GameObjectPtr c
 					collide = false; //(((MoverPtr)collidee)->getPilot()->checkSkill(MWS_PILOTING) >= 0);
 			}
 					
-			if (!((MoverPtr)collidee)->pathLocks && !sameTeam)
+			if (!((MoverPtr)collidee)->pathLocks && !sameTeam && !collide)
 			{
-				collide = true;			//Something steppable
-				
+				//Something steppable, unless the collider is closing on this
+				// vehicle to capture it (Vulkan remaster ffd214382)
+				TacticalOrderPtr order = ((MoverPtr)collider)->getPilot()->getCurTacOrder();
+				collide = !((order->code == TACTICAL_ORDER_CAPTURE)
+					&& (order->targetWID == collidee->getWatchID(false))
+					&& collidee->isCaptureable(collider->getTeamId()));
 			}
 
 			if (collide) {

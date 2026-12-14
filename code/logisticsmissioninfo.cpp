@@ -85,6 +85,7 @@ void LogisticsMissionInfo::clear()
 
 
 
+	lastMissionName = "";
 	currentMission = -1;
 	currentStage = 0;
 	groups = 0;
@@ -1205,33 +1206,18 @@ bool	LogisticsMissionInfo::skipPurchasing()
 	return !pInfo->playPurchasing;
 }
 
+// The mission just completed, as setMissionComplete recorded it, or NULL
+// before one is. Completing a mission can move currentMission back to an
+// earlier open slot, or on to the next group, so it was guessed wrong from
+// the current slot (Vulkan remaster af81230e8).
 LogisticsMissionInfo::MissionInfo* LogisticsMissionInfo::getPreviousMission()
 {
-	MissionGroup* pCurrent = currentGroup();
-	if ( currentMission > 0 && pCurrent )
-	{
-		return pCurrent->infos[currentMission-1];
-	}
-	else if ( currentStage > 0 )
-	{
-		MissionGroup* pGroup = &groups[currentStage]-1; 
-		int Count  = pGroup->infos.Count();
-		if ( Count )
-			return pGroup->infos[Count-1];
-		else
-			return NULL;
-	}
-	else if ( currentStage == 0 && pCurrent )	//There may be only one stage.  I.e. Tutorials!
-	{
-		MissionGroup* pGroup = pCurrent;
-		int Count  = pGroup->infos.Count();
-		if ( Count )
-			return pGroup->infos[Count-1];
-		else
-			return NULL;
-	}
-
-	return NULL;
+	if ( !groups || !lastMissionName.Length() || lastStage < 0 || lastStage >= groupCount )
+		return NULL;
+	MissionGroup* pGroup = &groups[lastStage];
+	if ( lastMission < 0 || lastMission >= pGroup->infos.Count() )
+		return NULL;
+	return pGroup->infos[lastMission];
 }
 
 bool LogisticsMissionInfo::isSingleMission() const

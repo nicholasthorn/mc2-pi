@@ -478,6 +478,13 @@ objective_status_type CDestroySpecificEnemyUnit::Status() {
 	}
 }
 
+// As a failure condition this protects a unit, often one of the objective's
+// own team from mission start: that unit counts as captured, so only its
+// destruction fails the objective (Vulkan remaster ffd214382).
+objective_status_type CDestroySpecificEnemyUnit::FailureStatus() {
+	return MoverIsDeadOrDisabled(m_pUnitWID) ? OS_SUCCESSFUL : OS_UNDETERMINED;
+}
+
 EString CSpecificStructureObjectiveCondition::InstanceDescription() {
 	EString tmpEStr;
 	Building * m_pBuilding = (Building *)ObjectManager->getByWatchID(m_pBuildingWID);
@@ -1945,7 +1952,7 @@ objective_status_type CObjective::Status() {
 			objective_status_type failureStatus = OS_SUCCESSFUL;
 			EIterator it = m_failureConditionList.Begin();
 			while (!it.IsDone()) {
-				objective_status_type conditionStatus = (*it)->Status();
+				objective_status_type conditionStatus = (*it)->FailureStatus();
 				if (OS_FAILED == conditionStatus) {
 					failureStatus = OS_FAILED;
 					break;
@@ -2058,13 +2065,13 @@ bool CObjective::StatusChangedSuccess (void)
 		return false;
 	}
 	
-	if (m_changedStatus)
+	// The flag is cleared only by the outcome it reports, so a script that
+	// asks about success first still hears about a failure (Vulkan remaster
+	// 3652dd0c8), and the other way round.
+	if (m_changedStatus && (m_resolvedStatus == OS_SUCCESSFUL))
 	{
 		m_changedStatus = false;
-        //sebi:
-		//m_resolvedStatus;
-		if (m_resolvedStatus == OS_SUCCESSFUL)
-			return true;
+		return true;
 	}
 	
 	return false;
@@ -2077,11 +2084,10 @@ bool CObjective::StatusChangedFailed (void)
 		return false;
 	}
 	
-	if (m_changedStatus)
+	if (m_changedStatus && (m_resolvedStatus == OS_FAILED))
 	{
 		m_changedStatus = false;
-		if (m_resolvedStatus == OS_FAILED)
-			return true;
+		return true;
 	}
 	
 	return false;

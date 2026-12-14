@@ -3067,7 +3067,8 @@ unsigned char GlobalMap::getPathExists (long fromArea, long toArea) {
 	pathByte += (rowWidth * fromArea + (toArea / 4));
 	unsigned char pathShift = (toArea % 4) * 2;
 	unsigned char pathBit = 0x03 << pathShift;
-	return(*pathByte & pathBit);
+	// shifted down to the GLOBALPATH_EXISTS_ value setPathExists stored
+	return((*pathByte & pathBit) >> pathShift);
 }
 
 //------------------------------------------------------------------------------------------
