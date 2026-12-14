@@ -2181,12 +2181,12 @@ bool GlobalMap::fillArea (long row, long col, long area, bool offMap) {
 
 //------------------------------------------------------------------------------------------
 
-// Each cell that starts a fill may number a new area: past the cap, its id
-// would overflow the short areaMap, then the tables calcAreas allocates (a
+// Called after each new area is numbered: past the cap, the ids overflow
+// the tables calcAreas allocates and, further on, the short areaMap (a
 // gosASSERT there was the only check; remaster 7fd253df3).
 static void checkAreaCap (long numAreas) {
 
-	if (!mc2::globalmap::areaCountInRange(numAreas + 1))
+	if (!mc2::globalmap::areaCountInRange(numAreas))
 		Fatal(numAreas, " GlobalMap.calcSectorAreas: too many areas ");
 }
 
@@ -2201,16 +2201,14 @@ void GlobalMap::calcSectorAreas (long sectorR, long sectorC) {
 		for (long r = minRow; r < maxRow; r++)
 			for (long c = minCol; c < maxCol; c++)
 				if (GameMap->getBuildNotSet(r, c)) {
-					checkAreaCap(numAreas);
 					if (fillArea(r, c, numAreas, GameMap->getOffMap(r, c)))
-						numAreas++;
+						checkAreaCap(++numAreas);
 				}
 		}
 	else {
 		for (long r = minRow; r < maxRow; r++)
 			for (long c = minCol; c < maxCol; c++)
 				if (GameMap->getBuildNotSet(r, c)) {
-					checkAreaCap(numAreas);
 					if (GameMap->getBuildSpecial(r, c)) {
 						long specialHere = areaMap[r * width + c];
 						gosASSERT(specialHere > -1);
@@ -2224,9 +2222,10 @@ void GlobalMap::calcSectorAreas (long sectorR, long sectorC) {
 						//-------------------
 						// Now, fill it in...
 						fillSpecialArea(r, c, numAreas++, specialHere);
+						checkAreaCap(numAreas);
 						}
 					else if (fillArea(r, c, numAreas, GameMap->getOffMap(r, c)))
-						numAreas++;
+						checkAreaCap(++numAreas);
 				}
 	}
 }

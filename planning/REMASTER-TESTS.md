@@ -149,7 +149,7 @@ with the header):
 | A movie whose outro ended before the first letterbox update stayed in movie mode for good | ffd214382 (camera part) |
 | A radio message with no opening static played its first fragment twice | e1c2a4d27 |
 | `GlobalMap::init` checked the header's counts for sign only: a map over 10,000 areas overran `mover.cpp`'s per-area scratch, and door tables could be sized from any count. `globalmap_limits.h` refuses each count past the stock limits; the door tables are bounded by the map's own area and door counts | 16704d09d |
-| The map builder's area cap was a `gosASSERT` at the end; it is now checked as each area is numbered (an id past it overflows the short area map) | 7fd253df3 |
+| The map builder's area cap was a `gosASSERT` at the end; it is now checked as each area is numbered (no test of its own: the builder needs `move.cpp` linked) | 7fd253df3 |
 
 Their limits are larger (3,072 cells, 30,000 areas, with a vector for the
 mover's scratch) for maps of their own. Ours stay at the stock limits: a
