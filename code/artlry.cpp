@@ -355,19 +355,19 @@ void ArtilleryType::destroy (void)
 {
 	if (explosionOffsetX) 
 	{
-		systemHeap->Free(explosionOffsetX);
+		free(explosionOffsetX);
 		explosionOffsetX = NULL;
 	}
 
 	if (explosionOffsetY) 
 	{
-		systemHeap->Free(explosionOffsetY);
+		free(explosionOffsetY);
 		explosionOffsetY = NULL;
 	}
 
 	if (explosionDelay) 
 	{
-		systemHeap->Free(explosionDelay);
+		free(explosionDelay);
 		explosionDelay = NULL;
 	}
 
@@ -466,13 +466,13 @@ long ArtilleryType::init (FilePtr objFile, unsigned long fileSize) {
 		if (result != NO_ERR)
 			return(result);
 			
-		explosionOffsetX = (float *)systemHeap->Malloc(sizeof(float)*numExplosions);
+		explosionOffsetX = (float *)malloc(sizeof(float)*numExplosions);
 		gosASSERT(explosionOffsetX != NULL);
 
-		explosionOffsetY = (float *)systemHeap->Malloc(sizeof(float)*numExplosions);
+		explosionOffsetY = (float *)malloc(sizeof(float)*numExplosions);
 		gosASSERT(explosionOffsetY != NULL);
 
-		explosionDelay   = (float *)systemHeap->Malloc(sizeof(float)*numExplosions);
+		explosionDelay   = (float *)malloc(sizeof(float)*numExplosions);
 		gosASSERT(explosionDelay != NULL);
 
 		for (long i=0;i<numExplosions;i++)

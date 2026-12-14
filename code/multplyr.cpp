@@ -191,7 +191,6 @@ extern GameLog* NetLog;
 
 extern bool LaunchedFromLobby;
 
-extern UserHeapPtr systemHeap;
 
 #ifdef _DEBUG
 //extern DebugFileStream Debug;

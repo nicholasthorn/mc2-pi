@@ -329,7 +329,6 @@ extern float SensorSkill;
 
 extern long RamObjectWID;
 
-extern UserHeapPtr missionHeap;
 
 SpecialtySkillType	MechWarrior::skillTypes[NUM_SPECIALTY_SKILLS] = 
 {
@@ -1050,7 +1049,7 @@ long MechWarrior::init (FitIniFile* warriorFile) {
 		}
 		
 		radio = new Radio;
-		result = radio->init(audioStr,102400,videoStr);		//Size of radio heap should be data driven?
+		result = radio->init(audioStr,videoStr);
 		if (result != NO_ERR)
 		{
 			delete radio;	//Radio couldn't start, so no radio.
@@ -8491,7 +8490,7 @@ void MechWarrior::init (MechWarriorData data)
 	if (audioStr[0] != 0)
 	{
 		radio = new Radio;
-		long result = radio->init(audioStr,102400,videoStr);		//Size of radio heap should be data driven?
+		long result = radio->init(audioStr,videoStr);
 		if (result != NO_ERR)
 		{
 			delete radio;	//Radio couldn't start, so no radio.

@@ -272,6 +272,7 @@ class Mission
 		
 		static void initTGLForMission();
 		static void initTGLForLogistics();
+		static void destroyTGLPools();
 		
 		void start (void);
 
@@ -410,6 +411,5 @@ extern unsigned char godMode;
 extern Mission *mission;
 extern unsigned long scenarioResult;
 
-extern UserHeapPtr missionHeap;
 //----------------------------------------------------------------------------------
 #endif

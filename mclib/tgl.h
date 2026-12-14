@@ -781,7 +781,6 @@ class TG_Shape
 		static Stuff::Vector3D			s_spotDir[MAX_LIGHTS_IN_WORLD];
 		static Stuff::Vector3D			s_rootLightDir[MAX_LIGHTS_IN_WORLD];
 
-		static UserHeapPtr 				tglHeap;		//Stores all TGL data so we don't need to go through the FREE merry go round of GOS!
 		
 		static DWORD					lighteningLevel;
 
