@@ -180,13 +180,8 @@ extern DWORD ServerPlayerNum;
 
 extern bool useNonWeaponEffects;
 
-extern unsigned long elementHeapSize;
 extern unsigned long maxElements;
 extern unsigned long maxGroups;
-extern unsigned long missionHeapSize;
-extern unsigned long polyHeapSize;
-extern unsigned long spriteDataHeapSize;
-extern unsigned long spriteHeapSize;
 
 extern long	CurMultiplayCode;
 extern long	CurMultiplayParam;

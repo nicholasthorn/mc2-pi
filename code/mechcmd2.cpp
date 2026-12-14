@@ -158,17 +158,8 @@ void InitDW (void);
 //extern DWORD					NumDevices;
 DWORD					NumDevices = 1;
 
-unsigned long elementHeapSize = 1024000;
 unsigned long maxElements = 2048;
 unsigned long maxGroups = 1024;
-
-unsigned long systemHeapSize = 8192000;
-unsigned long guiHeapSize = 1023999;
-unsigned long logisticsHeapSize = 4095999;
-unsigned long missionHeapSize = 3072000;
-unsigned long spriteDataHeapSize = 2048000;
-unsigned long spriteHeapSize = 8192000;
-unsigned long polyHeapSize = 1024000;
 
 extern float ProcessorSpeed;
 void __stdcall ExitGameOS();
@@ -1098,6 +1089,9 @@ void __stdcall InitializeGameEngine()
 				systemFile->seekBlock("systemHeap");
 			gosASSERT(systemBlockResult == NO_ERR);
 			{
+				// The heap sizes are read, so an old system.cfg still loads,
+				// and ignored: the engine allocates with malloc (HEAP-TO-CRT.md).
+				unsigned long systemHeapSize = 0, guiHeapSize = 0, logisticsHeapSize = 0;
 				long result = systemFile->readIdULong("systemHeapSize",systemHeapSize);
 				gosASSERT(result == NO_ERR);
 	
