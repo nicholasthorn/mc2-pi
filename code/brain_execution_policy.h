@@ -12,8 +12,14 @@
 //                     reads mods/magic-brain-1.45/<same path> instead, but
 //                     only with no active mod (a mod campaign keeps its own
 //                     library) and only when the profile is installed.
+//
+// Ours, not the remaster's: a mission runs one library, decided before its
+// corebrain loads and recorded in its in-mission saves (Library below; the
+// decision and the record are in code/ablmc2.cpp and code/saveload.cpp).
+#include <optional>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace mc2::brainpolicy {
 
@@ -51,6 +57,34 @@ inline std::string key(std::string_view path) {
 		else if (c >= 'A' && c <= 'Z') c = static_cast<char>(c - 'A' + 'a');
 	}
 	return k;
+}
+
+// The brain library a mission runs, and its name in an in-mission save.
+enum class Library { Stock, Magic };
+
+inline std::string_view libraryName(Library library) {
+	return library == Library::Magic ? "magic-brain-1.45" : "stock";
+}
+
+// None for a name this build has no library for.
+inline std::optional<Library> libraryNamed(std::string_view name) {
+	if (name == libraryName(Library::Stock)) return Library::Stock;
+	if (name == libraryName(Library::Magic)) return Library::Magic;
+	return std::nullopt;
+}
+
+// The rule asks for Magic's library: Magic Enhanced, in a stock campaign.
+inline bool wantsMagic(long ai, std::string_view activeMod) { return ai == 1 && magicCampaign(activeMod); }
+
+// The first of the stock warrior brains (keys) the profile lacks, empty when
+// it has them all. A warrior missing there would run stock against Magic's
+// library, which it cannot call, so Magic runs only with every one.
+template <class Exists>
+inline std::string firstMissingWarrior(const std::vector<std::string>& stockKeys, Exists&& exists) {
+	for (const std::string& k : stockKeys)
+		if (k.starts_with("data/missions/warriors/") && profileKey(k) && !exists(std::string_view(magicAsset(k, 1))))
+			return k;
+	return {};
 }
 
 }  // namespace mc2::brainpolicy

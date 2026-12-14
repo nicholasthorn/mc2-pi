@@ -1,7 +1,9 @@
 # Game rules, Battle Value and the Magic AI rule
 
 Status: part 1 landed (#235); part 2 landed (#250); part 3: the live AI,
-C-Bill and salvage rules open (#264), the GAME RULES screen not built. Step 16 of
+C-Bill and salvage rules open (#264), the brain library recorded in saves
+open (PR to come); the GAME RULES screen waits for the ImGui overlays
+(alignment item 17, decided 2026-12-14). Step 16 of
 `REMASTER-ALIGNMENT.md`, written 2026-12-13 from the Vulkan remaster at
 `c5bc87466`. Needs step 14 (the headers, `REMASTER-HEADERS.md`, #232) and
 the Magic Brain mod loading (`magic_brain_compat.py`, `tdebugstring`,
@@ -112,11 +114,28 @@ Three PRs, each behind defaults that play exactly as today.
     the salvage screen (`economy_rules.h`).
   - An in-mission save's rules are read from its logistics packet before
     the brains load (`code/game_rules_save.h`).
+- Built (this PR), one brain library per mission:
+  - The library (stock or Magic) is decided once, when the mission's
+    corebrain first loads (`code/brain_library.h`). Magic needs the
+    profile to hold every stock warrior brain (the archives' and the loose
+    ones), so no warrior runs stock against Magic's library; otherwise the
+    whole mission runs the original brains, with a warning naming the
+    first one missing.
+  - `Mission::save` records it after the logistics data (`[MissionBrains]`
+    `Library`, `code/game_rules_save.h`); `Mission::load` rebuilds the
+    brains from that library, whatever the AI rule says now, and refuses a
+    save whose library this install cannot run (as a wrong version is
+    refused) before anything is torn down. A save from before the record
+    loads as in #264.
 - Still to build: the screen below.
 
-- A GAME RULES button on the main menu (beside the MODS entry of PR #224)
-  opening a screen in our 2001 GUI (`LogisticsScreen`, a `.fit` layout like
-  the options screen): one row per page rule from `kRuleOfRow`, value
+- Decided 2026-12-14: the screen is an ImGui window, as the remaster's
+  `gamerulesdialog.cpp`, built with the ImGui overlays (alignment item 17).
+  The stock data has no layout for a 2001-GUI screen, and one built now
+  would be replaced then. Until then the rules are set in `options.cfg` or
+  a mod's `game_rules.cfg`.
+- What the screen holds (first sketched as a 2001-GUI screen beside the
+  MODS entry of PR #224): one row per page rule from `kRuleOfRow`, value
   buttons that cycle enum values, sliders on notches
   (`valueFromSlider` / `nudgeValue`), the help line from `ruleDescription`,
   DEFAULTS and BATTLETECH PRESET buttons, ACCEPT writes `options.cfg`.
