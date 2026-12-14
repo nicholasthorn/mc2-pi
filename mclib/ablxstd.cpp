@@ -1007,8 +1007,6 @@ void execStdGetFlag (void) {
 
 void execStdCallFunction (void) {
 
-    assert(0 && "function handle is pointer cannot pass through int, pass as address?");
-
 	unsigned int address = ABLi_popInteger();
 
 	if (address) {
