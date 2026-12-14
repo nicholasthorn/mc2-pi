@@ -1,5 +1,6 @@
 # MC2 pi-port: progress
 
+- 2026-12-14: Engine heap, slice 4, `code/` (`HEAP-TO-CRT.md`, branch `heap-slice4-code`, PR #240): the per-class `operator new` / `delete` of 25 game classes are gone, which completes slice 4. The radio list set-up that lived in `Radio::operator new` is now `Radio::setupList`, called by the constructor; `ObjectType` keeps its in-use guard on delete, forwarding to `::operator delete`. `[MEM] peak resident` 272 / 294 / 283 MB on mc2_01 / 03 / 19 (mc2_19 varies by about 13 MB between runs). Linux desktop GL: built, unit tests, `check.sh`, three missions and three UI walks; GLES, Clang, MSVC and the sanitized smoke on CI.
 Single source of truth for what is built, what is in progress and what is next.
 Update at the end of every task: add a line to the log, and edit "Current state"
 if what is built has changed. Keep the log to one or two lines per entry; detail
