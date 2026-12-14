@@ -1,6 +1,7 @@
 # Game rules, Battle Value and the Magic AI rule
 
-Status: part 1 landed (#235); part 2 open (#250); part 3 not built. Step 16 of
+Status: part 1 landed (#235); part 2 landed (#250); part 3: the live AI,
+C-Bill and salvage rules open (#264), the GAME RULES screen not built. Step 16 of
 `REMASTER-ALIGNMENT.md`, written 2026-12-13 from the Vulkan remaster at
 `c5bc87466`. Needs step 14 (the headers, `REMASTER-HEADERS.md`, #232) and
 the Magic Brain mod loading (`magic_brain_compat.py`, `tdebugstring`,
@@ -101,6 +102,17 @@ Three PRs, each behind defaults that play exactly as today.
     part 3 makes them live.
 
 ### 3. The dialog and the live rules (M)
+
+- Built (PR #264), the live rules:
+  - AI Magic Enhanced: `ablFileOpenCB` reads the stock corebrain and
+    warrior brains from `mods/magic-brain-1.45` with no active mod and the
+    profile installed (`code/brain_execution_policy.h`, theirs, pure part
+    only); otherwise the original brains, with a warning.
+  - C-Bill multiplier in `LogisticsData::endMission`, salvage price on
+    the salvage screen (`economy_rules.h`).
+  - An in-mission save's rules are read from its logistics packet before
+    the brains load (`code/game_rules_save.h`).
+- Still to build: the screen below.
 
 - A GAME RULES button on the main menu (beside the MODS entry of PR #224)
   opening a screen in our 2001 GUI (`LogisticsScreen`, a `.fit` layout like

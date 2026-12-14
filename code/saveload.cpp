@@ -115,6 +115,8 @@
 #include "../resource.h"
 #include<gameos.hpp>
 #include"mc2xunits.h"
+#include"game_rules_save.h"
+#include<optional>
 #ifndef LINUX_BUILD
 #include<ddraw.h>
 #else
@@ -695,6 +697,18 @@ void Mission::load (const char *loadFileName)
 
 	char tmpString[2048];
 	sprintf(tmpString,"%u",timeGetTime());
+
+	// The AI rule picks the ABL brains loaded below (code/brain_execution_policy.h),
+	// which must be the ones the save was made with; the saved campaign's rules
+	// come with its logistics data near the end, so read its AI rule first, as
+	// the remaster does. All its rules are published once that data loads.
+	// Only the AI rule changes here, so the snapshot is not logged until then.
+	{
+		mc2::rules::GameRules rules = mc2::rules::current();
+		if (const std::optional<mc2::rules::GameRules> saved = mc2::rules::savedCampaignRules(loadFile))
+			rules.ai = MPlayer ? 0 : saved->ai;
+		mc2::rules::publish(rules);
+	}
 
 	//-------------------------------------------
 	//Relationships saved with TEAMs!

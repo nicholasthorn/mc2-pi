@@ -22,7 +22,7 @@ Status: in progress; the table below is the summary (updated 2026-12-14). Writte
 | 13 File splits | all five splits in review as stacked PRs (`FILE-SPLITS.md`) | | #272, #273, #275, #276, #277 |
 | 14 Pure-logic headers | landed (taken as MIT under their `LICENSES.md`) | #232 | |
 | 15 30 Hz tick | not started | | |
-| 16 Battle Value, rules, Magic AI | Magic AI, spec and mech-bay Battle Value landed; rules core (part 2) open | #230, #231, #235 | #250 |
+| 16 Battle Value, rules, Magic AI | Magic AI, spec, mech-bay Battle Value and the rules core landed; live rules open, the rules screen to come | #230, #231, #235, #250 | #264 |
 | 17 ImGui | not started | | |
 | 18 KTX2 and glTF | not started | | |
 | 19 Movies, crash reporter, editors | not started | | |
@@ -255,8 +255,9 @@ or layout around it move towards theirs.
     not stock; a mod's rules file may change rule defaults; new campaigns
     keep stock rules; the AI rule, C-Bill multiplier and salvage go live
     first. #235 was its part 1; part 2, the rules core (`options.cfg`
-    keys, mod rule files, the save block, the published snapshot), is open
-    (#250).*
+    keys, mod rule files, the save block, the published snapshot), landed
+    (#250). Part 3's live rules (AI Magic Enhanced, C-Bill multiplier,
+    salvage) are open (#264); the GAME RULES screen comes after.*
 17. **ImGui overlays** (M): options window, mod and campaign picker; ImGui
     has a GL3/GLES3 backend.
 18. **KTX2 textures and glTF models** from their content cooker (M to L).

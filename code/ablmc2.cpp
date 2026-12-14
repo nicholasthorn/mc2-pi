@@ -5,6 +5,11 @@
 //----------------------------------------------------------------------------------
 // Include Files
 #include "ablmc2_internal.h"
+#include<string_view>
+#include"brain_execution_policy.h"
+#include"game_rules.h"
+#include"gos_mods.h"
+#include"utils/mc2log.h"
 
 MoverGroupPtr			CurGroup = NULL;
 GameObjectPtr			CurObject = NULL;
@@ -52,6 +57,40 @@ long ablFileCreateCB (void** file, const char* fName) {
 
 //-----------------------------------------------------------------------------
 
+// True when the Magic profile is installed: its manifest and its corebrain.
+static bool magicProfileInstalled () {
+	return fileExists("mods/magic-brain-1.45/mod.json", FILE_ON_DISK) &&
+		fileExists("mods/magic-brain-1.45/data/missions/corebrain.abx", FILE_ON_DISK);
+}
+
+// The file the AI rule picks for an ABL brain (code/brain_execution_policy.h):
+// Magic's under mods/magic-brain-1.45 for a stock brain (no active mod, no mod
+// layer holding the file) with Magic Enhanced chosen, else "" (the file asked
+// for). Opening the corebrain logs which library runs.
+static std::string ruledBrainFile (std::string_view fName) {
+
+	static const char* const kCoreBrain = "data/missions/corebrain.abx";
+	const std::string key = mc2::brainpolicy::key(fName);
+	if (mc2::rules::current().ai != 1 || !mc2::brainpolicy::profileKey(key) ||
+		!mc2::brainpolicy::magicCampaign(gos_ActiveModId()) || gos_ResolveReadPath(key.c_str()) != key)
+		return {};
+	// Magic's warriors need Magic's library: none when the mission loads
+	// another one (stockOrMC2XFileName picks mc2xcore.abx without the stock file)
+	if (key != kCoreBrain && !fileExists(kCoreBrain))
+		return {};
+	const bool installed = magicProfileInstalled();
+	if (key == kCoreBrain) {
+		if (installed)
+			MC2_LOG(Io, Info, "[GAME_RULES] AI Magic Enhanced: brains from mods/magic-brain-1.45");
+		else
+			MC2_LOG(Io, Warn, "[GAME_RULES] AI Magic Enhanced chosen, but mods/magic-brain-1.45 is not installed: the original brains run");
+	}
+	if (!installed)
+		return {};
+	return mc2::brainpolicy::magicAsset(key, 1, [](std::string_view path) {
+		return fileExists(std::string(path).c_str(), FILE_ON_DISK) != 0; });
+}
+
 long ablFileOpenCB (void** file, const char* fName) {
 
 	*file = new File;
@@ -61,7 +100,8 @@ long ablFileOpenCB (void** file, const char* fName) {
 	//Filenames MUST be all lowercase or Hash won't find 'em!
     char* tmpstr = strdup(fName);
 	CharLower(tmpstr);
-	if (((FilePtr)*file)->open(tmpstr) != NO_ERR)
+	const std::string ruled = ruledBrainFile(tmpstr);
+	if (((FilePtr)*file)->open(ruled.empty() ? tmpstr : ruled.c_str()) != NO_ERR)
 		STOP((" unable to open ABL File %s",fName));
     free(tmpstr);
 	return(NO_ERR);
