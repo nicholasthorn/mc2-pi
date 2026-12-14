@@ -148,6 +148,9 @@ public:
 	virtual bool Read( FitIniFile* missionFile ) { return true; }
 	virtual bool Save( FitIniFile* file ) { return true; }
 	virtual objective_status_type Status() = 0;
+	// The status as a failure condition of an objective: its Status(), unless
+	// a condition reads differently when it guards against a loss.
+	virtual objective_status_type FailureStatus() { return Status(); }
 	virtual EString Description() = 0;
 	virtual EString InstanceDescription() { EString retval; return retval; }
 	virtual void CastAndCopy(const CObjectiveCondition *pMaster) { (*this) = (*pMaster); }
@@ -212,6 +215,7 @@ public:
 	CDestroySpecificEnemyUnit(int alignment) : CSpecificEnemyUnitObjectiveCondition(alignment) {}
 	condition_species_type Species() { return DESTROY_SPECIFIC_ENEMY_UNIT; }
 	objective_status_type Status();
+	objective_status_type FailureStatus();
 	EString Description() {
 		EString retval = "DestroySpecificEnemyUnit"; /* needs to be put somewhere localizable */
 		return retval;
