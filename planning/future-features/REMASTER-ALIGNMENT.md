@@ -123,6 +123,10 @@ or layout around it move towards theirs.
 10. **Stuff to glm** (L): they have 4,416 `glm::` uses and 1,769 `Stuff::`
     left. One module at a time, with the bench's game-state checksum proving
     each step changes nothing. Watch matrix layout and handedness.
+    *Status:* plan in `STUFF-TO-GLM.md` (glm vendored, six PRs G1 to G6,
+    the checksum and an identity corpus as proof, one floating-point
+    decision for the user). G1, glm in the tree with the bridge and the
+    corpus, in progress (2026-12-14).
 11. **Smaller modernisations** (M each): the engine heap replaced by the C
     runtime allocator and standard containers; one `std::format` logging
     facade; `MC2_*` environment switches as their typed gate table
