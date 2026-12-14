@@ -30,6 +30,9 @@
 # Defines SDL3::SDL3, SDL3_mixer::SDL3_mixer and (not on Android) SDL3_ttf::SDL3_ttf,
 # and MC2_SDL3_RUNTIME_DLLS: on Windows the DLLs to copy next to the executables.
 
+# The pins and the SDL_mixer options below are also the Android build's:
+# scripts/android/env.sh reads them from this file, so keep each pin a
+# one-line set() and the options one block.
 set(MC2_SDL3_VERSION 3.4.20)
 set(MC2_SDL3_MIXER_VERSION 3.2.4)
 set(MC2_SDL3_TTF_VERSION 3.2.2)
@@ -39,6 +42,15 @@ set(_sdl3_ttf_sha     63547d58d0185c833213885b635a2c0548201cc8f301e6587c0be1a67e
 set(_sdl3_vc_sha       1ec3009655ee37b1f73e52b3b120acc5afd8abaf9532f3303b1bf1dfe91b5969)
 set(_sdl3_mixer_vc_sha f4263ed5082fb7018059d64952017534e26821e9e878ce6b8c924b77cb17c4fb)
 set(_sdl3_ttf_vc_sha   67805c5babfc49ca0c56882dc9b8cabbcdd1e6f9edde10ddac91ddb38f3afb8c)
+
+# WAV is the only format the game loads. The decoders that need no other
+# library (WAV, AIFF, VOC, AU, dr_flac, dr_mp3, stb_vorbis) stay on; the rest
+# are off
+set(_sdl3_mixer_opts
+    -DSDLMIXER_VENDORED=OFF -DSDLMIXER_DEPS_SHARED=OFF -DSDLMIXER_TESTS=OFF -DSDLMIXER_EXAMPLES=OFF
+    -DSDLMIXER_FLAC_LIBFLAC=OFF -DSDLMIXER_GME=OFF -DSDLMIXER_MOD=OFF -DSDLMIXER_MP3_MPG123=OFF
+    -DSDLMIXER_MIDI=OFF -DSDLMIXER_OPUS=OFF -DSDLMIXER_VORBIS_VORBISFILE=OFF -DSDLMIXER_WAVPACK=OFF
+)
 
 option(MC2_SDL3_SOURCE "Always build the pinned SDL3 sources instead of using installed packages" OFF)
 
@@ -246,14 +258,9 @@ if(NOT TARGET SDL3::SDL3)
 endif()
 
 if(NOT TARGET SDL3_mixer::SDL3_mixer)
-    # WAV is the only format the game loads. The decoders that need no other
-    # library stay on (as in the Android build); the rest are off
     _mc2_sdl3_build(sdl3_mixer "${_sdl3_rel}/SDL_mixer/releases/download/release-${MC2_SDL3_MIXER_VERSION}/SDL3_mixer-${MC2_SDL3_MIXER_VERSION}.tar.gz"
         ${_sdl3_mixer_sha} SDL3_mixer-${MC2_SDL3_MIXER_VERSION}
-        -DSDLMIXER_VENDORED=OFF -DSDLMIXER_DEPS_SHARED=OFF -DSDLMIXER_TESTS=OFF -DSDLMIXER_EXAMPLES=OFF
-        -DSDLMIXER_FLAC_LIBFLAC=OFF -DSDLMIXER_GME=OFF -DSDLMIXER_MOD=OFF -DSDLMIXER_MP3_MPG123=OFF
-        -DSDLMIXER_MIDI=OFF -DSDLMIXER_OPUS=OFF -DSDLMIXER_VORBIS_VORBISFILE=OFF -DSDLMIXER_WAVPACK=OFF
-        "-DSDL3_DIR=${SDL3_DIR}")
+        ${_sdl3_mixer_opts} "-DSDL3_DIR=${SDL3_DIR}")
     find_package(SDL3_mixer ${MC2_SDL3_MIXER_VERSION} CONFIG REQUIRED NO_DEFAULT_PATH PATHS "${_sdl3_prefix}")
 endif()
 
