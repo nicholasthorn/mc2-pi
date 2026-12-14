@@ -1505,6 +1505,9 @@ void Mission::load (const char *loadFileName)
 
 	LogisticsData::instance->load(logisticsFile);
 	LogisticsData::instance->setResourcePoints(rps);
+	// the saved campaign's rules, read just now: the snapshot taken at this
+	// mission's start was the campaign the player had before loading
+	LogisticsData::instance->publishRules();
 
 	logisticsFile.close();
 

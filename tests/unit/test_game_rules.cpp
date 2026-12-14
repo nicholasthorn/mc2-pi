@@ -14,6 +14,7 @@
 #include "doctest.h"
 
 #include "game_rules.h"
+#include "game_rules_fit.h"
 #include "heat_model.h"
 #include "inifile.h"
 
@@ -36,18 +37,6 @@ struct Unpublished {
 
 // writeFit / readFit pass rule keys as std::string_view; our FitIniFile
 // takes C strings. The adapter is the only difference from theirs.
-struct FitAdapter {
-    FitIniFile& f;
-    long writeBlock(std::string_view b) { return f.writeBlock(std::string(b).c_str()); }
-    long writeIdBoolean(std::string_view k, bool v) { return f.writeIdBoolean(std::string(k).c_str(), v); }
-    long writeIdLong(std::string_view k, long v) { return f.writeIdLong(std::string(k).c_str(), v); }
-    long writeIdString(std::string_view k, const char* v) { return f.writeIdString(std::string(k).c_str(), v); }
-    long seekBlock(std::string_view b) { return f.seekBlock(std::string(b).c_str()); }
-    long readIdBoolean(std::string_view k, bool& v) { return f.readIdBoolean(std::string(k).c_str(), v); }
-    long readIdLong(std::string_view k, long& v) { return f.readIdLong(std::string(k).c_str(), v); }
-    long readIdString(std::string_view k, char* out, unsigned long n) { return f.readIdString(std::string(k).c_str(), out, n); }
-};
-
 std::string writeRules(const GameRules& g, const char* name, bool force = false) {
     const std::string path = std::string(name) + ".fit";
     FitIniFile out;

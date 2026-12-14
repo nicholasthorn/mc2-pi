@@ -5,6 +5,12 @@
 #include"platform_io.h" // for _chmod()
 
 #include"prefs.h"
+#include"game_rules_start.h"
+#include"gos_mods.h"
+#include"utils/mc2log.h"
+#include<string_view>
+#include<utility>
+#include<vector>
 #include"utils/vr_eye.h"
 #include"gamesound.h"
 #include"missiongui.h"
@@ -134,6 +140,39 @@ static bool fitResolutionToScreen (CPrefs& loaded)
 	loaded.resolutionX = width;
 	loaded.resolutionY = height;
 	return true;
+}
+
+// Each mod's data/config/game_rules.cfg, lowest priority first.
+static std::vector<mc2::rules::ModRulesFile> modRulesFiles()
+{
+	std::vector<mc2::rules::ModRulesFile> files;
+	for ( auto& [mod, text] : gos_ModLayerTexts( "data/config/game_rules.cfg" ) )
+		files.push_back( { std::move( mod ), std::move( text ) } );
+	return files;
+}
+
+// stock, the mods' rule defaults, then cfgText's GameRules keys; log: report
+// what the mods set and their bad lines (once, at load)
+static mc2::rules::GameRules startRulesFrom( const std::vector<mc2::rules::ModRulesFile>& mods, std::string_view cfgText, bool log )
+{
+	std::vector<std::string> report;
+	const mc2::rules::GameRules g = mc2::rules::startRules( mods, cfgText, log ? &report : nullptr );
+	for ( const std::string& line : report )
+		MC2_LOG( Io, Info, "[MOD] rules: {}", line );
+	return g;
+}
+
+// options.cfg's whole text, for its GameRules keys; "" when it cannot be read
+static std::string readRulesCfgText( std::string_view path )
+{
+	std::string text;
+	File file;
+	if ( file.open( std::string( path ).c_str() ) != NO_ERR )
+		return text;
+	text.resize( file.fileSize() );
+	if ( !text.empty() && file.read( (MemoryPtr)text.data(), (long)text.size() ) != (long)text.size() )
+		text.clear();
+	return text;
 }
 
 int CPrefs::load( const char* pFileName ) {
@@ -339,6 +378,9 @@ int CPrefs::load( const char* pFileName ) {
 	if (!fitResolutionToVR(*this))
 		fitResolutionToScreen(*this);
 
+	rulesCfgText = readRulesCfgText( (const char*)prefsPathname );
+	gameRules = startRulesFrom( modRulesFiles(), rulesCfgText, true );
+
 	return 0;
 }
 
@@ -425,6 +467,16 @@ int CPrefs::save() {
 			result = prefsFile->writeIdBoolean( "SaveTranscripts", saveTranscripts );
 			result = prefsFile->writeIdBoolean( "Tutorials", tutorials );
 
+			// the player's game rules: only the keys that differ from the
+			// mods' defaults, or that the file already held
+			for ( const mc2::rules::CfgEntry& e : mc2::rules::cfgEntriesToSave( gameRules, modRuleDefaults(), rulesCfgText ) )
+			{
+				if ( e.type == 'b' )
+					prefsFile->writeIdBoolean( e.key.c_str(), e.text == "TRUE" );
+				else
+					prefsFile->writeIdLong( e.key.c_str(), atol( e.text.c_str() ) );
+			}
+
 		}
 	}
 #ifndef VIEWER	
@@ -436,7 +488,14 @@ int CPrefs::save() {
 	delete prefsFile;
 	prefsFile = NULL;
 
+	rulesCfgText = readRulesCfgText( originalPath );
+
 	return 0;
+}
+
+mc2::rules::GameRules CPrefs::modRuleDefaults() const
+{
+	return startRulesFrom( modRulesFiles(), "", false );
 }
 
 int CPrefs::applyPrefs(bool applyRes) {

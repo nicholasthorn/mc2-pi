@@ -22,7 +22,7 @@ Status: in progress; the table below is the summary (updated 2026-12-14). Writte
 | 13 File splits | not started | | |
 | 14 Pure-logic headers | landed (taken as MIT under their `LICENSES.md`) | #232 | |
 | 15 30 Hz tick | not started | | |
-| 16 Battle Value, rules, Magic AI | Magic AI landed; spec decided (#231); mech-bay Battle Value open (#235) | #230 | #231, #235 |
+| 16 Battle Value, rules, Magic AI | Magic AI, spec and mech-bay Battle Value landed; rules core (part 2) open | #230, #231, #235 | `feature/game-rules-core` |
 | 17 ImGui | not started | | |
 | 18 KTX2 and glTF | not started | | |
 | 19 Movies, crash reporter, editors | not started | | |
@@ -234,14 +234,16 @@ or layout around it move towards theirs.
     *Status: the Magic AI mod landed (#230): it runs with
     `-mod magic-brain-1.45` through `tdebugstring` and
     `scripts/magic_brain_compat.py`. Battle Value in the mech bay
-    (ESTIMATED DIFFICULTY) is open (#235); on stock data its
+    (ESTIMATED DIFFICULTY) landed (#235); on stock data its
     ratings match the remaster's exactly (Atlas Prime 3073, Mad Cat Prime
     3500, Urbanmech Prime 634). The spec for Battle Value, the rules and
     the dialog (#231, `GAME-RULES.md`) records the four decisions
     (2026-12-13): campaign saves gain a `[GameRules]` block when a rule is
     not stock; a mod's rules file may change rule defaults; new campaigns
     keep stock rules; the AI rule, C-Bill multiplier and salvage go live
-    first. #235 is its part 1.*
+    first. #235 was its part 1; part 2, the rules core (`options.cfg`
+    keys, mod rule files, the save block, the published snapshot), is on
+    branch `feature/game-rules-core`.*
 17. **ImGui overlays** (M): options window, mod and campaign picker; ImGui
     has a GL3/GLES3 backend.
 18. **KTX2 textures and glTF models** from their content cooker (M to L).

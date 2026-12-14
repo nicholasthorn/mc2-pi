@@ -483,6 +483,9 @@ long LogisticsMissionInfo::load( FitIniFile& file )
 			
 		
 	}
+
+	// an older save has no block, and plays under the stock rules
+	rules = mc2::rules::loadRules( file );
 	
 	return 0;
 
@@ -544,6 +547,10 @@ void LogisticsMissionInfo::save( FitIniFile& file )
 		file.writeIdString( header, (*fIter) );
 		i++;
 	}
+
+	// only a campaign with a rule that is not stock gains the block, so a
+	// default campaign saves as it always has
+	mc2::rules::saveRules( file, rules );
 
 
 
