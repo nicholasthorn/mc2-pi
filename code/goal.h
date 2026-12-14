@@ -78,10 +78,6 @@ class GoalObject {
 
 	public:
 
-		void* operator new (size_t ourSize);
-
-		void operator delete (void* us);
-		
 		void init (void);
 
 		GoalObject (void) {
@@ -119,10 +115,6 @@ class GoalManager {
 
 	public:
 
-		void* operator new (size_t ourSize);
-
-		void operator delete (void* us);
-		
 		void init (void);
 
 		GoalManager (void) {

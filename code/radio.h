@@ -121,8 +121,7 @@ class Radio
 	//-----------------
 	public:
 	
-		void * operator new (size_t mySize);
-		void operator delete (void * us);
+		static void setupList (void);
 
 		void init (void)
 		{
@@ -137,6 +136,7 @@ class Radio
 
 		Radio (void)
 		{
+			setupList();
 			owner = NULL;
 			init();
 		}
