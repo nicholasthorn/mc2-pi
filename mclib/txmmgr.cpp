@@ -77,8 +77,8 @@ DWORD compressedTextureSize = 0;
 
 extern int ObjectTextureSize;
 
-// Compressed texture data held in RAM (the texture cache; UserHeap blocks
-// are plain malloc, not capped at TEXTURE_CACHE_SIZE). Logged at each new
+// Compressed texture data held in RAM (the texture cache; plain malloc
+// blocks, not capped at TEXTURE_CACHE_SIZE). Logged at each new
 // 4 MB high-water step, for the Pi 400 and for mods with 512 textures.
 static long s_cacheBytes = 0;
 static long s_cacheLogged = 0;

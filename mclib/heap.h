@@ -12,9 +12,10 @@
 #ifndef HEAP_H
 #define HEAP_H
 
-// UserHeap blocks come from gos_Malloc (the C runtime's malloc) on every platform: the
-// original free-list allocator, once the build without USE_GOS_HEAP, is gone
-// (planning/future-features/HEAP-TO-CRT.md).
+// Only HeapManager is left: one zero-filled calloc block that MapData, the
+// vertex and shape pools, craters and the bit flags carve themselves. The
+// named heaps (UserHeap) and HeapList are gone; the engine allocates with
+// malloc / free (planning/future-features/HEAP-TO-CRT.md).
 
 
 //---------------------------------------------------------------------------
@@ -53,32 +54,6 @@
 #endif
 
 #define BASE_HEAP		0
-#define USER_HEAP		1
-
-#define MAX_HEAPS		256
-//---------------------------------------------------------------------------
-extern UserHeapPtr systemHeap;
-
-//---------------------------------------------------------------------------
-// Additional Debug Information
-#ifdef _DEBUG
-#define NUMMEMRECORDS 128000
-
-typedef struct _memRecord 
-{
-	void*			ptr;
-	unsigned long	size;
-	unsigned long	stack[12];
-} memRecord;
-#endif
-
-typedef struct _GlobalHeapRec
-{
-	HeapManagerPtr 	thisHeap;
-	unsigned long	heapSize;
-	unsigned long   totalCoreLeft;
-	unsigned long	coreLeft;
-} GlobalHeapRec;
 
 //---------------------------------------------------------------------------
 // Class Definitions
@@ -137,168 +112,6 @@ class HeapManager
 		}
 
 };
-
-//---------------------------------------------------------------------------
-struct HeapBlock
-{
-	unsigned long 	blockSize;
-	HeapBlockPtr 	upperBlock;
-	HeapBlockPtr	previous;
-	HeapBlockPtr	next;
-};
-
-//---------------------------------------------------------------------------
-class UserHeap : public HeapManager
-{
-	//Data Members
-	//-------------	
-	protected:
-		HeapBlockPtr		heapStart;
-		HeapBlockPtr		heapEnd;
-		HeapBlockPtr		firstNearBlock;
-		unsigned long		heapSize;
-		bool				mallocFatals;
-		
-		long				heapState;
-
-		char				*heapName;
-
-		bool				useGOSGuardPage;
-		
-        HGOSHEAP			gosHeap;
-
-		#ifdef _DEBUG
-		memRecord			*recordArray;
-		long				recordCount;
-		bool				logMallocs;
-		#endif
-
-	//Member Functions
-	//-----------------
-	protected:
-		void	relink (HeapBlockPtr newBlock);
-		void	unlink (HeapBlockPtr oldBlock);
-		bool	mergeWithLower (HeapBlockPtr block);
-		
-	public:
-	
-		UserHeap (void);
-		long init (unsigned long memSize, const char *heapId = NULL, bool useGOS = true);
-		
-		~UserHeap (void);
-		// cppcheck-suppress duplInheritedMember ; called through this type only; each destructor calls its own destroy(), which calls HeapManager::destroy()
-		void destroy (void);
-		
-		unsigned long totalCoreLeft (void);
-		unsigned long coreLeft (void);
-		unsigned long size (void) { return heapSize;}
-		
-		void *Malloc (size_t memSize);
-		long Free (void *memBlock);
-		
-		void *calloc (size_t memSize);
-		
-		void walkHeap (bool printIt = FALSE, bool skipAllocated = FALSE);
-		
-		long getLastError (void);
-
-		bool heapReady (void)
-		{
-            return gosHeap;
-		}
-
-		void setMallocFatals (bool fatalFlag)
-		{
-			mallocFatals = fatalFlag;
-		}
-		
-		virtual unsigned char heapType (void)
-		{
-			return USER_HEAP;
-		}
-		
-		char *getHeapName (void)
-		{
-			return heapName;
-		}
-
-		bool pointerOnHeap (void *ptr);
-
-		#ifdef _DEBUG
-		void startHeapMallocLog (void);		//This function will start recoding each malloc and
-											//free to insure that there are no leaks.
-											
-		void stopHeapMallocLog (void);		//This can be used to suspend logging when mallocs
-											//that are not desired to be logged are called.
-											
-		void dumpRecordLog (void);
-											
-		#else
-		void startHeapMallocLog (void)		//DOES NOTHING IN RELEASE/PROFILE BUILDS!
-		{
-		}
-										
-		void stopHeapMallocLog (void)
-		{
-		}
-		
-		void dumpRecordLog (void)
-		{
-		}
-		#endif
-};
-
-//---------------------------------------------------------------------------
-// This class tracks each heap which is created to provide more accurate
-// memory map information about Honor Bound.
-// NOTE this class just records heaps.  It does NO allocating of its own.
-class HeapList
-{
-	//Data Members
-	//-------------
-		protected:
-			static GlobalHeapRec heapRecords[MAX_HEAPS];
-			static bool heapInstrumented;
-		
-	//Member Functions
-	//----------------
-		public:
-			void init (void)
-			{
-				memset(heapRecords,0,sizeof(GlobalHeapRec)*MAX_HEAPS);
-
-				heapInstrumented = false;
-			}
-			
-			HeapList (void)
-			{
-				init();
-			}
-			
-			void destroy (void)
-			{
-				init();
-			}
-			
-			~HeapList (void)
-			{
-				destroy();
-			}
-			
-			void addHeap (HeapManagerPtr newHeap);
-			void removeHeap (HeapManagerPtr oldHeap);
-			
-			void update (void);			//Called every frame in Debug to monitor heaps!
-
-			void dumpLog (void);
-
-			static void initializeStatistics();
-
-};
-
-//---------------------------------------------------------------------------
-typedef HeapList *HeapListPtr;
-extern HeapListPtr globalHeapList;
 
 //---------------------------------------------------------------------------
 #endif

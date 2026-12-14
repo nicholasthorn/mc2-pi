@@ -1,24 +1,21 @@
 // tests/unit/heap_shim.cpp
 //
-// Malloc-backed heap + GameOS-global shim so REAL engine TUs (mclib/file.cpp,
+// HeapManager + GameOS-global shim so REAL engine TUs (mclib/file.cpp,
 // inifile.cpp, packet.cpp, ffile.cpp, ...) link into mc2_tests WITHOUT
 // mclib/heap.cpp and WITHOUT the GameOS runtime. Ported from
 // mc2-opengl-remastered tests/unit.
 //
 // Why not link heap.cpp? It pulls in the GameOS heap and debugging runtime.
 //
-// Why is this legitimate? The engine's UserHeap already hands out gos_Malloc
-// blocks (the C runtime's malloc) on every platform, so the custom
-// allocator is a convention, not a semantic contract. This TU supplies the
-// same class-method symbols heap.h declares, backed by CRT malloc/free.
+// Why is this legitimate? The engine allocates with malloc / free (the named
+// heaps are gone, HEAP-TO-CRT.md); only HeapManager is left in heap.h, and
+// this TU supplies its symbols as bookkeeping.
 // heap.cpp is deliberately NOT in the target, so there is exactly one
 // definition of each symbol (no ODR violation). Game behavior is untouched:
 // this file is linked ONLY by tests/unit/mc2_tests.
 //
 // Rules for extending:
 //   * Only define symbols the linker actually demands.
-//   * Keep allocation semantics CRT-plain: Malloc(0) returns a real pointer,
-//     Free(NULL) is a no-op, Free() of any Malloc/calloc result is exact.
 //   * Never add engine-behavior logic here; if a TU needs real behavior,
 //     link the real TU instead.
 
@@ -88,133 +85,8 @@ void HeapManager::MemoryDump ()
 }
 
 //---------------------------------------------------------------------------
-// UserHeap -- every allocation forwards to CRT malloc/free.
-//---------------------------------------------------------------------------
-UserHeap::UserHeap (void) : HeapManager()
-{
-	heapStart = NULL;
-	heapEnd = NULL;
-	firstNearBlock = NULL;
-	heapSize = 0;
-	mallocFatals = false;
-	heapState = NO_ERR;
-	heapName = NULL;
-	useGOSGuardPage = false;
-	// Non-null so the inline heapReady() reports ready. Never dereferenced
-	// by shim-linked code.
-	gosHeap = (HGOSHEAP)(intptr_t)1;
-#ifdef _DEBUG
-	recordArray = NULL;
-	recordCount = 0;
-	logMallocs = false;
-#endif
-}
-
-UserHeap::~UserHeap (void)
-{
-	destroy();
-}
-
-long UserHeap::init (unsigned long memSize, const char *heapId, bool /*useGOS*/)
-{
-	heapSize = memSize;
-	if (heapId)
-	{
-		heapName = (char *)::malloc(strlen(heapId) + 1);
-		if (heapName)
-			strcpy(heapName, heapId);
-	}
-	return NO_ERR;
-}
-
-void UserHeap::destroy (void)
-{
-	if (heapName)
-	{
-		::free(heapName);
-		heapName = NULL;
-	}
-	heapSize = 0;
-}
-
-unsigned long UserHeap::totalCoreLeft (void)
-{
-	return 0x40000000;		// "plenty" -- shim never runs out before malloc does
-}
-
-unsigned long UserHeap::coreLeft (void)
-{
-	return 0x40000000;
-}
-
-void *UserHeap::Malloc (size_t memSize)
-{
-	// Engine callers Malloc(0) in edge paths (e.g. zero-block .fit);
-	// return a real pointer so the matching Free stays symmetric.
-	return ::malloc(memSize ? memSize : 1);
-}
-
-long UserHeap::Free (void *memBlock)
-{
-	if (memBlock)
-		::free(memBlock);
-	return NO_ERR;
-}
-
-void *UserHeap::calloc (size_t memSize)
-{
-	return ::calloc(1, memSize ? memSize : 1);
-}
-
-void UserHeap::walkHeap (bool, bool)
-{
-}
-
-long UserHeap::getLastError (void)
-{
-	return heapState;
-}
-
-bool UserHeap::pointerOnHeap (void *)
-{
-	// CRT owns everything; report true so debug checks never false-fail.
-	return true;
-}
-
-#ifdef _DEBUG
-void UserHeap::startHeapMallocLog (void) {}
-void UserHeap::stopHeapMallocLog (void) {}
-void UserHeap::dumpRecordLog (void) {}
-#endif
-
-//---------------------------------------------------------------------------
-// HeapList -- statistics registry; pure no-op in tests.
-//---------------------------------------------------------------------------
-GlobalHeapRec HeapList::heapRecords[MAX_HEAPS];
-bool HeapList::heapInstrumented = false;
-
-void HeapList::addHeap (HeapManagerPtr) {}
-void HeapList::removeHeap (HeapManagerPtr) {}
-void HeapList::update (void) {}
-void HeapList::dumpLog (void) {}
-void HeapList::initializeStatistics () {}
-
-HeapListPtr globalHeapList = NULL;
-
-//---------------------------------------------------------------------------
 // Globals the file stack expects the engine to own.
 //---------------------------------------------------------------------------
-
-// systemHeap: File::operator new/delete, FitIniFile::afterOpen block table,
-// et al. all route here. Function-local static so it is constructed before
-// first use even during other TUs' dynamic init.
-static UserHeap &testSystemHeap (void)
-{
-	static UserHeap s_heap;
-	return s_heap;
-}
-
-UserHeapPtr systemHeap = &testSystemHeap();
 
 // Environment: file.cpp reads Environment.checkCDForFiles on the FST-miss
 // path. Zero-initialized => no CD probing, exactly what tests want.

@@ -35,8 +35,6 @@ MultiPlayer* MPlayer = NULL;
 extern float frameRate;
 
 // globals used for memory
-UserHeapPtr systemHeap = NULL;
-UserHeapPtr guiHeap = NULL;
 
 long GameVisibleVertices = 30;
 bool useLeftRightMouseProfile = true;
@@ -257,19 +255,6 @@ void __stdcall InitializeGameEngine()
 	cLoadString(IDS_MC2_CDMISSING,CDMissingString,1023);
 	cLoadString(IDS_MC2_MISSING_TITLE,MissingTitleString,255);
 
-	//--------------------------------------------------------------
-	// Start the SystemHeap and globalHeapList
-	globalHeapList = new HeapList;
-	gosASSERT(globalHeapList != NULL);
-
-	globalHeapList->init();
-	globalHeapList->update();		//Run Instrumentation into GOS Debugger Screen
-
-	systemHeap = new UserHeap;
-	gosASSERT(systemHeap != NULL);
-
-	systemHeap->init(systemHeapSize,"SYSTEM");
-	
 	float doubleClickThreshold = 0.2f;
 	float dragThreshold = .016667f;
 
@@ -565,7 +550,7 @@ void __stdcall InitializeGameEngine()
 		STOP(("Could not find MC2.fx"));
 		
 	long effectsSize = effectFile.fileSize();
-	MemoryPtr effectsData = (MemoryPtr)systemHeap->Malloc(effectsSize);
+	MemoryPtr effectsData = (MemoryPtr)malloc(effectsSize);
 	effectFile.read(effectsData,effectsSize);
 	effectFile.close();
 	
@@ -576,7 +561,7 @@ void __stdcall InitializeGameEngine()
 
 	gos_PopCurrentHeap();
 
-	systemHeap->Free(effectsData);
+	free(effectsData);
 	
 
 	//------------------------------------------------
@@ -644,25 +629,6 @@ void __stdcall TerminateGameEngine()
 
 		delete mcTextureManager;
 		mcTextureManager = NULL;
-	}
-
-	//--------------------------------------------------------------
-	// End the SystemHeap and globalHeapList
-	if (systemHeap)
-	{
-		systemHeap->destroy();
-
-		delete systemHeap;
-		systemHeap = NULL;
-	}
-
-
-	if (globalHeapList)
-	{
-		globalHeapList->destroy();
-
-		delete globalHeapList;
-		globalHeapList = NULL;
 	}
 
 	//----------------------------------------------------
