@@ -182,6 +182,32 @@ each runs CI's sanitized smoke and the multiplayer battle.
        footprints, doors, ASE data, texture data) are raw pointer fields
        read in several files, so changing their type is a separate change.
      - `[MEM] peak resident` (mc2_01 / 03 / 19): 261 / 294 / 283 MB.
+   - **`code/`, then the classes** (#244, branch `heap-slice5-code`,
+     stacked on #243):
+     - About 140 sites in `code/` become `malloc` / `free`.
+     - The game's heaps go: system, GUI, mission, TinyGeom, the object and
+       object type caches, collision, radio and the three ABL heaps.
+     - Radio messages no longer carry their heap. A failed noise
+       allocation freed the message before reading its first fragment;
+       the fragment is now freed first.
+     - The ABL callbacks lose their null-heap `Fatal` checks.
+     - The TGL pools are torn down on their own guards; they and the
+       TinyGeom heap were always made and dropped together.
+     - Then `UserHeap`, `HeapList`, `globalHeapList`, `systemHeap` and
+       `TG_Shape::tglHeap` go, and the data tools, the viewer and the test
+       shim stop making or faking them.
+     - `HeapManager` stays: `MapData`, the vertex and shape pools, craters
+       and the bit flags still carve its one `calloc` block. The remaster
+       turned those users into plain `calloc`; that is a candidate after
+       slice 6, with `Stuff::MemoryBlock`.
+     - The teardown leak ends as a rule with the heaps, but no new free was
+       added. A block the old code never freed still leaks (for example
+       the terrain tables `TerrainTextures::update` drops, and queued radio
+       messages at a purge). A `Free` after its heap was destroyed used to
+       do nothing and is now a real free; none was found, because every
+       heap was deleted and nulled together, so a later `Free` would have
+       crashed. Freeing the dropped tables is a follow-up, under ASan.
+     - `[MEM] peak resident`: 273 / 294 / 283 MB, as slice 4.
 6. **`system.cfg` heap sizes.** Keep reading them, so old configs load, and
    ignore them, as the remaster does.
 
