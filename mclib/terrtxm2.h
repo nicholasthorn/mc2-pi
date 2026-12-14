@@ -60,9 +60,6 @@ class TerrainColorMap
 		ColorMapTextures		*textures;
 		ColorMapRAM				*txmRAM;
 		
-		UserHeapPtr				colorMapHeap;
-		UserHeapPtr				colorMapRAMHeap;
-		
 		MemoryPtr				detailTextureRAM;
 		DWORD					detailTextureNodeIndex;
 		float					detailTextureTilingFactor;

@@ -629,12 +629,12 @@ long MasterComponent::loadMasterList (const char* fileName, long listSize, float
 
 	if (masterList) 
 	{
-		systemHeap->Free(masterList);
+		free(masterList);
 		masterList = NULL;
 	}
 
 	numComponents = listSize;
-	masterList = (MasterComponentPtr)systemHeap->Malloc(sizeof(MasterComponent) * numComponents);
+	masterList = (MasterComponentPtr)malloc(sizeof(MasterComponent) * numComponents);
 
 	for (long curComponent = 0; curComponent < numComponents; curComponent++)
 		masterList[curComponent].init();
@@ -734,7 +734,7 @@ long MasterComponent::freeMasterList (void) {
 
 	if (masterList) 
 	{
-		systemHeap->Free(masterList);
+		free(masterList);
 		masterList = NULL;
 		numComponents = 0;
 	}

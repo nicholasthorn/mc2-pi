@@ -69,7 +69,6 @@ Stuff::Vector3D			TG_Shape::s_lightDir[MAX_LIGHTS_IN_WORLD];
 Stuff::Vector3D			TG_Shape::s_rootLightDir[MAX_LIGHTS_IN_WORLD];
 Stuff::Vector3D			TG_Shape::s_spotDir[MAX_LIGHTS_IN_WORLD];
 
-UserHeapPtr 			TG_Shape::tglHeap = NULL;
 
 DWORD					TG_Shape::lighteningLevel = 0;
 
@@ -203,11 +202,11 @@ TG_ShapePtr TG_TypeNode::CreateFrom (void)
 	// construct in place (as TG_TypeShape::CreateFrom does): TG_Shape has a
 	// virtual function, so raw heap memory has no valid vptr
 	TG_ShapePtr newShape = NULL;
-	void* memarea = TG_Shape::tglHeap->Malloc(sizeof(TG_Shape));
+	void* memarea = malloc(sizeof(TG_Shape));
 	if (!memarea)
 	{
-		// placement new on NULL is undefined; the heap is exhausted
-		STOP(("CreateFrom: out of TGL heap"));
+		// placement new on NULL is undefined
+		STOP(("CreateFrom: out of memory"));
 		return NULL;
 	}
 	newShape = ::new(memarea) TG_Shape();
@@ -258,7 +257,7 @@ TG_ShapePtr TG_TypeNode::CreateFrom (void)
 //Function return 0 is OK.  -1 if file is not ASE Format or missing data.
 //This function simply parses the ASE buffers handed to it.  This allows
 //users to load the ase file themselves and manage their own memory for it.
-//It allocates memory for internal Lists.  These are straight tglHeap->Mallocs at present.
+//It allocates memory for internal Lists.  These are straight mallocs at present.
 //
 long TG_TypeNode::MakeFromHelper (BYTE *aseBuffer, const char *fileName)
 {
@@ -367,11 +366,11 @@ void TG_TypeNode::SaveBinaryCopy (File &binFile)
 TG_ShapePtr TG_TypeShape::CreateFrom (void)
 {
 	TG_ShapePtr newShape = NULL;
-	void* memarea = TG_Shape::tglHeap->Malloc(sizeof(TG_Shape));
+	void* memarea = malloc(sizeof(TG_Shape));
 	if (!memarea)
 	{
-		// placement new on NULL is undefined; the heap is exhausted
-		STOP(("CreateFrom: out of TGL heap"));
+		// placement new on NULL is undefined
+		STOP(("CreateFrom: out of memory"));
 		return NULL;
 	}
 	newShape = ::new(memarea) TG_Shape();
@@ -396,7 +395,7 @@ TG_ShapePtr TG_TypeShape::CreateFrom (void)
 	{
 		//These are UNIQUE to each instance and do not change much per frame.
 		// Thus, store them between frames to save processing time!
-		newShape->listOfShadowVertices = (TG_ShadowVertexPtr)TG_Shape::tglHeap->Malloc(sizeof(TG_ShadowVertex) * numTypeVertices * MAX_SHADOWS);
+		newShape->listOfShadowVertices = (TG_ShadowVertexPtr)malloc(sizeof(TG_ShadowVertex) * numTypeVertices * MAX_SHADOWS);
 		gosASSERT(newShape->listOfShadowVertices != NULL);
 
 		memset(newShape->listOfShadowVertices,0xff,sizeof(TG_ShadowVertex) * numTypeVertices * MAX_SHADOWS);
@@ -491,7 +490,7 @@ void TG_TypeShape::LoadBinaryCopy (File &binFile)
 	numTypeVertices = binFile.readInt();
 	if (numTypeVertices)
 	{
-		listOfTypeVertices = (TG_TypeVertexPtr)TG_Shape::tglHeap->Malloc(sizeof(TG_TypeVertex) * numTypeVertices);
+		listOfTypeVertices = (TG_TypeVertexPtr)malloc(sizeof(TG_TypeVertex) * numTypeVertices);
 		gosASSERT(listOfTypeVertices != NULL);
 
 		binFile.read((MemoryPtr)listOfTypeVertices,sizeof(TG_TypeVertex) * numTypeVertices);
@@ -506,7 +505,7 @@ void TG_TypeShape::LoadBinaryCopy (File &binFile)
 	numTypeTriangles = binFile.readInt();
 	if (numTypeTriangles)
 	{
-		listOfTypeTriangles = (TG_TypeTrianglePtr)TG_Shape::tglHeap->Malloc(sizeof(TG_TypeTriangle) * numTypeTriangles);
+		listOfTypeTriangles = (TG_TypeTrianglePtr)malloc(sizeof(TG_TypeTriangle) * numTypeTriangles);
 		gosASSERT(listOfTypeTriangles != NULL);
 
 		binFile.read((MemoryPtr)listOfTypeTriangles,sizeof(TG_TypeTriangle) * numTypeTriangles);
@@ -520,7 +519,7 @@ void TG_TypeShape::LoadBinaryCopy (File &binFile)
 	numTextures = binFile.readInt();
 	if (numTextures)
 	{
-		listOfTextures = (TG_TinyTexturePtr)TG_Shape::tglHeap->Malloc(sizeof(TG_TinyTexture) * numTextures);
+		listOfTextures = (TG_TinyTexturePtr)malloc(sizeof(TG_TinyTexture) * numTextures);
 		gosASSERT(listOfTextures != NULL);
 
 		binFile.read((MemoryPtr)listOfTextures,sizeof(TG_TinyTexture) * numTextures);
@@ -697,15 +696,15 @@ void TG_TypeShape::SaveBinaryCopy (File &binFile)
 void TG_TypeShape::destroy (void)
 {
 	if (listOfTypeVertices)
-		TG_Shape::tglHeap->Free(listOfTypeVertices);
+		free(listOfTypeVertices);
 	listOfTypeVertices = NULL;
 
 	if (listOfTypeTriangles)
-		TG_Shape::tglHeap->Free(listOfTypeTriangles);
+		free(listOfTypeTriangles);
 	listOfTypeTriangles = NULL;
 
 	if (listOfTextures)
-		TG_Shape::tglHeap->Free(listOfTextures);
+		free(listOfTextures);
 	listOfTextures = NULL;
 
 	numTypeVertices = numTypeTriangles = numTextures = 0;
@@ -749,7 +748,7 @@ void TG_Shape::destroy (void)
 	listOfShadowTVertices = NULL;
 
 	if (listOfShadowVertices)
-		tglHeap->Free(listOfShadowVertices);
+		free(listOfShadowVertices);
 	listOfShadowVertices = NULL;
 
 	numVertices = numTriangles = numVisibleFaces = 0;
@@ -759,7 +758,7 @@ void TG_Shape::destroy (void)
 //Function return 0 is OK.  -1 if file is not ASE Format or missing data.
 //This function simply parses the ASE buffers handed to it.  This allows
 //users to load the ase file themselves and manage their own memory for it.
-//It allocates memory for internal Lists.  These are straight tglHeap->Mallocs at present.
+//It allocates memory for internal Lists.  These are straight mallocs at present.
 //
 // NOTE: Only takes the first HELPOBJECT from the ASE file.  Multi-object
 // Files will require user intervention to parse!!
@@ -838,7 +837,7 @@ long TG_TypeShape::MakeFromHelper (BYTE *aseBuffer, const char *fileName)
 //Function return 0 is OK.  -1 if file is not ASE Format or missing data.
 //This function simply parses the ASE buffers handed to it.  This allows
 //users to load the ase file themselves and manage their own memory for it.
-//It allocates memory for internal Lists.  These are straight tglHeap->Mallocs at present.
+//It allocates memory for internal Lists.  These are straight mallocs at present.
 //
 // NOTE: Only takes the first GEOMOBJECT from the ASE file.  Multi-object
 // Files will require user intervention to parse!!
@@ -935,7 +934,7 @@ long TG_TypeShape::ParseASEFile (BYTE *aseBuffer, const char *fileName)
 
 	//-------------------
 	// Vertex Data Next.
-	listOfTypeVertices = (TG_TypeVertexPtr)TG_Shape::tglHeap->Malloc(sizeof(TG_TypeVertex) * numTypeVertices);
+	listOfTypeVertices = (TG_TypeVertexPtr)malloc(sizeof(TG_TypeVertex) * numTypeVertices);
 	gosASSERT(listOfTypeVertices != NULL);
 
 	// zero, not 0xff (NaN floats): the loop below sets every field anyway
@@ -943,7 +942,7 @@ long TG_TypeShape::ParseASEFile (BYTE *aseBuffer, const char *fileName)
 
 	//---------------------------
 	// Create vertex normal list
-	int *vertexNormalCount = (int*)TG_Shape::tglHeap->Malloc(sizeof(int) * numTypeVertices);
+	int *vertexNormalCount = (int*)malloc(sizeof(int) * numTypeVertices);
 	gosASSERT(vertexNormalCount != NULL);
 
 	memset(vertexNormalCount,0,sizeof(int) * numTypeVertices);
@@ -995,7 +994,7 @@ long TG_TypeShape::ParseASEFile (BYTE *aseBuffer, const char *fileName)
 
 	//---------------------------------------
 	// Face Data Next.
-	listOfTypeTriangles = (TG_TypeTrianglePtr)TG_Shape::tglHeap->Malloc(sizeof(TG_TypeTriangle) * numTypeTriangles);
+	listOfTypeTriangles = (TG_TypeTrianglePtr)malloc(sizeof(TG_TypeTriangle) * numTypeTriangles);
 	gosASSERT(listOfTypeTriangles != NULL);
 
 	// zero, not 0xff: uvdata is only read when the file has texture faces
@@ -1451,14 +1450,14 @@ long TG_TypeShape::ParseASEFile (BYTE *aseBuffer, const char *fileName)
 		}
 	}
 
-	TG_Shape::tglHeap->Free(vertexNormalCount);
+	free(vertexNormalCount);
 	return(0);
 }	
 
 //-------------------------------------------------------------------------------
 //Function returns 0 if OK.  -1 if file not found or file not ASE Format.		
 //This function loads the ASE file into the TG_Triangle and TG_Vertex lists.
-//It allocates memory.  These are straight tglHeap->Mallocs at present.
+//It allocates memory.  These are straight mallocs at present.
 //
 // NOTE: Only takes the first GEOMOBJECT from the ASE file.  Multi-object
 // Files will require user intervention to parse!!
@@ -1475,7 +1474,7 @@ int TG_TypeShape::LoadTGShapeFromASE (const char *fileName)
 
 	//---------------------------------------
 	// Create Buffer to read entire file into
-	BYTE *aseContents = (BYTE *)TG_Shape::tglHeap->Malloc(aseFileSize);
+	BYTE *aseContents = (BYTE *)malloc(aseFileSize);
 	gosASSERT(aseContents != NULL);
 
 	//---------------------------------------
@@ -1543,7 +1542,7 @@ int TG_TypeShape::LoadTGShapeFromASE (const char *fileName)
 		aseBuffer = (unsigned char *)textureData;
 	}
 
-	listOfTextures = (TG_TinyTexturePtr)TG_Shape::tglHeap->Malloc(sizeof(TG_TinyTexture) * numTextures);
+	listOfTextures = (TG_TinyTexturePtr)malloc(sizeof(TG_TinyTexture) * numTextures);
 	gosASSERT(listOfTextures != NULL);
 
 	memset(listOfTextures,0x0,sizeof(TG_TinyTexture) * numTextures);
@@ -1563,7 +1562,7 @@ int TG_TypeShape::LoadTGShapeFromASE (const char *fileName)
 	// Calling from top will load just first GEOMOBJECT!
 	long parseResult = ParseASEFile(aseContents,fileName);
 
-	TG_Shape::tglHeap->Free(aseContents);
+	free(aseContents);
 	aseContents = NULL;
 
 	return(parseResult);
@@ -1576,7 +1575,7 @@ void TG_TypeShape::CreateListOfTextures (TG_TexturePtr list, DWORD numTxms)
 	numTextures = numTxms;
 	if (numTextures)
 	{
-		listOfTextures = (TG_TinyTexturePtr)TG_Shape::tglHeap->Malloc(sizeof(TG_TinyTexture) * numTextures);
+		listOfTextures = (TG_TinyTexturePtr)malloc(sizeof(TG_TinyTexture) * numTextures);
 		gosASSERT(listOfTextures != NULL);
    
 	   for (long i=0;i<numTextures;i++)

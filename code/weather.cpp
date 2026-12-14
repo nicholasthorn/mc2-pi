@@ -33,7 +33,7 @@ Weather *weather = NULL;
 // Class Weather
 void Weather::destroy (void)
 {
-	systemHeap->Free(rainDrops);
+	free(rainDrops);
 	rainDrops = NULL;
 	
 	init();
@@ -159,7 +159,7 @@ void Weather::init (DWORD maxDrops, float startingRain, float brChance, float lt
 	
 	if (maxDrops)
 	{
-		rainDrops = (RainDrops *)systemHeap->Malloc(sizeof(RainDrops) * maxDrops);
+		rainDrops = (RainDrops *)malloc(sizeof(RainDrops) * maxDrops);
 		gosASSERT(rainDrops != NULL);
 		
 		for (long i=0;i<totalRainDrops;i++)

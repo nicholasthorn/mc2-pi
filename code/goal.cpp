@@ -29,7 +29,6 @@
 #include"heap.h"
 #include"mclib.h"
 
-extern UserHeapPtr missionHeap;
 
 //***************************************************************************
 
@@ -85,8 +84,7 @@ void GoalObject::destroy (void) {
 
 void GoalObject::addLink (GoalObjectPtr gobject, GoalLinkType type) {
 
-	GoalLinkPtr newLink = (GoalLink*)missionHeap->Malloc(sizeof(GoalLink));
-	
+	// A stub: it allocated a link it never used or freed.
 }
 
 //---------------------------------------------------------------------------
@@ -125,7 +123,7 @@ void GoalManager::init (void) {
 void GoalManager::destroy (void) {
 
 	if (goalObjectPool) {
-		missionHeap->Free(goalObjectPool);
+		free(goalObjectPool);
 		goalObjectPool = NULL;
 	}
 	numGoalObjects = 0;
@@ -174,7 +172,7 @@ void GoalManager::setup (long poolSize) {
 	if (goalObjectPoolSize  < 10)
 		Fatal(0, " GoalManager.setup: goalObjectPoolSize must be greater than 10 ");
 
-	goalObjectPool = (GoalObjectPtr)missionHeap->Malloc(sizeof(GoalObject) * goalObjectPoolSize);
+	goalObjectPool = (GoalObjectPtr)malloc(sizeof(GoalObject) * goalObjectPoolSize);
 	clear();
 }
 

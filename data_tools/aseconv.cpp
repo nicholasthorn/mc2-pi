@@ -34,9 +34,6 @@ DWORD BaseVertexColor = 0x00000000;
 
 static LPCTSTR lpszAppName = "MechCmdr2";
 
-UserHeapPtr systemHeap = NULL;
-UserHeapPtr guiHeap = NULL;
-
 float gosFontScale = 1.0f;
 
 extern bool silentMode;
@@ -44,8 +41,6 @@ bool useLOSAngle = false;
 static bool createARM = false;
 
 IProviderEngine * armProvider = NULL;
-
-unsigned long tglHeapSize = 16386000;
 
 FastFile 	**fastFiles = NULL;
 long 		numFastFiles = 0;
@@ -480,19 +475,6 @@ void usage(const char* program_name)
 //-----------------------------
 int main(int argc, char** argv)
 {
-	globalHeapList = new HeapList;
-	assert(globalHeapList != NULL);
-
-	systemHeap = new UserHeap;
-	assert(systemHeap != NULL);
-
-	systemHeap->init(2048000);
-
-	//---------------------------------------------------------
-	// Start the Tiny Geometry Layer Heap.
-	TG_Shape::tglHeap = new UserHeap;
-	TG_Shape::tglHeap->init(tglHeapSize, "TinyGeom");
-
 	//-------------------------------------------------------
 	// Check if we are running this from the command line
 	// with ASE2TGL as the command line parameter.  If so,
