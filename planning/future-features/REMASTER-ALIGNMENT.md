@@ -19,7 +19,7 @@ Status: in progress; the table below is the summary (updated 2026-12-14). Writte
 | 10 Stuff to glm | G1, G2 and fused multiply-add off (#247) landed; G3 (render inverses) in review | | #241, #242, #247, #252 |
 | 11 Modernisations | ratchet, gates, logging and all six heap slices landed | #218, #221, #222, #223, #228, #229, #238, #239, #240, #243, #244, #245 | |
 | 12 Tests | landed: five batches, the MC2X map limit fix, the gameplay fixes (seven fixed, difficulty kept) and the capture-or-destroy failure conditions; no bugs left open (`REMASTER-TESTS.md`) | #220, #225, #233, #237, #248, #249, #266 | |
-| 13 File splits | map written (`FILE-SPLITS.md`); group (#272) and gvehicl splits in review; controlgui, mover, ablmc2 next | | #272 |
+| 13 File splits | map written (`FILE-SPLITS.md`); group, gvehicl and controlgui splits in review; mover, ablmc2 next | | #272, #273 |
 | 14 Pure-logic headers | landed (taken as MIT under their `LICENSES.md`) | #232 | |
 | 15 30 Hz tick | not started | | |
 | 16 Battle Value, rules, Magic AI | Magic AI, spec and mech-bay Battle Value landed; rules core (part 2) open | #230, #231, #235 | #250 |
