@@ -115,6 +115,8 @@
 #include "../resource.h"
 #include<gameos.hpp>
 #include"mc2xunits.h"
+#include"game_rules_save.h"
+#include<optional>
 #ifndef LINUX_BUILD
 #include<ddraw.h>
 #else
@@ -695,6 +697,19 @@ void Mission::load (const char *loadFileName)
 
 	char tmpString[2048];
 	sprintf(tmpString,"%u",timeGetTime());
+
+	// The AI rule picks the ABL brains loaded below (code/brain_execution_policy.h),
+	// and the saved campaign's rules come with its logistics data near the end:
+	// read them first. They are published again once that data loads.
+	{
+		FullPathFileName rulesTmpName;
+		rulesTmpName.init(savePath,tmpString,".ftr");
+		const std::optional<mc2::rules::GameRules> savedRules = mc2::rules::savedCampaignRules(loadFile, static_cast<const char*>(rulesTmpName));
+		if (savedRules)
+			LogisticsData::publishRules(*savedRules);
+		else
+			LogisticsData::publishRules();
+	}
 
 	//-------------------------------------------
 	//Relationships saved with TEAMs!

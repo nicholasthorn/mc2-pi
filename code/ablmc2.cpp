@@ -112,8 +112,14 @@
 #include"logisticsdata.h"
 #include"mc2xsupport.h"
 #include"msglines.h"
+#include<filesystem>
 #include<string>
+#include<string_view>
 #include<vector>
+#include"brain_execution_policy.h"
+#include"game_rules.h"
+#include"gos_mods.h"
+#include"utils/mc2log.h"
 
 MoverGroupPtr			CurGroup = NULL;
 GameObjectPtr			CurObject = NULL;
@@ -6529,6 +6535,34 @@ long ablFileCreateCB (void** file, const char* fName) {
 
 //-----------------------------------------------------------------------------
 
+bool mc2::brainpolicy::profileInstalled(std::string_view root) {
+	const std::filesystem::path base = std::filesystem::path(root) / "magic-brain-1.45";
+	return fileExists((base / "mod.json").generic_string().c_str(), FILE_ON_DISK) &&
+		fileExists((base / "data/missions/corebrain.abx").generic_string().c_str(), FILE_ON_DISK);
+}
+
+// The file the AI rule picks for an ABL brain (code/brain_execution_policy.h):
+// Magic's under mods/magic-brain-1.45 for a stock brain with Magic Enhanced
+// chosen and no active mod, else "" (the file asked for). Opening the
+// corebrain logs which library runs.
+static std::string ruledBrainFile (std::string_view fName) {
+
+	const std::string key = mc2::brainpolicy::key(fName);
+	if (!mc2::brainpolicy::profileKey(key) || !mc2::brainpolicy::magicCampaign(gos_ActiveModId()))
+		return {};
+	const long ai = mc2::rules::current().ai;
+	const bool installed = ai == 1 && mc2::brainpolicy::profileInstalled();
+	std::string profile = mc2::brainpolicy::magicAsset(key, ai, [installed](std::string_view path) {
+		return installed && fileExists(std::string(path).c_str(), FILE_ON_DISK); });
+	if (key == "data/missions/corebrain.abx" && ai == 1) {
+		if (installed)
+			MC2_LOG(Io, Info, "[GAME_RULES] AI Magic Enhanced: brains from mods/magic-brain-1.45");
+		else
+			MC2_LOG(Io, Warn, "[GAME_RULES] AI Magic Enhanced chosen, but mods/magic-brain-1.45 is not installed: the original brains run");
+	}
+	return profile;
+}
+
 long ablFileOpenCB (void** file, const char* fName) {
 
 	*file = new File;
@@ -6538,7 +6572,8 @@ long ablFileOpenCB (void** file, const char* fName) {
 	//Filenames MUST be all lowercase or Hash won't find 'em!
     char* tmpstr = strdup(fName);
 	CharLower(tmpstr);
-	if (((FilePtr)*file)->open(tmpstr) != NO_ERR)
+	const std::string ruled = ruledBrainFile(tmpstr);
+	if (((FilePtr)*file)->open(ruled.empty() ? tmpstr : ruled.c_str()) != NO_ERR)
 		STOP((" unable to open ABL File %s",fName));
     free(tmpstr);
 	return(NO_ERR);

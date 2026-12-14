@@ -132,6 +132,7 @@ public:
 	int					setCurrentMission( const EString& missionName );
 	void				setSingleMission( const char* pName );
 	static void			publishRules();
+	static void			publishRules( const mc2::rules::GameRules& rules );
 	// the rules of the campaign or single mission in logistics; the
 	// player's when there is none yet
 	const mc2::rules::GameRules&	getRules() const;

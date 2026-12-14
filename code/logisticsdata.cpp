@@ -29,6 +29,7 @@ LogisticsData.cpp			: Implementation of the LogisticsData component.
 #include<zlib.h>
 #include"mc2xart.h"
 #include"utils/mc2log.h"
+#include"economy_rules.h"
 
 #ifndef VIEWER
 #include"multplyr.h"
@@ -1429,7 +1430,8 @@ void	LogisticsData::setMissionCompleted( )
 	{
 		if ( (*oIter)->Status(Team::home->objectives) == OS_SUCCESSFUL )
 		{
-			addCBills( (*oIter)->ResourcePoints() );
+			// the C-Bill multiplier rule (code/economy_rules.h): exact at 100
+			addCBills( mc2::rules::payoutScaled( (*oIter)->ResourcePoints(), mc2::rules::current().cbillMultiplier ) );
 		}
 	}
 
@@ -2905,8 +2907,12 @@ bool				LogisticsData::showChooseMission()
 // stock, so a stock run's log is unchanged.
 void	LogisticsData::publishRules()
 {
+	publishRules( instance ? instance->getRules() : prefs.gameRules );
+}
+
+void	LogisticsData::publishRules( const mc2::rules::GameRules& rules )
+{
 	const bool networked = MPlayer != nullptr;
-	const mc2::rules::GameRules& rules = instance ? instance->getRules() : prefs.gameRules;
 	const mc2::rules::GameRules published = mc2::rules::rulesToPublish( networked, rules );
 	mc2::rules::publish( published );
 	if ( !( published == mc2::rules::GameRules{} ) )
