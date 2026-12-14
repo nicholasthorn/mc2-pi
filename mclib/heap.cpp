@@ -26,6 +26,7 @@
 
 #include"platform_str.h" 
 #include <ctype.h> // toupper
+#include <cstdlib> // malloc, calloc, free
 
 //---------------------------------------------------------------------------
 // Static Globals
@@ -357,44 +358,32 @@ unsigned long UserHeap::coreLeft (void)
 }			
 
 //---------------------------------------------------------------------------
+// The C runtime's allocator. The GameOS heap was pushed around gos_Malloc,
+// which is plain malloc and keeps no per-heap counts. A heap that is not
+// ready (never made, or destroyed) still hands out nothing, as before.
 void * UserHeap::Malloc (size_t memSize)
 {
-	void * result = NULL;
-	if (gosHeap)
-	{
-		gos_PushCurrentHeap( gosHeap );
-		result = gos_Malloc(memSize);
-		gos_PopCurrentHeap();
+	if (!gosHeap)
+		return nullptr;
 
-		return result;
-	}
-	return(result);
+	return std::malloc(memSize);
 }
 
 //---------------------------------------------------------------------------
 long UserHeap::Free (void *memBlock)
 {
 	if (gosHeap)
-	{
-		gos_PushCurrentHeap( gosHeap );
-		gos_Free(memBlock);
-		gos_PopCurrentHeap();
+		std::free(memBlock);
 
-		return 0;
-	}
-
-	long result = 0;
-
-	return(result);
+	return 0;
 }
 
 //---------------------------------------------------------------------------
+// Like the old malloc + memset, but a failed allocation returns null
+// instead of writing through it.
 void * UserHeap::calloc (size_t memSize)
 {
-	void * result = malloc(memSize);
-	memset(result,0,memSize);
-
-	return result;
+	return std::calloc(1, memSize);
 }
 		
 //---------------------------------------------------------------------------
