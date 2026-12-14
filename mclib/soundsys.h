@@ -94,8 +94,6 @@ class SoundSystem
 		long				channelSampleId[MAX_DIGITAL_SAMPLES];
 		bool				fadeDown[MAX_DIGITAL_SAMPLES];
 		
-		unsigned long		soundHeapSize;
-		
 		unsigned long		numSoundBites;
 		SoundBite			*sounds;
 
@@ -175,8 +173,6 @@ class SoundSystem
 			memset(channelSampleId,-1,sizeof(long)*MAX_DIGITAL_SAMPLES);
 			memset(fadeDown,0,sizeof(bool)*MAX_DIGITAL_SAMPLES);
 			
-			soundHeapSize = 0;
-
 			numSoundBites = 0;
 			sounds = NULL;
 			

@@ -42,8 +42,6 @@ static bool createARM = false;
 
 IProviderEngine * armProvider = NULL;
 
-unsigned long tglHeapSize = 16386000;
-
 FastFile 	**fastFiles = NULL;
 long 		numFastFiles = 0;
 long		maxFastFiles = 0;

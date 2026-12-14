@@ -71,6 +71,8 @@ long SoundSystem::init (const char *soundFileName)
 		result = soundFile.seekBlock("SoundSetup");
 		gosASSERT(result == NO_ERR);
 
+		// Read, so old .snd files still load, and ignored (no sound heap).
+		unsigned long soundHeapSize = 0;
 		result = soundFile.readIdULong("soundHeapSize",soundHeapSize);
 		gosASSERT(result == NO_ERR);
 		

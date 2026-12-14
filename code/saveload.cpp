@@ -145,7 +145,6 @@ extern float WeaponRanges[NUM_WEAPON_RANGE_TYPES][2];
 extern float OptimalRangePoints[NUM_WEAPON_RANGE_TYPES];
 extern bool OptimalRangePointInRange[NUM_WEAPON_RANGE_TYPES][3];
 
-extern unsigned long missionHeapSize;
 
 //--------------------------------------------------
 // Game System Constants -- Declarations here.
