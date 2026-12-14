@@ -66,6 +66,7 @@ private:
 	MechListBox			mechListBox;
 	aListBox			componentListBox;
 	aObject				dropWeightMeter;
+	aText				difficultyText;	// the lance against the mission (code/logistics_battle_value.h)
 	aAnimation			addWeightAnim;
 	long				addWeightAmount;
 	aAnimation			removeWeightAnim;
@@ -85,6 +86,7 @@ private:
 	void addSelectedMech();
 	
 	void drawWeightMeter(long xOffset, long yOffset);
+	void updateDifficulty();
 	void reinitMechs();
 
 

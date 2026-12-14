@@ -14,6 +14,7 @@ LogisticsComponent.cpp			: Implementation of the LogisticsComponent component.
 
 #include "platform_str.h"
 #include "csvfield.h"
+#include "missile_volley.h"
 
 
 extern const char* ComponentFormString[];
@@ -109,8 +110,9 @@ int LogisticsComponent::init( char* dataLine )
 	if ( i == NUM_COMPONENT_FORMS )
 		return -1;
 
-	// name, probably aren't going to use this, they should be in the RC.
-	extractString( pLine, pBuffer, 1024 );
+	// name: the display name comes from the RC; Battle Value reads a missile rack's size from it
+	char authoredName[1025] = "";
+	extractString( pLine, authoredName, 1024 );
 
 	// name, probably aren't going to use this, they should be in the RC.
 	extractString( pLine, pBuffer, 1024 ); // ignore critical hits
@@ -150,11 +152,24 @@ int LogisticsComponent::init( char* dataLine )
 	extractString( pLine, pBuffer, 1024 );
 	bLegs = S_stricmp( pBuffer, "Yes" ) ? false : true;
 	
-	// ignore the next 4 columns
+	// the next 4 columns: only the streak marker (the 2nd) and the weapon
+	// flags (the 3rd) matter, to the missile volley Battle Value rates (the
+	// Vulkan remaster's LogisticsComponent::init, at c5bc87466)
+	char streakMark[16] = "";
+	int weaponFlags = 0;
 	for ( i = 0; i < 4; ++i )
+	{
 		extractString( pLine, pBuffer, 1024 );
+		if ( i == 1 ) { strncpy( streakMark, pBuffer, sizeof( streakMark ) - 1 ); streakMark[sizeof( streakMark ) - 1] = '\0'; }
+		if ( i == 2 ) weaponFlags = atoi( pBuffer );
+	}
 
 	Ammo = extractInt( pLine );
+	if ( Type == COMPONENT_FORM_WEAPON_MISSILE )
+	{
+		const bool streak = !S_stricmp( streakMark, "ST" ) || ( weaponFlags & WEAPON_FLAG_STREAK );
+		missilesOnHit = static_cast<float>( mc2bv::missilesOnHit( mc2bv::rackSize( authoredName ), streak ) );
+	}
 
 	// now read in icon info
 	extractString( pLine, pBuffer, 1024 );
