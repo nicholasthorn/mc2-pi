@@ -4663,6 +4663,9 @@ long Mover::calcMoveGoal (GameObjectPtr target,
 		validAreaTable[i] = -1;
 	long curArea = GlobalMoveMap[moveLevel]->calcArea(cellPositionRow, cellPositionCol);
 	long goalArea = GlobalMoveMap[moveLevel]->calcArea(goalCell[0], goalCell[1]);
+	// The reachability answers below are this unit's team's: calcPath opens
+	// its own gates only, and the cache keeps a table per team.
+	GlobalMoveMap[moveLevel]->moverTeamID = getTeamId();
 	if (numValidAreas > 0) {
 		for (long i = 0; i < numValidAreas; i++) {
 			if (validAreas[i] == goalArea) {
@@ -4728,8 +4731,8 @@ long Mover::calcMoveGoal (GameObjectPtr target,
 									GlobalMoveMap[moveLevel]->setPathExists(curArea, area, GLOBALPATH_EXISTS_FALSE);
 								}
 								}
-							else
-								GlobalMoveMap[moveLevel]->setPathExists(curArea, area, GLOBALPATH_EXISTS_FALSE);
+							// (not calculating: left unknown, so not avoided; storing
+							// "no path" here made every other area a dead end)
 						}
 						if (GlobalMoveMap[moveLevel]->getPathExists(curArea, area) == GLOBALPATH_EXISTS_FALSE)
 							goalMap[goalMapRowStart[r] + c] -= 50000;

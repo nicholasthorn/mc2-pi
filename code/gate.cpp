@@ -528,6 +528,16 @@ void Gate::openGate (void)
 			}
 		}
 
+		//-----------------------------------------------------------------------
+		// Other teams' routes run through an open gate only, so cached "no path"
+		// answers go when it opens or closes (not every frame, as the commented
+		// lines below would have done).
+		if ((turn > 3) && (opened != lastMarkedOpen))
+		{
+			GlobalMoveMap[0]->clearPathExistsTable();
+			GlobalMoveMap[1]->clearPathExistsTable();
+		}
+
 		if (opened && (turn >3))
 		{
 			//-----------------------------------------------------------------------------------------

@@ -307,7 +307,9 @@ mc2_source_slice(letterbox_fade mclib/camera.cpp
 mc2_source_slice(radio_playback code/gamesound.cpp
     "void GameSoundSystem::update (void)" "// End of radio playback")
 mc2_source_slice(path_exists mclib/move.cpp
-    "void GlobalMap::setPathExists (long fromArea" "long GlobalMap::exitDirection (long doorIndex")
+    "void GlobalMap::clearPathExistsTable (void)" "long GlobalMap::exitDirection (long doorIndex")
+mc2_source_slice(area_team mclib/move.cpp
+    "void GlobalMap::setAreaTeamID (long area" "void GlobalMap::setAreaOwnerWID (long area")
 mc2_source_slice(objective_destroy_unit code/objective.cpp
     "objective_status_type CDestroySpecificEnemyUnit::Status() {"
     "EString CSpecificStructureObjectiveCondition::InstanceDescription() {")

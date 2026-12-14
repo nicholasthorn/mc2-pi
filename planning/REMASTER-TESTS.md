@@ -168,7 +168,7 @@ each test red first. Mostly source slices, as above.
 | Ours | From theirs | Cases |
 |---|---|---|
 | `test_slice_mechclass.cpp` (part of `mech.cpp`'s `loadGameSystem`) | `test_carbon_correctness.cpp` | 2 |
-| `test_slice_pathexists.cpp` (slice of `move.cpp`) | `test_globalmap_init_refusal.cpp` packed reachability | 3 |
+| `test_slice_pathexists.cpp` (slices of `move.cpp`) | `test_globalmap_init_refusal.cpp` packed reachability, plus our per-team tables and their clearing | 7 |
 | `test_slice_objective.cpp` (three slices of `objective.cpp`) | `test_authored_movement_fixture.cpp` objective protection; none for the flags | 5 |
 | `test_slice_target.cpp` (slice of `ablmc2.cpp`) | none | 3 |
 | `test_slice_capture.cpp` (slice of `gvehicl.cpp`) | `test_authored_movement_fixture.cpp` vehicle capture | 4 |
