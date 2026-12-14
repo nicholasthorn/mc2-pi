@@ -7,23 +7,38 @@
 # carry its old archives into every new one. Windows checks the files out with
 # CRLF, so they hash to a key, and a cache, of their own.
 #
-# With sdl3-key, SDL3 as cmake/mc2_sdl3.cmake built it (MC2_SDL3_DIR) is
-# cached too, so a job compiles it only when that file changes. The key must
-# name what the build depends on that the runner does not show: the compiler,
-# and the container image of a container job.
+# With install, a Linux job's build dependencies first (scripts/ci_linux_deps.sh,
+# with packages as the job's extras): every Linux job installs the same list.
+#
+# With sdl3, SDL3 as cmake/mc2_sdl3.cmake built it (MC2_SDL3_DIR) is cached
+# too, so a job compiles it only when that file changes. The key names what
+# the build depends on that the runner label does not show, worked out here:
+# the system (os-release, or the macOS version) and the compiler's version
+# line (CC, else cc), after install, which may have put the compiler there.
 #
 # When jobs of one run all miss, one saves and the rest warn "Unable to reserve
 # cache": harmless.
 name: Third-party sources and SDL3
-description: Restores and saves MC2_DOWNLOAD_DIR (and MC2_SDL3_DIR) from CI's cache and sets the variables
+description: Installs a Linux job's build dependencies, restores and saves MC2_DOWNLOAD_DIR (and MC2_SDL3_DIR) from CI's cache and sets the variables
 inputs:
-  sdl3-key:
-    description: Caches the SDL3 build under this name (compiler, image); empty for none
+  install:
+    description: '"true" on Linux: install the build dependencies (scripts/ci_linux_deps.sh)'
+    required: false
+    default: "false"
+  packages:
+    description: The job's own extra apt packages, with install
     required: false
     default: ""
+  sdl3:
+    description: '"true": cache the SDL3 build (a job that builds SDL3 from source)'
+    required: false
+    default: "false"
 runs:
   using: composite
   steps:
+    - if: inputs.install == 'true'
+      shell: bash
+      run: scripts/ci_linux_deps.sh ${{ inputs.packages }}
     # relative, and the workspace read at run time: in a container job (the Pi
     # release build) github.workspace is the host's path, not the container's
     - uses: actions/cache@v6
@@ -32,11 +47,24 @@ runs:
         key: mc2-downloads-${{ hashFiles('cmake/mc2_gns.cmake', 'cmake/mc2_sdl3.cmake') }}
     - shell: bash
       run: echo "MC2_DOWNLOAD_DIR=$GITHUB_WORKSPACE/.mc2-downloads" >> "$GITHUB_ENV"
-    - if: inputs.sdl3-key != ''
+    - if: inputs.sdl3 == 'true'
+      id: sdl3
+      shell: bash
+      run: |
+        if [ -r /etc/os-release ]; then
+          system=$(. /etc/os-release && echo "$ID-$VERSION_ID")
+        else
+          system="macos-$(sw_vers -productVersion)"
+        fi
+        compiler=$("${CC:-cc}" --version 2>/dev/null | head -n 1)
+        echo "SDL3 cache for: $system, $compiler"
+        if command -v sha256sum >/dev/null; then sum=sha256sum; else sum="shasum -a 256"; fi
+        echo "key=$(printf '%s|%s' "$system" "$compiler" | $sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
+    - if: inputs.sdl3 == 'true'
       uses: actions/cache@v6
       with:
         path: .mc2-sdl3
-        key: mc2-sdl3-${{ runner.os }}-${{ runner.arch }}-${{ inputs.sdl3-key }}-${{ hashFiles('cmake/mc2_sdl3.cmake') }}
-    - if: inputs.sdl3-key != ''
+        key: mc2-sdl3-${{ runner.os }}-${{ runner.arch }}-${{ steps.sdl3.outputs.key }}-${{ hashFiles('cmake/mc2_sdl3.cmake') }}
+    - if: inputs.sdl3 == 'true'
       shell: bash
       run: echo "MC2_SDL3_DIR=$GITHUB_WORKSPACE/.mc2-sdl3" >> "$GITHUB_ENV"
