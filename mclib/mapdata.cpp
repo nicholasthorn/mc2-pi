@@ -112,7 +112,12 @@ void MapData::newInit (long numVertices)
 	// Since we no longer cache any aspect of the terrain, this is
 	// FAR more efficient and easier to understand.
 	blocks = (PostcompVertexPtr)calloc(numVertices+1, sizeof(PostcompVertex));
-	gosASSERT(blocks != NULL);
+	if (!blocks)
+	{
+		// gosASSERT is compiled out, and no terrain can be drawn without its vertices
+		STOP(("No RAM for the terrain vertices (%ld)",numVertices));
+		return;
+	}
 
 	PostcompVertex* pTmp = blocks;
 

@@ -127,6 +127,7 @@ long CraterManager::init (long numCraters, const char *craterFileName)
 		maxCraters = 0;
 		return(-1);
 	}
+	// cppcheck-suppress memsetClassFloat ; all bits set is the empty-slot mark (craterShapeId == -1) the update and render loops test; the floats are written before they are read
 	memset(craterList,-1,maxCraters * sizeof(CraterData));
 
 	numCraterTextures = MAX_CRATER_TEXTURES;
