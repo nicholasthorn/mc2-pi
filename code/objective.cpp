@@ -604,6 +604,20 @@ bool CCaptureOrDestroySpecificEnemyUnit::Read( FitIniFile* missionFile )
 			m_pUnitWID = 0;
 	}
 
+	// who holds it at mission start (FailureStatus); a save keeps it
+	if (missionFile->readIdLong("StartTeamID", m_startTeam) != NO_ERR) {
+		GameObjectPtr unit = ObjectManager ? ObjectManager->getByWatchID(m_pUnitWID) : nullptr;
+		m_startTeam = unit ? unit->getTeamId() : -1;
+	}
+
+	return true;
+}
+
+bool CCaptureOrDestroySpecificEnemyUnit::Save( FitIniFile* file )
+{
+	if (!CSpecificEnemyUnitObjectiveCondition::Save(file))
+		return false;
+	file->writeIdLong( "StartTeamID", m_startTeam );
 	return true;
 }
 
@@ -649,6 +663,20 @@ bool CCaptureOrDestroySpecificStructure::Read( FitIniFile* missionFile )
 			m_pBuildingWID = 0;
 	}
 
+	// who holds it at mission start (FailureStatus); a save keeps it
+	if (missionFile->readIdLong("StartTeamID", m_startTeam) != NO_ERR) {
+		GameObjectPtr building = ObjectManager ? ObjectManager->getByWatchID(m_pBuildingWID) : nullptr;
+		m_startTeam = building ? building->getTeamId() : -1;
+	}
+
+	return true;
+}
+
+bool CCaptureOrDestroySpecificStructure::Save( FitIniFile* file )
+{
+	if (!CSpecificStructureObjectiveCondition::Save(file))
+		return false;
+	file->writeIdLong( "StartTeamID", m_startTeam );
 	return true;
 }
 
@@ -667,6 +695,33 @@ objective_status_type CCaptureOrDestroySpecificStructure::Status()
 	{
 		return OS_UNDETERMINED;
 	}
+}
+
+// As failure conditions ("defend the base": fail if it is captured or
+// destroyed) these name something the objective's own team often holds from
+// mission start, which Status() counts as captured at once. Captured here means
+// taken from whoever held it at mission start: by another team if the
+// objective's own did, by the objective's team otherwise (as Status() has it).
+static bool CapturedFromStart (long startTeam, long team, long alignment) {
+	return (startTeam == alignment) ? (team != alignment) : (team == alignment);
+}
+
+objective_status_type CCaptureOrDestroySpecificEnemyUnit::FailureStatus() {
+	MoverPtr unit = static_cast<MoverPtr>(ObjectManager->getByWatchID(m_pUnitWID));
+	if (!unit)
+		return OS_UNDETERMINED;
+	if (MoverIsDeadOrDisabled(unit) || CapturedFromStart(m_startTeam, unit->getTeamId(), Alignment()))
+		return OS_SUCCESSFUL;
+	return OS_UNDETERMINED;
+}
+
+objective_status_type CCaptureOrDestroySpecificStructure::FailureStatus() {
+	Building* building = static_cast<Building*>(ObjectManager->getByWatchID(m_pBuildingWID));
+	if (!building)
+		return OS_UNDETERMINED;
+	if (building->isDestroyed() || CapturedFromStart(m_startTeam, building->getTeamId(), Alignment()))
+		return OS_SUCCESSFUL;
+	return OS_UNDETERMINED;
 }
 
 objective_status_type CDeadOrFledAllEnemyUnits::Status() {
