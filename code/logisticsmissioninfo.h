@@ -202,6 +202,8 @@ class LogisticsMissionInfo
 
 		FILE_LIST				additionalPurchaseFiles;
 
+		MissionGroup*			groupAt( long stage ) const;
+		MissionInfo*			infoAt( long stage, long mission ) const;
 		MissionGroup*			currentGroup() const;
 		MissionInfo*			currentInfo() const;
 		LogisticsMissionInfo::MissionInfo* getPreviousMission();

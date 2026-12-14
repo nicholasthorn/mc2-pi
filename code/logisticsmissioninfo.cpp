@@ -35,23 +35,35 @@ LogisticsMissionInfo::LogisticsMissionInfo()
 //	maxTeams = maxPlayers = 2;
 }
 
+// A group, or NULL when there is none at that stage.
+LogisticsMissionInfo::MissionGroup* LogisticsMissionInfo::groupAt( long stage ) const
+{
+	if ( !groups || stage < 0 || stage >= groupCount )
+		return nullptr;
+	return &groups[stage];
+}
+
+// A mission of a group, or NULL when there is none at that slot.
+LogisticsMissionInfo::MissionInfo* LogisticsMissionInfo::infoAt( long stage, long mission ) const
+{
+	MissionGroup* pGroup = groupAt( stage );
+	if ( !pGroup || mission < 0 || mission >= pGroup->infos.Count() )
+		return nullptr;
+	return pGroup->infos[mission];
+}
+
 // The group being played, or NULL when there is none: no campaign loaded, a
 // refused campaign file, or a finished campaign (currentStage == groupCount).
 LogisticsMissionInfo::MissionGroup* LogisticsMissionInfo::currentGroup() const
 {
-	if ( !groups || currentStage < 0 || currentStage >= groupCount )
-		return nullptr;
-	return &groups[currentStage];
+	return groupAt( currentStage );
 }
 
 // The mission being played, or NULL before one is chosen (currentMission -1)
 // or when there is no current group.
 LogisticsMissionInfo::MissionInfo* LogisticsMissionInfo::currentInfo() const
 {
-	MissionGroup* pGroup = currentGroup();
-	if ( !pGroup || currentMission < 0 || currentMission >= pGroup->infos.Count() )
-		return nullptr;
-	return pGroup->infos[currentMission];
+	return infoAt( currentStage, currentMission );
 }
 
 LogisticsMissionInfo::~LogisticsMissionInfo()
@@ -1212,12 +1224,9 @@ bool	LogisticsMissionInfo::skipPurchasing()
 // the current slot (Vulkan remaster af81230e8).
 LogisticsMissionInfo::MissionInfo* LogisticsMissionInfo::getPreviousMission()
 {
-	if ( !groups || !lastMissionName.Length() || lastStage < 0 || lastStage >= groupCount )
+	if ( !lastMissionName.Length() )
 		return NULL;
-	MissionGroup* pGroup = &groups[lastStage];
-	if ( lastMission < 0 || lastMission >= pGroup->infos.Count() )
-		return NULL;
-	return pGroup->infos[lastMission];
+	return infoAt( lastStage, lastMission );
 }
 
 bool LogisticsMissionInfo::isSingleMission() const

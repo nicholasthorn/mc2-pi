@@ -159,7 +159,7 @@ TEST_CASE("objective: a protected unit of the player's team fails it only once d
 	ProtectObjective p;
 	CHECK(p.protectedUnit.Status() == OS_SUCCESSFUL);	// as a success condition: captured
 	CHECK(p.objective.Status() == OS_UNDETERMINED);
-	CHECK(p.objective.Status() == OS_UNDETERMINED);
+	CHECK(p.objective.Status() == OS_UNDETERMINED);	// and on the next frame
 	units[1].dead = true;
 	CHECK(p.objective.Status() == OS_FAILED);
 	CHECK(p.objective.m_changedStatus);

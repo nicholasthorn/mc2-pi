@@ -4,9 +4,10 @@
 
 //----------------------------------------------------------------------------------
 // Include Files
+#include<climits>
+
 #ifndef ABL_H
 #include"abl.h"
-#include<climits>
 #endif
 
 #ifndef MCLIB_H

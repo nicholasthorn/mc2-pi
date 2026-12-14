@@ -18,7 +18,7 @@ Status: in progress; the table below is the summary (updated 2026-12-14). Writte
 | 9 SDL3 | landed; hardware checks not run | #219, #234 | |
 | 10 Stuff to glm | G1 and G2 open; G3 waits on the fused multiply-add decision | | #241, #242 |
 | 11 Modernisations | ratchet, gates, logging, heap slices 1-3 and slice 4 `mclib/` landed; the rest of slices 4-6 open | #218, #221, #222, #223, #228, #229, #238, #239 | #240, #243, #244, #245 |
-| 12 Tests | five batches landed; gameplay fixes open (decided: seven fixed, difficulty kept) | #220, #225, #233, #237 | gameplay PR |
+| 12 Tests | five batches landed; gameplay fixes open (decided: seven fixed, difficulty kept) | #220, #225, #233, #237 | #248 |
 | 13 File splits | not started | | |
 | 14 Pure-logic headers | open, licence to confirm | | #232 |
 | 15 30 Hz tick | not started | | |
@@ -199,7 +199,7 @@ or layout around it move towards theirs.
     slots, movie mode after an early outro, a doubled radio cue, path-map
     header and area limits; tests can now compile a single game function).
     The eight stock-gameplay bugs were decided 2026-12-14: seven fixed in
-    the gameplay PR, with a protected-unit objective found alongside
+    #248, with a protected-unit objective found alongside
     (medium weight class, `getPathExists`, objective flags, zero-threat
     targets, vehicle capture, ABL arrays, campaign results); the enemy
     difficulty modifier kept as shipped. Many of the remaining remaster
