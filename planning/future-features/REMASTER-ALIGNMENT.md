@@ -136,7 +136,9 @@ or layout around it move towards theirs.
     - The heap: landed (#223), with the plan, `HEAP-TO-CRT.md`, and its
       first slice, the dead free-list allocator removed. Slice 2, `UserHeap`
       straight to the C runtime, landed (#228); slice 3, `HeapManager` on
-      `calloc`, is #229. Slices 4 to 6 are still to do.
+      `calloc`, is #229. Slice 4 (the per-class `operator new`) is #239 and
+      #240; slice 5 (the call sites and the named heaps) is #243 for `mclib/` and
+      #244 for `code/`.
 12. **Tests** (M, ongoing): take their doctest cases (about 3,000) wherever
     the code under test matches ours.
 
