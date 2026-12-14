@@ -32,7 +32,7 @@ int PriorityQueue::init (int max, int keyMinValue) {
 
 	//-------------------------
 	// Create the queue list...
-	pqList = (PQNode*)systemHeap->Malloc(sizeof(PQNode) * (max + 2));
+	pqList = (PQNode*)malloc(sizeof(PQNode) * (max + 2));
 	gosASSERT (pqList != NULL);
 
 	//----------------------------------------------------------------------
@@ -196,7 +196,7 @@ int PriorityQueue::findByKey (int32_t key, uint32_t id, int startIndex/* = 1*/) 
 	
 void PriorityQueue::destroy (void) {
 
-	systemHeap->Free(pqList);
+	free(pqList);
 	pqList = NULL;
 	maxItems = 0;
 	numItems = 0;

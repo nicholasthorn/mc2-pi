@@ -164,13 +164,9 @@ long TerrainTextures::init (const char *fileName, const char *baseName)
 
 	FullPathFileName txmFileName;
 
-	//--------------------------------------------------------
-	// First setup the user heap with amount of RAM requested
-	tileHeap = new UserHeap;
-	gosASSERT(tileHeap != NULL);
-
-	tileRAMHeap = new UserHeap;
-	gosASSERT(tileRAMHeap != NULL);
+	// Until update() purges the load-time tables (it ran once per load
+	// while the tile heaps lived here).
+	tilesLoaded = true;
 
 	txmFileName.init(texturePath,fileName,".FIT");
 
@@ -202,38 +198,32 @@ long TerrainTextures::init (const char *fileName, const char *baseName)
 	result = textureFile.readIdULong("TextureMemSize",terrainTileCacheSize);
 	gosASSERT(result == NO_ERR);
 
-	result = tileHeap->init(65536,"TextureRAM");
-	gosASSERT(result == NO_ERR);
-
-	result = tileRAMHeap->init(terrainTileCacheSize,"TextureRAM");
-	gosASSERT(result == NO_ERR);
-
-	localBaseName = (char *)tileRAMHeap->Malloc(strlen(baseName)+1);
+	localBaseName = (char *)malloc(strlen(baseName)+1);
 	strcpy(localBaseName,baseName);
 
 	//--------------------------------------------------------
 	// Create the lists of pointers to the textures.
-	textures = (TerrainTXMPtr)tileHeap->Malloc(numTxms * sizeof(TerrainTXM));
+	textures = (TerrainTXMPtr)malloc(numTxms * sizeof(TerrainTXM));
 	gosASSERT(textures != NULL);
 
 	memset(textures,-1,numTxms * sizeof(TerrainTXM));
 
-	types = (MC_TerrainTypePtr)tileRAMHeap->Malloc(numTypes * sizeof(MC_TerrainType));
+	types = (MC_TerrainTypePtr)malloc(numTypes * sizeof(MC_TerrainType));
 	gosASSERT(types != NULL);
 
 	memset(types,0,numTypes * sizeof(MC_TerrainType));
 
-	overlays = (MC_OverlayTypePtr)tileRAMHeap->Malloc(numOverlays * sizeof(MC_OverlayType));
+	overlays = (MC_OverlayTypePtr)malloc(numOverlays * sizeof(MC_OverlayType));
 	gosASSERT(overlays != NULL);
 
 	memset(overlays, 0, numOverlays * sizeof(MC_OverlayType));
 
-	details = (MC_DetailTypePtr)tileHeap->Malloc(numDetails * sizeof(MC_DetailType));
+	details = (MC_DetailTypePtr)malloc(numDetails * sizeof(MC_DetailType));
 	gosASSERT(details != NULL);
 
 	memset(details, 0, numDetails * sizeof(MC_DetailType));
 
-	transitions = (TransitionTypePtr)tileRAMHeap->Malloc(numTransitions * sizeof(TransitionType));
+	transitions = (TransitionTypePtr)malloc(numTransitions * sizeof(TransitionType));
 	gosASSERT(transitions != NULL);
 
 	memset(transitions, -1, numTransitions * sizeof(TransitionType));
@@ -254,13 +244,13 @@ long TerrainTextures::init (const char *fileName, const char *baseName)
 			char tmpy[2048];
 			result = textureFile.readIdString("TerrainName",tmpy,2047);
 			gosASSERT(result == NO_ERR);
-			types[i].terrainName = (char *)tileRAMHeap->Malloc(strlen(tmpy)+1);
+			types[i].terrainName = (char *)malloc(strlen(tmpy)+1);
 			gosASSERT(types[i].terrainName != NULL);
 			strcpy(types[i].terrainName,tmpy);
 	
 			result = textureFile.readIdString("MaskName",tmpy,2047);
 			gosASSERT(result == NO_ERR);
-			types[i].maskName = (char *)tileRAMHeap->Malloc(strlen(tmpy)+1);
+			types[i].maskName = (char *)malloc(strlen(tmpy)+1);
 			gosASSERT(types[i].maskName != NULL);
 			strcpy(types[i].maskName,tmpy);
 	
@@ -295,13 +285,13 @@ long TerrainTextures::init (const char *fileName, const char *baseName)
 	{
 		if ((i && (types[i].terrainId != types[0].terrainId)) || !i)
 		{
-			types[i].textureData = (MemoryPtr *)tileRAMHeap->Malloc(sizeof(MemoryPtr) * MC_MAX_MIP_LEVELS);
+			types[i].textureData = (MemoryPtr *)malloc(sizeof(MemoryPtr) * MC_MAX_MIP_LEVELS);
 			gosASSERT(types[i].textureData != NULL);
 			
 			// cppcheck-suppress pointerSize ; an array of MemoryPtr: element size is the pointer size
 			memset(types[i].textureData,0,sizeof(MemoryPtr) * MC_MAX_MIP_LEVELS);
 
-			types[i].maskData = (MemoryPtr *)tileRAMHeap->Malloc(sizeof(MemoryPtr) * MC_MASK_NUM * MC_MAX_MIP_LEVELS);
+			types[i].maskData = (MemoryPtr *)malloc(sizeof(MemoryPtr) * MC_MASK_NUM * MC_MAX_MIP_LEVELS);
 			gosASSERT(types[i].maskData != NULL);
 			
 			// cppcheck-suppress pointerSize ; an array of MemoryPtr: element size is the pointer size
@@ -314,7 +304,7 @@ long TerrainTextures::init (const char *fileName, const char *baseName)
 		}
 		else if (i && (types[i].terrainId == types[0].terrainId))
 		{
-			MemoryPtr ourRAM = (MemoryPtr)tileRAMHeap->Malloc(16 * 16 * sizeof(DWORD));
+			MemoryPtr ourRAM = (MemoryPtr)malloc(16 * 16 * sizeof(DWORD));
 			gosASSERT(ourRAM != NULL);
 			
 			memset(ourRAM,0,16 * 16 * sizeof(DWORD));
@@ -345,7 +335,7 @@ long TerrainTextures::init (const char *fileName, const char *baseName)
 		char tmpy[2048];
 		result = textureFile.readIdString("OverlayName",tmpy,2047);
 		gosASSERT(result == NO_ERR);
-		overlays[i].overlayName = (char *)tileRAMHeap->Malloc(strlen(tmpy)+1);
+		overlays[i].overlayName = (char *)malloc(strlen(tmpy)+1);
 		gosASSERT(overlays[i].overlayName != NULL);
 		strcpy(overlays[i].overlayName,tmpy);
 
@@ -368,7 +358,7 @@ long TerrainTextures::init (const char *fileName, const char *baseName)
 	// Now preload the overlay texture data 
 	for (int i=0;i<numOverlays;i++)
 	{
-		overlays[i].overlayData = (MemoryPtr *)tileRAMHeap->Malloc(sizeof(MemoryPtr) * overlays[i].numTextures * MC_MAX_MIP_LEVELS);
+		overlays[i].overlayData = (MemoryPtr *)malloc(sizeof(MemoryPtr) * overlays[i].numTextures * MC_MAX_MIP_LEVELS);
 		gosASSERT(overlays[i].overlayData != NULL);
 		
 		// cppcheck-suppress pointerSize ; an array of MemoryPtr: element size is the pointer size
@@ -401,7 +391,7 @@ long TerrainTextures::init (const char *fileName, const char *baseName)
 		char tmpy[2048];
 		result = textureFile.readIdString("DetailName",tmpy,2047);
 		gosASSERT(result == NO_ERR);
-		details[i].detailName = (char *)tileRAMHeap->Malloc(strlen(tmpy)+1);
+		details[i].detailName = (char *)malloc(strlen(tmpy)+1);
 		gosASSERT(details[i].detailName != NULL);
 		strcpy(details[i].detailName,tmpy);
 
@@ -421,7 +411,7 @@ long TerrainTextures::init (const char *fileName, const char *baseName)
 	// Now preload the detail texture data 
 	for (int i=0;i<numDetails;i++)
 	{
-		details[i].detailData = (MemoryPtr *)tileRAMHeap->Malloc(sizeof(MemoryPtr) * details[i].numDetails * MC_MAX_MIP_LEVELS);
+		details[i].detailData = (MemoryPtr *)malloc(sizeof(MemoryPtr) * details[i].numDetails * MC_MAX_MIP_LEVELS);
 		gosASSERT(details[i].detailData != NULL);
 		
 		// cppcheck-suppress pointerSize ; an array of MemoryPtr: element size is the pointer size
@@ -632,7 +622,7 @@ long TerrainTextures::initTexture (long typeNum)
 	
 			tgaFile.seek(0);
 	
-			MemoryPtr ourRAM = (MemoryPtr)tileRAMHeap->Malloc(mipSize * mipSize * sizeof(DWORD));
+			MemoryPtr ourRAM = (MemoryPtr)malloc(mipSize * mipSize * sizeof(DWORD));
 			gosASSERT(ourRAM != NULL);
 	
 			loadTGATexture(&tgaFile,ourRAM,mipSize,mipSize);
@@ -704,7 +694,7 @@ void TerrainTextures::initMask (long typeNum)
 			tgaFile.open(fileName);
 			gosASSERT(result == NO_ERR);
 
-			MemoryPtr ourRAM = (MemoryPtr)tileRAMHeap->Malloc(mipSize * mipSize * sizeof(BYTE));
+			MemoryPtr ourRAM = (MemoryPtr)malloc(mipSize * mipSize * sizeof(BYTE));
 			gosASSERT(ourRAM != NULL);
 
 			loadTGAMask(&tgaFile,ourRAM,mipSize,mipSize);
@@ -764,7 +754,7 @@ long TerrainTextures::initOverlay (long overlayNum, long txmNum, char *txmName)
 			result = tgaFile.open(fileName);
 			gosASSERT(result == NO_ERR);
 
-			MemoryPtr ourRAM = (MemoryPtr)tileRAMHeap->Malloc(mipSize * mipSize * sizeof(DWORD));
+			MemoryPtr ourRAM = (MemoryPtr)malloc(mipSize * mipSize * sizeof(DWORD));
 			gosASSERT(ourRAM != NULL);
 
 			loadTGATexture(&tgaFile,ourRAM,mipSize,mipSize);
@@ -1306,7 +1296,7 @@ long TerrainTextures::createTransition (DWORD typeInfo, DWORD overlayInfo)
 
 			//-------------------------------------------------------
 			// This one does not exist.  Make it.
-			MemoryPtr ourRAM = (MemoryPtr)tileRAMHeap->Malloc(mipSize * mipSize * sizeof(DWORD));
+			MemoryPtr ourRAM = (MemoryPtr)malloc(mipSize * mipSize * sizeof(DWORD));
 
 			BYTE v0Type = typeInfo & 0x000000ff;
 			BYTE v1Type = typeInfo >> 8;
@@ -1454,7 +1444,7 @@ long TerrainTextures::createTransition (DWORD typeInfo, DWORD overlayInfo)
 			if (kmp == 0)
 				txmResult = result;
 
-			tileRAMHeap->Free(ourRAM);
+			free(ourRAM);
 			free(lzBuffer);
 		}
 
@@ -1584,7 +1574,7 @@ long TerrainTextures::setDetail (DWORD typeInfo, DWORD frameNum)
 //---------------------------------------------------------------------------
 void TerrainTextures::update (void)
 {
-	if (tileRAMHeap)
+	if (tilesLoaded)
 	{
 		//We can now safely purge all transitions cause the MC2 texture manager has them all!!
 		numTypes = 0;
@@ -1612,8 +1602,7 @@ void TerrainTextures::update (void)
 
 		localBaseName = NULL;
 
-		delete tileRAMHeap;
-		tileRAMHeap = NULL;
+		tilesLoaded = false;
 	}
 }
 
@@ -1621,9 +1610,6 @@ void TerrainTextures::update (void)
 void TerrainTextures::destroy (void)
 {
 	update();
-
-	delete tileHeap;
-	tileHeap = NULL;
 }
 
 //---------------------------------------------------------------------------

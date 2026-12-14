@@ -65,6 +65,9 @@ cmake --build build
 cmake -S . -B build-gles -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DMC2_GLES=ON
 cmake --build build-gles
 
+# Linux / WSL, one of several worktrees: builds that share ccache and SDL3 (prints the build dir)
+scripts/configure_build.sh --name <worktree> [--gles]
+
 # Windows MSVC (extract 3rdparty.zip first)
 cmake -S . -B build64 -G "Visual Studio 17 2022" -A x64 -DCMAKE_PREFIX_PATH=<abs path>/3rdparty -DCMAKE_LIBRARY_ARCHITECTURE=x64
 cmake --build build64 --config RelWithDebInfo --target mc2 mc2_tests

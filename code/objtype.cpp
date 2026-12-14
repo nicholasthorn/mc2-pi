@@ -70,8 +70,6 @@
 //---------------------------------------------------------------------------
 
 PacketFilePtr			ObjectTypeManager::objectFile = NULL;
-UserHeapPtr				ObjectTypeManager::objectTypeCache = NULL;
-UserHeapPtr				ObjectTypeManager::objectCache = NULL;
 long					ObjectTypeManager::bridgeTypeHandle = 0xFFFFFFFF;
 long					ObjectTypeManager::forestTypeHandle = 0xFFFFFFFF;
 long					ObjectTypeManager::wallHeavyTypeHandle = 0xFFFFFFFF;
@@ -112,7 +110,7 @@ GameObjectPtr ObjectType::createInstance (void) {
 void ObjectType::destroy (void) {
 
 	// Nothing at the moment!
-	ObjectTypeManager::objectTypeCache->Free(appearName);
+	free(appearName);
 	appearName = NULL;
 }
 		
@@ -141,7 +139,7 @@ long ObjectType::init (FitIniFilePtr objFile) {
 	result = objFile->readIdString("AppearanceName",apprName,511);
 	if (result == NO_ERR)
 	{
-		appearName = (char *)ObjectTypeManager::objectTypeCache->Malloc(strlen(apprName)+1);
+		appearName = (char *)malloc(strlen(apprName)+1);
 		strcpy(appearName,apprName);
 	}
 
@@ -275,7 +273,7 @@ long ObjectTypeManager::openProfile (long objTypeNum, FitIniFile& profile) {
 }
 
 //---------------------------------------------------------------------------
-long ObjectTypeManager::init (const char* objectFileName, long objectTypeCacheSize, long objectCacheSize, long maxObjectTypes) {
+long ObjectTypeManager::init (const char* objectFileName, long maxObjectTypes) {
 
 	FullPathFileName objectName;
 	objectName.init(objectPath,objectFileName,".pak");
@@ -288,24 +286,8 @@ long ObjectTypeManager::init (const char* objectFileName, long objectTypeCacheSi
 	if (result != NO_ERR)
 		return(result);
 		
-	objectTypeCache = new UserHeap;
-	if (!objectTypeCache)
-		return NO_RAM_FOR_OBJECT_TYPE_CACHE;
-
-	result = objectTypeCache->init(objectTypeCacheSize,"ObjectTypeHeap");
-	if (result != NO_ERR)
-		return(result);
-	
-	objectCache = new UserHeap;
-	if (!objectCache)
-		return NO_RAM_FOR_OBJECT_CACHE;
-
-	result = objectCache->init(objectCacheSize,"ObjectHeap");
-	if (result != NO_ERR)
-		return(result);
-
 	numObjectTypes = maxObjectTypes;
-	table = (ObjectTypePtr*)objectTypeCache->Malloc(sizeof(ObjectTypePtr) * numObjectTypes);
+	table = (ObjectTypePtr*)malloc(sizeof(ObjectTypePtr) * numObjectTypes);
 	if (!table)
 		Fatal(0, " ObjectTypeManager.init: unable to create table ");
 	for (long i = 0; i < numObjectTypes; i++)
@@ -336,7 +318,7 @@ void ObjectTypeManager::destroy(void)
 {
 	if (table) 
 	{
-		objectTypeCache->Free(table);
+		free(table);
 		table = NULL;
 		numObjectTypes = 0;
 	}
@@ -350,17 +332,6 @@ void ObjectTypeManager::destroy(void)
 
 	closeMovObjFile();
 
-	if (objectTypeCache) 
-	{
-		delete objectTypeCache;
-		objectTypeCache = NULL;
-	}
-
-	if (objectCache) 
-	{
-		delete objectCache;
-		objectCache = NULL;
-	}
 }
 
 //---------------------------------------------------------------------------

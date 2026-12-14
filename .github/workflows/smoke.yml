@@ -10,9 +10,12 @@ name: Smoke
 #     (scripts/ci_multiplayer.sh): every step below, on all three configurations,
 #     except as the last item says.
 #   - other code PRs: the five missions on all three and the replay; of the
-#     multiplayer steps, the host and the two-process battle on the sanitized job,
-#     no game modes. Sanitized because most multiplayer crashes so far were found
-#     there, with the stack that names them.
+#     multiplayer steps, the host and the two-process battle on the sanitized
+#     build, no game modes. Sanitized because most multiplayer crashes so far
+#     were found there, with the stack that names them.
+#   - the sanitized configuration is two jobs that run side by side, one for the
+#     missions and one for the multiplayer steps ("part: net"), so neither
+#     waits for the other.
 #   - nightly and on demand only: the steps named "Exhaustive", which look for
 #     what a PR's run is too short to find. Nobody waits on these. Their network
 #     steps run on the sanitized job only, for the reason above.
@@ -117,7 +120,7 @@ jobs:
     if: needs.changes.outputs.skip != 'true'
     runs-on: ubuntu-24.04
     outputs:
-      key: ${{ steps.key.outputs.key }}
+      key: ${{ steps.use.outputs.key }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -125,41 +128,56 @@ jobs:
       - uses: ./.github/actions/mc2-downloads   # GNS and SDL3 (the data tools pull them in)
         with:
           sdl3: true
-      # Rebuild only when mc2srcdata or the data tools change. Data is
-      # platform independent, so the arm64 job reuses this cache. The tools
-      # link all of mclib (with mlr, stuff, gosfx) and GameOS, so all of it
-      # is hashed: a rebuild costs about two minutes.
+      # Data is platform independent, so the arm64 job reuses this cache. The
+      # key has two parts: mc2srcdata with the data tools' own sources, and the
+      # engine the tools link (all of mclib, with mlr, stuff, gosfx, and GameOS).
+      #   - nightly and manual runs want both parts to match, so the data is
+      #     rebuilt with the day's engine (about four minutes) and saved where
+      #     every PR can read it.
+      #   - a PR takes the newest data whose first part matches, whatever engine
+      #     built it: nearly every code PR changes mclib or GameOS, and rebuilding
+      #     for each held the smoke jobs back four minutes a run. A PR that
+      #     changes the data tools or build_gamedata.sh still rebuilds. A PR
+      #     whose engine change alters what the tools write is not run against
+      #     its own data until the nightly run after it lands.
       - name: Cache key
         id: key
         run: |
           sha=$(git ls-remote https://github.com/alariq/mc2srcdata.git HEAD | cut -c1-12)
-          echo "key=gamedata-$sha-${{ hashFiles('data_tools/**', 'text_tool/**', 'mclib/**', 'GameOS/**', 'scripts/build_gamedata.sh') }}" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@v6
+          tools="gamedata-$sha-${{ hashFiles('data_tools/**', 'text_tool/**', 'scripts/build_gamedata.sh') }}"
+          echo "tools=$tools" >> "$GITHUB_OUTPUT"
+          echo "full=$tools-${{ hashFiles('mclib/**', 'GameOS/**') }}" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v6
         id: cache
         with:
           path: gamedata
-          key: ${{ steps.key.outputs.key }}
+          key: ${{ steps.key.outputs.full }}
+          restore-keys: ${{ github.event_name == 'pull_request' && format('{0}-', steps.key.outputs.tools) || '' }}
           lookup-only: true
+      # The key the smoke jobs restore: the one found, or the one built below.
+      - name: Data to use
+        id: use
+        run: echo "key=${{ steps.cache.outputs.cache-matched-key || steps.key.outputs.full }}" | tee -a "$GITHUB_OUTPUT"
       - name: Install dependencies
-        if: steps.cache.outputs.cache-hit != 'true'
+        if: steps.cache.outputs.cache-matched-key == ''
         run: scripts/ci_linux_deps.sh
       - name: Build data tools
-        if: steps.cache.outputs.cache-hit != 'true'
+        if: steps.cache.outputs.cache-matched-key == ''
         run: |
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DMC2_BUILD_TESTS=OFF
           cmake --build build --target aseconv makefst makersp pak text_tool
       # Only movies/ is in Git LFS: skip the LFS download entirely (it would
       # count against the upstream repo's bandwidth) and build without movies.
       - name: Build game data
-        if: steps.cache.outputs.cache-hit != 'true'
+        if: steps.cache.outputs.cache-matched-key == ''
         run: |
           GIT_LFS_SKIP_SMUDGE=1 git clone -q --depth 1 https://github.com/alariq/mc2srcdata.git srcdata
           scripts/build_gamedata.sh --src-data srcdata --build-dir build --out gamedata --no-movies
       - uses: actions/cache/save@v6
-        if: steps.cache.outputs.cache-hit != 'true'
+        if: steps.cache.outputs.cache-matched-key == ''
         with:
           path: gamedata
-          key: ${{ steps.key.outputs.key }}
+          key: ${{ steps.key.outputs.full }}
 
   smoke:
     name: Smoke ${{ matrix.name }}
@@ -182,6 +200,13 @@ jobs:
             os: ubuntu-24.04
             gles: "OFF"
             sanitize: address,undefined
+          # The sanitized build again, for its multiplayer steps only: as one job
+          # they took 23 minutes of a PR's run against 9 for the slowest other.
+          - name: Linux x64 (desktop GL, ASan + UBSan), multiplayer
+            os: ubuntu-24.04
+            gles: "OFF"
+            sanitize: address,undefined
+            part: net
     env:
       # Sanitizer runtime options (only matter for the sanitize entry).
       # alloc_dealloc_mismatch: Mesa's swrast driver trips it while loading.
@@ -199,9 +224,11 @@ jobs:
           install: true
           packages: xvfb xauth libgl1-mesa-dri
           sdl3: true
+      # Saved by the nightly and manual runs only (see ci.yml): PR runs restore.
       - uses: hendrikmuhs/ccache-action@v1.2
         with:
           key: smoke-${{ matrix.os }}-gles${{ matrix.gles }}${{ matrix.sanitize && '-san' || '' }}
+          save: ${{ github.event_name != 'pull_request' }}
       - name: Build
         run: |
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo \
@@ -218,6 +245,7 @@ jobs:
       - name: Smoke
         # Longer runs reach combat, triggers and in-mission videos; 300 frames
         # missed a crash that 3000 found.
+        if: matrix.part != 'net'
         run: >
           scripts/smoke.sh --game-dir gamedata --build-dir build --missions "$MISSIONS"
           --frames ${{ matrix.frames || 3000 }} --timeout 1200 --log-dir smoke-logs
@@ -232,9 +260,13 @@ jobs:
       - name: Multiplayer host (no network)
         # The host's side of the multiplayer code on two-player maps. Units idle
         # on mc2_m09; the scenario makes them fight on mc2_m08, damage on.
-        if: needs.changes.outputs.multiplayer != 'false' || matrix.sanitize
+        if: matrix.part == 'net' || (needs.changes.outputs.multiplayer != 'false' && !matrix.sanitize)
+        # --build-dir (the game and its shaders into gamedata, which the later steps
+        # run from) in the multiplayer job only, which has no five-mission step
+        # to do it. Not in the others: the copy is already there, and making it
+        # again failed on arm64 with "Text file busy".
         run: |
-          scripts/smoke.sh --game-dir gamedata --missions "mc2_m09" --frames 3000 \
+          scripts/smoke.sh --game-dir gamedata ${{ matrix.part == 'net' && '--build-dir build' || '' }} --missions "mc2_m09" --frames 3000 \
             --ui "" --nethost 2 --timeout 1200 --log-dir smoke-logs/nethost
           scripts/smoke.sh --game-dir gamedata --missions "mc2_m08" --frames 3000 \
             --ui "" --nethost 2 --scenario "$PWD/bench/nethost_m08.fit" --timeout 1200 \
@@ -242,7 +274,7 @@ jobs:
       - name: Multiplayer, two processes
         # A host and a client on this machine play a battle to its result, on a
         # clean network and then at the plan's bar: 100 ms each way and 2% loss.
-        if: needs.changes.outputs.multiplayer != 'false' || matrix.sanitize
+        if: matrix.part == 'net' || (needs.changes.outputs.multiplayer != 'false' && !matrix.sanitize)
         run: |
           scripts/net_smoke.sh --game-dir gamedata --log-dir smoke-logs/net
           scripts/net_smoke.sh --game-dir gamedata --lag-ms 100 --loss-percent 2 --log-dir smoke-logs/net-lag
@@ -256,7 +288,7 @@ jobs:
       - name: Multiplayer, the game modes
         # Each of the stock maps' modes, on a map of that mode. Where an HQ decides it,
         # the host's team takes one partway in, so it must win.
-        if: needs.changes.outputs.multiplayer != 'false'
+        if: needs.changes.outputs.multiplayer != 'false' && (matrix.part == 'net' || !matrix.sanitize)
         run: |
           capture="--scenario $PWD/bench/net_capture.fit --expect-winner 0 --world-events no"
           scripts/net_smoke.sh --game-dir gamedata --mission mc2_m08 $capture --log-dir smoke-logs/net-capture-base
@@ -288,19 +320,19 @@ jobs:
       # not hide another, but not without the game data, which is only restored
       # after a good build.
       - name: Exhaustive, the rest of the campaign
-        if: ${{ !cancelled() && steps.gamedata.outcome == 'success' && github.event_name != 'pull_request' }}
+        if: ${{ !cancelled() && steps.gamedata.outcome == 'success' && github.event_name != 'pull_request' && matrix.part != 'net' }}
         run: >
           scripts/smoke.sh --game-dir gamedata --missions "$OTHER_MISSIONS" --ui ""
           --frames 3000 --timeout 1200 --log-dir smoke-logs/campaign
       - name: Exhaustive, the multiplayer maps
-        if: ${{ !cancelled() && steps.gamedata.outcome == 'success' && github.event_name != 'pull_request' }}
+        if: ${{ !cancelled() && steps.gamedata.outcome == 'success' && github.event_name != 'pull_request' && (matrix.part == 'net' || !matrix.sanitize) }}
         run: >
           scripts/smoke.sh --game-dir gamedata --missions "$OTHER_NET_MAPS" --frames 3000
           --ui "" --nethost 2 --timeout 1200 --log-dir smoke-logs/nethost-maps
       - name: Exhaustive, a bad network
         # The far end of the plan's range. NETWORKING.md has this battle playing
         # to a result with no armour differences.
-        if: ${{ !cancelled() && steps.gamedata.outcome == 'success' && github.event_name != 'pull_request' && matrix.sanitize }}
+        if: ${{ !cancelled() && steps.gamedata.outcome == 'success' && github.event_name != 'pull_request' && matrix.part == 'net' }}
         run: >
           scripts/net_smoke.sh --game-dir gamedata --lag-ms 250 --loss-percent 5
           --log-dir smoke-logs/net-bad
@@ -309,7 +341,7 @@ jobs:
         # need a rare moment: one here took a vehicle killed in the few seconds
         # before its VTOL landed, and 50 local games missed it. Every repeat runs,
         # so a failure shows how often it happens.
-        if: ${{ !cancelled() && steps.gamedata.outcome == 'success' && github.event_name != 'pull_request' && matrix.sanitize }}
+        if: ${{ !cancelled() && steps.gamedata.outcome == 'success' && github.event_name != 'pull_request' && matrix.part == 'net' }}
         run: |
           failed=0
           for i in $(seq "$SUPPORT_REPEATS"); do
@@ -320,6 +352,6 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: smoke-logs-${{ matrix.os }}-gles${{ matrix.gles }}${{ matrix.sanitize && '-san' || '' }}
+          name: smoke-logs-${{ matrix.os }}-gles${{ matrix.gles }}${{ matrix.sanitize && '-san' || '' }}${{ matrix.part && format('-{0}', matrix.part) || '' }}
           path: smoke-logs
           retention-days: 14
