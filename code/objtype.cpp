@@ -86,18 +86,13 @@ unsigned long			NextIdNumber = 0x30000001;		//Big number to indicate
 //* OBJECTTYPE class
 //***************************************************************************
 
-void* ObjectType::operator new (size_t ourSize) {
-
-	void* result = ObjectTypeManager::objectTypeCache->Malloc(ourSize);
-	return(result);
-}
-
-//---------------------------------------------------------------------------
-
+// Allocated by the global operator new. The inUse() guard is kept as it was
+// (it reads the object after its destructor ran): a type still in use is
+// not freed. The Vulkan remaster keeps it the same way.
 void ObjectType::operator delete (void* us) {
 
 	if (!((ObjectTypePtr)us)->inUse()) {
-		ObjectTypeManager::objectTypeCache->Free(us);
+		::operator delete(us);
 	}
 }
 	
