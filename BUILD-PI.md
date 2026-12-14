@@ -13,6 +13,8 @@ sudo apt install build-essential cmake ninja-build pkg-config git git-lfs \
     $(grep -v '^#' scripts/sdl3-apt-packages.txt)
 ```
 
+glm (1.0.1, header-only) is vendored in `thirdparty/glm`: nothing to install.
+
 Bookworm has no SDL3 packages: the first configure builds SDL3, SDL3_mixer and
 SDL3_ttf from their pinned sources (`cmake/mc2_sdl3.cmake`) as static libraries,
 about ten minutes on a Pi 4. `scripts/sdl3-apt-packages.txt` is what SDL needs

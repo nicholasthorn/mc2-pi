@@ -1,6 +1,8 @@
 Preparing 3rdparties:
 ====================
 
+glm (1.0.1, header-only) is vendored in `thirdparty/glm`: not part of `3rdparty`, nothing to install.
+
 One can also use 3rdparty.zip package in the repo for simpler setup, it contains all needed 3rdparty libraries
 If you select to do it then skip directly to **Compiling mc2**
 
