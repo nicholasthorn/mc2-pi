@@ -119,9 +119,6 @@ class CollisionGrid
 	//-----------------
 	public:
 
-		void * operator new (size_t mySize);
-		void operator delete (void *us);
-		
 		void init (void)
 		{
 			giantObjects = NULL;
@@ -205,9 +202,6 @@ class CollisionSystem
 
 	public:
 	
-		void * operator new (size_t mySize);
-		void operator delete (void *us);
-		
 		void init (void)
 		{
 			collisionGrid = NULL;

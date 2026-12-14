@@ -389,19 +389,6 @@ long GetMissionTurn (void) {
 // TARGET PRIORITY routines
 //***************************************************************************
 
-void* TargetPriorityList::operator new (size_t mySize) {
-
-	void *result = missionHeap->Malloc(mySize);
-	return(result);
-}
-
-//---------------------------------------------------------------------------
-
-void TargetPriorityList::operator delete (void* us) {
-
-	missionHeap->Free(us);
-}
-
 //---------------------------------------------------------------------------
 
 void TargetPriorityList::init (void) {
@@ -814,19 +801,6 @@ int32_t TargetPriorityList::calcTarget (MechWarriorPtr pilot, Stuff::Vector3D lo
 //***************************************************************************
 // MECHWARRIOR class routines
 //***************************************************************************
-
-void* MechWarrior::operator new (size_t mySize) {
-
-	void *result = missionHeap->Malloc(mySize);
-	return(result);
-}
-
-//---------------------------------------------------------------------------
-
-void MechWarrior::operator delete (void* us) {
-
-	missionHeap->Free(us);
-}
 
 //---------------------------------------------------------------------------
 

@@ -43,7 +43,9 @@ RadioMessageInfo	messageInfo[RADIO_MESSAGE_COUNT];
 //------------------------------------------------------------------------------------------
 // Class Radio
 //------------------------------------------------------------------------------------------
-void *Radio::operator new (size_t mySize)
+// The first radio of a game clears the radio list and makes the radio heap.
+// This was in Radio::operator new; radios now come from the global new.
+void Radio::setupList (void)
 {
 	if (!radioListGo)
 	{
@@ -60,15 +62,6 @@ void *Radio::operator new (size_t mySize)
 		radioHeap->init((4096 * 51)-1,"Radios");
 		radioHeap->setMallocFatals(false);
 	}
-
-	void *result = radioHeap->Malloc(mySize);
-	return result;
-}
- 
-//-------------------------------------------------------------------------------
-void Radio::operator delete (void *us)
-{
-	radioHeap->Free(us);
 }
 
 //-------------------------------------------------------------------------------
