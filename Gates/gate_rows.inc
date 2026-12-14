@@ -15,6 +15,8 @@ G("MC2_FREE_CAMERA", Bool, false, "mclib", "", "Free camera: no line-of-sight an
 G("MC2_FUZZ_REPLAY_LAST", String, "", "tests", "", "Unit tests: file the fuzz replay writes its last input to (test_fuzz_replay.cpp).", verified),
 P("MC2_FUZZ_REPLAY_MUTANTS", Int, 150, "tests", "", "Unit tests: mutants per seed in the fuzz replay; negative is 0 (test_fuzz_replay.cpp).", verified),
 P("MC2_GATE_TRACE", Int, 0, "code", "", "Every N turns, log the mission script's gates (mission.cpp traceGates); 0 is off.", verified),
+G("MC2_LOG", String, "", "gameos", "", "Log levels and topics per category, cat:level,cat=topic+topic (utils/mc2log.cpp). Unset: everything at info, nothing quiet.", verified),
+L(Lead1, "MC2_LOG_DECORATE", Bool, false, "gameos", "", "=1: free-form log lines start with [level category] (utils/mc2log.cpp). The remaster reads it the same way from a String row.", verified),
 L(Lead0Kill, "MC2_LOG_FILE", Bool, true, "gameos", "", "=0: no mc2.log in the user folder (gos_logfile.cpp).", verified),
 L(Lead0Kill, "MC2_MESH_LIST", Bool, true, "mclib", "", "=0: VR draws without the per-eye mesh list (tgl.cpp).", verified),
 G("MC2_MOD_DEPS", String, "", "gameos", "", "Extra mod layers under the active mod, as a list (gos_mods.cpp). The remaster's name.", verified),

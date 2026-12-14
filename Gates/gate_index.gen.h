@@ -10,7 +10,7 @@
 
 namespace mc2::gate::detail {
 
-inline constexpr std::size_t kGateCount = 54;
+inline constexpr std::size_t kGateCount = 56;
 
 inline constexpr IndexEntry kIndex[kGateCount] = {
     {"MC2_ACTIVE_MOD", Kind::String, Rule::Std, {}, {}},
@@ -24,6 +24,8 @@ inline constexpr IndexEntry kIndex[kGateCount] = {
     {"MC2_FUZZ_REPLAY_LAST", Kind::String, Rule::Std, {}, {}},
     {"MC2_FUZZ_REPLAY_MUTANTS", Kind::Int, Rule::Prefix, {}, {}},
     {"MC2_GATE_TRACE", Kind::Int, Rule::Prefix, {}, {}},
+    {"MC2_LOG", Kind::String, Rule::Std, {}, {}},
+    {"MC2_LOG_DECORATE", Kind::Bool, Rule::Lead1, {}, {}},
     {"MC2_LOG_FILE", Kind::Bool, Rule::Lead0Kill, {}, {}},
     {"MC2_MESH_LIST", Kind::Bool, Rule::Lead0Kill, {}, {}},
     {"MC2_MOD_DEPS", Kind::String, Rule::Std, {}, {}},
