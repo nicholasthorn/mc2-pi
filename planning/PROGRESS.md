@@ -1003,3 +1003,4 @@ Newest first. `YYYY-MM-DD: what (commit or PR)`.
 - 2026-10-29: GLES 8-bit texture repack (`ce99084`).
 - 2026-10-29: GLES 3.1 renderer (`2e13c0d`).
 - 2026-10-28: Linux build fixes for Ubuntu 22.04 / GCC 11 (`8a4ec96`).
+- 2026-12-14: `future-features/REMASTER-ALIGNMENT.md` brought up to date: a summary table of every item (landed, open, to do, with PRs), status for items 8, 9, 11, 12, 14 and 16, and the decisions still waiting (the #231 rules questions, the #232 licence, eight stock-gameplay bugs from item 12).
