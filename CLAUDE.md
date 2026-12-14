@@ -150,6 +150,8 @@ support battle.
 `ci.yml` also runs the unit tests under ASan + UBSan and cppcheck on changed
 files; both workflows skip a push that changes only docs or only merges
 `pi-port` in (`scripts/ci_skip.sh`);
+`.github/workflows/cache-trim.yml` deletes old compiler caches after each run on
+`pi-port`, to stay under GitHub's 10 GB (`scripts/ci_trim_caches.sh`);
 `.github/workflows/static.yml` runs cppcheck on the whole tree nightly;
 `.github/workflows/fuzz.yml` runs the libFuzzer targets nightly and on PRs that
 change the fuzzed readers (`tests/unit/fuzz/README.md`). New
