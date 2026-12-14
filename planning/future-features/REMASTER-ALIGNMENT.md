@@ -16,13 +16,13 @@ Status: in progress; the table below is the summary (updated 2026-12-14). Writte
 | 7 Settings | landed (docs) | #215 | |
 | 8 C++ standard | C++20 landed; C++23 not started | #212, #217 | |
 | 9 SDL3 | landed; hardware checks not run | #219, #234 | |
-| 10 Stuff to glm | G1 and G2 open; G3 waits on the fused multiply-add decision | | #241, #242 |
+| 10 Stuff to glm | G1 and G2 landed; fused multiply-add off for the whole build (#247), then G3 | | #241, #242, #247 |
 | 11 Modernisations | ratchet, gates, logging, heap slices 1-3 and slice 4 `mclib/` landed; the rest of slices 4-6 open | #218, #221, #222, #223, #228, #229, #238, #239 | #240, #243, #244, #245 |
 | 12 Tests | four batches landed; last crash batch open; 8 gameplay decisions left | #220, #225, #233 | #237 |
 | 13 File splits | not started | | |
-| 14 Pure-logic headers | open, licence to confirm | | #232 |
+| 14 Pure-logic headers | landed (taken as MIT under their `LICENSES.md`) | #232 | |
 | 15 30 Hz tick | not started | | |
-| 16 Battle Value, rules, Magic AI | Magic AI landed; spec waits on 4 decisions; mech-bay Battle Value open | #230 | #231, #235 |
+| 16 Battle Value, rules, Magic AI | Magic AI landed; spec decided (#231); mech-bay Battle Value open (#235) | #230 | #231, #235 |
 | 17 ImGui | not started | | |
 | 18 KTX2 and glTF | not started | | |
 | 19 Movies, crash reporter, editors | not started | | |
@@ -157,16 +157,17 @@ or layout around it move towards theirs.
     left. One module at a time, with the bench's game-state checksum proving
     each step changes nothing. Watch matrix layout and handedness.
     *Status:* plan in `STUFF-TO-GLM.md` (six PRs, G1 to G6, in the
-    remaster's order). G1 (#241, open): GLM 1.0.1 vendored in
+    remaster's order). G1 (#241, landed): GLM 1.0.1 vendored in
     `thirdparty/glm`, `mclib/math/` (config, exact wrappers, bridge) and an
     identity test against Stuff; no game code uses glm yet. G2 (#242,
-    open): the unused `Origin3D`, `Motion3D` and `Degree` deleted.
+    landed): the unused `Origin3D`, `Motion3D` and `Degree` deleted.
     Baseline `[STATEHASH]` at 3000 frames, the same on GL and GLES: mc2_01
-    `b0a33e94`, mc2_19 `c69d4bf5`; G2 matches it. Decision before G3: on
-    arm64, GCC and Clang fuse `a*b+c` by default and fuse Stuff and glm code
-    differently, so some results differ by a few bits on the Pi and the
-    Quest. Recommended: `-ffp-contract=off` for the whole build, its own PR
-    first (arm64 results shift once, then glm matches Stuff everywhere).
+    `b0a33e94`, mc2_19 `c69d4bf5`; G2 matches it. On arm64, GCC and Clang
+    fuse `a*b+c` by default and fuse Stuff and glm code differently, so
+    some results differed by a few bits on the Pi and the Quest. Decided
+    2026-12-14: `-ffp-contract=off` for the whole build (#247, before G3;
+    x64 unchanged, arm64 results shift once, then glm matches Stuff
+    everywhere).
 11. **Smaller modernisations** (M each): the engine heap replaced by the C
     runtime allocator and standard containers; one `std::format` logging
     facade; `MC2_*` environment switches as their typed gate table
@@ -216,7 +217,7 @@ or layout around it move towards theirs.
 14. **Adopt their pure-logic headers as they are** (S each): `game_rules`,
     `heat_model`, `economy_rules`, `battle_value`, `difficulty_estimate` and
     others. Check each file's licence first.
-    *Status: open, #232.* `game_rules`, `heat_model`, `economy_rules`,
+    *Status: landed, #232.* `game_rules`, `heat_model`, `economy_rules`,
     `battle_value` (and tiers), `difficulty_estimate`, `dropweight_rules`,
     `attack_goal_rules`, copied byte for byte with 71 of their test cases;
     nothing in the game calls them yet. To decide: the files carry no
@@ -234,13 +235,14 @@ or layout around it move towards theirs.
     *Status: the Magic AI mod landed (#230): it runs with
     `-mod magic-brain-1.45` through `tdebugstring` and
     `scripts/magic_brain_compat.py`. Battle Value in the mech bay
-    (ESTIMATED DIFFICULTY) is open (#235, after #232); on stock data its
+    (ESTIMATED DIFFICULTY) is open (#235); on stock data its
     ratings match the remaster's exactly (Atlas Prime 3073, Mad Cat Prime
     3500, Urbanmech Prime 634). The spec for Battle Value, the rules and
-    the dialog (#231, `GAME-RULES.md`) waits on four decisions: may
-    campaign saves gain a `[GameRules]` block when a rule is not stock; may
-    a mod's rules file change rule defaults; do new campaigns keep stock
-    rules (theirs turn the Magic AI on); which rules go live first.*
+    the dialog (#231, `GAME-RULES.md`) records the four decisions
+    (2026-12-13): campaign saves gain a `[GameRules]` block when a rule is
+    not stock; a mod's rules file may change rule defaults; new campaigns
+    keep stock rules; the AI rule, C-Bill multiplier and salvage go live
+    first. #235 is its part 1.*
 17. **ImGui overlays** (M): options window, mod and campaign picker; ImGui
     has a GL3/GLES3 backend.
 18. **KTX2 textures and glTF models** from their content cooker (M to L).

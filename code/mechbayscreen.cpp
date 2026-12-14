@@ -16,6 +16,7 @@ MechBayScreen.cpp			: Implementation of the MechBayScreen component.
 #include"multplyr.h"
 #include"chatwindow.h"
 #include"prefs.h"
+#include "logistics_battle_value.h"
 
 MechBayScreen* MechBayScreen::s_instance = NULL;
 
@@ -143,6 +144,14 @@ void MechBayScreen::init(FitIniFile* file)
 	textObjects[11].setText( "" );
 	textObjects[12].setText( "" );
 	textObjects[14].setText( "" );
+	// The difficulty line (the Vulkan remaster's, c5bc87466): in the style of
+	// the chassis name label, in the empty strip of the bottom bar right of BACK.
+	difficultyText = textObjects[11];
+	if ( const aButton* back = getButton( MB_MSG_PREV ) )
+	{
+		difficultyText.moveTo( back->globalX() + static_cast<long>(back->width()) + 14, back->globalY() + 12 );
+		difficultyText.resize( 440, 18 );
+	}
 	for (int i = 0; i < 3; i++ )
 	{
 		attributeMeters[i].setValue(0);
@@ -266,6 +275,9 @@ void MechBayScreen::render(int xOffset, int yOffset)
 	drawWeightMeter(xOffset, yOffset);
 
 	LogisticsScreen::render(xOffset, yOffset);
+
+	if ( difficultyText.text.Length() )
+		difficultyText.render( xOffset, yOffset );
 
 	for (int i = 0; i < ICON_COUNT; i++ )
 	{
@@ -608,8 +620,19 @@ void MechBayScreen::update()
 	if ( MPlayer && ChatWindow::instance() )
 		ChatWindow::instance()->update();
 
+	if ( difficultyText.text.Length() && difficultyText.pointInside( mouseX, mouseY ) &&
+		( !MPlayer || !ChatWindow::instance() || !ChatWindow::instance()->pointInside( mouseX, mouseY ) ) )
+		textObjects[helpTextArrayID].setText( "Estimated from Battle Value: your lance against the mission's enemy strength." );
+}
 
-
+// The lance-against-mission line: stock campaign missions only. Called from
+// reinitMechs, which every force group change and begin() (back from the mech
+// lab or the pilot screen) go through.
+void MechBayScreen::updateDifficulty()
+{
+	const std::string line = mc2bv::lanceDifficultyLine();
+	if ( line != difficultyText.text.Data() )
+		difficultyText.setText( line.c_str() );
 }
 
 int	MechBayScreen::handleMessage( unsigned long message, unsigned long who )
@@ -983,6 +1006,7 @@ void MechBayScreen::reinitMechs()
 				
 			}
 		}
+	updateDifficulty();
 }
 
 void	MechBayScreen::unselectDeploymentTeam()

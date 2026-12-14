@@ -93,6 +93,12 @@ Renderers: **GL** is a desktop GL build (`MC2_GLES=OFF`), **GLES** a GLES build
 
 ## In the game (any PC with a display)
 
+- [ ] **The mech bay's difficulty line** (PR #235, GL and
+      GLES). Start the stock campaign, open the mech bay with a lance in it:
+      "ESTIMATED DIFFICULTY: <tier>" shows in the bottom bar right of BACK, in the
+      chassis label's font, and does not overlap NEXT or the bar's art; hovering it
+      puts its explanation in the help line. An empty force group, and a mission
+      that is not one of the stock campaign's 24, show no line.
 - [ ] **Move in formation** (branch `formation-aim`, GL). Select a lance standing in
       some shape, press the "fire from current position" button (or hold C) and click
       the ground: the cursor is the move cursor, and each unit walks to its own place
