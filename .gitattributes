@@ -1,1 +1,7 @@
 *.zip filter=lfs diff=lfs merge=lfs -text
+# The dated log: nearly every PR adds a line at the same place, so two PRs
+# conflict there by default. "union" keeps both sides' lines instead (a local
+# "git merge" needs no hand resolution). It applies to the whole file: if two
+# branches rewrite the same line of "Current state", both versions stay, so
+# read that section after a merge that touched it.
+planning/PROGRESS.md merge=union
