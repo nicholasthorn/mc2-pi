@@ -86,6 +86,7 @@ LOG_DIR="$(cd "$LOG_DIR" && pwd)"
 export LIBGL_ALWAYS_SOFTWARE=1
 export SDL_AUDIODRIVER=dummy
 export MC2_STOP_EXITS=1
+unset MC2_LOG   # it can turn the [MISSION] lines off
 unset WAYLAND_DISPLAY
 export SDL_VIDEODRIVER=x11
 [ -n "$LAG" ] && export MC2_NET_LAG_MS="$LAG"

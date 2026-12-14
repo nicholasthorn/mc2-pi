@@ -50,6 +50,7 @@
 #include <jni.h>
 #endif
 #include "Gates/gate_cold.h"
+#include "utils/mc2log.h"
 
 extern graphics::RenderContextHandle gos_GetRenderContext();
 extern void gos_DestroyRenderer();
@@ -189,9 +190,9 @@ static void bench_capture(const std::string& name)
     glPixelStorei(GL_PACK_ALIGNMENT, pack);
     const std::string path = bench_output_path(name.c_str(), ".tga");
     if(writeTGA24(path.c_str(), w, h, px.data()))
-        printf("[BENCH] screenshot %s\n", path.c_str());
+        MC2_EVENT_NOVER_OUT(Perf, "BENCH", "screenshot {}", path);
     else
-        printf("[BENCH] ERROR: cannot write %s\n", path.c_str());
+        MC2_EVENT_NOVER_OUT(Perf, "BENCH", "ERROR: cannot write {}", path);
 #ifndef MC2_GLES
     // MC2_SHOT_DEPTH=1: the depth buffer too, <name>_depth.pgm, 16-bit, top
     // row first: masks for staged cutscene shots (the sky is where nothing
@@ -205,9 +206,9 @@ static void bench_capture(const std::string& name)
         glPixelStorei(GL_PACK_ALIGNMENT, pack);
         const std::string dpath = bench_output_path((name + "_depth").c_str(), ".pgm");
         if(writePGM16(dpath.c_str(), w, h, z.data()))
-            printf("[BENCH] depth %s\n", dpath.c_str());
+            MC2_EVENT_NOVER_OUT(Perf, "BENCH", "depth {}", dpath);
         else
-            printf("[BENCH] ERROR: cannot write %s\n", dpath.c_str());
+            MC2_EVENT_NOVER_OUT(Perf, "BENCH", "ERROR: cannot write {}", dpath);
     }
 #endif
     fflush(stdout);
@@ -307,7 +308,7 @@ static void perf_open_control()
 void __stdcall gos_MarkGameplayStarted(const char* missionName)
 {
     // scripts/smoke.sh requires this line before [AUTOEXIT]
-    printf("[MISSION] %s started\n", missionName ? missionName : "");
+    MC2_EVENT_NOVER_OUT(Smoke, "MISSION", "{} started", missionName ? missionName : "");
     fflush(stdout);
     g_gameplay_started = true;
     perf_control(true);
@@ -800,6 +801,8 @@ int main(int argc, char** argv)
     if(!android_prepare(argc, argv))
         return end_main(1);
 #endif
+    // MC2_LOG / MC2_LOG_DECORATE, after Android's mc2args.txt has set the environment
+    mc2::log::init();
     gos_touch::init();
     //signal(SIGTRAP, SIG_IGN);
 
@@ -1009,6 +1012,7 @@ int main(int argc, char** argv)
         gos_TakeRenderStats(&draws, &tris);
         double stage_ms[frame_stats::kMaxStages];
         gos_TakeBenchStageTimes(stage_ms);
+        mc2::log::tickFrame();   // MC2_LOG_EVERY_N_FRAMES
 
         if(g_gameplay_started) {
             ++frame_count;
@@ -1037,7 +1041,7 @@ int main(int argc, char** argv)
         }
         if(autoexit_frames > 0 && frame_count >= autoexit_frames) {
             // scripts/smoke.sh treats a missing [AUTOEXIT] line as a failure
-            printf("[AUTOEXIT] %ld gameplay frames in %.1f s (%.1f fps)\n", frame_count,
+            MC2_EVENT_NOVER_OUT(Smoke, "AUTOEXIT", "{} gameplay frames in {:.1f} s ({:.1f} fps)", frame_count,
                     total_sec, total_sec > 0.0 ? frame_count / total_sec : 0.0);
             const long peak_mb = peak_resident_mb();
             if(peak_mb >= 0)
@@ -1045,7 +1049,7 @@ int main(int argc, char** argv)
             // the game-state checksum after the last frame (fixed step only:
             // otherwise it differs between runs anyway)
             if(g_fixed_step && g_have_state)
-                printf("[STATEHASH] %08x\n", (unsigned)g_last_state);
+                MC2_EVENT_NOVER_OUT(Smoke, "STATEHASH", "{:08x}", (unsigned)g_last_state);
             fflush(stdout);
             g_exit = true;
         }
@@ -1054,7 +1058,7 @@ int main(int argc, char** argv)
     // A game that quit before -autoexit's frames (a won -mission run) still
     // reports its end state, for smoke.sh --deterministic
     if(autoexit_frames > 0 && frame_count < autoexit_frames && g_fixed_step && g_have_state) {
-        printf("[STATEHASH] %08x\n", (unsigned)g_last_state);
+        MC2_EVENT_NOVER_OUT(Smoke, "STATEHASH", "{:08x}", (unsigned)g_last_state);
         fflush(stdout);
     }
 
@@ -1082,7 +1086,7 @@ int main(int argc, char** argv)
                 fprintf(f, "%s\n", frame_stats::csvRow((long)i, bench_frames[i], stages).c_str());
             fclose(f);
         } else {
-            printf("[BENCH] ERROR: cannot write %s\n", bench_csv);
+            MC2_EVENT_NOVER_OUT(Perf, "BENCH", "ERROR: cannot write {}", bench_csv);
         }
         fflush(stdout);
     }

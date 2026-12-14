@@ -83,6 +83,7 @@ extern bool aborted;
 
 #include "../resource.h"
 #include<utils/str_bounded.h>
+#include "GameOS/gameos/utils/mc2log.h"
 void DEBUGWINS_print (const char* s, long window = 0);
 
 
@@ -173,7 +174,7 @@ void Logistics::start (long startMode)
 			lastMissionResult = scenarioResult;
 			// scripts/smoke.sh: a run may end in a won mission before -autoexit's frames
 			// "won" only for the result the code below treats as a win
-			printf( "[MISSION] ended: %s\n", scenarioResult == mis_PLAYER_WIN_BIG ? "won" :
+			MC2_EVENT_NOVER_OUT( Smoke, "MISSION", "ended: {}", scenarioResult == mis_PLAYER_WIN_BIG ? "won" :
 				(scenarioResult == mis_PLAYER_WIN_SMALL ? "small win" :
 				(scenarioResult == mis_PLAYER_DRAW ? "draw" : "lost")) );
 			fflush( stdout );
