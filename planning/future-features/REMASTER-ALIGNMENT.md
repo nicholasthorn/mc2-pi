@@ -18,7 +18,7 @@ Status: in progress; the table below is the summary (updated 2026-12-14). Writte
 | 9 SDL3 | landed; hardware checks not run | #219, #234 | |
 | 10 Stuff to glm | G1, G2 and fused multiply-add off (#247) landed; G3 (render inverses) in review | | #241, #242, #247, #252 |
 | 11 Modernisations | ratchet, gates, logging and all six heap slices landed | #218, #221, #222, #223, #228, #229, #238, #239, #240, #243, #244, #245 | |
-| 12 Tests | four batches landed; last crash batch open; 8 gameplay decisions left | #220, #225, #233 | #237 |
+| 12 Tests | five batches and the MC2X map limit fix landed; gameplay fixes open (decided: seven fixed, difficulty kept) | #220, #225, #233, #237, #249 | #248 |
 | 13 File splits | not started | | |
 | 14 Pure-logic headers | landed (taken as MIT under their `LICENSES.md`) | #232 | |
 | 15 30 Hz tick | not started | | |
@@ -199,17 +199,15 @@ or layout around it move towards theirs.
     file-format batch landed (#220), with the CSV last-row fix (approved
     2026-12-13). The engine batch (#225) and the game crash batch (#233:
     empty campaign files, short file names, radio, sensor, HUD and
-    gate-save guards) landed. The last crash batch is open (#237): carnage
+    gate-save guards) landed, then the last crash batch (#237: carnage
     slots, movie mode after an early outro, a doubled radio cue, path-map
-    header and area limits; tests can now compile a single game function.
-    None changes stock gameplay. To do: eight stock-gameplay bugs that
-    need a decision: the medium weight class read from `MaxHeavyMech`, the
-    enemy difficulty modifier never applied, capturing a vehicle runs it
-    over, `getPathExists` bits unshifted, ABL arrays stop copying at a zero
-    byte, objective status-changed flags lose an outcome, campaign results
-    read a guessed previous mission's salvage and promotion flags,
-    `calcBestTarget` ranks a zero-threat defender first. Many of the
-    remaining remaster tests come with item 14.
+    header and area limits; tests can now compile a single game function).
+    The eight stock-gameplay bugs were decided 2026-12-14: seven fixed in
+    #248, with a protected-unit objective found alongside
+    (medium weight class, `getPathExists`, objective flags, zero-threat
+    targets, vehicle capture, ABL arrays, campaign results); the enemy
+    difficulty modifier kept as shipped. Many of the remaining remaster
+    tests come with item 14.
 
 ### C. Code layout (after B)
 
@@ -289,5 +287,4 @@ and C++17 pay off soonest; glm needs the most care.
 - Licences of their new files (`LICENSES.md`, `THIRD_PARTY_NOTICES.md`):
   first case is #232 (item 14).
 - Fused multiply-add on arm64 (item 10, before G3).
-- The four rules questions on #231 (item 16) and the eight stock-gameplay
-  bugs from item 12.
+- The four rules questions on #231 (item 16).

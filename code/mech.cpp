@@ -511,7 +511,7 @@ long BattleMech::loadGameSystem (FitIniFilePtr mechFile) {
 	if (result != NO_ERR)
 		return(result);
 
-	result = mechFile->readIdFloat("MaxHeavyMech",MechClassWeights[MECH_CLASS_MEDIUM]);
+	result = mechFile->readIdFloat("MaxMediumMech",MechClassWeights[MECH_CLASS_MEDIUM]);
 	if (result != NO_ERR)
 		return(result);
 
