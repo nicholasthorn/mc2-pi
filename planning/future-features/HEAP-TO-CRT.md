@@ -224,9 +224,17 @@ each runs CI's sanitized smoke and the multiplayer battle.
        locals that nothing uses. The viewer does the same.
      - The size globals in `mechcmd2.cpp` and their externs go, with the
        terrain heap size and the viewer's and `aseconv`'s TGL sizes.
-     - Still passed and unused: the sizes given to
-       `AppearanceTypeList::init` and `GameObjectManager::init` /
-       `ObjectTypeManager::init`, and the crater manager's size fields.
+     - The sizes the engine still passed around (`AppearanceTypeList`,
+       `GameObjectManager` / `ObjectTypeManager`, `Radio` and the crater
+       manager) went with slice 5's clean-up.
+   - **Deferred: stop reading the sizes.** Reading them is not what lets an
+     old file load: `FitIniFile` finds a key by name, so a key nobody reads
+     is skipped. Each read is followed by a `gosASSERT`, so an `_ARMOR`
+     build needs the obsolete keys (as it always did). Dropping the reads,
+     the asserts and the `systemHeap` block seek (`code/mechcmd2.cpp`,
+     `Viewer/View.cpp`, `mclib/soundsys.cpp`, and `TextureMemSize` in
+     `mclib/terrtxm.cpp`) would let new files leave the keys out. Kept for
+     now, as planned (decided 2026-12-14).
 
 ### Decided for us
 
