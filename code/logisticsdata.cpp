@@ -28,6 +28,7 @@ LogisticsData.cpp			: Implementation of the LogisticsData component.
 #include"missionresults.h"
 #include<zlib.h>
 #include"mc2xart.h"
+#include"utils/mc2log.h"
 
 #ifndef VIEWER
 #include"multplyr.h"
@@ -115,6 +116,7 @@ void LogisticsData::init()
 		Assert( 0, 0, "coudln't find the campaign file\n" );
 	}
 	missionInfo->init( file );
+	missionInfo->setRules( prefs.gameRules );
 
 	// temporary, just so we can test
 	int count = 32;
@@ -2504,6 +2506,9 @@ bool				LogisticsData::startNewCampaign( const char* fileName )
 		PAUSE(("Campaign %s could not be read", (const char*)path));
 		return false;
 	}
+	// a new campaign starts from the player's rules (stock unless options.cfg
+	// or a mod says otherwise), and keeps them in its saves
+	missionInfo->setRules( prefs.gameRules );
 
 	// temporary, just so we can test
 	int count = 32;
@@ -2893,9 +2898,33 @@ bool				LogisticsData::showChooseMission()
 	return missionInfo->showChooseMission();
 }
 
+// The rules the mission about to start plays under (code/game_rules.h): the
+// campaign's or the single mission's, the player's for a start with no
+// logistics, and stock for a networked game, as the wire carries no rules
+// and every peer must simulate the same ones. Logged only when they are not
+// stock, so a stock run's log is unchanged.
+void	LogisticsData::publishRules()
+{
+	const bool networked = MPlayer != nullptr;
+	const mc2::rules::GameRules& rules = instance ? instance->getRules() : prefs.gameRules;
+	const mc2::rules::GameRules published = mc2::rules::rulesToPublish( networked, rules );
+	mc2::rules::publish( published );
+	if ( !( published == mc2::rules::GameRules{} ) )
+		MC2_LOG( Io, Info, "[GAME_RULES] snapshot ai={} calledShots={} pilotSkillWeight={} salvage={} cbillMultiplier={}",
+			published.ai, published.calledShots, published.pilotSkillWeight, published.salvage, published.cbillMultiplier );
+	else if ( networked && !( rules == mc2::rules::GameRules{} ) )
+		MC2_LOG( Io, Warn, "[GAME_RULES] networked game: the campaign's rules are set aside, every peer plays stock" );
+}
+
+const mc2::rules::GameRules&	LogisticsData::getRules() const
+{
+	return missionInfo ? missionInfo->getRules() : prefs.gameRules;
+}
+
 void	LogisticsData::setSingleMission( const char* pName )
 {
 	missionInfo->setSingleMission( pName );
+	missionInfo->setRules( prefs.gameRules );
 	clearVariants();
 	clearInventory();
 	initPilots(); // reset pilotsb
