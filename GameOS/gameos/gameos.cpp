@@ -182,21 +182,8 @@ void __stdcall gos_WalkMemoryHeap(HGOSHEAP pHeap, bool vociferous/* = false*/)
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-void* operator new(size_t sz) {
-    return gos_Malloc(sz, NULL);
-}
-void operator delete(void* ptr)
-#ifndef PLATFORM_WINDOWS
-noexcept 
-#endif
-{
-    gos_Free(ptr);
-}
-
-void* __cdecl operator new[](size_t size, HGOSHEAP Heap)
-{
-    return malloc(size);
-}
+// No replacement global operator new / delete: a partial one (no sized delete)
+// made ASan report every sized delete as a mismatch.
 
 void* __stdcall gos_Malloc(size_t bytes, HGOSHEAP Heap/* = 0*/)
 {
