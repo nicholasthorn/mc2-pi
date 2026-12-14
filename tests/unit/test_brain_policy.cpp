@@ -7,6 +7,7 @@
 
 #include "brain_execution_policy.h"
 
+#include <ostream>  // MSVC: doctest prints a string_view through operator<<
 #include <string>
 #include <string_view>
 #include <vector>
