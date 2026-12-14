@@ -42,6 +42,20 @@ campaigns/testbed/tb_01.toml):
               for the comms window), defect ([{building, near}, ...]: on
               success those buildings change to the player's side; a Gate
               Control's gates then open for the player)
+  [[cutscene]] when ("start": as the mission begins; "win" | "lose": as
+              it is won or lost (the engine's ending is held until the cut
+              is over; a loss of every player unit or a time limit cannot be
+              held); or an objective id: when that objective succeeds), voice
+              (optional: a wav in data/sound, played as it starts), and one
+              shot: fly_in ({over, seconds, orbit, altitude, tilt}: the
+              camera starts over an objective or [x, y], that far out (the
+              engine caps it for the tilt), at that tilt (default the view's)
+              and turned orbit degrees round, and glides to the view the cut
+              started from) or look ({at, seconds, orbit, altitude, tilt}:
+              the camera circles the objective or [x, y] by orbit degrees).
+              One cut plays at a time; the view is given back exactly after
+              it; Escape skips it, and in VR it is not played
+              (planning/future-features/INGAME-CUTSCENES.md)
   [purchase]  mechs, pilots
 
 Positions come from the map catalogue (campaigns/maps.json,
@@ -453,6 +467,8 @@ def resolve(spec, catalogue, units):
         where = 'objective %s' % oid
         if oid in ids:
             raise SpecError('%s: id used twice' % where)
+        if oid in CUT_WHENS:
+            raise SpecError('%s: start, win and lose name a cutscene\'s moment, not an objective' % where)
         kind = o.get('kind')
         if kind not in KINDS:
             raise SpecError('%s: kind must be one of %s' % (where, ', '.join(KINDS)))
@@ -531,7 +547,57 @@ def resolve(spec, catalogue, units):
                 raise SpecError('units of group %s share one brain: give them the same route, exit, release, '
                                 'withdraw and duds' % p['group'])
     return {'mission': m, 'map': entry, 'parts': parts, 'objectives': objectives, 'neutral': neutral,
+            'cutscenes': _cutscenes(spec.get('cutscene') or [], ids),
             'purchase': spec.get('purchase') or {}}
+
+
+ENDINGS = {'win': 1, 'lose': 2}     # getObjectivesStatus: CObjectives::Status
+CUT_WHENS = ('start',) + tuple(ENDINGS)
+# a cut's shots: the key that names its point, and the defaults
+SHOTS = {'fly_in': ('over', {'seconds': 8.0, 'orbit': 90.0, 'altitude': 1500.0}),
+         'look': ('at', {'seconds': 6.0, 'orbit': 45.0, 'altitude': 900.0})}
+
+
+def _place(value, ids, where, key):
+    """An objective's place, or a point: (x, y)."""
+    if isinstance(value, str):
+        if value not in ids or 'x' not in ids[value]:
+            raise SpecError('%s: %s %s is not an objective with a place' % (where, key, value))
+        return ids[value]['x'], ids[value]['y']
+    return _point(value, '%s: %s' % (where, key))
+
+
+def _cutscenes(cuts, ids):
+    """[[cutscene]] made concrete: when (start, win, lose or an objective's
+    index), voice and the shot's numbers."""
+    out = []
+    for i, c in enumerate(cuts):
+        where = 'cutscene %d' % (i + 1)
+        when = c.get('when')
+        if not isinstance(when, str) or (when not in CUT_WHENS and when not in ids):
+            raise SpecError('%s: when must be "start", "win", "lose" or an objective id' % where)
+        if any(o['when'] == when for o in out):
+            raise SpecError('%s: a mission has one cutscene for each when' % where)
+        voice = c.get('voice')
+        # not _ident: a wav's name may start with a digit
+        if voice is not None and not (isinstance(voice, str) and re.match(r'^[A-Za-z0-9_]+$', voice)):
+            raise SpecError('%s: voice is a wav name in data/sound, letters, digits and _ only' % where)
+        kinds = [k for k in SHOTS if k in c]
+        if len(kinds) != 1 or not isinstance(c[kinds[0]], dict):
+            raise SpecError('%s: needs one of fly_in = {over = ...} or look = {at = ...}' % where)
+        kind = kinds[0]
+        shot, (place_key, defaults) = c[kind], SHOTS[kind]
+        x, y = _place(shot.get(place_key), ids, where, place_key)
+        cut = {k: float(_number(shot, k, v, where)) for k, v in defaults.items()}
+        if cut['seconds'] <= 0:
+            raise SpecError('%s: seconds must be above 0' % where)
+        tilt = shot.get('tilt')
+        cut.update(when=when, index=ids[when]['index'] if when in ids else None, kind=kind, voice=voice,
+                   x=float(x), y=float(y), tilt=None if tilt is None else float(_number(shot, 'tilt', 0, where)))
+        out.append(cut)
+    # the endings first: on a frame where an ending and an objective's cut
+    # both fire, the ending starts and cancels the other (render_cutscenes)
+    return sorted(out, key=lambda c: c['when'] not in ENDINGS)
 
 
 #---------------------------------------------------------------- mission file
@@ -1160,7 +1226,90 @@ endfsm.
        'checks': '\n'.join(checks), 'states': '\n'.join(states), 'last': max(last, 0)}
 
 
-def render_script(mid, objectives=(), neutral=()):
+def _lerp(start, end):
+    # ABL reads no "- -": the sign goes with the number
+    return '%.3f + (%s %s %.3f) * u' % (start, end, '-' if start >= 0 else '+', abs(start))
+
+
+def render_shot(c):
+    """A cut's frame at u (0 to 1, eased): a fly-in from high over its point
+    to the view the cut started from; a look circling its point."""
+    if c['kind'] == 'fly_in':
+        tilt = _lerp(c['tilt'], 'cutRot[0]') if c['tilt'] is not None else 'cutRot[0]'
+        lines = ['cutPos[0] = %s;' % _lerp(c['x'], 'cutView[0]'), 'cutPos[1] = %s;' % _lerp(c['y'], 'cutView[1]'),
+                 'cutPos[2] = cutView[2];', 'cutCam[0] = %s;' % tilt,
+                 'cutCam[1] = cutRot[1] - %.3f * (1.0 - u);' % c['orbit'],
+                 'cutCam[2] = %s;' % _lerp(c['altitude'], 'cutRot[2]')]
+    else:
+        tilt = '%.3f' % c['tilt'] if c['tilt'] is not None else 'cutRot[0]'
+        lines = ['cutPos[0] = %.3f;' % c['x'], 'cutPos[1] = %.3f;' % c['y'], 'cutPos[2] = cutView[2];',
+                 'cutCam[0] = %s;' % tilt, 'cutCam[1] = cutRot[1] + %.3f * u;' % c['orbit'],
+                 'cutCam[2] = %.3f;' % c['altitude']]
+    return lines + ['setCameraPosition(cutPos);', 'setCameraRotation(cutCam);']
+
+
+def _if(cond, then, other=None):
+    """ABL if lines, the bodies a tab deeper than the if."""
+    def deeper(lines):
+        return ['\t' + line for line in lines]
+    return (['if (%s) then' % cond] + deeper(then) + (['else'] + deeper(other) if other else []) +
+            ['endif;'])
+
+
+CUT_STATICS = [('integer', 'cutPlaying'), ('integer', 'cutStatus'), ('real', 'cutStart'), ('real', 'cutFov'),
+               ('real', 'u'), ('real[3]', 'cutView'), ('real[3]', 'cutRot'), ('real[3]', 'cutPos'),
+               ('real[3]', 'cutCam')]
+
+
+def render_cutscenes(cuts):
+    """The cuts' declarations, init and code. One plays at a time
+    (cutPlaying: its number); each plays once (cutDone<n>), and a finished
+    cut costs one comparison a frame. On its first frame a cut reads the
+    player's view (cutView, cutRot with its distance, cutFov) and turns on
+    movie mode; when its time is up, or on Escape (ForceMovieEnd), it gives
+    the view back exactly. An ending cut returns -1 from the mission's
+    first frame of a result, which holds the engine's ending
+    (Mission::update) until the cut is over, and cancels the cuts still
+    waiting. In the headset, where the head is the camera, a cut is marked
+    done and not played. ABL evaluates both sides of an "and", so each
+    test is its own if, the cheap ones outside."""
+    statics = CUT_STATICS + [('integer', 'cutDone%d' % n) for n in range(1, len(cuts) + 1)]
+    decls = ''.join('\t\tstatic %s\t\t%s;\n' % kv for kv in statics)
+    inits = ''.join('\t\t%s = 0;\n' % name for typ, name in statics if typ == 'integer')
+    endings = [n for n, c in enumerate(cuts, 1) if c['when'] in ENDINGS]
+    waiting = [n for n, c in enumerate(cuts, 1) if c['when'] not in ENDINGS]
+    code = []
+    if endings:
+        # the objectives as the engine judges them, once a frame while an
+        # ending cut waits
+        code += _if(' or '.join('(cutDone%d == 0)' % n for n in endings) if len(endings) > 1 else
+                    'cutDone%d == 0' % endings[0], ['cutStatus = getObjectivesStatus;'])
+    for n, c in enumerate(cuts, 1):
+        ending = c['when'] in ENDINGS
+        finish = ['cutDone%d = 1;' % n] + (['ScenarioResult = PLAYING;'] if ending else [])
+        begin = (['getCameraPosition(cutView);', 'getCameraRotation(cutRot);', 'cutRot[2] = getCameraAltitude;',
+                  'cutFov = getCameraZoom;', 'SetMovieMode;'] +
+                 (['playWave("%s", 0);' % c['voice']] if c['voice'] else []) +
+                 ['cutStart = getTime;', 'cutPlaying = %d;' % n] +
+                 (['cutDone%d = 1;' % w for w in waiting] if ending else []))
+        start = _if('cutPlaying == 0', _if('isVR', finish, begin))
+        if ending:
+            # hold the ending while the cut waits and plays
+            start = _if('cutStatus == %d' % ENDINGS[c['when']], ['ScenarioResult = -1;'] + start)
+        elif c['index'] is not None:
+            start = _if('checkObjectiveStatus(%d) == 1' % c['index'], start)
+        code.append('// cut %d: %s, a %s' % (n, c['when'], c['kind'].replace('_', '-')))
+        code += _if('cutDone%d == 0' % n, start)
+        code += _if('cutPlaying == %d' % n,
+                    ['u = (getTime - cutStart) / %.3f;' % c['seconds']] +
+                    _if('(u >= 1.0) or (forceMovieEnd == 1)',
+                        ['setCameraPosition(cutView);', 'setCameraRotation(cutRot);', 'setCameraZoom(cutFov);',
+                         'EndMovieMode;', 'cutPlaying = 0;'] + finish,
+                        ['u = u * u * (3.0 - 2.0 * u);'] + render_shot(c)))
+    return decls, inits, ''.join('\t\t%s\n' % line for line in code)
+
+
+def render_script(mid, objectives=(), neutral=(), cutscenes=()):
     """The mission's script. Neutral buildings start on no side (team -1); an
     objective's defect buildings change to the player's side (team 0) when it
     succeeds. Gates and turrets follow their control's team (code/gate.cpp,
@@ -1171,6 +1320,9 @@ def render_script(mid, objectives=(), neutral=()):
     inits = ''.join('\t\tobjectChangeSides(%d, -1);\n' % b['part_id'] for b in neutral)
     inits += ''.join('\t\tdefected%d = false;\n' % o['index'] for o in turns)
     code = ''
+    if cutscenes:
+        cd, ci, code = render_cutscenes(cutscenes)
+        decls, inits = decls + cd, inits + ci
     for o in turns:
         code += '\t\tif ((not defected%d) and (checkObjectiveStatus(%d) == 1)) then\n' % (o['index'], o['index'])
         code += '\t\t\tdefected%d = true;\n' % o['index']
@@ -1242,7 +1394,8 @@ def build(spec_text, data, catalogue, units, autoplay=False):
             raise SpecError('lighting: no missions/%s.fit in the source data' % m['lighting'])
         blocks = relight(blocks, light)
     files['data/missions/%s.fit' % mid] = render_fit(model, blocks)
-    files['data/missions/%s.abl' % mid] = render_script(mid, model['objectives'], model['neutral'])
+    files['data/missions/%s.abl' % mid] = render_script(mid, model['objectives'], model['neutral'],
+                                                               model['cutscenes'])
     files['data/missions/purchase_%s.fit' % mid] = render_purchase(model, data)
     ids = {o['id']: o for o in model['objectives']}
     for p in model['parts']:
