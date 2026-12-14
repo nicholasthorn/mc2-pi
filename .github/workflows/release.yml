@@ -21,6 +21,10 @@ on:
   pull_request:
     paths:
       - ".github/workflows/release.yml"
+      - ".github/actions/mc2-downloads/**"
+      - "cmake/mc2_sdl3.cmake"
+      - "scripts/ci_linux_deps.sh"
+      - "scripts/sdl3-apt-packages.txt"
       - "scripts/package.sh"
       - "scripts/package_full.sh"
       - "scripts/smoke.sh"
@@ -61,14 +65,11 @@ jobs:
       - uses: actions/checkout@v7
         with:
           lfs: false
-      - name: Install build dependencies
-        run: |
-          apt-get install -y -qq --no-install-recommends \
-            cmake ninja-build g++ pkg-config binutils file \
-            $(grep -v '^#' scripts/sdl3-apt-packages.txt) zlib1g-dev libgles-dev libegl-dev
-      - uses: ./.github/actions/mc2-downloads   # GNS and SDL3 sources, SDL3 built
+      - uses: ./.github/actions/mc2-downloads   # dependencies, GNS and SDL3 sources, SDL3 built
         with:
-          sdl3-key: bookworm-cc
+          install: true
+          packages: g++ binutils file
+          sdl3: true
       - name: Configure
         # generic ARMv8-A code tuned for the Pi 4/400's Cortex-A72; it still
         # runs on any arm64 chip. SDL3 always from its pinned sources
@@ -97,14 +98,10 @@ jobs:
       - uses: actions/checkout@v7
         with:
           lfs: false
-      - uses: ./.github/actions/mc2-downloads   # GNS and SDL3 sources, SDL3 built
+      - uses: ./.github/actions/mc2-downloads   # dependencies, GNS and SDL3 sources, SDL3 built
         with:
-          sdl3-key: ubuntu-22.04-cc
-      - name: Install build dependencies
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq cmake ninja-build pkg-config \
-            $(grep -v '^#' scripts/sdl3-apt-packages.txt) zlib1g-dev libglew-dev libgl-dev
+          install: true
+          sdl3: true
       - name: Configure
         run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DMC2_SDL3_SOURCE=ON "-DMC2_VERSION=$VERSION"
       - name: Build
@@ -230,7 +227,7 @@ jobs:
           lfs: false
       - uses: ./.github/actions/mc2-downloads   # GNS and SDL3 (the data tools pull them in)
         with:
-          sdl3-key: ubuntu-24.04-cc
+          sdl3: true
       # the same key as smoke.yml, so a data build there is reused here
       - name: Cache key
         id: key
@@ -245,10 +242,7 @@ jobs:
           key: ${{ steps.key.outputs.key }}
       - name: Install dependencies
         if: steps.cache.outputs.cache-hit != 'true'
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq cmake ninja-build pkg-config \
-            $(grep -v '^#' scripts/sdl3-apt-packages.txt) zlib1g-dev libglew-dev libgl-dev
+        run: scripts/ci_linux_deps.sh
       # no movies: they are the only part in Git LFS, which would count against
       # the upstream repo's bandwidth, and missions run without them
       - name: Build game data
