@@ -910,6 +910,14 @@ class Camera
 				letterBoxPos = 0.0f;		//Start letterboxing;
 				letterBoxTime = 0.0f;
 			}
+			else if (startEnding)
+			{
+				//a new cut while the last one's bars open: they close again
+				//from where they are, and an Escape that ended the last cut
+				//does not end this one (INGAME-CUTSCENES.md)
+				startEnding = false;
+				forceMovieEnd = false;
+			}
 		}
 		
 		void endMovieMode (void)

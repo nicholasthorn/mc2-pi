@@ -261,9 +261,27 @@ each runs CI's sanitized smoke and the multiplayer battle.
   `MLRIndexedPolyMesh` use the global `operator new`. The unused
   `MatrixStack` and the `ConnectionEngine` heap the pools drew from go
   with it.
-- **Still left:** standard containers for the hand-copied arrays
-  (special-area footprints, doors, ASE data, texture data), and the
-  `system.cfg` reads above.
+- **`GlobalMap` owns its buffers** (branch `heap-containers`, as the
+  remaster's 85b6a283): the area map, areas, doors, door infos and links,
+  the door build list and the special areas are `std::vector` stores,
+  and the raw pointers the game reads stay as views. The editor's build
+  pools door infos and links as the pak load does, so `destroy()` has one
+  path, and it now allocates `areas_cellsCovered`, `areas_doors` and
+  `doors_links`, which it wrote through unallocated (nothing in this
+  repo runs the build). The
+  deterministic state hashes of mc2_01, mc2_03 and mc2_19 are unchanged.
+  The path tables (`pathCostTable`, `pathExistsTables`) stay `malloc`.
+- **Overlay mips need no decision:** `initOverlay` keeps one mip per
+  overlay texture in one slot, but `MC_MAX_MIP_LEVELS` is 1, so that
+  slot is the per-level index too, and indexing by level would change
+  nothing.
+- **Kept raw, as in the remaster:** the special-area footprints (a copy
+  `MOVE_buildData` keeps for the object manager) and the ASE scratch copy
+  in `msl.cpp` (made and freed around each helper object's parse). The
+  texture cache's LZ blocks (`masterTextureNodes[].textureData`) are not a
+  container job: the remaster has no LZ cache, its texture manager
+  replaced it, so they go if that renderer work is taken, not before.
+- **Still left:** the `system.cfg` reads above (kept for now).
 
 ### Decided for us
 
