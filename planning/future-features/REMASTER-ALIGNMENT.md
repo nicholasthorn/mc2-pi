@@ -16,7 +16,7 @@ Status: in progress; the table below is the summary (updated 2026-12-14). Writte
 | 7 Settings | landed (docs) | #215 | |
 | 8 C++ standard | C++20 landed; C++23 not started | #212, #217 | |
 | 9 SDL3 | landed; hardware checks not run | #219, #234 | |
-| 10 Stuff to glm | G1 and G2 open; fused multiply-add off for the whole build (decided), then G3 | | #241, #242, #FP |
+| 10 Stuff to glm | G1 and G2 open; fused multiply-add off for the whole build (decided), then G3 | | #241, #242, #247 |
 | 11 Modernisations | ratchet, gates, logging, heap slices 1-3 and slice 4 `mclib/` landed; the rest of slices 4-6 open | #218, #221, #222, #223, #228, #229, #238, #239 | #240, #243, #244, #245 |
 | 12 Tests | four batches landed; last crash batch open; 8 gameplay decisions left | #220, #225, #233 | #237 |
 | 13 File splits | not started | | |
@@ -165,7 +165,7 @@ or layout around it move towards theirs.
     `b0a33e94`, mc2_19 `c69d4bf5`; G2 matches it. On arm64, GCC and Clang
     fuse `a*b+c` by default and fuse Stuff and glm code differently, so
     some results differed by a few bits on the Pi and the Quest. Decided
-    2026-12-14: `-ffp-contract=off` for the whole build (#FP, before G3;
+    2026-12-14: `-ffp-contract=off` for the whole build (#247, before G3;
     x64 unchanged, arm64 results shift once, then glm matches Stuff
     everywhere).
 11. **Smaller modernisations** (M each): the engine heap replaced by the C
