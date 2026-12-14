@@ -126,6 +126,40 @@ Already fixed here: `calcBestTarget`'s divide by a zero threat (#211). The
 remaster's later change, ranking a zero-threat target last (7a3db8566),
 changes which target the AI picks and is listed below.
 
+## Ported: the last crash fixes
+
+The tests here compile one production function, cut from its file by
+`mc2_source_slice` (`tests/unit/CMakeLists.txt`, after the remaster's source
+slices), against stubs of what it calls, so legacy game code is tested
+without linking the game. The slice is cut at build time, when its file changes; a marker that moves fails the build.
+
+| Ours | From theirs | Cases |
+|---|---|---|
+| `test_slice_explosion.cpp` (slice of `objmgr.cpp`) | `test_combat_retirement_seam.cpp` rejected explosion types | 2 |
+| `test_slice_letterbox.cpp` (slice of `camera.cpp`) | none (their fix came with no test of it) | 2 |
+| `test_slice_radio.cpp` (slice of `gamesound.cpp`) | `test_radio_playback.cpp` | 2 |
+| `test_globalmap_limits.cpp` | `test_globalmap_limits.cpp` (header and area cases, at our limits) | 3 |
+
+Fixed in our code, each red first except the map limits (pure logic, written
+with the header):
+
+| Fix | Remaster commit |
+|---|---|
+| `createExplosion` recycled a carnage slot (putting out what burned there) before it turned down an effect with no type or a type that is neither an explosion nor a fire | 7d82975b1 |
+| A movie whose outro ended before the first letterbox update stayed in movie mode for good | ffd214382 (camera part) |
+| A radio message with no opening static played its first fragment twice | e1c2a4d27 |
+| `GlobalMap::init` checked the header's counts for sign only: a map over 10,000 areas overran `mover.cpp`'s per-area scratch, and door tables could be sized from any count. `globalmap_limits.h` refuses each count past the stock limits; the door tables are bounded by the map's own area and door counts | 16704d09d |
+| The map builder's area cap was a `gosASSERT` at the end; it is now checked as each area is numbered (no test of its own: the builder needs `move.cpp` linked) | 7fd253df3 |
+
+Their limits are larger (3,072 cells, 30,000 areas, with a vector for the
+mover's scratch) for maps of their own. Ours stay at the stock limits: a
+scan of the global map headers in every mission pak on the WSL machine (274
+missions, 3,181 pak files: stock, Omnitech, MC2X, Dark Gray, the campaigns)
+found at most 540 x 540 cells, 1,099 areas and 1,587 doors, and no map the
+checks refuse. The rest of 16704d09d (a refused first map returns its layout
+size so the second is read from the right packet) does not apply: our loader
+stops at the first refused map.
+
 ## Not taken, with reasons
 
 - **Differs on purpose.** Ours `STOP`s or asserts where theirs logs and
@@ -171,11 +205,6 @@ leg armour in `getTotalEffectiveness` and `crashYieldTime` (2f7fa6e9a), and
 Crashes and memory errors on unusual data (no gameplay change). Fixed since:
 the Stuff stream bugs, the multipass mesh `Load`, the `Event` copy and the
 sensor pool (#211); `MString`, `ComplexCurve`, `loadBMP` and `S_strcmp`
-(the engine batch); the game crash fixes above. Still open:
+(the engine batch); the game crash fixes and the last crash fixes above. Still open:
 
-- Game: carnage slot recycled before the type check, so a wrong type ends a
-  live fire early (7d82975b1); movie mode stuck when the outro ends before
-  the first letterbox update (ffd214382); radio cue played twice without
-  opening static (e1c2a4d27); `GlobalMap::init` header bounds (16704d09d,
-  needs `move.cpp` linked); `calcAreas` cap under `gosASSERT` only
-  (7fd253df3, map building only).
+- None: the last five were fixed with the batch above.
