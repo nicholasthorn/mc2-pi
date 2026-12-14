@@ -16,7 +16,7 @@ Status: in progress; the table below is the summary (updated 2026-12-14). Writte
 | 7 Settings | landed (docs) | #215 | |
 | 8 C++ standard | C++20 landed; C++23 not started | #212, #217 | |
 | 9 SDL3 | landed; hardware checks not run | #219, #234 | |
-| 10 Stuff to glm | G1 and G2 landed; fused multiply-add off for the whole build (#247), then G3 | | #241, #242, #247 |
+| 10 Stuff to glm | G1, G2 and fused multiply-add off (#247) landed; G3 (render inverses) in review | | #241, #242, #247, #252 |
 | 11 Modernisations | ratchet, gates, logging and all six heap slices landed | #218, #221, #222, #223, #228, #229, #238, #239, #240, #243, #244, #245 | |
 | 12 Tests | four batches landed; last crash batch open; 8 gameplay decisions left | #220, #225, #233 | #237 |
 | 13 File splits | not started | | |
@@ -167,7 +167,9 @@ or layout around it move towards theirs.
     some results differed by a few bits on the Pi and the Quest. Decided
     2026-12-14: `-ffp-contract=off` for the whole build (#247, before G3;
     x64 unchanged, arm64 results shift once, then glm matches Stuff
-    everywhere).
+    everywhere). G3 (#252, in review): the 37 render-side inverses on glm;
+    checksums unchanged, screenshots differ only by sub-pixel edge
+    rounding, no cost on the Quest beyond 0.017 ms a frame.
 11. **Smaller modernisations** (M each): the engine heap replaced by the C
     runtime allocator and standard containers; one `std::format` logging
     facade; `MC2_*` environment switches as their typed gate table

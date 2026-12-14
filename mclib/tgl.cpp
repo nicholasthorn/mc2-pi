@@ -42,6 +42,7 @@
 // Include Files
 #include<toolos.hpp>
 #include "Gates/gate.h"
+#include "math/stuff_glm_bridge.h"
 
 #define USE_ASSEMBLY
 //-------------------------------------------------------------------------------
@@ -1632,7 +1633,7 @@ void TG_Shape::SetCameraMatrices (Stuff::LinearMatrix4D *camOrigin, Stuff::Matri
 	s_cameraOrigin = camOrigin;
 	s_cameraToClip = camToClip;
 
-	s_worldToCamera.Invert(*s_cameraOrigin);
+	mc2::math::invert(s_worldToCamera, *s_cameraOrigin);
 
 	s_worldToClip.Multiply(s_worldToCamera, *s_cameraToClip);
 }	
