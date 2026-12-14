@@ -17,6 +17,8 @@ built SDL3 between build directories, set `MC2_SDL3_DIR` the same way as
 `MC2_DOWNLOAD_DIR` below; `-DMC2_SDL3_SOURCE=ON` always builds the pinned
 sources, even where the system has SDL3.
 
+glm (1.0.1, header-only) is vendored in `thirdparty/glm`: nothing to install.
+
 
 The first build also downloads and compiles the network transport's libraries
 (GameNetworkingSockets, protobuf, BoringSSL: pinned versions, `cmake/mc2_gns.cmake`),
