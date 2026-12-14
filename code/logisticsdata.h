@@ -130,7 +130,7 @@ public:
 	const EString&		getLastMission() const;
 	int					setCurrentMission( const EString& missionName );
 	void				setSingleMission( const char* pName );
-	void				publishRules();
+	static void			publishRules();
 	bool				isSingleMission();
 	long				getCurrentMissionTune();
 	const char *		getCurrentABLScript() const;

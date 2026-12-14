@@ -151,17 +151,6 @@ static std::vector<mc2::rules::ModRulesFile> modRulesFiles()
 	return files;
 }
 
-// stock, the mods' rule defaults, then cfgText's GameRules keys; log: report
-// what the mods set and their bad lines (once, at load)
-static mc2::rules::GameRules startRulesFrom( const std::vector<mc2::rules::ModRulesFile>& mods, std::string_view cfgText, bool log )
-{
-	std::vector<std::string> report;
-	const mc2::rules::GameRules g = mc2::rules::startRules( mods, cfgText, log ? &report : nullptr );
-	for ( const std::string& line : report )
-		MC2_LOG( Io, Info, "[MOD] rules: {}", line );
-	return g;
-}
-
 // options.cfg's whole text, for its GameRules keys; "" when it cannot be read
 static std::string readRulesCfgText( std::string_view path )
 {
@@ -378,8 +367,17 @@ int CPrefs::load( const char* pFileName ) {
 	if (!fitResolutionToVR(*this))
 		fitResolutionToScreen(*this);
 
+	// the mod layers are fixed for the run: what the mods set, and their bad
+	// lines, are reported once, however often the options screen reloads
+	static bool rulesReported = false;
+	std::vector<std::string> report;
+	const std::vector<mc2::rules::ModRulesFile> mods = modRulesFiles();
+	modRuleDefaults = mc2::rules::startRules( mods, "", rulesReported ? nullptr : &report );
+	rulesReported = true;
+	for ( const std::string& line : report )
+		MC2_LOG( Io, Info, "[MOD] rules: {}", line );
 	rulesCfgText = readRulesCfgText( (const char*)prefsPathname );
-	gameRules = startRulesFrom( modRulesFiles(), rulesCfgText, true );
+	gameRules = mc2::rules::startRules( mods, rulesCfgText );
 
 	return 0;
 }
@@ -468,14 +466,18 @@ int CPrefs::save() {
 			result = prefsFile->writeIdBoolean( "Tutorials", tutorials );
 
 			// the player's game rules: only the keys that differ from the
-			// mods' defaults, or that the file already held
-			for ( const mc2::rules::CfgEntry& e : mc2::rules::cfgEntriesToSave( gameRules, modRuleDefaults(), rulesCfgText ) )
+			// mods' defaults, or that the file already held; what is written
+			// is what the file holds next time
+			std::string written;
+			for ( const mc2::rules::CfgEntry& e : mc2::rules::cfgEntriesToSave( gameRules, modRuleDefaults, rulesCfgText ) )
 			{
+				written += e.key + " = " + e.text + "\n";
 				if ( e.type == 'b' )
 					prefsFile->writeIdBoolean( e.key.c_str(), e.text == "TRUE" );
 				else
 					prefsFile->writeIdLong( e.key.c_str(), atol( e.text.c_str() ) );
 			}
+			rulesCfgText = written;
 
 		}
 	}
@@ -488,14 +490,7 @@ int CPrefs::save() {
 	delete prefsFile;
 	prefsFile = NULL;
 
-	rulesCfgText = readRulesCfgText( originalPath );
-
 	return 0;
-}
-
-mc2::rules::GameRules CPrefs::modRuleDefaults() const
-{
-	return startRulesFrom( modRulesFiles(), "", false );
 }
 
 int CPrefs::applyPrefs(bool applyRes) {

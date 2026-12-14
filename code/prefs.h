@@ -73,10 +73,11 @@ public:
 	bool	tutorials;
 
 private:
-	// options.cfg's text as last read or written: which GameRules keys the
-	// player wrote, so save() keeps them.
+	// options.cfg's GameRules lines as last read or written: which keys the
+	// player wrote, so save() keeps them; and stock with the mods' defaults,
+	// the baseline save() compares against.
 	std::string rulesCfgText;
-	mc2::rules::GameRules modRuleDefaults() const;
+	mc2::rules::GameRules modRuleDefaults;
 
 public:
 #if 0

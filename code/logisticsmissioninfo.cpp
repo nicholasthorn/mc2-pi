@@ -61,6 +61,9 @@ LogisticsMissionInfo::~LogisticsMissionInfo()
 
 void LogisticsMissionInfo::clear()
 {
+	// every new campaign, single mission or multiplayer game sets its own
+	rules = mc2::rules::GameRules{};
+
 	if ( groups )
 	{
 		for ( int i = 0; i < groupCount; i++ )

@@ -35,8 +35,6 @@ struct Unpublished {
     ~Unpublished() { g_current = current; g_published = was; }
 };
 
-// writeFit / readFit pass rule keys as std::string_view; our FitIniFile
-// takes C strings. The adapter is the only difference from theirs.
 std::string writeRules(const GameRules& g, const char* name, bool force = false) {
     const std::string path = std::string(name) + ".fit";
     FitIniFile out;

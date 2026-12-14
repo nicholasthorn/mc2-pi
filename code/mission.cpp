@@ -2091,11 +2091,8 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, Stu
 	terminationResult = mis_PLAYING; 
 
 	// the immutable game-rules snapshot the simulation reads for this mission
-	// (code/game_rules.h); a start with no logistics plays the player's rules
-	if (LogisticsData::instance)
-		LogisticsData::instance->publishRules();
-	else
-		mc2::rules::publish(mc2::rules::rulesToPublish(MPlayer != NULL, prefs.gameRules));
+	// (code/game_rules.h)
+	LogisticsData::publishRules();
 
 	//Start finding the Leaks
 	//systemHeap->startHeapMallocLog();

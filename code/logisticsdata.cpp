@@ -2900,13 +2900,14 @@ bool				LogisticsData::showChooseMission()
 }
 
 // The rules the mission about to start plays under (code/game_rules.h): the
-// campaign's or the single mission's, and stock for a networked game, as the
-// wire carries no rules and every peer must simulate the same ones. Logged
-// only when they are not stock, so a stock run's log is unchanged.
+// campaign's or the single mission's, the player's for a start with no
+// logistics, and stock for a networked game, as the wire carries no rules
+// and every peer must simulate the same ones. Logged only when they are not
+// stock, so a stock run's log is unchanged.
 void	LogisticsData::publishRules()
 {
 	const bool networked = MPlayer != NULL;
-	const mc2::rules::GameRules& rules = missionInfo ? missionInfo->getRules() : prefs.gameRules;
+	const mc2::rules::GameRules& rules = instance && instance->missionInfo ? instance->missionInfo->getRules() : prefs.gameRules;
 	const mc2::rules::GameRules published = mc2::rules::rulesToPublish( networked, rules );
 	mc2::rules::publish( published );
 	if ( !( published == mc2::rules::GameRules{} ) )
