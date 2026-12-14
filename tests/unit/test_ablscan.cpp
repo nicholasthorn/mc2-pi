@@ -90,6 +90,49 @@ TEST_CASE("ABL char array assignment: a source with no terminator is read to its
 	m.destroy();
 }
 
+// The bounded copy above was applied to every array, so an integer or real
+// array stopped at its first zero byte and the rest of the target kept its
+// old values. Only text ends at a zero; other arrays are copied whole (as in
+// the Vulkan remaster, dd56665c4, tested there by cd1986c71).
+TEST_CASE("ABL integer and real array assignment copies the whole array")
+{
+	AblCompiled c(
+		"module M : integer;\n"
+		"\ttype\n"
+		"\t\tintarray = integer[3];\n"
+		"\t\trealarray = real[2];\n"
+		"\tvar\n"
+		"\t\tstatic intarray ints;\n"
+		"\t\tstatic intarray intcopy;\n"
+		"\t\tstatic realarray reals;\n"
+		"\t\tstatic realarray realcopy;\n"
+		"\tcode\n"
+		"\t\tintcopy = ints;\n"
+		"\t\trealcopy = reals;\n"
+		"\t\treturn(0);\n"
+		"endmodule.\n");
+	REQUIRE(c.handle >= 0);
+
+	ABLModule m;
+	REQUIRE(m.init(c.handle) == 0);
+	auto address = [&](const char* name) {
+		SymTableNodePtr symbol = m.findSymbol(name);
+		REQUIRE(symbol != nullptr);
+		return (m.getStaticData() + symbol->defn.info.data.offset)->address;
+	};
+	const int32_t ints[3] = {0, 0x11223344, -9};	// a zero first, and zero bytes inside
+	const float reals[2] = {0.0f, 1.5f};
+	memcpy(address("ints"), ints, sizeof(ints));
+	memset(address("intcopy"), 0xa5, sizeof(ints));
+	memcpy(address("reals"), reals, sizeof(reals));
+	memset(address("realcopy"), 0xa5, sizeof(reals));
+	m.execute();
+
+	CHECK(memcmp(address("intcopy"), ints, sizeof(ints)) == 0);
+	CHECK(memcmp(address("realcopy"), reals, sizeof(reals)) == 0);
+	m.destroy();
+}
+
 // Optional trailing parameters ("|" in the registered list): wolfman-MC2X
 // calls newpower(partId, false) where stock calls newpower(false), so one
 // command must compile both. The callback asks ABLi_moreParams().

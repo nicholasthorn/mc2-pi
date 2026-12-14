@@ -264,12 +264,19 @@ void execAssignmentStatement (SymTableNodePtr idPtr) {
         // The source string ends at its terminator or at the end of its own
         // array, whichever comes first: a char array filled to its last byte
         // has no terminator (a wolfman-MC2X brain), and strlen read past it.
+		// Only text ends at a zero: other arrays (integer, real, arrays of
+		// arrays) are copied whole, as in the Vulkan remaster (dd56665c4).
 		long size = targetTypePtr->size;
 		long srcSize = (expressionTypePtr && (expressionTypePtr->form == FRM_ARRAY)) ? expressionTypePtr->size : size;
-		long srclen = (long)strnlen(src, (size_t)(srcSize < size ? srcSize : size));
-		memcpy(dest, src, srclen);
-		if (srclen < size)
-			dest[srclen] = 0;
+		long count = (srcSize < size) ? srcSize : size;
+		if (targetTypePtr->info.array.elementTypePtr == CharTypePtr) {
+			long srclen = (long)strnlen(src, (size_t)count);
+			memcpy(dest, src, srclen);
+			if (srclen < size)
+				dest[srclen] = 0;
+			}
+		else if (count > 0)
+			memcpy(dest, src, count);
 		}
 	else if ((targetTypePtr == IntegerTypePtr) || (targetTypePtr->form == FRM_ENUM)) {
 		//------------------------------------------------------
