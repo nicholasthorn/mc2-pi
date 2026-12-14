@@ -161,6 +161,27 @@ void vectors(Corpus& corpus, const Stuff::Vector3D& a, const Stuff::Vector3D& b,
 	const auto united = mc2::math::unite(boxA, boxB);
 	corpus.vector("exact.box-union-min", mc2::math::toVector3D(legacyBoxMin(boxA.min, boxB.min)), united.min, true);
 	corpus.vector("exact.box-union-max", mc2::math::toVector3D(legacyBoxMax(boxA.max, boxB.max)), united.max, true);
+	{
+		// Stuff::Plane (deleted in G4 with the remaster's S5.16): BuildPlane's body, verbatim (Subtract, Cross,
+		// UnitVector3D = Vector3D, the Vector3D dot product), against mc2::math::Plane.
+		const Stuff::Point3D p0(a), p1(b), p2(Stuff::Vector3D(b.y, a.z, t));
+		Stuff::Vector3D v1, v2, axis;
+		v1.Subtract(p1, p0);
+		v2.Subtract(p2, p1);
+		axis.Cross(v1, v2);
+		const float axisLength = axis.GetLength();
+		if (std::isfinite(axisLength) && !Stuff::Small_Enough(axisLength)) {
+			Stuff::UnitVector3D normal;
+			normal = axis;
+			const float offset = normal * p0;
+			mc2::math::Plane plane;
+			plane.buildPlane(mc2::math::toGlm(p0), mc2::math::toGlm(p1), mc2::math::toGlm(p2));
+			corpus.vector("exact.plane-normal", normal, plane.normal, true);
+			corpus.scalar("exact.plane-offset", offset, plane.offset, true);
+			corpus.scalar("exact.plane-distance", normal * p2 - offset, plane.distanceTo(mc2::math::toGlm(p2)), true);
+			corpus.record("exact.plane-seen-by", true, (normal * p2 > offset) == plane.isSeenBy(mc2::math::toGlm(p2)));
+		}
+	}
 	corpus.vector("point.add", point.Add(a, b), ga + gb, true);
 	corpus.vector("point.subtract", point.Subtract(Stuff::Point3D(a), b), ga - gb, true);
 	corpus.vector("bridge.vector-round-trip", mc2::math::toVector3D(ga), ga, true);

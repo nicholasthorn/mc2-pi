@@ -201,10 +201,10 @@ void
 
 	for(i=0,j=0;i<numPrimitives;++i,j+=3)
 	{
-		facePlanes[i].BuildPlane(
-			coords[index[j]],
-			coords[index[j+1]],
-			coords[index[j+2]]
+		facePlanes[i].buildPlane(
+			mc2::math::toGlm(coords[index[j]]),
+			mc2::math::toGlm(coords[index[j+1]]),
+			mc2::math::toGlm(coords[index[j+2]])
 		);
 
 		;
@@ -220,7 +220,7 @@ int
 
 	int ret = 0;
 	unsigned char *iPtr;
-	Plane *p;
+	const mc2::math::Plane *p;
 
 	if(numOfTriangles <= 0)
 	{
@@ -242,7 +242,7 @@ int
 		memset(iPtr, 0, numOfTriangles);
 		for(int i=numOfTriangles-1;i>=0;p--,i--)
 		{
-			if(p->GetDistanceTo(u)>= 0.0f)
+			if(p->distanceTo(mc2::math::toGlm(u))>= 0.0f)
 			{
 				iPtr[i] = (unsigned char)(ret = 1);
 			}
@@ -474,7 +474,7 @@ void
 					continue;
 				}
 
-				f = facePlanes[i].GetDistanceTo(lightPosInShape);
+				f = facePlanes[i].distanceTo(mc2::math::toGlm(lightPosInShape));
 				
 				lm = false;
 
@@ -483,7 +483,7 @@ void
 					rhf = 1.0f/f;
 
 					matrix = LinearMatrix4D::Identity;
-					matrix.AlignLocalAxisToWorldVector(facePlanes[i].normal, Z_Axis, X_Axis, Y_Axis);
+					matrix.AlignLocalAxisToWorldVector(mc2::math::toVector3D(facePlanes[i].normal), Z_Axis, X_Axis, Y_Axis);
 					matrix.GetLocalLeftInWorld(&left);
 					matrix.GetLocalUpInWorld(&up);
 					matrix.GetLocalForwardInWorld(&forward);
@@ -545,7 +545,7 @@ void
 					SPEW(("micgaert", "vertex2 = %f,%f,%f", vec.x, vec.y, vec.z));
 					vec = coords[index[j+2]];
 					SPEW(("micgaert", "vertex3 = %f,%f,%f", vec.x, vec.y, vec.z));
-					vec = facePlanes[i].normal;
+					vec = mc2::math::toVector3D(facePlanes[i].normal);
 					SPEW(("micgaert", "normal = %f,%f,%f", vec.x, vec.y, vec.z));
 					SPEW(("micgaert", "forward = %f,%f,%f", forward.x, forward.y, forward.z));
 					SPEW(("micgaert", "distance = %f", f));
@@ -608,7 +608,7 @@ void
 
 				lm = false;
 
-				if(!facePlanes[i].IsSeenBy(lightPosInShape))
+				if(!facePlanes[i].isSeenBy(mc2::math::toGlm(lightPosInShape)))
 				{
 					continue;
 				}
@@ -759,7 +759,7 @@ void
 	#endif
 				}
 	#if SPEW_AWAY
-				Vector3D vec = facePlanes[i].normal;
+				Vector3D vec = mc2::math::toVector3D(facePlanes[i].normal);
 				SPEW(("micgaert", "normal = %f,%f,%f", vec.x, vec.y, vec.z));
 				SPEW(("micgaert", "forward = %f,%f,%f", forward.x, forward.y, forward.z));
 				SPEW(("micgaert", "left = %f,%f,%f", left.x, left.y, left.z));
