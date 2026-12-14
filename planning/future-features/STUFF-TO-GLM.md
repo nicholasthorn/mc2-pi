@@ -319,9 +319,11 @@ verbatim, with a required corpus row against a copy of the deleted code
 seen-by). The remaster's S5.9 digest test is not taken: its digest was
 recorded on MSVC, and GCC's sinf/cosf give another (3cabe415ae7aa685),
 so the bit identity rests on the line-by-line comparison of the two
-conversion bodies with the deleted class. The bench scenario's four screenshots
-(llvmpipe, desktop GL, two runs each) are byte-identical base (`pi-port`
-6e683aaa) against G4.
+conversion bodies with the deleted class. Rechecked after merging `pi-port`: against `pi-port` 863ec387
+(with #248 and #266) the checksums are the same on both renderers, and the
+bench scenario's four screenshots (llvmpipe, desktop GL, two runs each)
+are byte-identical, as they were against 6e683aaa. #248 and #266 do not
+move mc2_01 or mc2_19 at 3000 frames (#272's mc2_19 `90af67a0` is at 600).
 
 G3 (#252): `[STATEHASH]` unchanged on desktop GL and GLES, twice each. The
 bench scenario's four screenshots (llvmpipe, desktop GL) repeat exactly run
