@@ -436,7 +436,6 @@ endif()
 # the long lists above, which other branches edit, stay untouched.
 target_sources(mc2_tests PRIVATE
     test_stuff_glm_identity.cpp
-    ${MC2_SRC}/mclib/stuff/angle.cpp
     ${MC2_SRC}/mclib/stuff/vector3d.cpp
     ${MC2_SRC}/mclib/stuff/vector4d.cpp
     ${MC2_SRC}/mclib/stuff/point3d.cpp

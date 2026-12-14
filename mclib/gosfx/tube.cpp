@@ -836,7 +836,7 @@ bool gosFX::Tube::Execute(ExecuteInfo *info)
 	// Deal with all the active profiles
 	//----------------------------------
 	//
-	Stuff::ExtentBox box(Stuff::Point3D::Identity, Stuff::Point3D::Identity);
+	mc2::math::Aabb box;
 	int i = m_headProfile;
 	int profile_count = 0;
 	Verify(i >= 0);
@@ -852,7 +852,7 @@ bool gosFX::Tube::Execute(ExecuteInfo *info)
 		Check_Object(profile);
 		Verify (profile->m_age < 1.0f);
 		profile->m_age += dT*profile->m_ageRate;
-		Stuff::Sphere bounds;
+		mc2::math::Sphere bounds;
 		if (!AnimateProfile(i, profile_count, new_world_to_local, info->m_time, &bounds))
 		{
 			m_tailProfile = i;
@@ -866,23 +866,23 @@ bool gosFX::Tube::Execute(ExecuteInfo *info)
 		//
 		if (i == m_headProfile)
 		{
-			box.maxX = bounds.center.x + bounds.radius;
-			box.minX = bounds.center.x - bounds.radius;
-			box.maxY = bounds.center.y + bounds.radius;
-			box.minY = bounds.center.y - bounds.radius;
-			box.maxZ = bounds.center.z + bounds.radius;
-			box.minZ = bounds.center.z - bounds.radius;
+			box.max.x = bounds.center.x + bounds.radius;
+			box.min.x = bounds.center.x - bounds.radius;
+			box.max.y = bounds.center.y + bounds.radius;
+			box.min.y = bounds.center.y - bounds.radius;
+			box.max.z = bounds.center.z + bounds.radius;
+			box.min.z = bounds.center.z - bounds.radius;
 		}
 		else
 		{
-			Stuff::ExtentBox local_box;
-			local_box.maxX = bounds.center.x + bounds.radius;
-			local_box.minX = bounds.center.x - bounds.radius;
-			local_box.maxY = bounds.center.y + bounds.radius;
-			local_box.minY = bounds.center.y - bounds.radius;
-			local_box.maxZ = bounds.center.z + bounds.radius;
-			local_box.minZ = bounds.center.z - bounds.radius;
-			box.Union(box, local_box);
+			mc2::math::Aabb local_box;
+			local_box.max.x = bounds.center.x + bounds.radius;
+			local_box.min.x = bounds.center.x - bounds.radius;
+			local_box.max.y = bounds.center.y + bounds.radius;
+			local_box.min.y = bounds.center.y - bounds.radius;
+			local_box.max.z = bounds.center.z + bounds.radius;
+			local_box.min.z = bounds.center.z - bounds.radius;
+			box = mc2::math::unite(box, local_box);
 		}
 
 		//
@@ -910,16 +910,16 @@ bool gosFX::Tube::Execute(ExecuteInfo *info)
 	// Now, build a info->m_bounds around this box
 	//--------------------------------------------
 	//
-	Verify(box.maxX >= box.minX);
-	Verify(box.maxY >= box.minY);
-	Verify(box.maxZ >= box.minZ);
+	Verify(box.max.x >= box.min.x);
+	Verify(box.max.y >= box.min.y);
+	Verify(box.max.z >= box.min.z);
 	Stuff::OBB local_bounds = Stuff::OBB::Identity;
-	local_bounds.axisExtents.x = 0.5f * (box.maxX - box.minX);
-	local_bounds.axisExtents.y = 0.5f * (box.maxY - box.minY);
-	local_bounds.axisExtents.z = 0.5f * (box.maxZ - box.minZ);
-	local_bounds.localToParent(3,0) = box.minX + local_bounds.axisExtents.x;
-	local_bounds.localToParent(3,1) = box.minY + local_bounds.axisExtents.y;
-	local_bounds.localToParent(3,2) = box.minZ + local_bounds.axisExtents.z;
+	local_bounds.axisExtents.x = 0.5f * (box.max.x - box.min.x);
+	local_bounds.axisExtents.y = 0.5f * (box.max.y - box.min.y);
+	local_bounds.axisExtents.z = 0.5f * (box.max.z - box.min.z);
+	local_bounds.localToParent(3,0) = box.min.x + local_bounds.axisExtents.x;
+	local_bounds.localToParent(3,1) = box.min.y + local_bounds.axisExtents.y;
+	local_bounds.localToParent(3,2) = box.min.z + local_bounds.axisExtents.z;
 	local_bounds.sphereRadius = local_bounds.axisExtents.GetLength();
 	Stuff::OBB parent_bounds;
 	parent_bounds.Multiply(local_bounds, m_localToParent);
@@ -1016,11 +1016,11 @@ void
 		spec->m_maximumDeviation.ComputeValue(m_age, seed) - pitch_min;
 	if (pitch_range < 0.0f)
 		pitch_range = 0.0f;
-	Stuff::Radian angle = pitch_min + Stuff::Random::GetFraction() * pitch_range;
-	Stuff::SinCosPair xy(angle);
-	profile->m_direction.x = (Stuff::Random::GetFraction() >= 0.5f) ? xy.sine : -xy.sine;
+	const Stuff::Scalar angle = pitch_min + Stuff::Random::GetFraction() * pitch_range;
+	const Stuff::Scalar xySine = glm::sin(angle), xyCosine = glm::cos(angle);
+	profile->m_direction.x = (Stuff::Random::GetFraction() >= 0.5f) ? xySine : -xySine;
 	profile->m_direction.y = 0.0f;
-	profile->m_direction.z = xy.cosine;
+	profile->m_direction.z = xyCosine;
 	Check_Object(&profile->m_direction);
 }
 
@@ -1032,7 +1032,7 @@ bool
 		unsigned profile_index,
 		const Stuff::LinearMatrix4D &world_to_new_local,
 		Stuff::Time till,
-		Stuff::Sphere *bounds
+		mc2::math::Sphere *bounds
 	)
 {
 	Check_Object(this);
@@ -1077,7 +1077,7 @@ bool
 	template_to_world.Multiply(template_to_profile, profile->m_profileToWorld);
 	Stuff::AffineMatrix4D template_to_new_local;
 	template_to_new_local.Multiply(template_to_world, world_to_new_local);
-	bounds->center = template_to_new_local;
+	bounds->center = mc2::math::toGlm(Stuff::Point3D(template_to_new_local));
 	bounds->radius = scale;
 
 	//
