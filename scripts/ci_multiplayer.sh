@@ -3,7 +3,7 @@
 # "multiplayer=true" or "multiplayer=false". On true, smoke.yml runs every
 # multiplayer step on all three configurations, as it does nightly. On false it
 # leaves out the game modes (about 10 minutes a job) and runs the rest of the
-# multiplayer steps only on the sanitized job.
+# multiplayer steps only on the sanitized multiplayer job.
 #
 # Looks at the PR's own changes (merge base to HEAD), so merging the base branch
 # in does not count. True when it cannot tell: no merge base or an empty diff.
