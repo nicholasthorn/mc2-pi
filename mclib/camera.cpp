@@ -16,6 +16,8 @@
 #include"terrain.h"
 #endif
 
+#include"vfx.h"
+
 #ifndef VERTEX_H
 #include"vertex.h"
 #endif
@@ -1485,22 +1487,21 @@ void Camera::updateLetterboxAndFade (void)
 	}
 	
 	//Now, if we are in startEnding and we haven't finished DE-Letterboxing, finish it.
-	if (startEnding && inMovieMode && (letterBoxPos != 0.0f))
+	// (Not gated on letterBoxPos: an outro that ends before the bars first
+	// move starts the ending at 0, which left the game in movie mode for good;
+	// remaster ffd214382.)
+	if (startEnding && inMovieMode)
 	{
 		letterBoxTime -= frameLength;
-		float letterBoxPercent = letterBoxTime / MaxLetterBoxTime;
-		//sebi: if letterBoxTime = 0 then letterBoxPercent also = 0 and then letterBoxPos = 0
-		// see (*) and that means that on next iteration this condition will be false
-		// but inMovieMode and startEnding will not be updated, causeing infinit stay in movie mode 
 		if (letterBoxTime <= 0.0f)
-		//if (letterBoxTime < 0.0f)
 		{
-			letterBoxPercent = 0.0f;
+			letterBoxTime = 0.0f;
 			inMovieMode = false;
 			startEnding = false;
 		}
-		
-		letterBoxPos = letterBoxPercent * MaxLetterBoxPos; // (*)
+
+		const float letterBoxPercent = letterBoxTime / MaxLetterBoxTime;
+		letterBoxPos = letterBoxPercent * MaxLetterBoxPos;
 		letterBoxAlpha = (letterBoxPercent * 255.0f);
 	}
 	

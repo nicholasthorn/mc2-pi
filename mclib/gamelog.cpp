@@ -32,22 +32,6 @@ bool isSetup = false;
 
 GameLogPtr GameLog::files[MAX_GAMELOGS] = {NULL, NULL, NULL, NULL, NULL, NULL};
 
-void* GameLog::operator new (size_t mySize) {
-
-	void* result = NULL;
-	
-	result = gos_Malloc(mySize);
-	
-	return(result);
-}
-
-//---------------------------------------------------------------------------
-
-void GameLog::operator delete (void* us) {
-
-	gos_Free(us);
-}
-
 //---------------------------------------------------------------------------
 
 void GameLog::dump (void) {

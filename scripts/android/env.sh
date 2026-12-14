@@ -15,9 +15,23 @@ fi
 ANDROID_HOME="$(native "$ANDROID_HOME")"
 BAT=""; [ $WIN = 1 ] && BAT=".bat"   # d8 and apksigner are .bat scripts on Windows
 
-# the versions every other build uses (cmake/mc2_sdl3.cmake)
-SDL3_DIR=SDL3-3.4.20
-SDL3_MIXER_DIR=SDL3_mixer-3.2.4
+# SDL3 and SDL3_mixer: the versions, hashes and mixer options every other
+# build uses, read from cmake/mc2_sdl3.cmake so they are pinned in one place
+sdl3_pin() {   # the value of a one-line set(<name> <value>) there
+    local v
+    v=$(sed -n "s/^set($1 *\([^ )]*\))\r\{0,1\}$/\1/p" "$ROOT/cmake/mc2_sdl3.cmake")
+    [ -n "$v" ] || { echo "env.sh: no $1 in cmake/mc2_sdl3.cmake" >&2; return 1; }
+    echo "$v"
+}
+SDL3_VERSION=$(sdl3_pin MC2_SDL3_VERSION)
+SDL3_MIXER_VERSION=$(sdl3_pin MC2_SDL3_MIXER_VERSION)
+SDL3_SHA256=$(sdl3_pin _sdl3_src_sha)
+SDL3_MIXER_SHA256=$(sdl3_pin _sdl3_mixer_sha)
+mapfile -t SDL3_MIXER_OPTS < <(sed -n '/^set(_sdl3_mixer_opts/,/^)/p' "$ROOT/cmake/mc2_sdl3.cmake" |
+    grep -o -- '-DSDLMIXER_[A-Z0-9_]*=[A-Z]*')
+[ ${#SDL3_MIXER_OPTS[@]} -gt 0 ] || { echo "env.sh: no _sdl3_mixer_opts block in cmake/mc2_sdl3.cmake" >&2; return 1; }
+SDL3_DIR=SDL3-$SDL3_VERSION
+SDL3_MIXER_DIR=SDL3_mixer-$SDL3_MIXER_VERSION
 OPENXR_DIR=openxr_loader-1.1.65   # the Khronos loader AAR, unpacked
 ARCORE_DIR=arcore-1.57.0          # ARCore: the AAR unpacked, plus its C header
 

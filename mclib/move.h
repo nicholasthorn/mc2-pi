@@ -536,9 +536,6 @@ class MissionMap {
 		
 	public:
 
-		void* operator new (size_t mySize);
-		void operator delete (void* us);
-		
 		void init (void) {
 			map = NULL;
 			height = 0;
@@ -881,9 +878,6 @@ class MovePath {
 		
 	public:
 	
-		void* operator new (size_t mySize);
-		void operator delete (void* us);
-		
 		void init (void) {
 			goal.Zero();
 			numSteps = 0;
@@ -1170,9 +1164,6 @@ class GlobalMap {
 
 	public:
 
-		void* operator new (size_t mySize);
-		void operator delete (void* us);
-		
 		void init (void) {
 			height = 0;
 			width = 0;
@@ -1491,9 +1482,6 @@ class MoveMap {
 		
 	public:
 
-		void* operator new (size_t mySize);
-		void operator delete (void* us);
-		
 		void init (void) {
 			ULr = 0;
 			ULc = 0;

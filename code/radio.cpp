@@ -43,7 +43,9 @@ RadioMessageInfo	messageInfo[RADIO_MESSAGE_COUNT];
 //------------------------------------------------------------------------------------------
 // Class Radio
 //------------------------------------------------------------------------------------------
-void *Radio::operator new (size_t mySize)
+// The first radio of a game clears the radio list and makes the radio heap.
+// This was in Radio::operator new; radios now come from the global new.
+void Radio::setupList (void)
 {
 	if (!radioListGo)
 	{
@@ -60,20 +62,16 @@ void *Radio::operator new (size_t mySize)
 		radioHeap->init((4096 * 51)-1,"Radios");
 		radioHeap->setMallocFatals(false);
 	}
-
-	void *result = radioHeap->Malloc(mySize);
-	return result;
-}
- 
-//-------------------------------------------------------------------------------
-void Radio::operator delete (void *us)
-{
-	radioHeap->Free(us);
 }
 
 //-------------------------------------------------------------------------------
 long Radio::init (char *fileName, unsigned long heapSize, char *movie)
 {
+	// radioList[] and messagesFile[] hold MAX_RADIOS: refuse one more, and the
+	// warrior goes without a radio, as when its file does not load (remaster 95ef16a6e)
+	if (currentRadio >= MAX_RADIOS)
+		return(-1);
+
 	FullPathFileName pilotAudioPath;
 	pilotAudioPath.init(CDsoundPath,fileName,".pak");
 
@@ -82,12 +80,22 @@ long Radio::init (char *fileName, unsigned long heapSize, char *movie)
 
 	//--------------------------------------
 	// Startup the packet file.
+	// A file that does not open leaves the radio unregistered, and the warrior
+	// goes without one (remaster 95ef16a6e); the slot keeps its PacketFile for
+	// the next radio, and shutdown frees it with the others.
 	radioID = currentRadio;
-	messagesFile[radioID] = new PacketFile;
+	if (!messagesFile[radioID])
+		messagesFile[radioID] = new PacketFile;
 	gosASSERT(messagesFile[radioID] != NULL);
 		
+	// (closed on failure: PacketFile::open leaves a file whose header it
+	// refused open)
 	long result = messagesFile[radioID]->open(pilotAudioPath);
-	gosASSERT(result == NO_ERR);
+	if (result != NO_ERR)
+	{
+		messagesFile[radioID]->close();
+		return(result);
+	}
 	
 	if (!noiseFile)
 	{
@@ -95,9 +103,16 @@ long Radio::init (char *fileName, unsigned long heapSize, char *movie)
 		// Startup the Noise packet file.
 		noiseFile = new PacketFile;
 		gosASSERT(noiseFile != NULL);
-			
+	}
+	if (!noiseFile->isOpen())
+	{
 		result = noiseFile->open(noisePath);
-		gosASSERT(result == NO_ERR);
+		if (result != NO_ERR)
+		{
+			noiseFile->close();
+			messagesFile[radioID]->close();
+			return(result);
+		}
 	}
 		
 	// load message parameters

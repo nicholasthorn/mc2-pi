@@ -131,10 +131,6 @@ class WeaponFireChunk {
 
 	public:
 
-		void* operator new (size_t mySize);
-
-		void operator delete (void* us);
-		
 		void init (void) {
 			targetType = 0;
 			targetId = 0;
@@ -212,10 +208,6 @@ class WeaponHitChunk {
 
 	public:
 
-		void* operator new (size_t mySize);
-
-		void operator delete (void* us);
-		
 		void init (void) {
 			targetType = 0;
 			targetId = 0;
@@ -345,10 +337,6 @@ class GameObject {
 		static bool					initialize;
 
 	public:
-
-		void* operator new (size_t ourSize);
-
-		void operator delete (void *us);
 
 		virtual void set (GameObject copy);
 

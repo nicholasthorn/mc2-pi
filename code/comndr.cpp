@@ -46,19 +46,6 @@ CommanderPtr		Commander::home = NULL;
 // COMMANDER class
 //***************************************************************************
 
-void* Commander::operator new (size_t ourSize) {
-
-	void* result = systemHeap->Malloc(ourSize);
-	return(result);
-}
-
-//---------------------------------------------------------------------------
-
-void Commander::operator delete (void* us) {
-
-	systemHeap->Free(us);
-}	
-
 //---------------------------------------------------------------------------
 
 void Commander::init (void) {

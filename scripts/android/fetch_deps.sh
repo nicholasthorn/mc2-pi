@@ -26,13 +26,13 @@ fetch() {   # dir url sha256
     tar --force-local --exclude='*/Xcode/*' -xzf "$archive" -C "$DEPS"
 }
 
-# the same archives and hashes as cmake/mc2_sdl3.cmake
+# the same archives and hashes as cmake/mc2_sdl3.cmake (env.sh reads them there)
 fetch $SDL3_DIR \
-    https://github.com/libsdl-org/SDL/releases/download/release-${SDL3_DIR#SDL3-}/$SDL3_DIR.tar.gz \
-    f3bb06f55bed9557227a700af2ea62e49497ebdf58037732a731a5fb3ef8581f
+    https://github.com/libsdl-org/SDL/releases/download/release-$SDL3_VERSION/$SDL3_DIR.tar.gz \
+    $SDL3_SHA256
 fetch $SDL3_MIXER_DIR \
-    https://github.com/libsdl-org/SDL_mixer/releases/download/release-${SDL3_MIXER_DIR#SDL3_mixer-}/$SDL3_MIXER_DIR.tar.gz \
-    182a07c745375e113dc740d43964ff21b0be29f29f59876c4dbc4db3d32f6901
+    https://github.com/libsdl-org/SDL_mixer/releases/download/release-$SDL3_MIXER_VERSION/$SDL3_MIXER_DIR.tar.gz \
+    $SDL3_MIXER_SHA256
 # the OpenXR loader: an AAR (a zip) from Maven Central, of which the build
 # uses the arm64 library and the headers
 if [ ! -d "$DEPS/$OPENXR_DIR" ]; then

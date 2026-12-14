@@ -60,39 +60,8 @@ extern UserHeapPtr missionHeap;
 #define	VISUAL_CONTACT_FLAG	0x8000
 
 //***************************************************************************
-// CONTACT INFO class
-//***************************************************************************
-
-void* ContactInfo::operator new (size_t ourSize) {
-
-	void* result;
-	result = missionHeap->Malloc(ourSize);
-	return(result);
-}
-
-//---------------------------------------------------------------------------
-
-void ContactInfo::operator delete (void* us) {
-
-	missionHeap->Free(us);
-}	
-
-//***************************************************************************
 // SENSOR SYSTEM routines
 //***************************************************************************
-
-void* SensorSystem::operator new (size_t mySize) {
-
-	void *result = missionHeap->Malloc(mySize);
-	return(result);
-}
-
-//---------------------------------------------------------------------------
-
-void SensorSystem::operator delete (void* us) {
-
-	missionHeap->Free(us);
-}
 
 //---------------------------------------------------------------------------
 
@@ -688,19 +657,6 @@ long SensorSystem::getTeamContacts (int* contactList, int contactCriteria, int s
 // TEAM SENSOR SYSTEM class
 //***************************************************************************
 
-void* TeamSensorSystem::operator new (size_t mySize) {
-
-	void *result = missionHeap->Malloc(mySize);
-	return(result);
-}
-
-//---------------------------------------------------------------------------
-
-void TeamSensorSystem::operator delete (void* us) {
-
-	missionHeap->Free(us);
-}
-
 //---------------------------------------------------------------------------
 
 void TeamSensorSystem::init (void) {
@@ -753,8 +709,13 @@ void TeamSensorSystem::addSensor (SensorSystemPtr sensor) {
 
 void TeamSensorSystem::removeSensor (SensorSystemPtr sensor) {
 
-	sensor->clearContacts();
+	// a sensor that never joined this team would write sensors[-1] (index -1)
+	// or unhook another unit's sensor (remaster e7efdb562): createVehiclePilot
+	// drops a fresh pilot's sensor, never added to a team, this way
 	long index = sensor->getMasterIndex();
+	if ((index < 0) || (index >= numSensors) || (sensors[index] != sensor))
+		return;
+	sensor->clearContacts();
 	sensor->setMasterIndex(-1);
 
 	sensors[index] = NULL;
@@ -1157,19 +1118,6 @@ void TeamSensorSystem::updateEcmEffects (void) {
 //***************************************************************************
 // SENSOR SYSTEM MANAGER class
 //***************************************************************************
-
-void* SensorSystemManager::operator new (size_t mySize) {
-
-	void *result = missionHeap->Malloc(mySize);
-	return(result);
-}
-
-//---------------------------------------------------------------------------
-
-void SensorSystemManager::operator delete (void* us) {
-
-	missionHeap->Free(us);
-}
 
 //---------------------------------------------------------------------------
 

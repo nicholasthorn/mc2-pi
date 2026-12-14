@@ -865,7 +865,9 @@ void Gate::CopyTo (GateData *data)
 
 	data->lastMarkedOpen = lastMarkedOpen;
 
-	data->closestObject = closestObject;
+	// a mover's address means nothing to the process that loads the save: the
+	// gate finds its blocker again at the next collision (remaster 06f0d7211)
+	data->closestObject = nullptr;
 
 	data->parentId = parentId;
 	data->parent = parent;
@@ -894,7 +896,8 @@ void Gate::Load (GateData *data)
 
 	lastMarkedOpen = data->lastMarkedOpen;
 
-	closestObject = data->closestObject;
+	// saves written before the line above hold the writing process's address
+	closestObject = nullptr;
 
 	parentId = data->parentId;
 	parent = data->parent;

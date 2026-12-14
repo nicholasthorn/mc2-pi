@@ -61,6 +61,15 @@ add_executable(mc2_tests
     test_input_latch.cpp
     test_args_file.cpp
     test_data_manifest.cpp
+    # pure-logic rules from the Vulkan remaster (REMASTER-ALIGNMENT.md step 14)
+    test_game_rules.cpp
+    test_heat_model.cpp
+    test_economy_rules.cpp
+    test_battle_value.cpp
+    test_battle_value_tiers.cpp
+    test_difficulty_estimate.cpp
+    test_dropweight_rules.cpp
+    test_attack_goal_rules.cpp
     test_mod_layers.cpp
     test_screen_fit.cpp
     test_log_file.cpp
@@ -95,6 +104,8 @@ add_executable(mc2_tests
     test_campaignstart.cpp
     test_briefingpanes.cpp
     test_msglines.cpp
+    test_logistics_mission_info.cpp
+    test_cident.cpp
     test_txmcachename.cpp
     test_fuzz_replay.cpp
     test_ablscan.cpp
@@ -118,6 +129,7 @@ add_executable(mc2_tests
     ${MC2_SRC}/mclib/lzcomp.cpp
     ${MC2_SRC}/mclib/err.cpp
     ${MC2_SRC}/mclib/csvfile.cpp
+    ${MC2_SRC}/mclib/cident.cpp
     ${MC2_SRC}/mclib/paths.cpp
     ${MC2_SRC}/mclib/estring.cpp
     ${MC2_SRC}/mclib/routines.cpp      # RollDice / RandomNumber (gos_rand from test_routines.cpp)
@@ -191,10 +203,13 @@ add_executable(mc2_tests
     ${MC2_SRC}/mclib/mc2xart.cpp
     ${MC2_SRC}/code/forcegroupcycle.cpp
     ${MC2_SRC}/code/campaignstart.cpp
+    ${MC2_SRC}/code/logisticsmissioninfo.cpp
     ${MC2_SRC}/code/briefingpanes.cpp
     ${MC2_SRC}/code/msglines.cpp
     ${MC2_SRC}/code/formation.cpp
     ${MC2_SRC}/code/mc2xsupport.cpp
+    ${MC2_SRC}/code/battle_value.cpp
+    ${MC2_SRC}/code/battle_value_tiers.cpp
 )
 
 # Engine headers are legacy code: include them as SYSTEM headers (replacing the
@@ -221,7 +236,9 @@ set_source_files_properties(
     test_fst_roundtrip.cpp test_lzdecomp.cpp test_paths.cpp test_pixel_repack.cpp test_routines.cpp
     test_audio_pan.cpp test_globalmapio.cpp test_frame_stats.cpp test_benchscenario.cpp
     test_uismokewalk.cpp test_iconsheet.cpp test_vr_edge_fade.cpp
-    test_tga_writer.cpp test_render_heuristics.cpp test_hud_layout.cpp test_jpeg_decode.cpp test_pe_strings.cpp test_typename.cpp test_missaim.cpp test_mechtypefit.cpp test_campaignglobals.cpp test_mc2xart.cpp test_shopfilter.cpp test_formation.cpp test_mc2xsupport.cpp test_mc2xhud.cpp test_str_bounded.cpp test_image_tga.cpp test_stereo.cpp test_vr_eye.cpp test_vr_controls.cpp test_table_anchor.cpp test_ar_view.cpp test_touch_gestures.cpp test_touch_bar.cpp test_screen_keyboard.cpp test_input_latch.cpp test_csvfield.cpp test_args_file.cpp test_data_manifest.cpp test_mod_layers.cpp test_screen_fit.cpp test_log_file.cpp test_estring.cpp test_wave_parse.cpp test_pqueue.cpp test_pqueue_contract.cpp test_file_family.cpp test_file_hardening.cpp test_memorystream.cpp test_cast_census.cpp test_fcurve.cpp test_image_bmp.cpp test_platform_str.cpp test_abl_concat.cpp test_abl_longline.cpp test_tga_readers.cpp test_move_save_bounds.cpp test_group_goals.cpp test_tonnage_table.cpp test_txmcachename.cpp test_forcegroupcycle.cpp test_briefingpanes.cpp test_campaignstart.cpp test_msglines.cpp test_gate.cpp test_mc2format.cpp test_mc2log.cpp
+    test_tga_writer.cpp test_render_heuristics.cpp test_hud_layout.cpp test_jpeg_decode.cpp test_pe_strings.cpp test_typename.cpp test_missaim.cpp test_mechtypefit.cpp test_campaignglobals.cpp test_mc2xart.cpp test_shopfilter.cpp test_formation.cpp test_mc2xsupport.cpp test_mc2xhud.cpp test_str_bounded.cpp test_image_tga.cpp test_stereo.cpp test_vr_eye.cpp test_vr_controls.cpp test_table_anchor.cpp test_ar_view.cpp test_touch_gestures.cpp test_touch_bar.cpp test_screen_keyboard.cpp test_input_latch.cpp test_csvfield.cpp test_args_file.cpp test_data_manifest.cpp test_mod_layers.cpp test_screen_fit.cpp test_log_file.cpp test_estring.cpp test_wave_parse.cpp test_pqueue.cpp test_pqueue_contract.cpp test_file_family.cpp test_file_hardening.cpp test_memorystream.cpp test_cast_census.cpp test_fcurve.cpp test_image_bmp.cpp test_platform_str.cpp test_abl_concat.cpp test_abl_longline.cpp test_tga_readers.cpp test_move_save_bounds.cpp test_group_goals.cpp test_tonnage_table.cpp test_txmcachename.cpp test_forcegroupcycle.cpp test_briefingpanes.cpp test_campaignstart.cpp test_msglines.cpp test_gate.cpp test_mc2format.cpp test_mc2log.cpp test_logistics_mission_info.cpp test_cident.cpp test_globalmap_limits.cpp
+    test_game_rules.cpp test_heat_model.cpp test_economy_rules.cpp test_battle_value.cpp test_battle_value_tiers.cpp test_difficulty_estimate.cpp test_dropweight_rules.cpp test_attack_goal_rules.cpp
+    ${MC2_SRC}/code/battle_value.cpp ${MC2_SRC}/code/battle_value_tiers.cpp
     test_fuzz_replay.cpp test_ablscan.cpp fuzz/fuzz_support.cpp fuzz/fuzz_fit.cpp fuzz/fuzz_csv.cpp fuzz/fuzz_tga.cpp fuzz/fuzz_abl.cpp
     fuzz/libfuzzer_main.cpp fuzz/fuzz_gos_stubs.cpp
     test_netwire.cpp test_netlan.cpp test_netlobby.cpp test_netsession.cpp test_netrules.cpp test_netforce.cpp test_gos_net.cpp test_gos_net_gns.cpp
@@ -268,6 +285,34 @@ set_source_files_properties(
     ${MC2_SRC}/GameOS/gameos/gos_mods.cpp
     ${MC2_SRC}/GameOS/gameos/utils/str_bounded.cpp
     PROPERTIES COMPILE_OPTIONS "${MC2_STRICT_WARNINGS}")
+# Source slices (as in the Vulkan remaster's tests): a test compiles one
+# production function, cut from its file between two markers, against stubs of
+# what it calls, so legacy game code is tested without linking the game. The
+# slice is cut at build time (source_slice.cmake), when its file changes, so an
+# edit to the file costs no configure run; a marker that moved fails the build.
+function(mc2_source_slice name source begin end)
+    set(out "${CMAKE_CURRENT_BINARY_DIR}/slices/${name}.inc")
+    add_custom_command(OUTPUT "${out}"
+        COMMAND ${CMAKE_COMMAND} "-DSOURCE=${MC2_SRC}/${source}" "-DBEGIN=${begin}" "-DEND=${end}"
+                "-DOUTPUT=${out}" -P "${CMAKE_CURRENT_SOURCE_DIR}/source_slice.cmake"
+        DEPENDS "${MC2_SRC}/${source}" "${CMAKE_CURRENT_SOURCE_DIR}/source_slice.cmake"
+        COMMENT "Cutting ${name} from ${source}"
+        VERBATIM)
+    target_sources(mc2_tests PRIVATE "${out}")
+endfunction()
+mc2_source_slice(create_explosion code/objmgr.cpp
+    "CarnagePtr GameObjectManager::createExplosion (" "LightPtr GameObjectManager::createLight (")
+mc2_source_slice(letterbox_fade mclib/camera.cpp
+    "void Camera::updateLetterboxAndFade (void)" "long Camera::update (void)")
+mc2_source_slice(radio_playback code/gamesound.cpp
+    "void GameSoundSystem::update (void)" "// End of radio playback")
+target_sources(mc2_tests PRIVATE test_globalmap_limits.cpp)
+set(_mc2_slice_tests test_slice_explosion.cpp test_slice_letterbox.cpp test_slice_radio.cpp)
+target_sources(mc2_tests PRIVATE ${_mc2_slice_tests})
+set_source_files_properties(${_mc2_slice_tests} PROPERTIES
+    INCLUDE_DIRECTORIES "${CMAKE_CURRENT_BINARY_DIR}/slices"
+    COMPILE_OPTIONS "${MC2_STRICT_WARNINGS}")
+
 # mc2xart.cpp includes file.h from its own folder, so not as a SYSTEM header:
 # dstd.h's MSVC "#pragma warning" lines are allowed, as in mclib/CMakeLists.txt
 if(MC2_STRICT_WARNINGS)
@@ -289,7 +334,11 @@ add_custom_target(mc2_test_fixtures ALL
             ${MC2_SRC}/bench ${CMAKE_CURRENT_BINARY_DIR}/fixtures/bench
     # the fuzz seeds, replayed by test_fuzz_replay.cpp
     COMMAND ${CMAKE_COMMAND} -E copy_directory
-            ${CMAKE_CURRENT_SOURCE_DIR}/fuzz/corpus ${CMAKE_CURRENT_BINARY_DIR}/fixtures/fuzz_corpus)
+            ${CMAKE_CURRENT_SOURCE_DIR}/fuzz/corpus ${CMAKE_CURRENT_BINARY_DIR}/fixtures/fuzz_corpus
+    # the remaster's rule data, read by the battle value tests as
+    # MC2_REPO_ROOT "/data/defs/..." (test_repo_root.h)
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+            ${MC2_SRC}/data/defs ${CMAKE_CURRENT_BINARY_DIR}/fixtures/data/defs)
 
 # The seed list for test_fuzz_replay.cpp ("<target> <path under fixtures/>"),
 # which predates the move to C++17 and so does not list a directory itself. Re-globbed on
@@ -332,7 +381,7 @@ if(MC2_FUZZ)
     set(_mc2_fuzz_sources "")
     foreach(_src ${_mc2_test_sources})
         get_filename_component(_name "${_src}" NAME)
-        if(NOT _name MATCHES "^test_" AND NOT _name STREQUAL "gos_net_gns.cpp")
+        if(NOT _name MATCHES "^test_" AND NOT _name MATCHES "\\.inc$" AND NOT _name STREQUAL "gos_net_gns.cpp")
             list(APPEND _mc2_fuzz_sources "${_src}")
         endif()
     endforeach()
@@ -347,4 +396,36 @@ if(MC2_FUZZ)
         target_link_options(mc2_fuzz_${_target} PRIVATE -fsanitize=fuzzer)
         target_link_libraries(mc2_fuzz_${_target} PRIVATE mc2_gate mc2_log windows ZLIB::ZLIB ${ADDITIONAL_LIBS})
     endforeach()
+endif()
+
+# The Stuff/glm identity corpus (planning/future-features/STUFF-TO-GLM.md) and
+# the Stuff math sources it compares against. Kept in its own block, after the
+# fuzz targets (which copy this target's sources and do not need these), so
+# the long lists above, which other branches edit, stay untouched.
+target_sources(mc2_tests PRIVATE
+    test_stuff_glm_identity.cpp
+    ${MC2_SRC}/mclib/stuff/angle.cpp
+    ${MC2_SRC}/mclib/stuff/vector3d.cpp
+    ${MC2_SRC}/mclib/stuff/vector4d.cpp
+    ${MC2_SRC}/mclib/stuff/point3d.cpp
+    ${MC2_SRC}/mclib/stuff/unitvector.cpp
+    ${MC2_SRC}/mclib/stuff/matrix.cpp
+    ${MC2_SRC}/mclib/stuff/affinematrix.cpp
+    ${MC2_SRC}/mclib/stuff/linearmatrix.cpp
+    ${MC2_SRC}/mclib/stuff/rotation.cpp
+)
+set_source_files_properties(test_stuff_glm_identity.cpp PROPERTIES COMPILE_OPTIONS "${MC2_STRICT_WARNINGS}")
+# The corpus proves identity under the remaster's floating-point contract: no
+# fused multiply-add. GCC (C++, any -std) and Clang fuse a*b+c on arm64 by
+# default, and they fuse Stuff's out-of-line bodies and the inline glm code
+# differently, so without this the arm64 rows measure the compiler's choices
+# (STUFF-TO-GLM.md, "Decisions"). MSVC's /fp:precise does not contract.
+if(NOT MSVC)
+    set_property(SOURCE test_stuff_glm_identity.cpp
+        ${MC2_SRC}/mclib/stuff/angle.cpp ${MC2_SRC}/mclib/stuff/vector3d.cpp
+        ${MC2_SRC}/mclib/stuff/vector4d.cpp ${MC2_SRC}/mclib/stuff/point3d.cpp
+        ${MC2_SRC}/mclib/stuff/unitvector.cpp ${MC2_SRC}/mclib/stuff/matrix.cpp
+        ${MC2_SRC}/mclib/stuff/affinematrix.cpp ${MC2_SRC}/mclib/stuff/linearmatrix.cpp
+        ${MC2_SRC}/mclib/stuff/rotation.cpp
+        APPEND PROPERTY COMPILE_OPTIONS -ffp-contract=off)
 endif()
