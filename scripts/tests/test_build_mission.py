@@ -795,6 +795,49 @@ class Cutscenes(unittest.TestCase):
                 self.script(cut)
             self.assertIn(word, str(cm.exception))
 
+    STAGED = ('[[cutscene]]\nwhen = "win"\nstaged = { keys = [\n'
+              '  { t = 0.0, at = "hangar", h = 8.0, tilt = -4.0, yaw = 200.0, dist = 90.0, fov = 40.0 },\n'
+              '  { t = 4.0, at = [100.0, -50.0], h = 12.0, tilt = 6.0, yaw = 150.0, dist = 60.0, fov = 30.0 },\n'
+              '], seconds = 6.0 }\n\n')
+
+    def test_a_staged_shot_is_on_the_cinematic_camera(self):
+        s = self.script(self.STAGED)
+        begin = self.block(s, 'if (isVR) then').split('else')[1]
+        self.assertLess(begin.index('SetMovieMode;'), begin.index('setCinematicCamera(true);'))
+        play = self.block(s, 'if (cutPlaying == 1) then')
+        self.assertIn('u = (getTime - cutStart) / 6.000;', play)
+        # straight lines, not eased, so a cut of several keys keeps its pace
+        self.assertNotIn('3.0 - 2.0 * u', play)
+        # EndMovieMode turns the cinematic camera off, after the view is back
+        self.assertLess(play.index('setCameraZoom(cutFov);'), play.index('EndMovieMode;'))
+
+    def test_a_staged_shot_goes_key_to_key_then_holds(self):
+        play = self.block(self.script(self.STAGED), 'if (cutPlaying == 1) then')
+        # key 1 to key 2 over u 0 to 4/6, then key 2 held to the end
+        first = self.block(play, 'if (u < 0.6667) then')
+        self.assertIn('cutPos[0] = 100.000', play)       # the held key's point
+        self.assertIn('cutPos[2] = 8.000 + 6.0000 * (u - 0.0000);', first)
+        self.assertIn('cutCam[0] = -4.000 + 15.0000 * (u - 0.0000);', first)
+        self.assertIn('cutCam[1] = 200.000 - 75.0000 * (u - 0.0000);', first)
+        self.assertIn('setCameraZoom(40.000 - 15.0000 * (u - 0.0000));', first)
+        self.assertNotIn('- -', play)
+        held = self.block(play, 'if (u >= 0.6667) then')
+        self.assertIn('cutCam[2] = 60.000;', held)
+
+    def test_staged_errors(self):
+        key = '{ t = %s, at = [0, 0]%s }'
+        cases = [('staged = { keys = [] }', 'keys'),
+                 ('staged = { keys = [%s] }' % (key % ('1.0', '')), 't = 0'),
+                 ('staged = { keys = [%s, %s] }' % (key % ('0.0', ''), key % ('0.0', '')), 'after'),
+                 ('staged = { keys = [%s, %s] }' % (key % ('0.0', ', fov = 30.0'), key % ('2.0', '')), 'fov'),
+                 ('staged = { keys = [%s], seconds = 0.0 }' % (key % ('0.0', '')), 'seconds'),
+                 ('staged = { keys = [%s] }' % (key % ('0.0', ', dist = 0.0')), 'dist'),
+                 ('staged = { keys = [{ t = 0.0, at = "nowhere" }] }', 'nowhere')]
+        for shot, word in cases:
+            with self.assertRaises(bm.SpecError, msg=shot) as cm:
+                self.script('[[cutscene]]\nwhen = "start"\n%s\n\n' % shot)
+            self.assertIn(word, str(cm.exception))
+
     def test_an_objective_cannot_be_called_win(self):
         # the cut's moments would hide it: when = "win" is the ending
         with self.assertRaises(bm.SpecError) as cm:

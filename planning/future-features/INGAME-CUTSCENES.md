@@ -9,8 +9,10 @@ set off by something in the mission, and one for a win or a loss.
 at the start, when an objective succeeds, or as the mission is won or
 lost, with two shots (`fly_in`, `look`); three ABL functions for them
 (`getCameraAltitude`, `isVR`, `getObjectivesStatus`); and the three kinds on
-Thorin's first mission. Staged shots near the ground in a live mission
-(the cinematic camera) and VR cuts are specified here, not built.
+Thorin's first mission. Since then (same day): the cinematic camera, a
+script's switch for what `MC2_FREE_CAMERA` does, and a `staged` shot of
+keys on it. VR cuts and a cut of several shots are specified here, not
+built.
 
 ## What the engine already has
 
@@ -119,27 +121,47 @@ on the lance at the landing zone, which is then the player's view. Seen:
   point), at a distance and tilt, and circles it by `orbit` degrees
   (eased), then gives the player's view back: the dish falling, the lance
   at the landing zone.
-- **Staged shots (spec).** The boards `direct.py path` films are a list of
-  keyed camera poses per shot. In a mission the same keys become the cut
-  (a list of shots, each a few keys, joined by the script as
-  `write_path_abl` does). The catch: the staged shots are close to the
-  ground and were filmed with `MC2_FREE_CAMERA`, which a mission does not
-  have. It lowers the near plane to 20 m (`GameCamera::update`), the
-  distance floor to 25 m (`code/mechcmd2.cpp`), turns off the
-  line-of-sight lift (`useLOSAngle`), raises the look-at point
-  (`cameraLookHeight`) and hides unit bars and labels in movie mode
-  (`Appearance::toEye`). For a live mission those become a **cinematic
-  camera** that a script turns on for the length of a cut (a
-  `setCinematicCamera(true)` ABL call, read where `freeCamera` is read
-  now) and that `EndMovieMode` turns off. `AltitudeMinimum` is read once
-  at start-up; the cinematic camera needs its own floor beside it.
+- **Staged (built).** A list of keys, each a look-at point (an objective
+  or `[x, y]`) with its height above the ground, tilt, yaw, distance and
+  field of view, at a time; straight lines between them, the last held,
+  as `direct.py path` films a shot (`write_path_abl`). It plays on the
+  **cinematic camera**: what `MC2_FREE_CAMERA` does for filming, switched
+  on by the script for the cut (`setCinematicCamera(true)`, after
+  `SetMovieMode`) and off by `EndMovieMode` (and a mission's load). On, the
+  near plane is 20 m (`GameCamera::update`), the distance floor 25 m (the
+  player's `AltitudeMinimum` kept aside and given back,
+  `Camera::setCinematic`), the line-of-sight lift keeps only the camera
+  clear of the ground (below),
+  `setCameraPosition`'s z is the look-at point's height above the ground
+  (`cameraLookHeight`), unit bars and labels are hidden in movie mode
+  (`Appearance::toEye`), and `setMechGesture` poses any mech. Every site
+  asks `Camera::isCinematic()`, which `MC2_FREE_CAMERA` also answers.
+- **A low camera and the ground.** The flat game drops a ground triangle
+  with a corner outside the depth range, as its camera never sees ground
+  that near; a low staged camera does, and the dropped triangles under it
+  left the haze showing at the bottom of the frame (th01's win cut, first
+  runs; the same with `MC2_FREE_CAMERA`). VR had met this and fixed it
+  for its eyes (`vr_edge_fade::nearTriangleDrawn`); the cinematic camera
+  takes the same path in the game camera's own pass: every vertex in the
+  terrain window projected, `w` kept signed (`Terrain::eyeSignedW`), and
+  the GPU clips the triangles that cross the near plane. The camera is
+  also kept 8 m above the ground under it (the engine's tilt-up loop, at
+  `Camera::CinematicGroundClearance` instead of the player's 200 m), so a
+  shot over rolling ground does not end up inside a hill. A unit whose
+  base point is off screen is still culled, so a close-up keeps the
+  subject's feet in frame (`MC2_DRAW_ALL` turns the cull off for filming,
+  but draws objects behind the camera mirrored, so a live cut does not
+  use it).
+- **A cut of several shots (spec).** The boards' picks, each a few keys,
+  joined as `write_path_abl` joins them (a hard cut between shots); and
+  `direct.py` writing a mission spec's keys from a board.
 - **Not in game:** the silhouette (a second, "plate" run), Dutch-angle roll
   (the camera has no roll) and grading are done to filmed frames. A shot
   that needs them stays a movie (`build_media`), or does without.
 - Units in a cut are wherever the mission has them. Hiding and posing
   (`setObjectHidden`, `setMechGesture`) work in a live mission; a pose
   on a mech that is not disabled needs the cinematic camera
-  (`execSetMechGesture`).
+  (`execSetMechGesture`). The spec has no poses yet.
 
 ## VR
 
@@ -173,7 +195,19 @@ when = "dish"
 look = { at = "dish", seconds = 6.0, orbit = 50.0, altitude = 900.0, tilt = 40.0 }
 ```
 
-One shot per cut, `fly_in` or `look`. `over` and `at` are an objective id
+```toml
+[[cutscene]]
+when = "win"
+staged = { seconds = 7.0, keys = [
+  { t = 0.0, at = "extract", h = 10.0, tilt = 8.0, yaw = 230.0, dist = 260.0, fov = 45.0 },
+  { t = 5.5, at = "extract", h = 14.0, tilt = 2.0, yaw = 170.0, dist = 140.0, fov = 35.0 },
+] }
+```
+
+One shot per cut, `fly_in`, `look` or `staged`. A staged key's defaults:
+`h` 10, `tilt` 5 (below 0 looks up), `yaw` 0, `dist` 120, `fov` the
+view's (on every key or none); the first key at `t = 0`; `seconds` the
+last key's `t` if left out. `over` and `at` are an objective id
 (its marker point) or `[x, y]`; `altitude` the distance (the engine caps
 it at the maximum for the tilt, and keeps it above `AltitudeMinimum`);
 `tilt` the view's own if left out. One cut for each `when`. Defaults:
@@ -181,9 +215,8 @@ fly-in 8 s, 90 degrees, 1500; look 6 s, 45 degrees, 900.
 
 ## Next steps
 
-1. The cinematic camera (engine), then staged shots from a board in a
-   mission (`direct.py` writing keys for `build_mission`), and a cut of
-   several shots.
+1. A cut of several shots, and `direct.py` writing a board's picks as a
+   mission's keys; poses in the spec.
 2. VR: hard cuts with fades, then the panel.
 3. More triggers (an area, a unit, a time) and holding the loss of the
    whole lance.

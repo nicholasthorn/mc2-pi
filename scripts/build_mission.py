@@ -52,7 +52,14 @@ campaigns/testbed/tb_01.toml):
               engine caps it for the tilt), at that tilt (default the view's)
               and turned orbit degrees round, and glides to the view the cut
               started from) or look ({at, seconds, orbit, altitude, tilt}:
-              the camera circles the objective or [x, y] by orbit degrees).
+              the camera circles the objective or [x, y] by orbit degrees) or
+              staged ({keys = [{t, at, h, tilt, yaw, dist, fov}, ...],
+              seconds}: a staged shot, as direct.py's boards film them, on
+              the cinematic camera, which may sit near the ground and look
+              up (tilt below 0): straight lines between keys at t seconds
+              (the first at 0), each looking at an objective or [x, y], h
+              metres above the ground, from dist away; fov default the
+              view's; seconds default the last key's t).
               One cut plays at a time; the view is given back exactly after
               it; Escape skips it, and in VR it is not played
               (planning/future-features/INGAME-CUTSCENES.md)
@@ -567,6 +574,37 @@ def _place(value, ids, where, key):
     return _point(value, '%s: %s' % (where, key))
 
 
+STAGED_KEY = {'h': 10.0, 'tilt': 5.0, 'yaw': 0.0, 'dist': 120.0}
+
+
+def _staged(shot, ids, where):
+    """A staged shot's keys, in time order: t, x, y, h, tilt, yaw, dist,
+    fov (None: the view's), and its seconds."""
+    keys = shot.get('keys')
+    if not isinstance(keys, list) or not keys or not all(isinstance(k, dict) for k in keys):
+        raise SpecError('%s: staged needs keys = [{t, at, ...}, ...]' % where)
+    out = []
+    for i, k in enumerate(keys):
+        kw = '%s key %d' % (where, i + 1)
+        x, y = _place(k.get('at'), ids, kw, 'at')
+        key = {n: float(_number(k, n, v, kw)) for n, v in STAGED_KEY.items()}
+        key.update(t=float(_number(k, 't', 0.0, kw)), x=float(x), y=float(y),
+                   fov=None if k.get('fov') is None else float(_number(k, 'fov', 0, kw)))
+        if key['dist'] <= 0:
+            raise SpecError('%s: dist must be above 0' % kw)
+        if out and key['t'] <= out[-1]['t']:
+            raise SpecError('%s: t must come after the last key\'s' % kw)
+        out.append(key)
+    if out[0]['t'] != 0.0:
+        raise SpecError('%s: the first key is at t = 0' % where)
+    if len({k['fov'] is None for k in out}) > 1:
+        raise SpecError('%s: give fov on every key or on none' % where)
+    seconds = float(_number(shot, 'seconds', out[-1]['t'], where))
+    if seconds <= 0 or seconds < out[-1]['t']:
+        raise SpecError('%s: seconds must be above 0 and reach the last key' % where)
+    return out, seconds
+
+
 def _cutscenes(cuts, ids):
     """[[cutscene]] made concrete: when (start, win, lose or an objective's
     index), voice and the shot's numbers."""
@@ -582,17 +620,23 @@ def _cutscenes(cuts, ids):
         # not _ident: a wav's name may start with a digit
         if voice is not None and not (isinstance(voice, str) and re.match(r'^[A-Za-z0-9_]+$', voice)):
             raise SpecError('%s: voice is a wav name in data/sound, letters, digits and _ only' % where)
-        kinds = [k for k in SHOTS if k in c]
+        kinds = [k for k in tuple(SHOTS) + ('staged',) if k in c]
         if len(kinds) != 1 or not isinstance(c[kinds[0]], dict):
-            raise SpecError('%s: needs one of fly_in = {over = ...} or look = {at = ...}' % where)
+            raise SpecError('%s: needs one of fly_in = {over = ...}, look = {at = ...} or staged = {keys = ...}'
+                            % where)
         kind = kinds[0]
+        index = ids[when]['index'] if when in ids else None
+        if kind == 'staged':
+            keys, seconds = _staged(c[kind], ids, where)
+            out.append(dict(when=when, index=index, kind=kind, voice=voice, keys=keys, seconds=seconds))
+            continue
         shot, (place_key, defaults) = c[kind], SHOTS[kind]
         x, y = _place(shot.get(place_key), ids, where, place_key)
         cut = {k: float(_number(shot, k, v, where)) for k, v in defaults.items()}
         if cut['seconds'] <= 0:
             raise SpecError('%s: seconds must be above 0' % where)
         tilt = shot.get('tilt')
-        cut.update(when=when, index=ids[when]['index'] if when in ids else None, kind=kind, voice=voice,
+        cut.update(when=when, index=index, kind=kind, voice=voice,
                    x=float(x), y=float(y), tilt=None if tilt is None else float(_number(shot, 'tilt', 0, where)))
         out.append(cut)
     # the endings first: on a frame where an ending and an objective's cut
@@ -1231,6 +1275,38 @@ def _lerp(start, end):
     return '%.3f + (%s %s %.3f) * u' % (start, end, '-' if start >= 0 else '+', abs(start))
 
 
+def _toward(a, b, f0, k):
+    # a + (b - a) * (u - f0) * k, the sign with the number (ABL reads no "- -")
+    return '%.3f %s %.4f * (u - %.4f)' % (a, '-' if b < a else '+', abs(b - a) * k, f0)
+
+
+def render_staged(c):
+    """A staged shot's frame at u (0 to 1, not eased): straight lines
+    between its keys, as direct.py's paths are; the last key held."""
+    keys, secs = c['keys'], c['seconds']
+    lines = []
+    spans = list(zip(keys, keys[1:])) + [(keys[-1], keys[-1])]
+    for i, (a, b) in enumerate(spans):
+        f0 = a['t'] / secs
+        f1 = b['t'] / secs if b is not a else None
+        k = 1.0 / (f1 - f0) if f1 is not None else 0.0
+        val = {n: _toward(a[n], b[n], f0, k) if f1 is not None else '%.3f' % a[n]
+               for n in ('x', 'y', 'h', 'tilt', 'yaw', 'dist')}
+        body = ['cutPos[0] = %s;' % val['x'], 'cutPos[1] = %s;' % val['y'], 'cutPos[2] = %s;' % val['h'],
+                'cutCam[0] = %s;' % val['tilt'], 'cutCam[1] = %s;' % val['yaw'], 'cutCam[2] = %s;' % val['dist']]
+        if a['fov'] is not None:
+            body.append('setCameraZoom(%s);' % (_toward(a['fov'], b['fov'], f0, k) if f1 is not None
+                                                else '%.3f' % a['fov']))
+        if f1 is None:
+            cond = 'u >= %.4f' % f0
+        elif i == 0:
+            cond = 'u < %.4f' % f1
+        else:
+            cond = '(u >= %.4f) and (u < %.4f)' % (f0, f1)
+        lines += _if(cond, body)
+    return lines + ['setCameraPosition(cutPos);', 'setCameraRotation(cutCam);']
+
+
 def render_shot(c):
     """A cut's frame at u (0 to 1, eased): a fly-in from high over its point
     to the view the cut started from; a look circling its point."""
@@ -1289,6 +1365,7 @@ def render_cutscenes(cuts):
         finish = ['cutDone%d = 1;' % n] + (['ScenarioResult = PLAYING;'] if ending else [])
         begin = (['getCameraPosition(cutView);', 'getCameraRotation(cutRot);', 'cutRot[2] = getCameraAltitude;',
                   'cutFov = getCameraZoom;', 'SetMovieMode;'] +
+                 (['setCinematicCamera(true);'] if c['kind'] == 'staged' else []) +
                  (['playWave("%s", 0);' % c['voice']] if c['voice'] else []) +
                  ['cutStart = getTime;', 'cutPlaying = %d;' % n] +
                  (['cutDone%d = 1;' % w for w in waiting] if ending else []))
@@ -1305,6 +1382,7 @@ def render_cutscenes(cuts):
                     _if('(u >= 1.0) or (forceMovieEnd == 1)',
                         ['setCameraPosition(cutView);', 'setCameraRotation(cutRot);', 'setCameraZoom(cutFov);',
                          'EndMovieMode;', 'cutPlaying = 0;'] + finish,
+                        render_staged(c) if c['kind'] == 'staged' else
                         ['u = u * u * (3.0 - 2.0 * u);'] + render_shot(c)))
     return decls, inits, ''.join('\t\t%s\n' % line for line in code)
 
