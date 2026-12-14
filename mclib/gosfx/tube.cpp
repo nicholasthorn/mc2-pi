@@ -1017,10 +1017,10 @@ void
 	if (pitch_range < 0.0f)
 		pitch_range = 0.0f;
 	Stuff::Radian angle = pitch_min + Stuff::Random::GetFraction() * pitch_range;
-	Stuff::SinCosPair xy(angle);
-	profile->m_direction.x = (Stuff::Random::GetFraction() >= 0.5f) ? xy.sine : -xy.sine;
+	const Stuff::Scalar xySine = glm::sin(angle.angle), xyCosine = glm::cos(angle.angle);
+	profile->m_direction.x = (Stuff::Random::GetFraction() >= 0.5f) ? xySine : -xySine;
 	profile->m_direction.y = 0.0f;
-	profile->m_direction.z = xy.cosine;
+	profile->m_direction.z = xyCosine;
 	Check_Object(&profile->m_direction);
 }
 
