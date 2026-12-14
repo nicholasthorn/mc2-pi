@@ -77,8 +77,8 @@ DWORD compressedTextureSize = 0;
 
 extern int ObjectTextureSize;
 
-// Compressed texture data held in RAM (the texture cache; UserHeap blocks
-// are plain malloc, not capped at TEXTURE_CACHE_SIZE). Logged at each new
+// Compressed texture data held in RAM (the texture cache, plain malloc with
+// no cap). Logged at each new
 // 4 MB high-water step, for the Pi 400 and for mods with 512 textures.
 static long s_cacheBytes = 0;
 static long s_cacheLogged = 0;
@@ -202,34 +202,27 @@ void MC_TextureManager::start (void)
 	init();
 
 	//------------------------------------------
-	// Create nodes from systemHeap.
+	// Create nodes.
 	long nodeRAM = MC_MAXTEXTURES * sizeof(MC_TextureNode);
-	masterTextureNodes = (MC_TextureNode *)systemHeap->Malloc(nodeRAM);
+	masterTextureNodes = (MC_TextureNode *)malloc(nodeRAM);
 	gosASSERT(masterTextureNodes != NULL);
 
 	for (long i=0;i<MC_MAXTEXTURES;i++)
 		masterTextureNodes[i].init();
 		
 	//-------------------------------------------
-	// Create VertexNodes from systemHeap
+	// Create VertexNodes
 	nodeRAM = MC_MAXTEXTURES * sizeof(MC_VertexArrayNode);
-	masterVertexNodes = (MC_VertexArrayNode *)systemHeap->Malloc(nodeRAM);
+	masterVertexNodes = (MC_VertexArrayNode *)malloc(nodeRAM);
 	gosASSERT(masterVertexNodes != NULL);
 	
 	memset(masterVertexNodes,0,nodeRAM);
 
 	nodeRAM = MC_MAXTEXTURES * sizeof(MC_HardwareVertexArrayNode);
-	masterHardwareVertexNodes = (MC_HardwareVertexArrayNode *)systemHeap->Malloc(nodeRAM);
+	masterHardwareVertexNodes = (MC_HardwareVertexArrayNode *)malloc(nodeRAM);
 	gosASSERT(masterHardwareVertexNodes != NULL);
 	
 	memset(masterHardwareVertexNodes,0,nodeRAM);
-
-	textureCacheHeap = new UserHeap;
-	textureCacheHeap->init(TEXTURE_CACHE_SIZE,"TXMCache");
-	textureCacheHeap->setMallocFatals(false);
-	
-	textureStringHeap = new UserHeap;
-	textureStringHeap->init(512000,"TXMString");
 
 	if (!textureManagerInstrumented)
 	{
@@ -248,7 +241,7 @@ void MC_TextureManager::start (void)
 		textureManagerInstrumented = true;
 	}
 	
-	indexArray = (WORD *)systemHeap->Malloc(sizeof(WORD) * MC_MAXFACES);
+	indexArray = (WORD *)malloc(sizeof(WORD) * MC_MAXFACES);
 	for (int i=0;i<MC_MAXFACES;i++)
 		indexArray[i] = i;
 		
@@ -311,19 +304,13 @@ void MC_TextureManager::destroy (void)
 	gos_PopCurrentHeap();
 
 	//------------------------------------------
-	// free SystemHeap Memory
-	systemHeap->Free(masterTextureNodes);
+	// free the node arrays
+	free(masterTextureNodes);
 	masterTextureNodes = NULL;
 	
-	systemHeap->Free(masterVertexNodes);
+	free(masterVertexNodes);
 	masterVertexNodes = NULL;
 	
-	delete textureCacheHeap;
-	textureCacheHeap = NULL;
-
-	delete textureStringHeap;
-	textureStringHeap = NULL;
-
 	if(sceneDataBuffer_)
 		gos_DestroyBuffer(sceneDataBuffer_);
 	sceneDataBuffer_ = nullptr;
@@ -341,11 +328,8 @@ MC_TextureManager::~MC_TextureManager (void)
 		if (lzBuffer1)
 		{
 			gosASSERT(lzBuffer2 != NULL);
-			if (textureCacheHeap)
-			{
-				textureCacheHeap->Free(lzBuffer1);
-				textureCacheHeap->Free(lzBuffer2);
-			}
+			free(lzBuffer1);
+			free(lzBuffer2);
 			lzBuffer1 = NULL;
 			lzBuffer2 = NULL;
 		}
@@ -430,7 +414,7 @@ void MC_TextureManager::flush (bool justTextures)
 		STOP(("Could not find MC2.fx"));
 		
 	long effectsSize = effectFile.fileSize();
-	MemoryPtr effectsData = (MemoryPtr)systemHeap->Malloc(effectsSize);
+	MemoryPtr effectsData = (MemoryPtr)malloc(effectsSize);
 	effectFile.read(effectsData,effectsSize);
 	effectFile.close();
 	
@@ -441,7 +425,7 @@ void MC_TextureManager::flush (bool justTextures)
 
 	gos_PopCurrentHeap();
 
-	systemHeap->Free(effectsData);
+	free(effectsData);
 }
 
 //----------------------------------------------------------------------
@@ -453,12 +437,12 @@ void MC_TextureManager::removeTextureNode (DWORD textureNode)
 		masterTextureNodes[textureNode].destroy();
 		if (masterTextureNodes[textureNode].textureData)
 		{
-			textureCacheHeap->Free(masterTextureNodes[textureNode].textureData);
+			free(masterTextureNodes[textureNode].textureData);
 			masterTextureNodes[textureNode].textureData = NULL;
 
 			if (masterTextureNodes[textureNode].nodeName)
 			{
-				textureStringHeap->Free(masterTextureNodes[textureNode].nodeName);
+				free(masterTextureNodes[textureNode].nodeName);
 				masterTextureNodes[textureNode].nodeName = NULL;
 			}
 		}
@@ -484,12 +468,12 @@ void MC_TextureManager::removeTexture (DWORD gosHandle)
 		masterTextureNodes[i].destroy();
 		if (masterTextureNodes[i].textureData)
 		{
-			textureCacheHeap->Free(masterTextureNodes[i].textureData);
+			free(masterTextureNodes[i].textureData);
 			masterTextureNodes[i].textureData = NULL;
 
 			if (masterTextureNodes[i].nodeName)
 			{
-				textureStringHeap->Free(masterTextureNodes[i].nodeName);
+				free(masterTextureNodes[i].nodeName);
 				masterTextureNodes[i].nodeName = NULL;
 			}
 		}
@@ -1983,10 +1967,10 @@ DWORD MC_TextureManager::textureFromMemory (DWORD *data, gos_TextureFormat key, 
 
 	if (!lzBuffer1)
 	{
-		lzBuffer1 = (MemoryPtr)textureCacheHeap->Malloc(MAX_LZ_BUFFER_SIZE);
+		lzBuffer1 = (MemoryPtr)malloc(MAX_LZ_BUFFER_SIZE);
 		gosASSERT(lzBuffer1 != NULL);
 		
-		lzBuffer2 = (MemoryPtr)textureCacheHeap->Malloc(MAX_LZ_BUFFER_SIZE);
+		lzBuffer2 = (MemoryPtr)malloc(MAX_LZ_BUFFER_SIZE);
 		gosASSERT(lzBuffer2 != NULL);
 	}
 	
@@ -1997,7 +1981,7 @@ DWORD MC_TextureManager::textureFromMemory (DWORD *data, gos_TextureFormat key, 
  	//-------------------------------------------------------
 	// Create a block of cache memory to hold this texture.
 	if (!masterTextureNodes[i].textureData )
-		masterTextureNodes[i].textureData = (DWORD *)textureCacheHeap->Malloc(txmCompressSize);
+		masterTextureNodes[i].textureData = (DWORD *)malloc(txmCompressSize);
 	
 	//No More RAM.  Do not display this texture anymore.
 	if (masterTextureNodes[i].textureData == NULL)
@@ -2097,7 +2081,7 @@ DWORD MC_TextureManager::loadTexture (const char *textureFullPathName, gos_Textu
 	// New Method.  Just store memory footprint of texture.
 	// DO NOT create GOS handle until we need it.
  	masterTextureNodes[i].gosTextureHandle = CACHED_OUT_HANDLE;
-	masterTextureNodes[i].nodeName = (char *)textureStringHeap->Malloc(strlen(textureFullPathName) + 1);
+	masterTextureNodes[i].nodeName = (char *)malloc(strlen(textureFullPathName) + 1);
 	gosASSERT(masterTextureNodes[i].nodeName != NULL);
 
 	strcpy(masterTextureNodes[i].nodeName,textureFullPathName);
@@ -2141,17 +2125,17 @@ DWORD MC_TextureManager::loadTexture (const char *textureFullPathName, gos_Textu
 
 	if (!lzBuffer1)
 	{
-		lzBuffer1 = (MemoryPtr)textureCacheHeap->Malloc(MAX_LZ_BUFFER_SIZE);
+		lzBuffer1 = (MemoryPtr)malloc(MAX_LZ_BUFFER_SIZE);
 		gosASSERT(lzBuffer1 != NULL);
 
-		lzBuffer2 = (MemoryPtr)textureCacheHeap->Malloc(MAX_LZ_BUFFER_SIZE);
+		lzBuffer2 = (MemoryPtr)malloc(MAX_LZ_BUFFER_SIZE);
 		gosASSERT(lzBuffer2 != NULL);
 	}
 
 	//Try reading the RAW data out of the fastFile.
 	// If it succeeds, we just saved a complete compress, decompress and two memcpys!!
 	//
-	long result = textureFile.readRAW(masterTextureNodes[i].textureData,textureCacheHeap);
+	long result = textureFile.readRAW(masterTextureNodes[i].textureData);
 	if (!result)
 	{
 		textureFile.read(lzBuffer1,txmSize);
@@ -2162,7 +2146,7 @@ DWORD MC_TextureManager::loadTexture (const char *textureFullPathName, gos_Textu
 		DWORD txmCompressSize = LZCompress(lzBuffer2,lzBuffer1,txmSize,LZ_COMPRESS_FAST);
 		compressedTextureSize += txmCompressSize;
 
-		masterTextureNodes[i].textureData = (DWORD *)textureCacheHeap->Malloc(txmCompressSize);
+		masterTextureNodes[i].textureData = (DWORD *)malloc(txmCompressSize);
 		if (masterTextureNodes[i].textureData == NULL)
 			masterTextureNodes[i].gosTextureHandle = 0;
 		else
@@ -2330,10 +2314,10 @@ void MC_TextureNode::destroy (void)
 		gos_DestroyTexture(gosTextureHandle);
 	}
 	
-	mcTextureManager->textureStringHeap->Free(nodeName);
+	free(nodeName);
 	if (textureData)
 		noteCacheBytes(-(long)lzCompSize);
-	mcTextureManager->textureCacheHeap->Free(textureData);
+	free(textureData);
 	init();
 }
 

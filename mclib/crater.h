@@ -65,10 +65,8 @@ class CraterManager
 	protected:
 		
 		HeapManagerPtr		craterPosHeap;
-		UserHeapPtr			craterShpHeap;
 		
 		unsigned long		craterPosHeapSize;
-		unsigned long		craterShpHeapSize;
 		
 		PacketFilePtr		craterFile;
 		
@@ -89,9 +87,8 @@ class CraterManager
 		void init (void)
 		{
 			craterPosHeap = NULL;
-			craterShpHeap = NULL;
 
-			craterPosHeapSize = craterShpHeapSize = 0;
+			craterPosHeapSize = 0;
 			
 			currentCrater = maxCraters = 0;
 			craterList = NULL;
@@ -109,7 +106,7 @@ class CraterManager
 			init();
 		}
 		
-		long init (long numCraters, unsigned long craterTypeSize, const char *craterFileName);
+		long init (long numCraters, const char *craterFileName);
 		
 		~CraterManager (void)
 		{

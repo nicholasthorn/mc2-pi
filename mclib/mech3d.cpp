@@ -469,7 +469,7 @@ void Mech3DAppearanceType::init (const char * fileName)
 
 	if (numJumpNodes+numWeaponNodes+numSmokeNodes+numFootNodes)
 	{
-		nodeData = (NodeData *)AppearanceTypeList::appearanceHeap->Malloc(sizeof(NodeData)*(numJumpNodes+numWeaponNodes+numSmokeNodes+numFootNodes));
+		nodeData = (NodeData *)malloc(sizeof(NodeData)*(numJumpNodes+numWeaponNodes+numSmokeNodes+numFootNodes));
 		gosASSERT(nodeData != NULL);
 		
 		for (int i=0;i<numSmokeNodes;i++)
@@ -483,7 +483,7 @@ void Mech3DAppearanceType::init (const char * fileName)
 			result = mechFile.readIdString("SmokeNodeName",smokeName,511);
 			gosASSERT(result == NO_ERR);
 			
-			nodeData[i].nodeId = (char *)AppearanceTypeList::appearanceHeap->Malloc(strlen(smokeName)+1); 
+			nodeData[i].nodeId = (char *)malloc(strlen(smokeName)+1); 
 			gosASSERT(nodeData[i].nodeId != NULL);
 			
 			strcpy(nodeData[i].nodeId,smokeName);
@@ -505,7 +505,7 @@ void Mech3DAppearanceType::init (const char * fileName)
 			result = mechFile.readIdLong("WeaponType",weaponType);
 			gosASSERT(result == NO_ERR);
 			
-			nodeData[i+numSmokeNodes].nodeId = (char *)AppearanceTypeList::appearanceHeap->Malloc(strlen(weaponName)+1); 
+			nodeData[i+numSmokeNodes].nodeId = (char *)malloc(strlen(weaponName)+1); 
 			gosASSERT(nodeData[i+numSmokeNodes].nodeId != NULL);
 			
 			strcpy(nodeData[i+numSmokeNodes].nodeId,weaponName);
@@ -524,7 +524,7 @@ void Mech3DAppearanceType::init (const char * fileName)
 			result = mechFile.readIdString("JumpNodeName",jumpName,511);
 			gosASSERT(result == NO_ERR);
 			
-			nodeData[i+numSmokeNodes+numWeaponNodes].nodeId = (char *)AppearanceTypeList::appearanceHeap->Malloc(strlen(jumpName)+1); 
+			nodeData[i+numSmokeNodes+numWeaponNodes].nodeId = (char *)malloc(strlen(jumpName)+1); 
 			gosASSERT(nodeData[i+numSmokeNodes+numWeaponNodes].nodeId != NULL);
 			
 			strcpy(nodeData[i+numSmokeNodes+numWeaponNodes].nodeId,jumpName);
@@ -542,7 +542,7 @@ void Mech3DAppearanceType::init (const char * fileName)
 			result = mechFile.readIdString("FootNodeName",footName,511);
 			gosASSERT(result == NO_ERR);
 			
-			nodeData[i+numSmokeNodes+numWeaponNodes+numJumpNodes].nodeId = (char *)AppearanceTypeList::appearanceHeap->Malloc(strlen(footName)+1); 
+			nodeData[i+numSmokeNodes+numWeaponNodes+numJumpNodes].nodeId = (char *)malloc(strlen(footName)+1); 
 			gosASSERT(nodeData[i+numSmokeNodes+numWeaponNodes+numJumpNodes].nodeId != NULL);
 			
 			strcpy(nodeData[i+numSmokeNodes+numWeaponNodes+numJumpNodes].nodeId,footName);
@@ -641,11 +641,11 @@ void Mech3DAppearanceType::destroy (void)
 	
 	for (i=0;i<getTotalNodes();i++)
 	{
-		AppearanceTypeList::appearanceHeap->Free(nodeData[i].nodeId);
+		free(nodeData[i].nodeId);
 		nodeData[i].nodeId = NULL;
 	}
 
-	AppearanceTypeList::appearanceHeap->Free(nodeData);
+	free(nodeData);
 	
 	nodeData = NULL;
 	numSmokeNodes = numWeaponNodes = numJumpNodes = 0;
@@ -1191,11 +1191,11 @@ void Mech3DAppearance::init (AppearanceTypePtr tree, GameObjectPtr obj)
 		
  		if (mechType->numWeaponNodes)
 		{
-			nodeUsed = (long *)AppearanceTypeList::appearanceHeap->Malloc(sizeof(long) * mechType->numWeaponNodes);
+			nodeUsed = (long *)malloc(sizeof(long) * mechType->numWeaponNodes);
 			gosASSERT(nodeUsed != NULL);
 			memset(nodeUsed,0,sizeof(long) * mechType->numWeaponNodes);
 			
-			nodeRecycle = (float *)AppearanceTypeList::appearanceHeap->Malloc(sizeof(float) * mechType->numWeaponNodes);
+			nodeRecycle = (float *)malloc(sizeof(float) * mechType->numWeaponNodes);
 			gosASSERT(nodeRecycle != NULL);
 			
 			for (long i=0;i<mechType->numWeaponNodes;i++)
@@ -1573,7 +1573,7 @@ void Mech3DAppearance::LoadPaintSchemata (void)
 	result = paintFile.readIdULong("NumPaintSchemes",numPaintSchemata);
 	gosASSERT(result == NO_ERR);
 
-	paintSchemata = (PaintSchemataPtr)AppearanceTypeList::appearanceHeap->Malloc(numPaintSchemata * sizeof(PaintSchemata));
+	paintSchemata = (PaintSchemataPtr)malloc(numPaintSchemata * sizeof(PaintSchemata));
 	gosASSERT(paintSchemata != NULL);
 
 	memset(paintSchemata,0xff,numPaintSchemata * sizeof(PaintSchemata));
@@ -4840,7 +4840,7 @@ void Mech3DAppearance::playEjection (void)
 //-----------------------------------------------------------------------------
 void Mech3DAppearance::destroy (void)
 {
-	AppearanceTypeList::appearanceHeap->Free(paintSchemata);
+	free(paintSchemata);
 	paintSchemata = NULL;
 
 	if ( mechShape )
@@ -4953,10 +4953,10 @@ void Mech3DAppearance::destroy (void)
 
 	if (InEditor)
 	{
-		AppearanceTypeList::appearanceHeap->Free(nodeUsed); 
+		free(nodeUsed); 
 		nodeUsed = NULL;
 
-		AppearanceTypeList::appearanceHeap->Free(nodeRecycle);
+		free(nodeRecycle);
 		nodeRecycle = NULL;
 	}
 }
