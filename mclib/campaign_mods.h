@@ -1,0 +1,115 @@
+#pragma once
+#include <algorithm>
+#include <cctype>
+#include <set>
+#include <string>
+#include <string_view>
+#include <vector>
+
+namespace mc2::mods {
+inline std::vector<std::string> split(std::string_view ids) {
+    std::vector<std::string> out;
+    while (!ids.empty()) {
+        const auto end = ids.find_first_of(",;");
+        auto id = ids.substr(0, end);
+        if (!id.empty() && id != "-" && id.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-@.") == std::string_view::npos && id != "." && id != "..")
+            out.emplace_back(id);
+        ids = end == std::string_view::npos ? std::string_view{} : ids.substr(end + 1);
+    }
+    return out;
+}
+inline bool selected(std::string_view ids, std::string_view id) {
+    while (!ids.empty()) {
+        const auto end = ids.find_first_of(",;");
+        if (ids.substr(0, end) == id) return true;
+        ids = end == std::string_view::npos ? std::string_view{} : ids.substr(end + 1);
+    }
+    return false;
+}
+inline void toggle(std::string& ids, std::string_view id) {
+    auto list = split(ids);
+    if (selected(ids, id)) std::erase(list, id);
+    else list.emplace_back(id);
+    ids.clear();
+    for (const auto& item : list) { if (!ids.empty()) ids += ','; ids += item; }
+}
+struct Addon {
+    std::string id, name, description;
+    std::set<std::string> files;
+    std::vector<std::string> layers;
+    bool base = false; // type=dependency compat base (MC2X/MCO): mounts below every other add-on
+};
+inline std::string conflict(const Addon& candidate, const std::vector<Addon>& addons, std::string_view selection) {
+    for (const auto& other : addons) {
+        if (other.id == candidate.id || !selected(selection, other.id)) continue;
+        if (other.base != candidate.base) continue; // base vs add-on: dependencies() mounts the add-on above, it wins per file
+        for (const auto& key : candidate.files)
+            if (other.files.contains(key)) return other.name + ": " + key;
+    }
+    return {};
+}
+inline bool compatBase(std::string_view id) { return id == "mc2x-compat" || id == "mco-compat"; }
+// Add-ons an older build auto-mounted for a save or mission with no recorded Mods selection (legacyCampaignMods). The per-campaign
+// compat bases are not, and the art add-ons that arrived after selection existed (remastered-buildings: off by default, opt-in only)
+// never were: migrating them would turn Remastered buildings on for a player who never chose them (Classic buildings are the default).
+inline bool legacyAutoMounted(std::string_view id) {
+    return id != "compat-core" && !compatBase(id) && id != "remastered-buildings";
+}
+inline bool stockCompatModels(bool stock, std::string_view id) {
+    return stock && (compatBase(id) || id == "compat-core");
+}
+// A campaign's own compat base is the only one mounted: another under it stacks two bases (an MCO session with MC2X picked).
+// No campaign base (stock campaign): the player's pick stays.
+inline std::string withCampaignBase(std::string_view deps, std::string_view campaignBase) {
+    std::string out;
+    auto append = [&](std::string_view id) { if (!out.empty()) out += ','; out += id; };
+    for (const auto& id : split(deps)) if (campaignBase.empty() || !compatBase(id) || id == campaignBase) append(id);
+    if (!campaignBase.empty() && !selected(out, campaignBase)) append(campaignBase);
+    return out;
+}
+// A mounted dependency's own dependencies mount right below it (the MC2X/MCO extras over the shared compat-core),
+// moved down if a selection listed them higher. Order is highest priority first; a cycle stops after a bounded move count.
+template <class SubDeps> inline void expandDependencies(std::vector<std::string>& deps, SubDeps&& subDeps) {
+    for (std::size_t i = 0, moves = 0; i < deps.size() && moves < 64; ++i)
+        for (const auto& sub : subDeps(std::string(deps[i]))) {
+            const auto self = deps.begin() + static_cast<std::ptrdiff_t>(i);
+            const auto at = std::find(deps.begin(), deps.end(), sub);
+            if (at == self || (at != deps.end() && at > self)) continue;
+            if (at != deps.end()) { deps.erase(at); --i; ++moves; }
+            deps.insert(deps.begin() + static_cast<std::ptrdiff_t>(i) + 1, sub);
+        }
+}
+// A stock campaign keeps its stock props and buildings: a pack mounted for it adds mechs and vehicles, but never
+// replaces a stock data/tgl model, ini or animation of a non-mover. Mover = mech arms, an .agl or an object-table row.
+template <class InPack, class InStock> inline bool replacesStockProp(std::string_view key, InPack&& inPack, InStock&& inStock) {
+    constexpr std::string_view dir = "data/tgl/";
+    if (!key.starts_with(dir) || !inStock(key)) return false;
+    auto stem = key.substr(dir.size());
+    stem = stem.substr(0, stem.find('.'));
+    std::vector<std::string> bases{std::string(stem)};
+    for (std::string_view suffix : {"damx", "dam", "x", "enc", "l1", "l2", "leftarm", "rightarm"})
+        if (stem.size() > suffix.size() && stem.ends_with(suffix)) bases.emplace_back(stem.substr(0, stem.size() - suffix.size()));
+    if (const auto fall = stem.find("fall"); fall != std::string_view::npos && fall > 0) bases.emplace_back(stem.substr(0, fall));
+    for (const auto& base : bases) {
+        const std::string tgl = std::string(dir) + base, csv = "data/objects/" + base + ".csv";
+        if (inPack(tgl + "leftarm.tgl") || inStock(tgl + "leftarm.tgl") || inPack(tgl + ".agl") || inPack(csv) || inStock(csv)) return false;
+    }
+    return true;
+}
+// Preserve graphics/base layers; gameplay layers are owned entirely by campaign rules.
+inline std::string dependencies(std::string_view mounted, std::string_view selection, const std::vector<Addon>& addons) {
+    std::string result;
+    auto append = [&](std::string_view id) { if (!result.empty()) result += ','; result += id; };
+    auto isBase = [&](std::string_view id) { return std::any_of(addons.begin(), addons.end(), [&](const auto& a) { return a.id == id && a.base; }); };
+    // Priority is highest-first: add-ons ahead of the compat bases, so e.g. magic weapons override the base's compbas/effects.
+    for (const bool basePass : {false, true})
+    for (const auto& id : split(selection)) if (!id.starts_with('@') && isBase(id) == basePass) {
+        if (!selected(result, id)) append(id);
+        for (const auto& addon : addons) if (addon.id == id)
+            for (const auto& layer : addon.layers) if (!selected(result, layer)) append(layer);
+    }
+    for (const auto& id : split(mounted))
+        if (!selected(result, id) && std::none_of(addons.begin(), addons.end(), [&](const auto& a) { return a.id == id; })) append(id);
+    return result;
+}
+} // namespace mc2::mods

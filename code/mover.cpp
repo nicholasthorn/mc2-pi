@@ -582,21 +582,6 @@ void DebugMoveChunk (MoverPtr mover, MoveChunkPtr chunk1, MoveChunkPtr chunk2) {
 
 //---------------------------------------------------------------------------
 
-void* MoveChunk::operator new (size_t ourSize) {
-
-	void* result = systemHeap->Malloc(ourSize);
-	return(result);
-}
-
-//---------------------------------------------------------------------------
-
-void MoveChunk::operator delete (void* us) {
-
-	systemHeap->Free(us);
-}	
-
-//---------------------------------------------------------------------------
-
 inline void getAdjCell (long row,
 						long col,
 						long dir,
@@ -1205,22 +1190,6 @@ void DebugStatusChunk (MoverPtr mover, StatusChunkPtr chunk1, StatusChunkPtr chu
 
 	ExceptionGameMsg = ChunkDebugMsg;
 }
-
-//---------------------------------------------------------------------------
-
-void* StatusChunk::operator new (size_t ourSize) {
-
-	void* result;
-	result = systemHeap->Malloc(ourSize);
-	return(result);
-}
-
-//---------------------------------------------------------------------------
-
-void StatusChunk::operator delete (void* us) {
-
-	systemHeap->Free(us);
-}	
 
 //---------------------------------------------------------------------------
 

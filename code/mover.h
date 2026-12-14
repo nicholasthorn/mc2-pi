@@ -167,10 +167,6 @@ class MoveChunk {
 
 	public:
 
-		void* operator new (size_t mySize);
-
-		void operator delete (void* us);
-		
 		void init (void) {
 			stepPos[0][0] = 0xFFFFFFFF;
 			stepPos[0][1] = 0xFFFFFFFF;
@@ -543,10 +539,6 @@ class StatusChunk {
 
 	public:
 
-		void* operator new (size_t mySize);
-
-		void operator delete (void* us);
-		
 		void init (void) {
 			bodyState = 0;
 			targetType = 0;
