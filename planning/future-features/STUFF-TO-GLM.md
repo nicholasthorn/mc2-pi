@@ -1,7 +1,8 @@
 # Stuff math to glm
 
 Status: G1 (#241, glm in the tree, the bridge, the identity corpus) and G2
-(#242) in review; FP (#247, fusing off) in review, decided 2026-12-14. Step 10 of `REMASTER-ALIGNMENT.md`.
+(#242) landed 2026-12-14; FP (#247, fusing off for the whole build) in
+review. G3 next. Step 10 of `REMASTER-ALIGNMENT.md`.
 
 ## Problem
 
@@ -242,9 +243,8 @@ the user before it moves.
      ULPs (stock behaviour on x64 kept, arm64 not provable).
    Multiplayer is host-authoritative (`NETWORKING.md`), so no
    cross-platform match is needed either way. Taken: (a), as its own PR
-   (#247) before G3; x64 checksums unchanged. Until #247 lands, the identity
-   corpus alone compiles with `-ffp-contract=off` (redundant after it; the
-   per-file flag goes in whichever of #241 and #247 lands second).
+   (#247) before G3; x64 checksums unchanged. #247 also drops the identity
+   corpus's own per-file `-ffp-contract=off`, which G1 needed until then.
 2. **Relaxations.** The remaster's three relaxations (quaternion normalize,
    `quat_cast`, 4-term products) are taken only on render-only paths, or
    with the user's OK where the corpus shows a difference.
