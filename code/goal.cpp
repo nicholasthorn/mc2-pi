@@ -84,8 +84,7 @@ void GoalObject::destroy (void) {
 
 void GoalObject::addLink (GoalObjectPtr gobject, GoalLinkType type) {
 
-	GoalLinkPtr newLink = (GoalLink*)malloc(sizeof(GoalLink));
-	
+	// A stub: it allocated a link it never used or freed.
 }
 
 //---------------------------------------------------------------------------
