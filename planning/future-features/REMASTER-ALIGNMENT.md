@@ -131,11 +131,12 @@ or layout around it move towards theirs.
     Status (2026-12-13):
     - The ratchet: landed (#218).
     - The gate table: landed (#221).
-    - The logging facade: #222, on our own `std::format`-shaped formatter
+    - The logging facade: landed (#222), on our own `std::format`-shaped formatter
       until the Pi's GCC has `<format>`.
     - The heap: landed (#223), with the plan, `HEAP-TO-CRT.md`, and its
-      first slice, the dead free-list allocator removed. Slices 2 to 6 are
-      still to do.
+      first slice, the dead free-list allocator removed. Slice 2, `UserHeap`
+      straight to the C runtime, landed (#228). Slices 3 to 6 are still
+      to do.
 12. **Tests** (M, ongoing): take their doctest cases (about 3,000) wherever
     the code under test matches ours.
 
