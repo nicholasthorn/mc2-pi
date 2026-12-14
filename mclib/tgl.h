@@ -401,6 +401,9 @@ class TG_TypeNode
 		}
 		
 		virtual void destroy (void);
+
+		// TG_TypeMultiShape deletes its TG_TypeShapes through this base
+		virtual ~TG_TypeNode (void) = default;
 		
 		char *getNodeId (void)
 		{
