@@ -135,6 +135,7 @@ extern GameLog*			BugLog;
 extern bool				GeneralAlarm;
 extern bool 			friendlyDestroyed;
 extern float			cameraLookHeight;		//mclib/camera.cpp
+extern bool				neverEndingStory;		//code/mission.cpp
 extern bool				freeCamera;				//mclib/camera.cpp: MC2_FREE_CAMERA
 void setObjectHidden (GameObjectPtr obj, bool hidden);	//code/objmgr.cpp
 extern bool 			enemyDestroyed;
@@ -7759,7 +7760,14 @@ void execGetObjectivesStatus (void) {
 	//		RETURN: integer
 	//-----------------------------------------------------
 
-	ABLi_pushInteger(Team::home ? (long)Team::home->objectives.Status() : 0);
+	//the same guards Mission::update applies before it ends a mission on
+	//the objectives: a mission with no primary objectives, a never-ending
+	//one (the tutorials) or multiplayer is never won or lost here
+	long status = 0;
+	if (!MPlayer && !neverEndingStory && Team::home && (Team::home->objectives.Count() >= 1) &&
+		(Team::home->numPrimaryObjectives > 0))
+		status = (long)Team::home->objectives.Status();
+	ABLi_pushInteger(status);
 }
 
 //*****************************************************************************
