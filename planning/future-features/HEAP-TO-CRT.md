@@ -171,8 +171,10 @@ each runs CI's sanitized smoke and the multiplayer battle.
        flag. That is now a bool, `tilesLoaded`.
      - `File::readRAW` loses its heap argument.
      - The LZ buffers are freed whenever the texture manager goes.
-     - `AppearanceTypeList::pointerCanBeDeleted` returns true, as it did
-       for the list's whole life.
+     - `AppearanceTypeList::pointerCanBeDeleted` goes (always true, and
+       called only in commented-out code), as do the heap sizes
+       `AppearanceTypeList::init` and `CraterManager::init` took, and the
+       texture-cache and colour-map heap sizes.
      - `TG_Shape` keeps plain `malloc` plus placement `new` and is now
        destroyed through its destructor.
      - cppcheck follows `malloc` where it did not follow `UserHeap::Malloc`.
@@ -192,7 +194,13 @@ each runs CI's sanitized smoke and the multiplayer battle.
        the fragment is now freed first.
      - The ABL callbacks lose their null-heap `Fatal` checks.
      - The TGL pools are torn down on their own guards; they and the
-       TinyGeom heap were always made and dropped together.
+       TinyGeom heap were always made and dropped together. The three
+       copies of that teardown are one function, `Mission::destroyTGLPools`.
+     - What only the heaps needed goes with them: the heap sizes
+       `GameObjectManager::init`, `ObjectTypeManager::init` and
+       `Radio::init` took; `HeapManager`'s list link, owner, type and dump;
+       four identical ABL callbacks of each kind, now one of each; and the
+       three copies of the radio message free, now `freeRadioData`.
      - Then `UserHeap`, `HeapList`, `globalHeapList`, `systemHeap` and
        `TG_Shape::tglHeap` go, and the data tools, the viewer and the test
        shim stop making or faking them.
