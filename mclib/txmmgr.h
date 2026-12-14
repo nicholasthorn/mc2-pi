@@ -207,80 +207,14 @@ struct MC_TextureNode
 };
 
 //---------------------------------------------------------------------------
-class gos_VERTEXManager : public HeapManager
-{
-	//Data Members
-	//-------------
-	protected:
-	
-		long						totalVertices;		//Total number of vertices in pool.
-		long						currentVertex;		//Pointer to next available vertex in pool.
-
-	//Member Functions
-	//-----------------
-	public:
-
-		void init (void)
-		{
-			HeapManager::init();
-
-			totalVertices = 0;
-			currentVertex = 0;
-		}
-
-		gos_VERTEXManager (void) : HeapManager()
-		{
-			init();
-		}
-
-		// cppcheck-suppress duplInheritedMember ; called through this type only; each destructor calls its own destroy(), which calls HeapManager::destroy()
-		void destroy (void)
-		{
-			HeapManager::destroy();
-			reset();
-			totalVertices = 0;
-		}
-		
-		~gos_VERTEXManager (void)
-		{
-			destroy();
-		}
-
-		void init (long maxVertices)
-		{
-			totalVertices = maxVertices;
-			DWORD heapSize = totalVertices * sizeof(gos_VERTEX);
-			createHeap(heapSize);
-			commitHeap();
-			reset();
-		}
-		
-		gos_VERTEX *getVertexBlock(long numVertices)
-		{
-			// check before advancing: gosASSERT is compiled out, so a full pool
-			// handed out memory past the heap. Callers skip the copy on NULL.
-			if ((numVertices < 0) || (currentVertex + numVertices > totalVertices))
-				return NULL;
-			gos_VERTEX *start = reinterpret_cast<gos_VERTEX *>(getHeapPtr());
-			start = &(start[currentVertex]);
-			currentVertex += numVertices;
-			return start;
-		}
-
-		void reset (void)
-		{
-			currentVertex = 0;
-		}
-};
-
-//---------------------------------------------------------------------------
 template<typename T>
-class gos_RenderShapeManager : public HeapManager
+class gos_RenderShapeManager
 {
 	//Data Members
 	//-------------
 protected:
 
+	T							*shapes;	//The pool, zero-filled.
 	long						count;		//Total number of vertices in pool.
 	long						current;	//Pointer to next available vertex in pool.
 
@@ -288,21 +222,20 @@ public:
 
 	void init(void)
 	{
-		HeapManager::init();
-
+		shapes = NULL;
 		count = 0;
 		current = 0;
 	}
 
-	gos_RenderShapeManager(void) : HeapManager()
+	gos_RenderShapeManager(void)
 	{
 		init();
 	}
 
-	// cppcheck-suppress duplInheritedMember ; called through this type only; each destructor calls its own destroy(), which calls HeapManager::destroy()
 	void destroy(void)
 	{
-		HeapManager::destroy();
+		free(shapes);
+		shapes = NULL;
 		reset();
 		count = 0;
 	}
@@ -315,19 +248,19 @@ public:
 	void init(long maxShapes)
 	{
 		count = maxShapes;
-		DWORD heapSize = count * sizeof(T);
-		createHeap(heapSize);
-		commitHeap();
+		shapes = count > 0 ? static_cast<T*>(calloc(count, sizeof(T))) : nullptr;
+		if (!shapes)
+			count = 0;		// every request then gets NULL
 		reset();
 	}
 
 	T *getBlock(uint32_t num)
 	{
-		// as getVertexBlock: NULL when the pool is full
+		// NULL when the pool is full (gosASSERT is compiled out, so this
+		// check is what keeps a full pool in bounds); callers skip the copy.
 		if (current + (long)num > count)
 			return NULL;
-		T *start = reinterpret_cast<T*>(getHeapPtr());
-		start = &(start[current]);
+		T *start = &(shapes[current]);
 		current += num;
 		return start;
 	}
@@ -336,6 +269,20 @@ public:
 	{
 		current = 0;
 	}
+};
+
+//---------------------------------------------------------------------------
+// The vertex pool is a shape pool of gos_VERTEX.
+class gos_VERTEXManager : public gos_RenderShapeManager<gos_VERTEX>
+{
+	public:
+
+		gos_VERTEX *getVertexBlock(long numVertices)
+		{
+			if (numVertices < 0)
+				return NULL;
+			return getBlock(static_cast<uint32_t>(numVertices));
+		}
 };
 
 struct TG_HWLightsData;
@@ -460,6 +407,7 @@ class MC_TextureManager
 
 		//-----------------------------------------------------------------------------
 		// Returns the TextureNode Id based on what you asked for.
+		// Copies data (LZ-compressed): the caller keeps ownership of it and may free it on return.
 		DWORD textureFromMemory (DWORD *data, gos_TextureFormat key, DWORD hints, DWORD width, DWORD bitDepth = 4);
 
 		// increments the ref count

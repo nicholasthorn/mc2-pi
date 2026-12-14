@@ -7,8 +7,8 @@
 #   cmake --build build && ctest --test-dir build --output-on-failure
 #
 # Harness ported from mc2-opengl-remastered tests/unit. heap_shim.cpp stands
-# in for mclib/heap.cpp and the GameOS globals, so real engine TUs link
-# without the game, SDL or GL. Never add heap.cpp to this target (ODR).
+# in for the GameOS globals, so real engine TUs link without the game, SDL
+# or GL.
 
 set(MC2_SRC "${CMAKE_SOURCE_DIR}")
 
@@ -321,6 +321,8 @@ mc2_source_slice(objective_status code/objective.cpp
     "objective_status_type CObjective::Status() {" "objective_status_type CObjective::Status(CObjectives &objectives) {")
 mc2_source_slice(objective_changed code/objective.cpp
     "bool CObjective::StatusChangedSuccess (void)" "EString CObjective::LocalizedTitle() const {")
+mc2_source_slice(objective_capture_failure code/objective.cpp
+    "static bool CapturedFromStart (" "objective_status_type CDeadOrFledAllEnemyUnits::Status() {")
 mc2_source_slice(best_target code/ablmc2.cpp
     "GameObjectPtr calcBestTarget (MoverPtr attacker" "inline signed int double2long(double _in) {")
 # a part of BattleMech::loadGameSystem (markers without ";", a CMake list separator)

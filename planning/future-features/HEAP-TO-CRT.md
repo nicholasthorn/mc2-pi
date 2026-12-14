@@ -7,9 +7,11 @@ slice at a time, behind the existing API, so each slice is a small PR that CI's
 sanitized smoke and the Quest build can judge on its own.
 
 **Status: all six slices landed** (#223, #228, #229, #239, #240, #243,
-#244, #245; the last three on 2026-12-14). Only `HeapManager` is left of
-the 2001 heap layer. What is left for later is under each slice and in
-`REMASTER-ALIGNMENT.md` step 11. "Where we are" below is the state before
+#244, #245; the last three on 2026-12-14). A follow-up (branch
+`heap-leak-fixes`) frees the blocks that leaked when their heap went and
+removes `HeapManager`, so nothing of the 2001 heap layer is left but
+`heap.h`, kept for what it includes. What is left for later is under
+"After the slices" and in `REMASTER-ALIGNMENT.md` step 11. "Where we are" below is the state before
 slice 1.
 
 ## Where we are (before slice 1)
@@ -240,6 +242,24 @@ each runs CI's sanitized smoke and the multiplayer battle.
      `Viewer/View.cpp`, `mclib/soundsys.cpp`, and `TextureMemSize` in
      `mclib/terrtxm.cpp`) would let new files leave the keys out. Kept for
      now, as planned (decided 2026-12-14).
+
+## After the slices (branch `heap-leak-fixes`)
+
+- **Leaks.** `TerrainTextures::update` frees the load-time tables it drops
+  (types, overlays, transitions, their names, mip and mask pixels, detail
+  names, base name), and `destroy` the two arrays `update` keeps. The 16x16
+  placeholder texture's buffer is freed once uploaded. `purgeSoundSystem`
+  frees the playing and queued radio messages, and `Radio::radioList` owns
+  the radios through `std::unique_ptr`.
+- **`HeapManager` goes.** `MapData`, the vertex and shape pools and the
+  crater list each hold their own `calloc` / `malloc` block. A pool whose
+  allocation fails now hands out `NULL` (it used to hand out offsets from
+  `NULL`). `heap.cpp` and `dheap.h` are deleted; `heap.h` keeps its
+  includes and `NO_ERR` for the files that include it.
+- **Still left:** the `Stuff::MemoryBlock` pools behind the `Stuff`
+  containers and meshes (the remaster removed them too), standard
+  containers for the hand-copied arrays (special-area footprints, doors,
+  ASE data, texture data), and the `system.cfg` reads above.
 
 ### Decided for us
 

@@ -8,6 +8,11 @@
 //   (it is on the objective's team) from mission start, and capture is a
 //   success for that condition, so the objective failed at once. As a failure
 //   condition it now waits for the unit to be destroyed or disabled.
+// - Not in the remaster: "capture or destroy this unit" and "capture or destroy
+//   this structure" had the same flaw as failure conditions ("defend the base":
+//   fail if it is captured or destroyed). Something the objective's own team
+//   held from mission start counted as captured at once. As failure conditions
+//   captured now means taken from whoever held it at mission start.
 // - 3652dd0c8: StatusChangedSuccess and StatusChangedFailed each cleared the
 //   "status changed" flag whatever the outcome, so a script that asked about
 //   success first never heard about a failure (and the other way round).
@@ -22,7 +27,13 @@ namespace
 {
 
 enum objective_status_type { OS_UNDETERMINED, OS_SUCCESSFUL, OS_FAILED };
-enum condition_species_type { DESTROY_ALL_ENEMY_UNITS, DESTROY_SPECIFIC_ENEMY_UNIT };
+enum condition_species_type
+{
+	DESTROY_ALL_ENEMY_UNITS,
+	DESTROY_SPECIFIC_ENEMY_UNIT,
+	CAPTURE_OR_DESTROY_SPECIFIC_ENEMY_UNIT,
+	CAPTURE_OR_DESTROY_SPECIFIC_STRUCTURE
+};
 enum { BETTY_CANNOT_COMP_OBJ = 1, BETTY_OBJECTIVE_COMPLETE = 2 };
 
 // EList's iteration, enough for the sliced code
@@ -68,6 +79,37 @@ bool MoverIsCaptured(const long wid, const long teamID)
 	return (it != units.end()) && !it->second.dead && (it->second.team == teamID);
 }
 
+// Objects by watch ID for the capture-or-destroy conditions
+struct GameObject
+{
+	long team = 0;
+	bool destroyed = false;
+	long getTeamId() { return team; }
+	bool isDestroyed() { return destroyed; }
+};
+struct Mover : GameObject
+{
+};
+using MoverPtr = Mover*;
+struct Building : GameObject
+{
+};
+std::map<long, GameObject*> objects;
+struct ObjectManagerStub
+{
+	GameObject* getByWatchID(long wid)
+	{
+		auto it = objects.find(wid);
+		return (it == objects.end()) ? nullptr : it->second;
+	}
+};
+ObjectManagerStub objectManager;
+ObjectManagerStub* ObjectManager = &objectManager;
+bool MoverIsDeadOrDisabled(const MoverPtr mover)
+{
+	return mover->destroyed;
+}
+
 struct CObjectiveCondition
 {
 	long alignment = 0;
@@ -83,6 +125,24 @@ struct CDestroySpecificEnemyUnit : CObjectiveCondition
 	long m_pUnitWID = 0;
 	condition_species_type Species() override { return DESTROY_SPECIFIC_ENEMY_UNIT; }
 	objective_status_type Status() override;
+	objective_status_type FailureStatus() override;
+};
+
+struct CCaptureOrDestroySpecificEnemyUnit : CObjectiveCondition
+{
+	long m_pUnitWID = 0;
+	long m_startTeam = -1;
+	condition_species_type Species() override { return CAPTURE_OR_DESTROY_SPECIFIC_ENEMY_UNIT; }
+	objective_status_type Status() override { return OS_UNDETERMINED; }
+	objective_status_type FailureStatus() override;
+};
+
+struct CCaptureOrDestroySpecificStructure : CObjectiveCondition
+{
+	long m_pBuildingWID = 0;
+	long m_startTeam = -1;
+	condition_species_type Species() override { return CAPTURE_OR_DESTROY_SPECIFIC_STRUCTURE; }
+	objective_status_type Status() override { return OS_UNDETERMINED; }
 	objective_status_type FailureStatus() override;
 };
 
@@ -135,6 +195,7 @@ struct CObjective : List<CObjectiveCondition*>
 #include "objective_destroy_unit.inc"
 #include "objective_status.inc"
 #include "objective_changed.inc"
+#include "objective_capture_failure.inc"
 
 // A protected unit of team 0 (watch ID 1), as the failure condition of a
 // team 0 objective whose own condition is still open.
@@ -209,4 +270,86 @@ TEST_CASE("objective: an inactive objective reports no change")
 	CHECK_FALSE(objective.StatusChangedSuccess());
 	objective.active = true;
 	CHECK(objective.StatusChangedSuccess());
+}
+
+TEST_CASE("objective: a structure held from mission start fails it once taken or destroyed")
+{
+	Building base;
+	base.team = 0;
+	objects = {{5, &base}};
+	CCaptureOrDestroySpecificStructure defend;
+	defend.m_pBuildingWID = 5;
+	defend.m_startTeam = 0;
+	Pending pending;
+	CObjective objective;
+	objective.items.push_back(&pending);
+	objective.m_failureConditionList.items.push_back(&defend);
+	CHECK(objective.Status() == OS_UNDETERMINED);	// the team's own base: not yet lost
+	base.team = 2;	// taken by the enemy
+	CHECK(objective.Status() == OS_FAILED);
+
+	CObjective again;
+	again.items.push_back(&pending);
+	again.m_failureConditionList.items.push_back(&defend);
+	base.team = 0;
+	base.destroyed = true;
+	CHECK(again.Status() == OS_FAILED);
+	objects.clear();
+}
+
+TEST_CASE("objective: an enemy structure as a failure condition still fails once captured or destroyed")
+{
+	Building sensor;
+	sensor.team = 1;
+	objects = {{6, &sensor}};
+	CCaptureOrDestroySpecificStructure dontTake;
+	dontTake.m_pBuildingWID = 6;
+	dontTake.m_startTeam = 1;
+	CHECK(dontTake.FailureStatus() == OS_UNDETERMINED);
+	sensor.team = 2;	// changes hands, but not to the objective's team
+	CHECK(dontTake.FailureStatus() == OS_UNDETERMINED);
+	sensor.team = 0;	// captured by the objective's team
+	CHECK(dontTake.FailureStatus() == OS_SUCCESSFUL);
+	sensor.team = 1;
+	sensor.destroyed = true;
+	CHECK(dontTake.FailureStatus() == OS_SUCCESSFUL);
+	objects.clear();
+}
+
+TEST_CASE("objective: a unit held from mission start fails it once taken or destroyed")
+{
+	Mover escort;
+	escort.team = 0;
+	objects = {{8, &escort}};
+	CCaptureOrDestroySpecificEnemyUnit protect;
+	protect.m_pUnitWID = 8;
+	protect.m_startTeam = 0;
+	CHECK(protect.FailureStatus() == OS_UNDETERMINED);
+	escort.team = 3;
+	CHECK(protect.FailureStatus() == OS_SUCCESSFUL);
+	escort.team = 0;
+	escort.destroyed = true;
+	CHECK(protect.FailureStatus() == OS_SUCCESSFUL);
+
+	Mover enemy;
+	enemy.team = 1;
+	objects = {{9, &enemy}};
+	CCaptureOrDestroySpecificEnemyUnit target;
+	target.m_pUnitWID = 9;
+	target.m_startTeam = 1;
+	CHECK(target.FailureStatus() == OS_UNDETERMINED);
+	enemy.team = 0;
+	CHECK(target.FailureStatus() == OS_SUCCESSFUL);
+	objects.clear();
+}
+
+TEST_CASE("objective: a capture-or-destroy failure condition with no object behind it waits")
+{
+	objects.clear();
+	CCaptureOrDestroySpecificStructure structure;
+	structure.m_pBuildingWID = 40;
+	CHECK(structure.FailureStatus() == OS_UNDETERMINED);
+	CCaptureOrDestroySpecificEnemyUnit unit;
+	unit.m_pUnitWID = 41;
+	CHECK(unit.FailureStatus() == OS_UNDETERMINED);
 }

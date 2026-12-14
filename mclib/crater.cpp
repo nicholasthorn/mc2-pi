@@ -118,20 +118,17 @@ long CraterManager::init (long numCraters, const char *craterFileName)
 	init();
 	
 	//-----------------------------------------------------
-	// Allocate Heap to store crater Info
+	// Allocate the crater list
 	maxCraters = numCraters;
-	craterPosHeapSize = numCraters * (sizeof(CraterData) + allocatedBlockSize);
-	
-	//-----------------------------------------------------
-	// create Heaps
-	craterPosHeap = new HeapManager;
-	gosASSERT(craterPosHeap != NULL);
-	
-	long result = craterPosHeap->createHeap(craterPosHeapSize);
-	gosASSERT(result == NO_ERR);
-		
-	result = craterPosHeap->commitHeap(craterPosHeapSize);
-	gosASSERT(result == NO_ERR);
+	craterList = (CraterDataPtr)malloc(maxCraters * sizeof(CraterData));
+	if (!craterList)
+	{
+		// gosASSERT is compiled out: no craters rather than a write through NULL
+		maxCraters = 0;
+		return(-1);
+	}
+	// cppcheck-suppress memsetClassFloat ; all bits set is the empty-slot mark (craterShapeId == -1) the update and render loops test; the floats are written before they are read
+	memset(craterList,-1,maxCraters * sizeof(CraterData));
 
 	numCraterTextures = MAX_CRATER_TEXTURES;
 	//---------------------------------------------------------
@@ -160,11 +157,6 @@ long CraterManager::init (long numCraters, const char *craterFileName)
 			craterTextureIndices[i] = mcTextureManager->loadTexture(craterPath, gos_Texture_Alpha, gosHint_DisableMipmap);
 	}
 
-	//-----------------------------------------------------
-	// Setup pointer and initial values
-	craterList = (CraterDataPtr)craterPosHeap->getHeapPtr();
-	memset(craterPosHeap->getHeapPtr(),-1,craterPosHeapSize);
-
 	return(NO_ERR);
 }	
 
@@ -180,11 +172,8 @@ void CraterManager::destroy (void)
 	craterFile = NULL;
 	
 	//----------------------------------------------
-	// Whack the Happy Crater Heaps
-	delete craterPosHeap;
-	craterPosHeap = NULL;
-	
-	craterPosHeapSize = 0;
+	// Whack the crater list
+	free(craterList);
 	craterList = NULL;
 	currentCrater = 0;
 
@@ -198,7 +187,7 @@ void CraterManager::destroy (void)
 //---------------------------------------------------------------------
 long CraterManager::addCrater (long craterType, Stuff::Vector3D &position, float rotation)
 {
-	if (!useNonWeaponEffects)
+	if (!useNonWeaponEffects || !craterList)	// no list: its allocation failed
 		return NO_ERR;
 
 	//----------------------------------------------------------------

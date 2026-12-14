@@ -169,7 +169,7 @@ each test red first. Mostly source slices, as above.
 |---|---|---|
 | `test_slice_mechclass.cpp` (part of `mech.cpp`'s `loadGameSystem`) | `test_carbon_correctness.cpp` | 2 |
 | `test_slice_pathexists.cpp` (slices of `move.cpp`) | `test_globalmap_init_refusal.cpp` packed reachability, plus our per-team tables and their clearing | 7 |
-| `test_slice_objective.cpp` (three slices of `objective.cpp`) | `test_authored_movement_fixture.cpp` objective protection; none for the flags | 5 |
+| `test_slice_objective.cpp` (four slices of `objective.cpp`) | `test_authored_movement_fixture.cpp` objective protection; none for the flags or the capture-or-destroy conditions | 9 |
 | `test_slice_target.cpp` (slice of `ablmc2.cpp`) | none | 3 |
 | `test_slice_capture.cpp` (slice of `gvehicl.cpp`) | `test_authored_movement_fixture.cpp` vehicle capture | 4 |
 | `test_ablscan.cpp`, one case | `test_authored_order_seam.cpp` binary array assignment | 1 |
@@ -181,6 +181,7 @@ each test red first. Mostly source slices, as above.
 | `getPathExists` returned the reachability bits unshifted, so units chose goal cells in areas they cannot reach for three areas in four | 0d444e1ce |
 | A "destroy this unit" failure condition protecting one of the team's own units failed the objective at mission start; as a failure condition it now waits for the unit to be destroyed (`FailureStatus`) | ffd214382 (objective part) |
 | `StatusChangedSuccess` / `StatusChangedFailed` cleared the flag whatever the outcome, so a script lost one of the two | 3652dd0c8 (objective part) |
+| "Capture or destroy this unit" and "capture or destroy this structure" had the same flaw as failure conditions ("defend the base"): something the objective's team held from mission start counted as captured at once. As failure conditions, captured now means taken from whoever held it at mission start (kept in saves as `StartTeamID`) | not in the remaster (same pattern as ffd214382) |
 | `calcBestTarget` ranked an enemy with no threat (no weapons left) first; it is last | 7a3db8566 |
 | A unit closing in to capture a vehicle crushed it | ffd214382 (vehicle part) |
 | ABL assignment of integer and real arrays stopped at the first zero byte (alariq's 2017 string fix applied to every array); only text ends at a zero now | dd56665c4 (array part) |
@@ -212,7 +213,8 @@ follow-up rather than fixed in passing.
 
 Change stock gameplay (the user's call): #211 fixed three; the gameplay
 batch above fixed seven more, and a protected-unit objective found with
-them; the enemy difficulty modifier is kept as shipped. None open.
+them, and the capture-or-destroy failure conditions (#266); the enemy
+difficulty modifier is kept as shipped. None open.
 
 Crashes and memory errors on unusual data (no gameplay change). Fixed since:
 the Stuff stream bugs, the multipass mesh `Load`, the `Event` copy and the
