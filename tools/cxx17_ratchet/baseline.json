@@ -1412,30 +1412,36 @@
    "LG14": 2
   },
   "code/group.cpp": {
-   "LG01": 17,
-   "LG03": 1,
-   "LG09": 8,
-   "LG10": 2,
-   "LG12b": 3,
-   "LG13": 3,
-   "LG16": 4
+   "LG01": 5
   },
   "code/group.h": {
    "LG01": 3,
    "LG02": 2,
    "LG13": 5
   },
+  "code/group_goals.cpp": {
+   "LG01": 1,
+   "LG03": 1,
+   "LG09": 8,
+   "LG10": 2,
+   "LG12b": 2,
+   "LG13": 3,
+   "LG16": 4
+  },
+  "code/group_internal.h": {},
+  "code/group_orders.cpp": {
+   "LG01": 11,
+   "LG12b": 1
+  },
   "code/groupgoals.h": {
    "LG14": 1
   },
   "code/gvehicl.cpp": {
-   "LG01": 37,
-   "LG03": 4,
-   "LG04": 1,
-   "LG09": 57,
-   "LG10": 11,
-   "LG12b": 9,
-   "LG13": 4
+   "LG01": 10,
+   "LG03": 3,
+   "LG09": 26,
+   "LG12b": 7,
+   "LG13": 3
   },
   "code/gvehicl.h": {
    "LG01": 2,
@@ -1445,6 +1451,30 @@
    "LG12a": 1,
    "LG13": 15,
    "LG14": 3
+  },
+  "code/gvehicl_control.cpp": {
+   "LG01": 2,
+   "LG09": 6,
+   "LG10": 4,
+   "LG13": 1
+  },
+  "code/gvehicl_internal.h": {},
+  "code/gvehicl_move.cpp": {
+   "LG09": 7,
+   "LG10": 2
+  },
+  "code/gvehicl_update.cpp": {
+   "LG01": 9,
+   "LG03": 1,
+   "LG09": 8,
+   "LG10": 1
+  },
+  "code/gvehicl_weapons.cpp": {
+   "LG01": 16,
+   "LG04": 1,
+   "LG09": 10,
+   "LG10": 4,
+   "LG12b": 2
   },
   "code/heat_model.h": {},
   "code/iconsheet.cpp": {
@@ -4635,7 +4665,7 @@
    "LG12b": 3
   }
  },
- "head": "490587dd",
+ "head": "253a1f9c",
  "idioms": {
   "LG01": "NULL",
   "LG02": "typedef",
@@ -4683,7 +4713,7 @@
   "GameOS/include/windows.hpp": 3,
   "GameOS/include/winproc.hpp": 1,
   "code/dw.cpp": 22,
-  "code/gvehicl.cpp": 8,
+  "code/gvehicl_update.cpp": 8,
   "code/loadscreen.cpp": 1,
   "code/mainmenu.cpp": 1,
   "code/mech.cpp": 9,
