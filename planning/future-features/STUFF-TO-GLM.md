@@ -259,7 +259,7 @@ Smallest blast radius first, following the remaster's order where it fits.
 | G2 | Delete the Stuff math nothing outside Stuff uses: `Motion3D`, `Origin3D`, `YawPitchRoll` (folded into the notation-file quaternion conversions), `Ray3D`, `Degree`, the callerless members, and their legacy `*_test.cpp` self-checks. | S5.3, S5.5, S5.7, S5.9 | build, checksum |
 | FP (#247) | The floating-point contract, (a): `-ffp-contract=off` on GCC and Clang; before G3. | S5.8 | checksum per platform, stated change on arm64 |
 | G3 | Render-side matrix inverses and inverse transforms on glm (camera, txmmgr, VR overlay maths). | S5.2 | checksum, screenshots |
-| G4 | The small types: `SinCosPair`, `Radian`, `Line3D`, `Normal3D`, `YawPitchRange`, `ExtentBox`, `Sphere`, `Plane` to `mc2::math::` types (mostly gosFX and MLR). | S5.6, S5.10 to S5.16 | corpus rows, checksum, screenshots |
+| G4 | The small types: `SinCosPair`, `Radian`, `Line3D`, `Normal3D`, `YawPitchRange`, `ExtentBox`, `Sphere`, `Plane` to `mc2::math::` types (mostly gosFX and MLR). G2 had left `Ray3D` and `YawPitchRoll` and the `*_test.cpp` self-checks; G4 took them. | S5.6, S5.7, S5.9, S5.10 to S5.16 | corpus rows, checksum, screenshots |
 | G5 | The tail, by layer bottom-up: `mclib/mlr`, `mclib/gosfx`, `mclib` (camera, terrain, movers' engine side), GameOS shims and tools, `code/` (several PRs), `Viewer` and tests. `Vector3D`/`Point3D`/`UnitVector3D` to `glm::vec3`, matrices to `glm::mat4`, `UnitQuaternion` to `glm::quat`, `EulerAngles` to `mc2::math::Euler`, `OBB` to `mc2::math::Obb`, with `mc2_xform.h` and the convention lint. Each layer PR converts its own headers and leaves bridge calls in the layers above. | S5.17 | corpus, checksum, screenshots, Quest build |
 | G6 | Delete the Stuff math types and the bridge; `Vector4D`, `Vector2DOf`, `RGBColor`, streams and containers stay, as in the remaster. | S5.17 end | build, checksum |
 
@@ -311,6 +311,15 @@ the toolchain unchanged; otherwise it records a new base pair first.
 G1: the identity corpus passes on GCC x64 (GL and GLES builds); CI covers
 Clang, MSVC and arm64. No game file changed, so the game binary is the
 base's.
+
+G4: `[STATEHASH]` unchanged on desktop GL and GLES, twice each, at the
+end and after S5.6 and S5.10. Every replaced body is the Stuff one
+verbatim, with a required corpus row against a copy of the deleted code
+(wrap, polar-to-vector, box union, plane normal, offset, distance and
+seen-by). The remaster's S5.9 digest test is not taken: its digest was
+recorded on MSVC, and GCC's sinf/cosf give another (3cabe415ae7aa685),
+so the bit identity rests on the line-by-line comparison of the two
+conversion bodies with the deleted class. SCREENSHOTS_G4
 
 G3 (#252): `[STATEHASH]` unchanged on desktop GL and GLES, twice each. The
 bench scenario's four screenshots (llvmpipe, desktop GL) repeat exactly run
