@@ -1063,7 +1063,15 @@ long TG_MultiShape::SetLightList (TG_LightPtr *lightList, DWORD nLights)
 }	
 
 //-------------------------------------------------------------------------------
-glm::vec3 TG_MultiShape::GetTransformedNodePosition (const glm::vec3 &pos, const glm::quat &rot, const char *nodeId)
+//Where a node is, in the game's axes (z up; the engine's are y up, with x the other way), as of the last TransformMultiShape.
+static glm::vec3 nodePosition (const glm::mat4 &shapeToWorld)
+{
+	const glm::vec3 translation = mc2::math::getTranslation(shapeToWorld);
+	return glm::vec3(-translation.x,translation.z,translation.y);
+}
+
+//-------------------------------------------------------------------------------
+glm::vec3 TG_MultiShape::GetTransformedNodePosition (const char *nodeId)
 {
 	long i=0;
 
@@ -1078,11 +1086,7 @@ glm::vec3 TG_MultiShape::GetTransformedNodePosition (const glm::vec3 &pos, const
 		// This thing may not have updated itself this turn yet!!!
 		if (S_stricmp(listOfShapes[i].node->myType->getNodeId(),nodeId) == 0)
 		{
-			result.x = -listOfShapes[i].shapeToWorld[0][3];
-			result.z = listOfShapes[i].shapeToWorld[1][3];
-			result.y = listOfShapes[i].shapeToWorld[2][3];
-			
-			return result;
+			return nodePosition(listOfShapes[i].shapeToWorld);
 		}
 	}
 	
@@ -1090,18 +1094,14 @@ glm::vec3 TG_MultiShape::GetTransformedNodePosition (const glm::vec3 &pos, const
 }
 
 //-------------------------------------------------------------------------------
-glm::vec3 TG_MultiShape::GetTransformedNodePosition (const glm::vec3 &pos, const glm::quat &rot, long nodeId)
+glm::vec3 TG_MultiShape::GetTransformedNodePosition (long nodeId)
 {
 	glm::vec3 result;
 	result.x = result.y = result.z = 0.0f;
 	
 	if ((nodeId >= 0) && (nodeId < numTG_Shapes))
 	{
-		result.x = -listOfShapes[nodeId].shapeToWorld[0][3];
-		result.z = listOfShapes[nodeId].shapeToWorld[1][3];
-		result.y = listOfShapes[nodeId].shapeToWorld[2][3];
-			
-		return result;
+		return nodePosition(listOfShapes[nodeId].shapeToWorld);
 	}
 	
 	return result;
@@ -1271,17 +1271,12 @@ long TG_MultiShape::TransformMultiShape (const glm::vec3 &pos, const glm::quat &
     gos_BenchStageStart(benchId);
 
     glm::mat4 	shapeOrigin;
-    glm::mat4	shadowOrigin;
     glm::mat4 	localShapeOrigin;
 
     mc2::math::buildRotation(shapeOrigin, rot);
     mc2::math::buildTranslation(shapeOrigin, pos);
 
-    const mc2::math::Euler angles = mc2::math::eulerFromQuat(rot);
-    yawRotation = angles.yaw;
-
-    mc2::math::buildRotation(shadowOrigin, mc2::math::Euler(-angles.pitch,0.0f,0.0f));
-    mc2::math::buildTranslation(shadowOrigin, pos);
+    yawRotation = mc2::math::eulerFromQuat(rot).yaw;
 
     //-----------------------------------------------------------------
     // Callers pass every light in the world, and lighting and shadows
@@ -1319,7 +1314,7 @@ long TG_MultiShape::TransformMultiShape (const glm::vec3 &pos, const glm::quat &
     glm::vec3 camPosition;
     camPosition = mc2::math::getTranslation(mc2::math::toGlm(*TG_Shape::s_cameraOrigin));
 
-    glm::mat4  shapeToClip, rootShapeToClip;
+    glm::mat4  shapeToClip;
     glm::vec3 backFacePoint;
 
     TG_ShapeRecPtr childChain[MAX_NODES];
@@ -1356,8 +1351,6 @@ long TG_MultiShape::TransformMultiShape (const glm::vec3 &pos, const glm::quat &
 
         long fNum = float2long(frameNum);
 
-        glm::vec3 zero;
-        zero.x = zero.y = zero.z = 0.0f;
         for (int j=curChild;j>=0;j--)
         {
             if (childChain[j]->calcedThisFrame != turn)
@@ -1700,8 +1693,7 @@ void TG_MultiShape::Render (bool refreshTextures, float forceZ)
 			glm::mat4  shapeToClip;
 			shapeToClip = mc2::math::multiplyAffineFull(listOfShapes[i].shapeToWorld, TG_Shape::s_worldToClip);
 		
-            glm::mat4 shape2world(listOfShapes[i].shapeToWorld);
-			listOfShapes[i].node->Render(forceZ,isHudElement,alphaValue,isClamped, &shapeToClip, &shape2world, isMarker);
+			listOfShapes[i].node->Render(forceZ,isHudElement,alphaValue,isClamped, &shapeToClip, &listOfShapes[i].shapeToWorld, isMarker);
 		}
 	}
 }	
@@ -1758,8 +1750,6 @@ void TG_MultiShape::StopUsing (const char *nodeName)
 			childChain[curChild] = childChain[curChild-1]->parentNode;
 		}
 
-		glm::vec3 zero;
-		zero.x = zero.y = zero.z = 0.0f;
 		for (long j=curChild;j>=0;j--)
 		{
 			if (S_stricmp(childChain[j]->node->getNodeName(),nodeName) == 0)
@@ -1806,8 +1796,6 @@ TG_MultiShapePtr TG_MultiShape::Detach (const char *nodeName)
 			childChain[curChild] = childChain[curChild-1]->parentNode;
 		}
 
-		glm::vec3 zero;
-		zero.x = zero.y = zero.z = 0.0f;
 		for (long j=curChild;j>=0;j--)
 		{
 			if (S_stricmp(childChain[j]->node->getNodeName(),nodeName) == 0)
@@ -1941,8 +1929,6 @@ bool TG_MultiShape::isChildOf (const char *nodeName, const char* parentName)
 			childChain[curChild] = childChain[curChild-1]->parentNode;
 		}
 
-		glm::vec3 zero;
-		zero.x = zero.y = zero.z = 0.0f;
 		for (long j=curChild;j>=0;j--)
 		{
 			if (S_stricmp(childChain[j]->node->getNodeName(),parentName) == 0)

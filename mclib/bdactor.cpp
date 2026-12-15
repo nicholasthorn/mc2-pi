@@ -461,17 +461,6 @@ Stuff::Vector3D BldgAppearance::getWeaponNodePosition (long nodeId)
 	
 	//We already know we are using this node.  Do NOT increment recycle or nodeUsed!
 		
-   	//-------------------------------------------
-   	// Create Matrix to conform to.
-   	Stuff::UnitQuaternion qRotation;
-   	float yaw = rotation * DEGREES_TO_RADS;
-   	qRotation = Stuff::EulerAngles(0.0f, yaw, 0.0f);
-   
-   	Stuff::Point3D xlatPosition;
-   	xlatPosition.x = -position.x;
-   	xlatPosition.y = land->getTerrainElevation(position);
-   	xlatPosition.z = position.y;
-   
    	Stuff::UnitQuaternion torsoRot;
    	torsoRot = Stuff::EulerAngles(0.0f,(turretYaw * DEGREES_TO_RADS),0.0f);
 	if (rotationalNodeId == -1)
@@ -485,7 +474,7 @@ Stuff::Vector3D BldgAppearance::getWeaponNodePosition (long nodeId)
 	if (rotationalNodeId >= 0)
 	   	bldgShape->SetNodeRotation(rotationalNodeId,mc2::math::toGlm(torsoRot));
 
-	result = mc2::math::toVector3D(bldgShape->GetTransformedNodePosition(mc2::math::toGlm(xlatPosition),mc2::math::toGlm(qRotation),appearType->nodeData[nodeId].nodeId));
+	result = mc2::math::toVector3D(bldgShape->GetTransformedNodePosition(appearType->nodeData[nodeId].nodeId));
 
 	if ((result.x == 0.0f) &&
 		(result.y == 0.0f) && 
@@ -907,18 +896,7 @@ Stuff::Vector3D BldgAppearance::getNodeNamePosition (const char *nodeName)
 {
 	Stuff::Vector3D result = position;
 	
-   	//-------------------------------------------
-   	// Create Matrix to conform to.
-   	Stuff::UnitQuaternion qRotation;
-   	float yaw = rotation * DEGREES_TO_RADS;
-   	qRotation = Stuff::EulerAngles(0.0f, yaw, 0.0f);
-   
-   	Stuff::Point3D xlatPosition;
-   	xlatPosition.x = -position.x;
-   	xlatPosition.y = position.z;
-   	xlatPosition.z = position.y;
-   
-	result = mc2::math::toVector3D(bldgShape->GetTransformedNodePosition(mc2::math::toGlm(xlatPosition),mc2::math::toGlm(qRotation),nodeName));
+	result = mc2::math::toVector3D(bldgShape->GetTransformedNodePosition(nodeName));
 
 	if ((result.x == 0.0f) &&
 		(result.y == 0.0f) && 
@@ -933,18 +911,7 @@ Stuff::Vector3D BldgAppearance::getNodeIdPosition (long nodeId)
 {
 	Stuff::Vector3D result = position;
 	
-   	//-------------------------------------------
-   	// Create Matrix to conform to.
-   	Stuff::UnitQuaternion qRotation;
-   	float yaw = rotation * DEGREES_TO_RADS;
-   	qRotation = Stuff::EulerAngles(0.0f, yaw, 0.0f);
-   
-   	Stuff::Point3D xlatPosition;
-   	xlatPosition.x = -position.x;
-   	xlatPosition.y = position.z;
-   	xlatPosition.z = position.y;
-   
-	result = mc2::math::toVector3D(bldgShape->GetTransformedNodePosition(mc2::math::toGlm(xlatPosition),mc2::math::toGlm(qRotation),nodeId));
+	result = mc2::math::toVector3D(bldgShape->GetTransformedNodePosition(nodeId));
 
 	if ((result.x == 0.0f) &&
 		(result.y == 0.0f) && 

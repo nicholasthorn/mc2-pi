@@ -405,5 +405,9 @@ improvements".
   `camera.h` and `appear.h` name Stuff types in interfaces most of `code/`
   calls, so they convert with `code/`, not with `mclib`. G5b is the model
   layer (`tgl`, `msl`, `tglpp`); its callers convert at the call. `TG_Shape`
-  keeps pointers to the camera's own Stuff matrices: copies could go stale
-  when a camera changes its matrices after `SetCameraMatrices`.
+  keeps a pointer to the camera's own Stuff matrix, only for its position: a
+  copy could go stale when a camera moves after `SetCameraMatrices`. When the
+  cameras convert, store the position instead, after checking that no draw
+  needs the live value. The light placements (5 point lights, 6 sun sites in
+  `camera.cpp`) belong with the placement helper of follow-up (2), and the
+  bridge includes in the four actor headers go when the actors convert.

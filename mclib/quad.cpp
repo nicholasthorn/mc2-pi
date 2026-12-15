@@ -1481,9 +1481,6 @@ void TerrainQuad::draw (void)
 			maxV = uvData.maxV;
 		}
 
-		Stuff::Point3D camPosition;
-		camPosition = *TG_Shape::s_cameraOrigin;
-
 		if (uvMode == BOTTOMRIGHT)
 		{
 			//--------------------------

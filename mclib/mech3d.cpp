@@ -715,17 +715,6 @@ Stuff::Vector3D Mech3DAppearance::getWeaponNodePosition (long nodeId)
 
 	//We already know we are using this node.  Do NOT increment recycle or nodeUsed!
 		
-   	//-------------------------------------------
-   	// Create Matrix to conform to.
-   	Stuff::UnitQuaternion qRotation;
-   	float yaw = rotation * DEGREES_TO_RADS;
-   	qRotation = Stuff::EulerAngles(0.0f, yaw, 0.0f);
-   
-   	Stuff::Point3D xlatPosition;
-   	xlatPosition.x = -position.x;
-   	xlatPosition.y = position.z;
-   	xlatPosition.z = position.y;
-   
    	Stuff::UnitQuaternion torsoRot;
    	torsoRot = Stuff::EulerAngles(0.0f,(torsoRotation * DEGREES_TO_RADS),0.0f);
 	if (rotationalNodeIndex == -1)
@@ -733,7 +722,7 @@ Stuff::Vector3D Mech3DAppearance::getWeaponNodePosition (long nodeId)
 
 	mechShape->SetNodeRotation(rotationalNodeIndex,mc2::math::toGlm(torsoRot));
    
-	result = mc2::math::toVector3D(mechShape->GetTransformedNodePosition(mc2::math::toGlm(xlatPosition),mc2::math::toGlm(qRotation),mechType->nodeData[nodeId].nodeId));
+	result = mc2::math::toVector3D(mechShape->GetTransformedNodePosition(mechType->nodeData[nodeId].nodeId));
 
 	if ((result.x == 0.0f) &&
 		(result.y == 0.0f) && 
@@ -751,17 +740,6 @@ Stuff::Vector3D Mech3DAppearance::getNodeNamePosition (const char *nodeName)
 	if (!inView)
 		return result;
 
-   	//-------------------------------------------
-   	// Create Matrix to conform to.
-   	Stuff::UnitQuaternion qRotation;
-   	float yaw = rotation * DEGREES_TO_RADS;
-   	qRotation = Stuff::EulerAngles(0.0f, yaw, 0.0f);
-   
-   	Stuff::Point3D xlatPosition;
-   	xlatPosition.x = -position.x;
-   	xlatPosition.y = position.z;
-   	xlatPosition.z = position.y;
-   
    	Stuff::UnitQuaternion torsoRot;
    	torsoRot = Stuff::EulerAngles(0.0f,(torsoRotation * DEGREES_TO_RADS),0.0f);
 	if (rotationalNodeIndex == -1)
@@ -769,7 +747,7 @@ Stuff::Vector3D Mech3DAppearance::getNodeNamePosition (const char *nodeName)
 
 	mechShape->SetNodeRotation(rotationalNodeIndex,mc2::math::toGlm(torsoRot));
     
-	result = mc2::math::toVector3D(mechShape->GetTransformedNodePosition(mc2::math::toGlm(xlatPosition),mc2::math::toGlm(qRotation),nodeName));
+	result = mc2::math::toVector3D(mechShape->GetTransformedNodePosition(nodeName));
 
 	if ((result.x == 0.0f) &&
 		(result.y == 0.0f) && 
@@ -787,17 +765,6 @@ Stuff::Vector3D Mech3DAppearance::getNodeIdPosition (long nodeId)
 	if (!inView)
 		return result;
 
-   	//-------------------------------------------
-   	// Create Matrix to conform to.
-   	Stuff::UnitQuaternion qRotation;
-   	float yaw = rotation * DEGREES_TO_RADS;
-   	qRotation = Stuff::EulerAngles(0.0f, yaw, 0.0f);
-   
-   	Stuff::Point3D xlatPosition;
-   	xlatPosition.x = -position.x;
-   	xlatPosition.y = position.z;
-   	xlatPosition.z = position.y;
-   
    	Stuff::UnitQuaternion torsoRot;
    	torsoRot = Stuff::EulerAngles(0.0f,(torsoRotation * DEGREES_TO_RADS),0.0f);
 	if (rotationalNodeIndex == -1)
@@ -805,7 +772,7 @@ Stuff::Vector3D Mech3DAppearance::getNodeIdPosition (long nodeId)
 
 	mechShape->SetNodeRotation(rotationalNodeIndex,mc2::math::toGlm(torsoRot));
     
-	result = mc2::math::toVector3D(mechShape->GetTransformedNodePosition(mc2::math::toGlm(xlatPosition),mc2::math::toGlm(qRotation),nodeId));
+	result = mc2::math::toVector3D(mechShape->GetTransformedNodePosition(nodeId));
 
 	if ((result.x == 0.0f) &&
 		(result.y == 0.0f) && 
@@ -825,17 +792,6 @@ Stuff::Vector3D Mech3DAppearance::getNodePosition (long nodeId)
 	if (!inView)
 		return result;
 
-   	//-------------------------------------------
-   	// Create Matrix to conform to.
-   	Stuff::UnitQuaternion qRotation;
-   	float yaw = rotation * DEGREES_TO_RADS;
-   	qRotation = Stuff::EulerAngles(0.0f, yaw, 0.0f);
-   
-   	Stuff::Point3D xlatPosition;
-   	xlatPosition.x = -position.x;
-   	xlatPosition.y = position.z;
-   	xlatPosition.z = position.y;
-   
    	Stuff::UnitQuaternion torsoRot;
    	torsoRot = Stuff::EulerAngles(0.0f,(torsoRotation * DEGREES_TO_RADS),0.0f);
 	if (rotationalNodeIndex == -1)
@@ -843,7 +799,7 @@ Stuff::Vector3D Mech3DAppearance::getNodePosition (long nodeId)
 
 	mechShape->SetNodeRotation(rotationalNodeIndex,mc2::math::toGlm(torsoRot));
     
-	result = mc2::math::toVector3D(mechShape->GetTransformedNodePosition(mc2::math::toGlm(xlatPosition),mc2::math::toGlm(qRotation),mechType->nodeData[nodeId].nodeId));
+	result = mc2::math::toVector3D(mechShape->GetTransformedNodePosition(mechType->nodeData[nodeId].nodeId));
 
 	return result;
 }
@@ -5130,17 +5086,6 @@ Stuff::Vector3D Mech3DAppearance::getHitNodeLeft (void)
 	if (!inView)
 		return result;
 
-   	//-------------------------------------------
-   	// Create Matrix to conform to.
-   	Stuff::UnitQuaternion qRotation;
-   	float yaw = rotation * DEGREES_TO_RADS;
-   	qRotation = Stuff::EulerAngles(0.0f, yaw, 0.0f);
-   
-   	Stuff::Point3D xlatPosition;
-   	xlatPosition.x = -position.x;
-   	xlatPosition.y = position.z;
-   	xlatPosition.z = position.y;
-   
    	Stuff::UnitQuaternion torsoRot;
    	torsoRot = Stuff::EulerAngles(0.0f,(torsoRotation * DEGREES_TO_RADS),0.0f);
 	if (rotationalNodeIndex == -1)
@@ -5148,7 +5093,7 @@ Stuff::Vector3D Mech3DAppearance::getHitNodeLeft (void)
 
 	mechShape->SetNodeRotation(rotationalNodeIndex,mc2::math::toGlm(torsoRot));
    
-	result = mc2::math::toVector3D(mechShape->GetTransformedNodePosition(mc2::math::toGlm(xlatPosition),mc2::math::toGlm(qRotation),hitLeftNodeIndex));
+	result = mc2::math::toVector3D(mechShape->GetTransformedNodePosition(hitLeftNodeIndex));
 
 	if ((result.x == 0.0f) &&
 		(result.y == 0.0f) && 
@@ -5167,17 +5112,6 @@ Stuff::Vector3D Mech3DAppearance::getHitNodeRight (void)
 	if (!inView)
 		return result;
 
-   	//-------------------------------------------
-   	// Create Matrix to conform to.
-   	Stuff::UnitQuaternion qRotation;
-   	float yaw = rotation * DEGREES_TO_RADS;
-   	qRotation = Stuff::EulerAngles(0.0f, yaw, 0.0f);
-   
-   	Stuff::Point3D xlatPosition;
-   	xlatPosition.x = -position.x;
-   	xlatPosition.y = position.z;
-   	xlatPosition.z = position.y;
-   
    	Stuff::UnitQuaternion torsoRot;
    	torsoRot = Stuff::EulerAngles(0.0f,(torsoRotation * DEGREES_TO_RADS),0.0f);
 	if (rotationalNodeIndex == -1)
@@ -5185,7 +5119,7 @@ Stuff::Vector3D Mech3DAppearance::getHitNodeRight (void)
 
 	mechShape->SetNodeRotation(rotationalNodeIndex,mc2::math::toGlm(torsoRot));
    
-	result = mc2::math::toVector3D(mechShape->GetTransformedNodePosition(mc2::math::toGlm(xlatPosition),mc2::math::toGlm(qRotation),hitRightNodeIndex));
+	result = mc2::math::toVector3D(mechShape->GetTransformedNodePosition(hitRightNodeIndex));
 
 	if ((result.x == 0.0f) &&
 		(result.y == 0.0f) && 

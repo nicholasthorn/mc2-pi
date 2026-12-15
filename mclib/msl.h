@@ -480,8 +480,8 @@ class TG_MultiShape
 				listOfShapes[i].node->SetLightsOut(lightFlag);
 		}
 		
- 		glm::vec3 GetTransformedNodePosition (const glm::vec3 &pos, const glm::quat &rot, const char *nodeId);
- 		glm::vec3 GetTransformedNodePosition (const glm::vec3 &pos, const glm::quat &rot, long nodeId);
+ 		glm::vec3 GetTransformedNodePosition (const char *nodeId);
+ 		glm::vec3 GetTransformedNodePosition (long nodeId);
 
 		TG_TypeMultiShapePtr GetMultiType (void)
 		{

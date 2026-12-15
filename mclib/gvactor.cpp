@@ -448,17 +448,6 @@ Stuff::Vector3D GVAppearance::getWeaponNodePosition (long nodeId)
 
 	//We already know we are using this node.  Do NOT increment recycle or nodeUsed!
 	
-   	//-------------------------------------------
-   	// Create Matrix to conform to.
-   	Stuff::UnitQuaternion qRotation;
-   	float yaw = rotation * DEGREES_TO_RADS;
-   	qRotation = Stuff::EulerAngles(0.0f, yaw, 0.0f);
-   
-   	Stuff::Point3D xlatPosition;
-   	xlatPosition.x = -position.x;
-   	xlatPosition.y = position.z;
-   	xlatPosition.z = position.y;
-   
    	Stuff::UnitQuaternion torsoRot;
    	torsoRot = Stuff::EulerAngles(0.0f,(turretRotation * DEGREES_TO_RADS),0.0f);
 	if (rotationalNodeIndex == -1)
@@ -475,7 +464,7 @@ Stuff::Vector3D GVAppearance::getWeaponNodePosition (long nodeId)
 		weaponNodeId[nodeId - appearType->numSmokeNodes] = -2;
 
 	if (weaponNodeId[nodeId - appearType->numSmokeNodes] >= 0)
-		result = mc2::math::toVector3D(gvShape->GetTransformedNodePosition(mc2::math::toGlm(xlatPosition),mc2::math::toGlm(qRotation),weaponNodeId[nodeId - appearType->numSmokeNodes]));
+		result = mc2::math::toVector3D(gvShape->GetTransformedNodePosition(weaponNodeId[nodeId - appearType->numSmokeNodes]));
 
 	if ((result.x == 0.0f) &&
 		(result.y == 0.0f) && 
@@ -495,17 +484,6 @@ Stuff::Vector3D GVAppearance::getSmokeNodePosition (long nodeId)
  	if (!inView)
 		return result;
 
-	//-------------------------------------------
-   	// Create Matrix to conform to.
-   	Stuff::UnitQuaternion qRotation;
-   	float yaw = rotation * DEGREES_TO_RADS;
-   	qRotation = Stuff::EulerAngles(0.0f, yaw, 0.0f);
-   
-   	Stuff::Point3D xlatPosition;
-   	xlatPosition.x = -position.x;
-   	xlatPosition.y = position.z;
-   	xlatPosition.z = position.y;
-   
    	Stuff::UnitQuaternion torsoRot;
    	torsoRot = Stuff::EulerAngles(0.0f,(turretRotation * DEGREES_TO_RADS),0.0f);
 	if (rotationalNodeIndex == -1)
@@ -513,7 +491,7 @@ Stuff::Vector3D GVAppearance::getSmokeNodePosition (long nodeId)
 
 	gvShape->SetNodeRotation(rotationalNodeIndex,mc2::math::toGlm(torsoRot));
    
-	result = mc2::math::toVector3D(gvShape->GetTransformedNodePosition(mc2::math::toGlm(xlatPosition),mc2::math::toGlm(qRotation),appearType->nodeData[nodeId].nodeId));
+	result = mc2::math::toVector3D(gvShape->GetTransformedNodePosition(appearType->nodeData[nodeId].nodeId));
 
 	return result;
 }
@@ -528,17 +506,6 @@ Stuff::Vector3D GVAppearance::getDustNodePosition (long nodeId)
 	if (!inView)
 		return result;
 
-   	//-------------------------------------------
-   	// Create Matrix to conform to.
-   	Stuff::UnitQuaternion qRotation;
-   	float yaw = rotation * DEGREES_TO_RADS;
-   	qRotation = Stuff::EulerAngles(0.0f, yaw, 0.0f);
-   
-   	Stuff::Point3D xlatPosition;
-   	xlatPosition.x = -position.x;
-   	xlatPosition.y = position.z;
-   	xlatPosition.z = position.y;
-   
    	Stuff::UnitQuaternion torsoRot;
    	torsoRot = Stuff::EulerAngles(0.0f,(turretRotation * DEGREES_TO_RADS),0.0f);
 	if (rotationalNodeIndex == -1)
@@ -546,7 +513,7 @@ Stuff::Vector3D GVAppearance::getDustNodePosition (long nodeId)
 
 	gvShape->SetNodeRotation(rotationalNodeIndex,mc2::math::toGlm(torsoRot));
    
-	result = mc2::math::toVector3D(gvShape->GetTransformedNodePosition(mc2::math::toGlm(xlatPosition),mc2::math::toGlm(qRotation),appearType->nodeData[nodeId+appearType->numWeaponNodes+appearType->numSmokeNodes].nodeId));
+	result = mc2::math::toVector3D(gvShape->GetTransformedNodePosition(appearType->nodeData[nodeId+appearType->numWeaponNodes+appearType->numSmokeNodes].nodeId));
 
 	return result;
 }
@@ -1951,17 +1918,6 @@ Stuff::Vector3D GVAppearance::getNodeNamePosition (const char *nodeName)
 	if (!inView)
 		return result;
 
-   	//-------------------------------------------
-   	// Create Matrix to conform to.
-   	Stuff::UnitQuaternion qRotation;
-   	float yaw = rotation * DEGREES_TO_RADS;
-   	qRotation = Stuff::EulerAngles(0.0f, yaw, 0.0f);
-   
-   	Stuff::Point3D xlatPosition;
-   	xlatPosition.x = -position.x;
-   	xlatPosition.y = position.z;
-   	xlatPosition.z = position.y;
-   
    	Stuff::UnitQuaternion torsoRot;
    	torsoRot = Stuff::EulerAngles(0.0f,(turretRotation * DEGREES_TO_RADS),0.0f);
 	if (rotationalNodeIndex == -1)
@@ -1969,7 +1925,7 @@ Stuff::Vector3D GVAppearance::getNodeNamePosition (const char *nodeName)
 
 	gvShape->SetNodeRotation(rotationalNodeIndex,mc2::math::toGlm(torsoRot));
    
-	result = mc2::math::toVector3D(gvShape->GetTransformedNodePosition(mc2::math::toGlm(xlatPosition),mc2::math::toGlm(qRotation),nodeName));
+	result = mc2::math::toVector3D(gvShape->GetTransformedNodePosition(nodeName));
 
 	if ((result.x == 0.0f) &&
 		(result.y == 0.0f) && 
@@ -1987,17 +1943,6 @@ Stuff::Vector3D GVAppearance::getNodeIdPosition (long nodeId)
 	if (!inView)
 		return result;
 
-   	//-------------------------------------------
-   	// Create Matrix to conform to.
-   	Stuff::UnitQuaternion qRotation;
-   	float yaw = rotation * DEGREES_TO_RADS;
-   	qRotation = Stuff::EulerAngles(0.0f, yaw, 0.0f);
-   
-   	Stuff::Point3D xlatPosition;
-   	xlatPosition.x = -position.x;
-   	xlatPosition.y = position.z;
-   	xlatPosition.z = position.y;
-   
    	Stuff::UnitQuaternion torsoRot;
    	torsoRot = Stuff::EulerAngles(0.0f,(turretRotation * DEGREES_TO_RADS),0.0f);
 	if (rotationalNodeIndex == -1)
@@ -2005,7 +1950,7 @@ Stuff::Vector3D GVAppearance::getNodeIdPosition (long nodeId)
 
 	gvShape->SetNodeRotation(rotationalNodeIndex,mc2::math::toGlm(torsoRot));
    
-	result = mc2::math::toVector3D(gvShape->GetTransformedNodePosition(mc2::math::toGlm(xlatPosition),mc2::math::toGlm(qRotation),nodeId));
+	result = mc2::math::toVector3D(gvShape->GetTransformedNodePosition(nodeId));
 
 	if ((result.x == 0.0f) &&
 		(result.y == 0.0f) && 

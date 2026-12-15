@@ -48,8 +48,6 @@
 //-------------------------------------------------------------------------------
 // Statics
 Stuff::LinearMatrix4D 	*TG_Shape::s_cameraOrigin = NULL;
-Stuff::Matrix4D			*TG_Shape::s_cameraToClip = NULL;
-glm::mat4	TG_Shape::s_worldToCamera;
 glm::mat4			TG_Shape::s_worldToClip;
 
 float					TG_Shape::viewMulX = 0.0;
@@ -1631,11 +1629,8 @@ long TG_TypeShape::SetTextureAlpha (DWORD textureNum, bool alphaFlag)
 void TG_Shape::SetCameraMatrices (Stuff::LinearMatrix4D *camOrigin, Stuff::Matrix4D *camToClip)
 {
 	s_cameraOrigin = camOrigin;
-	s_cameraToClip = camToClip;
 
-	s_worldToCamera = glm::inverse(mc2::math::toGlm(*s_cameraOrigin));
-
-	s_worldToClip = mc2::math::multiplyAffineFull(s_worldToCamera, mc2::math::toGlm(*s_cameraToClip));
+	s_worldToClip = mc2::math::multiplyAffineFull(glm::inverse(mc2::math::toGlm(*camOrigin)), mc2::math::toGlm(*camToClip));
 }	
 
 //-------------------------------------------------------------------------------
@@ -3069,8 +3064,6 @@ void TG_Shape::MultiTransformShadows (const glm::vec3 *pos, const glm::mat4 *s2w
 		!listOfVisibleShadows)
 		return;
 
-	const glm::mat4 identityMatrix(1.0f);
-	
 	TG_TypeShapePtr theShape = (TG_TypeShapePtr)myType;
 	//-----------------------------------------------------------------
 	// Run Through listOfVertices and create the listOfShadowVertices
@@ -3082,8 +3075,6 @@ void TG_Shape::MultiTransformShadows (const glm::vec3 *pos, const glm::mat4 *s2w
 	// listOfTriangles will simply use these vertices to draw shadows.
 	//
 	// Again, note that after first iteration of infinite light we only need to transform infinite shadows!
-	glm::mat4 shapeToLocal;
-	glm::mat4 shapeToClip;
 	
 	long shadowNum = 0;
 
@@ -3135,8 +3126,7 @@ void TG_Shape::MultiTransformShadows (const glm::vec3 *pos, const glm::mat4 *s2w
 									//--------------------------------------------------
 									Stuff::Vector4D up;
 									glm::vec3 s_position;
-									shapeToLocal = mc2::math::multiplyAffineFull(*s2w,identityMatrix);
-									up.MultiplyPoint(post,shapeToLocal);
+									up.MultiplyPoint(post,*s2w);
 
 									//Everything is in WORLD coords now.
 									//But this assumes terrain is FLAT and at zero elevation.
@@ -3273,8 +3263,7 @@ void TG_Shape::MultiTransformShadows (const glm::vec3 *pos, const glm::mat4 *s2w
 									//--------------------------------------------------
 									Stuff::Vector4D up;
 									glm::vec3 s_position;
-									shapeToLocal = mc2::math::multiplyAffineFull(*s2w,identityMatrix);
-									up.MultiplyPoint(post,shapeToLocal);
+									up.MultiplyPoint(post,*s2w);
 	
 									//Everything is in WORLD coords now.
 									//But this assumes terrain is FLAT and at zero elevation.
