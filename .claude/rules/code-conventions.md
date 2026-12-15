@@ -72,4 +72,4 @@ features, and keep the fix self-contained.
 - No new `#version`, no int literals in float shader math.
 - No new pointer-in-`long`, no type punning, no x86 assumptions.
 - No reformatting of untouched legacy code.
-- `planning/PROGRESS.md` updated.
+- Log entry written (`planning/log/`).

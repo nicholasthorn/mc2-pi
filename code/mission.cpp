@@ -60,6 +60,8 @@
 #include"mover.h"
 #endif
 
+#include"game_rules.h"
+
 #ifndef MECH_H
 #include"mech.h"
 #endif
@@ -1326,6 +1328,9 @@ float applyDifficultyWeapon (float dmg, bool isPlayer)
 				break;
 		}
 	}
+
+	// the DamageScale game rule, on top of the difficulty; 100 is stock
+	dmg = mc2::rules::scaleDamage(dmg, mc2::rules::current().damageScale);
 
 	//------------------------------------------------------------------
 	// Must keep damage an integral part of .25 or bad things happen

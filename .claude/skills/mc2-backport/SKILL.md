@@ -28,7 +28,7 @@ crash fixes apply. Its renderer changes almost never do.
 5. **Commit** with `fix: back-port <what> from the remaster` and list each fix
    with the remaster commit(s) in brackets, as in `35e03e5` and `495f7ba`. One
    commit can carry several small related fixes.
-6. **Log it** in `planning/PROGRESS.md`.
+6. **Log it** in `planning/log/` (one file per branch).
 
 ## Do not
 

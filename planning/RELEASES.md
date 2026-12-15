@@ -103,6 +103,11 @@ then the release notes say it is untested on hardware.
 
 ## How a release is made
 
+0. Tag a commit that `smoke.yml` passed on: it runs after the merge, so the tip
+   of `pi-port` may not have been tested yet, or may be failing (the issue
+   "Smoke is failing on pi-port").
+   `GH_REPO=nicholasthorn/mc2-pi scripts/ci_last_green.sh smoke.yml pi-port pi/pi-port`
+   prints the newest one that passed.
 1. `.github/workflows/release.yml` runs on `push: tags: ['v*']`:
    - one job per package, each running the unit tests before packaging;
    - a **package smoke test**: unpack the Linux packages and run
