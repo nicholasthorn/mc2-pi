@@ -81,6 +81,8 @@ Coverage is still to come (`planning/QUALITY-ROADMAP.md`).
 - Run: `cmake --build build && ctest --test-dir build --output-on-failure`, or
   run `build/out/tests/unit/mc2_tests` directly (doctest options:
   `--test-suite=Paths`, `--list-test-cases`).
+- A new `tests/unit/test_*.cpp` is picked up by its name and built with the
+  strict warnings; it needs no line in `tests/unit/CMakeLists.txt`.
 - Tests link **real engine `.cpp` files** listed in `tests/unit/CMakeLists.txt`,
   plus `heap_shim.cpp`, which supplies the few GameOS globals they need
   (`Environment`, `STOP`, the FST registry). Add a file to the list only when

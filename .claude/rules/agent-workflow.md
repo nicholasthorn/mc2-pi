@@ -110,12 +110,18 @@ A batch is 3 to 5 commits or one finished logical step.
 - After a green run, a push that changes only docs (`*.md`, `planning/`,
   `.claude/`), or only merges `pi-port` in, skips both workflows
   (`scripts/ci_skip.sh`). Syncing with `pi-port` therefore costs nothing; a
-  conflict fix that changes code runs everything. `planning/PROGRESS.md` no
-  longer conflicts in a local merge: `.gitattributes` gives it `merge=union`,
-  which keeps both sides' lines, so after a merge that touched its "Current
-  state" section, read that section for a line kept twice. GitHub may still
-  show the PR as conflicting until the local merge is pushed. Code that came in from `pi-port` is tested
-  in combination with yours only by `pi-port`'s own run after the merge.
+  conflict fix that changes code runs everything. Code that came in from
+  `pi-port` is tested in combination with yours only by `pi-port`'s own run
+  after the merge.
+- **Sync only for a conflict**, or for something on `pi-port` you need. GitHub
+  does not ask for an up-to-date branch, and a sync pushed while a run is
+  going cancels that run and starts it again.
+- **Stay out of lines every PR edits.** The log entry is a file of its own
+  (`planning/log/`), a new test needs no line in `tests/unit/CMakeLists.txt`,
+  and a list you add to is kept in alphabetical order, not appended to.
+  `planning/PROGRESS.md` still merges with `merge=union` (`.gitattributes`)
+  for the edits it does get; GitHub ignores that and may show a conflict until
+  a local merge is pushed.
 
 Run `scripts/check.sh --level batch` (both renderers plus a local smoke)
 only when CI's round trip is the slower path:
@@ -135,7 +141,7 @@ only when CI's round trip is the slower path:
   final push comes back through Auto-fix, and you then fix it and say so.
 - The PR description says what was verified where (which renderer, which
   platform, run or only built).
-- Update `planning/PROGRESS.md` (see `CLAUDE.md`).
+- Write the log entry, `planning/log/<date>-<branch>.md` (see `CLAUDE.md`).
 - Pi hardware runs (`scripts/bench.sh`) only on request.
 
 ## Keep going: stop only for a decision

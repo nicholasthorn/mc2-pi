@@ -1,9 +1,8 @@
 # MC2 pi-port: progress
 
 Single source of truth for what is built, what is in progress and what is next.
-Update at the end of every task: add a line to the log, and edit "Current state"
-if what is built has changed. Keep the log to one or two lines per entry; detail
-belongs in commit messages and PRs.
+The log goes on in `planning/log/`, one file per branch (`log/README.md`): add
+nothing to the log below. Edit this file only when a fact in it has changed.
 
 ## Current state
 
@@ -633,7 +632,8 @@ change, not as a bug fix.
 
 ## Log
 
-Newest first. `YYYY-MM-DD: what (commit or PR)`.
+Closed: entries after 2026-12-15 are files in `planning/log/`. Newest first.
+`YYYY-MM-DD: what (commit or PR)`.
 
 - 2026-12-15: Pilot skill weight and called shots live (`REMASTER-ALIGNMENT.md` item 16, `future-features/GAME-RULES.md` part 3, PR #282): `GameRulesPilotSkillWeight` scales the gunnery skill in the to-hit chance of movers and turrets (the remaster's `code/called_shot_floor.h`, verbatim); `GameRulesCalledShots` Off drops the aim for both sides (to-hit, fire, the radio line; the aim orders show the refused cursor), Floors raises the aimed modifiers and floors the aimed chance (30 / 45 / 50%, never above the unaimed chance). Decided 2026-12-15: the default is Classic, the stock game here (theirs is Floors), so stock play is unchanged. Not ported: Floors' aimed missile landing (their weapon-bolt save record). Linux x64 GCC desktop GL: `check.sh`, unit tests; deterministic state hashes on mc2_01 (5000 frames) and on the mc2_19 battle with damage on (3000 frames) equal the previous build's at the defaults, and differ with weight 0.
 - 2026-12-14: Stuff math to glm, G4 (`REMASTER-ALIGNMENT.md` step 10, plan `future-features/STUFF-TO-GLM.md`, PR #274, the remaster's S5.6, S5.7 and S5.9 to S5.16): Stuff's small math types are gone: `SinCosPair` (sites call `sinf`/`cosf`), `Ray3D` (into `Line3D`, then `Line3D` with the uncalled MLR `CastRay` family), `YawPitchRoll` (into the notation-file quaternion conversions), `Radian` (angles are `Scalar`), `Normal3D`, `YawPitchRange`, `ExtentBox`, `Sphere` and `Plane` (now `mc2::math` types with the Stuff bodies verbatim, each pinned by a required corpus row against the deleted code), and the 25 legacy `*_test.cpp` self-checks. Ours also converts `MLR_Terrain2`'s face planes, which the remaster had deleted. `[STATEHASH]` unchanged on desktop GL and GLES (mc2_01 `b0a33e94`, mc2_19 `c69d4bf5`).
