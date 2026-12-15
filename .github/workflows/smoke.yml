@@ -116,7 +116,9 @@ jobs:
         if: github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: echo "green=$(bash scripts/ci_last_green.sh smoke.yml pi-port "$GITHUB_SHA")" | tee -a "$GITHUB_OUTPUT"
+          # a run after a merge says nothing about the Exhaustive steps
+          EVENTS: ${{ env.EXHAUSTIVE == 'true' && 'schedule|workflow_dispatch' || '' }}
+        run: echo "green=$(bash scripts/ci_last_green.sh smoke.yml pi-port "$GITHUB_SHA" "$EVENTS")" | tee -a "$GITHUB_OUTPUT"
       - name: Multiplayer code changed?
         id: multiplayer
         env:

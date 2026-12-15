@@ -128,6 +128,18 @@ class CiSmokeTest(unittest.TestCase):
         self.run_script('ci_smoke_report.sh', 'failed', self.shas[2], '7', '3')
         self.assertIn(f'{self.shas[2]} 3 -->', self.log())
 
+    def test_step_of_the_short_run_needs_only_a_short_run(self):
+        self.answer('run-view', 'Smoke x64: Multiplayer, two processes\n')
+        self.run_script('ci_smoke_report.sh', 'failed', self.shas[2], '7', '1')
+        self.assertIn(f'{self.shas[2]} 1 -->', self.log())
+
+    def test_a_long_list_of_merges(self):
+        for n in range(60):
+            last = self.commit('code/a.cpp', f'merge {n} ' + 'x' * 2000)
+        self.run_script('ci_smoke_report.sh', 'failed', last, '7', '1', self.shas[0])
+        self.assertIn('merge 59', self.log())
+        self.assertIn(f'{last} 1 -->', self.log())
+
     def test_nothing_to_do(self):
         self.run_script('ci_smoke_report.sh', 'ok', self.shas[2], '7', '1')
         self.run_script('ci_smoke_report.sh', 'cancelled', self.shas[2], '7', '1')

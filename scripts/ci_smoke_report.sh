@@ -26,9 +26,10 @@ green="${5:-}"
 title="Smoke is failing on pi-port"
 url="https://github.com/$GITHUB_REPOSITORY/actions/runs/$run"
 
-# Only the workflow's own issue: anyone can open one with this title.
-issue=$(gh issue list --state open --limit 200 --json number,title,author \
-    --jq "[.[] | select(.title == \"$title\" and (.author.login | test(\"github-actions\")))][0].number // empty")
+# Only the workflow's own issue and comments: anyone can write here. (The
+# author is a search filter because "issue list" prints a bot's login as "app/".)
+issue=$(gh issue list --state open --author app/github-actions --limit 100 --json number,title \
+    --jq "[.[] | select(.title == \"$title\")][0].number // empty")
 
 case "$result" in
 ok)
@@ -38,7 +39,8 @@ ok)
             { echo "passed, but without $sha, which failed: #$issue stays open"; exit 0; }
         [ "$scope" -ge "$needs" ] ||
             { echo "passed, but without the steps that failed on $sha: #$issue stays open"; exit 0; }
-    done < <(gh issue view "$issue" --json body,comments --jq '.body, .comments[].body' |
+    done < <(gh issue view "$issue" --json body,comments --jq '.body, (.comments[]
+             | select(.author.login == "github-actions") | .body)' |
              sed -n 's/.*<!-- smoke-failed: \([0-9a-f]\{40\}\) \([123]\) -->.*/\1 \2/p')
     gh issue close "$issue" --comment "Passed on ${head:0:8}: $url"
     ;;
@@ -50,6 +52,8 @@ failed)
     needs=1
     if grep -q ': Multiplayer' <<<"$steps"; then needs=2; fi
     if grep -q ': Exhaustive' <<<"$steps"; then needs=3; fi
+    # the short run has some multiplayer steps too, and so can show them fixed
+    if [ "$needs" -gt "$scope" ]; then needs="$scope"; fi
     {
         echo "The smoke missions failed on ${head:0:8}: $url"
         echo
@@ -66,7 +70,7 @@ failed)
             echo "**Merged since the last run that passed** (${green:0:8})"
             echo
             # no "@name" that would notify somebody
-            git log --first-parent --format='- %h %s' "$green..$head" | sed 's/@/(at)/g' | head -50
+            git log -n 50 --first-parent --format='- %h %s' "$green..$head" | sed 's/@/(at)/g'
         else
             echo "No earlier run that passed was found."
         fi

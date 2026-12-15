@@ -95,8 +95,8 @@ A batch is 3 to 5 commits or one finished logical step.
   **`smoke`**. Add the label (`gh pr edit <n> --add-label smoke`) when the
   change could break a mission in a way unit tests cannot see: the renderer
   or shaders, mission loading, saves, the heap or object lifetimes, the ABL
-  VM, or a sweeping refactor of game code. Say in the PR which of the two it
-  was.
+  VM, or a sweeping refactor of game code. Say in the PR whether smoke ran
+  before the merge.
 - **If the issue "Smoke is failing on pi-port" is open** (`gh issue list
   --repo nicholasthorn/mc2-pi`), say so whenever you report a PR as ready: the
   cause is fixed or reverted before anything else is merged. The session whose
