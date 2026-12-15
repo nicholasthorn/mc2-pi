@@ -11,8 +11,11 @@ import sys
 import tempfile
 import unittest
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 import build_mission as bm  # noqa: E402
+import pakfile  # noqa: E402
+from test_pakfile import make_pak  # noqa: E402
 import validate_campaign as vc  # noqa: E402
 
 STOCK = """FITini
@@ -800,6 +803,70 @@ class Cutscenes(unittest.TestCase):
         with self.assertRaises(bm.SpecError) as cm:
             self.t.build(SPEC.replace('id = "hangar"', 'id = "win"', 1))
         self.assertIn('moment', str(cm.exception))
+
+
+
+class Buildings(unittest.TestCase):
+    """[[building]]: a building the map does not have, added to the
+    mission's copy of the map."""
+
+    SHIP = '\n[[building]]\ntype = "Kurita Dropship"\nat = [-1024, -800]\nfacing = 180\n'
+    FIT = '[ObjectClass]\r\nl ObjectTypeNum=%d\r\n\r\n[ObjectType]\r\nst Name="%s"\r\n'
+
+    def setUp(self):
+        self.t = Tree(self)
+        types = [(pakfile.NUL, b'')] * 627 + [
+            (pakfile.RAW, (self.FIT % (1, 'KuritaDropship')).encode()),
+            (pakfile.RAW, (self.FIT % (21, 'CannonTurret')).encode())]
+        path = os.path.join(self.t.root, 'objects', 'object2.pak')
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, 'wb') as f:
+            f.write(make_pak(types))
+        self.t.data = vc.DataTree([self.t.root])
+
+    def placed(self, extra):
+        return self.t.build(SPEC + extra)[1]['buildings']
+
+    def fails(self, extra, words):
+        with self.assertRaises(bm.SpecError) as cm:
+            self.t.build(SPEC + extra)
+        self.assertIn(words, str(cm.exception))
+
+    def test_a_type_by_name_neutral_by_default(self):
+        self.assertEqual(self.placed(self.SHIP),
+                         [{'type': 627, 'x': -1024.0, 'y': -800.0, 'rotation': 180.0, 'team': -1}])
+
+    def test_a_type_by_number_on_a_side(self):
+        b = self.placed('\n[[building]]\ntype = 627\nat = [0, 0]\nside = "player"\n')[0]
+        self.assertEqual((b['type'], b['rotation'], b['team']), (627, 0.0, 0))
+        b = self.placed('\n[[building]]\ntype = "kuritadropship"\nat = [0, 0]\nside = "enemy"\n')[0]
+        self.assertEqual((b['type'], b['team']), (627, 1))
+
+    def test_none_needs_no_object_types(self):
+        os.remove(os.path.join(self.t.root, 'objects', 'object2.pak'))
+        self.t.data = vc.DataTree([self.t.root])
+        self.assertEqual(self.t.build()[1]['buildings'], [])
+        self.fails(self.SHIP, 'no loose objects/object2.pak')
+
+    def test_not_a_building_type(self):
+        self.fails(self.SHIP.replace('"Kurita Dropship"', '"Union"'), 'Union is not a building type')
+        self.fails(self.SHIP.replace('"Kurita Dropship"', '628'), '628 is not a building type')
+
+    def test_a_turret_is_not_a_building(self):
+        self.fails(self.SHIP.replace('"Kurita Dropship"', '"CannonTurret"'), 'not a building type')
+
+    def test_bad_keys_and_values(self):
+        self.fails(self.SHIP + 'team = 1\n', 'unknown key team')
+        self.fails(self.SHIP.replace('at = [-1024, -800]', 'at = 3'), 'at must be [x, y]')
+        self.fails(self.SHIP + 'side = "allied"\n', 'side must be')
+        self.fails(self.SHIP.replace('facing = 180', 'facing = "north"'), 'facing must be a number')
+        self.fails(self.SHIP.replace('"Kurita Dropship"', 'true'), 'type must be')
+
+    def test_off_the_map(self):
+        self.t.catalogue['stock']['side'] = 2000.0
+        self.fails(self.SHIP, 'off map stock (-1000 to 1000)')
+        self.t.catalogue['stock']['side'] = 4000.0
+        self.assertEqual(len(self.placed(self.SHIP)), 1)
 
 
 if __name__ == '__main__':
