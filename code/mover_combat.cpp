@@ -1,6 +1,8 @@
 // Mover: tactical orders, weapon helpers, weapon-fire/critical-hit/radio chunk queues, contacts and weapon queries.
 // Declared in the class headers; shared names in mover_internal.h.
 #include "mover_internal.h"
+#include "called_shot_floor.h"
+#include "game_rules.h"
 
 long Mover::handleTacticalOrder (TacticalOrder tacOrder, long priority, bool queuePlayerOrder) {
 
@@ -92,7 +94,9 @@ if (queuePlayerOrder)
 				if (target)
 					tacOrder.setWayPoint(0, target->getPosition());
 			}
-			if (tacOrder.attackParams.aimLocation != -1)
+			// CalledShots Off: no called shots exist, so no called-shot voice line (the aim is dropped at fire time, mover_attack.cpp).
+			if (tacOrder.attackParams.aimLocation != -1 &&
+				mc2::rules::current().calledShots != called_shot::kOff)
 			{
 				message = RADIO_CALLED_SHOT;
 			}

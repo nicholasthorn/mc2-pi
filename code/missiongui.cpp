@@ -106,6 +106,8 @@
 #include"utils/vr_eye.h"
 #include"formation.h"
 #include "math/stuff_glm_bridge.h"
+#include"called_shot_floor.h"
+#include"game_rules.h"
 
 	static const char* terrainStr[NUM_TERRAIN_TYPES] = {
 			"Blue Water",	//MC_BLUEWATER_TYPE
@@ -2244,8 +2246,19 @@ int MissionInterfaceManager::addVisibleToSelection()
 
 	return 1;
 }
+// GameRules CalledShots Off: the aimed-order commands show the refused cursor and issue nothing (fire-time aim is dropped too, mover_attack.cpp).
+static bool calledShotsOff()
+{
+	return mc2::rules::current().calledShots == called_shot::kOff;
+}
+
 int MissionInterfaceManager::aimLeg()
 {
+	if ( calledShotsOff() )
+	{
+		userInput->setMouseCursor( mState_DONT );
+		return 1;
+	}
 	if ( target )
 	{
 		BattleMech* pMech = dynamic_cast<BattleMech*>(target );
@@ -2304,6 +2317,11 @@ int MissionInterfaceManager::aimLeg()
 
 int MissionInterfaceManager::aimArm()
 {
+	if ( calledShotsOff() )
+	{
+		userInput->setMouseCursor( mState_DONT );
+		return 1;
+	}
 	BattleMech* pMech = dynamic_cast<BattleMech*>(target);
 		
 	if ( pMech && pMech->getMoveType() == MOVETYPE_GROUND)
@@ -2356,6 +2374,11 @@ int MissionInterfaceManager::aimArm()
 
 int MissionInterfaceManager::aimHead()
 {
+	if ( calledShotsOff() )
+	{
+		userInput->setMouseCursor( mState_DONT );
+		return 1;
+	}
 	if ( target )
 	{
 		BattleMech* pMech = dynamic_cast<BattleMech*>(target);
@@ -2426,7 +2449,7 @@ int MissionInterfaceManager::aimRightArm()
 int MissionInterfaceManager::aimOneArm( long location )
 {
 	BattleMech* pMech = dynamic_cast<BattleMech*>(target);
-	if ( !pMech || (pMech->getMoveType() != MOVETYPE_GROUND) || !anySelectedWithoutAreaEffect()
+	if ( calledShotsOff() || !pMech || (pMech->getMoveType() != MOVETYPE_GROUND) || !anySelectedWithoutAreaEffect()
 		|| (pMech->body[location].damageState == IS_DAMAGE_DESTROYED) )
 	{
 		userInput->setMouseCursor( mState_DONT );

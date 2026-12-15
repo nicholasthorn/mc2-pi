@@ -1,6 +1,8 @@
 // GroundVehicle: attack chance, hit location and damage, status / move chunks, weapon hits and fire.
 // Declared in the class headers; shared names in gvehicl_internal.h.
 #include "gvehicl_internal.h"
+#include "called_shot_floor.h"
+#include "game_rules.h"
 
 //----------------------------------------------------------------------------------
 
@@ -467,6 +469,9 @@ long GroundVehicle::handleWeaponHit (WeaponShotInfoPtr shotInfo, bool addMultipl
 //---------------------------------------------------------------------------
 
 long GroundVehicle::fireWeapon (GameObjectPtr target, float targetTime, long weaponIndex, long attackType, long aimLocation, Stuff::Vector3D* targetPoint, float &dmgDone) {
+
+	// GameRules CalledShots (read per call): Off drops the aim for both sides.
+	aimLocation = called_shot::aim(aimLocation, mc2::rules::current().calledShots);
 
 	if (status != OBJECT_STATUS_NORMAL)
 		return(1);

@@ -112,6 +112,11 @@ Renderers: **GL** is a desktop GL build (`MC2_GLES=OFF`), **GLES** a GLES build
       location in `mc2.log` debug lines, or watch that part's damage). No label over a
       vehicle or with only missiles selected (the cursor says no). Options' hot keys
       and F1 list the two new arm keys.
+- [ ] **Called shots by rule** (#282, GL). In `options.cfg` set
+  `l GameRulesCalledShots = 0`, start a campaign mission, select a mech and hold
+  numpad 2, 4, 5, 6 and 8 over an enemy mech: the refused cursor, no "Aim at ..."
+  label, and a click gives no aimed order. Then `= 1` in a new campaign: aimed
+  shots are accepted and hit the called part clearly more often than with `= 2`.
 
 - [ ] **Mouse wheel on lists** (branch `ui-wheel-scroll`, GL): the wheel over a list
       with a scroll bar (mech lab, pilots, briefing text, encyclopedia, load and save,

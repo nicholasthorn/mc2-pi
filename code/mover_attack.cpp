@@ -1,6 +1,12 @@
 // Mover: attack chance, ammo explosion, disable, shutdown/startup, refit and recover.
 // Declared in the class headers; shared names in mover_internal.h.
 #include "mover_internal.h"
+#include "called_shot_floor.h"
+#include "game_rules.h"
+
+#include <algorithm>
+
+static_assert(called_shot::kOff == mc2::rules::kCalledOff && called_shot::kFloors == mc2::rules::kCalledFloors && called_shot::kClassic == mc2::rules::kCalledClassic);
 
 #define MAX_SHORT_RANGE		(60.0f * worldUnitsPerMeter)
 #define MIN_MEDIUM_RANGE	(31.0f * worldUnitsPerMeter)
@@ -14,6 +20,11 @@ float Mover::calcAttackChance (GameObjectPtr target, long aimLocation, float tar
 {
 	if ((weaponIndex < numOther) || (weaponIndex >= numOther + numWeapons))
 		return(-9999.0);
+
+	// GameRules CalledShots (read per call, never cached): Off drops the aim for
+	// both sides. Theirs also passes their MC2_CALLED_SHOT_FIX gate; we have none.
+	const long calledMode = mc2::rules::current().calledShots;
+	aimLocation = called_shot::aim(aimLocation, calledMode);
 
 	//-------------------------------------------------------------
 	// First, let's find out what kind of object we're targeting...
@@ -40,7 +51,8 @@ float Mover::calcAttackChance (GameObjectPtr target, long aimLocation, float tar
 	else
 		return(-9999.0);
 
-	float attackChance = pilot->getSkill(MWS_GUNNERY);
+	// GameRules PilotSkillWeight: scales the skill before the difficulty scale (100 = unchanged).
+	float attackChance = called_shot::weightSkill(pilot->getSkill(MWS_GUNNERY), mc2::rules::current().pilotSkillWeight);
 	
 	// Kept as shipped (PROGRESS.md): both tests are "the player's unit", so
 	// the enemy branch never runs and EnemySkills is never applied.
@@ -195,10 +207,23 @@ float Mover::calcAttackChance (GameObjectPtr target, long aimLocation, float tar
 	// Therefore, must go here after all modifiers...
 	if ((aimLocation > -1) && (mech)) 
 	{
+		const float unaimedChance = attackChance;
+		// CalledShots Floors (theirs, ISSUE-9 S1): the stock gamesys.fit
+		// modifiers (head 0.08, arm 0.15, leg 0.20) put an aimed head shot at
+		// the 5% clamp for most engagements. Floors raises them to at least
+		// 0.30 / 0.45 / 0.50 (a mod's higher value wins); Classic keeps them.
+		float headMod = HeadShotModifier;
+		float armMod  = ArmShotModifier;
+		float legMod  = LegShotModifier;
+		if (calledMode == called_shot::kFloors) {
+			headMod = std::max(headMod, 0.30f);
+			armMod = std::max(armMod, 0.45f);
+			legMod = std::max(legMod, 0.50f);
+		}
 		switch (aimLocation) 
 		{
 			case MECH_BODY_LOCATION_HEAD:
-				attackChance *= HeadShotModifier;
+				attackChance *= headMod;
 				break;
 			case MECH_BODY_LOCATION_CTORSO:
 			case MECH_BODY_LOCATION_LTORSO:
@@ -206,13 +231,36 @@ float Mover::calcAttackChance (GameObjectPtr target, long aimLocation, float tar
 				break;
 			case MECH_BODY_LOCATION_LARM:
 			case MECH_BODY_LOCATION_RARM:
-				attackChance *= ArmShotModifier;
+				attackChance *= armMod;
 				break;
 			
 			case MECH_BODY_LOCATION_LLEG:
 			case MECH_BODY_LOCATION_RLEG:
-				attackChance *= LegShotModifier;
+				attackChance *= legMod;
 				break;
+		}
+
+		// Floors also keeps the final aimed chance at least kHeadFloorPct /
+		// kArmFloorPct / kLegFloorPct, but never above the unaimed chance
+		// (code/called_shot_floor.h).
+		if (calledMode == called_shot::kFloors) {
+			float floorPct = 0.0f;
+			switch (aimLocation)
+			{
+				case MECH_BODY_LOCATION_HEAD:
+					floorPct = called_shot::kHeadFloorPct;
+					break;
+				case MECH_BODY_LOCATION_LARM:
+				case MECH_BODY_LOCATION_RARM:
+					floorPct = called_shot::kArmFloorPct;
+					break;
+				case MECH_BODY_LOCATION_LLEG:
+				case MECH_BODY_LOCATION_RLEG:
+					floorPct = called_shot::kLegFloorPct;
+					break;
+			}
+			if (floorPct > 0.0f)
+				attackChance = called_shot::applyFloor(attackChance, unaimedChance, floorPct);
 		}
 		
 		if (pilot && pilot->isSharpShooter())
