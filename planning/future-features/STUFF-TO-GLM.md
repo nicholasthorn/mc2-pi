@@ -312,6 +312,26 @@ G1: the identity corpus passes on GCC x64 (GL and GLES builds); CI covers
 Clang, MSVC and arm64. No game file changed, so the game binary is the
 base's.
 
+G5a (#283, MLR and gosFX): `[STATEHASH]` unchanged on desktop GL and
+GLES, twice each (mc2_01 `b0a33e94`, mc2_19 `c69d4bf5`), and the bench
+scenario's four screenshots (llvmpipe, desktop GL, two runs each) are
+byte-identical against `pi-port` d98a9d88, effects segment included. The
+layer decision, with numbers: MLR alone left 2 errors above it (the
+cameras), gosFX 137 in eight game files, all of one kind (effect placement
+matrices and bounds handed to gosFX). Converting just those variables with
+exact helpers was smaller than a bridge at each call, so the layer split
+holds. The remaster's patches take plain glm by default ("P/R" in their
+notes); ours does not where the corpus shows glm rounding differently:
+their 30 matrix `*` products (7 MLR, 23 gosFX) are `multiplyAffine` /
+`multiplyAffineFull` (plain glm differs on 2234 of 100000 general affine
+products), the spin quaternion normalize is `normalizeQuat` (61770 of
+100000 differ), effect bounds keep `OBB::Union` (`unite`, a new required
+row), and their per-component `closeEnough` is Stuff's squared length.
+Their vector `glm::normalize`, `glm::length` (for `GetApproximateLength`,
+a plain `sqrt` in our port), dot and scaling are kept: the corpus pins them
+identical. Inverses stay `glm::inverse` (G3). The MLR terrain classes,
+never registered, are deleted (remaster 118c53413).
+
 G4: `[STATEHASH]` unchanged on desktop GL and GLES, twice each, at the
 end and after S5.6 and S5.10. Every replaced body is the Stuff one
 verbatim, with a required corpus row against a copy of the deleted code
@@ -353,3 +373,20 @@ improvements".
   translation) with a corpus row against Stuff's `Invert`, and use it at
   those sites. G5 is the natural place, when the matrices themselves move
   to glm.
+
+- **G5 follow-ups found in G5a's review.** (1) The lint enforces the column
+  convention but not the rounding helpers: a later `glm::normalize` on a
+  quaternion, `glm::mix` or an affine `operator*` in `mclib/mlr`,
+  `mclib/gosfx` or converted callers passes every static check. Add a
+  check for the named functions (matrix `*` needs a named `multiplyFull` or
+  an allow-list). (2) The 96 effect-placement blocks in `mech3d`,
+  `weaponbolt`, `artlry`, `gvactor`, `missiongui`, `bdactor`, `carnage`,
+  `terrobj` keep Stuff's steps (zero-angle rotation, then translation);
+  one placement helper should replace them when those files convert (note
+  the -0.0 Stuff's zero rotation writes at (0, 2)). (3) `Vector4D`'s glm
+  clip transforms sit on the Stuff class; move them to `mc2_xform.h`
+  before `Vector4D` goes. (4) Inverses that predate G5: per particle in
+  the debris, point and spinning clouds' drag (constant per Execute), per
+  tube profile in `Tube::Draw`, and a `worldToEffect` the MLR clouds
+  compute and never read. (5) The cameras' `toGlm` at `StartDraw` runs
+  every frame: the first bridge to go when the cameras convert.

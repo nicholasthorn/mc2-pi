@@ -7,7 +7,8 @@
 //   a matrix is the 48-byte affine block (the .fx effect libraries, the MLR light records); glm::mat4 is 64 bytes, so
 //   only its first three columns go to the stream and column 3 comes back (0, 0, 0, 1). An OBB record is that block,
 //   then the 12-byte extents, then the 4-byte radius (64 bytes). Quaternions (x, y, z, w), vectors and Euler angles are
-//   their raw bytes (glm_config.h asserts the sizes). Declared in memorystream.hpp, before the stream templates.
+//   their raw bytes (glm_config.h asserts the sizes). Declared in memorystream.hpp, before the stream templates,
+// which includes this file at its end.
 #pragma once
 
 #include "memorystream.hpp"

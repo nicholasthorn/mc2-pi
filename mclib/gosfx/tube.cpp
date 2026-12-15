@@ -910,7 +910,7 @@ bool gosFX::Tube::Execute(ExecuteInfo *info)
 	Verify(box.max.x >= box.min.x);
 	Verify(box.max.y >= box.min.y);
 	Verify(box.max.z >= box.min.z);
-	mc2::math::Obb local_bounds = mc2::math::Obb();
+	mc2::math::Obb local_bounds;
 	local_bounds.axisExtents.x = 0.5f * (box.max.x - box.min.x);
 	local_bounds.axisExtents.y = 0.5f * (box.max.y - box.min.y);
 	local_bounds.axisExtents.z = 0.5f * (box.max.z - box.min.z);

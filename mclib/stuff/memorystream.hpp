@@ -34,7 +34,8 @@ namespace Stuff {
 
 
 // glm (planning/future-features/STUFF-TO-GLM.md, G5): the stream records of the engine math on glm types. Declared
-// here, before the operator>> and operator<< templates below, so those find them; defined in glmstream.hpp.
+// here, before the operator>> and operator<< templates below, so those find them; defined in glmstream.hpp,
+// included at the end of this file (the bodies need the complete MemoryStream).
 #include "../math/mc2_xform.h"
 namespace MemoryStreamIO {
 
@@ -889,3 +890,5 @@ namespace MemoryStreamIO {
 		);
 
 }
+
+#include "glmstream.hpp"

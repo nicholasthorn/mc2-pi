@@ -602,7 +602,7 @@ bool
 	Verify(box.max.x >= box.min.x);
 	Verify(box.max.y >= box.min.y);
 	Verify(box.max.z >= box.min.z);
-	mc2::math::Obb local_bounds = mc2::math::Obb();
+	mc2::math::Obb local_bounds;
 	local_bounds.axisExtents.x = 0.5f * (box.max.x - box.min.x);
 	local_bounds.axisExtents.y = 0.5f * (box.max.y - box.min.y);
 	local_bounds.axisExtents.z = 0.5f * (box.max.z - box.min.z);
@@ -717,7 +717,7 @@ bool
 	ether.x = 0.0f;
 	ether.y = spec->m_pEtherVelocityY.ComputeValue(age, seed);
 	ether.z = 0.0f;
-	glm::vec3 accel(glm::vec3(0.0f));
+	glm::vec3 accel(0.0f);
 
 	//
 	//-------------------------------------------------------------------
@@ -772,7 +772,7 @@ bool
 	omega_q = mc2::math::quatFromRotationVector(omega);
 
 	rotation = mc2::math::composeQuat(omega_q, rotation);
-	rotation = mc2::math::normalizeQuat(rotation);
+	mc2::math::normalizeQuat(rotation);
 
 	mc2::math::buildRotation(particle->m_localToParent, rotation);
 	mc2::math::buildTranslation(particle->m_localToParent, translation);

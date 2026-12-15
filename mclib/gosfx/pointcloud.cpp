@@ -246,7 +246,7 @@ bool
 		Verify(box.max.x >= box.min.x);
 		Verify(box.max.y >= box.min.y);
 		Verify(box.max.z >= box.min.z);
-		mc2::math::Obb local_bounds = mc2::math::Obb();
+		mc2::math::Obb local_bounds;
 		local_bounds.axisExtents.x = 0.5f * (box.max.x - box.min.x);
 		local_bounds.axisExtents.y = 0.5f * (box.max.y - box.min.y);
 		local_bounds.axisExtents.z = 0.5f * (box.max.z - box.min.z);
@@ -344,7 +344,7 @@ bool
 	ether.x = spec->m_pEtherVelocityX.ComputeValue(age, seed);
 	ether.y = spec->m_pEtherVelocityY.ComputeValue(age, seed);
 	ether.z = spec->m_pEtherVelocityZ.ComputeValue(age, seed);
-	glm::vec3 accel(glm::vec3(0.0f));
+	glm::vec3 accel(0.0f);
 
 	//
 	//-------------------------------------------------------------------

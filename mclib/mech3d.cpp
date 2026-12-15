@@ -76,8 +76,8 @@
 
 #ifndef GVACTOR_H
 #include"gvactor.h"
-#include "math/stuff_glm_bridge.h"
 #endif
+#include "math/stuff_glm_bridge.h"
 
 //-------------------------------------------------------------------------------
 // Static Globals
