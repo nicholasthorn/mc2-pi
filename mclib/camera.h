@@ -615,7 +615,8 @@ class Camera
 		//wherever it looks. MC2_DRAW_ALL=1 does the same in a flat game only to
 		//check that it changes nothing in the game itself: there the CPU path
 		//draws objects behind the camera mirrored, so do not look at it.
-		bool drawsAll (void);
+		//The cinematic camera has the same for what is in front of it.
+		bool drawsAll (const Stuff::Vector3D& at);
 
 		//Whether a point is in front of the camera; projectZ mirrors those behind
 		//onto the screen. The engine's w is negative in front.

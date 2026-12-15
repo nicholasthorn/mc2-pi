@@ -621,13 +621,23 @@ long GameCamera::update (void)
 
 		// VR: the ring is centred on the ground, and the camera is above its top,
 		// so all of it is below the horizon. A flat screen looks down and never
-		// knows; a headset looks up. Round the camera, the horizon is in the ring.
-		if (gos_IsVR())
+		// knows; a headset looks up, and so does a cut's low camera. Round the
+		// camera, the horizon is in the ring.
+		if (gos_IsVR() || Camera::isCinematic())
 		{
 			const Stuff::Vector3D origin = getCameraOrigin();
 			pos.x = -origin.x;
 			pos.y = origin.z;
 			pos.z = origin.y;
+			if (!gos_IsVR())
+			{
+				// flat, what is behind the camera is culled (Camera::drawsAll):
+				// the centre goes a little ahead of it
+				const Stuff::Vector3D look = getLookVector();
+				pos.x -= look.x * 50.0f;
+				pos.y += look.z * 50.0f;
+				pos.z += look.y * 50.0f;
+			}
 		}
 		
    		theSky->setObjectParameters(pos,0.0f,false,0,0);

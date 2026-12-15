@@ -582,6 +582,9 @@ class GameObjectManager {
 
 extern GameObjectManagerPtr ObjectManager;
 
+// How far above its place an object is drawn (ABL setObjectLift); 0 for most.
+float objectLift (GameObjectPtr obj);
+
 //***************************************************************************
 
 #endif

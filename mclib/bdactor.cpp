@@ -1136,7 +1136,7 @@ bool BldgAppearance::recalcBounds (void)
 			// WE have removed the atans here by simply taking the tan of the angle we want above.
 			float object_angle = fabs(objectCenter.z) * clip_distance;
 			float extent_angle = bldgShape->GetExtentRadius() / distanceToEye;
-			if ((object_angle > (vClipConstant + extent_angle)) && !eye->drawsAll())
+			if ((object_angle > (vClipConstant + extent_angle)) && !eye->drawsAll(position))
 			{
 				//In theory, we would return here.  Object is NOT on screen.
 				inView = false;
@@ -1144,7 +1144,7 @@ bool BldgAppearance::recalcBounds (void)
 			else
 			{
 				object_angle = fabs(objectCenter.x) * clip_distance;
-				if ((object_angle > (hClipConstant + extent_angle)) && !eye->drawsAll())
+				if ((object_angle > (hClipConstant + extent_angle)) && !eye->drawsAll(position))
 				{
 					//In theory, we would return here.  Object is NOT on screen.
 					inView = false;
@@ -1210,7 +1210,7 @@ bool BldgAppearance::recalcBounds (void)
 			lowerRight.x += (appearType->boundsLowerRightX * eye->getScaleFactor());
 			lowerRight.y += (appearType->boundsLowerRightY * eye->getScaleFactor());
 
-			if (eye->drawsAll() || ((lowerRight.x >= 0) && (lowerRight.y >= 0) &&
+			if (eye->drawsAll(position) || ((lowerRight.x >= 0) && (lowerRight.y >= 0) &&
 				(upperLeft.x <= eye->getScreenResX()) &&
 				(upperLeft.y <= eye->getScreenResY())))
 			{
@@ -1327,7 +1327,7 @@ bool BldgAppearance::recalcBounds (void)
 				lowerRight.x = maxX;
 				lowerRight.y = maxY;
 				
-				if (eye->drawsAll() || ((lowerRight.x >= 0) && (lowerRight.y >= 0) &&
+				if (eye->drawsAll(position) || ((lowerRight.x >= 0) && (lowerRight.y >= 0) &&
 					(upperLeft.x <= eye->getScreenResX()) &&
 					(upperLeft.y <= eye->getScreenResY())))
 				{
@@ -3628,7 +3628,7 @@ bool TreeAppearance::recalcBounds (void)
 			// WE have removed the atans here by simply taking the tan of the angle we want above.
 			float object_angle = fabs(objectCenter.z) * clip_distance;
 			float extent_angle = treeShape->GetExtentRadius() / distanceToEye;
-			if ((object_angle > (vClipConstant + extent_angle)) && !eye->drawsAll())
+			if ((object_angle > (vClipConstant + extent_angle)) && !eye->drawsAll(position))
 			{
 				//In theory, we would return here.  Object is NOT on screen.
 				inView = false;
@@ -3636,7 +3636,7 @@ bool TreeAppearance::recalcBounds (void)
 			else
 			{
 				object_angle = fabs(objectCenter.x) * clip_distance;
-				if ((object_angle > (hClipConstant + extent_angle)) && !eye->drawsAll())
+				if ((object_angle > (hClipConstant + extent_angle)) && !eye->drawsAll(position))
 				{
 					//In theory, we would return here.  Object is NOT on screen.
 					inView = false;
@@ -3766,7 +3766,7 @@ bool TreeAppearance::recalcBounds (void)
 			lowerRight.x = maxX;
 			lowerRight.y = maxY;
 			
-			if (eye->drawsAll() || ((lowerRight.x >= 0) && (lowerRight.y >= 0) &&
+			if (eye->drawsAll(position) || ((lowerRight.x >= 0) && (lowerRight.y >= 0) &&
 				(upperLeft.x <= eye->getScreenResX()) &&
 				(upperLeft.y <= eye->getScreenResY())))
 			{

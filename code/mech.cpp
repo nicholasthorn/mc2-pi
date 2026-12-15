@@ -495,7 +495,7 @@ extern DebuggerPtr debugger;
 UserFile* MechDebugFile = NULL;
 #endif
 
-extern bool ShowMovers;
+bool allMoversShown (void);		//code/objmgr.cpp
 extern void LogWeaponFireChunk (WeaponFireChunkPtr chunk, GameObjectPtr attacker, GameObjectPtr target);
 
 //**********************************************************************************
@@ -6328,7 +6328,7 @@ long BattleMech::update (void)
 		//---------------------------------------------------------------
 		conStat = getContactStatus(Team::home->getId(), true);
 
-		if ((conStat == CONTACT_VISUAL) || isDestroyed() || isDisabled() || ShowMovers || (MPlayer && MPlayer->allUnitsDestroyed[MPlayer->commanderID]))
+		if ((conStat == CONTACT_VISUAL) || isDestroyed() || isDisabled() || allMoversShown() || (MPlayer && MPlayer->allUnitsDestroyed[MPlayer->commanderID]))
 		{
 			if (alphaValue != 0xff)
 			{
@@ -6439,7 +6439,7 @@ void BattleMech::render (void)
 			// Sensor contact is now same as during update.
 			long cStat = conStat;
 	
-			if ((cStat == CONTACT_VISUAL) || isDestroyed() || isDisabled() || ShowMovers || (MPlayer && MPlayer->allUnitsDestroyed[MPlayer->commanderID]))
+			if ((cStat == CONTACT_VISUAL) || isDestroyed() || isDisabled() || allMoversShown() || (MPlayer && MPlayer->allUnitsDestroyed[MPlayer->commanderID]))
 			{
 				float barStatus = getTotalEffectiveness();
 				

@@ -977,7 +977,8 @@ class Cutscenes(unittest.TestCase):
         cases = [('shots = []', 'shots'),
                  ('look = { at = [0, 0] }\nshots = [%s]' % look, 'shots'),
                  ('shots = [%s, { voice = "x" }]' % look, 'shot 2'),
-                 ('shots = [%s, { look = { at = [0, 0] }, voice = "x" }]' % look, 'not voice'),
+                 ('shots = [%s, { look = { at = [0, 0] }, voice = "x y" }]' % look, 'wav name'),
+                 ('shots = [%s, { look = { at = [0, 0] }, music = 1 }]' % look, 'not music'),
                  ('shots = [{ fly_in = { over = [0, 0] } }, %s]' % look, 'last'),
                  ('shots = [%s, { look = { at = "nowhere" } }]' % look, 'shot 2'),
                  ('vr_join = "wipe"\nshots = [%s]' % look, 'vr_join')]
@@ -992,6 +993,102 @@ class Cutscenes(unittest.TestCase):
             self.t.build(SPEC.replace('id = "hangar"', 'id = "win"', 1))
         self.assertIn('moment', str(cm.exception))
 
+
+class DirectedCuts(unittest.TestCase):
+    """Cuts whose shots follow a unit, meet an enemy or lift a ship off
+    (planning/future-features/INGAME-CUTSCENES.md, "Shots that follow")."""
+
+    BASE = SPEC.replace('side = "player"\nunit', 'side = "player"\nid = "boss"\nunit', 1)
+    KEYS = 'seconds = 3, keys = [{ t = 0, h = 20, tilt = -5, yaw = 30, dist = 90 }]'
+    SHIP = '[[building]]\nid = "ship"\ntype = 627\nat = [-1024, -800]\n\n'
+    LIFT = '{ staged = { seconds = 4, keys = [{ t = 0, at = [0, 0], tilt = 2, yaw = 0, dist = 900 }] }, lift = %s }'
+
+    def setUp(self):
+        self.t = Tree(self)
+        types = [(pakfile.NUL, b'')] * 627 + [(pakfile.RAW, (Buildings.FIT % (1, 'KuritaDropship')).encode())]
+        path = os.path.join(self.t.root, 'objects', 'object2.pak')
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, 'wb') as f:
+            f.write(make_pak(types))
+        self.t.data = vc.DataTree([self.t.root])
+        self.t.catalogue['stock']['side'] = 12800
+
+    def script(self, cut):
+        files, _ = self.t.build(self.BASE.replace('[purchase]', self.SHIP + cut + '\n\n[purchase]'))
+        return files['data/missions/t1.abl']
+
+    def fails(self, cut, words):
+        with self.assertRaises(bm.SpecError, msg=cut) as cm:
+            self.script(cut)
+        self.assertIn(words, str(cm.exception))
+
+    def test_a_building_has_its_cells_id(self):
+        # the catalogue's Hangar: the engine's dump gave 122301 for 500.5, 600.25
+        self.assertEqual(bm._terrain_part_id(-1024, -800, 6400), 4096 + 168 * 720 + 126)
+        self.assertIsNone(self.t.build()[1]['buildings'] or None)
+
+    def test_a_contact_waits_for_an_enemy_near_and_seen(self):
+        s = self.script('[[cutscene]]\nwhen = "contact"\nwithin = 200\nunits = "guards"\n'
+                        'staged = { on = "contact", front = "lance", %s }' % self.KEYS)
+        self.assertIn('if (cutScan > 1) then', s)      # the group's one unit
+        watch = Cutscenes.block(s, 'if (objectStatus(cutFoe) == 0) then')
+        for line in ('distanceToPosition(500, cutSide) < 200.0', 'objectVisible(500, cutFoe) == 1', 'SetMovieMode;'):
+            self.assertIn(line, watch)
+        self.assertLess(watch.index('distanceToPosition'), watch.index('objectVisible'))
+
+    def test_a_followed_shot_tracks_its_subject(self):
+        s = self.script('[[cutscene]]\nwhen = "start"\nstaged = { on = "boss", front = "field", %s }' % self.KEYS)
+        pid = self.t.build(self.BASE)[1]['parts'][0]['part_id']
+        self.assertIn('getObjectPosition(%d, cutSubj);' % pid, s)
+        self.assertIn('cutSide[0] = 300.000;', s)
+        self.assertIn('cutAxis = getCameraYaw(cutSubj, cutSide);', s)
+        self.assertIn('cutCam[1] = cutCam[1] + cutAxis;', s)
+        self.assertNotIn('- -', s)
+
+    def test_the_lance_is_found_nearest_the_other(self):
+        s = self.script('[[cutscene]]\nwhen = "start"\nstaged = { on = "lance", front = "field", %s }' % self.KEYS)
+        self.assertLess(s.index('cutNear[0] = cutSide[0];'), s.index('distanceToPosition('))
+        self.assertIn('cutLead = ', s)
+
+    def test_a_lift_gathers_speed_and_meets_the_next(self):
+        s = self.script('[[cutscene]]\nwhen = "win"\nend = "black"\nshots = [%s, %s]' % (
+            self.LIFT % '{ building = "ship", to = 50 }', self.LIFT % '{ building = "ship", from = 50, to = 800 }'))
+        pid = bm._terrain_part_id(-1024, -800, 6400)
+        self.assertIn('setObjectLift(%d, cutLift, 56);' % pid, s)
+        climbs = re.findall(r'(u = [^;]*;)\n\t*cutLift = ([0-9.]+) \* u \* u;', s)
+        self.assertEqual([top for _, top in climbs][:2], ['50.000', '800.000'])
+        # the second starts where the first ended: 800 * 0.25 * 0.25
+        self.assertIn('0.250', climbs[1][0])
+
+    def test_a_black_ending_lets_the_engine_end_it_in_the_dark(self):
+        s = self.script('[[cutscene]]\nwhen = "win"\nend = "black"\nlook = { at = "hangar", seconds = 6 }')
+        self.assertIn('if ((cutE >= 4.000) or (forceMovieEnd == 1)) then',
+                      s.replace('((cutShot == 1) and (cutE >= 4.000))', '(cutE >= 4.000)'))
+        self.assertIn('ScenarioResult = PLAYING;', s)
+        self.assertNotIn('EndMovieMode;', s)
+
+    def test_aboard_hides_the_lance_and_gives_it_back(self):
+        s = self.script('[[cutscene]]\nwhen = "start"\naboard = true\nlook = { at = "hangar" }')
+        self.assertIn('setObjectHidden(512, true);', s)
+        self.assertIn('setObjectHidden(512, false);', s)
+
+    def test_errors(self):
+        look = 'look = { at = [0, 0] }'
+        for cut, words in (
+                ('when = "start"\nstaged = { on = "contact", front = "lance", %s }' % self.KEYS, 'contact cut'),
+                ('when = "start"\nstaged = { on = "lance", %s }' % self.KEYS, 'go together'),
+                ('when = "start"\nstaged = { on = "lance", front = "lance", %s }' % self.KEYS, 'same'),
+                ('when = "start"\nend = "black"\n' + look, 'win or lose'),
+                ('when = "start"\nwithin = 100\n' + look, 'contact cut'),
+                ('when = "contact"\nunits = "nobody"\n' + look, 'nobody'),
+                ('when = "win"\nlift = { building = "boss", to = 10 }\n' + look, 'building'),
+                ('when = "win"\nlift = { building = "ship" }\n' + look, 'above 0')):
+            self.fails('[[cutscene]]\n' + cut, words)
+
+    def test_ids_are_one_name_each(self):
+        with self.assertRaises(bm.SpecError) as cm:
+            self.t.build(self.BASE.replace('id = "boss"', 'id = "field"'))
+        self.assertIn('taken', str(cm.exception))
 
 
 class Buildings(unittest.TestCase):
@@ -1022,7 +1119,8 @@ class Buildings(unittest.TestCase):
 
     def test_a_type_by_name_neutral_by_default(self):
         self.assertEqual(self.placed(self.SHIP),
-                         [{'type': 627, 'x': -1024.0, 'y': -800.0, 'rotation': 180.0, 'team': -1}])
+                         [{'type': 627, 'x': -1024.0, 'y': -800.0, 'rotation': 180.0, 'team': -1,
+                           'id': None, 'part_id': None}])
 
     def test_a_type_by_number_on_a_side(self):
         b = self.placed('\n[[building]]\ntype = 627\nat = [0, 0]\nside = "player"\n')[0]

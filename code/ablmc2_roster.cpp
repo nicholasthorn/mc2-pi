@@ -1341,6 +1341,25 @@ void execSetCinematicCamera (void) {
 
 //*****************************************************************************
 
+void execGetCameraYaw (void) {
+
+	//-----------------------------------------------------
+	//	GET CAMERA YAW: the yaw (setCameraRotation) that puts the
+	//		camera, looking at one point, on the side of it another
+	//		point is: a shot of a unit from its enemy's side.
+	//		PARAMS:	real[3]		the point looked at
+	//				real[3]		the point on the camera's side
+	//		RETURN: real		degrees, 0 to 360 (0 north, 90 west)
+	//-----------------------------------------------------
+
+	float* at = ABLi_popRealPtr();
+	float* side = ABLi_popRealPtr();
+	float yaw = atan2f(at[0] - side[0], side[1] - at[1]) * RADS_TO_DEGREES;
+	ABLi_pushReal((yaw < 0.0f) ? (yaw + 360.0f) : yaw);
+}
+
+//*****************************************************************************
+
 void execGetObjectivesStatus (void) {
 
 	//-----------------------------------------------------

@@ -45,9 +45,11 @@ campaigns/testbed/tb_01.toml):
   [[cutscene]] when ("start": as the mission begins; "win" | "lose": as
               it is won or lost (the engine's ending is held until the cut
               is over; a loss of every player unit or a time limit cannot be
-              held); or an objective id: when that objective succeeds), voice
-              (optional: a wav in data/sound, played as it starts), and one
-              shot: fly_in ({over, seconds, orbit, altitude, tilt}: the
+              held); "contact": as the lance first sees an enemy near, with
+              units (an enemy group, default any) and within (metres,
+              default 250); or an objective id: when that objective
+              succeeds), voice (optional: a wav in data/sound, played as it
+              starts), and one shot: fly_in ({over, seconds, orbit, altitude, tilt}: the
               camera starts over an objective or [x, y], that far out (the
               engine caps it for the tilt), at that tilt (default the view's)
               and turned orbit degrees round, and glides to the view the cut
@@ -63,6 +65,20 @@ campaigns/testbed/tb_01.toml):
               = ...}, {staged = ...}, ...]: several shots back to back, a
               hard cut between them (a fly-in only last); vr_join ("cut",
               the default, or "fade"): how the headset joins them.
+              A staged shot may follow a subject:
+              on = a unit's or placed [[building]]'s id, "lance" (the
+              living player unit nearest front) or, in a contact cut,
+              "contact" (the enemy seen); front = the same, an objective or
+              [x, y]: the keys are then in the subject's own frame: at is
+              [right, forward] of it (default its middle) with forward
+              towards front, and yaw 0 the camera on that side. ease = true: one eased move from the first key
+              to the last. Beside a shot's kind: voice (its own line), lift
+              ({building, from, to, effect}: a placed building rises over
+              the shot, off the ground and gathering speed, effect
+              (effects.csv, default the VTOL dust, -1 none) at its foot)
+              and aboard = true (the player's units not drawn to the cut's
+              end). end = "black" on a win or lose cut: it fades out and
+              the mission ends there, the view not given back.
               One cut plays at a time; the view is given back exactly after
               it; Escape skips it; in VR each shot is a held pose, faded in
               from black and out to it
@@ -90,6 +106,7 @@ usage: scripts/build_mission.py --spec FILE --src-data DIR --catalogue maps.json
 
 import argparse
 import json
+import math
 import os
 import re
 import shutil
@@ -455,7 +472,7 @@ def resolve(spec, catalogue, units):
             if u.get('exit') is None:
                 raise SpecError('%s: withdraw needs exit = [x, y], where it leaves the map' % where)
             exit_at = _point(u['exit'], '%s: exit' % where)
-        parts.append({'side': side, 'unit': info[0], 'object': info[1], 'control': info[2],
+        parts.append({'id': u.get('id') and _ident(u['id'], '%s: id' % where), 'side': side, 'unit': info[0], 'object': info[1], 'control': info[2],
                       'x': x, 'y': y, 'pilot': pilot, 'brain': brain,
                       'group': _ident(u.get('group', side), '%s: group' % where),
                       'release': u.get('release'), 'target': u.get('target'),
@@ -561,9 +578,10 @@ def resolve(spec, catalogue, units):
             if shared.setdefault(brain_name(p), mine) != mine:
                 raise SpecError('units of group %s share one brain: give them the same route, exit, release, '
                                 'withdraw and duds' % p['group'])
+    buildings = _placed_buildings(spec.get('building') or [], entry)
     return {'mission': m, 'map': entry, 'parts': parts, 'objectives': objectives, 'neutral': neutral,
-            'buildings': _placed_buildings(spec.get('building') or [], entry),
-            'cutscenes': _cutscenes(spec.get('cutscene') or [], ids),
+            'buildings': buildings,
+            'cutscenes': _cutscenes(spec.get('cutscene') or [], ids, _actors(parts, buildings, ids)),
             'purchase': spec.get('purchase') or {}}
 
 
@@ -582,7 +600,7 @@ def _placed_buildings(specs, entry):
     out = []
     for i, b in enumerate(specs):
         where = 'building %d' % (i + 1)
-        unknown = set(b) - {'type', 'at', 'facing', 'side'}
+        unknown = set(b) - {'id', 'type', 'at', 'facing', 'side'}
         if unknown:
             raise SpecError('%s: unknown key %s' % (where, ', '.join(sorted(unknown))))
         kind = b.get('type')
@@ -595,8 +613,36 @@ def _placed_buildings(specs, entry):
         if side not in BUILDING_SIDES:
             raise SpecError('%s: side must be "neutral", "player" or "enemy"' % where)
         out.append({'type': kind, 'x': x, 'y': y, 'rotation': float(_number(b, 'facing', 0.0, where)),
-                    'team': BUILDING_SIDES[side]})
+                    'team': BUILDING_SIDES[side], 'id': b.get('id') and _ident(b['id'], '%s: id' % where),
+                    'part_id': _terrain_part_id(x, y, half) if half else None})
     return out
+
+
+MIN_TERRAIN_PART_ID, MAX_MAP_CELL_WIDTH = 4096, 720     # code/unitdesg.h, mclib
+CELL = 128.0 / 3.0
+
+
+def _terrain_part_id(x, y, half):
+    """The ABL object id of a building at (x, y): its cell's
+    (GameObjectManager::countTerrainObjects, Terrain::worldToCell)."""
+    return MIN_TERRAIN_PART_ID + int((half - y) / CELL) * MAX_MAP_CELL_WIDTH + int((x + half) / CELL)
+
+
+def _actors(parts, buildings, objectives):
+    """What a cut's shots can be on: the units and placed buildings with an
+    id of their own, and every unit by side."""
+    named = {}
+    for what, things in (('unit', parts), ('building', buildings)):
+        for t in things:
+            if t['id'] is None:
+                continue
+            if t['id'] in named or t['id'] in objectives or t['id'] in ('contact', 'lance'):
+                raise SpecError('%s id %s is taken' % (what, t['id']))
+            if t['part_id'] is None:
+                raise SpecError('%s %s: an id needs the map side in the catalogue' % (what, t['id']))
+            named[t['id']] = dict(t, what=what)
+    return {'named': named, 'player': [p for p in parts if p['side'] == 'player'],
+            'enemy': [p for p in parts if p['side'] == 'enemy']}
 
 
 def _norm_type(name):
@@ -625,8 +671,12 @@ def name_building_types(buildings, types):
         b['type'] = n
 
 
+PLAYER_TEAM = 500           # OBJ_ID_FIRST_TEAM: the player's units, to ABL
 ENDINGS = {'win': 1, 'lose': 2}     # getObjectivesStatus: CObjectives::Status
-CUT_WHENS = ('start',) + tuple(ENDINGS)
+CUT_WHENS = ('start', 'contact') + tuple(ENDINGS)
+CONTACT_WITHIN = 250.0       # metres: a contact cut waits for an enemy this near
+MAX_CONTACTS = 48            # enemies one contact cut watches (one is tested a frame)
+LIFT_EFFECT = 56             # effects.csv: the VTOL dust cloud
 # a cut's shots: the key that names its point, and the defaults
 SHOTS = {'fly_in': ('over', {'seconds': 8.0, 'orbit': 90.0, 'altitude': 1500.0}),
          'look': ('at', {'seconds': 6.0, 'orbit': 45.0, 'altitude': 900.0})}
@@ -648,16 +698,37 @@ def _place(value, ids, where, key):
 STAGED_KEY = {'h': 10.0, 'tilt': 5.0, 'yaw': 0.0, 'dist': 120.0}
 
 
-def _staged(shot, ids, where):
-    """A staged shot's keys, in time order: t, x, y, h, tilt, yaw, dist,
-    fov (None: the view's), and its seconds."""
+def _actor(value, ids, actors, where, key, when):
+    """What a shot's on or front names: ('contact', None), ('lance', None),
+    ('object', its ABL id) or ('point', (x, y))."""
+    if value == 'contact' and when != 'contact':
+        raise SpecError('%s: %s "contact" is the enemy a contact cut saw: not in this cut' % (where, key))
+    if value in ('contact', 'lance'):
+        return value, None
+    if isinstance(value, str) and value in actors['named']:
+        return 'object', actors['named'][value]['part_id']
+    return 'point', _place(value, ids, where, key)
+
+
+def _staged(shot, ids, where, actors, when):
+    """A staged shot: its keys in time order (t, x, y, h, tilt, yaw, dist,
+    fov (None: the view's)), its seconds, whether it eases, and its subject
+    and front (None: the keys give their own points)."""
+    on = front = None
+    if 'on' in shot or 'front' in shot:
+        if 'on' not in shot or 'front' not in shot:
+            raise SpecError('%s: on and front go together' % where)
+        on = _actor(shot['on'], ids, actors, where, 'on', when)
+        front = _actor(shot['front'], ids, actors, where, 'front', when)
+        if on == front:
+            raise SpecError('%s: on and front are the same' % where)
     keys = shot.get('keys')
     if not isinstance(keys, list) or not keys or not all(isinstance(k, dict) for k in keys):
         raise SpecError('%s: staged needs keys = [{t, at, ...}, ...]' % where)
     out = []
     for i, k in enumerate(keys):
         kw = '%s key %d' % (where, i + 1)
-        x, y = _place(k.get('at'), ids, kw, 'at')
+        x, y = _point(k.get('at', [0, 0]), '%s: at' % kw) if on else _place(k.get('at'), ids, kw, 'at')
         key = {n: float(_number(k, n, v, kw)) for n, v in STAGED_KEY.items()}
         key.update(t=float(_number(k, 't', 0.0, kw)), x=float(x), y=float(y),
                    fov=None if k.get('fov') is None else float(_number(k, 'fov', 0, kw)))
@@ -673,10 +744,39 @@ def _staged(shot, ids, where):
     seconds = float(_number(shot, 'seconds', out[-1]['t'], where))
     if seconds <= 0 or seconds < out[-1]['t']:
         raise SpecError('%s: seconds must be above 0 and reach the last key' % where)
-    return out, seconds
+    ease = shot.get('ease', False)
+    if not isinstance(ease, bool) or (ease and len(out) != 2):
+        raise SpecError('%s: ease = true is for a shot of two keys' % where)
+    return dict(keys=out, seconds=seconds, ease=ease, on=on, front=front)
 
 
-def _cutscenes(cuts, ids):
+SHOT_EXTRAS = ('voice', 'lift', 'aboard')
+
+
+def _wav(voice, where):
+    # not _ident: a wav's name may start with a digit
+    if voice is not None and not (isinstance(voice, str) and re.match(r'^[A-Za-z0-9_]+$', voice)):
+        raise SpecError('%s: voice is a wav name in data/sound, letters, digits and _ only' % where)
+    return voice
+
+
+def _lift(lift, actors, where):
+    """A shot's lift: the building's ABL id, heights from and to, effect."""
+    if lift is None:
+        return None
+    if not isinstance(lift, dict) or set(lift) - {'building', 'from', 'to', 'effect'}:
+        raise SpecError('%s: lift = {building, from, to, effect}' % where)
+    b = actors['named'].get(lift.get('building'))
+    if not b or b['what'] != 'building':
+        raise SpecError('%s: lift: no placed building has the id %s' % (where, lift.get('building')))
+    out = dict(part_id=b['part_id'], start=float(_number(lift, 'from', 0.0, where)),
+               to=float(_number(lift, 'to', 0.0, where)), effect=int(_number(lift, 'effect', LIFT_EFFECT, where)))
+    if out['start'] < 0 or out['to'] <= 0:
+        raise SpecError('%s: lift: from is 0 or more, to above 0' % where)
+    return out
+
+
+def _cutscenes(cuts, ids, actors):
     """[[cutscene]] made concrete: when (start, win, lose or an objective's
     index), voice and the shot's numbers."""
     out = []
@@ -684,39 +784,49 @@ def _cutscenes(cuts, ids):
         where = 'cutscene %d' % (i + 1)
         when = c.get('when')
         if not isinstance(when, str) or (when not in CUT_WHENS and when not in ids):
-            raise SpecError('%s: when must be "start", "win", "lose" or an objective id' % where)
+            raise SpecError('%s: when must be "start", "contact", "win", "lose" or an objective id' % where)
         if any(o['when'] == when for o in out):
             raise SpecError('%s: a mission has one cutscene for each when' % where)
-        voice = c.get('voice')
-        # not _ident: a wav's name may start with a digit
-        if voice is not None and not (isinstance(voice, str) and re.match(r'^[A-Za-z0-9_]+$', voice)):
-            raise SpecError('%s: voice is a wav name in data/sound, letters, digits and _ only' % where)
+        voice = _wav(c.get('voice'), where)
         if 'shots' in c:
             listed = c['shots']
-            if any(k in c for k in CUT_KINDS) or not isinstance(listed, list) or not listed:
+            if any(k in c for k in CUT_KINDS + SHOT_EXTRAS[1:]) or not isinstance(listed, list) or not listed:
                 raise SpecError('%s: shots = [{look = ...}, {staged = ...}, ...] takes the place of one shot'
                                 % where)
             for j, entry in enumerate(listed):
-                if isinstance(entry, dict) and set(entry) - set(CUT_KINDS):
+                if isinstance(entry, dict) and set(entry) - set(CUT_KINDS + SHOT_EXTRAS):
                     raise SpecError('%s shot %d: a shot is one of fly_in, look or staged, not %s'
-                                    % (where, j + 1, ', '.join(sorted(set(entry) - set(CUT_KINDS)))))
-            shots = [_shot(s, ids, '%s shot %d' % (where, j + 1)) for j, s in enumerate(listed)]
+                                    % (where, j + 1, ', '.join(sorted(set(entry) - set(CUT_KINDS + SHOT_EXTRAS)))))
+            shots = [_shot(s, ids, '%s shot %d' % (where, j + 1), actors, when) for j, s in enumerate(listed)]
             # a fly-in lands on the view the cut started from, so it ends the cut
             if any(s['kind'] == 'fly_in' for s in shots[:-1]):
                 raise SpecError('%s: a fly-in ends on the player\'s view: only the last shot can be one' % where)
         else:
-            shots = [_shot(c, ids, where)]
+            # the one shot's voice is the cut's
+            shots = [dict(_shot(c, ids, where, actors, when), voice=None)]
         join = c.get('vr_join', 'cut')
         if join not in VR_JOINS:
             raise SpecError('%s: vr_join is "cut" or "fade"' % where)
-        out.append(dict(when=when, index=ids[when]['index'] if when in ids else None, voice=voice,
+        end = c.get('end', 'view')
+        if end not in ('view', 'black') or (end == 'black' and when not in ENDINGS):
+            raise SpecError('%s: end is "view", or "black" on a win or lose cut' % where)
+        if set(c) & {'units', 'within'} and when != 'contact':
+            raise SpecError('%s: units and within are for a contact cut' % where)
+        foes = None
+        if when == 'contact':
+            foes = [p['part_id'] for p in (_group(actors['enemy'], c, where) if 'units' in c else actors['enemy'])]
+            if not 0 < len(foes) <= MAX_CONTACTS:
+                raise SpecError('%s: a contact cut watches 1 to %d enemies, not %d' % (where, MAX_CONTACTS, len(foes)))
+        out.append(dict(when=when, index=ids[when]['index'] if when in ids else None, voice=voice, end=end,
+                        foes=foes, within=float(_number(c, 'within', CONTACT_WITHIN, where)),
+                        lance=[p['part_id'] for p in actors['player']],
                         vr_join=join, shots=shots, seconds=sum(s['seconds'] for s in shots)))
     # the endings first: on a frame where an ending and an objective's cut
     # both fire, the ending starts and cancels the other (render_cutscenes)
     return sorted(out, key=lambda c: c['when'] not in ENDINGS)
 
 
-def _shot(c, ids, where):
+def _shot(c, ids, where, actors, when):
     """One shot of a cut, from a table with one of fly_in, look or staged:
     its kind, seconds and numbers."""
     kinds = [k for k in CUT_KINDS if k in c] if isinstance(c, dict) else []
@@ -724,16 +834,19 @@ def _shot(c, ids, where):
         raise SpecError('%s: needs one of fly_in = {over = ...}, look = {at = ...} or staged = {keys = ...}'
                         % where)
     kind = kinds[0]
+    aboard = c.get('aboard', False)
+    if not isinstance(aboard, bool):
+        raise SpecError('%s: aboard is true or false' % where)
+    extras = dict(voice=_wav(c.get('voice'), where), lift=_lift(c.get('lift'), actors, where), aboard=aboard)
     if kind == 'staged':
-        keys, seconds = _staged(c[kind], ids, where)
-        return dict(kind=kind, keys=keys, seconds=seconds)
+        return dict(_staged(c[kind], ids, where, actors, when), kind=kind, **extras)
     shot, (place_key, defaults) = c[kind], SHOTS[kind]
     x, y = _place(shot.get(place_key), ids, where, place_key)
     out = {k: float(_number(shot, k, v, where)) for k, v in defaults.items()}
     if out['seconds'] <= 0:
         raise SpecError('%s: seconds must be above 0' % where)
     tilt = shot.get('tilt')
-    out.update(kind=kind, x=float(x), y=float(y),
+    out.update(extras, kind=kind, x=float(x), y=float(y),
                tilt=None if tilt is None else float(_number(shot, 'tilt', 0, where)))
     return out
 
@@ -1388,7 +1501,8 @@ def render_staged(c):
     """A staged shot's frame at u (0 to 1, not eased): straight lines
     between its keys, as direct.py's paths are; the last key held."""
     keys, secs = c['keys'], c['seconds']
-    lines = []
+    # u past 1 (a shot held on under the last fade) stays on the last key
+    lines = _if('u > 1.0', ['u = 1.0;']) + ['u = u * u * (3.0 - 2.0 * u);'] if c['ease'] else []
     for i, (a, b) in enumerate(zip(keys, keys[1:])):
         f0, f1 = a['t'] / secs, b['t'] / secs
         k = 1.0 / (f1 - f0)
@@ -1400,7 +1514,81 @@ def render_staged(c):
     hold = _staged_frame(['%.3f' % last[n] for n in STAGED_VALUES],
                          '%.3f' % last['fov'] if last['fov'] is not None else None)
     lines += _if('u >= %.4f' % (last['t'] / secs), hold) if len(keys) > 1 else hold
-    return lines + ['setCameraPosition(cutPos);', 'setCameraRotation(cutCam);']
+    return lines + _follow(c) + ['setCameraPosition(cutPos);', 'setCameraRotation(cutCam);']
+
+
+def _point_lines(value, into):
+    return ['%s[0] = %.3f;' % (into, value[0]), '%s[1] = %.3f;' % (into, value[1]), '%s[2] = 0.0;' % into]
+
+
+def _find(actor, into, lance):
+    """An actor's place into an ABL real[3]. The lance is its living unit
+    nearest the point already in cutNear (cutLead from then on); with none
+    alive, its first."""
+    kind, value = actor
+    if kind == 'point':
+        return _point_lines(value, into)
+    if kind == 'lance':
+        near = []
+        for pid in lance:
+            near += _if('objectStatus(%d) == 0' % pid,
+                        ['cutD = distanceToPosition(%d, cutNear);' % pid] +
+                        _if('cutD < cutBest', ['cutBest = cutD;', 'cutLead = %d;' % pid]))
+        return (['cutLead = %d;' % lance[0], 'cutBest = 1000000.0;'] + near +
+                ['getObjectPosition(cutLead, %s);' % into])
+    return ['getObjectPosition(%s, %s);' % ('cutFoe' if kind == 'contact' else value, into)]
+
+
+def _meet(s, lance):
+    """A followed shot's subject (cutSubj) and the yaw of its front
+    (cutAxis), found once as it starts."""
+    if not s.get('on'):
+        return []
+    pair = [(s['on'], 'cutSubj'), (s['front'], 'cutSide')]
+    pair.sort(key=lambda a: a[0][0] == 'lance')     # the lance is found from the other
+    lines = _find(*pair[0], lance)
+    if pair[1][0][0] == 'lance':
+        lines += ['cutNear[%d] = %s[%d];' % (i, pair[0][1], i) for i in range(3)]
+    # cutDir: the unit vector from the subject to its front
+    return (lines + _find(*pair[1], lance) +
+            ['cutAxis = getCameraYaw(cutSubj, cutSide);', 'cutDir[0] = cutSide[0] - cutSubj[0];',
+             'cutDir[1] = cutSide[1] - cutSubj[1];', 'cutD = sqrt(cutDir[0] * cutDir[0] + cutDir[1] * cutDir[1]);'] +
+            _if('cutD > 0.0', ['cutDir[0] = cutDir[0] / cutD;', 'cutDir[1] = cutDir[1] / cutD;']))
+
+
+def _follow(s, pose=False):
+    """A followed shot's frame: its keys' yaw from the subject's front, its
+    look-at point the subject's, which moves (a held pose's does not)."""
+    if not s['on']:
+        return []
+    kind, value = s['on']
+    lines = []
+    if not pose and kind != 'point':
+        who = {'contact': 'cutFoe', 'lance': 'cutLead'}.get(kind, value)
+        lines = ['getObjectPosition(%s, cutSubj);' % who]
+    lines += ['cutD = cutPos[0];',
+              'cutPos[0] = cutSubj[0] + cutPos[0] * cutDir[1] + cutPos[1] * cutDir[0];',
+              'cutPos[1] = cutSubj[1] + cutPos[1] * cutDir[1] - cutD * cutDir[0];',
+              'cutCam[1] = cutCam[1] + cutAxis;']
+    lift = s['lift']
+    if lift and kind == 'object' and value == lift['part_id']:
+        # the camera looks at the ship, not at where she stood
+        lines.append('cutPos[2] = cutPos[2] + %s;' % ('%.3f' % lift['start'] if pose else 'cutLift'))
+    return lines
+
+
+def _raise(s):
+    """A shot's lift this frame (cutE): slow off the ground, gathering."""
+    lift = s['lift']
+    if not lift:
+        return []
+    # t squared from where a run up from the ground would have reached from
+    f = math.sqrt(min(lift['start'], lift['to']) / max(lift['start'], lift['to']))
+    a, b = (f, 1.0) if lift['to'] >= lift['start'] else (1.0, f)
+    top = max(lift['start'], lift['to'])
+    lines = ['u = cutE / %.3f;' % s['seconds']] + _if('u > 1.0', ['u = 1.0;'])
+    lines += ['u = %s;' % _lerp(a, '%.5f' % b), 'cutLift = %.3f * u * u;' % top]
+    return lines + ['setObjectLift(%d, cutLift, %d);' % (lift['part_id'], lift['effect'])]
 
 
 def render_shot(c):
@@ -1432,6 +1620,11 @@ CUT_STATICS = [('integer', 'cutPlaying'), ('integer', 'cutStatus'), ('integer', 
                ('real', 'cutStart'),
                ('real', 'cutFov'), ('real', 'u'), ('real', 'cutE'), ('real[3]', 'cutView'), ('real[3]', 'cutRot'), ('real[3]', 'cutPos'),
                ('real[3]', 'cutCam')]
+# what only a cut that follows a subject, lifts a building or waits for an
+# enemy needs
+FOLLOW_STATICS = [('integer', 'cutLead'), ('integer', 'cutFoe'), ('integer', 'cutScan'), ('real', 'cutD'),
+                  ('real', 'cutBest'), ('real', 'cutAxis'), ('real', 'cutLift'), ('real[3]', 'cutSubj'),
+                  ('real[3]', 'cutSide'), ('real[3]', 'cutNear'), ('real[3]', 'cutDir')]
 
 
 # VR (INGAME-CUTSCENES.md, "VR"): a cut is the shot's first pose, held, with
@@ -1442,6 +1635,7 @@ CUT_STATICS = [('integer', 'cutPlaying'), ('integer', 'cutStatus'), ('integer', 
 VR_FADE = 1.0
 VR_STEP = 1.1
 BLACK = 4278190080  # 0xFF000000, as the stock scripts write it
+FADE_OUT = 2.0      # an ending that stays black (end = "black"): its fade
 
 
 def render_pose(c):
@@ -1450,7 +1644,7 @@ def render_pose(c):
     field of view."""
     if c['kind'] == 'staged':
         key = c['keys'][0]
-        return (_staged_frame(['%.3f' % key[n] for n in STAGED_VALUES], None) +
+        return (_staged_frame(['%.3f' % key[n] for n in STAGED_VALUES], None) + _follow(c, pose=True) +
                 ['setCameraPosition(cutPos);', 'setCameraRotation(cutCam);'])
     return ['u = 0.0;'] + render_shot(c)
 
@@ -1463,14 +1657,15 @@ def _by_shot(cases, n=1):
     return _if('cutShot == %d' % n, cases[0], _by_shot(cases[1:], n + 1))
 
 
-def enter_shot(s, n, flat=True):
+def enter_shot(s, n, lance=(), flat=True):
     """A shot's first frame, at the cut's begin or after a hard cut: the
     cinematic camera on for a staged shot and off for the others (a look or
     fly-in reads its height from the ground, cutView), and in the flat game
     the view's field of view back unless the shot sets its own."""
     staged = s['kind'] == 'staged'
     return (['cutShot = %d;' % n, 'setCinematicCamera(%s);' % ('true' if staged else 'false')] +
-            (['setCameraZoom(cutFov);'] if flat and not (staged and s['keys'][0]['fov'] is not None) else []))
+            (['setCameraZoom(cutFov);'] if flat and not (staged and s['keys'][0]['fov'] is not None) else []) +
+            _meet(s, lance) + (['setObjectHidden(%d, true);' % p for p in lance] if s['aboard'] else []) + _voice(s))
 
 
 def _clock_on(seconds):
@@ -1494,7 +1689,7 @@ def render_vr_cut(c, restore, finish):
     step = lambda n: ['cutVR = %d;' % n, 'cutStart = getTime;']
     fade_in = ['fadeToColor(0, %.1f);' % VR_FADE]
     black = ['fadeToColor(%d, %.1f);' % (BLACK, VR_FADE)]
-    enter = [enter_shot(s, n, flat=False) + render_pose(s) for n, s in enumerate(shots, 1)]
+    enter = [enter_shot(s, n, c['lance'], flat=False) + render_pose(s) for n, s in enumerate(shots, 1)]
     show = enter[0] + _voice(c) + fade_in + step(2)
     out = black + step(3)
     ready = 'cutE >= %.1f' % VR_STEP
@@ -1506,10 +1701,14 @@ def render_vr_cut(c, restore, finish):
             done = out
         else:
             done = black + step(5) if fade else enter[n] + _clock_on(hold)
-        holds.append(render_pose(s) + _if('cutE >= %.3f' % hold, done))
-    back = restore + fade_in + step(4)
+        holds.append(_raise(s) + render_pose(s) + _if('cutE >= %.3f' % hold, done))
+    if c['end'] == 'black':
+        # the mission ends in the dark: the engine's countdown starts here
+        back = finish + step(6)
+    else:
+        back = restore + fade_in + step(4)
     end = ['EndMovieMode;', 'cutPlaying = 0;', 'cutVR = 0;'] + finish
-    tail = _if('cutVR == 3', _if(ready, back), _if(ready, end))
+    tail = _if('cutVR == 3', _if(ready, back), _if('cutVR == 4', _if(ready, end)) if c['end'] == 'view' else None)
     if fade and len(shots) > 1:
         # black after shot n (cutShot): shot n + 1's pose, faded in
         tail = _if('cutVR == 5', _if(ready, _by_shot([e + fade_in + step(2) for e in enter[1:]])), tail)
@@ -1527,16 +1726,38 @@ def render_flat_cut(c, restore, finish):
     over = 'cutE >= %.3f' % shots[-1]['seconds']
     if len(shots) > 1:
         over = '(cutShot == %d) and (%s)' % (len(shots), over)
-    cuts = [_if('cutE >= %.3f' % s['seconds'], enter_shot(shots[n], n + 1) + _clock_on(s['seconds']))
+    cuts = [_if('cutE >= %.3f' % s['seconds'], enter_shot(shots[n], n + 1, c['lance']) + _clock_on(s['seconds']))
             for n, s in enumerate(shots[:-1], 1)]
-    frames = [['u = cutE / %.3f;' % s['seconds']] +
+    frames = [_raise(s) + ['u = cutE / %.3f;' % s['seconds']] +
               (render_staged(s) if s['kind'] == 'staged' else ['u = u * u * (3.0 - 2.0 * u);'] + render_shot(s))
               for s in shots]
     # the cuts first: the end is then tested on the shot that plays, so no
     # frame is drawn past its end
+    if c['end'] == 'black':
+        # the fade runs out as the last shot does, and the engine's countdown
+        # (finish lets it go) then runs in the dark; the shot goes on under
+        # the fade, and the picture stays its last
+        last = shots[-1]['seconds']
+        dark = '(cutShot == %d) and (cutE >= %.3f)' % (len(shots), max(0.0, last - FADE_OUT))
+        out = _if('cutFade == 0', _if('(%s) or (forceMovieEnd == 1)' % dark,
+                                      ['cutFade = 1;', 'fadeToColor(%d, %.1f);' % (BLACK, FADE_OUT)] + finish))
+        return (_by_shot(cuts + [[]]) if cuts else []) + out + _by_shot(frames)
     return ((_by_shot(cuts + [[]]) if cuts else []) +
             _if('(%s) or (forceMovieEnd == 1)' % over, restore + ['EndMovieMode;', 'cutPlaying = 0;'] + finish,
                 _by_shot(frames)))
+
+
+def _watch(c, start):
+    """A contact cut's trigger: one enemy tested a frame (cutScan), in
+    turn: alive, near the lance and seen by it."""
+    foes = c['foes']
+    pick = ['cutScan = cutScan + 1;'] + _if('cutScan > %d' % len(foes), ['cutScan = 1;'])
+    for n, foe in enumerate(foes, 1):
+        pick += _if('cutScan == %d' % n, ['cutFoe = %d;' % foe])
+    near = ['getObjectPosition(cutFoe, cutSide);'] + _if(
+        'distanceToPosition(%d, cutSide) < %.1f' % (PLAYER_TEAM, c['within']),
+        _if('objectVisible(%d, cutFoe) == 1' % PLAYER_TEAM, start))
+    return _if('cutPlaying == 0', pick + _if('objectStatus(cutFoe) == 0', near))
 
 
 def render_cutscenes(cuts):
@@ -1551,7 +1772,10 @@ def render_cutscenes(cuts):
     waiting. In the headset, where the head is the camera, a cut is held
     views joined by fades (render_vr_cut), and nothing moves. ABL evaluates both sides of an "and", so each
     test is its own if, the cheap ones outside."""
-    statics = CUT_STATICS + [('integer', 'cutDone%d' % n) for n in range(1, len(cuts) + 1)]
+    follows = any(c['foes'] or any(s.get('on') or s['lift'] for s in c['shots']) for c in cuts)
+    statics = (CUT_STATICS + (FOLLOW_STATICS if follows else []) +
+               ([('integer', 'cutFade')] if any(c['end'] == 'black' for c in cuts) else []) +
+               [('integer', 'cutDone%d' % n) for n in range(1, len(cuts) + 1)])
     decls = ''.join('\t\tstatic %s\t\t%s;\n' % kv for kv in statics)
     inits = ''.join('\t\t%s = 0;\n' % name for typ, name in statics if typ == 'integer')
     endings = [n for n, c in enumerate(cuts, 1) if c['when'] in ENDINGS]
@@ -1565,7 +1789,7 @@ def render_cutscenes(cuts):
     for n, c in enumerate(cuts, 1):
         ending = c['when'] in ENDINGS
         finish = ['cutDone%d = 1;' % n] + (['ScenarioResult = PLAYING;'] if ending else [])
-        flat = enter_shot(c['shots'][0], 1) + _voice(c)
+        flat = enter_shot(c['shots'][0], 1, c['lance']) + _voice(c)
         begin = (['getCameraPosition(cutView);', 'getCameraRotation(cutRot);', 'cutRot[2] = getCameraAltitude;',
                   'cutFov = getCameraZoom;', 'SetMovieMode;'] +
                  _if('isVR', ['fadeToColor(%d, %.1f);' % (BLACK, VR_FADE), 'cutVR = 1;'], flat) +
@@ -1575,11 +1799,15 @@ def render_cutscenes(cuts):
         if ending:
             # hold the ending while the cut waits and plays
             start = _if('cutStatus == %d' % ENDINGS[c['when']], ['ScenarioResult = -1;'] + start)
+        elif c['foes']:
+            start = _watch(c, start)
         elif c['index'] is not None:
             start = _if('checkObjectiveStatus(%d) == 1' % c['index'], start)
         code.append('// cut %d: %s, %s' % (n, c['when'], ', '.join(s['kind'].replace('_', '-') for s in c['shots'])))
         code += _if('cutDone%d == 0' % n, start)
         restore = ['setCameraPosition(cutView);', 'setCameraRotation(cutRot);', 'setCameraZoom(cutFov);']
+        if any(s['aboard'] for s in c['shots']):
+            restore += ['setObjectHidden(%d, false);' % p for p in c['lance']]
         code += _if('cutPlaying == %d' % n, ['cutE = getTime - cutStart;'] +
                     _if('cutVR == 0', render_flat_cut(c, restore, finish), render_vr_cut(c, restore, finish)))
     return decls, inits, ''.join('\t\t%s\n' % line for line in code)

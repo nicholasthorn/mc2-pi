@@ -1818,10 +1818,12 @@ bool Camera::overlayToEye (const Stuff::Vector4D& anchor, float& x, float& y)
 }
 
 //---------------------------------------------------------------------------
-bool Camera::drawsAll (void)
+bool Camera::drawsAll (const Stuff::Vector3D& at)
 {
 	static const bool forced = mc2::gate::get<"MC2_DRAW_ALL">();
-	return forced || gos_IsVR();
+	//the cinematic camera sits low and close with its own lens: the bounds
+	//made for the play view drop what fills its frame
+	return forced || gos_IsVR() || (isCinematic() && isInFront(at));
 }
 
 //---------------------------------------------------------------------------

@@ -785,7 +785,9 @@ long Building::update (void)
 			}
 	
 			
-			appearance->setObjectParameters(position,((ObjectAppearance*)appearance)->rotation, drawFlags,getTeamId(),Team::getRelation(getTeamId(), Team::home->getId()));
+			Stuff::Vector3D drawnAt = position;
+			drawnAt.z += objectLift(this);		// ABL setObjectLift
+			appearance->setObjectParameters(drawnAt,((ObjectAppearance*)appearance)->rotation, drawFlags,getTeamId(),Team::getRelation(getTeamId(), Team::home->getId()));
 			bool inView = appearance->recalcBounds();
 	
 			//------------------------------------------------

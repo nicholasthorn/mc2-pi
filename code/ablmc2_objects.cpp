@@ -299,7 +299,8 @@ void execSetObjectHidden (void) {
 	//	SetObjectHidden
 	//		Keeps a building or terrain object out of the world render, or
 	//		puts it back: staged cutscene shots hide a map's own markers.
-	//		It stays in play; not saved.
+	//		It stays in play; not saved. A unit is hidden only while a cut
+	//		plays (movie mode): a lance that has gone aboard its ship.
 	//		PARAMS:	integer			object id
 	//				boolean			true = hidden
 	//		RETURN:	NONE
@@ -309,10 +310,39 @@ void execSetObjectHidden (void) {
 	bool hidden = ABLi_popBoolean();
 
 	GameObjectPtr object = getObject(objectId);
-	if (object && object->isMover())
-		PAUSE(("setObjectHidden: %ld is a unit; only buildings and terrain objects hide", objectId));
-	else if (object)
+	if (object)
 		setObjectHidden(object, hidden);
+}
+
+//*****************************************************************************
+
+void execSetObjectLift (void) {
+
+	//---------------------------------------------------------------------
+	//	SetObjectLift
+	//		Draws a building above its place: a DropShip lifting off in a
+	//		cut. Only the drawing moves; the building stays in play where
+	//		it stands. Not saved.
+	//		PARAMS:	integer			object id
+	//				real			height over its place (0: back on it)
+	//				integer			effect (effects.csv) that goes with it,
+	//								from its foot, till the height is 0
+	//								(below 0: none)
+	//		RETURN:	NONE
+	//---------------------------------------------------------------------
+
+	long objectId = ABLi_popInteger();
+	float height = ABLi_popReal();
+	long effectId = ABLi_popInteger();
+
+	GameObjectPtr object = getObject(objectId);
+	if (!object || !object->isBuilding() || !object->getAppearance())
+		return;
+	setObjectLift(object, height);
+	if (height <= 0.0f)
+		object->getAppearance()->stopActivity();
+	else if (effectId >= 0)
+		object->getAppearance()->startActivity(effectId, true);
 }
 
 //***************************************************************************
