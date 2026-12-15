@@ -58,9 +58,9 @@ endif()
 
 # frame_stats, tga_writer, log_file, the touch screen (gos_touch,
 # touch_gestures), the screen keyboard (gos_screen_keyboard), the overlay's test
-# screen (gos_overlay_test) and the Android
-# data install (android_data) are only used by the main loop. The link line lists gameos
-# before gameos_main, so in gameos they would never be pulled in.
+# screen (gos_overlay_test) and the Android data install (android_data) are only
+# used by the main loop. The link line lists gameos before gameos_main, so in
+# gameos they would never be pulled in.
 set(MAIN_SRC gameosmain.cpp gos_logfile.cpp utils/log_file.cpp utils/frame_stats.cpp utils/tga_writer.cpp
     gos_touch.cpp utils/touch_gestures.cpp utils/touch_bar.cpp android_data.cpp utils/data_manifest.cpp
     gos_screen_keyboard.cpp utils/screen_keyboard.cpp gos_overlay_test.cpp)

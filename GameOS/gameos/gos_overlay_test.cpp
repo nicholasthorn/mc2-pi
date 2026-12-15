@@ -28,7 +28,7 @@ void drawTest(void*)
     ImGui::SameLine();
     ImGui::Text("pressed %d", s_presses);
     ImGui::Checkbox("A box", &s_box);
-    ImGui::SliderFloat("A slider", &s_slider, 0.0f, 100.0f, "%.0f");
+    ImGui::SliderFloat("A slider", &s_slider, 0.0f, 100.0f, "%.0f", ImGuiSliderFlags_NoInput);
     ImGui::BeginChild("rows", ImVec2(0.0f, 150.0f), ImGuiChildFlags_Borders);
     for(int i = 1; i <= 30; ++i)
         ImGui::Text("Row %d of 30", i);

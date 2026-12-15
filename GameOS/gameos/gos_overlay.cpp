@@ -100,6 +100,14 @@ void open(Draw draw, void* user)
     g_draw = draw;
     g_user = user;
     g_awaitRelease = true;
+    // what the last screen left down, and where it left the cursor: this one
+    // runs before the next sample says otherwise
+    if(ImGui::GetCurrentContext()) {
+        ImGuiIO& io = ImGui::GetIO();
+        io.ClearEventsQueue();
+        io.ClearInputKeys();
+        io.ClearInputMouse();
+    }
 }
 
 void close()
