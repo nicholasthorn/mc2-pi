@@ -14,7 +14,10 @@ script's switch for what `MC2_FREE_CAMERA` does, and a `staged` shot of
 keys on it. Then: in the headset, held views joined by fades ("VR").
 Then (2026-12-15): a cut of several shots joined by hard cuts, and
 `direct.py spec` writing a storyboard's picks as one; th01's win cut is
-three shots from a board.
+three shots from a board. Then (same day, branch `claude/director-cuts`):
+cuts set off by meeting the enemy, shots that follow a unit, a voice line
+per shot, a ship that lifts off, and an ending that stays black
+("Directed cuts").
 
 ## What the engine already has
 
@@ -82,7 +85,10 @@ on the lance at the landing zone, which is then the player's view. Seen:
 2. **On a trigger** (built): `when = "<objective id>"` plays the cut when
    that objective succeeds (`checkObjectiveStatus`). Other triggers that
    fit the existing ABL, not built: an area reached, a unit destroyed, a
-   time. The battle goes on during the cut; a triggered cut is for a quiet
+   time. `when = "contact"` (built) plays as the lance first meets an
+   enemy: one living enemy is tested a frame, in turn, for being within
+   `within` metres (default 250) of a player unit and then in its line of
+   sight, so the line-of-sight test runs at most once a frame. The battle goes on during the cut; a triggered cut is for a quiet
    moment (an objective done, the enemy gone), or it is short.
 3. **Win and loss** (built). The engine ends a mission 5 s after
    its primary objectives resolve (`Mission::update`, `code/mission.cpp`),
@@ -236,6 +242,41 @@ Escape on a keyboard. On the Quest, the left controller's menu button
 (`gos_xr`: the "escape" action sends Escape), which in movie mode ends the
 cut (`MissionInterface::update`) and opens no menu. A gamepad: not checked.
 
+## Directed cuts
+
+Built for sm_03 (Race for the Kwaidan, the campaigns repo's `strikers/`):
+an intro, a contact and a win cut written as beat sheets, shot by the
+storyboard grammar as Spielberg (`grammar.py`, `direct.py solve`, then
+`spec`). What the game and the builder gained for it:
+
+- **Shots that follow.** A staged shot's `on` names its subject (a unit's
+  or placed building's `id`, `"lance"`: the living player unit nearest the
+  front, or in a contact cut `"contact"`: the enemy seen) and `front` what
+  the camera's side is measured from. The keys are then in the subject's
+  own frame: yaw 0 is the camera on the side of `front`, `at` is
+  `[right, forward]` of the subject. The direction is taken once, as the
+  shot starts (ABL `getCameraYaw(at, side)`); the subject's place every
+  frame, or once for a held pose in the headset.
+- **A voice line per shot**: `voice` beside the shot's kind.
+- **Lift-off.** `lift = { building, from, to, effect }` draws a placed
+  building higher and higher over the shot, gathering speed, with an effect
+  at its foot (ABL `setObjectLift(id, height, effect)`). Only the drawing
+  moves: its cells, its place and its saves stay on the ground, and it is
+  drawn wherever its ground is. It works in the headset, where the ship
+  moves and the camera does not. The effect needs the game's non-weapon
+  effects option.
+- **`aboard = true`** stops drawing the player's units to the cut's end
+  (`setObjectHidden` now takes a unit, in movie mode only).
+- **`end = "black"`** on a win or lose cut: the picture fades out in the
+  last shot's final 2 s, the script lets the ending go as the fade starts,
+  and the engine's 5 s countdown runs out in the dark.
+- **The cinematic camera** now draws every enemy unit, seen or not (a cut
+  may show who is waiting; the script chooses what it looks at), does not
+  drop a close subject whose feet are out of frame, and has the sky's ring
+  round the camera, as the headset has. The ring is open above 27 degrees:
+  a shot whose frame reaches past that shows black. `direct.py solve`
+  raises the camera until it does not, on a mission's board.
+
 ## The spec format
 
 ```toml
@@ -270,6 +311,24 @@ shots = [
 ]
 ```
 
+A shot that follows, and a lift:
+
+```toml
+[[cutscene]]
+when = "contact"          # within = 250 (metres) and units = "a group" are optional
+staged = { on = "contact", front = "lance", seconds = 2.5, keys = [
+  { t = 0.0, h = 22.0, tilt = -1.0, yaw = 5.0, dist = 124.0, fov = 62.0 },
+] }
+
+[[cutscene]]
+when = "win"
+end = "black"
+shots = [
+  { voice = "sm_w3b", aboard = true, lift = { building = "ship", from = 40.0, to = 650.0 },
+    staged = { seconds = 7.0, keys = [{ t = 0.0, at = [-1024, -9850], h = 130.0, tilt = -2.0, yaw = 172.0, dist = 1160.0 }] } },
+]
+```
+
 One shot per cut, `fly_in`, `look` or `staged`, or a list of them in
 `shots` (a fly-in only last). A staged key's defaults:
 `h` 10, `tilt` 5 (below 0 looks up), `yaw` 0, `dist` 120, `fov` the
@@ -282,8 +341,7 @@ fly-in 8 s, 90 degrees, 1500; look 6 s, 45 degrees, 900.
 
 ## Next steps
 
-1. Poses and hidden objects in the spec (`direct.py spec` drops them);
-   a voice line per shot; the multi-shot join judged in the headset
+1. Poses and hidden objects in the spec (`direct.py spec` drops them); the multi-shot join judged in the headset
    (hard cut or `vr_join = "fade"`).
 2. VR: the cut on a panel (held views with fades are built).
 3. More triggers (an area, a unit, a time) and holding the loss of the
