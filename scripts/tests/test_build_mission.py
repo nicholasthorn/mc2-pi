@@ -898,65 +898,71 @@ class Cutscenes(unittest.TestCase):
     def test_several_shots_play_back_to_back(self):
         s = self.script(self.SHOTS % '')
         begin = self.block(s, 'if (cutPlaying == 0) then')
-        self.assertIn('cutShot = 1;', begin)
-        self.assertIn('setCinematicCamera(true);', begin)       # the first shot is staged
+        # shot 1 is set up as the cut begins: staged, on the cinematic camera
+        for line in ('cutShot = 1;', 'setCinematicCamera(true);', 'playWave("t1_intro", 0);'):
+            self.assertIn(line, begin)
         self.assertIn('// cut 1: start, staged, look, fly-in', s)
         play = self.then(s, 'if (cutVR == 0) then')
-        # the end: the three shots' 15 s, or Escape
-        self.assertIn('if ((cutE >= 15.000) or (forceMovieEnd == 1)) then', play)
-        # shot 1 to 6 s, its own u; then shot 2 to 11 s, then shot 3
-        first = self.then(play, 'if (cutE < 6.000) then')
-        self.assertIn('u = cutE / 6.000;', first)
-        self.assertNotIn('cutShot', first)
-        second = self.then(play, 'if (cutE < 11.000) then')
-        self.assertIn('u = (cutE - 6.000) / 5.000;', second)
-        self.assertIn('u = (cutE - 11.000) / 4.000;', play)
-        self.assertIn('cutCam[1] = cutRot[1] + 40.000 * u;', second)
+        # the end: the last shot's 4 s, or Escape
+        self.assertIn('if (((cutShot == 3) and (cutE >= 4.000)) or (forceMovieEnd == 1)) then', play)
+        # each shot's frame from its own clock, picked by cutShot
+        one = self.then(play, 'if (cutShot == 1) then\n\t\t\t\t\t\tu = ')
+        self.assertIn('u = cutE / 6.000;', one)
+        self.assertIn('u = cutE / 5.000;', play)
+        self.assertIn('u = cutE / 4.000;', play)
+        self.assertIn('cutCam[1] = cutRot[1] + 40.000 * u;', play)
 
-    def test_a_hard_cut_sets_up_the_next_shot_once(self):
+    def test_a_hard_cut_sets_up_the_next_shot_and_its_clock(self):
         play = self.then(self.script(self.SHOTS % ''), 'if (cutVR == 0) then')
-        # after a staged shot, a look is off the cinematic camera (its height
-        # is cutView's) and back at the view's field of view
-        enter = self.block(play, 'if (cutShot < 2) then')
-        for line in ('cutShot = 2;', 'setCinematicCamera(false);', 'setCameraZoom(cutFov);'):
+        # shot 1's 6 s up: after a staged shot, a look is off the cinematic
+        # camera (its height is cutView's) and back at the view's field of
+        # view; the clock moves on by exactly 6 s
+        enter = self.block(play, 'if (cutE >= 6.000) then')
+        for line in ('cutShot = 2;', 'setCinematicCamera(false);', 'setCameraZoom(cutFov);',
+                     'cutStart = cutStart + 6.000;', 'cutE = cutE - 6.000;'):
             self.assertIn(line, enter)
-        self.assertIn('cutShot = 3;', self.block(play, 'if (cutShot < 3) then'))
+        self.assertIn('cutShot = 3;', self.block(play, 'if (cutE >= 5.000) then'))
+        # the cuts come before the frame, so the new shot draws on the cut's frame
+        self.assertLess(play.index('cutShot = 2;'), play.index('u = cutE / 6.000;'))
 
     def test_a_staged_shot_after_a_look_turns_the_cinematic_camera_on(self):
         cut = ('[[cutscene]]\nwhen = "win"\nshots = [\n  { look = { at = "hangar", seconds = 2.0 } },\n'
                '  { staged = { keys = [{ t = 0.0, at = "hangar", fov = 40.0 }], seconds = 3.0 } },\n]\n\n')
         s = self.script(cut)
-        self.assertNotIn('setCinematicCamera(true);', self.block(s, 'if (cutPlaying == 0) then'))
-        enter = self.block(s, 'if (cutShot < 2) then')
+        self.assertIn('setCinematicCamera(false);', self.block(s, 'if (cutPlaying == 0) then'))
+        enter = self.block(s, 'if (cutE >= 2.000) then')
         self.assertIn('setCinematicCamera(true);', enter)
         self.assertNotIn('setCameraZoom(cutFov);', enter)       # its keys set their own
 
     def test_in_the_headset_shots_are_poses_joined_by_a_hard_cut(self):
         vr = self.vr_steps(self.script(self.SHOTS % ''))
         hold = self.block(vr, 'if (cutVR == 2) then')
-        one = self.block(hold, 'if (cutShot == 1) then')
+        # Escape ends the cut once the fade is in, whichever shot is held
+        self.assertEqual(hold.count('forceMovieEnd'), 1)
+        one = self.then(hold, 'if (cutShot == 1) then')
         self.assertIn('cutPos[2] = 10.000;', one)                # the staged shot's first key
-        # held 6 s, then the look's pose at once, and its 5 s from now
-        nxt = self.then(one, 'if (cutE >= 6.000) then')
-        for line in ('cutShot = 2;', 'setCinematicCamera(false);', 'cutCam[2] = 800.000;', 'cutStart = getTime;'):
+        # held 6 s, then the look's pose at once, on its own clock
+        nxt = self.block(one, 'if (cutE >= 6.000) then')
+        for line in ('cutShot = 2;', 'setCinematicCamera(false);', 'cutCam[2] = 800.000;',
+                     'cutStart = cutStart + 6.000;'):
             self.assertIn(line, nxt)
         self.assertNotIn('fadeToColor', nxt)
         self.assertNotIn('setCameraZoom', nxt)                   # the headset keeps its own
         # the last shot, the fly-in, ends the cut: black, then the view back
-        self.assertIn('cutVR = 3;', self.then(hold, 'if (cutE >= 4.000) then'))
+        self.assertIn('cutVR = 3;', self.block(hold, 'if (cutE >= 4.000) then'))
         self.assertNotIn('cutVR == 5', vr)
 
     def test_in_the_headset_shots_can_be_joined_by_a_fade(self):
         vr = self.vr_steps(self.script(self.SHOTS % '\nvr_join = "fade"'))
-        one = self.block(self.block(vr, 'if (cutVR == 2) then'), 'if (cutShot == 1) then')
-        out = self.then(one, 'if (cutE >= 6.000) then')
-        self.assertIn('cutShot = 2;', out)
+        one = self.then(self.block(vr, 'if (cutVR == 2) then'), 'if (cutShot == 1) then')
+        out = self.block(one, 'if (cutE >= 6.000) then')
         self.assertIn('fadeToColor(4278190080, 1.0);', out)
         self.assertIn('cutVR = 5;', out)
-        self.assertNotIn('cutCam[2] = 800.000;', out)
-        # once black, the next pose and the fade in
+        self.assertNotIn('cutShot', out)
+        # once black, the next pose and the fade in: after shot 1, shot 2
         between = self.block(vr, 'if (cutVR == 5) then')
-        two = self.block(between, 'if (cutShot == 2) then')
+        two = self.then(between, 'if (cutShot == 1) then')
+        self.assertIn('cutShot = 2;', two)
         self.assertLess(two.index('cutCam[2] = 800.000;'), two.index('fadeToColor(0, 1.0);'))
         self.assertIn('cutVR = 2;', two)
         self.assertIn('cutShot = 3;', between)

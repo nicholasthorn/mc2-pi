@@ -1389,14 +1389,15 @@ def render_pose(c):
 
 
 def _by_shot(cases, n=1):
-    """Lines for the shot playing (cutShot): cases[0] for shot n, and on."""
+    """Lines for the shot playing (cutShot): cases[0] for shot n, and on;
+    the last case is the else (an empty last case: no else)."""
     if len(cases) == 1:
         return cases[0]
     return _if('cutShot == %d' % n, cases[0], _by_shot(cases[1:], n + 1))
 
 
 def enter_shot(s, n, flat=True):
-    """A shot's first frame after a hard cut from the one before: the
+    """A shot's first frame, at the cut's begin or after a hard cut: the
     cinematic camera on for a staged shot and off for the others (a look or
     fly-in reads its height from the ground, cutView), and in the flat game
     the view's field of view back unless the shot sets its own."""
@@ -1405,55 +1406,65 @@ def enter_shot(s, n, flat=True):
             (['setCameraZoom(cutFov);'] if flat and not (staged and s['keys'][0]['fov'] is not None) else []))
 
 
+def _clock_on(seconds):
+    """The next shot's clock: on by exactly the last one's length, so no
+    frame's overshoot is lost at a cut."""
+    return ['cutStart = cutStart + %.3f;' % seconds, 'cutE = cutE - %.3f;' % seconds]
+
+
+def _voice(c):
+    return ['playWave("%s", 0);' % c['voice']] if c['voice'] else []
+
+
 def render_vr_cut(c, restore, finish):
     """A cut in the headset, after its begin has faded to black (cutVR 1):
     the first shot's pose and the voice, faded in (2), each shot's pose held
-    for its length, then black (3), the player's view faded in (4), done.
-    Escape, once the fade is in, ends the cut. Shots are joined by a hard
-    cut to the next pose, or (vr_join "fade") a fade to black (5) and in."""
+    for its length (cutE from the shot's start), then black (3), the
+    player's view faded in (4), done. Escape, once a fade is in, ends the
+    cut. Shots are joined by a hard cut to the next pose, or (vr_join
+    "fade") a fade to black (5) and in."""
     shots = c['shots']
     step = lambda n: ['cutVR = %d;' % n, 'cutStart = getTime;']
     fade_in = ['fadeToColor(0, %.1f);' % VR_FADE]
-    show = (render_pose(shots[0]) + (['setCinematicCamera(true);'] if shots[0]['kind'] == 'staged' else []) +
-            (['playWave("%s", 0);' % c['voice']] if c['voice'] else []) + fade_in + step(2))
-    out = ['fadeToColor(%d, %.1f);' % (BLACK, VR_FADE)] + step(3)
+    black = ['fadeToColor(%d, %.1f);' % (BLACK, VR_FADE)]
+    enter = [enter_shot(s, n, flat=False) + render_pose(s) for n, s in enumerate(shots, 1)]
+    show = enter[0] + _voice(c) + fade_in + step(2)
+    out = black + step(3)
     ready = 'cutE >= %.1f' % VR_STEP
     fade = c['vr_join'] == 'fade'
-    holds, nexts = [], []
+    holds = []
     for n, s in enumerate(shots, 1):
-        if n < len(shots):
-            enter = enter_shot(shots[n], n + 1, flat=False) + render_pose(shots[n])
-            nexts.append(enter + fade_in + step(2))
-            done = (['cutShot = %d;' % (n + 1), 'fadeToColor(%d, %.1f);' % (BLACK, VR_FADE)] + step(5) if fade
-                    else enter + ['cutStart = getTime;'])
-        else:
+        hold = max(s['seconds'], VR_STEP)
+        if n == len(shots):
             done = out
-        holds.append(render_pose(s) + _if('cutE >= %.3f' % max(s['seconds'], VR_STEP), done,
-                                          _if('forceMovieEnd == 1', _if(ready, out))))
+        else:
+            done = black + step(5) if fade else enter[n] + _clock_on(hold)
+        holds.append(render_pose(s) + _if('cutE >= %.3f' % hold, done))
     back = restore + fade_in + step(4)
     end = ['EndMovieMode;', 'cutPlaying = 0;', 'cutVR = 0;'] + finish
     tail = _if('cutVR == 3', _if(ready, back), _if(ready, end))
     if fade and len(shots) > 1:
-        # cutShot is already the next shot's number while it fades in
-        tail = _if('cutVR == 5', _if(ready, _by_shot(nexts, 2)), tail)
-    return _if('cutVR == 1', _if(ready, show), _if('cutVR == 2', _by_shot(holds), tail))
+        # black after shot n (cutShot): shot n + 1's pose, faded in
+        tail = _if('cutVR == 5', _if(ready, _by_shot([e + fade_in + step(2) for e in enter[1:]])), tail)
+    return _if('cutVR == 1', _if(ready, show),
+               _if('cutVR == 2', _if('forceMovieEnd == 1', _if(ready, out), _by_shot(holds)), tail))
 
 
 def render_flat_cut(c, restore, finish):
-    """A cut on a screen: its shots back to back, a hard cut between them,
-    at cutE seconds in; the view given back at the end or on Escape."""
-    shots, lines, t0 = c['shots'], [], 0.0
-    for n, s in enumerate(shots, 1):
-        u = ['u = %s / %.3f;' % ('cutE' if n == 1 else '(cutE - %.3f)' % t0, s['seconds'])]
-        frame = render_staged(s) if s['kind'] == 'staged' else ['u = u * u * (3.0 - 2.0 * u);'] + render_shot(s)
-        body = (_if('cutShot < %d' % n, enter_shot(s, n)) if n > 1 else []) + u + frame
-        lines.append((t0 + s['seconds'], body))
-        t0 += s['seconds']
-    play = lines[-1][1]
-    for t1, body in reversed(lines[:-1]):
-        play = _if('cutE < %.3f' % t1, body, play)
-    return _if('(cutE >= %.3f) or (forceMovieEnd == 1)' % c['seconds'],
-               restore + ['EndMovieMode;', 'cutPlaying = 0;'] + finish, play)
+    """A cut on a screen: its shots back to back (cutShot, cutE from the
+    shot's start), a hard cut between them; the view given back after the
+    last or on Escape."""
+    shots = c['shots']
+    over = 'cutE >= %.3f' % shots[-1]['seconds']
+    if len(shots) > 1:
+        over = '(cutShot == %d) and (%s)' % (len(shots), over)
+    cuts = [_if('cutE >= %.3f' % s['seconds'], enter_shot(shots[n], n + 1) + _clock_on(s['seconds']))
+            for n, s in enumerate(shots[:-1], 1)]
+    frames = [['u = cutE / %.3f;' % s['seconds']] +
+              (render_staged(s) if s['kind'] == 'staged' else ['u = u * u * (3.0 - 2.0 * u);'] + render_shot(s))
+              for s in shots]
+    return _if('(%s) or (forceMovieEnd == 1)' % over, restore + ['EndMovieMode;', 'cutPlaying = 0;'] + finish,
+               (_by_shot(cuts + [[]]) if cuts else []) + _by_shot(frames))
 
 
 def render_cutscenes(cuts):
@@ -1482,12 +1493,11 @@ def render_cutscenes(cuts):
     for n, c in enumerate(cuts, 1):
         ending = c['when'] in ENDINGS
         finish = ['cutDone%d = 1;' % n] + (['ScenarioResult = PLAYING;'] if ending else [])
-        flat = ((['setCinematicCamera(true);'] if c['shots'][0]['kind'] == 'staged' else []) +
-                (['playWave("%s", 0);' % c['voice']] if c['voice'] else []))
+        flat = enter_shot(c['shots'][0], 1) + _voice(c)
         begin = (['getCameraPosition(cutView);', 'getCameraRotation(cutRot);', 'cutRot[2] = getCameraAltitude;',
                   'cutFov = getCameraZoom;', 'SetMovieMode;'] +
                  _if('isVR', ['fadeToColor(%d, %.1f);' % (BLACK, VR_FADE), 'cutVR = 1;'], flat) +
-                 ['cutStart = getTime;', 'cutPlaying = %d;' % n] + (['cutShot = 1;'] if len(c['shots']) > 1 else []) +
+                 ['cutStart = getTime;', 'cutPlaying = %d;' % n] +
                  (['cutDone%d = 1;' % w for w in waiting] if ending else []))
         start = _if('cutPlaying == 0', begin)
         if ending:
