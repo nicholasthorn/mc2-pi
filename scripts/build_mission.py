@@ -633,6 +633,10 @@ def _cutscenes(cuts, ids):
             if any(k in c for k in CUT_KINDS) or not isinstance(listed, list) or not listed:
                 raise SpecError('%s: shots = [{look = ...}, {staged = ...}, ...] takes the place of one shot'
                                 % where)
+            for j, entry in enumerate(listed):
+                if isinstance(entry, dict) and set(entry) - set(CUT_KINDS):
+                    raise SpecError('%s shot %d: a shot is one of fly_in, look or staged, not %s'
+                                    % (where, j + 1, ', '.join(sorted(set(entry) - set(CUT_KINDS)))))
             shots = [_shot(s, ids, '%s shot %d' % (where, j + 1)) for j, s in enumerate(listed)]
             # a fly-in lands on the view the cut started from, so it ends the cut
             if any(s['kind'] == 'fly_in' for s in shots[:-1]):
@@ -1446,8 +1450,10 @@ def render_vr_cut(c, restore, finish):
     if fade and len(shots) > 1:
         # black after shot n (cutShot): shot n + 1's pose, faded in
         tail = _if('cutVR == 5', _if(ready, _by_shot([e + fade_in + step(2) for e in enter[1:]])), tail)
+    # Escape waits for a fade in to finish; after a hard cut none runs
+    skip = ready if fade or len(shots) == 1 else '(cutShot > 1) or (%s)' % ready
     return _if('cutVR == 1', _if(ready, show),
-               _if('cutVR == 2', _if('forceMovieEnd == 1', _if(ready, out), _by_shot(holds)), tail))
+               _if('cutVR == 2', _if('forceMovieEnd == 1', _if(skip, out), _by_shot(holds)), tail))
 
 
 def render_flat_cut(c, restore, finish):
@@ -1463,8 +1469,11 @@ def render_flat_cut(c, restore, finish):
     frames = [['u = cutE / %.3f;' % s['seconds']] +
               (render_staged(s) if s['kind'] == 'staged' else ['u = u * u * (3.0 - 2.0 * u);'] + render_shot(s))
               for s in shots]
-    return _if('(%s) or (forceMovieEnd == 1)' % over, restore + ['EndMovieMode;', 'cutPlaying = 0;'] + finish,
-               (_by_shot(cuts + [[]]) if cuts else []) + _by_shot(frames))
+    # the cuts first: the end is then tested on the shot that plays, so no
+    # frame is drawn past its end
+    return ((_by_shot(cuts + [[]]) if cuts else []) +
+            _if('(%s) or (forceMovieEnd == 1)' % over, restore + ['EndMovieMode;', 'cutPlaying = 0;'] + finish,
+                _by_shot(frames)))
 
 
 def render_cutscenes(cuts):

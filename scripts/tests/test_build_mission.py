@@ -939,6 +939,8 @@ class Cutscenes(unittest.TestCase):
         hold = self.block(vr, 'if (cutVR == 2) then')
         # Escape ends the cut once the fade is in, whichever shot is held
         self.assertEqual(hold.count('forceMovieEnd'), 1)
+        # once the first fade is in: a hard cut has none to wait for
+        self.assertIn('if ((cutShot > 1) or (cutE >= 1.1)) then', hold)
         one = self.then(hold, 'if (cutShot == 1) then')
         self.assertIn('cutPos[2] = 10.000;', one)                # the staged shot's first key
         # held 6 s, then the look's pose at once, on its own clock
@@ -972,6 +974,7 @@ class Cutscenes(unittest.TestCase):
         cases = [('shots = []', 'shots'),
                  ('look = { at = [0, 0] }\nshots = [%s]' % look, 'shots'),
                  ('shots = [%s, { voice = "x" }]' % look, 'shot 2'),
+                 ('shots = [%s, { look = { at = [0, 0] }, voice = "x" }]' % look, 'not voice'),
                  ('shots = [{ fly_in = { over = [0, 0] } }, %s]' % look, 'last'),
                  ('shots = [%s, { look = { at = "nowhere" } }]' % look, 'shot 2'),
                  ('vr_join = "wipe"\nshots = [%s]' % look, 'vr_join')]
