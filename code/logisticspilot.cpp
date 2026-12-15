@@ -87,7 +87,8 @@ int LogisticsPilot::init( char* pilotFileName )
 	result = pilotFile.readIdLong( "descIndex", tmp );
 	gosASSERT( result == NO_ERR );
 
-	pilotDisplayName( pilotFile, tmp, path, 256 );
+	// as long as a MechWarrior's: the two are matched by name after a mission
+	pilotDisplayName( pilotFile, tmp, path, MAXLEN_PILOT_NAME - 1 );
 
 	name = path;
 

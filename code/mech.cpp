@@ -5820,7 +5820,10 @@ long BattleMech::update (void)
 		strcpy( ((ObjectAppearance*)appearance)->pilotName, (commanderId > -1) ? MPlayer->playerInfo[commanderId].name : " " );
 	}
 	else
+	{
 		((ObjectAppearance*)appearance)->pilotNameID = -1;
+		((ObjectAppearance*)appearance)->pilotName[0] = 0;	// it may have been ours
+	}
 
 	if (isDestroyed() || isDisabled())
 		setTangible(false);
@@ -6119,6 +6122,9 @@ long BattleMech::update (void)
 		updatePathLock(false);
 	
 		((ObjectAppearance*)appearance)->pilotNameID = IDS_NOPILOT;
+		// the label draws pilotName before the id
+		if ( getTeam() == Team::home )
+			((ObjectAppearance*)appearance)->pilotName[0] = 0;
 		//--------------------------------------------------------
 		//We are disabled now.  Stop trying to animate, dammit!
 		control.settings.mech.gestureGoal = -1;
