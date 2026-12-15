@@ -7,7 +7,7 @@ launch the game in a window or run anything on the Pi without asking
 runs them.
 
 When one is done, tick it, add the date, the machine and the result, and
-put a line in the `PROGRESS.md` log. Add new ones when a PR leaves something
+put a line in the log (`log/`). Add new ones when a PR leaves something
 only a person can check; say which renderer each needs.
 
 Renderers: **GL** is a desktop GL build (`MC2_GLES=OFF`), **GLES** a GLES build

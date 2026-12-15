@@ -49,7 +49,7 @@ mc2/
 ├── res/           ← mc2res resource library (libmc2res_64.so / mc2res.dll)
 ├── Viewer/ text_tool/  ← side tools
 ├── scripts/       ← validate_shaders.py
-└── planning/      ← PROGRESS.md, QUALITY-ROADMAP.md, RELEASES.md, future-features/
+└── planning/      ← PROGRESS.md, log/ (one file per branch), QUALITY-ROADMAP.md, RELEASES.md, future-features/
 ```
 
 `MechCmd2.vcproj` and `mc2res.vcproj` are vestigial. CMake is the build.
@@ -224,9 +224,12 @@ Once coverage is measured, the threshold is a **ratchet**:
 
 ## Progress tracking
 
-Update `planning/PROGRESS.md` at the end of every task: a line in the dated log,
-and the "Current state" section if what is built has changed. If a task spans
-sessions, update it as you go. Specced-but-not-built work goes in
+At the end of every task, write its log entry in a **new file of its own**,
+`planning/log/<date>-<branch>.md` (`planning/log/README.md`). Never add to the
+log in `planning/PROGRESS.md`: every PR did, at the same line, so each merge
+put all the other open PRs in conflict. Edit that file only when a fact in it
+has changed ("Current state", a to-do, "Kept as shipped"). If a task spans
+sessions, update the entry as you go. Specced-but-not-built work goes in
 `planning/future-features/`, one file per feature.
 
 ## "Can we merge?"
@@ -290,7 +293,8 @@ Then the **Session status** (every branch and PR the session touched), exactly o
 - `BUILD-LINUX.md`, `BUILD-WIN.md`, `BUILD-PI.md`: per-platform build and data setup
 - `planning/QUALITY-ROADMAP.md`: tests, static analysis, CI, performance to-do list
 - `planning/RELEASES.md`: release packages (Pi 4/400 first, plus Linux and Windows for everyone), support levels, how a release is made
-- `planning/PROGRESS.md`: what is built, what is in progress, dated log
+- `planning/PROGRESS.md`: what is built, what is in progress, the log up to 2026-12-15
+- `planning/log/`: the log since then, one file per branch
 - `planning/HARDWARE-TESTS.md`: checks only a person, a display or the Pi can run; add to it when a PR leaves one
 - `planning/future-features/`: specced, not built
 - `devdoc.txt`, `docs` (a text file, not a folder): alariq's original dev notes
