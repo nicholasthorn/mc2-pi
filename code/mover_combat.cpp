@@ -3,6 +3,7 @@
 #include "mover_internal.h"
 #include "called_shot_floor.h"
 #include "game_rules.h"
+#include "weapon_ranges.h"
 
 long Mover::handleTacticalOrder (TacticalOrder tacOrder, long priority, bool queuePlayerOrder) {
 
@@ -771,10 +772,10 @@ float Mover::weaponLocked (long weaponIndex, Stuff::Vector3D targetPosition) {
 
 bool Mover::weaponInRange (long weaponIndex, float metersToTarget, float buffer) {
 
-	MasterComponentPtr weapon = &MasterComponent::masterList[inventory[weaponIndex].masterID];
-
-	float minRange = WeaponRanges[weapon->getWeaponRange()][0] - buffer;
-	float maxRange = WeaponRanges[weapon->getWeaponRange()][1] + buffer;
+	float minRange = 0.0f, maxRange = 0.0f;
+	weaponRangeWindow(inventory[weaponIndex].masterID, minRange, maxRange);
+	minRange -= buffer;
+	maxRange += buffer;
 	if (metersToTarget < minRange)
 		return(false);
 	if (metersToTarget > maxRange)
@@ -1070,9 +1071,8 @@ long Mover::calcFireRanges (void) {
 	numFunctionalWeapons = 0;
 	for (long curWeapon = numOther; curWeapon < (numOther + numWeapons); curWeapon++) {
 		if (!inventory[curWeapon].disabled && (getWeaponShots(curWeapon) > 0)) {
-			long range = (long)MasterComponent::masterList[inventory[curWeapon].masterID].getWeaponRange();
-			float minWeaponRange = WeaponRanges[range][0];
-			float maxWeaponRange = WeaponRanges[range][1];
+			float minWeaponRange = 0.0f, maxWeaponRange = 0.0f;
+			weaponRangeWindow(inventory[curWeapon].masterID, minWeaponRange, maxWeaponRange);
 			if (maxWeaponRange > maxRange)
 				maxRange = maxWeaponRange;
 			if (minWeaponRange < minRange)
@@ -1084,15 +1084,27 @@ long Mover::calcFireRanges (void) {
 	//---------------------------
 	// Now, calc optimal range...
 	float rangeTotals[NUM_WEAPON_RANGE_TYPES] = {0, 0, 0, 0, 0};
+	// Custom weapon ranges (a game rule): the optimal-range points are tied to the stock bands, so a class given a longer or shorter reach
+	// moves the point of the weapons voting for it by the same ratio (their damage-over-time weighted). Untouched at stock.
+	const bool customRanges = weaponRangesCustom();
+	float rangeRatioWeighted[NUM_WEAPON_RANGE_TYPES] = {0, 0, 0, 0, 0};
 	for (int curWeapon = numOther; curWeapon < (numOther + numWeapons); curWeapon++) {
 		MasterComponent* weapon = &MasterComponent::masterList[inventory[curWeapon].masterID];
 		if (!inventory[curWeapon].disabled && (getWeaponShots(curWeapon) > 0)) {
 			float damageTimeRating = weapon->getWeaponDamage() / weapon->getWeaponRecycleTime();
+			float ratio = 1.0f;
+			if (customRanges) {
+				const float stockMax = WeaponRanges[weapon->getWeaponRange()][1];
+				if (stockMax > 0.0f)
+					ratio = weaponMaxRange(inventory[curWeapon].masterID) / stockMax;
+			}
 			//---------------------------------
 			// Go thru the five range points...
 			for (long i = 0; i < 5; i++)
-				if (OptimalRangePointInRange[i][weapon->getWeaponRange()])
+				if (OptimalRangePointInRange[i][weapon->getWeaponRange()]) {
 					rangeTotals[i] += damageTimeRating;
+					rangeRatioWeighted[i] += damageTimeRating * ratio;
+				}
 		}
 	}
 	float lastOptimalRange = optimalRange;
@@ -1130,6 +1142,8 @@ long Mover::calcFireRanges (void) {
 
 	}
 	optimalRange = OptimalRangePoints[optimalRangeType];
+	if (customRanges && rangeTotals[optimalRangeType] > 0.0f)
+		optimalRange *= rangeRatioWeighted[optimalRangeType] / rangeTotals[optimalRangeType];
 	
 	return(optimalRange != lastOptimalRange);
 }
