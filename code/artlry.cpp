@@ -63,6 +63,7 @@
 #ifndef MULTPLYR_H
 #include"multplyr.h"
 #endif
+#include "math/stuff_glm_bridge.h"
 
 //---------------------------------------------------------------------------
 
@@ -828,15 +829,15 @@ void Artillery::setJustCreated (void)
 			{
 				if (hitEffect)
 				{ 
-					Stuff::LinearMatrix4D 	shapeOrigin;
+					glm::mat4 	shapeOrigin;
 					
 					Stuff::Point3D actualPosition;
 					actualPosition.x = -position.x;
 					actualPosition.y = position.z;
 					actualPosition.z = position.y;
 					
-					shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-					shapeOrigin.BuildTranslation(actualPosition);
+					mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+					mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(actualPosition));
 					
 					gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&shapeOrigin,NULL);
 					hitEffect->Start(&info);
@@ -883,12 +884,12 @@ long Artillery::update (void)
 			actualPosition.y = position.z;
 			actualPosition.z = position.y;
 		
-			Stuff::LinearMatrix4D 	shapeOrigin;
+			glm::mat4 	shapeOrigin;
 				
-			shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-			shapeOrigin.BuildTranslation(actualPosition);
+			mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+			mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(actualPosition));
 	
-			Stuff::OBB boundingBox;
+			mc2::math::Obb boundingBox;
 			gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&shapeOrigin,&boundingBox);
 	
 			bool result = hitEffect->Execute(&info);
@@ -946,7 +947,7 @@ long Artillery::update (void)
 		
 		if (rightContrail && rightContrail->IsExecuted())
 		{
-			Stuff::LinearMatrix4D 	shapeOrigin;
+			glm::mat4 	shapeOrigin;
 			
 			Stuff::Vector3D lPosition = bomber->getNodeNamePosition("activity_node");
 			
@@ -955,8 +956,8 @@ long Artillery::update (void)
 			actualPosition.y = lPosition.z;
 			actualPosition.z = lPosition.y;
 			
- 			shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-			shapeOrigin.BuildTranslation(actualPosition);
+ 			mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+			mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(actualPosition));
 			
 			gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&shapeOrigin,NULL);
 			rightContrail->Start(&info);
@@ -964,7 +965,7 @@ long Artillery::update (void)
 		
 		if (leftContrail && leftContrail->IsExecuted())
 		{
-			Stuff::LinearMatrix4D 	shapeOrigin;
+			glm::mat4 	shapeOrigin;
 			
 			Stuff::Vector3D lPosition = bomber->getDustNodePosition(GV_LEFT_DUST_ID);
 			
@@ -973,8 +974,8 @@ long Artillery::update (void)
 			actualPosition.y = lPosition.z;
 			actualPosition.z = lPosition.y;
  
-			shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-			shapeOrigin.BuildTranslation(actualPosition);
+			mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+			mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(actualPosition));
 			
 			gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&shapeOrigin,NULL);
 			leftContrail->Start(&info);
@@ -997,12 +998,12 @@ long Artillery::update (void)
 			actualPosition.y = lPosition.z;
 			actualPosition.z = lPosition.y;
 		
-			Stuff::LinearMatrix4D 	shapeOrigin;
+			glm::mat4 	shapeOrigin;
 				
-			shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-			shapeOrigin.BuildTranslation(actualPosition);
+			mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+			mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(actualPosition));
 	
-			Stuff::OBB boundingBox;
+			mc2::math::Obb boundingBox;
 			gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&shapeOrigin,&boundingBox);
 	
 			leftContrail->Execute(&info);
@@ -1017,12 +1018,12 @@ long Artillery::update (void)
 			actualPosition.y = lPosition.z;
 			actualPosition.z = lPosition.y;
  		
-			Stuff::LinearMatrix4D 	shapeOrigin;
+			glm::mat4 	shapeOrigin;
 				
-			shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-			shapeOrigin.BuildTranslation(actualPosition);
+			mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+			mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(actualPosition));
 	
-			Stuff::OBB boundingBox;
+			mc2::math::Obb boundingBox;
 			gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&shapeOrigin,&boundingBox);
 	
 			rightContrail->Execute(&info);
@@ -1047,15 +1048,15 @@ long Artillery::update (void)
 		// GOS Fx now.
 		if (hitEffect && hitEffect->IsExecuted())
 		{
-			Stuff::LinearMatrix4D 	shapeOrigin;
+			glm::mat4 	shapeOrigin;
 			
 			Stuff::Point3D actualPosition;
 			actualPosition.x = -position.x;
 			actualPosition.y = position.z;
 			actualPosition.z = position.y;
 
-			shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-			shapeOrigin.BuildTranslation(actualPosition);
+			mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+			mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(actualPosition));
 			
 			gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&shapeOrigin,NULL);
 			hitEffect->Start(&info);
@@ -1070,12 +1071,12 @@ long Artillery::update (void)
 			actualPosition.y = position.z;
 			actualPosition.z = position.y;
 		
-			Stuff::LinearMatrix4D 	shapeOrigin;
+			glm::mat4 	shapeOrigin;
 				
-			shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-			shapeOrigin.BuildTranslation(actualPosition);
+			mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+			mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(actualPosition));
 	
-			Stuff::OBB boundingBox;
+			mc2::math::Obb boundingBox;
 			gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&shapeOrigin,&boundingBox);
 	
 			bool result = hitEffect->Execute(&info);
@@ -1137,12 +1138,12 @@ long Artillery::update (void)
 			actualPosition.y = position.z;
 			actualPosition.z = position.y;
 		
-			Stuff::LinearMatrix4D 	shapeOrigin;
+			glm::mat4 	shapeOrigin;
 				
-			shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-			shapeOrigin.BuildTranslation(actualPosition);
+			mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+			mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(actualPosition));
 	
-			Stuff::OBB boundingBox;
+			mc2::math::Obb boundingBox;
 			gosFX::Effect::ExecuteInfo xinfo((Stuff::Time)scenarioTime,&shapeOrigin,&boundingBox);
 	
 			bool result = hitEffect->Execute(&xinfo);
@@ -1346,10 +1347,10 @@ void Artillery::render (void)
 			actualPosition.y = position.z;
 			actualPosition.z = position.y;
 			
-			Stuff::LinearMatrix4D 	shapeOrigin;
+			glm::mat4 	shapeOrigin;
 			
-			shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-			shapeOrigin.BuildTranslation(actualPosition);
+			mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+			mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(actualPosition));
 			
 			drawInfo.m_parentToWorld = &shapeOrigin;
 	 
@@ -1433,10 +1434,10 @@ void Artillery::render (void)
 			actualPosition.y = lPosition.z;
 			actualPosition.z = lPosition.y;
  			
-			Stuff::LinearMatrix4D 	shapeOrigin;
+			glm::mat4 	shapeOrigin;
 			
-			shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-			shapeOrigin.BuildTranslation(actualPosition);
+			mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+			mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(actualPosition));
 			
 			drawInfo.m_parentToWorld = &shapeOrigin;
 	 
@@ -1453,10 +1454,10 @@ void Artillery::render (void)
 			actualPosition.y = lPosition.z;
 			actualPosition.z = lPosition.y;
  			
-			Stuff::LinearMatrix4D 	shapeOrigin;
+			glm::mat4 	shapeOrigin;
 			
-			shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-			shapeOrigin.BuildTranslation(actualPosition);
+			mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+			mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(actualPosition));
 			
 			// cppcheck-suppress invalidLifetime ; drawInfo is re-pointed at this block's own matrix before Draw(), which copies it
 			drawInfo.m_parentToWorld = &shapeOrigin;
@@ -1785,15 +1786,15 @@ void Artillery::Load (ArtilleryData *data)
 
 		if (hitEffect)
 		{ 
-			Stuff::LinearMatrix4D 	shapeOrigin;
+			glm::mat4 	shapeOrigin;
 
 			Stuff::Point3D actualPosition;
 			actualPosition.x = -position.x;
 			actualPosition.y = position.z;
 			actualPosition.z = position.y;
 
-			shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-			shapeOrigin.BuildTranslation(actualPosition);
+			mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+			mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(actualPosition));
 
 			gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&shapeOrigin,NULL);
 			hitEffect->Start(&info);

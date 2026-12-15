@@ -66,6 +66,7 @@
 
 #ifndef MOVE_H
 #include"move.h"
+#include "math/stuff_glm_bridge.h"
 #endif
 
 //******************************************************************************************
@@ -1920,15 +1921,15 @@ bool GVAppearance::playDestruction (void)
 			MidLevelRenderer::MLRTexturePool::Instance->LoadImages();
 		
 			Stuff::Point3D			tPosition;
-			Stuff::LinearMatrix4D 	shapeOrigin;
-			Stuff::LinearMatrix4D	localToWorld;
+			glm::mat4 	shapeOrigin;
+			glm::mat4	localToWorld;
 			
 			tPosition.x = -position.x;
 			tPosition.y = position.z;
 			tPosition.z = position.y;
 			
-			shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-			shapeOrigin.BuildTranslation(tPosition);
+			mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+			mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(tPosition));
 			
 			gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&shapeOrigin,NULL);
 			destructFX->Start(&info);
@@ -2126,16 +2127,16 @@ long GVAppearance::render (long depthFixup)
 				drawInfo.m_state = mlrState;
 				drawInfo.m_clippingFlags = 0x0;
 	
-				Stuff::LinearMatrix4D 	shapeOrigin;
-				Stuff::LinearMatrix4D	localToWorld;
+				glm::mat4 	shapeOrigin;
+				glm::mat4	localToWorld;
 				Stuff::Point3D			tPosition;
 				
 				tPosition.x = -position.x;
 				tPosition.y = position.z;
 				tPosition.z = position.y;
 				
-				shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-				shapeOrigin.BuildTranslation(tPosition);
+				mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+				mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(tPosition));
 				
 				drawInfo.m_parentToWorld = &shapeOrigin;
 				
@@ -2159,22 +2160,22 @@ long GVAppearance::render (long depthFixup)
 					drawInfo.m_state = mlrState;
 					drawInfo.m_clippingFlags = 0x0;
 
-					Stuff::LinearMatrix4D 	shapeOrigin;
-					Stuff::LinearMatrix4D	localToWorld;
-					Stuff::LinearMatrix4D	localResult;
+					glm::mat4 	shapeOrigin;
+					glm::mat4	localToWorld;
+					glm::mat4	localResult;
 							
 					Stuff::Point3D wakePos;
 					wakePos.x = -position.x;
 					wakePos.y = Terrain::waterElevation;
 					wakePos.z = position.y;
 					
-					shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-					shapeOrigin.BuildTranslation(wakePos);
+					mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+					mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(wakePos));
 							
-					Stuff::UnitQuaternion effectRot;
-					effectRot = Stuff::EulerAngles(90.0f * DEGREES_TO_RADS,rotation * DEGREES_TO_RADS,0.0f);
-					localToWorld.Multiply(gosFX::Effect_Against_Motion,effectRot);
-					localResult.Multiply(localToWorld,shapeOrigin);
+					glm::quat effectRot;
+					effectRot = mc2::math::quatFromEuler(mc2::math::Euler(90.0f * DEGREES_TO_RADS,rotation * DEGREES_TO_RADS,0.0f));
+					localToWorld = mc2::math::multiply(gosFX::Effect_Against_Motion, effectRot);
+					localResult = mc2::math::multiplyAffine(localToWorld, shapeOrigin);
 		
 					drawInfo.m_parentToWorld = &localResult;
 					if (!MLRVertexLimitReached)
@@ -2194,9 +2195,9 @@ long GVAppearance::render (long depthFixup)
 					drawInfo.m_state = mlrState;
 					drawInfo.m_clippingFlags = 0x0;
 
-					Stuff::LinearMatrix4D 	shapeOrigin;
-					Stuff::LinearMatrix4D	localToWorld;
-					Stuff::LinearMatrix4D	localResult;
+					glm::mat4 	shapeOrigin;
+					glm::mat4	localToWorld;
+					glm::mat4	localResult;
 							
 					if (dustNodeIndex == -1)
 						dustNodeIndex = gvShape->GetNodeNameId("dust_body");
@@ -2208,13 +2209,13 @@ long GVAppearance::render (long depthFixup)
 					wakePos.y = dustPos.z;
 					wakePos.z = dustPos.y;
 					
-					shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-					shapeOrigin.BuildTranslation(wakePos);
+					mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+					mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(wakePos));
 							
-					Stuff::UnitQuaternion effectRot;
-					effectRot = Stuff::EulerAngles(0.0f,rotation * DEGREES_TO_RADS,0.0f);
-					localToWorld.Multiply(gosFX::Effect_Against_Motion,effectRot);
-					localResult.Multiply(localToWorld,shapeOrigin);
+					glm::quat effectRot;
+					effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,rotation * DEGREES_TO_RADS,0.0f));
+					localToWorld = mc2::math::multiply(gosFX::Effect_Against_Motion, effectRot);
+					localResult = mc2::math::multiplyAffine(localToWorld, shapeOrigin);
 		
 					drawInfo.m_parentToWorld = &localResult;
 					if (!MLRVertexLimitReached)
@@ -2235,9 +2236,9 @@ long GVAppearance::render (long depthFixup)
 					drawInfo.m_state = mlrState;
 					drawInfo.m_clippingFlags = 0x0;
 
-					Stuff::LinearMatrix4D 	shapeOrigin;
-					Stuff::LinearMatrix4D	localToWorld;
-					Stuff::LinearMatrix4D	localResult;
+					glm::mat4 	shapeOrigin;
+					glm::mat4	localToWorld;
+					glm::mat4	localResult;
 							
 					if (activityNodeIndex == -1)
 						activityNodeIndex = gvShape->GetNodeNameId("activity_node");
@@ -2248,14 +2249,14 @@ long GVAppearance::render (long depthFixup)
 					wakePos.y = dustPos.z;
 					wakePos.z = dustPos.y;
 					
-					shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-					shapeOrigin.BuildTranslation(wakePos);
+					mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+					mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(wakePos));
 					
 					/*		
-					Stuff::UnitQuaternion effectRot;
-					effectRot = Stuff::EulerAngles(0.0f,rotation * DEGREES_TO_RADS,0.0f);
-					localToWorld.Multiply(gosFX::Effect_Against_Motion,effectRot);
-					localResult.Multiply(localToWorld,shapeOrigin);
+					glm::quat effectRot;
+					effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,rotation * DEGREES_TO_RADS,0.0f));
+					localToWorld = mc2::math::multiply(gosFX::Effect_Against_Motion, effectRot);
+					localResult = mc2::math::multiplyAffine(localToWorld, shapeOrigin);
 					*/
 		
 					drawInfo.m_parentToWorld = &shapeOrigin;
@@ -2438,18 +2439,18 @@ void GVAppearance::updateGeometry (void)
 	// Update GOSFX
 	if (destructFX && destructFX->IsExecuted())
 	{
-		Stuff::LinearMatrix4D 	shapeOrigin;
-		Stuff::LinearMatrix4D 	localToWorld;
+		glm::mat4 	shapeOrigin;
+		glm::mat4 	localToWorld;
 		Stuff::Point3D			tPosition;
 			
-		shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-		shapeOrigin.BuildTranslation(tPosition);
+		mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+		mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(tPosition));
 
 		tPosition.x = -position.x;
 		tPosition.y = position.z;
 		tPosition.z = position.y;
 		
-		Stuff::OBB boundingBox;
+		mc2::math::Obb boundingBox;
 		gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&shapeOrigin,&boundingBox);
 
 		bool result = destructFX->Execute(&info);
@@ -2463,24 +2464,24 @@ void GVAppearance::updateGeometry (void)
 	
 	if (waterWake && isWaking)
 	{
-		Stuff::LinearMatrix4D 	shapeOrigin;
-		Stuff::LinearMatrix4D	localToWorld;
-		Stuff::LinearMatrix4D	localResult;
+		glm::mat4 	shapeOrigin;
+		glm::mat4	localToWorld;
+		glm::mat4	localResult;
 				
 		Stuff::Point3D wakePos;
 		wakePos.x = -position.x;
 		wakePos.y = Terrain::waterElevation;
 		wakePos.z = position.y;
 		
- 		shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-		shapeOrigin.BuildTranslation(wakePos);
+ 		mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+		mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(wakePos));
 				
-		Stuff::UnitQuaternion effectRot;
-		effectRot = Stuff::EulerAngles(90.0f * DEGREES_TO_RADS,rotation * DEGREES_TO_RADS,0.0f);
-		localToWorld.Multiply(gosFX::Effect_Against_Motion,effectRot);
-		localResult.Multiply(localToWorld,shapeOrigin);
+		glm::quat effectRot;
+		effectRot = mc2::math::quatFromEuler(mc2::math::Euler(90.0f * DEGREES_TO_RADS,rotation * DEGREES_TO_RADS,0.0f));
+		localToWorld = mc2::math::multiply(gosFX::Effect_Against_Motion, effectRot);
+		localResult = mc2::math::multiplyAffine(localToWorld, shapeOrigin);
 		
- 		Stuff::OBB boundingBox;
+ 		mc2::math::Obb boundingBox;
 		gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&localResult,&boundingBox);
 		
 		waterWake->Execute(&info);
@@ -2500,9 +2501,9 @@ void GVAppearance::updateGeometry (void)
 		
 		if (!dustCloudStart)
 		{
-			Stuff::LinearMatrix4D 	shapeOrigin;
-			Stuff::LinearMatrix4D	localToWorld;
-			Stuff::LinearMatrix4D	localResult;
+			glm::mat4 	shapeOrigin;
+			glm::mat4	localToWorld;
+			glm::mat4	localResult;
 					
 			if (dustNodeIndex == -1)
 				dustNodeIndex = gvShape->GetNodeNameId("dust_body");
@@ -2514,13 +2515,13 @@ void GVAppearance::updateGeometry (void)
 			wakePos.y = dustPos.z;
 			wakePos.z = dustPos.y;
  			
-			shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-			shapeOrigin.BuildTranslation(wakePos);
+			mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+			mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(wakePos));
 					
-			Stuff::UnitQuaternion effectRot;
-			effectRot = Stuff::EulerAngles(0.0f,rotation * DEGREES_TO_RADS,0.0f);
-			localToWorld.Multiply(gosFX::Effect_Against_Motion,effectRot);
-			localResult.Multiply(localToWorld,shapeOrigin);
+			glm::quat effectRot;
+			effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,rotation * DEGREES_TO_RADS,0.0f));
+			localToWorld = mc2::math::multiply(gosFX::Effect_Against_Motion, effectRot);
+			localResult = mc2::math::multiplyAffine(localToWorld, shapeOrigin);
 				
 			gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&localResult,NULL);
 	
@@ -2528,9 +2529,9 @@ void GVAppearance::updateGeometry (void)
 			dustCloudStart = true;
 		}
 	
-		Stuff::LinearMatrix4D 	shapeOrigin;
-		Stuff::LinearMatrix4D	localToWorld;
-		Stuff::LinearMatrix4D	localResult;
+		glm::mat4 	shapeOrigin;
+		glm::mat4	localToWorld;
+		glm::mat4	localResult;
 				
 		if (dustNodeIndex == -1)
 			dustNodeIndex = gvShape->GetNodeNameId("dust_body");
@@ -2542,15 +2543,15 @@ void GVAppearance::updateGeometry (void)
 		wakePos.y = dustPos.z;
 		wakePos.z = dustPos.y;
 		
- 		shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-		shapeOrigin.BuildTranslation(wakePos);
+ 		mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+		mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(wakePos));
 				
-		Stuff::UnitQuaternion effectRot;
-		effectRot = Stuff::EulerAngles(0.0f,rotation * DEGREES_TO_RADS,0.0f);
-		localToWorld.Multiply(gosFX::Effect_Against_Motion,effectRot);
-		localResult.Multiply(localToWorld,shapeOrigin);
+		glm::quat effectRot;
+		effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,rotation * DEGREES_TO_RADS,0.0f));
+		localToWorld = mc2::math::multiply(gosFX::Effect_Against_Motion, effectRot);
+		localResult = mc2::math::multiplyAffine(localToWorld, shapeOrigin);
 		
- 		Stuff::OBB boundingBox;
+ 		mc2::math::Obb boundingBox;
 		gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&localResult,&boundingBox);
 		
 		dustCloud->Execute(&info);
@@ -2558,9 +2559,9 @@ void GVAppearance::updateGeometry (void)
 	
 	if (activity && isActivitying)
 	{
- 		Stuff::LinearMatrix4D 	shapeOrigin;
-		Stuff::LinearMatrix4D	localToWorld;
-		Stuff::LinearMatrix4D	localResult;
+ 		glm::mat4 	shapeOrigin;
+		glm::mat4	localToWorld;
+		glm::mat4	localResult;
 				
 		if (activityNodeIndex == -1)
 			activityNodeIndex = gvShape->GetNodeNameId("activity_node");
@@ -2572,17 +2573,17 @@ void GVAppearance::updateGeometry (void)
 		wakePos.y = dustPos.z;
 		wakePos.z = dustPos.y;
 		
- 		shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-		shapeOrigin.BuildTranslation(wakePos);
+ 		mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+		mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(wakePos));
 				
 		/*
-		Stuff::UnitQuaternion effectRot;
-		effectRot = Stuff::EulerAngles(0.0f,rotation * DEGREES_TO_RADS,0.0f);
-		localToWorld.Multiply(gosFX::Effect_Against_Motion,effectRot);
-		localResult.Multiply(localToWorld,shapeOrigin);
+		glm::quat effectRot;
+		effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,rotation * DEGREES_TO_RADS,0.0f));
+		localToWorld = mc2::math::multiply(gosFX::Effect_Against_Motion, effectRot);
+		localResult = mc2::math::multiplyAffine(localToWorld, shapeOrigin);
 		*/
 		
- 		Stuff::OBB boundingBox;
+ 		mc2::math::Obb boundingBox;
 		gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&shapeOrigin,&boundingBox);
 		
 		activity->Execute(&info);
@@ -2796,22 +2797,22 @@ void GVAppearance::startWaterWake (void)
 	
 	if (waterWake && !isWaking)		//Start the effect if we are not running it yet!!
 	{
-		Stuff::LinearMatrix4D 	shapeOrigin;
-		Stuff::LinearMatrix4D	localToWorld;
-		Stuff::LinearMatrix4D	localResult;
+		glm::mat4 	shapeOrigin;
+		glm::mat4	localToWorld;
+		glm::mat4	localResult;
 				
 		Stuff::Point3D wakePos;
 		wakePos.x = -position.x;
 		wakePos.y = Terrain::waterElevation;	//Wake is at Water Level!
 		wakePos.z = position.y;
 		
- 		shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-		shapeOrigin.BuildTranslation(wakePos);
+ 		mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+		mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(wakePos));
 				
-		Stuff::UnitQuaternion effectRot;
-		effectRot = Stuff::EulerAngles(90.0f * DEGREES_TO_RADS,rotation * DEGREES_TO_RADS,0.0f);
-		localToWorld.Multiply(gosFX::Effect_Against_Motion,effectRot);
-		localResult.Multiply(localToWorld,shapeOrigin);
+		glm::quat effectRot;
+		effectRot = mc2::math::quatFromEuler(mc2::math::Euler(90.0f * DEGREES_TO_RADS,rotation * DEGREES_TO_RADS,0.0f));
+		localToWorld = mc2::math::multiply(gosFX::Effect_Against_Motion, effectRot);
+		localResult = mc2::math::multiplyAffine(localToWorld, shapeOrigin);
 			
  		gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&localResult,NULL);
 
@@ -2864,9 +2865,9 @@ void GVAppearance::startActivity (long effectId, bool loop)
 	
 	if (!isActivitying && activity)		//Start the effect if we are not running it yet!!
 	{
-		Stuff::LinearMatrix4D 	shapeOrigin;
-		Stuff::LinearMatrix4D	localToWorld;
-		Stuff::LinearMatrix4D	localResult;
+		glm::mat4 	shapeOrigin;
+		glm::mat4	localToWorld;
+		glm::mat4	localResult;
 		
 		if (activityNodeIndex == -1)
 			activityNodeIndex = gvShape->GetNodeNameId("activity_node");
@@ -2878,14 +2879,14 @@ void GVAppearance::startActivity (long effectId, bool loop)
 		wakePos.y = nodePos.z;	//Wake is at Water Level!
 		wakePos.z = nodePos.y;
 		
- 		shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-		shapeOrigin.BuildTranslation(wakePos);
+ 		mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+		mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(wakePos));
 				
 		/*
-		Stuff::UnitQuaternion effectRot;
-		effectRot = Stuff::EulerAngles(0.0f,rotation * DEGREES_TO_RADS,0.0f);
-		localToWorld.Multiply(gosFX::Effect_Against_Motion,effectRot);
-		localResult.Multiply(localToWorld,shapeOrigin);
+		glm::quat effectRot;
+		effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,rotation * DEGREES_TO_RADS,0.0f));
+		localToWorld = mc2::math::multiply(gosFX::Effect_Against_Motion, effectRot);
+		localResult = mc2::math::multiplyAffine(localToWorld, shapeOrigin);
 		*/
 			
  		gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&shapeOrigin,NULL);

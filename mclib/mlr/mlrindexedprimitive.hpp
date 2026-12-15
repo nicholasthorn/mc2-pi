@@ -86,7 +86,7 @@ namespace MidLevelRenderer {
 			Transform(Stuff::Matrix4D*);
 
 		virtual void
-			TransformNoClip(Stuff::Matrix4D*, GOSVertexPool*) = 0;
+			TransformNoClip(glm::mat4*, GOSVertexPool*) = 0;
 
 	//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 	// Testing

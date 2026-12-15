@@ -57,6 +57,7 @@
 
 #include"objectappearance.h"
 #include<utils/str_bounded.h>
+#include "math/stuff_glm_bridge.h"
 
 extern unsigned long NextIdNumber;
 extern float worldUnitsPerMeter;
@@ -521,17 +522,17 @@ long TerrainObject::update (void) {
 			if (bldgDustPoofEffect && bldgDustPoofEffect->IsExecuted())
 			{
 				Stuff::Point3D			actualPosition;
-				Stuff::LinearMatrix4D 	shapeOrigin;
-				Stuff::LinearMatrix4D 	localToWorld;
+				glm::mat4 	shapeOrigin;
+				glm::mat4 	localToWorld;
 					
 				actualPosition.x = -position.x;
 				actualPosition.y = position.z;
 				actualPosition.z = position.y;
 			
- 				shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-				shapeOrigin.BuildTranslation(actualPosition);
+ 				mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+				mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(actualPosition));
 		
-				Stuff::OBB boundingBox;
+				mc2::math::Obb boundingBox;
 				gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&shapeOrigin,&boundingBox);
 		
 				bool result = bldgDustPoofEffect->Execute(&info);
@@ -599,15 +600,15 @@ void TerrainObject::render (void) {
 		if (bldgDustPoofEffect && bldgDustPoofEffect->IsExecuted())
 		{
 			Stuff::Point3D			actualPosition;
-			Stuff::LinearMatrix4D 	shapeOrigin;
-			Stuff::LinearMatrix4D	localToWorld;
+			glm::mat4 	shapeOrigin;
+			glm::mat4	localToWorld;
 
 			actualPosition.x = -position.x;
 			actualPosition.y = position.z;
 			actualPosition.z = position.y;
 							
- 			shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-			shapeOrigin.BuildTranslation(actualPosition);
+ 			mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+			mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(actualPosition));
 				
 			drawInfo.m_parentToWorld = &shapeOrigin;
 	 
@@ -862,15 +863,15 @@ long TerrainObject::handleWeaponHit (WeaponShotInfoPtr shotInfo, bool addMultipl
 						if (bldgDustPoofEffect)
 						{
 							Stuff::Point3D			actualPosition;
-							Stuff::LinearMatrix4D 	shapeOrigin;
-							Stuff::LinearMatrix4D	localToWorld;
+							glm::mat4 	shapeOrigin;
+							glm::mat4	localToWorld;
 							
 							actualPosition.x = -position.x;
 							actualPosition.y = position.z;
 							actualPosition.z = position.y;
 							
-							shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-							shapeOrigin.BuildTranslation(actualPosition);
+							mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+							mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(actualPosition));
 							
 							gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&shapeOrigin,NULL);
 							bldgDustPoofEffect->Start(&info);

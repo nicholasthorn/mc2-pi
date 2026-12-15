@@ -20,7 +20,7 @@ MLRTexture::MLRTexture(MemoryStream *stream)
 	textureNameHashValue = 0;
 	instance = 0;
 	textureHandle = 0;
-	textureMatrix = AffineMatrix4D::Identity;
+	textureMatrix = glm::mat4(1.0f);
 	textureMatrixIsIdentity = true;
 	image = NULL;
 	thePool = NULL;
@@ -47,7 +47,7 @@ MLRTexture::MLRTexture(
 
 	instance = _instance;
 
-	textureMatrix = AffineMatrix4D::Identity;
+	textureMatrix = glm::mat4(1.0f);
 	textureMatrixIsIdentity = true;
 
 	image = thePool->GetImage(textureName);
@@ -76,7 +76,7 @@ MLRTexture::MLRTexture(
 
 	instance = 0;
 
-	textureMatrix = AffineMatrix4D::Identity;
+	textureMatrix = glm::mat4(1.0f);
 	textureMatrixIsIdentity = true;
 
 	hint = _hint;
