@@ -174,9 +174,11 @@ Three PRs, each behind defaults that play exactly as today.
     all the player's) and the weapon ranges (`code/weapon_ranges.h`: the
     to-hit gate, the fire ranges the AI plans with, turrets) are built.
     Their turrets check a hit against the stock range whatever the rule;
-    ours use the rule's, within the turret type's `AttackRadius`. Heat generation and dissipation have nothing to
-    act on here: they scale the heat of the remaster's alpha strike, and
-    ours (`MissionInterfaceManager::alphaStrike`) is the 2001 empty stub.
+    ours use the rule's, within the turret type's `AttackRadius`. A low
+    damage scale rounds the weakest hits down to nothing (at 10%, those
+    under 2.5 points), as theirs does. Heat generation and dissipation have nothing to act on
+    here: they scale the heat of the remaster's alpha strike, and ours
+    (`MissionInterfaceManager::alphaStrike`) is the 2001 empty stub.
   - Every other rule shows greyed "(not yet active)", as theirs.
 - Tests: the dialog's row table and value cycling are pure
   (`test_game_rules` already pins `kRuleOfRow`); each live rule gets a test

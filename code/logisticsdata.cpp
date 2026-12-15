@@ -2915,8 +2915,9 @@ void	LogisticsData::publishRules( const mc2::rules::GameRules& rules )
 	const mc2::rules::GameRules published = mc2::rules::rulesToPublish( networked, rules );
 	mc2::rules::publish( published );
 	if ( !( published == mc2::rules::GameRules{} ) )
-		MC2_LOG( Io, Info, "[GAME_RULES] snapshot ai={} calledShots={} pilotSkillWeight={} salvage={} cbillMultiplier={}",
-			published.ai, published.calledShots, published.pilotSkillWeight, published.salvage, published.cbillMultiplier );
+		MC2_LOG( Io, Info, "[GAME_RULES] snapshot ai={} calledShots={} pilotSkillWeight={} salvage={} cbillMultiplier={} damageScale={} weaponRanges={}",
+			published.ai, published.calledShots, published.pilotSkillWeight, published.salvage, published.cbillMultiplier,
+			published.damageScale, mc2::rules::rangesAreStock( published.weaponRange ) ? "stock" : "custom" );
 	else if ( networked && !( rules == mc2::rules::GameRules{} ) )
 		MC2_LOG( Io, Warn, "[GAME_RULES] networked game: the campaign's rules are set aside, every peer plays stock" );
 }
