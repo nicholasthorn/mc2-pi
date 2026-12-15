@@ -26,7 +26,7 @@ P("MC2_NET_LOSS_PERCENT", Float, 0.0, "gameos", "", "Test: when set, fake send p
 P("MC2_NET_RESULTS_FRAMES", Int, 1, "code", "", "Frames the network results screen is shown for in a scripted run, at least 1 (multplyr.cpp).", verified),
 P("MC2_OFFMAP_AFTER", Float, 0.0, "code", "", "When set: report units off the map once the mission clock passes this many seconds (mission.cpp).", verified),
 L(Lead1, "MC2_OFFMAP_REPORT", Bool, false, "code", "", "=1: report units off the map when a mission starts (mission.cpp).", verified),
-L(Lead1, "MC2_OVERLAY_TEST", Bool, false, "gameos", "", "=1: open the overlay's test screen at start, to try the pointer and text on a display (gos_overlay.cpp).", verified),
+L(Lead1, "MC2_OVERLAY_TEST", Bool, false, "gameos", "", "=1: open the overlay's test screen at start, to try the pointer and text on a display (gos_overlay_test.cpp).", verified),
 L(Lead1, "MC2_PATH_WORKER", Bool, false, "gameos", "", "When set: =1 forces the path worker thread on, anything else off; unset follows the VR logic step (gameos_graphics.cpp).", verified),
 G("MC2_PERF_ACK", String, "", "gameos", "", "bench.sh --perf: FIFO perf acknowledges control commands on (gameosmain.cpp).", verified),
 G("MC2_PERF_CTL", String, "", "gameos", "", "bench.sh --perf: perf's control FIFO; gameplay frames only are sampled (gameosmain.cpp).", verified),

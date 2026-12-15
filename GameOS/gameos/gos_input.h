@@ -10,6 +10,9 @@ enum KeyState {
     KS_RELEASED // just released
 };
 
+// takes KeyboardInfo::last_state_'s bytes too
+inline bool isDown(int state) { return state == KS_PRESSED || state == KS_HELD; }
+
 struct MouseInfo {
     MouseInfo();
 

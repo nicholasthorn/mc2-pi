@@ -929,6 +929,9 @@ int main(int argc, char** argv)
     bool stepped = false;
     bool input_used = true;     // the last input sample went to a game step
 
+    if(mc2::gate::get<"MC2_OVERLAY_TEST">())
+        gos_overlay::openTest();
+
     while( !g_exit ) {
 
 		uint64_t start_tick = timing::gettickcount();
@@ -966,6 +969,7 @@ int main(int argc, char** argv)
                 gos_RenderUpdateDebugInput();
             } else {
                 Environment.DoGameLogic();
+                gos_overlay::update();
                 g_logic_since_sample = true;
             }
         }

@@ -14,19 +14,15 @@ namespace overlay_layout {
 constexpr float kHeight = 600.0f;
 
 struct Layout {
-    float width = 0.0f, height = 0.0f;      // the game's screen, in units
+    float width = 0.0f;                     // the game's screen, in units; kHeight high
     float scaleX = 1.0f, scaleY = 1.0f;     // window pixels per unit
     float left = 0.0f, top = 0.0f;          // the game's screen in the window, pixels from the top left
-    float windowWidth = 0.0f, windowHeight = 0.0f;  // the whole window, in units
     bool valid = false;                     // false: no window to draw in yet
 };
 
 // viewport: the game's screen in the window, as gos_GetWindowViewport gives
 // it (x, y from the bottom left, width, height).
 Layout make(int drawableWidth, int drawableHeight, const int viewport[4], int gameWidth, int gameHeight);
-
-// a position in window pixels (y down) as units across the game's screen
-void toUnits(const Layout& layout, float pixelX, float pixelY, float& x, float& y);
 
 // Font pixels per unit: the larger scale, in quarter steps so that resizing a
 // window does not rebuild the font every frame, from 1 to 4.
