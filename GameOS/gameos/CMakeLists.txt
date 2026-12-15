@@ -14,6 +14,8 @@ set(SOURCES ${SOURCES}
     gos_input.cpp
     gos_net.cpp
     gos_net_lan.cpp
+    gos_overlay.cpp
+    gos_overlay_gl.cpp
 
     utils/stream.cpp
     utils/camera.cpp
@@ -25,6 +27,7 @@ set(SOURCES ${SOURCES}
     utils/pe_strings.cpp
     utils/mod_layers.cpp
     utils/mod_picker.cpp
+    utils/overlay_layout.cpp
     gos_mods.cpp
     utils/str_bounded.cpp
     utils/stereo.cpp
@@ -81,7 +84,17 @@ add_library(mc2_log STATIC utils/mc2log.cpp)
 target_link_libraries(mc2_log PUBLIC mc2_gate)
 set_source_files_properties(utils/mc2log.cpp PROPERTIES COMPILE_OPTIONS "${MC2_STRICT_WARNINGS}")
 
+# Dear ImGui (thirdparty/imgui), for the overlay screens. Its GL backend is in
+# gos_overlay_gl.cpp.
+set(_mc2_imgui_dir "${CMAKE_SOURCE_DIR}/thirdparty/imgui")
+add_library(mc2_imgui STATIC ${_mc2_imgui_dir}/imgui.cpp ${_mc2_imgui_dir}/imgui_draw.cpp
+    ${_mc2_imgui_dir}/imgui_tables.cpp ${_mc2_imgui_dir}/imgui_widgets.cpp)
+# every file that includes imgui.h must see the same set of these
+target_compile_definitions(mc2_imgui PUBLIC IMGUI_DISABLE_OBSOLETE_FUNCTIONS)
+target_include_directories(mc2_imgui SYSTEM PUBLIC "${_mc2_imgui_dir}")
+
 add_library(gameos ${SOURCES})
+target_link_libraries(gameos PUBLIC mc2_imgui)
 target_link_libraries(gameos PUBLIC SDL3::SDL3 SDL3_mixer::SDL3_mixer)
 target_link_libraries(gameos PUBLIC mc2_gate mc2_log)	# Gates/: the MC2_* switches
 if(MSVC)
@@ -98,7 +111,7 @@ target_link_libraries(gameos_main PUBLIC mc2_gate mc2_log)
 set_source_files_properties(utils/pixel_repack.cpp utils/audio_pan.cpp utils/frame_stats.cpp utils/tga_writer.cpp
     utils/jpeg_decode.cpp utils/pe_strings.cpp utils/str_bounded.cpp utils/stereo.cpp utils/vr_eye.cpp utils/vr_controls.cpp utils/table_anchor.cpp utils/ar_view.cpp utils/touch_gestures.cpp utils/touch_bar.cpp utils/args_file.cpp utils/data_manifest.cpp utils/screen_fit.cpp utils/mod_layers.cpp utils/mod_picker.cpp gos_mods.cpp
     utils/log_file.cpp android_data.cpp gos_logfile.cpp gos_net.cpp gos_net_lan.cpp gos_touch.cpp
-    gos_screen_keyboard.cpp utils/screen_keyboard.cpp
+    gos_screen_keyboard.cpp utils/screen_keyboard.cpp gos_overlay.cpp utils/overlay_layout.cpp
     PROPERTIES COMPILE_OPTIONS "${MC2_STRICT_WARNINGS}")
 if(MC2_NET)
     set_source_files_properties(gos_net_gns.cpp PROPERTIES COMPILE_OPTIONS "${MC2_GNS_CALLER_OPTIONS}")

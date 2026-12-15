@@ -246,6 +246,15 @@ void hideButton(int index) {
         g_mouse_info.button_state_[index] = KS_FREE;
 }
 
+void hideAll() {
+    for(KeyState& state : g_mouse_info.button_state_)
+        state = KS_FREE;
+    g_mouse_info.wheel_vert_ = g_mouse_info.wheel_hor_ = 0.0f;
+    for(uint8_t& state : g_keyboard_info.last_state_)
+        state = KS_FREE;
+    g_keyboard_info.first_pressed_ = -1;
+}
+
 uint32_t keyboardSamples() {
     return g_keyboard_samples;
 }

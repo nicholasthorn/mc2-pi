@@ -15,6 +15,7 @@
 #endif
 #include "gos_input.h"
 #include "gos_touch.h"
+#include "gos_overlay.h"
 #include "gos_screen_keyboard.h"
 #include "android_data.h"
 #include "gos_logfile.h"
@@ -593,6 +594,8 @@ static void process_events( bool sample, bool reset ) {
         gos_screen_keyboard::sample(g_logic_since_sample);
         g_logic_since_sample = false;
         input::updateKeyboardState();
+        // an open overlay screen takes them all
+        gos_overlay::sample();
     }
 }
 

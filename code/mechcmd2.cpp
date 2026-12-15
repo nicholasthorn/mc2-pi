@@ -86,6 +86,7 @@ extern CPrefs prefs;
 
 #include "platform_str.h"
 #include "gos_mods.h"
+#include "gos_overlay.h"
 #include<utils/str_bounded.h>
 
 //------------------------------------------------------------------------------------------------------------
@@ -796,7 +797,8 @@ void __stdcall UpdateRenderers()
 		{
 			drawScreenKeyboard();
 
-			userInput->render();
+			if (!gos_overlay::isOpen())	// it draws the cursor itself, over its screen
+				userInput->render();
 
 			DEBUGWINS_render();
 		}

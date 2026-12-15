@@ -24,6 +24,7 @@
 #include "utils/timing.h"
 #include "gos_render.h"
 #include "gos_ar.h"
+#include "gos_overlay.h"
 #include "gos_xr.h"
 #include "utils/vr_eye.h"
 #include "utils/screen_fit.h"
@@ -2720,6 +2721,7 @@ void gos_DestroyRenderer() {
 
     graphics::RenderContextHandle ctx = g_gos_renderer->getRenderContextHandle();
 
+    gos_overlay::shutdown();
     g_gos_renderer->destroy();
     delete g_gos_renderer;
 
@@ -2735,6 +2737,7 @@ void gos_RendererBeginFrame() {
 void gos_RendererEndFrame() {
     gosASSERT(g_gos_renderer);
     g_gos_renderer->drawMerged();
+    gos_overlay::render();
     g_gos_renderer->endFrame();
 }
 

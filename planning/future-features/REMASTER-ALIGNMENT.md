@@ -22,8 +22,8 @@ Status: in progress; the table below is the summary (updated 2026-12-14). Writte
 | 13 File splits | all five splits in review as stacked PRs (`FILE-SPLITS.md`) | | #272, #273, #275, #276, #277 |
 | 14 Pure-logic headers | landed (taken as MIT under their `LICENSES.md`) | #232 | |
 | 15 30 Hz tick | not started | | |
-| 16 Battle Value, rules, Magic AI | Magic AI, spec, mech-bay Battle Value, the rules core, the live AI / C-Bill / salvage rules, the saved brain library, pilot skill weight and called shots landed; the damage and weapon range knobs open; the heat knobs need alpha-strike heat (not ported); the rules screen with item 17 | #230, #231, #235, #250, #264, #269, #282 | #286 |
-| 17 ImGui | not started | | |
+| 16 Battle Value, rules, Magic AI | Magic AI, spec, mech-bay Battle Value, the rules core, the live AI / C-Bill / salvage rules, the saved brain library, pilot skill weight, called shots, damage and weapon ranges landed; the heat knobs need alpha-strike heat (not ported); the rules screen with item 17 | #230, #231, #235, #250, #264, #269, #282, #286 | |
+| 17 ImGui | the overlay (`gos_overlay`) in review; then the GAME RULES screen on it | | feature/imgui-overlay |
 | 18 KTX2 and glTF | not started | | |
 | 19 Movies, crash reporter, editors | not started | | |
 
@@ -262,6 +262,12 @@ or layout around it move towards theirs.
     overlays (decided 2026-12-14).*
 17. **ImGui overlays** (M): options window, mod and campaign picker, and
     the GAME RULES dialog of item 16; ImGui has a GL3/GLES3 backend.
+    *Status: the overlay itself (`GameOS/gameos/gos_overlay.h`): ImGui
+    1.91.8, the remaster's version, unmodified in `thirdparty/imgui`, drawn
+    last into the interface's frame, which VR shows on its panel, and fed
+    from the pointer GameOS already gives the game (mouse, finger or VR
+    controller) instead of ImGui's SDL backend. Modal: the game sees no
+    buttons or keys meanwhile. `MC2_OVERLAY_TEST=1` opens a test screen.*
 18. **KTX2 textures and glTF models** from their content cooker (M to L).
     Their textures are BC-compressed: desktop GL can use them, GLES on the
     Pi and Quest cannot, so mobile needs ASTC or ETC2 cooked separately.
