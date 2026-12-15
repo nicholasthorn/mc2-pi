@@ -201,10 +201,10 @@ void
 
 	for(i=0,j=0;i<numPrimitives;++i,j+=3)
 	{
-		facePlanes[i].BuildPlane(
-			coords[index[j]],
-			coords[index[j+1]],
-			coords[index[j+2]]
+		facePlanes[i].buildPlane(
+			mc2::math::toGlm(coords[index[j]]),
+			mc2::math::toGlm(coords[index[j+1]]),
+			mc2::math::toGlm(coords[index[j+2]])
 		);
 
 		;
@@ -220,7 +220,7 @@ int
 
 	int ret = 0;
 	unsigned char *iPtr;
-	Plane *p;
+	const mc2::math::Plane *p;
 
 	if(numOfTriangles <= 0)
 	{
@@ -242,7 +242,7 @@ int
 		memset(iPtr, 0, numOfTriangles);
 		for(int i=numOfTriangles-1;i>=0;p--,i--)
 		{
-			if(p->GetDistanceTo(u)>= 0.0f)
+			if(p->distanceTo(mc2::math::toGlm(u))>= 0.0f)
 			{
 				iPtr[i] = (unsigned char)(ret = 1);
 			}
@@ -474,7 +474,7 @@ void
 					continue;
 				}
 
-				f = facePlanes[i].GetDistanceTo(lightPosInShape);
+				f = facePlanes[i].distanceTo(mc2::math::toGlm(lightPosInShape));
 				
 				lm = false;
 
@@ -483,7 +483,7 @@ void
 					rhf = 1.0f/f;
 
 					matrix = LinearMatrix4D::Identity;
-					matrix.AlignLocalAxisToWorldVector(facePlanes[i].normal, Z_Axis, X_Axis, Y_Axis);
+					matrix.AlignLocalAxisToWorldVector(mc2::math::toVector3D(facePlanes[i].normal), Z_Axis, X_Axis, Y_Axis);
 					matrix.GetLocalLeftInWorld(&left);
 					matrix.GetLocalUpInWorld(&up);
 					matrix.GetLocalForwardInWorld(&forward);
@@ -545,7 +545,7 @@ void
 					SPEW(("micgaert", "vertex2 = %f,%f,%f", vec.x, vec.y, vec.z));
 					vec = coords[index[j+2]];
 					SPEW(("micgaert", "vertex3 = %f,%f,%f", vec.x, vec.y, vec.z));
-					vec = facePlanes[i].normal;
+					vec = mc2::math::toVector3D(facePlanes[i].normal);
 					SPEW(("micgaert", "normal = %f,%f,%f", vec.x, vec.y, vec.z));
 					SPEW(("micgaert", "forward = %f,%f,%f", forward.x, forward.y, forward.z));
 					SPEW(("micgaert", "distance = %f", f));
@@ -608,7 +608,7 @@ void
 
 				lm = false;
 
-				if(!facePlanes[i].IsSeenBy(lightPosInShape))
+				if(!facePlanes[i].isSeenBy(mc2::math::toGlm(lightPosInShape)))
 				{
 					continue;
 				}
@@ -759,7 +759,7 @@ void
 	#endif
 				}
 	#if SPEW_AWAY
-				Vector3D vec = facePlanes[i].normal;
+				Vector3D vec = mc2::math::toVector3D(facePlanes[i].normal);
 				SPEW(("micgaert", "normal = %f,%f,%f", vec.x, vec.y, vec.z));
 				SPEW(("micgaert", "forward = %f,%f,%f", forward.x, forward.y, forward.z));
 				SPEW(("micgaert", "left = %f,%f,%f", left.x, left.y, left.z));
@@ -852,178 +852,6 @@ void
 			STOP(("MLR_I_PMesh::LightMapLighting: What you want me to do ?"));
 		break;
 	}
-}
-
-//---------------------------------------------------------------------------
-//
-bool
-	MLR_I_TMesh::CastRay(
-		Line3D *line,
-		Normal3D *normal
-	)
-{
-	Check_Object(this);
-	Check_Object(line);
-	Check_Pointer(normal);
-
-	//
-	//---------------------------------------------------------------------
-	// We have to spin through each of the polygons stored in the shape and
-	// collide the ray against each
-	//---------------------------------------------------------------------
-	//
-	int poly_start = 0;
-	bool hit = false;
-	for (int polygon=0; polygon<numOfTriangles; poly_start += 3,++polygon)
-	{
-		//
-		//---------------------------------
-		// See if the line misses the plane
-		//---------------------------------
-		//
-		Scalar product;
-		const Plane *plane = &facePlanes[polygon];
-		Check_Object(plane);
-		Scalar distance = line->GetDistanceTo(*plane, &product);
-		if (distance < 0.0f || distance > line->length)
-		{
-			continue;
-		}
-		bool negate = false;
-		if (product > -SMALL)
-		{
-			if (GetCurrentState().GetBackFaceMode() == MLRState::BackFaceOnMode)
-			{
-				continue;
-			}
-			negate = true;
-		}
-
-		//
-		//-------------------------------------------
-		// Figure out where on the plane the line hit
-		//-------------------------------------------
-		//
-		Point3D impact;
-		line->Project(distance, &impact);
-
-		//
-		//-------------------------------------------------------------------
-		// We now need to find out which cardinal plane we should project the
-		// triangle onto
-		//-------------------------------------------------------------------
-		//
-		int s,t;
-		Scalar nx = Abs(plane->normal.x);
-		Scalar ny = Abs(plane->normal.y);
-		Scalar nz = Abs(plane->normal.z);
-		if (nx > ny)
-		{
-			if (nx > nz)
-			{
-				s = Y_Axis;
-				t = Z_Axis;
-			}
-			else
-			{
-				s = X_Axis;
-				t = Y_Axis;
-			}
-		}
-		else if (ny > nz)
-		{
-			s = Z_Axis;
-			t = X_Axis;
-		}
-		else
-		{
-			s = X_Axis;
-			t = Y_Axis;
-		}
-
-		//
-		//----------------------------------------
-		// Initialize the vertex and leg variables
-		//----------------------------------------
-		//
-		Point3D *v1, *v2, *v3;
-		v1 = &coords[index[poly_start]];
-		v2 = &coords[index[poly_start+1]];
-		v3 = &coords[index[poly_start+2]];
-
-		//
-		//---------------------------------------
-		// Get the projection of the impact point
-		//---------------------------------------
-		//
-		Scalar s0 = impact[s] - (*v1)[s];
-		Scalar t0 = impact[t] - (*v1)[t];
-		Scalar s1 = (*v2)[s] - (*v1)[s];
-		Scalar t1 = (*v2)[t] - (*v1)[t];
-
-		//
-		//------------------------------------------------------------
-		// For each triangle, figure out what the second leg should be
-		//------------------------------------------------------------
-		//
-		bool local_hit = false;
-
-		Check_Pointer(v3);
-		Scalar s2 = (*v3)[s] - (*v1)[s];
-		Scalar t2 = (*v3)[t] - (*v1)[t];
-
-		//
-		//--------------------------------
-		// Now, see if we hit the triangle
-		//--------------------------------
-		//
-		if (Small_Enough(s1))
-		{
-			Verify(!Small_Enough(s2));
-			Scalar beta = s0 / s2;
-			if (beta >= 0.0f && beta < 1.0f)
-			{
-				Verify(!Small_Enough(t1));
-				Scalar alpha = (t0 - beta*t2) / t1;
-				local_hit = (alpha >= 0.0f && alpha+beta <= 1.0f);
-			}
-		}
-		else
-		{
-			Scalar beta = (t0*s1 - s0*t1);
-			Scalar alpha = (t2*s1 - s2*t1);
-			beta /= alpha;
-			if (beta >= 0.0f && beta <= 1.0f)
-			{
-				alpha = (s0 - beta*s2) / s1;
-				local_hit = (alpha >= 0.0f && alpha+beta <= 1.0f);
-			}
-		}
-
-		//
-		//
-		//----------------------------------------------------
-		// Handle the hit status, and move to the next polygon
-		//----------------------------------------------------
-		//
-		if (local_hit)
-		{
-			hit = true;
-			line->length = distance;
-			if (negate)
-				normal->Negate(plane->normal);
-			else
-				*normal = plane->normal;
-			Verify(*normal * line->direction <= -SMALL);
-		}
-	}
-
-	//
-	//----------------------
-	// Return the hit status
-	//----------------------
-	//
-	return hit;
 }
 
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

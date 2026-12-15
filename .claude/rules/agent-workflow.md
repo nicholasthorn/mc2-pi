@@ -86,11 +86,22 @@ A batch is 3 to 5 commits or one finished logical step.
   `ci.yml` runs only on PRs (and pushes to `pi-port`), so the draft PR is
   what puts the branch on CI. Later batches are pushes to the same PR.
 - CI then does the batch checks: `ci.yml` (four configurations, unit tests
-  also under ASan + UBSan, shader validation, cppcheck on changed files) and,
-  when code changed, `smoke.yml` (five missions at 3000 frames on x64 desktop
-  GL, arm64 GLES and x64 sanitized; the multiplayer steps in full only when
-  `scripts/ci_multiplayer.sh` says multiplayer code changed, otherwise a
-  sanitized battle and no game modes). Do not repeat those locally.
+  also under ASan + UBSan, shader validation, cppcheck on changed files). Do
+  not repeat those locally.
+- **The smoke missions run after the merge**, not on the PR (`smoke.yml`: five
+  missions at 3000 frames on x64 desktop GL, arm64 GLES and x64 sanitized).
+  Exceptions that run on the PR: multiplayer code
+  (`scripts/ci_multiplayer.sh`), smoke's own files, and a PR with the label
+  **`smoke`**. Add the label (`gh pr edit <n> --add-label smoke`) when the
+  change could break a mission in a way unit tests cannot see: the renderer
+  or shaders, mission loading, saves, the heap or object lifetimes, the ABL
+  VM, or a sweeping refactor of game code. Say in the PR whether smoke ran
+  before the merge.
+- **If the issue "Smoke is failing on pi-port" is open** (`gh issue list
+  --repo nicholasthorn/mc2-pi`), say so whenever you report a PR as ready: the
+  cause is fixed or reverted before anything else is merged. The session whose
+  PR caused it fixes it before its next item. A failure in setup steps only is
+  re-run first; the issue says when that is the case.
 - **Review while CI runs, not after it.** In the same turn as the push that
   starts CI (opening the draft PR, or a later batch's push), start
   `/simplify`, then `/code-review` on the commits since the last batch. Do not
@@ -110,12 +121,18 @@ A batch is 3 to 5 commits or one finished logical step.
 - After a green run, a push that changes only docs (`*.md`, `planning/`,
   `.claude/`), or only merges `pi-port` in, skips both workflows
   (`scripts/ci_skip.sh`). Syncing with `pi-port` therefore costs nothing; a
-  conflict fix that changes code runs everything. `planning/PROGRESS.md` no
-  longer conflicts in a local merge: `.gitattributes` gives it `merge=union`,
-  which keeps both sides' lines, so after a merge that touched its "Current
-  state" section, read that section for a line kept twice. GitHub may still
-  show the PR as conflicting until the local merge is pushed. Code that came in from `pi-port` is tested
-  in combination with yours only by `pi-port`'s own run after the merge.
+  conflict fix that changes code runs everything. Code that came in from
+  `pi-port` is tested in combination with yours only by `pi-port`'s own run
+  after the merge.
+- **Sync only for a conflict**, or for something on `pi-port` you need. GitHub
+  does not ask for an up-to-date branch, and a sync pushed while a run is
+  going cancels that run and starts it again.
+- **Stay out of lines every PR edits.** The log entry is a file of its own
+  (`planning/log/`), a new test needs no line in `tests/unit/CMakeLists.txt`,
+  and a list you add to is kept in alphabetical order, not appended to.
+  `planning/PROGRESS.md` still merges with `merge=union` (`.gitattributes`)
+  for the edits it does get; GitHub ignores that and may show a conflict until
+  a local merge is pushed.
 
 Run `scripts/check.sh --level batch` (both renderers plus a local smoke)
 only when CI's round trip is the slower path:
@@ -135,7 +152,7 @@ only when CI's round trip is the slower path:
   final push comes back through Auto-fix, and you then fix it and say so.
 - The PR description says what was verified where (which renderer, which
   platform, run or only built).
-- Update `planning/PROGRESS.md` (see `CLAUDE.md`).
+- Write the log entry, `planning/log/<date>-<branch>.md` (see `CLAUDE.md`).
 - Pi hardware runs (`scripts/bench.sh`) only on request.
 
 ## Keep going: stop only for a decision

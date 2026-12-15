@@ -13,8 +13,10 @@
 #
 # false (run everything) when BEFORE is empty, all zeros (new branch), missing,
 # or not an ancestor of AFTER (force push), or when nothing changed (re-run).
-# With --workflow FILE (in .github/workflows), also false unless that workflow
-# succeeded on BEFORE, so a skip never covers up a cancelled or failed run.
+# With --workflow FILE (in .github/workflows), also false unless that workflow's
+# newest run on BEFORE succeeded, so a skip never covers up a cancelled or failed
+# run. The newest, because smoke.yml can pass on a commit with nothing to do and
+# be asked to run on it later, by a label. A run skipped whole does not count.
 # That check calls the GitHub API through gh (GH_TOKEN, GITHUB_REPOSITORY);
 # without it the script is git only.
 #
@@ -60,8 +62,8 @@ if [ -n "$(git diff --name-only "$before" "$after" "${NOT_DOCS[@]}")" ]; then
 fi
 
 if [ -n "$workflow" ]; then
-    ok=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$workflow/runs?head_sha=$before&status=success" \
-         --jq .total_count 2>/dev/null) || ok=0
-    [ "${ok:-0}" -gt 0 ] 2>/dev/null || answer false
+    last=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$workflow/runs?head_sha=$before" \
+           --jq '[.workflow_runs[] | select(.conclusion != "skipped")][0].conclusion' 2>/dev/null) || last=""
+    [ "$last" = success ] || answer false
 fi
 answer true

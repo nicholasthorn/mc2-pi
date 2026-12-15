@@ -13,7 +13,7 @@ Each file covers:
 - **Verification**: how we will know it works, on which platforms.
 - **Open questions.**
 
-When a feature is built, delete its file here and record it in `planning/PROGRESS.md`.
+When a feature is built, delete its file here and record it in `planning/PROGRESS.md` ("Current state").
 
 Studies written so far: `VR-TABLETOP.md`, `SOUND-POSITIONAL.md`,
 `NETWORKING.md`, `MOD-COMPAT.md`, `GPU-BENCHMARK.md`, `PI-RENDER-PERF.md`,

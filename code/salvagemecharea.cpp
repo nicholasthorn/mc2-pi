@@ -15,6 +15,7 @@ SalvageMechArea.cpp			: Implementation of the SalvageMechArea component.
 #include"logisticsdata.h"
 #include "../resource.h"
 #include"gamesound.h"
+#include"economy_rules.h"
 #include<malloc.h>
 
 aAnimButton* SalvageListItem::templateCheckButton = NULL;
@@ -412,7 +413,8 @@ SalvageListItem::SalvageListItem( BattleMech* pMech )
 	if ( !pVariant )
 		return;
 
-	costToSalvage = .8f * (float)pVariant->getCost();
+	// the salvage rule (code/economy_rules.h): stock is .8 of the cost
+	costToSalvage = mc2::rules::salvagePriceFactor( mc2::rules::current().salvage ) * static_cast<float>( pVariant->getCost() );
 
 
 	// add the chassis

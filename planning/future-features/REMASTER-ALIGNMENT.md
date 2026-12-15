@@ -16,13 +16,13 @@ Status: in progress; the table below is the summary (updated 2026-12-14). Writte
 | 7 Settings | landed (docs) | #215 | |
 | 8 C++ standard | C++20 landed; C++23 not started | #212, #217 | |
 | 9 SDL3 | landed; hardware checks not run | #219, #234 | |
-| 10 Stuff to glm | G1, G2 and fused multiply-add off (#247) landed; G3 (render inverses) in review | | #241, #242, #247, #252 |
+| 10 Stuff to glm | G1, G2, fused multiply-add off (#247) and G3 landed; G4 (the small types) in review | | #241, #242, #247, #252, #274 |
 | 11 Modernisations | ratchet, gates, logging and all six heap slices landed | #218, #221, #222, #223, #228, #229, #238, #239, #240, #243, #244, #245 | |
 | 12 Tests | landed: five batches, the MC2X map limit fix, the gameplay fixes (seven fixed, difficulty kept) and the capture-or-destroy failure conditions; no bugs left open (`REMASTER-TESTS.md`) | #220, #225, #233, #237, #248, #249, #266 | |
-| 13 File splits | not started | | |
+| 13 File splits | all five splits in review as stacked PRs (`FILE-SPLITS.md`) | | #272, #273, #275, #276, #277 |
 | 14 Pure-logic headers | landed (taken as MIT under their `LICENSES.md`) | #232 | |
 | 15 30 Hz tick | not started | | |
-| 16 Battle Value, rules, Magic AI | Magic AI, spec and mech-bay Battle Value landed; rules core (part 2) open | #230, #231, #235 | #250 |
+| 16 Battle Value, rules, Magic AI | Magic AI, spec, mech-bay Battle Value, the rules core, the live AI / C-Bill / salvage rules, the saved brain library, pilot skill weight and called shots landed; the damage and weapon range knobs open; the heat knobs need alpha-strike heat (not ported); the rules screen with item 17 | #230, #231, #235, #250, #264, #269, #282 | #286 |
 | 17 ImGui | not started | | |
 | 18 KTX2 and glTF | not started | | |
 | 19 Movies, crash reporter, editors | not started | | |
@@ -167,9 +167,14 @@ or layout around it move towards theirs.
     some results differed by a few bits on the Pi and the Quest. Decided
     2026-12-14: `-ffp-contract=off` for the whole build (#247, before G3;
     x64 unchanged, arm64 results shift once, then glm matches Stuff
-    everywhere). G3 (#252, in review): the 37 render-side inverses on glm;
+    everywhere). G3 (#252, landed): the 37 render-side inverses on glm;
     checksums unchanged, screenshots differ only by sub-pixel edge
-    rounding, no cost on the Quest beyond 0.017 ms a frame.
+    rounding, no cost on the Quest beyond 0.017 ms a frame. G4 (#274, in
+    review): `SinCosPair`, `Ray3D`, `YawPitchRoll`, `Radian`, `Line3D`,
+    `Normal3D`, `YawPitchRange`, `ExtentBox`, `Sphere` and `Plane` gone
+    (S5.6, S5.7, S5.9 to S5.16), with the 25 legacy self-checks; the
+    survivors are `mc2::math` types with the Stuff bodies verbatim;
+    checksums unchanged. Next: G5, the tail (S5.17).
 11. **Smaller modernisations** (M each): the engine heap replaced by the C
     runtime allocator and standard containers; one `std::format` logging
     facade; `MC2_*` environment switches as their typed gate table
@@ -217,6 +222,10 @@ or layout around it move towards theirs.
     snapshot (`ablmc2`, `controlgui`, `gvehicl`, `group`, `mover`), so their
     fixes apply file for file (M). Our additions (multiplayer, VR, MC2X and
     Omnitech support) move with the code they sit in.
+    *Status: all five split, in review as stacked PRs (merge in order):
+    `group` #272, `gvehicl` #273, `controlgui` #275, `mover` #276, then
+    `ablmc2` #277. Map and rules in `FILE-SPLITS.md`. `[STATEHASH]` unchanged on
+    desktop GL and GLES after each.*
 14. **Adopt their pure-logic headers as they are** (S each): `game_rules`,
     `heat_model`, `economy_rules`, `battle_value`, `difficulty_estimate` and
     others. Check each file's licence first.
@@ -246,10 +255,13 @@ or layout around it move towards theirs.
     not stock; a mod's rules file may change rule defaults; new campaigns
     keep stock rules; the AI rule, C-Bill multiplier and salvage go live
     first. #235 was its part 1; part 2, the rules core (`options.cfg`
-    keys, mod rule files, the save block, the published snapshot), is open
-    (#250).*
-17. **ImGui overlays** (M): options window, mod and campaign picker; ImGui
-    has a GL3/GLES3 backend.
+    keys, mod rule files, the save block, the published snapshot), landed
+    (#250). Part 3's live rules (AI Magic Enhanced, C-Bill multiplier,
+    salvage) are open (#264), with the brain library recorded in saves
+    after it; the GAME RULES screen is built with item 17's ImGui
+    overlays (decided 2026-12-14).*
+17. **ImGui overlays** (M): options window, mod and campaign picker, and
+    the GAME RULES dialog of item 16; ImGui has a GL3/GLES3 backend.
 18. **KTX2 textures and glTF models** from their content cooker (M to L).
     Their textures are BC-compressed: desktop GL can use them, GLES on the
     Pi and Quest cannot, so mobile needs ASTC or ETC2 cooked separately.

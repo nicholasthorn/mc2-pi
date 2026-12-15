@@ -75,7 +75,7 @@ namespace MidLevelRenderer {
 
 		virtual int	FindBackFace(const Stuff::Point3D&);
 
-		const Stuff::Plane *GetTrianglePlane(int i)
+		const mc2::math::Plane *GetTrianglePlane(int i)
 			{
 				Check_Object(this);
 				Verify(i<facePlanes.GetLength());
@@ -95,12 +95,6 @@ namespace MidLevelRenderer {
 #endif
 
 		virtual int	TransformAndClip(Stuff::Matrix4D *, MLRClippingState, GOSVertexPool*,bool=false);
-
-		bool
-			CastRay(
-				Stuff::Line3D *line,
-				Stuff::Normal3D *normal
-			);
 
 //		void
 //			Transform(Stuff::Matrix4D*);
@@ -150,7 +144,7 @@ namespace MidLevelRenderer {
 
 		Stuff::DynamicArrayOf<unsigned char>	testList;
 		
-		Stuff::DynamicArrayOf<Stuff::Plane> facePlanes;
+		Stuff::DynamicArrayOf<mc2::math::Plane> facePlanes;
 		
 	};
 

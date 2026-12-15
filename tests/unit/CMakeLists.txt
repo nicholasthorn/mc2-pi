@@ -12,108 +12,68 @@
 
 set(MC2_SRC "${CMAKE_SOURCE_DIR}")
 
+# Every test_*.cpp here is compiled in, so a new test needs no line in this
+# file: a shared list was edited by most PRs, which then conflicted with each
+# other. The directory is checked again on every build (CONFIGURE_DEPENDS).
+file(GLOB _mc2_test_files CONFIGURE_DEPENDS RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}"
+     "${CMAKE_CURRENT_SOURCE_DIR}/test_*.cpp")
+
+# New engine and game code the tests link, held to the strict warnings below.
+# In alphabetical order: add a file in its place, not at the end, so that two
+# branches adding one seldom touch the same line.
+set(_mc2_new_code
+    ${MC2_SRC}/code/battle_value.cpp
+    ${MC2_SRC}/code/battle_value_tiers.cpp
+    ${MC2_SRC}/code/benchscenario.cpp
+    ${MC2_SRC}/code/briefingpanes.cpp
+    ${MC2_SRC}/code/campaignglobals.cpp
+    ${MC2_SRC}/code/campaignstart.cpp
+    ${MC2_SRC}/code/forcegroupcycle.cpp
+    ${MC2_SRC}/code/formation.cpp
+    ${MC2_SRC}/code/iconsheet.cpp
+    ${MC2_SRC}/code/mc2xsupport.cpp
+    ${MC2_SRC}/code/mechtypefit.cpp
+    ${MC2_SRC}/code/missaim.cpp
+    ${MC2_SRC}/code/msglines.cpp
+    ${MC2_SRC}/code/netforce.cpp
+    ${MC2_SRC}/code/netlan.cpp
+    ${MC2_SRC}/code/netlobby.cpp
+    ${MC2_SRC}/code/netrules.cpp
+    ${MC2_SRC}/code/netsession.cpp
+    ${MC2_SRC}/code/netwire.cpp
+    ${MC2_SRC}/code/pilotname.cpp
+    ${MC2_SRC}/code/typename.cpp
+    ${MC2_SRC}/code/uismokewalk.cpp
+    ${MC2_SRC}/GameOS/gameos/gos_mods.cpp
+    ${MC2_SRC}/GameOS/gameos/gos_net.cpp
+    ${MC2_SRC}/GameOS/gameos/gos_net_lan.cpp
+    ${MC2_SRC}/GameOS/gameos/utils/ar_view.cpp
+    ${MC2_SRC}/GameOS/gameos/utils/args_file.cpp
+    ${MC2_SRC}/GameOS/gameos/utils/audio_pan.cpp
+    ${MC2_SRC}/GameOS/gameos/utils/data_manifest.cpp
+    ${MC2_SRC}/GameOS/gameos/utils/frame_stats.cpp
+    ${MC2_SRC}/GameOS/gameos/utils/jpeg_decode.cpp
+    ${MC2_SRC}/GameOS/gameos/utils/log_file.cpp
+    ${MC2_SRC}/GameOS/gameos/utils/mod_layers.cpp
+    ${MC2_SRC}/GameOS/gameos/utils/mod_picker.cpp
+    ${MC2_SRC}/GameOS/gameos/utils/pe_strings.cpp
+    ${MC2_SRC}/GameOS/gameos/utils/pixel_repack.cpp
+    ${MC2_SRC}/GameOS/gameos/utils/screen_fit.cpp
+    ${MC2_SRC}/GameOS/gameos/utils/screen_keyboard.cpp
+    ${MC2_SRC}/GameOS/gameos/utils/stereo.cpp
+    ${MC2_SRC}/GameOS/gameos/utils/str_bounded.cpp
+    ${MC2_SRC}/GameOS/gameos/utils/table_anchor.cpp
+    ${MC2_SRC}/GameOS/gameos/utils/tga_writer.cpp
+    ${MC2_SRC}/GameOS/gameos/utils/touch_bar.cpp
+    ${MC2_SRC}/GameOS/gameos/utils/touch_gestures.cpp
+    ${MC2_SRC}/GameOS/gameos/utils/vr_controls.cpp
+    ${MC2_SRC}/GameOS/gameos/utils/vr_eye.cpp
+)
+
 add_executable(mc2_tests
-    test_main.cpp            # owns DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
+    ${_mc2_test_files}       # test_main.cpp owns DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
+    ${_mc2_new_code}
     heap_shim.cpp
-    test_file_inifile.cpp
-    test_csvfile.cpp
-    test_fst_roundtrip.cpp
-    test_lzdecomp.cpp
-    test_paths.cpp
-    test_pixel_repack.cpp
-    test_routines.cpp
-    test_audio_pan.cpp
-    test_globalmapio.cpp
-    test_jpeg_decode.cpp
-    test_pe_strings.cpp
-    test_typename.cpp
-    test_missaim.cpp
-    test_mechtypefit.cpp
-    test_pilotname.cpp
-    test_campaignglobals.cpp
-    test_mc2xart.cpp
-    test_shopfilter.cpp
-    test_formation.cpp
-    test_mc2xsupport.cpp
-    test_mc2xhud.cpp
-    test_iconsheet.cpp
-    test_str_bounded.cpp
-    test_gate.cpp
-    test_mc2format.cpp
-    test_mc2log.cpp
-    test_frame_stats.cpp
-    test_benchscenario.cpp
-    test_tga_writer.cpp
-    test_render_heuristics.cpp
-    test_hud_layout.cpp
-    test_uismokewalk.cpp
-    test_image_tga.cpp
-    test_stereo.cpp
-    test_half.cpp
-    test_vr_eye.cpp
-    test_results_layout.cpp
-    test_vr_hud.cpp
-    test_vr_edge_fade.cpp
-    test_vr_controls.cpp
-    test_table_anchor.cpp
-    test_ar_view.cpp
-    test_touch_gestures.cpp
-    test_touch_bar.cpp
-    test_screen_keyboard.cpp
-    test_input_latch.cpp
-    test_args_file.cpp
-    test_data_manifest.cpp
-    # pure-logic rules from the Vulkan remaster (REMASTER-ALIGNMENT.md step 14)
-    test_game_rules.cpp
-    test_heat_model.cpp
-    test_economy_rules.cpp
-    test_battle_value.cpp
-    test_battle_value_tiers.cpp
-    test_difficulty_estimate.cpp
-    test_dropweight_rules.cpp
-    test_attack_goal_rules.cpp
-    test_battle_value_loadout.cpp
-    test_game_rules_start.cpp
-    test_mod_layers.cpp
-    test_mod_picker.cpp
-    test_screen_fit.cpp
-    test_log_file.cpp
-    test_csvfield.cpp
-    test_asecolour.cpp
-    test_estring.cpp
-    test_wave_parse.cpp
-    test_pqueue.cpp
-    test_pqueue_contract.cpp
-    test_file_family.cpp
-    test_file_hardening.cpp
-    test_memorystream.cpp
-    test_cast_census.cpp
-    test_fcurve.cpp
-    test_image_bmp.cpp
-    test_platform_str.cpp
-    test_abl_concat.cpp
-    test_abl_longline.cpp
-    test_netwire.cpp
-    test_netlan.cpp
-    test_netlobby.cpp
-    test_gos_net.cpp
-    test_netrules.cpp
-    test_netforce.cpp
-    test_netsession.cpp
-    test_gos_net_gns.cpp
-    test_tga_readers.cpp
-    test_move_save_bounds.cpp
-    test_group_goals.cpp
-    test_tonnage_table.cpp
-    test_forcegroupcycle.cpp
-    test_campaignstart.cpp
-    test_briefingpanes.cpp
-    test_msglines.cpp
-    test_logistics_mission_info.cpp
-    test_cident.cpp
-    test_txmcachename.cpp
-    test_fuzz_replay.cpp
-    test_ablscan.cpp
 
     # Fuzz targets (fuzz/fuzz_targets.h), replayed by test_fuzz_replay.cpp
     # and built as libFuzzer executables with MC2_FUZZ.
@@ -164,60 +124,12 @@ add_executable(mc2_tests
     ${MC2_SRC}/mclib/ablxstd.cpp
     ${MC2_SRC}/mclib/ablxstmt.cpp
 
-    # GL- and SDL-free GameOS helpers
-    ${MC2_SRC}/GameOS/gameos/utils/pixel_repack.cpp
-    ${MC2_SRC}/GameOS/gameos/utils/audio_pan.cpp
-    ${MC2_SRC}/GameOS/gameos/utils/jpeg_decode.cpp
+    # GameOS and game files that keep the global flags
     ${MC2_SRC}/GameOS/gameos/utils/stb_image_impl.cpp
-    ${MC2_SRC}/GameOS/gameos/utils/pe_strings.cpp
-    ${MC2_SRC}/GameOS/gameos/utils/mod_layers.cpp
-    ${MC2_SRC}/GameOS/gameos/utils/mod_picker.cpp
-    ${MC2_SRC}/GameOS/gameos/gos_mods.cpp
-    ${MC2_SRC}/GameOS/gameos/utils/str_bounded.cpp
     ${MC2_SRC}/GameOS/gameos/utils/Image.cpp
-    ${MC2_SRC}/GameOS/gameos/utils/frame_stats.cpp
-    ${MC2_SRC}/GameOS/gameos/utils/tga_writer.cpp
-    ${MC2_SRC}/GameOS/gameos/utils/stereo.cpp
     ${MC2_SRC}/GameOS/gameos/utils/vec.cpp
-    ${MC2_SRC}/GameOS/gameos/utils/vr_eye.cpp
-    ${MC2_SRC}/GameOS/gameos/utils/vr_controls.cpp
-    ${MC2_SRC}/GameOS/gameos/utils/table_anchor.cpp
-    ${MC2_SRC}/GameOS/gameos/utils/ar_view.cpp
-    ${MC2_SRC}/GameOS/gameos/utils/touch_gestures.cpp
-    ${MC2_SRC}/GameOS/gameos/utils/touch_bar.cpp
-    ${MC2_SRC}/GameOS/gameos/utils/screen_keyboard.cpp
-    ${MC2_SRC}/GameOS/gameos/utils/args_file.cpp
-    ${MC2_SRC}/GameOS/gameos/utils/data_manifest.cpp
-    ${MC2_SRC}/GameOS/gameos/utils/screen_fit.cpp
-    ${MC2_SRC}/GameOS/gameos/utils/log_file.cpp
-    ${MC2_SRC}/GameOS/gameos/gos_net.cpp
-    ${MC2_SRC}/GameOS/gameos/gos_net_lan.cpp
-
-    # scripted benchmark scenario and UI smoke walk: game code, but game-free
-    ${MC2_SRC}/code/benchscenario.cpp
-    ${MC2_SRC}/code/uismokewalk.cpp
-    ${MC2_SRC}/code/netwire.cpp
-    ${MC2_SRC}/code/netsession.cpp
-    ${MC2_SRC}/code/netlan.cpp
-    ${MC2_SRC}/code/netlobby.cpp
-    ${MC2_SRC}/code/netrules.cpp
-    ${MC2_SRC}/code/netforce.cpp
-    ${MC2_SRC}/code/iconsheet.cpp
-    ${MC2_SRC}/code/typename.cpp
-    ${MC2_SRC}/code/missaim.cpp
-    ${MC2_SRC}/code/mechtypefit.cpp
-    ${MC2_SRC}/code/pilotname.cpp
-    ${MC2_SRC}/code/campaignglobals.cpp
     ${MC2_SRC}/mclib/mc2xart.cpp
-    ${MC2_SRC}/code/forcegroupcycle.cpp
-    ${MC2_SRC}/code/campaignstart.cpp
     ${MC2_SRC}/code/logisticsmissioninfo.cpp
-    ${MC2_SRC}/code/briefingpanes.cpp
-    ${MC2_SRC}/code/msglines.cpp
-    ${MC2_SRC}/code/formation.cpp
-    ${MC2_SRC}/code/mc2xsupport.cpp
-    ${MC2_SRC}/code/battle_value.cpp
-    ${MC2_SRC}/code/battle_value_tiers.cpp
 )
 
 # Engine headers are legacy code: include them as SYSTEM headers (replacing the
@@ -240,60 +152,11 @@ mc2_test_includes(mc2_tests)
 # New code in this target is held to -Wall -Wextra -Werror (GCC/Clang); the
 # legacy engine .cpp files above keep the global flags.
 set_source_files_properties(
-    test_main.cpp heap_shim.cpp test_file_inifile.cpp test_csvfile.cpp
-    test_fst_roundtrip.cpp test_lzdecomp.cpp test_paths.cpp test_pixel_repack.cpp test_routines.cpp
-    test_audio_pan.cpp test_globalmapio.cpp test_frame_stats.cpp test_benchscenario.cpp
-    test_uismokewalk.cpp test_iconsheet.cpp test_vr_edge_fade.cpp
-    test_tga_writer.cpp test_render_heuristics.cpp test_hud_layout.cpp test_jpeg_decode.cpp test_pe_strings.cpp test_typename.cpp test_missaim.cpp test_mechtypefit.cpp test_pilotname.cpp test_campaignglobals.cpp test_mc2xart.cpp test_shopfilter.cpp test_formation.cpp test_mc2xsupport.cpp test_mc2xhud.cpp test_str_bounded.cpp test_image_tga.cpp test_stereo.cpp test_half.cpp test_vr_eye.cpp test_vr_controls.cpp test_table_anchor.cpp test_ar_view.cpp test_touch_gestures.cpp test_touch_bar.cpp test_screen_keyboard.cpp test_input_latch.cpp test_csvfield.cpp test_args_file.cpp test_data_manifest.cpp test_mod_layers.cpp test_mod_picker.cpp test_screen_fit.cpp test_log_file.cpp test_estring.cpp test_wave_parse.cpp test_pqueue.cpp test_pqueue_contract.cpp test_file_family.cpp test_file_hardening.cpp test_memorystream.cpp test_cast_census.cpp test_fcurve.cpp test_image_bmp.cpp test_platform_str.cpp test_abl_concat.cpp test_abl_longline.cpp test_tga_readers.cpp test_move_save_bounds.cpp test_group_goals.cpp test_tonnage_table.cpp test_txmcachename.cpp test_forcegroupcycle.cpp test_briefingpanes.cpp test_campaignstart.cpp test_msglines.cpp test_gate.cpp test_mc2format.cpp test_mc2log.cpp test_logistics_mission_info.cpp test_cident.cpp test_globalmap_limits.cpp
-    test_game_rules.cpp test_heat_model.cpp test_economy_rules.cpp test_battle_value.cpp test_battle_value_tiers.cpp test_difficulty_estimate.cpp test_dropweight_rules.cpp test_attack_goal_rules.cpp test_battle_value_loadout.cpp test_game_rules_start.cpp
-    ${MC2_SRC}/code/battle_value.cpp ${MC2_SRC}/code/battle_value_tiers.cpp
-    test_fuzz_replay.cpp test_ablscan.cpp fuzz/fuzz_support.cpp fuzz/fuzz_fit.cpp fuzz/fuzz_csv.cpp fuzz/fuzz_tga.cpp fuzz/fuzz_abl.cpp
+    ${_mc2_test_files}
+    ${_mc2_new_code}
+    heap_shim.cpp
+    fuzz/fuzz_support.cpp fuzz/fuzz_fit.cpp fuzz/fuzz_csv.cpp fuzz/fuzz_tga.cpp fuzz/fuzz_abl.cpp
     fuzz/libfuzzer_main.cpp fuzz/fuzz_gos_stubs.cpp
-    test_netwire.cpp test_netlan.cpp test_netlobby.cpp test_netsession.cpp test_netrules.cpp test_netforce.cpp test_gos_net.cpp test_gos_net_gns.cpp
-    ${MC2_SRC}/GameOS/gameos/utils/pixel_repack.cpp
-    ${MC2_SRC}/GameOS/gameos/utils/audio_pan.cpp
-    ${MC2_SRC}/GameOS/gameos/utils/frame_stats.cpp
-    ${MC2_SRC}/GameOS/gameos/utils/tga_writer.cpp
-    ${MC2_SRC}/GameOS/gameos/utils/stereo.cpp
-    ${MC2_SRC}/GameOS/gameos/utils/vr_eye.cpp
-    ${MC2_SRC}/GameOS/gameos/utils/vr_controls.cpp
-    ${MC2_SRC}/GameOS/gameos/utils/table_anchor.cpp
-    ${MC2_SRC}/GameOS/gameos/utils/ar_view.cpp
-    ${MC2_SRC}/GameOS/gameos/utils/touch_gestures.cpp
-    ${MC2_SRC}/GameOS/gameos/utils/touch_bar.cpp
-    ${MC2_SRC}/GameOS/gameos/utils/screen_keyboard.cpp
-    ${MC2_SRC}/GameOS/gameos/utils/args_file.cpp
-    ${MC2_SRC}/GameOS/gameos/utils/data_manifest.cpp
-    ${MC2_SRC}/GameOS/gameos/utils/screen_fit.cpp
-    ${MC2_SRC}/GameOS/gameos/utils/log_file.cpp
-    ${MC2_SRC}/code/benchscenario.cpp
-    ${MC2_SRC}/code/uismokewalk.cpp
-    ${MC2_SRC}/code/netwire.cpp
-    ${MC2_SRC}/code/netsession.cpp
-    ${MC2_SRC}/code/netlan.cpp
-    ${MC2_SRC}/code/netlobby.cpp
-    ${MC2_SRC}/code/netrules.cpp
-    ${MC2_SRC}/code/netforce.cpp
-    ${MC2_SRC}/GameOS/gameos/gos_net.cpp
-    ${MC2_SRC}/GameOS/gameos/gos_net_lan.cpp
-    ${MC2_SRC}/code/iconsheet.cpp
-    ${MC2_SRC}/code/typename.cpp
-    ${MC2_SRC}/code/missaim.cpp
-    ${MC2_SRC}/code/mechtypefit.cpp
-    ${MC2_SRC}/code/pilotname.cpp
-    ${MC2_SRC}/code/campaignglobals.cpp
-    ${MC2_SRC}/code/forcegroupcycle.cpp
-    ${MC2_SRC}/code/campaignstart.cpp
-    ${MC2_SRC}/code/briefingpanes.cpp
-    ${MC2_SRC}/code/msglines.cpp
-    ${MC2_SRC}/code/formation.cpp
-    ${MC2_SRC}/code/mc2xsupport.cpp
-    ${MC2_SRC}/GameOS/gameos/utils/jpeg_decode.cpp
-    ${MC2_SRC}/GameOS/gameos/utils/pe_strings.cpp
-    ${MC2_SRC}/GameOS/gameos/utils/mod_layers.cpp
-    ${MC2_SRC}/GameOS/gameos/utils/mod_picker.cpp
-    ${MC2_SRC}/GameOS/gameos/gos_mods.cpp
-    ${MC2_SRC}/GameOS/gameos/utils/str_bounded.cpp
     PROPERTIES COMPILE_OPTIONS "${MC2_STRICT_WARNINGS}")
 # Source slices (as in the Vulkan remaster's tests): a test compiles one
 # production function, cut from its file between two markers, against stubs of
@@ -329,22 +192,19 @@ mc2_source_slice(objective_changed code/objective.cpp
     "bool CObjective::StatusChangedSuccess (void)" "EString CObjective::LocalizedTitle() const {")
 mc2_source_slice(objective_capture_failure code/objective.cpp
     "static bool CapturedFromStart (" "objective_status_type CDeadOrFledAllEnemyUnits::Status() {")
-mc2_source_slice(best_target code/ablmc2.cpp
-    "GameObjectPtr calcBestTarget (MoverPtr attacker" "inline signed int double2long(double _in) {")
+mc2_source_slice(best_target code/ablmc2_camera.cpp
+    "GameObjectPtr calcBestTarget (MoverPtr attacker" "void execSetMovieMode (void)")
 # a part of BattleMech::loadGameSystem (markers without ";", a CMake list separator)
 mc2_source_slice(mech_class_weights code/mech.cpp
     "result = mechFile->seekBlock(\"Mech:Class\")" "result = mechFile->seekBlock(\"Mech:Movement\")")
 mc2_source_slice(vehicle_collision code/gvehicl.cpp
     "bool GroundVehicleType::handleCollision (GameObjectPtr collidee"
     "bool GroundVehicleType::handleDestruction (GameObjectPtr collidee")
-target_sources(mc2_tests PRIVATE test_globalmap_limits.cpp)
-set(_mc2_slice_tests test_slice_explosion.cpp test_slice_letterbox.cpp test_slice_radio.cpp
-    test_slice_pathexists.cpp test_slice_objective.cpp test_slice_target.cpp test_slice_mechclass.cpp
-    test_slice_capture.cpp)
-target_sources(mc2_tests PRIVATE ${_mc2_slice_tests})
+# the tests that include a slice
+set(_mc2_slice_tests ${_mc2_test_files})
+list(FILTER _mc2_slice_tests INCLUDE REGEX "^test_slice_")
 set_source_files_properties(${_mc2_slice_tests} PROPERTIES
-    INCLUDE_DIRECTORIES "${CMAKE_CURRENT_BINARY_DIR}/slices"
-    COMPILE_OPTIONS "${MC2_STRICT_WARNINGS}")
+    INCLUDE_DIRECTORIES "${CMAKE_CURRENT_BINARY_DIR}/slices")
 
 # mc2xart.cpp includes file.h from its own folder, so not as a SYSTEM header:
 # dstd.h's MSVC "#pragma warning" lines are allowed, as in mclib/CMakeLists.txt
@@ -431,13 +291,10 @@ if(MC2_FUZZ)
     endforeach()
 endif()
 
-# The Stuff/glm identity corpus (planning/future-features/STUFF-TO-GLM.md) and
-# the Stuff math sources it compares against. Kept in its own block, after the
-# fuzz targets (which copy this target's sources and do not need these), so
-# the long lists above, which other branches edit, stay untouched.
+# For the Stuff/glm identity corpus (planning/future-features/STUFF-TO-GLM.md):
+# the Stuff math sources it compares against. After the fuzz targets, which
+# copy this target's sources and do not need these.
 target_sources(mc2_tests PRIVATE
-    test_stuff_glm_identity.cpp
-    ${MC2_SRC}/mclib/stuff/angle.cpp
     ${MC2_SRC}/mclib/stuff/vector3d.cpp
     ${MC2_SRC}/mclib/stuff/vector4d.cpp
     ${MC2_SRC}/mclib/stuff/point3d.cpp
@@ -447,4 +304,3 @@ target_sources(mc2_tests PRIVATE
     ${MC2_SRC}/mclib/stuff/linearmatrix.cpp
     ${MC2_SRC}/mclib/stuff/rotation.cpp
 )
-set_source_files_properties(test_stuff_glm_identity.cpp PROPERTIES COMPILE_OPTIONS "${MC2_STRICT_WARNINGS}")
