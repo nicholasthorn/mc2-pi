@@ -389,4 +389,7 @@ improvements".
   the debris, point and spinning clouds' drag (constant per Execute), per
   tube profile in `Tube::Draw`, and a `worldToEffect` the MLR clouds
   compute and never read. (5) The cameras' `toGlm` at `StartDraw` runs
-  every frame: the first bridge to go when the cameras convert.
+  every frame: the first bridge to go when the cameras convert. (6) `mclib/stuff/memorystream.hpp` now
+  includes `mclib/math` (the glm stream records, declared before its
+  templates): a bridge in the wrong direction, Stuff depending on the
+  layer that replaces it. Move the records out of Stuff with G6.

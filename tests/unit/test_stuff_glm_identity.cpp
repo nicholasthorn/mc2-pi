@@ -562,7 +562,8 @@ void xforms(Corpus& corpus, std::mt19937& rng, unsigned index)
 			mm::Obb(grb, toGlm(other.axisExtents), other.sphereRadius));
 		corpus.matrix("exact.obb-union", merged.localToParent, gu.localToParent, 3, true);
 		corpus.record("exact.obb-union", true, same(merged.sphereRadius, gu.sphereRadius) &&
-			same(merged.axisExtents.x, gu.axisExtents.x) && same(merged.axisExtents.y, gu.axisExtents.y));
+			same(merged.axisExtents.x, gu.axisExtents.x) && same(merged.axisExtents.y, gu.axisExtents.y) &&
+			same(merged.axisExtents.z, gu.axisExtents.z));
 	}
 }
 } // namespace
