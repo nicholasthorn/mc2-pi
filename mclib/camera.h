@@ -51,6 +51,7 @@ inline signed short int float2short(float _in)
 extern float zero;
 extern float one;
 extern float point1;
+extern bool freeCamera;		//camera.cpp: MC2_FREE_CAMERA
 
 //---------------------------------------------------------------------------
 // Also defined in Stuff but not getting into here somehow.
@@ -276,7 +277,7 @@ class Camera
 		static float 			NearPlaneDistance;
 		static float			FarPlaneDistance;
 
-		static float            AltitudeMinimum;
+		static float            AltitudeMinimum;		//lowered while the cinematic camera is on (setCinematic)
 		static float            AltitudeMaximumLo;
 		static float			AltitudeMaximumHi;
 		static float            AltitudeTight;
@@ -290,6 +291,22 @@ class Camera
 		
 		static bool				inMovieMode;
 		static bool 			forceMovieEnd;
+
+		//The cinematic camera (INGAME-CUTSCENES.md): what MC2_FREE_CAMERA
+		//does for staged shots near the ground (a 20 m near plane, the
+		//distance floor below, the look-at point's height, no unit bars in
+		//movie mode, poses on any mech), turned on by a mission script for
+		//a cut and off by EndMovieMode. The line-of-sight lift stays, at a
+		//few metres' clearance: the free camera's is off.
+		static constexpr float	CinematicAltitudeMinimum = 25.0f;
+		static constexpr float	CinematicGroundClearance = 8.0f;	//the camera above the ground under it
+		static bool				cinematic;
+		static float			cinematicSavedMinimum;
+		static void setCinematic (bool on);
+		static bool isCinematic (void)
+		{
+			return freeCamera || cinematic;
+		}
 		static float			MaxLetterBoxPos;
 		
 		static float			cameraTilt[MAX_VIEWS];
@@ -924,6 +941,9 @@ class Camera
 		{
 			if (inMovieMode)
 				startEnding = true;			//Start the letterbox shrinking.  When fully shrunk, inMovieMode goes false!
+			//the cut is over: the player's camera, whose view the script
+			//has given back, keeps its own limits
+			setCinematic(false);
 		}
 
 		void fadeToColor (DWORD color, float timeToFade)
