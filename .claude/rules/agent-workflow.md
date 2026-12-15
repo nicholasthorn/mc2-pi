@@ -86,11 +86,22 @@ A batch is 3 to 5 commits or one finished logical step.
   `ci.yml` runs only on PRs (and pushes to `pi-port`), so the draft PR is
   what puts the branch on CI. Later batches are pushes to the same PR.
 - CI then does the batch checks: `ci.yml` (four configurations, unit tests
-  also under ASan + UBSan, shader validation, cppcheck on changed files) and,
-  when code changed, `smoke.yml` (five missions at 3000 frames on x64 desktop
-  GL, arm64 GLES and x64 sanitized; the multiplayer steps in full only when
-  `scripts/ci_multiplayer.sh` says multiplayer code changed, otherwise a
-  sanitized battle and no game modes). Do not repeat those locally.
+  also under ASan + UBSan, shader validation, cppcheck on changed files). Do
+  not repeat those locally.
+- **The smoke missions run after the merge**, not on the PR (`smoke.yml`: five
+  missions at 3000 frames on x64 desktop GL, arm64 GLES and x64 sanitized).
+  Exceptions that run on the PR: multiplayer code
+  (`scripts/ci_multiplayer.sh`), smoke's own files, and a PR with the label
+  **`smoke`**. Add the label (`gh pr edit <n> --add-label smoke`) when the
+  change could break a mission in a way unit tests cannot see: the renderer
+  or shaders, mission loading, saves, the heap or object lifetimes, the ABL
+  VM, or a sweeping refactor of game code. Say in the PR which of the two it
+  was.
+- **If the issue "Smoke is failing on pi-port" is open** (`gh issue list
+  --repo nicholasthorn/mc2-pi`), say so whenever you report a PR as ready: the
+  cause is fixed or reverted before anything else is merged. The session whose
+  PR caused it fixes it before its next item. A failure in setup steps only is
+  re-run first; the issue says when that is the case.
 - **Review while CI runs, not after it.** In the same turn as the push that
   starts CI (opening the draft PR, or a later batch's push), start
   `/simplify`, then `/code-review` on the commits since the last batch. Do not

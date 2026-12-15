@@ -1,15 +1,25 @@
 name: Smoke
 
 # Launches real missions headless (Xvfb + Mesa llvmpipe) and fails on a crash,
-# hang, GL/shader error or STOP line: scripts/smoke.sh. Nightly, on demand, and
-# on PRs that touch code (the batch check in .claude/rules/agent-workflow.md);
-# not per push: it needs the built game data and takes several minutes.
+# hang, GL/shader error or STOP line: scripts/smoke.sh.
+#
+# When it runs:
+#   - after each merge that changes code (a push to pi-port). A run that has
+#     started always finishes; merges that land meanwhile wait and share the
+#     next one, which tests the newest. A failure opens an issue that lists
+#     what was merged since the last run that passed, and a later run that
+#     passes the same steps closes it (scripts/ci_smoke_report.sh).
+#   - nightly and on demand.
+#   - on a PR only when it changes multiplayer code (scripts/ci_multiplayer.sh)
+#     or what this workflow itself runs, or has the label "smoke". Until
+#     2026-12-15 every code PR waited for it, and a sync with pi-port often
+#     started it again, though no mission had failed on a PR since 2026-11-12.
 #
 # What a run covers:
-#   - nightly, on demand, and PRs that change multiplayer code
-#     (scripts/ci_multiplayer.sh): every step below, on all three configurations,
-#     except as the last item says.
-#   - other code PRs: the five missions on all three and the replay; of the
+#   - nightly, on demand, and when multiplayer code changed (in the PR, or since
+#     the last run on pi-port that passed): every step below, on all three
+#     configurations, except as the last item says.
+#   - otherwise: the five missions on all three and the replay; of the
 #     multiplayer steps, the host and the two-process battle on the sanitized
 #     build, no game modes. Sanitized because most multiplayer crashes so far
 #     were found there, with the stack that names them.
@@ -17,15 +27,16 @@ name: Smoke
 #     missions and one for the multiplayer steps ("part: net"), so neither
 #     waits for the other.
 #   - nightly and on demand only: the steps named "Exhaustive", which look for
-#     what a PR's run is too short to find. Nobody waits on these. Their network
+#     what the shorter runs miss. Nobody waits on these. Their network
 #     steps run on the sanitized job only, for the reason above.
 
 on:
   schedule:
     - cron: "0 3 * * *"
   workflow_dispatch:
-  pull_request:
-    paths:
+  push:
+    branches: [pi-port]
+    paths: &code
       - "code/**"
       - "mclib/**"
       - "GameOS/**"
@@ -39,20 +50,30 @@ on:
       - "scripts/smoke.sh"
       - "scripts/net_smoke.sh"
       - "scripts/ci_multiplayer.sh"
+      - "scripts/ci_last_green.sh"
+      - "scripts/ci_smoke_report.sh"
       - "bench/net*.fit"
       - "scripts/build_gamedata.sh"
       - ".github/workflows/smoke.yml"
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+    paths: *code
 
 permissions:
   contents: read
 
-# One run per PR (a new push cancels the PR's previous run) and one for the
-# nightly / manual runs, so they do not cancel each other.
+# One run per PR (a new push cancels the PR's previous run), one after merges
+# and one nightly or manual; those two are never cancelled once started. GitHub
+# keeps only the newest run waiting in a group, so merges batch up by
+# themselves. A label other than "smoke" gets a group of its own: its run does
+# nothing, and must not cancel one that does.
 concurrency:
-  group: smoke-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  group: smoke-${{ github.event_name == 'push' && 'merge' || github.event.pull_request.number || github.ref }}${{ github.event.action == 'labeled' && github.event.label.name != 'smoke' && format('-{0}', github.run_id) || '' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
+  # Run the steps named "Exhaustive"?
+  EXHAUSTIVE: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
   MISSIONS: "mc2_01 mc2_03 mc2_10 mc2_17 mc2_24"
   # The rest of the campaign, for the nightly run.
   OTHER_MISSIONS: >-
@@ -70,12 +91,13 @@ env:
   SUPPORT_REPEATS: 5
 
 jobs:
-  # A push to a PR that, since a commit that already passed this workflow,
-  # changed only docs or only merged the base branch in skips the run
-  # (scripts/ci_skip.sh); the smoke job skips with the data job. Nightly and
-  # manual runs always run.
+  # Does a PR need the run at all (see the top)? One that does still skips a
+  # push that, since a commit that already passed this workflow, changed only
+  # docs or only merged the base branch in (scripts/ci_skip.sh). The smoke job
+  # skips with the data job. Runs on pi-port never skip.
   changes:
-    name: Code changed?
+    name: Smoke needed?
+    if: github.event.action != 'labeled' || github.event.label.name == 'smoke'
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -83,35 +105,56 @@ jobs:
     outputs:
       skip: ${{ steps.gate.outputs.skip }}
       multiplayer: ${{ steps.multiplayer.outputs.multiplayer }}
+      green: ${{ steps.green.outputs.green }}
     steps:
       - uses: actions/checkout@v7
         with:
           lfs: false
           fetch-depth: 0
+      - name: Last commit that passed on pi-port
+        id: green
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: echo "green=$(bash scripts/ci_last_green.sh smoke.yml pi-port "$GITHUB_SHA")" | tee -a "$GITHUB_OUTPUT"
+      - name: Multiplayer code changed?
+        id: multiplayer
+        env:
+          # a PR's own changes, or what was merged since the last pass (none
+          # found: everything runs)
+          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || steps.green.outputs.green }}
+          AFTER: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          if [ "$EXHAUSTIVE" = true ]; then
+            echo multiplayer=true | tee -a "$GITHUB_OUTPUT"
+          else
+            bash scripts/ci_multiplayer.sh "$BASE" "$AFTER" | tee -a "$GITHUB_OUTPUT"
+          fi
       - name: Gate
         id: gate
         env:
           GH_TOKEN: ${{ github.token }}
+          BASE: origin/${{ github.base_ref }}
           BEFORE: ${{ github.event.before }}
           AFTER: ${{ github.event.pull_request.head.sha }}
+          LABELLED: ${{ contains(github.event.pull_request.labels.*.name, 'smoke') }}
+          MULTIPLAYER: ${{ steps.multiplayer.outputs.multiplayer }}
         run: |
+          skip() { echo "skip=$1 ($2)"; echo "skip=$1" >> "$GITHUB_OUTPUT"; exit 0; }
+          [ "$GITHUB_EVENT_NAME" = pull_request ] || skip false "not a pull request"
+          # what only this workflow tests: itself, its scripts, the game data
+          OWN='^(\.github/workflows/smoke\.yml|data_tools/|text_tool/'
+          OWN+='|scripts/(smoke|net_smoke|build_gamedata|ci_last_green|ci_smoke_report)\.sh)'
+          changed=$(git diff --name-only --no-renames "$BASE...$AFTER")
+          if [ "$LABELLED" != true ] && [ "$MULTIPLAYER" != true ] && ! grep -qE "$OWN" <<<"$changed"; then
+            skip true "runs after the merge; add the label smoke to run it here"
+          fi
           if [ "${{ github.event.action }}" = synchronize ]; then
             git fetch -q --no-tags origin "$BEFORE" "$AFTER" 2>/dev/null || true
-            bash scripts/ci_skip.sh "$BEFORE" "$AFTER" --base "origin/${{ github.base_ref }}" \
-              --workflow smoke.yml | tee -a "$GITHUB_OUTPUT"
+            bash scripts/ci_skip.sh "$BEFORE" "$AFTER" --base "$BASE" --workflow smoke.yml |
+              tee -a "$GITHUB_OUTPUT"
           else
-            echo skip=false | tee -a "$GITHUB_OUTPUT"
-          fi
-      - name: Multiplayer code changed?
-        id: multiplayer
-        env:
-          BASE_REF: ${{ github.base_ref }}
-          AFTER: ${{ github.event.pull_request.head.sha }}
-        run: |
-          if [ "${{ github.event_name }}" = pull_request ]; then
-            bash scripts/ci_multiplayer.sh "origin/$BASE_REF" "$AFTER" | tee -a "$GITHUB_OUTPUT"
-          else
-            echo multiplayer=true | tee -a "$GITHUB_OUTPUT"
+            skip false "first run for this pull request or label"
           fi
 
   data:
@@ -134,12 +177,12 @@ jobs:
       #   - nightly and manual runs want both parts to match, so the data is
       #     rebuilt with the day's engine (about four minutes) and saved where
       #     every PR can read it.
-      #   - a PR takes the newest data whose first part matches, whatever engine
-      #     built it: nearly every code PR changes mclib or GameOS, and rebuilding
-      #     for each held the smoke jobs back four minutes a run. A PR that
-      #     changes the data tools or build_gamedata.sh still rebuilds. A PR
-      #     whose engine change alters what the tools write is not run against
-      #     its own data until the nightly run after it lands.
+      #   - other runs take the newest data whose first part matches, whatever engine
+      #     built it: nearly every code change is in mclib or GameOS, and
+      #     rebuilding for each held the smoke jobs back four minutes a run. A
+      #     change to the data tools or build_gamedata.sh still rebuilds. An
+      #     engine change that alters what the tools write is not run against
+      #     its own data until the next nightly run.
       - name: Cache key
         id: key
         run: |
@@ -152,7 +195,7 @@ jobs:
         with:
           path: gamedata
           key: ${{ steps.key.outputs.full }}
-          restore-keys: ${{ github.event_name == 'pull_request' && format('{0}-', steps.key.outputs.tools) || '' }}
+          restore-keys: ${{ env.EXHAUSTIVE != 'true' && format('{0}-', steps.key.outputs.tools) || '' }}
           lookup-only: true
       # The key the smoke jobs restore: the one found, or the one built below.
       - name: Data to use
@@ -223,7 +266,7 @@ jobs:
           install: true
           packages: xvfb xauth libgl1-mesa-dri
           sdl3: true
-      # Saved by the nightly and manual runs only (see ci.yml): PR runs restore.
+      # Saved by the runs on pi-port only (see ci.yml): PR runs restore.
       - uses: hendrikmuhs/ccache-action@v1.2
         with:
           key: smoke-${{ matrix.os }}-gles${{ matrix.gles }}${{ matrix.sanitize && '-san' || '' }}
@@ -319,19 +362,19 @@ jobs:
       # not hide another, but not without the game data, which is only restored
       # after a good build.
       - name: Exhaustive, the rest of the campaign
-        if: ${{ !cancelled() && steps.gamedata.outcome == 'success' && github.event_name != 'pull_request' && matrix.part != 'net' }}
+        if: ${{ !cancelled() && steps.gamedata.outcome == 'success' && env.EXHAUSTIVE == 'true' && matrix.part != 'net' }}
         run: >
           scripts/smoke.sh --game-dir gamedata --missions "$OTHER_MISSIONS" --ui ""
           --frames 3000 --timeout 1200 --log-dir smoke-logs/campaign
       - name: Exhaustive, the multiplayer maps
-        if: ${{ !cancelled() && steps.gamedata.outcome == 'success' && github.event_name != 'pull_request' && (matrix.part == 'net' || !matrix.sanitize) }}
+        if: ${{ !cancelled() && steps.gamedata.outcome == 'success' && env.EXHAUSTIVE == 'true' && (matrix.part == 'net' || !matrix.sanitize) }}
         run: >
           scripts/smoke.sh --game-dir gamedata --missions "$OTHER_NET_MAPS" --frames 3000
           --ui "" --nethost 2 --timeout 1200 --log-dir smoke-logs/nethost-maps
       - name: Exhaustive, a bad network
         # The far end of the plan's range. NETWORKING.md has this battle playing
         # to a result with no armour differences.
-        if: ${{ !cancelled() && steps.gamedata.outcome == 'success' && github.event_name != 'pull_request' && matrix.part == 'net' }}
+        if: ${{ !cancelled() && steps.gamedata.outcome == 'success' && env.EXHAUSTIVE == 'true' && matrix.part == 'net' }}
         run: >
           scripts/net_smoke.sh --game-dir gamedata --lag-ms 250 --loss-percent 5
           --log-dir smoke-logs/net-bad
@@ -340,7 +383,7 @@ jobs:
         # need a rare moment: one here took a vehicle killed in the few seconds
         # before its VTOL landed, and 50 local games missed it. Every repeat runs,
         # so a failure shows how often it happens.
-        if: ${{ !cancelled() && steps.gamedata.outcome == 'success' && github.event_name != 'pull_request' && matrix.part == 'net' }}
+        if: ${{ !cancelled() && steps.gamedata.outcome == 'success' && env.EXHAUSTIVE == 'true' && matrix.part == 'net' }}
         run: |
           failed=0
           for i in $(seq "$SUPPORT_REPEATS"); do
@@ -354,3 +397,27 @@ jobs:
           name: smoke-logs-${{ matrix.os }}-gles${{ matrix.gles }}${{ matrix.sanitize && '-san' || '' }}${{ matrix.part && format('-{0}', matrix.part) || '' }}
           path: smoke-logs
           retention-days: 14
+
+  # Nobody watches a run that starts after a merge: an issue says when pi-port
+  # is broken, and by what.
+  report:
+    name: Report on pi-port
+    needs: [changes, data, smoke]
+    if: always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/pi-port'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          lfs: false
+          fetch-depth: 0
+      - name: Open, update or close the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RESULT: ${{ contains(needs.*.result, 'failure') && 'failed' || needs.smoke.result == 'success' && 'ok' || needs.smoke.result }}
+          SCOPE: ${{ env.EXHAUSTIVE == 'true' && 3 || needs.changes.outputs.multiplayer == 'true' && 2 || 1 }}
+          GREEN: ${{ needs.changes.outputs.green }}
+        run: bash scripts/ci_smoke_report.sh "$RESULT" "$GITHUB_SHA" "$GITHUB_RUN_ID" "$SCOPE" "$GREEN"
