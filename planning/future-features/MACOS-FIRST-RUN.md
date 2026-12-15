@@ -134,7 +134,7 @@ wrong on a Mac, to check one by one:
 - Write down: macOS version, chip (M1 / M2 ...), the GL version line,
   pass/fail for steps 2 to 6, and the relevant log lines.
 - Tick "A mission on an M-series Mac" in `planning/HARDWARE-TESTS.md` with the
-  date, machine and result, and add a line to the log in `planning/PROGRESS.md`.
+  date, machine and result, and add an entry to the log (`planning/log/`).
 - Fix what you can in a branch off `macos-port` (or `pi-port`), following
   `.claude/rules/`: platform differences behind `__APPLE__` in `GameOS/`,
   small diffs, both renderers kept building. Open a draft PR on

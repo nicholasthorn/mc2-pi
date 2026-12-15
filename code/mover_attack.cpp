@@ -3,6 +3,7 @@
 #include "mover_internal.h"
 #include "called_shot_floor.h"
 #include "game_rules.h"
+#include "weapon_ranges.h"
 
 #include <algorithm>
 
@@ -76,8 +77,8 @@ float Mover::calcAttackChance (GameObjectPtr target, long aimLocation, float tar
 	
 	//----------------------
 	// Range (Per Weapon)...
-	float weaponMinRange = WeaponRanges[MasterComponent::masterList[inventory[weaponIndex].masterID].getWeaponRange()][0];
-	float weaponLongRange = WeaponRanges[MasterComponent::masterList[inventory[weaponIndex].masterID].getWeaponRange()][1];
+	float weaponMinRange = 0.0f, weaponLongRange = 0.0f;
+	weaponRangeWindow(inventory[weaponIndex].masterID, weaponMinRange, weaponLongRange);
 
 	if (distanceToTarget <= (weaponMinRange - MapCellDiagonal))
 		return(-1.0);

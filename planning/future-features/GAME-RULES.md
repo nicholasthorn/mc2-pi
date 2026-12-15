@@ -2,7 +2,9 @@
 
 Status: part 1 landed (#235); part 2 landed (#250); part 3: the live AI,
 C-Bill and salvage rules landed (#264), the brain library recorded in saves
-landed (#269), pilot skill weight and called shots open (#282); the
+landed (#269), pilot skill weight and called shots landed (#282), damage
+and weapon ranges open; the two heat knobs wait for alpha-strike heat,
+which is not ported; the
 GAME RULES screen waits for the ImGui overlays (alignment item 17, decided
 2026-12-14). Step 16 of
 `REMASTER-ALIGNMENT.md`, written 2026-12-13 from the Vulkan remaster at
@@ -167,8 +169,16 @@ Three PRs, each behind defaults that play exactly as today.
   - **C-Bill multiplier, salvage**: `economy_rules.h` in
     `LogisticsData::endMission` and the salvage price.
   - **Pilot skill weight, called shots**: the to-hit code (built, above).
-  - **Advanced knobs** (damage, heat generation and dissipation, BV
-    weights, weapon ranges): later, with their own tests.
+  - **Advanced knobs.** The BV weights are live since part 2. Damage
+    (`applyDifficultyWeapon`: hits by mechs, vehicles and turrets, and
+    all the player's) and the weapon ranges (`code/weapon_ranges.h`: the
+    to-hit gate, the fire ranges the AI plans with, turrets) are built.
+    Their turrets check a hit against the stock range whatever the rule;
+    ours use the rule's, within the turret type's `AttackRadius`. A low
+    damage scale rounds the weakest hits down to nothing (at 10%, those
+    under 2.5 points), as theirs does. Heat generation and dissipation have nothing to act on
+    here: they scale the heat of the remaster's alpha strike, and ours
+    (`MissionInterfaceManager::alphaStrike`) is the 2001 empty stub.
   - Every other rule shows greyed "(not yet active)", as theirs.
 - Tests: the dialog's row table and value cycling are pure
   (`test_game_rules` already pins `kRuleOfRow`); each live rule gets a test
