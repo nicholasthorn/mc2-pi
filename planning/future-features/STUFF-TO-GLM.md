@@ -333,6 +333,13 @@ identical. Inverses stay `glm::inverse` (G3). The MLR terrain classes,
 never registered, are deleted (remaster 118c53413).
 The Quest APK builds (2026-12-15, `scripts/android/build.sh`); not run on a headset.
 
+G5b (the model layer: `tgl`, `msl`, `tglpp`): `[STATEHASH]` unchanged on
+desktop GL and GLES, twice each, and the same four screenshots (desktop GL,
+two runs each) byte-identical against G5a (74ac9052). Model and animation
+files keep their bytes (`vec3` 12, `quat` 16, x, y, z, w). Every product is
+`multiplyAffine` / `multiplyAffineFull`, or plain `*` for two full matrices
+(a required row); the animation quaternions use `normalizeQuat`.
+
 G4: `[STATEHASH]` unchanged on desktop GL and GLES, twice each, at the
 end and after S5.6 and S5.10. Every replaced body is the Stuff one
 verbatim, with a required corpus row against a copy of the deleted code
