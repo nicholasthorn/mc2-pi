@@ -12,6 +12,8 @@
 
 #ifndef MECH3D_H
 #define MECH3D_H
+
+#include "math/stuff_glm_bridge.h"
 //-------------------------------------------------------------------------------
 // Include Files
 #ifndef APPRTYPE_H
@@ -748,7 +750,7 @@ class Mech3DAppearance: public ObjectAppearance
 		
 		virtual Stuff::Point3D getRootNodeCenter (void)
 		{
-			Stuff::Point3D result = mechShape->GetRootNodeCenter();
+			Stuff::Point3D result = mc2::math::toPoint3D(mechShape->GetRootNodeCenter());
 			return result;
 		}
 		

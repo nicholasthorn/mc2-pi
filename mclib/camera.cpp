@@ -429,7 +429,7 @@ long Camera::init (FitIniFilePtr cameraFile )
 	lightToWorldMatrix.BuildTranslation(Stuff::Point3D(0.0,0.0,0.0));
 	lightToWorldMatrix.BuildRotation(Stuff::EulerAngles(lightPitch * DEGREES_TO_RADS, (lightYaw + 135.0) * DEGREES_TO_RADS, 0.0f));
 	
-	worldLights[0]->SetLightToWorld(&lightToWorldMatrix);
+	worldLights[0]->SetLightToWorld(mc2::math::toGlm(lightToWorldMatrix));
 
 	//---------------------------------------------------------
 	// Second light is ambient.
@@ -1414,7 +1414,7 @@ void Camera::updateDaylight (bool bInitialize)
 		Stuff::LinearMatrix4D lightToWorldMatrix;
 		lightToWorldMatrix.BuildTranslation(Stuff::Point3D(0.0f,0.0f,0.0f));
 		lightToWorldMatrix.BuildRotation(Stuff::EulerAngles(lightPitch * DEGREES_TO_RADS, (lightYaw + 135.0) * DEGREES_TO_RADS, 0.0f));
-		worldLights[0]->SetLightToWorld(&lightToWorldMatrix);
+		worldLights[0]->SetLightToWorld(mc2::math::toGlm(lightToWorldMatrix));
 
 		/* In the real world, fog color is generally varies with the ambient color, but in our
 		game fog color more reflects "sky color near the horizon" */
@@ -1897,7 +1897,7 @@ void Camera::updateLights()
 			if (light->lightType == TG_LIGHT_TERRAIN)
 			{
 				Stuff::Vector4D dummy;
-				light->active = projectZ(light->position,dummy);
+				light->active = projectZ(mc2::math::toVector3D(light->position),dummy);
 				if (light->active)
 				{
 					if (terrainLightCalc)
@@ -1923,7 +1923,7 @@ void Camera::updateLights()
 			if (light->lightType >= TG_LIGHT_POINT && light->lightType < TG_LIGHT_TERRAIN)
 			{
 				Stuff::Vector4D dummy;
-				light->active = projectZ(light->position,dummy);
+				light->active = projectZ(mc2::math::toVector3D(light->position),dummy);
 				activeLights[numActiveLights++] = light;
 				terrainLights[numTerrainLights++] = light;
 			}
@@ -3307,7 +3307,7 @@ void Camera::rotateLightLeft(float amount)
 	lightToWorldMatrix.BuildTranslation(Stuff::Point3D(0.0,0.0,0.0));
 	lightToWorldMatrix.BuildRotation(Stuff::EulerAngles(lightPitch * DEGREES_TO_RADS, (lightYaw + 135.0) * DEGREES_TO_RADS, 0.0f));
 	
-	worldLights[0]->SetLightToWorld(&lightToWorldMatrix);
+	worldLights[0]->SetLightToWorld(mc2::math::toGlm(lightToWorldMatrix));
 }	
 
 //---------------------------------------------------------------------------
@@ -3322,7 +3322,7 @@ void Camera::rotateLightRight(float amount)
 	lightToWorldMatrix.BuildTranslation(Stuff::Point3D(0.0,0.0,0.0));
 	lightToWorldMatrix.BuildRotation(Stuff::EulerAngles(lightPitch * DEGREES_TO_RADS, (lightYaw + 135.0) * DEGREES_TO_RADS, 0.0f));
 	
-	worldLights[0]->SetLightToWorld(&lightToWorldMatrix);
+	worldLights[0]->SetLightToWorld(mc2::math::toGlm(lightToWorldMatrix));
 }	
 
 //---------------------------------------------------------------------------
@@ -3338,7 +3338,7 @@ void Camera::rotateLightUp(float amount)
 	lightToWorldMatrix.BuildTranslation(Stuff::Point3D(0.0,0.0,0.0));
 	lightToWorldMatrix.BuildRotation(Stuff::EulerAngles(lightPitch * DEGREES_TO_RADS, (lightYaw + 135.0) * DEGREES_TO_RADS, 0.0f));
 	
-	worldLights[0]->SetLightToWorld(&lightToWorldMatrix);
+	worldLights[0]->SetLightToWorld(mc2::math::toGlm(lightToWorldMatrix));
 }	
 
 //---------------------------------------------------------------------------
@@ -3354,7 +3354,7 @@ void Camera::rotateLightDown(float amount)
 	lightToWorldMatrix.BuildTranslation(Stuff::Point3D(0.0,0.0,0.0));
 	lightToWorldMatrix.BuildRotation(Stuff::EulerAngles(lightPitch * DEGREES_TO_RADS, (lightYaw + 135.0) * DEGREES_TO_RADS, 0.0f));
 	
-	worldLights[0]->SetLightToWorld(&lightToWorldMatrix);
+	worldLights[0]->SetLightToWorld(mc2::math::toGlm(lightToWorldMatrix));
 }	
 
 //---------------------------------------------------------------------------

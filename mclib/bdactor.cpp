@@ -483,9 +483,9 @@ Stuff::Vector3D BldgAppearance::getWeaponNodePosition (long nodeId)
 	}
    
 	if (rotationalNodeId >= 0)
-	   	bldgShape->SetNodeRotation(rotationalNodeId,&torsoRot);
+	   	bldgShape->SetNodeRotation(rotationalNodeId,mc2::math::toGlm(torsoRot));
 
-	result = bldgShape->GetTransformedNodePosition(&xlatPosition,&qRotation,appearType->nodeData[nodeId].nodeId);
+	result = mc2::math::toVector3D(bldgShape->GetTransformedNodePosition(mc2::math::toGlm(xlatPosition),mc2::math::toGlm(qRotation),appearType->nodeData[nodeId].nodeId));
 
 	if ((result.x == 0.0f) &&
 		(result.y == 0.0f) && 
@@ -673,7 +673,7 @@ void BldgAppearance::init (AppearanceTypePtr tree, GameObjectPtr obj)
 		}
  		
 		Stuff::Vector3D boxCoords[8];
-		Stuff::Vector3D nodeCenter = bldgShape->GetRootNodeCenter();
+		Stuff::Vector3D nodeCenter = mc2::math::toVector3D(bldgShape->GetRootNodeCenter());
 
 		boxCoords[0].x = position.x + bldgShape->GetMinBox().x + nodeCenter.x;
 		boxCoords[0].y = position.y + bldgShape->GetMinBox().z + nodeCenter.z;
@@ -727,9 +727,9 @@ void BldgAppearance::init (AppearanceTypePtr tree, GameObjectPtr obj)
 		
 		if (!appearType->getDesignerTypeBounds())
 		{
-			Stuff::Vector3D nodeCenter = bldgShape->GetRootNodeCenter();
-			appearType->typeUpperLeft.Add(bldgShape->GetMinBox(),nodeCenter);
-			appearType->typeLowerRight.Add(bldgShape->GetMaxBox(),nodeCenter);
+			Stuff::Vector3D nodeCenter = mc2::math::toVector3D(bldgShape->GetRootNodeCenter());
+			appearType->typeUpperLeft.Add(mc2::math::toVector3D(bldgShape->GetMinBox()),nodeCenter);
+			appearType->typeLowerRight.Add(mc2::math::toVector3D(bldgShape->GetMaxBox()),nodeCenter);
 		}
 		
  		if (appearType->numWeaponNodes)
@@ -918,7 +918,7 @@ Stuff::Vector3D BldgAppearance::getNodeNamePosition (const char *nodeName)
    	xlatPosition.y = position.z;
    	xlatPosition.z = position.y;
    
-	result = bldgShape->GetTransformedNodePosition(&xlatPosition,&qRotation,nodeName);
+	result = mc2::math::toVector3D(bldgShape->GetTransformedNodePosition(mc2::math::toGlm(xlatPosition),mc2::math::toGlm(qRotation),nodeName));
 
 	if ((result.x == 0.0f) &&
 		(result.y == 0.0f) && 
@@ -944,7 +944,7 @@ Stuff::Vector3D BldgAppearance::getNodeIdPosition (long nodeId)
    	xlatPosition.y = position.z;
    	xlatPosition.z = position.y;
    
-	result = bldgShape->GetTransformedNodePosition(&xlatPosition,&qRotation,nodeId);
+	result = mc2::math::toVector3D(bldgShape->GetTransformedNodePosition(mc2::math::toGlm(xlatPosition),mc2::math::toGlm(qRotation),nodeId));
 
 	if ((result.x == 0.0f) &&
 		(result.y == 0.0f) && 
@@ -996,8 +996,8 @@ bool BldgAppearance::worldRayHit (const Stuff::Vector3D& origin, const Stuff::Ve
 	worldDirection.z = direction.y;
 	shapeDirection.Multiply(worldDirection,worldToShape);
 
-	const Stuff::Vector3D minBox = bldgShape->GetMinBox();
-	const Stuff::Vector3D maxBox = bldgShape->GetMaxBox();
+	const Stuff::Vector3D minBox = mc2::math::toVector3D(bldgShape->GetMinBox());
+	const Stuff::Vector3D maxBox = mc2::math::toVector3D(bldgShape->GetMaxBox());
 	const float o[3] = {shapeOrigin.x, shapeOrigin.y, shapeOrigin.z};
 	const float d[3] = {shapeDirection.x, shapeDirection.y, shapeDirection.z};
 	const float lo[3] = {minBox.x, minBox.y, minBox.z};
@@ -1729,7 +1729,7 @@ long BldgAppearance::render (long depthFixup)
 #ifdef DRAW_BOX
 		//---------------------------------------------------------
 		// Render the Bounding Box to see if it is OK.
-		Stuff::Vector3D nodeCenter = bldgShape->GetRootNodeCenter();
+		Stuff::Vector3D nodeCenter = mc2::math::toVector3D(bldgShape->GetRootNodeCenter());
 		Stuff::Vector3D boxStart;
 		Stuff::Vector3D boxEnd;
 		boxStart.x = -(bldgShape->GetMinBox().x + nodeCenter.x);
@@ -1934,13 +1934,13 @@ long BldgAppearance::update (bool animate)
 			ourPosition.y = position.z;
 			ourPosition.z = position.y;
 	
-			pointLight->direction = ourPosition;
+			pointLight->direction = mc2::math::toGlm(ourPosition);
 	
 			Stuff::LinearMatrix4D lightToWorldMatrix;
 			lightToWorldMatrix.BuildTranslation(ourPosition);
 			lightToWorldMatrix.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-			pointLight->SetLightToWorld(&lightToWorldMatrix);
-			pointLight->SetPosition(&position);
+			pointLight->SetLightToWorld(mc2::math::toGlm(lightToWorldMatrix));
+			pointLight->SetPosition(mc2::math::toGlm(position));
 			pointLight->SetIntensity(appearType->terrainLightIntensity * eye->getNightFactor());
 		}
    	}
@@ -2061,9 +2061,9 @@ long BldgAppearance::update (bool animate)
 		Stuff::UnitQuaternion turretRot;
 		turretRot = Stuff::EulerAngles((turretPitch * DEGREES_TO_RADS),(turretYaw * DEGREES_TO_RADS),0.0f);
 		if (rotationalNodeId == -1)
-	   		rotationalNodeId = bldgShape->SetNodeRotation(appearType->rotationalNodeId,&turretRot);
+	   		rotationalNodeId = bldgShape->SetNodeRotation(appearType->rotationalNodeId,mc2::math::toGlm(turretRot));
    
-	   	bldgShape->SetNodeRotation(rotationalNodeId,&turretRot);
+	   	bldgShape->SetNodeRotation(rotationalNodeId,mc2::math::toGlm(turretRot));
 	}
 
 	float oldFrame = currentFrame;
@@ -2128,13 +2128,13 @@ long BldgAppearance::update (bool animate)
 			
 		bldgShape->SetLightList(eye->getWorldLights(),eye->getNumLights());
 		bldgShape->SetIsMarker(appearType->spinMe);
-		bldgShape->TransformMultiShape (&xlatPosition,&rot);
+		bldgShape->TransformMultiShape (mc2::math::toGlm(xlatPosition),mc2::math::toGlm(rot));
 		
 		if (bldgShadowShape && useShadows)
 		{
 			bldgShadowShape->SetRecalcShadows(checkShadows);
 			bldgShadowShape->SetLightList(eye->getWorldLights(),eye->getNumLights());
-			bldgShadowShape->TransformMultiShape (&xlatPosition,&rot);
+			bldgShadowShape->TransformMultiShape (mc2::math::toGlm(xlatPosition),mc2::math::toGlm(rot));
 		}
  		
 		if ((turn > 3) && useShadows)
@@ -2514,7 +2514,7 @@ long BldgAppearance::calcCellsCovered (Stuff::Vector3D& pos, short* cellList) {
 			for (int j=0;j<bldgShape->GetNumVerticesInShape(i);j++) 
 			{
 				Stuff::Vector3D vertexPos, worldPos;
-				vertexPos = bldgShape->GetShapeVertexInEditor(i,j,-rotation);
+				vertexPos = mc2::math::toVector3D(bldgShape->GetShapeVertexInEditor(i,j,-rotation));
 				worldPos.Add(pos,vertexPos);
 	
 				bool recordCell = false;
@@ -2585,7 +2585,7 @@ void BldgAppearance::markTerrain (_ScenarioMapCellInfo* pInfo, int type, int cou
 				for (int j=0;j<bldgShape->GetNumVerticesInShape(i);j++)
 				{
 					Stuff::Vector3D vertexPos, worldPos;
-					vertexPos = bldgShape->GetShapeVertexInEditor(i,j,-rotation);
+					vertexPos = mc2::math::toVector3D(bldgShape->GetShapeVertexInEditor(i,j,-rotation));
 					worldPos.Add(position,vertexPos);
 		
 					int cellR, cellC;
@@ -2658,7 +2658,7 @@ void BldgAppearance::markTerrain (_ScenarioMapCellInfo* pInfo, int type, int cou
 				for (int j=0;j<bldgShape->GetNumVerticesInShape(i);j++)
 				{
 					Stuff::Vector3D vertexPos, worldPos;
-					vertexPos = bldgShape->GetShapeVertexInEditor(i,j,-rotation);
+					vertexPos = mc2::math::toVector3D(bldgShape->GetShapeVertexInEditor(i,j,-rotation));
 					worldPos.Add(position,vertexPos);
 		
 					int cellR, cellC;
@@ -2756,7 +2756,7 @@ void BldgAppearance::markTerrain (_ScenarioMapCellInfo* pInfo, int type, int cou
 				for (int j=0;j<bldgShape->GetNumVerticesInShape(i);j++)
 				{
 					Stuff::Vector3D vertexPos, worldPos;
-					vertexPos = bldgShape->GetShapeVertexInEditor(i,j,-rotation);
+					vertexPos = mc2::math::toVector3D(bldgShape->GetShapeVertexInEditor(i,j,-rotation));
 					worldPos.Add(position,vertexPos);
 		
 					int cellR, cellC;
@@ -2847,7 +2847,7 @@ long BldgAppearance::markMoveMap (bool passable, long* lineOfSightRect, bool use
 				for (int j=0;j<tempBldgShape->GetNumVerticesInShape(i);j++) 
 				{
 					Stuff::Vector3D vertexPos, worldPos;
-					vertexPos = tempBldgShape->GetShapeVertexInWorld(i,j,-rotation);
+					vertexPos = mc2::math::toVector3D(tempBldgShape->GetShapeVertexInWorld(i,j,-rotation));
 					worldPos.Add(position,vertexPos);
 	
 					int cellR, cellC;
@@ -2891,7 +2891,7 @@ long BldgAppearance::markMoveMap (bool passable, long* lineOfSightRect, bool use
 				for (int j=0;j<tempBldgShape->GetNumVerticesInShape(i);j++)
 				{
 					Stuff::Vector3D vertexPos, worldPos;
-					vertexPos = tempBldgShape->GetShapeVertexInWorld(i,j,-rotation);
+					vertexPos = mc2::math::toVector3D(tempBldgShape->GetShapeVertexInWorld(i,j,-rotation));
 					worldPos.Add(position,vertexPos);
 	
 					int cellR, cellC;
@@ -2973,7 +2973,7 @@ void BldgAppearance::markLOS (bool clearIt)
 			for (int j=0;j<tempBldgShape->GetNumVerticesInShape(i);j++)
 			{
 				Stuff::Vector3D vertexPos, worldPos;
-				vertexPos = tempBldgShape->GetShapeVertexInEditor(i,j,-rotation);
+				vertexPos = mc2::math::toVector3D(tempBldgShape->GetShapeVertexInEditor(i,j,-rotation));
 //				vertexPos = tempBldgShape->GetShapeVertexInWorld(i,j,-rotation);
 				worldPos.Add(position,vertexPos);
 	
@@ -3043,7 +3043,7 @@ void BldgAppearance::calcAdjCell (long& row, long& col)
 		for (int j=0;j<bldgShape->GetNumVerticesInShape(i);j++)
 		{
 			Stuff::Vector3D vertexPos, worldPos;
-			vertexPos = bldgShape->GetShapeVertexInWorld(i,j,-rotation);
+			vertexPos = mc2::math::toVector3D(bldgShape->GetShapeVertexInWorld(i,j,-rotation));
 			worldPos.Add(position,vertexPos);
 
 			{
@@ -3357,7 +3357,7 @@ void TreeAppearance::init (AppearanceTypePtr tree, GameObjectPtr obj)
 		}
 		
 		Stuff::Vector3D boxCoords[8];
-		Stuff::Vector3D nodeCenter = treeShape->GetRootNodeCenter();
+		Stuff::Vector3D nodeCenter = mc2::math::toVector3D(treeShape->GetRootNodeCenter());
 
 		boxCoords[0].x = position.x + treeShape->GetMinBox().x + nodeCenter.x;
 		boxCoords[0].y = position.y + treeShape->GetMinBox().z + nodeCenter.z;
@@ -3409,8 +3409,8 @@ void TreeAppearance::init (AppearanceTypePtr tree, GameObjectPtr obj)
 		
 		if (!appearType->getDesignerTypeBounds())
 		{
-			appearType->typeUpperLeft = treeShape->GetMinBox();
-			appearType->typeLowerRight = treeShape->GetMaxBox();
+			appearType->typeUpperLeft = mc2::math::toVector3D(treeShape->GetMinBox());
+			appearType->typeLowerRight = mc2::math::toVector3D(treeShape->GetMaxBox());
 		}
 	}
 	
@@ -3943,7 +3943,7 @@ long TreeAppearance::render (long depthFixup)
 		//---------------------------------------------------------
 		// Render the Bounding Box to see if it is OK.
 #ifdef DRAW_BOX
-		Stuff::Vector3D nodeCenter = treeShape->GetRootNodeCenter();
+		Stuff::Vector3D nodeCenter = mc2::math::toVector3D(treeShape->GetRootNodeCenter());
 
 		boxCoords[0].x = position.x + treeShape->minBox.x + nodeCenter.x;
 		boxCoords[0].y = position.y + treeShape->minBox.z + nodeCenter.z;
@@ -4159,7 +4159,7 @@ long TreeAppearance::update (bool animate)
 		light->active = false;
 
 		treeShape->SetLightList(eye->getWorldLights(),eye->getNumLights());
-		treeShape->TransformMultiShape (&xlatPosition,&rot);
+		treeShape->TransformMultiShape (mc2::math::toGlm(xlatPosition),mc2::math::toGlm(rot));
 		
 		light->active = true;
 
@@ -4167,7 +4167,7 @@ long TreeAppearance::update (bool animate)
 		{
 			treeShadowShape->SetRecalcShadows(checkShadows);
 			treeShadowShape->SetLightList(eye->getWorldLights(),eye->getNumLights());
-			treeShadowShape->TransformMultiShape (&xlatPosition,&rot);
+			treeShadowShape->TransformMultiShape (mc2::math::toGlm(xlatPosition),mc2::math::toGlm(rot));
 		}
 		
 		if ((turn > 3) && useShadows)
@@ -4207,7 +4207,7 @@ void TreeAppearance::markTerrain (_ScenarioMapCellInfo* pInfo, int type, int cou
 			for (int j=0;j<treeShape->GetNumVerticesInShape(i);j++)
 			{
 				Stuff::Vector3D vertexPos, worldPos;
-				vertexPos = treeShape->GetShapeVertexInEditor(i,j,-rotation);
+				vertexPos = mc2::math::toVector3D(treeShape->GetShapeVertexInEditor(i,j,-rotation));
 				worldPos.Add(position,vertexPos);
 	
 				int cellR, cellC;
@@ -4264,7 +4264,7 @@ void TreeAppearance::markLOS (bool clearIt)
 			for (int j=0;j<treeShape->GetNumVerticesInShape(i);j++)
 			{
 				Stuff::Vector3D vertexPos, worldPos;
-				vertexPos = treeShape->GetShapeVertexInEditor(i,j,-rotation);
+				vertexPos = mc2::math::toVector3D(treeShape->GetShapeVertexInEditor(i,j,-rotation));
 //				vertexPos = treeShape->GetShapeVertexInWorld(i,j,-rotation);
 				worldPos.Add(position,vertexPos);
 	

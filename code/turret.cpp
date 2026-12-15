@@ -76,6 +76,7 @@
 #include"called_shot_floor.h"
 #include"game_rules.h"
 #include"weapon_ranges.h"
+#include "math/stuff_glm_bridge.h"
 //***************************************************************************
 
 //extern float worldUnitsPerMeter;
@@ -926,7 +927,7 @@ long Turret::update (void)
 		xlatPos.y = ourPosition.z;
 		xlatPos.z = ourPosition.y;
 
-		pointLight->direction = xlatPos;
+		pointLight->direction = mc2::math::toGlm(xlatPos);
 		
 		pointLight->spotDir.x = -position.x;
 		pointLight->spotDir.y = position.z;
@@ -937,8 +938,8 @@ long Turret::update (void)
 		Stuff::LinearMatrix4D lightToWorldMatrix;
 		lightToWorldMatrix.BuildTranslation(xlatPos);
 		lightToWorldMatrix.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-		pointLight->SetLightToWorld(&lightToWorldMatrix);
-		pointLight->SetPosition(&ourPosition);
+		pointLight->SetLightToWorld(mc2::math::toGlm(lightToWorldMatrix));
+		pointLight->SetPosition(mc2::math::toGlm(ourPosition));
 	}
 
 	setFlag(OBJECT_FLAG_CAN_FIRE, true);

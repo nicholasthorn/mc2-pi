@@ -393,3 +393,9 @@ improvements".
   includes `mclib/math` (the glm stream records, declared before its
   templates): a bridge in the wrong direction, Stuff depending on the
   layer that replaces it. Move the records out of Stuff with G6.
+- **The order of the rest of G5 (found in G5b).** `move.h`, `terrain.h`,
+  `camera.h` and `appear.h` name Stuff types in interfaces most of `code/`
+  calls, so they convert with `code/`, not with `mclib`. G5b is the model
+  layer (`tgl`, `msl`, `tglpp`); its callers convert at the call. `TG_Shape`
+  keeps pointers to the camera's own Stuff matrices: copies could go stale
+  when a camera changes its matrices after `SetCameraMatrices`.

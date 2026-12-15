@@ -15,6 +15,8 @@
 namespace mc2::math {
 
 inline glm::vec3 toGlm(const Stuff::Vector3D& v) { return glm::vec3(v.x, v.y, v.z); }
+// UnitQuaternion stores x, y, z, w; glm's constructor takes w first.
+inline glm::quat toGlm(const Stuff::UnitQuaternion& q) { return glm::quat(q.w, q.x, q.y, q.z); }
 inline Stuff::Vector3D toVector3D(const glm::vec3& v) { return Stuff::Vector3D(v.x, v.y, v.z); }
 inline Stuff::Point3D toPoint3D(const glm::vec3& v) { return Stuff::Point3D(v.x, v.y, v.z); }
 

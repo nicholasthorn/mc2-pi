@@ -439,7 +439,7 @@ class Camera
 		float getCameraRotation (void);
 
 		//---------------------------------------------------------------------------
-		bool projectZ (Stuff::Vector3D &point, Stuff::Vector4D &screen)
+		bool projectZ (const Stuff::Vector3D &point, Stuff::Vector4D &screen)
 		{
 			return projectZWith(point, screen, false);
 		}
@@ -454,7 +454,7 @@ class Camera
 			return projectZWith(point, screen, true);
 		}
 
-		bool projectZWith (Stuff::Vector3D &point, Stuff::Vector4D &screen, bool keepSign)
+		bool projectZWith (const Stuff::Vector3D &point, Stuff::Vector4D &screen, bool keepSign)
 		{
 			//--------------------------------------------------------------------
 			// Now run the NEW project code 
