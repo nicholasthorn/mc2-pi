@@ -63,8 +63,9 @@ TEST_CASE("game rules: defaults equal today's behaviour") {
     CHECK_FALSE(g.dropWeightPurchase);
     CHECK(g.heat == kHeatMC2);
     CHECK(g.ammoExplosions == kAmmoExplMC2);
-    // Theirs checks this against their MC2_CALLED_SHOT_FIX gate here.
-    CHECK(g.calledShots == kCalledFloors);
+    // Theirs checks this against their MC2_CALLED_SHOT_FIX gate here; ours is
+    // Classic, the stock game (no called-shot floors were ever shipped here).
+    CHECK(g.calledShots == kCalledClassic);
     CHECK(g.pilotSkillWeight == 100);
     CHECK(g.salvage == kSalvageMC2);
     CHECK(g.cbillMultiplier == 100);
@@ -174,7 +175,7 @@ TEST_CASE("game rules: options.cfg keys round trip garbage and out-of-range valu
     CHECK(edited.heat == kHeatMC2);
     CHECK(edited.cbillMultiplier == 120);
     CHECK(edited.ammoExplosions == kAmmoExplMC2);
-    CHECK(edited.calledShots == kCalledFloors);
+    CHECK(edited.calledShots == kCalledClassic);
     CHECK(edited.pilotSkillWeight == 100);
     CHECK_FALSE(edited.dropWeightPurchase);
     CHECK(edited.salvage == kSalvageGenerous);

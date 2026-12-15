@@ -42,7 +42,7 @@ struct GameRules {
     long dropWeightStep       = 5;              // tons (or BV points per ton-equivalent later) per purchase
     long heat                 = kHeatMC2;
     long ammoExplosions       = kAmmoExplMC2;
-    long calledShots          = kCalledFloors;  // Floors = the shipped behaviour (MC2_CALLED_SHOT_FIX default ON since 1120b); Classic = stock
+    long calledShots          = kCalledClassic; // ours: Classic, the stock game here (theirs is Floors, their MC2_CALLED_SHOT_FIX default; decided 2026-12-15)
     long pilotSkillWeight     = 100;            // percent of today's skill influence on to-hit
     long salvage              = kSalvageMC2;
     long cbillMultiplier      = 100;            // percent of the mission-objective C-Bill payout, 50..200 (salvage is a cost, not income; the additionalCBills stipend is unscaled)

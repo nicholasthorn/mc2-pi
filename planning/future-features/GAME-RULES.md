@@ -1,9 +1,10 @@
 # Game rules, Battle Value and the Magic AI rule
 
 Status: part 1 landed (#235); part 2 landed (#250); part 3: the live AI,
-C-Bill and salvage rules open (#264), the brain library recorded in saves
-open (PR to come); the GAME RULES screen waits for the ImGui overlays
-(alignment item 17, decided 2026-12-14). Step 16 of
+C-Bill and salvage rules landed (#264), the brain library recorded in saves
+landed (#269), pilot skill weight and called shots open (PR to come); the
+GAME RULES screen waits for the ImGui overlays (alignment item 17, decided
+2026-12-14). Step 16 of
 `REMASTER-ALIGNMENT.md`, written 2026-12-13 from the Vulkan remaster at
 `c5bc87466`. Needs step 14 (the headers, `REMASTER-HEADERS.md`, #232) and
 the Magic Brain mod loading (`magic_brain_compat.py`, `tdebugstring`,
@@ -127,6 +128,21 @@ Three PRs, each behind defaults that play exactly as today.
     save whose library this install cannot run (as a wrong version is
     refused) before anything is torn down. A save from before the record
     loads as in #264.
+- Built (PR to come), the to-hit rules:
+  - Pilot skill weight scales the gunnery skill in the to-hit chance of
+    movers and turrets (`code/called_shot_floor.h`, theirs verbatim; 100
+    returns the skill unchanged).
+  - Called shots: Off drops the aim for both sides (fire time, the to-hit
+    chance, the radio line, and the aim orders show the refused cursor);
+    Floors raises the aimed modifiers to at least 0.30 / 0.45 / 0.50 and
+    keeps the aimed chance at least 30% / 45% / 50%, never above the
+    unaimed chance; Classic is the shipped game.
+  - Decided 2026-12-15: our default is **Classic**, the stock game here.
+    Theirs is Floors, their own fix (ISSUE-9) that was never shipped here,
+    so `game_rules.h` differs from theirs in that one default.
+  - Not ported: their Floors also makes an aimed missile volley land on the
+    called location (ISSUE-9 S2, `WeaponBolt::setAimedTarget`), which needs
+    their weapon-bolt save record. Floors here is the hit-chance part only.
 - Still to build: the screen below.
 
 - Decided 2026-12-14: the screen is an ImGui window, as the remaster's
@@ -147,7 +163,7 @@ Three PRs, each behind defaults that play exactly as today.
     hidden. Magic falls back to Original when the profile is not installed.
   - **C-Bill multiplier, salvage**: `economy_rules.h` in
     `LogisticsData::endMission` and the salvage price.
-  - **Pilot skill weight, called shots**: the to-hit code.
+  - **Pilot skill weight, called shots**: the to-hit code (built, above).
   - **Advanced knobs** (damage, heat generation and dissipation, BV
     weights, weapon ranges): later, with their own tests.
   - Every other rule shows greyed "(not yet active)", as theirs.
