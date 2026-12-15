@@ -6,7 +6,7 @@
 
 #include"stuff.hpp"
 #include"linearmatrix.hpp"
-#include"sphere.hpp"
+#include"point3d.hpp"
 
 namespace Stuff {class OBB;}
 
@@ -20,7 +20,6 @@ namespace Stuff {class OBB;}
 
 namespace Stuff {
 
-	class Line3D;
 
 	class OBB
 	{
@@ -86,15 +85,6 @@ namespace Stuff {
 					localToParent = obb.localToParent;
 					axisExtents = obb.axisExtents;
 					sphereRadius = obb.sphereRadius;
-					return *this;
-				}
-
-		OBB&
-			BuildSphere(const Sphere& sphere)
-				{
-					Check_Pointer(this); Check_Object(&sphere);
-					sphereRadius = sphere.radius;
-					localToParent.BuildTranslation(sphere.center);
 					return *this;
 				}
 
@@ -241,8 +231,6 @@ namespace Stuff {
 		//
 		bool
 			Contains(const Point3D &point) const;
-		bool
-			Intersects(const Plane &plane) const;
 
 		void
 			Union(
@@ -250,15 +238,6 @@ namespace Stuff {
 				const OBB &second
 			);
 	};
-
-	inline Sphere&
-		Sphere::operator =(const OBB &obb)
-	{
-		Check_Pointer(this); Check_Object(&obb);
-		center = obb.localToParent;
-		radius = obb.sphereRadius;
-		return *this;
-	}
 
 }
 

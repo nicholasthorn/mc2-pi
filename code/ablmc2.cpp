@@ -5,6 +5,15 @@
 //----------------------------------------------------------------------------------
 // Include Files
 #include "ablmc2_internal.h"
+#include<filesystem>
+#include<optional>
+#include<string_view>
+#include"brain_execution_policy.h"
+#include"brain_library.h"
+#include"ffile.h"
+#include"game_rules.h"
+#include"gos_mods.h"
+#include"utils/mc2log.h"
 
 MoverGroupPtr			CurGroup = NULL;
 GameObjectPtr			CurObject = NULL;
@@ -52,6 +61,101 @@ long ablFileCreateCB (void** file, const char* fName) {
 
 //-----------------------------------------------------------------------------
 
+// The stock corebrain, the library Magic's replaces.
+static const char* const kCoreBrain = "data/missions/corebrain.abx";
+
+// This mission's brain library (code/brain_library.h); none until decided.
+static std::optional<mc2::brainpolicy::Library> missionBrainLibrary;
+
+// The stock warrior brains, as keys: the archives' and the loose files'.
+static std::vector<std::string> stockWarriorBrains () {
+
+	static const std::string_view kWarriors = "data/missions/warriors/";
+	std::vector<std::string> keys;
+	auto add = [&keys](std::string_view path) {
+		std::string k = mc2::brainpolicy::key(path);
+		if (k.starts_with(kWarriors))
+			keys.push_back(std::move(k));
+	};
+	for (long i = 0; fastFiles && i < maxFastFiles; i++) {
+		if (!fastFiles[i])
+			continue;
+		const FILE_HANDLE* files = fastFiles[i]->getFilesInfo();
+		for (long j = 0; files && j < fastFiles[i]->getNumFiles(); j++)
+			if (files[j].pfe)
+				add(files[j].pfe->name);
+	}
+	// the error_code forms throughout: a folder that cannot be read ends the
+	// list; a name Windows cannot convert is skipped (as gos_ModLayerFiles)
+	std::error_code error;
+	for (std::filesystem::directory_iterator it("data/missions/warriors", error), end; !error && it != end; it.increment(error)) {
+		if (!it->is_regular_file(error))
+			continue;
+		try { add(it->path().generic_string()); }
+		catch (const std::exception&) {}
+	}
+	return keys;
+}
+
+std::string ABL_BrainLibraryUnavailable (mc2::brainpolicy::Library library) {
+
+	if (library == mc2::brainpolicy::Library::Stock)
+		return {};
+	if (!mc2::brainpolicy::magicCampaign(gos_ActiveModId()))
+		return "a mod is active, and keeps its own brains";
+	// Magic's library replaces the stock one: none when the mission loads
+	// another (stockOrMC2XFileName picks mc2xcore.abx without the stock file)
+	// or a mod layer holds it
+	if (!fileExists(kCoreBrain) || gos_ResolveReadPath(kCoreBrain) != std::string_view(kCoreBrain))
+		return "the stock corebrain is not the one installed";
+	if (!fileExists("mods/magic-brain-1.45/mod.json", FILE_ON_DISK) ||
+		!fileExists("mods/magic-brain-1.45/data/missions/corebrain.abx", FILE_ON_DISK))
+		return "mods/magic-brain-1.45 is not installed";
+	const std::string missing = mc2::brainpolicy::firstMissingWarrior(stockWarriorBrains(), [](std::string_view path) {
+		return fileExists(std::string(path).c_str(), FILE_ON_DISK) != 0; });
+	if (!missing.empty())
+		return "mods/magic-brain-1.45 has no " + missing;
+	return {};
+}
+
+mc2::brainpolicy::Library ABL_MissionBrainLibrary () {
+
+	using mc2::brainpolicy::Library;
+	if (!missionBrainLibrary) {
+		missionBrainLibrary = Library::Stock;
+		if (mc2::brainpolicy::wantsMagic(mc2::rules::current().ai, gos_ActiveModId())) {
+			const std::string why = ABL_BrainLibraryUnavailable(Library::Magic);
+			if (why.empty()) {
+				missionBrainLibrary = Library::Magic;
+				MC2_LOG(Io, Info, "[GAME_RULES] AI Magic Enhanced: brains from mods/magic-brain-1.45");
+			}
+			else
+				MC2_LOG(Io, Warn, "[GAME_RULES] AI Magic Enhanced chosen, but {}: the original brains run", why);
+		}
+	}
+	return *missionBrainLibrary;
+}
+
+void ABL_SetMissionBrainLibrary (mc2::brainpolicy::Library library) {
+
+	missionBrainLibrary = library;
+	MC2_LOG(Io, Info, "[GAME_RULES] loading a save: its brains are {}, whatever the AI rule picked", mc2::brainpolicy::libraryName(library));
+}
+
+// The file this mission's library gives for an ABL brain: Magic's under
+// mods/magic-brain-1.45 for a stock brain (no mod layer holding the file)
+// when the mission runs Magic's library, else "" (the file asked for).
+static std::string ruledBrainFile (std::string_view fName) {
+
+	const std::string key = mc2::brainpolicy::key(fName);
+	if (!mc2::brainpolicy::profileKey(key) ||
+		ABL_MissionBrainLibrary() != mc2::brainpolicy::Library::Magic ||
+		gos_ResolveReadPath(key.c_str()) != key)
+		return {};
+	return mc2::brainpolicy::magicAsset(key, 1, [](std::string_view path) {
+		return fileExists(std::string(path).c_str(), FILE_ON_DISK) != 0; });
+}
+
 long ablFileOpenCB (void** file, const char* fName) {
 
 	*file = new File;
@@ -61,7 +165,8 @@ long ablFileOpenCB (void** file, const char* fName) {
 	//Filenames MUST be all lowercase or Hash won't find 'em!
     char* tmpstr = strdup(fName);
 	CharLower(tmpstr);
-	if (((FilePtr)*file)->open(tmpstr) != NO_ERR)
+	const std::string ruled = ruledBrainFile(tmpstr);
+	if (((FilePtr)*file)->open(ruled.empty() ? tmpstr : ruled.c_str()) != NO_ERR)
 		STOP((" unable to open ABL File %s",fName));
     free(tmpstr);
 	return(NO_ERR);
@@ -241,6 +346,7 @@ void ablEndlessStateCallback (UserFile* log) {
 
 void initABL (void) {
 
+	missionBrainLibrary.reset();	// the next mission decides its own
 	ABLi_init(ABL_RUNTIME_STACK_SIZE,
 			  ABL_MAX_CODE_BUFFER_SIZE,
 			  ABL_MAX_REGISTERED_MODULES,

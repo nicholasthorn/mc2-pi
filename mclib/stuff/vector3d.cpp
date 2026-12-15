@@ -57,9 +57,8 @@ Vector3D&
 		return *this = Identity;
 	}
 
-	SinCosPair half_angle(sine_of_half, q.w);
-	Radian angle;
-	angle = half_angle;
+	Scalar angle;
+	angle = Arctan(sine_of_half, q.w);
 	Scalar len = angle * 2.0f / sine_of_half;
 	x = q.x * len;
 	y = q.y * len;
@@ -70,31 +69,6 @@ Vector3D&
 //
 //#############################################################################
 //#############################################################################
-//
-Vector3D&
-	Vector3D::operator=(const YawPitchRange &polar)
-{
-	Check_Object(this);
-	Check_Object(&polar);
-
-	Verify(
-		Vector3D::Forward.z == 1.0f
-		 && Vector3D::Left.x == 1.0f
-		 && Vector3D::Up.y == 1.0f
-	);
-	SinCosPair azimuth(polar.yaw);
-	SinCosPair altitude(polar.pitch);
-	y = -polar.range * altitude.sine;
-
-	Scalar len = polar.range * altitude.cosine;
-	x = len * azimuth.sine;
-	z = len * azimuth.cosine;
-	return *this;
-}
-
-//
-//###########################################################################
-//###########################################################################
 //
 Vector3D&
 	Vector3D::Multiply(const Vector3D& v,const AffineMatrix4D& m)

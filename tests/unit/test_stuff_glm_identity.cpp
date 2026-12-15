@@ -29,6 +29,93 @@
 #endif
 
 namespace {
+// The two Stuff::Radian::Normalize bodies (mclib/stuff/angle.cpp, deleted in G4 with the remaster's S5.10), verbatim, as
+// the oracle of the exact wrappers that replaced them: the same unqualified fmod as the stuff library (stuff.hpp comes
+// before <cmath> here).
+float legacyRadianNormalizeStatic(float Value)
+{
+	float temp = static_cast<float>(fmod(Value, Stuff::Two_Pi));
+	if (temp > Stuff::Pi)
+		temp -= Stuff::Two_Pi;
+	else if (temp <= -Stuff::Pi)
+		temp += Stuff::Two_Pi;
+	return temp;
+}
+float legacyRadianNormalizeMember(float angle)
+{
+	angle = static_cast<float>(fmod(angle, Stuff::Two_Pi));
+	if (angle > Stuff::Pi)
+		angle -= Stuff::Two_Pi;
+	else if (angle < -Stuff::Pi)
+		angle += Stuff::Two_Pi;
+	return angle;
+}
+
+// Stuff::Vector3D::operator=(const YawPitchRange&) (mclib/stuff/vector3d.cpp, deleted in G4 with the remaster's
+// S5.13), verbatim.
+Stuff::Vector3D legacyPolarToVector(float yaw, float pitch, float range)
+{
+	Stuff::Vector3D out;
+	const Stuff::Scalar azimuthSine = sinf(yaw), azimuthCosine = cosf(yaw), altitudeSine = sinf(pitch),
+		altitudeCosine = cosf(pitch);
+	out.y = -range * altitudeSine;
+	Stuff::Scalar len = range * altitudeCosine;
+	out.x = len * azimuthSine;
+	out.z = len * azimuthCosine;
+	return out;
+}
+
+// Stuff::ExtentBox::Union (mclib/stuff/extentbox.cpp, deleted in G4 with the remaster's S5.14) through the Min/Max
+// macros of style.hpp, verbatim (checked against ours).
+glm::vec3 legacyBoxMin(glm::vec3 a, glm::vec3 b) { return {Min(a.x, b.x), Min(a.y, b.y), Min(a.z, b.z)}; }
+glm::vec3 legacyBoxMax(glm::vec3 a, glm::vec3 b) { return {Max(a.x, b.x), Max(a.y, b.y), Max(a.z, b.z)}; }
+
+// Stuff::UnitQuaternion = YawPitchRoll (rotation.cpp, deleted in G4 with the remaster's S5.9): LinearMatrix4D::
+// BuildRotation(YawPitchRoll) with SinCosPair's sinf/cosf, then UnitQuaternion = LinearMatrix4D. Verbatim.
+Stuff::UnitQuaternion legacyQuaternionFromYawPitchRoll(float yaw, float pitch, float roll)
+{
+	const Stuff::Scalar xSine = sinf(pitch), xCosine = cosf(pitch), ySine = sinf(yaw), yCosine = cosf(yaw),
+		zSine = sinf(roll), zCosine = cosf(roll);
+	Stuff::LinearMatrix4D m = Stuff::LinearMatrix4D::Identity;
+	m(0, 0) = yCosine * zCosine + xSine * ySine * zSine;
+	m(0, 1) = xCosine * zSine;
+	m(0, 2) = xSine * yCosine * zSine - ySine * zCosine;
+	m(1, 0) = xSine * ySine * zCosine - yCosine * zSine;
+	m(1, 1) = xCosine * zCosine;
+	m(1, 2) = ySine * zSine + xSine * yCosine * zCosine;
+	m(2, 0) = xCosine * ySine;
+	m(2, 1) = -xSine;
+	m(2, 2) = xCosine * yCosine;
+	Stuff::UnitQuaternion q;
+	q = m;
+	return q;
+}
+
+// YawPitchRoll = UnitQuaternion, then YawPitchRoll = LinearMatrix4D (rotation.cpp, deleted in G4 with the remaster's
+// S5.9), verbatim: Radian = SinCosPair is Arctan(sine, cosine).
+void legacyYawPitchRollFromQuaternion(const Stuff::UnitQuaternion& q, float* yaw, float* pitch, float* roll)
+{
+	Stuff::LinearMatrix4D matrix;
+	matrix.BuildRotation(q);
+	const Stuff::Scalar pSine = -matrix(2, 1);
+	if (Stuff::Close_Enough(pSine, 1.0f, 0.0001f)) {
+		*yaw = Stuff::Arctan(matrix(1, 0), matrix(0, 0));
+		*pitch = Stuff::Pi_Over_2;
+		*roll = 0.0f;
+		return;
+	}
+	if (Stuff::Close_Enough(pSine, -1.0f, 0.0001f)) {
+		*yaw = Stuff::Arctan(matrix(0, 2), matrix(0, 0));
+		*pitch = -Stuff::Pi_Over_2;
+		*roll = 0.0f;
+		return;
+	}
+	const Stuff::Scalar pCosine = Stuff::Sqrt(1.0f - pSine * pSine);
+	*pitch = Stuff::Arctan(pSine, pCosine);
+	*yaw = Stuff::Arctan(matrix(2, 0) / pCosine, matrix(2, 2) / pCosine);
+	*roll = Stuff::Arctan(matrix(0, 1) / pCosine, matrix(1, 1) / pCosine);
+}
+
 constexpr unsigned seed = 0x53545546;
 constexpr unsigned randomCases = 100000;
 
@@ -116,6 +203,31 @@ void vectors(Corpus& corpus, const Stuff::Vector3D& a, const Stuff::Vector3D& b,
 		corpus.vector("exact.unit-vector", unit, mc2::math::normalizeExact(ga), true);
 	}
 	Stuff::Point3D point;
+	const mc2::math::Aabb boxA{ga, gb}, boxB{gb, -ga};
+	const auto united = mc2::math::unite(boxA, boxB);
+	corpus.vector("exact.box-union-min", mc2::math::toVector3D(legacyBoxMin(boxA.min, boxB.min)), united.min, true);
+	corpus.vector("exact.box-union-max", mc2::math::toVector3D(legacyBoxMax(boxA.max, boxB.max)), united.max, true);
+	{
+		// Stuff::Plane (deleted in G4 with the remaster's S5.16): BuildPlane's body, verbatim (Subtract, Cross,
+		// UnitVector3D = Vector3D, the Vector3D dot product), against mc2::math::Plane.
+		const Stuff::Point3D p0(a), p1(b), p2(Stuff::Vector3D(b.y, a.z, t));
+		Stuff::Vector3D v1, v2, axis;
+		v1.Subtract(p1, p0);
+		v2.Subtract(p2, p1);
+		axis.Cross(v1, v2);
+		const float axisLength = axis.GetLength();
+		if (std::isfinite(axisLength) && !Stuff::Small_Enough(axisLength)) {
+			Stuff::UnitVector3D normal;
+			normal = axis;
+			const float offset = normal * p0;
+			mc2::math::Plane plane;
+			plane.buildPlane(mc2::math::toGlm(p0), mc2::math::toGlm(p1), mc2::math::toGlm(p2));
+			corpus.vector("exact.plane-normal", normal, plane.normal, true);
+			corpus.scalar("exact.plane-offset", offset, plane.offset, true);
+			corpus.scalar("exact.plane-distance", normal * p2 - offset, plane.distanceTo(mc2::math::toGlm(p2)), true);
+			corpus.record("exact.plane-seen-by", true, (normal * p2 > offset) == plane.isSeenBy(mc2::math::toGlm(p2)));
+		}
+	}
 	corpus.vector("point.add", point.Add(a, b), ga + gb, true);
 	corpus.vector("point.subtract", point.Subtract(Stuff::Point3D(a), b), ga - gb, true);
 	corpus.vector("bridge.vector-round-trip", mc2::math::toVector3D(ga), ga, true);
@@ -159,16 +271,14 @@ void scalars(Corpus& corpus, float x, float y)
 	if (!Stuff::Small_Enough(x) || !Stuff::Small_Enough(y))
 		corpus.scalar("double.atan2", Stuff::Arctan(y, x), mc2::math::atan2D(y, x));
 	corpus.scalar("double.acos", Stuff::Arccos(bounded), mc2::math::acosD(bounded));
-	corpus.scalar("exact.wrap-static", Stuff::Radian::Normalize(x), mc2::math::wrapAngleStatic(x), true);
-	{
-		Stuff::Radian member(x);
-		member.Normalize();
-		corpus.scalar("exact.wrap-member", member.angle, mc2::math::wrapAngleMember(x), true);
-	}
-	const Stuff::SinCosPair pair{Stuff::Radian(x)};
-	corpus.scalar("angle.sincos-sin", pair.sine, glm::sin(x));
-	corpus.scalar("angle.sincos-cos", pair.cosine, glm::cos(x));
-	corpus.scalar("angle.wrap-static", Stuff::Radian::Normalize(x), glm::mod(x + Stuff::Pi, Stuff::Two_Pi) - Stuff::Pi);
+	corpus.scalar("exact.wrap-static", legacyRadianNormalizeStatic(x), mc2::math::wrapAngleStatic(x), true);
+	corpus.scalar("exact.wrap-member", legacyRadianNormalizeMember(x), mc2::math::wrapAngleMember(x), true);
+	corpus.vector("exact.polar-to-vector", legacyPolarToVector(x, y, x - y),
+		mc2::math::polarToVector(mc2::math::YawPitchRange(x, y, x - y)), true);
+	// G4 (S5.6): SinCosPair is gone; its sites call sinf/cosf (Stuff) or glm::sin/cos (gosFX tube).
+	corpus.scalar("angle.sincos-sin", sinf(x), glm::sin(x));
+	corpus.scalar("angle.sincos-cos", cosf(x), glm::cos(x));
+	corpus.scalar("angle.wrap-static", mc2::math::wrapAngleStatic(x), glm::mod(x + Stuff::Pi, Stuff::Two_Pi) - Stuff::Pi);
 }
 
 void matrices(Corpus& corpus, std::mt19937& rng, unsigned index)
@@ -228,11 +338,11 @@ void matrices(Corpus& corpus, std::mt19937& rng, unsigned index)
 	mo.Invert(ma);
 	corpus.matrix("matrix.inverse", mo, glm::inverse(gma), 4);
 	Stuff::LinearMatrix4D la(true), lb(true), lo;
-	const Stuff::SinCosPair rotation{Stuff::Radian(smallRand())};
-	la(0, 0) = rotation.cosine;
-	la(0, 1) = rotation.sine;
-	la(1, 0) = -rotation.sine;
-	la(1, 1) = rotation.cosine;
+	const float turn = smallRand(), turnSine = sinf(turn), turnCosine = cosf(turn);
+	la(0, 0) = turnCosine;
+	la(0, 1) = turnSine;
+	la(1, 0) = -turnSine;
+	la(1, 1) = turnCosine;
 	lb(3, 0) = smallRand();
 	lb(3, 1) = smallRand();
 	lb(3, 2) = smallRand();
@@ -253,6 +363,26 @@ void matrices(Corpus& corpus, std::mt19937& rng, unsigned index)
 	qo = qa;
 	qo.Normalize();
 	corpus.quaternion("quaternion.normalize", qo, glm::normalize(gqa));
+	{
+		// The notation-file quaternion conversions (S5.9); every 16th case at each pitch pole, for the singular branches.
+		const float yaw = smallRand(), roll = smallRand();
+		const float pitch = index % 16 == 0 ? Stuff::Pi_Over_2 : (index % 16 == 1 ? -Stuff::Pi_Over_2 : smallRand());
+		const Stuff::UnitQuaternion legacy = legacyQuaternionFromYawPitchRoll(yaw, pitch, roll),
+			ported = Stuff::Quaternion_From_Yaw_Pitch_Roll(yaw, pitch, roll);
+		corpus.record("exact.ypr-to-quaternion", true, same(legacy.x, ported.x) && same(legacy.y, ported.y) &&
+			same(legacy.z, ported.z) && same(legacy.w, ported.w));
+		float oy = 0.0f, op = 0.0f, orr = 0.0f, ny = 0.0f, np = 0.0f, nr = 0.0f;
+		legacyYawPitchRollFromQuaternion(legacy, &oy, &op, &orr);
+		Stuff::Yaw_Pitch_Roll_From_Quaternion(legacy, &ny, &np, &nr);
+		// Arctan and Sqrt are Stuff inlines on the C functions: MSVC binds them per file (float or double), and the copy
+		// here is in another file than rotation.cpp, where the old and the new body both live. Required elsewhere.
+#if defined(_MSC_VER)
+		constexpr bool sameFileBinding = false;
+#else
+		constexpr bool sameFileBinding = true;
+#endif
+		corpus.record("exact.quaternion-to-ypr", sameFileBinding, same(oy, ny) && same(op, np) && same(orr, nr));
+	}
 }
 } // namespace
 
@@ -306,7 +436,7 @@ Stuff::LinearMatrix4D rigid(std::mt19937& rng)
 {
 	std::uniform_real_distribution<float> angle(-Stuff::Pi, Stuff::Pi), place(-mapReach, mapReach);
 	Stuff::LinearMatrix4D m(true);
-	m.BuildRotation(Stuff::EulerAngles(Stuff::Radian(angle(rng)), Stuff::Radian(angle(rng)), Stuff::Radian(angle(rng))));
+	m.BuildRotation(Stuff::EulerAngles(angle(rng), angle(rng), angle(rng)));
 	m.BuildTranslation(Stuff::Point3D(place(rng), place(rng), place(rng)));
 	return m;
 }
@@ -354,7 +484,7 @@ TEST_CASE("Stuff/glm render inverses agree with Stuff to rounding")
 		// The camera: clipToWorld from worldToClip, as camera.cpp builds them,
 		// then a point in view projected and brought back through each.
 		Stuff::Matrix4D cameraToClip, worldToClip, oldClipToWorld, newClipToWorld;
-		cameraToClip.SetPerspective(1.0f, 20000.0f, Stuff::Radian(1.2f), 0.75f);
+		cameraToClip.SetPerspective(1.0f, 20000.0f, 1.2f, 0.75f);
 		worldToClip.Multiply(old, cameraToClip);
 		oldClipToWorld.Invert(worldToClip);
 		invert(newClipToWorld, worldToClip);
