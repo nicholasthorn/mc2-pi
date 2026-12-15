@@ -108,7 +108,7 @@ constexpr Rule pctRule(std::string_view k, long GameRules::*m, long lo, long hi)
 inline constexpr std::string_view kDropLabels[]    = {"MC2 Default (Tonnage)", "Battle Value", "None"};
 inline constexpr std::string_view kHeatLabels[]    = {"Off", "MC2 Default (On)", "Harsh"};
 inline constexpr std::string_view kAmmoLabels[]    = {"Off", "MC2 Default (On)", "Lethal"};
-inline constexpr std::string_view kCalledLabels[]  = {"Off", "MC2 Default (Floors)", "Classic"};
+inline constexpr std::string_view kCalledLabels[]  = {"Off", "Floors", "MC2 Default (Classic)"};
 inline constexpr std::string_view kSalvageLabels[] = {"Generous", "MC2 Default", "Scarce"};
 // The behaviour names never reuse a TechBrain level's words: "Stock" (the old name of 0) read as the level "Stock Enhanced"
 // (player 12-06). The stored numbers and keys are unchanged, so old saves and options.cfg load exactly as before.
