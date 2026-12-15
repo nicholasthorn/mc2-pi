@@ -61,6 +61,22 @@ class Packets(unittest.TestCase):
         out = pakfile.replace_packet(pak, 1, object_list(TREE, ROCK))
         self.assertEqual(struct.unpack_from('<I', out, 0)[0], pakfile.PACKET_FILE_VERSION)
 
+    def test_an_empty_packet_ends_at_the_next_entry_as_the_engine_reads_it(self):
+        pak = make_pak([(pakfile.RAW, b'x'), (pakfile.RAW, b''), (pakfile.RAW, b'types')])
+        self.assertEqual(pakfile.read_packet(pak, 1), b'')
+        self.assertEqual(pakfile.read_packet(pak, 2), b'types')
+        out = pakfile.replace_packet(pak, 1, b'now longer')
+        self.assertEqual(pakfile.read_packet(out, 1), b'now longer')
+        self.assertEqual(pakfile.read_packet(out, 2), b'types')
+
+    def test_a_short_zlib_packet_is_an_error(self):
+        pak = make_pak([(pakfile.RAW, b'x'), (pakfile.RAW, b'ab')])
+        table = list(struct.unpack_from('<2I', pak, 8))
+        table[1] |= pakfile.ZLIB << pakfile.TYPE_SHIFT
+        pak = pak[:8] + struct.pack('<2I', *table) + pak[16:]
+        with self.assertRaises(pakfile.PakError):
+            pakfile.read_packet(pak, 1)
+
     def test_a_packet_past_the_table_is_an_error(self):
         with self.assertRaises(pakfile.PakError):
             pakfile.read_packet(make_pak([(pakfile.RAW, b'x')]), 1)
@@ -79,9 +95,11 @@ class Objects(unittest.TestCase):
         self.assertEqual(pakfile.read_packet(out, 2), b'move')
 
     def test_an_object_list_shorter_than_its_count_is_an_error(self):
-        pak = make_pak([(pakfile.RAW, b''), (pakfile.RAW, struct.pack('<i', 3) + b'\0' * 40)])
+        pak = make_pak([(pakfile.RAW, b'x'), (pakfile.RAW, struct.pack('<i', 3) + b'\0' * 40)])
         with self.assertRaises(pakfile.PakError):
             pakfile.objects(pak)
+        with self.assertRaises(pakfile.PakError):
+            pakfile.add_objects(pak, [SHIP])
 
 
 class Types(unittest.TestCase):

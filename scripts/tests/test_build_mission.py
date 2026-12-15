@@ -852,6 +852,14 @@ class Buildings(unittest.TestCase):
         self.fails(self.SHIP.replace('"Kurita Dropship"', '"Union"'), 'Union is not a building type')
         self.fails(self.SHIP.replace('"Kurita Dropship"', '628'), '628 is not a building type')
 
+    def test_a_name_two_types_share_needs_the_number(self):
+        with self.assertRaises(bm.SpecError) as cm:
+            bm.name_building_types([{'type': 'Hangar'}], {559: 'Hangar', 560: 'hangar'})
+        self.assertIn('names types 559, 560: give the number', str(cm.exception))
+        b = [{'type': 560}]
+        bm.name_building_types(b, {559: 'Hangar', 560: 'hangar'})
+        self.assertEqual(b[0]['type'], 560)
+
     def test_a_turret_is_not_a_building(self):
         self.fails(self.SHIP.replace('"Kurita Dropship"', '"CannonTurret"'), 'not a building type')
 

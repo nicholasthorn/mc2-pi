@@ -564,7 +564,9 @@ def _placed_buildings(specs, entry):
     copy of the map (pakfile.add_objects). type is a building type's number
     or its name in object2.pak (spaces and case ignored); build() makes it a
     number. It stands where it is put, but the map's move data does not know
-    it: units walk through it, so it goes beside where they go."""
+    it: units walk through it, so it goes beside where they go. Not yet: a
+    placed building as an objective's target, or one of Omnitech's own
+    types (numbered from 1200, in movobj.fit)."""
     half = (entry.get('side') or 0.0) / 2.0     # the catalogue's map side, when it has it
     out = []
     for i, b in enumerate(specs):
@@ -592,13 +594,21 @@ def _norm_type(name):
 
 def name_building_types(buildings, types):
     """Each placed building's type as a number: types is {number: name}
-    of the building types (pakfile.building_types)."""
+    of the building types (pakfile.building_types). A name two types share
+    is refused: the spec gives the number."""
     by_name = {}
     for n, name in sorted(types.items()):
-        by_name.setdefault(_norm_type(name), n)
+        by_name.setdefault(_norm_type(name), []).append(n)
     for i, b in enumerate(buildings):
         kind = b['type']
-        n = by_name.get(_norm_type(kind)) if isinstance(kind, str) else kind
+        if isinstance(kind, str):
+            numbers = by_name.get(_norm_type(kind), [])
+            if len(numbers) > 1:
+                raise SpecError('building %d: %s names types %s: give the number'
+                                % (i + 1, kind, ', '.join(map(str, numbers))))
+            n = numbers[0] if numbers else None
+        else:
+            n = kind
         if n not in types:
             raise SpecError('building %d: %s is not a building type in objects/object2.pak' % (i + 1, kind))
         b['type'] = n

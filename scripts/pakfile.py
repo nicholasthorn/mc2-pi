@@ -43,14 +43,27 @@ def _table(data):
     return list(struct.unpack_from('<%dI' % count, data, 8))
 
 
+def _in_order(table):
+    offs = [t & OFFSET_MASK for t in table]
+    return all(b >= a for a, b in zip(offs, offs[1:]))
+
+
 def _span(data, table, i):
-    """(storage type, start, end) of packet i: it ends where the next
-    packet after it starts, or at the end of the file."""
+    """(storage type, start, end) of packet i, as PacketFile::seekPacket
+    sizes it: in an in-order table it ends at the next entry's offset (or
+    the end of the file); out of order, at the nearest start of a packet
+    with data after it."""
     if not 0 <= i < len(table):
         raise PakError('no packet %d (the file has %d)' % (i, len(table)))
     start = table[i] & OFFSET_MASK
-    later = [t & OFFSET_MASK for t in table if (t & OFFSET_MASK) > start]
-    return table[i] >> TYPE_SHIFT, start, min(later + [len(data)])
+    if _in_order(table):
+        end = (table[i + 1] & OFFSET_MASK) if i + 1 < len(table) else len(data)
+    else:
+        end = min([t & OFFSET_MASK for t in table
+                   if (t >> TYPE_SHIFT) != NUL and (t & OFFSET_MASK) > start] + [len(data)])
+    if end > len(data) or end < start:
+        raise PakError('packet %d runs past the file' % i)
+    return table[i] >> TYPE_SHIFT, start, end
 
 
 def packet_count(data):
@@ -65,6 +78,8 @@ def read_packet(data, i):
     if kind == NUL:
         return b''
     if kind == ZLIB:
+        if end - start < 4:
+            raise PakError('packet %d is too short for its size' % i)
         size = struct.unpack_from('<I', data, start)[0]
         out = zlib.decompress(data[start + 4:end])
         if len(out) != size:
@@ -87,7 +102,7 @@ def replace_packet(data, i, payload):
         off = t & OFFSET_MASK
         if k == i:
             t = (ZLIB << TYPE_SHIFT) | off
-        elif off > start:
+        elif off > start or (off == start and k > i):     # an empty packet before it shares its start
             t = (t & ~OFFSET_MASK & 0xFFFFFFFF) | (off + delta)
         out.append(t)
     head = struct.pack('<II', PACKET_FILE_VERSION, struct.unpack_from('<I', data, 4)[0])
@@ -108,11 +123,10 @@ def objects(data):
 def add_objects(data, placed):
     """The mission file with placed objects, each a dict with type, x, y,
     rotation and team, added to the end of its object list."""
-    p = read_packet(data, OBJECTS_PACKET)
-    count = struct.unpack_from('<i', p, 0)[0]
+    mine = objects(data)
     new = b''.join(OBJECT.pack(o['type'], o['x'], o['y'], 0.0, o['rotation'], 0, o['team'], NO_PARENT, 0, 0)
                    for o in placed)
-    body = struct.pack('<i', count + len(placed)) + p[4:4 + OBJECT.size * count] + new
+    body = struct.pack('<i', len(mine) + len(placed)) + b''.join(OBJECT.pack(*o) for o in mine) + new
     return replace_packet(data, OBJECTS_PACKET, body)
 
 

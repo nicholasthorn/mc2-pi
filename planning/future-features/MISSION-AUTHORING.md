@@ -138,6 +138,9 @@ the campaign's main source of consequence.
    to the mission's copy of the map's object list (`scripts/pakfile.py`).
    The map's move data, made by the editor, does not know it, so units
    walk through it: put it beside where they go, or rebuild the move data.
+   Not yet: a placed building as an objective's target (objectives name
+   the catalogue's buildings), or Omnitech's own building types (numbered
+   from 1200 in `movobj.fit`, not in `object2.pak`).
 2. **Operation screens.** Each group names an `art/mcl_cm_op*.fit` + `.tga`.
    Reuse stock ones at first; a generated screen needs the layout format
    checked (`/mc2-file-formats`).
