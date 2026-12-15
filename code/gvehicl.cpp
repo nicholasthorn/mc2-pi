@@ -6,6 +6,7 @@
 //===========================================================================//
 
 #include "gvehicl_internal.h"
+#include "weapon_ranges.h"
 
 
 #define TURN_THRESHOLD		20.0
@@ -1006,7 +1007,7 @@ long GroundVehicle::init (FitIniFile* vehicleFile)
 		inventory[curItem].bodyLocation = 255;
 		inventory[curItem].effectiveness = (short)(MasterComponent::masterList[inventory[curItem].masterID].getWeaponDamage() * 10.0 /	// damage over 10 seconds
 										   MasterComponent::masterList[inventory[curItem].masterID].getWeaponRecycleTime());
-		inventory[curItem].effectiveness *= WeaponRanges[MasterComponent::masterList[inventory[curItem].masterID].getWeaponRange()][1] / 24;
+		inventory[curItem].effectiveness *= weaponMaxRange(inventory[curItem].masterID) / 24;
 
 		curItem++;
 	}

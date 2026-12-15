@@ -3,7 +3,7 @@
 // WHAT: weaponRangeWindow(masterId, lo, hi) gives the [min, max] range in meters of the weapon's range band (gamesys.fit [WeaponRanges],
 // the global WeaponRanges table) unless the published rules set a custom Short / Medium / Long reach for the weapon's class.
 // WHY: every site that asks "how far does this weapon reach" used to index WeaponRanges by the weapon's band; going through one function
-// keeps the to-hit gate, the AI's fire ranges, the mech lab and the HUD agreeing. With stock rules it returns WeaponRanges[band] untouched.
+// keeps the to-hit gate, the AI's fire ranges and the weapon ratings agreeing (theirs: the mech lab and the HUD too; ours do not show it yet). With stock rules it returns WeaponRanges[band] untouched.
 #pragma once
 
 // The window of master component `masterId` (a weapon, read from the master list); {0, 0} for a master that is not in a band.

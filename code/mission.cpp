@@ -58,8 +58,9 @@
 
 #ifndef MOVER_H
 #include"mover.h"
-#include"game_rules.h"
 #endif
+
+#include"game_rules.h"
 
 #ifndef MECH_H
 #include"mech.h"

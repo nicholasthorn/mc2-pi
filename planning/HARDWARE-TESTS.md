@@ -121,7 +121,7 @@ Renderers: **GL** is a desktop GL build (`MC2_GLES=OFF`), **GLES** a GLES build
   `l GameRulesRangeLaserLong = 400` and `l GameRulesDamageScale = 200`, start a
   new campaign with a long-range laser mech: it opens fire from about twice the
   usual distance, and enemies fall in about half the hits. Enemy laser turrets
-  also fire from further out.
+  may fire from further out too, up to their type's engagement radius.
 
 - [ ] **Mouse wheel on lists** (branch `ui-wheel-scroll`, GL): the wheel over a list
       with a scroll bar (mech lab, pilots, briefing text, encyclopedia, load and save,

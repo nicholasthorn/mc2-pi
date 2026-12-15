@@ -1063,8 +1063,8 @@ float Turret::calcAttackChance (GameObjectPtr target, long* range, long weaponId
 	//----------------------
 	// Range (Per Weapon)...
 	long weaponMasterId = ((TurretTypePtr)getObjectType())->weaponMasterId[weaponId];
-	// (the remaster reads the stock band here, so its turrets hold fire at
-	// a custom range that calcFireRanges lets them aim at)
+	// The one range check a turret's shot gets (the remaster reads the stock
+	// band here). A target past the type's AttackRadius is dropped in update.
 	float weaponMinRange = 0.0f, weaponMaxRange = 0.0f;
 	weaponRangeWindow(weaponMasterId, weaponMinRange, weaponMaxRange);
 
