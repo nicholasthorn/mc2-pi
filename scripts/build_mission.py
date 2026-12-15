@@ -77,8 +77,11 @@ missions use each unit. Brains come from templates; an autoplay brain
 (<id>_autoplay) that plays the primary objectives is written too, and
 --autoplay puts it on the player's units for a headless test run.
 
+A [[building]] adds a building the map does not have (a DropShip at a
+landing zone) to the mission's copy of the map.
+
 Writes, laid out as a game directory: data/missions/<id>.fit, <id>.pak (the
-map's), <id>.abl, purchase_<id>.fit, warriors/<id>_*.abl. Then runs
+map's, with any [[building]] added), <id>.abl, purchase_<id>.fit, warriors/<id>_*.abl. Then runs
 scripts/validate_campaign.py on the result: the exit status is its.
 
 usage: scripts/build_mission.py --spec FILE --src-data DIR --catalogue maps.json
@@ -98,6 +101,7 @@ except ImportError:          # Python < 3.11
     tomllib = None
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import pakfile  # noqa: E402
 import validate_campaign as vc  # noqa: E402
 
 SKILLS = {'green': 'PMWGreen', 'regular': 'PMWRegular', 'veteran': 'PMWVeteran', 'elite': 'PMWElite'}
@@ -558,8 +562,67 @@ def resolve(spec, catalogue, units):
                 raise SpecError('units of group %s share one brain: give them the same route, exit, release, '
                                 'withdraw and duds' % p['group'])
     return {'mission': m, 'map': entry, 'parts': parts, 'objectives': objectives, 'neutral': neutral,
+            'buildings': _placed_buildings(spec.get('building') or [], entry),
             'cutscenes': _cutscenes(spec.get('cutscene') or [], ids),
             'purchase': spec.get('purchase') or {}}
+
+
+BUILDING_SIDES = {'neutral': -1, 'player': 0, 'enemy': 1}    # the object's team
+
+
+def _placed_buildings(specs, entry):
+    """[[building]]: a building the map does not have, added to the mission's
+    copy of the map (pakfile.add_objects). type is a building type's number
+    or its name in object2.pak (spaces and case ignored); build() makes it a
+    number. It stands where it is put, but the map's move data does not know
+    it: units walk through it, so it goes beside where they go. Not yet: a
+    placed building as an objective's target, or one of Omnitech's own
+    types (numbered from 1200, in movobj.fit)."""
+    half = (entry.get('side') or 0.0) / 2.0     # the catalogue's map side, when it has it
+    out = []
+    for i, b in enumerate(specs):
+        where = 'building %d' % (i + 1)
+        unknown = set(b) - {'type', 'at', 'facing', 'side'}
+        if unknown:
+            raise SpecError('%s: unknown key %s' % (where, ', '.join(sorted(unknown))))
+        kind = b.get('type')
+        if isinstance(kind, bool) or not isinstance(kind, (int, str)) or kind == '':
+            raise SpecError('%s: type must be a building type number or name' % where)
+        x, y = _point(b.get('at'), '%s: at' % where)
+        if half and not (-half < x < half and -half < y < half):
+            raise SpecError('%s: [%g, %g] is off map %s (%g to %g)' % (where, x, y, entry['name'], -half, half))
+        side = b.get('side', 'neutral')
+        if side not in BUILDING_SIDES:
+            raise SpecError('%s: side must be "neutral", "player" or "enemy"' % where)
+        out.append({'type': kind, 'x': x, 'y': y, 'rotation': float(_number(b, 'facing', 0.0, where)),
+                    'team': BUILDING_SIDES[side]})
+    return out
+
+
+def _norm_type(name):
+    return name.replace(' ', '').lower()
+
+
+def name_building_types(buildings, types):
+    """Each placed building's type as a number: types is {number: name}
+    of the building types (pakfile.building_types). A name two types share
+    is refused: the spec gives the number."""
+    by_name = {}
+    for n, name in sorted(types.items()):
+        by_name.setdefault(_norm_type(name), []).append(n)
+    for i, b in enumerate(buildings):
+        kind = b['type']
+        if isinstance(kind, str):
+            numbers = by_name.get(_norm_type(kind), [])
+            if len(numbers) > 1:
+                raise SpecError('building %d: %s names types %s: give the number'
+                                % (i + 1, kind, ', '.join(map(str, numbers))))
+            n = numbers[0] if numbers else None
+        else:
+            n = kind
+        if n not in types:
+            raise SpecError('building %d: %s is not a building type in objects/object2.pak' % (i + 1, kind))
+        b['type'] = n
 
 
 ENDINGS = {'win': 1, 'lose': 2}     # getObjectivesStatus: CObjectives::Status
@@ -1595,6 +1658,12 @@ def build(spec_text, data, catalogue, units, autoplay=False):
     stock = data.read('missions/%s.fit' % m['map'])
     if stock is None:
         raise SpecError('no missions/%s.fit in the source data' % m['map'])
+    if model['buildings']:
+        types = data.path('objects/object2.pak')
+        if not types:
+            raise SpecError('[[building]]: no loose objects/object2.pak in the source data')
+        with open(types, 'rb') as f:
+            name_building_types(model['buildings'], pakfile.building_types(f.read()))
     files = {}
     if autoplay:
         for p in model['parts']:
@@ -1672,7 +1741,14 @@ def main(argv=None):
         with open(path, 'w', newline='\n') as f:
             f.write(text)
     mid = model['mission']['id']
-    shutil.copyfile(pak, os.path.join(args.out, 'data', 'missions', '%s.pak' % mid))
+    out_pak = os.path.join(args.out, 'data', 'missions', '%s.pak' % mid)
+    if model['buildings']:
+        with open(pak, 'rb') as f:
+            placed = pakfile.add_objects(f.read(), model['buildings'])
+        with open(out_pak, 'wb') as f:
+            f.write(placed)
+    else:
+        shutil.copyfile(pak, out_pak)
     print('build_mission: %s: %d files into %s' % (mid, len(files) + 1, args.out))
     return vc.main(['--root', args.out, '--root', args.src_data, '--mission', mid])
 

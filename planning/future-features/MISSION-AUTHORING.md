@@ -132,6 +132,15 @@ the campaign's main source of consequence.
    `editor/EDITOR_CHANGELOG.md`). Options, cheapest first: reuse maps (this
    study's scope); make `.pak` files with the remaster's editor; port the
    editor or write a terrain generator (a project of its own).
+   A building a reused map lacks (a DropShip at a landing zone) is placed
+   by a spec's `[[building]]` (`type`, a number or its `object2.pak` name;
+   `at`; `facing`; `side`, neutral by default): `build_mission.py` adds it
+   to the mission's copy of the map's object list (`scripts/pakfile.py`).
+   The map's move data, made by the editor, does not know it, so units
+   walk through it: put it beside where they go, or rebuild the move data.
+   Not yet: a placed building as an objective's target (objectives name
+   the catalogue's buildings), or Omnitech's own building types (numbered
+   from 1200 in `movobj.fit`, not in `object2.pak`).
 2. **Operation screens.** Each group names an `art/mcl_cm_op*.fit` + `.tga`.
    Reuse stock ones at first; a generated screen needs the layout format
    checked (`/mc2-file-formats`).
