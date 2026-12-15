@@ -207,7 +207,10 @@ void GameCamera::render (void)
 	//---------------------------------------------------------	
 	//Check if we are inMovieMode and should be letterboxed.
 	// draw letterboxes here.
-	if (inMovieMode && (letterBoxPos != 0.0f))
+	// VR: not in the headset, where they would sit on the player's face in
+	// each eye; a cut there is held views joined by the fade below
+	// (INGAME-CUTSCENES.md)
+	if (inMovieMode && (letterBoxPos != 0.0f) && !gos_IsVR())
 	{
 		//Figure out the two faces we need to draw based on letterBox Pos and Alpha
 		float barTopX = screenResolution.y * letterBoxPos;
@@ -463,7 +466,6 @@ long cameraLineChanged = 0;
 // off from the start for a free camera (freeCamera, mclib/camera.cpp); read
 // here too, as the order globals start up in is not fixed across files
 bool useLOSAngle = !mc2::gate::get<"MC2_FREE_CAMERA">();
-extern bool freeCamera;
 //---------------------------------------------------------------------------
 long GameCamera::update (void)
 {
@@ -500,7 +502,7 @@ long GameCamera::update (void)
 	Camera::FarPlaneDistance = MinFarPlane + ((MaxFarPlane - MinFarPlane) * altitudePercent);
 	//a free camera sits nearer the ground than the 100 to 400 m near plane,
 	//which would clip the ground in front of it
-	if (freeCamera)
+	if (Camera::isCinematic())
 		Camera::NearPlaneDistance = -20.0f;
 	
 	if (userInput->getKeyDown(KEY_LBRACKET) && userInput->ctrl() && userInput->alt() && !userInput->shift())

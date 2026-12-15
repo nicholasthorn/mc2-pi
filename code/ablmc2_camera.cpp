@@ -355,8 +355,8 @@ void execSetCameraPosition(void) {
  	if (eye)
 		eye->setPosition(result,false);
 
-	//z: how high above the ground a free camera (MC2_FREE_CAMERA) looks;
-	//other cameras look at the ground and ignore it
+	//z: how high above the ground a cinematic camera (setCinematicCamera,
+	//MC2_FREE_CAMERA) looks; other cameras look at the ground and ignore it
 	cameraLookHeight = camPos[2];
 }
 

@@ -1921,9 +1921,9 @@ void Mission::tradeMover (MoverPtr mover, long newTeamID, long newCommanderID, c
 	}
 	if (newCommanderID > -1) 
 	{
-		char realPilotName[256];
-		strcpy(realPilotName,&(pilotFileName[MPlayer ? 4 : 3]));
-		LogisticsPilot *lPilot = LogisticsData::instance->getPilot(realPilotName);
+		// by the file: a pilot's name (a DisplayName) need not be their file's
+		LogisticsPilot *lPilot = MPlayer ? LogisticsData::instance->getPilot(&(pilotFileName[4]))
+			: LogisticsData::instance->getPilotByFile(pilotFileName);
 		mover->loadPilot(pilotFileName, brainFileName, lPilot);
 	}
 	ObjectManager->tradeMover(mover, newTeamID, newCommanderID);
@@ -3412,6 +3412,7 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, Stu
 	gosASSERT(result == NO_ERR);
 
 	eye->inMovieMode = false;
+	Camera::setCinematic(false);
 
 	loadProgress = 99.0;
 
@@ -3578,6 +3579,10 @@ void Mission::destroy (bool initLogistics)
 
 	delete missionBrainParams;
 	missionBrainParams = NULL;
+
+	//a mission left in a cut gives the player's camera limits back, for
+	//whatever loads next (Mission::load as well as Mission::init)
+	Camera::setCinematic(false);
 
 	//Team::home->objectives.Clear();
 
