@@ -688,6 +688,13 @@ class Cutscenes(unittest.TestCase):
         end = s.index('\n' + '\t' * depth + 'endif;', i)
         return s[i:end]
 
+    @classmethod
+    def then(cls, s, head):
+        # the block's then part, without its else
+        block = cls.block(s, head)
+        i = s.index(head)
+        return block.split('\n' + s[s.rindex('\n', 0, i) + 1:i] + 'else\n')[0]
+
     def test_no_cutscene_no_movie_mode(self):
         files, _ = self.t.build(SPEC)
         self.assertNotIn('SetMovieMode', files['data/missions/t1.abl'])
@@ -700,7 +707,7 @@ class Cutscenes(unittest.TestCase):
             self.assertIn(line, begin)
         self.assertIn('playWave("t1_intro", 0);', self.block(s, 'if (isVR) then').split('else')[1])
         # the end, by time or by the player's Escape, puts the view back
-        end = self.block(s, 'if ((u >= 1.0) or (forceMovieEnd == 1)) then')
+        end = self.block(s, 'if ((cutE >= 6.000) or (forceMovieEnd == 1)) then')
         self.assertLess(end.index('setCameraPosition(cutView);'), end.index('EndMovieMode;'))
         for line in ('setCameraRotation(cutRot);', 'setCameraZoom(cutFov);', 'cutPlaying = 0;', 'cutDone1 = 1;'):
             self.assertIn(line, end)
@@ -730,8 +737,8 @@ class Cutscenes(unittest.TestCase):
     def vr_steps(self, s):
         # the headset's cut, after its begin: steps 1 to 4, each in the
         # last one's else
-        vr = self.block(s, 'if (cutVR == 0) then').split('\n', 1)[1]
-        return vr[vr.index('cutE = getTime - cutStart;'):]
+        vr = self.block(s, 'if (cutVR == 0) then')
+        return vr[vr.rindex('\n', 0, vr.index('if (cutVR == 1) then')):]
 
     def test_in_the_headset_held_views_and_fades(self):
         # the head is the camera there: no moving camera, the shot's first
@@ -798,7 +805,7 @@ class Cutscenes(unittest.TestCase):
         self.assertIn('if (cutDone1 == 0) then\n\t\t\tcutStatus = getObjectivesStatus;', s)
         hold = self.block(s, 'if (cutStatus == 1) then')
         self.assertLess(hold.index('ScenarioResult = -1;'), hold.index('if (cutPlaying == 0) then'))
-        end = self.block(s, 'if ((u >= 1.0) or (forceMovieEnd == 1)) then')
+        end = self.block(s, 'if ((cutE >= 5.000) or (forceMovieEnd == 1)) then')
         self.assertIn('ScenarioResult = PLAYING;', end)
         # in VR too the ending is let go when the cut is done
         self.assertIn('ScenarioResult = PLAYING;', self.vr_steps(s).split('cutVR = 4;')[1])
@@ -848,7 +855,7 @@ class Cutscenes(unittest.TestCase):
         begin = self.block(s, 'if (cutPlaying == 0) then')
         self.assertLess(begin.index('SetMovieMode;'), begin.index('setCinematicCamera(true);'))
         play = self.block(s, 'if (cutPlaying == 1) then')
-        self.assertIn('u = (getTime - cutStart) / 6.000;', play)
+        self.assertIn('u = cutE / 6.000;', play)
         # straight lines, not eased, so a cut of several keys keeps its pace
         self.assertNotIn('3.0 - 2.0 * u', play)
         # EndMovieMode turns the cinematic camera off, after the view is back
@@ -876,6 +883,92 @@ class Cutscenes(unittest.TestCase):
                  ('staged = { keys = [%s], seconds = 0.0 }' % (key % ('0.0', '')), 'seconds'),
                  ('staged = { keys = [%s] }' % (key % ('0.0', ', dist = 0.0')), 'dist'),
                  ('staged = { keys = [{ t = 0.0, at = "nowhere" }] }', 'nowhere')]
+        for shot, word in cases:
+            with self.assertRaises(bm.SpecError, msg=shot) as cm:
+                self.script('[[cutscene]]\nwhen = "start"\n%s\n\n' % shot)
+            self.assertIn(word, str(cm.exception))
+
+    # a cut of several shots: staged 6 s, a look 5 s, a fly-in 4 s
+    SHOTS = ('[[cutscene]]\nwhen = "start"\nvoice = "t1_intro"%s\nshots = [\n'
+             '  { staged = { keys = [{ t = 0.0, at = "hangar", fov = 40.0 }, { t = 6.0, at = [100.0, -50.0], '
+             'fov = 30.0 }] } },\n'
+             '  { look = { at = "hangar", seconds = 5.0, orbit = 40.0, altitude = 800.0 } },\n'
+             '  { fly_in = { over = [10, 20], seconds = 4.0 } },\n]\n\n')
+
+    def test_several_shots_play_back_to_back(self):
+        s = self.script(self.SHOTS % '')
+        begin = self.block(s, 'if (cutPlaying == 0) then')
+        self.assertIn('cutShot = 1;', begin)
+        self.assertIn('setCinematicCamera(true);', begin)       # the first shot is staged
+        self.assertIn('// cut 1: start, staged, look, fly-in', s)
+        play = self.then(s, 'if (cutVR == 0) then')
+        # the end: the three shots' 15 s, or Escape
+        self.assertIn('if ((cutE >= 15.000) or (forceMovieEnd == 1)) then', play)
+        # shot 1 to 6 s, its own u; then shot 2 to 11 s, then shot 3
+        first = self.then(play, 'if (cutE < 6.000) then')
+        self.assertIn('u = cutE / 6.000;', first)
+        self.assertNotIn('cutShot', first)
+        second = self.then(play, 'if (cutE < 11.000) then')
+        self.assertIn('u = (cutE - 6.000) / 5.000;', second)
+        self.assertIn('u = (cutE - 11.000) / 4.000;', play)
+        self.assertIn('cutCam[1] = cutRot[1] + 40.000 * u;', second)
+
+    def test_a_hard_cut_sets_up_the_next_shot_once(self):
+        play = self.then(self.script(self.SHOTS % ''), 'if (cutVR == 0) then')
+        # after a staged shot, a look is off the cinematic camera (its height
+        # is cutView's) and back at the view's field of view
+        enter = self.block(play, 'if (cutShot < 2) then')
+        for line in ('cutShot = 2;', 'setCinematicCamera(false);', 'setCameraZoom(cutFov);'):
+            self.assertIn(line, enter)
+        self.assertIn('cutShot = 3;', self.block(play, 'if (cutShot < 3) then'))
+
+    def test_a_staged_shot_after_a_look_turns_the_cinematic_camera_on(self):
+        cut = ('[[cutscene]]\nwhen = "win"\nshots = [\n  { look = { at = "hangar", seconds = 2.0 } },\n'
+               '  { staged = { keys = [{ t = 0.0, at = "hangar", fov = 40.0 }], seconds = 3.0 } },\n]\n\n')
+        s = self.script(cut)
+        self.assertNotIn('setCinematicCamera(true);', self.block(s, 'if (cutPlaying == 0) then'))
+        enter = self.block(s, 'if (cutShot < 2) then')
+        self.assertIn('setCinematicCamera(true);', enter)
+        self.assertNotIn('setCameraZoom(cutFov);', enter)       # its keys set their own
+
+    def test_in_the_headset_shots_are_poses_joined_by_a_hard_cut(self):
+        vr = self.vr_steps(self.script(self.SHOTS % ''))
+        hold = self.block(vr, 'if (cutVR == 2) then')
+        one = self.block(hold, 'if (cutShot == 1) then')
+        self.assertIn('cutPos[2] = 10.000;', one)                # the staged shot's first key
+        # held 6 s, then the look's pose at once, and its 5 s from now
+        nxt = self.then(one, 'if (cutE >= 6.000) then')
+        for line in ('cutShot = 2;', 'setCinematicCamera(false);', 'cutCam[2] = 800.000;', 'cutStart = getTime;'):
+            self.assertIn(line, nxt)
+        self.assertNotIn('fadeToColor', nxt)
+        self.assertNotIn('setCameraZoom', nxt)                   # the headset keeps its own
+        # the last shot, the fly-in, ends the cut: black, then the view back
+        self.assertIn('cutVR = 3;', self.then(hold, 'if (cutE >= 4.000) then'))
+        self.assertNotIn('cutVR == 5', vr)
+
+    def test_in_the_headset_shots_can_be_joined_by_a_fade(self):
+        vr = self.vr_steps(self.script(self.SHOTS % '\nvr_join = "fade"'))
+        one = self.block(self.block(vr, 'if (cutVR == 2) then'), 'if (cutShot == 1) then')
+        out = self.then(one, 'if (cutE >= 6.000) then')
+        self.assertIn('cutShot = 2;', out)
+        self.assertIn('fadeToColor(4278190080, 1.0);', out)
+        self.assertIn('cutVR = 5;', out)
+        self.assertNotIn('cutCam[2] = 800.000;', out)
+        # once black, the next pose and the fade in
+        between = self.block(vr, 'if (cutVR == 5) then')
+        two = self.block(between, 'if (cutShot == 2) then')
+        self.assertLess(two.index('cutCam[2] = 800.000;'), two.index('fadeToColor(0, 1.0);'))
+        self.assertIn('cutVR = 2;', two)
+        self.assertIn('cutShot = 3;', between)
+
+    def test_shots_errors(self):
+        look = '{ look = { at = [0, 0] } }'
+        cases = [('shots = []', 'shots'),
+                 ('look = { at = [0, 0] }\nshots = [%s]' % look, 'shots'),
+                 ('shots = [%s, { voice = "x" }]' % look, 'shot 2'),
+                 ('shots = [{ fly_in = { over = [0, 0] } }, %s]' % look, 'last'),
+                 ('shots = [%s, { look = { at = "nowhere" } }]' % look, 'shot 2'),
+                 ('vr_join = "wipe"\nshots = [%s]' % look, 'vr_join')]
         for shot, word in cases:
             with self.assertRaises(bm.SpecError, msg=shot) as cm:
                 self.script('[[cutscene]]\nwhen = "start"\n%s\n\n' % shot)
