@@ -54,4 +54,11 @@ TEST_CASE("a DisplayName too long for the buffer falls back to DescIndex") {
 	CHECK(nameFrom("st DisplayName = \"Hawkins\"\r\n", 8) == "Hawkins");
 }
 
+TEST_CASE("the roster's bigger buffer takes no longer a name than a mission's") {
+	const std::string fits(MAX_DISPLAY_NAME - 1, 'a');
+	const std::string tooLong(MAX_DISPLAY_NAME, 'a');
+	CHECK(nameFrom(("st DisplayName = \"" + fits + "\"\r\n").c_str(), 256) == fits);
+	CHECK(nameFrom(("st DisplayName = \"" + tooLong + "\"\r\n").c_str(), 256) == "");
+}
+
 } // TEST_SUITE

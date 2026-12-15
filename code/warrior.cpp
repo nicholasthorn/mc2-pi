@@ -1013,6 +1013,7 @@ long MechWarrior::init (FitIniFile* warriorFile) {
 	if (result != NO_ERR)
 		descID = -1;
 
+	static_assert( MAX_DISPLAY_NAME == MAXLEN_PILOT_NAME - 1, "see pilotname.h" );
 	pilotDisplayName( *warriorFile, descID, name, MAXLEN_PILOT_NAME - 1);
 		
 	result = warriorFile->readIdInt("NameIndex", nameIndex);

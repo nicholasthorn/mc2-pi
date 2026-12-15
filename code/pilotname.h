@@ -9,6 +9,11 @@
 
 class FitIniFile;
 
+// Bytes a DisplayName may take, with its terminator: what a MechWarrior's name
+// has room for. The roster has more, but the two are matched by name after a
+// mission, so both must take or refuse the same names.
+constexpr int MAX_DISPLAY_NAME = 79;
+
 // Fills out (outSize bytes, always terminated) from the current block of
 // pilotFile, its [General]: DisplayName when it has one that fits, otherwise
 // the resource string descIndex.
