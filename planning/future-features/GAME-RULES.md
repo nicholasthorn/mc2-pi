@@ -2,7 +2,7 @@
 
 Status: part 1 landed (#235); part 2 landed (#250); part 3: the live AI,
 C-Bill and salvage rules landed (#264), the brain library recorded in saves
-landed (#269), pilot skill weight and called shots open (PR to come); the
+landed (#269), pilot skill weight and called shots open (#282); the
 GAME RULES screen waits for the ImGui overlays (alignment item 17, decided
 2026-12-14). Step 16 of
 `REMASTER-ALIGNMENT.md`, written 2026-12-13 from the Vulkan remaster at
@@ -128,7 +128,7 @@ Three PRs, each behind defaults that play exactly as today.
     save whose library this install cannot run (as a wrong version is
     refused) before anything is torn down. A save from before the record
     loads as in #264.
-- Built (PR to come), the to-hit rules:
+- Built (#282), the to-hit rules:
   - Pilot skill weight scales the gunnery skill in the to-hit chance of
     movers and turrets (`code/called_shot_floor.h`, theirs verbatim; 100
     returns the skill unchanged).
