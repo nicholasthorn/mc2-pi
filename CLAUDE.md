@@ -140,10 +140,13 @@ Full setup: `BUILD-LINUX.md`, `BUILD-WIN.md`, `BUILD-PI.md`.
 
 CI (`.github/workflows/ci.yml`) builds all four configurations, runs the unit
 tests on each, and validates the shaders on every push to `pi-port` and every PR.
-`.github/workflows/smoke.yml` runs five missions nightly, on demand and on PRs that touch
-code, on x64 desktop GL, arm64 GLES, and x64 under ASan + UBSan. The multiplayer battles
-run with them nightly, on demand and on PRs that change multiplayer code
-(`scripts/ci_multiplayer.sh`); other code PRs run the two-process battle only sanitized,
+`.github/workflows/smoke.yml` runs five missions **after each merge** that touches code,
+nightly and on demand, on x64 desktop GL, arm64 GLES, and x64 under ASan + UBSan; merges
+that land during a run share the next one. A failure opens the issue "Smoke is failing on
+pi-port" with what was merged since the last pass. It runs on a PR only when that changes
+multiplayer code or smoke's own files, or has the label `smoke`. The multiplayer battles
+run in full nightly, on demand and when multiplayer code changed
+(`scripts/ci_multiplayer.sh`); otherwise only the two-process battle, sanitized,
 without the game modes. Nightly and on-demand runs add the rest of the campaign, the other
 multiplayer maps and, on the sanitized job, a 250 ms, 5% loss battle and repeats of the
 support battle.

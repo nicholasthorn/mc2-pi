@@ -4,7 +4,8 @@
 
 CI builds all four configurations, runs the unit tests (`ctest`) on all four
 and under ASan + UBSan, and compiles every shader as GLSL ES 3.10 and GLSL
-4.20. `smoke.yml` runs smoke missions nightly and on PRs that touch code.
+4.20. `smoke.yml` runs smoke missions after each merge and nightly
+(`agent-workflow.md`, Tier 2, has the PRs it runs on).
 Coverage is still to come (`planning/QUALITY-ROADMAP.md`).
 
 ## Sanitizers (ASan + UBSan)
@@ -13,7 +14,7 @@ Coverage is still to come (`planning/QUALITY-ROADMAP.md`).
   UBSan reports and carries on, so one run lists every finding.
 - **Unit tests** run sanitized with the rest of `ci.yml` (job "Unit tests (ASan +
   UBSan)") with leak checking on and `UBSAN_OPTIONS=halt_on_error=1`.
-- **Smoke missions** run sanitized nightly and on PRs (`smoke.yml`, x64 desktop GL) with
+- **Smoke missions** run sanitized in every `smoke.yml` run (x64 desktop GL) with
   `ASAN_OPTIONS=detect_leaks=0` (the game and Mesa leak at exit). The
   alloc/dealloc mismatch check stays on: `new[]` goes with `delete[]`, `new`
   with `delete`, `malloc` / `gos_Malloc` with `free` / `gos_Free`. Do not
@@ -150,7 +151,8 @@ refactoring, and only for code you are changing.
   `agent-workflow.md`. Agents run them themselves and report the result.
 - Agents **do** run headless smoke missions (`scripts/smoke.sh`, llvmpipe)
   when debugging a crash or when CI's round trip is the slower path
-  (`agent-workflow.md`, Tier 2); otherwise `smoke.yml` runs them on the PR.
+  (`agent-workflow.md`, Tier 2); otherwise `smoke.yml` runs them after the merge, or on
+  the PR with the label `smoke`.
 - Agents **do not** launch the game in a window, or run anything on the Pi,
   without asking: these need a display or the hardware. Say which command to
   run and what it would verify.
