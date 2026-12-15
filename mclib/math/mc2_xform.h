@@ -35,12 +35,11 @@ inline constexpr glm::vec3 Down{0.0f, -1.0f, 0.0f};
 inline constexpr float SmallValue = 1e-4f;	// == Stuff SMALL
 inline bool smallEnough(float x, float e = SmallValue) { return std::fabs(x) <= e; }
 inline bool closeEnough(float a, float b, float e = SmallValue) { return std::fabs(a - b) <= e; }
-inline bool smallEnough(const glm::vec3& v, float e = SmallValue)
-{
-	return smallEnough(v.x, e) && smallEnough(v.y, e) && smallEnough(v.z, e);
-}
-inline bool closeEnough(const glm::vec3& a, const glm::vec3& b, float e = SmallValue) { return smallEnough(a - b, e); }
 inline float lengthSquared(const glm::vec3& v) { return glm::dot(v, v); }
+// Stuff Small_Enough(Vector3D) / Close_Enough(Vector3D) (the fuzzy == of Vector3D and Point3D): the SQUARED length of the
+// vector or of the difference against e, not each component (the remaster's version tests each component).
+inline bool smallEnough(const glm::vec3& v, float e = SmallValue) { return lengthSquared(v) <= e; }
+inline bool closeEnough(const glm::vec3& a, const glm::vec3& b, float e = SmallValue) { return smallEnough(a - b, e); }
 inline bool closeEnough(const glm::mat4& a, const glm::mat4& b, float e = SmallValue)
 {
 	for (int c = 0; c < 4; ++c)
@@ -49,9 +48,11 @@ inline bool closeEnough(const glm::mat4& a, const glm::mat4& b, float e = SmallV
 				return false;
 	return true;
 }
+// Stuff Close_Enough(UnitQuaternion): the squared length of the difference, as a Vector4D, against e.
 inline bool closeEnough(const glm::quat& a, const glm::quat& b, float e = SmallValue)
 {
-	return closeEnough(a.x, b.x, e) && closeEnough(a.y, b.y, e) && closeEnough(a.z, b.z, e) && closeEnough(a.w, b.w, e);
+	const float x = a.x - b.x, y = a.y - b.y, z = a.z - b.z, w = a.w - b.w;
+	return x * x + y * y + z * z + w * w <= e;
 }
 
 // The former Stuff::EulerAngles: radians, in this member order. glm has no Euler type with this order.
@@ -138,6 +139,21 @@ inline glm::mat4 multiplyAffine(const glm::mat4& a, const glm::mat4& b)
 	glm::mat4 r(1.0f);
 	for (int row = 0; row < 4; ++row)
 		for (int c = 0; c < 3; ++c) {
+			float v = at(a, row, 0) * at(b, 0, c) + at(a, row, 1) * at(b, 1, c) + at(a, row, 2) * at(b, 2, c);
+			if (row == 3)
+				v = v + at(b, 3, c);
+			at(r, row, c) = v;
+		}
+	return r;
+}
+
+// Stuff Matrix4D::Multiply(const AffineMatrix4D& a, const Matrix4D& b), verbatim: a's column 3 is (0, 0, 0, 1), so
+// three products per entry plus b's row 3 for row 3, over all four columns (a shape or effect to clip space).
+inline glm::mat4 multiplyAffineFull(const glm::mat4& a, const glm::mat4& b)
+{
+	glm::mat4 r;
+	for (int row = 0; row < 4; ++row)
+		for (int c = 0; c < 4; ++c) {
 			float v = at(a, row, 0) * at(b, 0, c) + at(a, row, 1) * at(b, 1, c) + at(a, row, 2) * at(b, 2, c);
 			if (row == 3)
 				v = v + at(b, 3, c);
@@ -438,8 +454,8 @@ inline glm::quat quatFromRotationVector(const glm::vec3& v)
 	return quatXYZW(v.x * rotation, v.y * rotation, v.z * rotation, half_angleCosine);
 }
 
-// The former Stuff::OBB: an oriented box with its bounding-sphere radius (gosFX effect bounds). Its Union and
-// MultiplySphereOnly have no caller and are not carried over.
+// The former Stuff::OBB: an oriented box with its bounding-sphere radius (gosFX effect bounds). Its MultiplySphereOnly
+// has no caller and is not carried over.
 struct Obb {
 	glm::mat4 localToParent{1.0f};
 	glm::vec3 axisExtents{0.0f};
@@ -455,4 +471,21 @@ inline Obb multiply(const Obb& obb, const glm::mat4& m)
 {
 	return Obb(multiplyAffine(obb.localToParent, m), obb.axisExtents, obb.sphereRadius);
 }
+// Stuff OBB::Union, verbatim: the smallest sphere around both (the box part becomes an identity box), the centre by
+// Stuff's Lerp (mc2::math::lerp; glm::mix rounds differently).
+inline Obb unite(const Obb& first, const Obb& second)
+{
+	const glm::vec3 c1 = getTranslation(first.localToParent), c2 = getTranslation(second.localToParent);
+	const float len = glm::length(c2 - c1);
+	if (len + first.sphereRadius <= second.sphereRadius || !first.sphereRadius)
+		return second;
+	if (len + second.sphereRadius <= first.sphereRadius || !second.sphereRadius)
+		return first;
+	Obb r;
+	r.axisExtents = glm::vec3(0.0f);
+	buildTranslation(r.localToParent, lerp(c1, c2, (len + second.sphereRadius - first.sphereRadius) / (2.0f * len)));
+	r.sphereRadius = 0.5f * (len + first.sphereRadius + second.sphereRadius);
+	return r;
+}
+
 } // namespace mc2::math

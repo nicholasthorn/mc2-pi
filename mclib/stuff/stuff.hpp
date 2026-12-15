@@ -211,6 +211,7 @@ namespace Stuff {
 #include"marray.hpp"
 #include"matrix.hpp"		// was reached through the deleted matrixstack.hpp
 #include"linearmatrix.hpp"
+#include"glmstream.hpp"	// the stream records of the engine math on glm (G5)
 #include"auto_ptr.hpp"
 #include"auto_container.hpp"
 #include"noncopyable.hpp"

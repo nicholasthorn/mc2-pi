@@ -33,6 +33,23 @@ namespace Stuff {
 //
 
 
+// glm (planning/future-features/STUFF-TO-GLM.md, G5): the stream records of the engine math on glm types. Declared
+// here, before the operator>> and operator<< templates below, so those find them; defined in glmstream.hpp.
+#include "../math/mc2_xform.h"
+namespace MemoryStreamIO {
+
+	inline Stuff::MemoryStream& Read(Stuff::MemoryStream* stream, glm::vec3* output);
+	inline Stuff::MemoryStream& Write(Stuff::MemoryStream* stream, const glm::vec3* input);
+	inline Stuff::MemoryStream& Read(Stuff::MemoryStream* stream, glm::quat* output);
+	inline Stuff::MemoryStream& Write(Stuff::MemoryStream* stream, const glm::quat* input);
+	inline Stuff::MemoryStream& Read(Stuff::MemoryStream* stream, mc2::math::Euler* output);
+	inline Stuff::MemoryStream& Write(Stuff::MemoryStream* stream, const mc2::math::Euler* input);
+	inline Stuff::MemoryStream& Read(Stuff::MemoryStream* stream, glm::mat4* output);
+	inline Stuff::MemoryStream& Write(Stuff::MemoryStream* stream, const glm::mat4* input);
+	inline Stuff::MemoryStream& Read(Stuff::MemoryStream* stream, mc2::math::Obb* output);
+	inline Stuff::MemoryStream& Write(Stuff::MemoryStream* stream, const mc2::math::Obb* input);
+}
+
 // mstring
 namespace MemoryStreamIO {
 

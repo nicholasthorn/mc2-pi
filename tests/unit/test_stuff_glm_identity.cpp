@@ -430,6 +430,27 @@ void xforms(Corpus& corpus, std::mt19937& rng, unsigned index)
 		out.Multiply(a, b);
 		corpus.matrix("exact.affine-multiply", out, mm::multiplyAffine(toGlm(a), toGlm(b)), 3, true);
 	}
+	{
+		// Matrix4D::Multiply(const AffineMatrix4D&, const Matrix4D&): a shape or effect to clip space.
+		Stuff::Matrix4D full, product;
+		for (int r = 0; r < 4; ++r)
+			for (int c = 0; c < 4; ++c)
+				full(r, c) = smallRand();
+		product.Multiply(ra, full);
+		const glm::mat4 gfull = toGlm(full);
+		corpus.matrix("exact.affine-full-multiply", product, mm::multiplyAffineFull(gra, gfull), 4, true);
+		corpus.matrix("glm.affine-full-multiply", product, gra * gfull, 4);
+	}
+	{
+		// The fuzzy == of Vector3D and UnitQuaternion, near the threshold.
+		const Stuff::Vector3D va(smallRand(), smallRand(), smallRand());
+		const float d = 0.01f * smallRand();
+		const Stuff::Vector3D vb(va.x + d, va.y - d * 0.5f, va.z + d * 0.25f);
+		corpus.record("exact.close-enough-vector", true, (va == vb) == mm::closeEnough(toGlm(va), toGlm(vb)));
+		const Stuff::UnitQuaternion qa(va.x, va.y, va.z, d), qb(vb.x, vb.y, vb.z, -d);
+		corpus.record("exact.close-enough-quat", true, Stuff::Close_Enough(qa, qb, Stuff::SMALL) ==
+			mm::closeEnough(glm::quat(qa.w, qa.x, qa.y, qa.z), glm::quat(qb.w, qb.x, qb.y, qb.z)));
+	}
 	lo.Invert(ra);
 	corpus.matrix("exact.invert-rigid", lo, mm::invertRigid(gra), 3, true);
 	{
@@ -534,6 +555,14 @@ void xforms(Corpus& corpus, std::mt19937& rng, unsigned index)
 		corpus.matrix("exact.obb-multiply", moved.localToParent, gm.localToParent, 3, true);
 		corpus.record("exact.obb-multiply", true, same(moved.sphereRadius, gm.sphereRadius) &&
 			same(moved.axisExtents.x, gm.axisExtents.x) && same(moved.axisExtents.z, gm.axisExtents.z));
+		// OBB::Union: some pairs nest (either way), the rest are merged.
+		Stuff::OBB other(rb, obb.axisExtents, std::fabs(smallRand()) * (index % 3 == 0 ? 0.01f : 2.0f)), merged(obb);
+		merged.Union(obb, other);
+		const mm::Obb gu = mm::unite(mm::Obb(gra, toGlm(obb.axisExtents), obb.sphereRadius),
+			mm::Obb(grb, toGlm(other.axisExtents), other.sphereRadius));
+		corpus.matrix("exact.obb-union", merged.localToParent, gu.localToParent, 3, true);
+		corpus.record("exact.obb-union", true, same(merged.sphereRadius, gu.sphereRadius) &&
+			same(merged.axisExtents.x, gu.axisExtents.x) && same(merged.axisExtents.y, gu.axisExtents.y));
 	}
 }
 } // namespace
