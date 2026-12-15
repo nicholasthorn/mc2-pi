@@ -9,10 +9,12 @@
 // Nothing reads these for gameplay yet; the combat/economy/drop-limit lanes consume rules().
 #pragma once
 
+#include <algorithm>
 #include <charconv>
 #include "../mclib/campaign_mods.h"
 #include "weapon_range_rules.h"
 #include <cstddef>
+#include <iterator>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -355,6 +357,12 @@ inline void resetAdvanced(GameRules& g) {
     for (const Rule& r : kAdvancedRules) setLong(g, r, getLong(stock, r));
     g.weaponRange = stock.weaponRange;
 }
+// DamageScale: damage as a percent of stock, the value untouched at 100.
+// applyDifficultyWeapon (mission.cpp) rounds down to a quarter point after it.
+inline float scaleDamage(float damage, long percent) {
+    return percent == 100 ? damage : damage * (static_cast<float>(percent) / 100.0f);
+}
+
 // True while every Advanced knob and every weapon range is at its stock value: the simulation then runs exactly the unmodified code.
 inline bool advancedIsStock(const GameRules& g) {
     const GameRules stock;
@@ -412,6 +420,10 @@ inline std::vector<CfgEntry> cfgEntries(const GameRules& g) {
         if (r.kind == Kind::Bool) out.push_back({key, g.*(r.b) ? "TRUE" : "FALSE", 'b'});
         else out.push_back({key, std::to_string(g.*(r.l)), 'l'});
     }
+    // Ours: the Advanced percent knobs too. Theirs leaves them to saves and rules files; until there is a rules screen, options.cfg is
+    // where a player sets them.
+    for (const Rule& r : kAdvancedRules)
+        out.push_back({std::string("GameRules") + std::string(r.key), std::to_string(g.*(r.l)), 'l'});
     // The weapon ranges, in meters; 0 is stock. Every slot is listed so a reset to stock overwrites an older custom line.
     for (int s = 0; s < kRangeSlots; ++s)
         out.push_back({"GameRules" + rangeSlotKey(s), std::to_string(g.weaponRange[static_cast<std::size_t>(s)]), 'l'});
@@ -423,6 +435,7 @@ inline void loadCfgText(GameRules& g, std::string_view text) {
     constexpr std::string_view prefix = "GameRules";
     bool seen[kRuleCount] = {};
     bool seenRange[kRangeSlots] = {};
+    bool seenAdvanced[kAdvancedCount] = {};
     while (!text.empty()) {
         const std::size_t nl = text.find('\n');
         std::string_view line = detail::trim(text.substr(0, nl));
@@ -443,6 +456,13 @@ inline void loadCfgText(GameRules& g, std::string_view text) {
         }
         if (const auto slot = findRangeSlot(name.substr(prefix.size()))) {
             if (!seenRange[*slot]) { seenRange[*slot] = true; setRangeSlotFromText(g, *slot, line.substr(eq + 1)); }
+            continue;
+        }
+        const auto knob = std::find_if(std::begin(kAdvancedRules), std::end(kAdvancedRules),
+                                       [&](const Rule& r) { return detail::equalsNoCase(name.substr(prefix.size()), r.key); });
+        if (knob != std::end(kAdvancedRules)) {
+            bool& seenKnob = seenAdvanced[knob - std::begin(kAdvancedRules)];
+            if (!seenKnob) { seenKnob = true; setFromText(g, *knob, line.substr(eq + 1)); }
             continue;
         }
         const auto idx = find(name.substr(prefix.size()));

@@ -75,6 +75,7 @@
 #include "../resource.h"
 #include"called_shot_floor.h"
 #include"game_rules.h"
+#include"weapon_ranges.h"
 //***************************************************************************
 
 //extern float worldUnitsPerMeter;
@@ -1062,8 +1063,10 @@ float Turret::calcAttackChance (GameObjectPtr target, long* range, long weaponId
 	//----------------------
 	// Range (Per Weapon)...
 	long weaponMasterId = ((TurretTypePtr)getObjectType())->weaponMasterId[weaponId];
-	float weaponMinRange = WeaponRanges[MasterComponent::masterList[weaponMasterId].getWeaponRange()][0];
-	float weaponMaxRange = WeaponRanges[MasterComponent::masterList[weaponMasterId].getWeaponRange()][1];
+	// (the remaster reads the stock band here, so its turrets hold fire at
+	// a custom range that calcFireRanges lets them aim at)
+	float weaponMinRange = 0.0f, weaponMaxRange = 0.0f;
+	weaponRangeWindow(weaponMasterId, weaponMinRange, weaponMaxRange);
 
 	if (distanceToTarget <= weaponMinRange)
 		return(-1.0);
@@ -2176,9 +2179,8 @@ long Turret::calcFireRanges (void) {
 	for (long curWeapon = 0; curWeapon < MAX_TURRET_WEAPONS; curWeapon++) {
 		long weaponMasterId = ((TurretTypePtr)getObjectType())->weaponMasterId[curWeapon];
 		if (weaponMasterId != -1) {
-			long range = (long)MasterComponent::masterList[weaponMasterId].getWeaponRange();
-			float minWeaponRange = WeaponRanges[range][0];
-			float maxWeaponRange = WeaponRanges[range][1];
+			float minWeaponRange = 0.0f, maxWeaponRange = 0.0f;
+			weaponRangeWindow(weaponMasterId, minWeaponRange, maxWeaponRange);
 			if (maxWeaponRange > maxRange)
 				maxRange = maxWeaponRange;
 			if (minWeaponRange < minRange)
