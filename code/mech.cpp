@@ -128,6 +128,8 @@
 
 #include "../resource.h"
 #include"tonnagetable.h"
+#include"called_shot_floor.h"
+#include"game_rules.h"
 
 //--------
 // DEFINES
@@ -7944,6 +7946,9 @@ long BattleMech::handleWeaponHit (WeaponShotInfoPtr shotInfo, bool addMultiplayC
 //---------------------------------------------------------------------------
 
 long BattleMech::fireWeapon (GameObjectPtr target, float targetTime, long weaponIndex, long attackType, long aimLocation, Stuff::Vector3D* targetPoint, float &dmgDone) {
+
+	// GameRules CalledShots (read per call): Off drops the aim for both sides.
+	aimLocation = called_shot::aim(aimLocation, mc2::rules::current().calledShots);
 
 //	if (getTeam() != Team::home)
 //		return(1);
