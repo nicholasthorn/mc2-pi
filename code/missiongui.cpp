@@ -2448,7 +2448,7 @@ int MissionInterfaceManager::aimRightArm()
 int MissionInterfaceManager::aimOneArm( long location )
 {
 	BattleMech* pMech = dynamic_cast<BattleMech*>(target);
-	if ( !pMech || (pMech->getMoveType() != MOVETYPE_GROUND) || !anySelectedWithoutAreaEffect()
+	if ( calledShotsOff() || !pMech || (pMech->getMoveType() != MOVETYPE_GROUND) || !anySelectedWithoutAreaEffect()
 		|| (pMech->body[location].damageState == IS_DAMAGE_DESTROYED) )
 	{
 		userInput->setMouseCursor( mState_DONT );

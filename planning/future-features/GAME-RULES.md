@@ -140,6 +140,9 @@ Three PRs, each behind defaults that play exactly as today.
   - Decided 2026-12-15: our default is **Classic**, the stock game here.
     Theirs is Floors, their own fix (ISSUE-9) that was never shipped here,
     so `game_rules.h` differs from theirs in that one default.
+  - Decided with it: a campaign save made between #250 and #282 with any
+    rule that is not stock recorded `CalledShots = 1` (the old default,
+    which did nothing then). It loads as recorded, so it plays with Floors.
   - Not ported: their Floors also makes an aimed missile volley land on the
     called location (ISSUE-9 S2, `WeaponBolt::setAimedTarget`), which needs
     their weapon-bolt save record. Floors here is the hit-chance part only.
