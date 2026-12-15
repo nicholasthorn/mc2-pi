@@ -331,6 +331,7 @@ Their vector `glm::normalize`, `glm::length` (for `GetApproximateLength`,
 a plain `sqrt` in our port), dot and scaling are kept: the corpus pins them
 identical. Inverses stay `glm::inverse` (G3). The MLR terrain classes,
 never registered, are deleted (remaster 118c53413).
+The Quest APK builds (2026-12-15, `scripts/android/build.sh`); not run on a headset.
 
 G4: `[STATEHASH]` unchanged on desktop GL and GLES, twice each, at the
 end and after S5.6 and S5.10. Every replaced body is the Stuff one
