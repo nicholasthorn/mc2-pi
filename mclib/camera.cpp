@@ -43,6 +43,7 @@
 #endif
 
 #include"render_heuristics.h"
+#include <algorithm>
 #include"utils/stereo.h"
 #include"utils/str_bounded.h"
 #include"utils/vr_eye.h"
@@ -151,6 +152,8 @@ float Camera::verticalSphereClipConstant = 0.0f;
 float Camera::horizontalSphereClipConstant = 0.0f;
 
 bool Camera::inMovieMode = false;
+bool Camera::cinematic = false;
+float Camera::cinematicSavedMinimum = 0.0f;
 bool Camera::forceMovieEnd = false;
 float Camera::MaxLetterBoxTime = 5.0f;		//Takes this many seconds to get into letter box mode
 float Camera::MaxLetterBoxPos = 0.15f;		//This is the percentage of the screen covered by EACH black bar!
@@ -2165,6 +2168,23 @@ void Camera::setOrthogonal(void)
 }
 
 extern bool useLOSAngle;
+
+//---------------------------------------------------------------------------
+void Camera::setCinematic (bool on)
+{
+	if (on == cinematic)
+		return;
+	cinematic = on;
+	//AltitudeMinimum is the player's floor (system.cfg, read at start-up):
+	//lowered for the cut, given back after it
+	if (on)
+	{
+		cinematicSavedMinimum = AltitudeMinimum;
+		AltitudeMinimum = std::min(AltitudeMinimum, CinematicAltitudeMinimum);
+	}
+	else
+		AltitudeMinimum = cinematicSavedMinimum;
+}
 // MC2_FREE_CAMERA=1: a camera for staged cutscene shots
 // (planning/future-features/ENGINE-STAGED-ART.md) that can sit near the
 // ground: no tilt-up check to start with (code/gamecam.cpp; Ctrl+Alt+[
@@ -2420,17 +2440,23 @@ void Camera::setCameraOrigin (void)
 			translation.x += -cameraShift.x;
 			translation.z += cameraShift.y;
 			translation.y += cameraShiftZ;
-			if (freeCamera)
+			if (isCinematic())
 				translation.y += cameraLookHeight;
+			//a script's cinematic camera sits low, but the camera itself is
+			//kept just clear of the ground under it (inside a hill nothing is
+			//drawn); the free camera (MC2_FREE_CAMERA), whose filming tools
+			//place every shot, keeps the lift off, as the player may too
+			//(useLOSAngle)
+			const float clearance = cinematic ? (CinematicGroundClearance - ELEVATION_BUFFER) : 75.0f;
 			
 			actualPosition.x = -translation.x;
 			actualPosition.y = translation.z;
 			actualPosition.z = translation.y - ELEVATION_BUFFER;
 			
-			if (land && (turn > 3) && (useLOSAngle))
+			if (land && (turn > 3) && (useLOSAngle || cinematic))
 			{
 				//bool isLOS = CameraLineOfSight(actualPosition,position);
-				bool isLOS = actualPosition.z > (land->getTerrainElevation(actualPosition) + 75.0f);
+				bool isLOS = actualPosition.z > (land->getTerrainElevation(actualPosition) + clearance);
 				// straight down and still too low (a short altitude over rising
 				// ground): take it, or this loop never ends
 				if (localAngle >= MAX_PERSPECTIVE)

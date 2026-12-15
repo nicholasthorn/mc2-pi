@@ -72,13 +72,11 @@ static inline bool gpuClipsQuad (VertexPtr const* v, DWORD projected)
 		(v[2]->calcThisFrame & projected) != 0, (v[3]->calcThisFrame & projected) != 0);
 }
 
-// A point projected for the current pass as its quad's corners are (drawMine)
-static inline void projectForPass (Stuff::Vector3D &point, Stuff::Vector4D &screen)
+// A point projected for the current pass as its quad's corners are (drawMine,
+// the water corners): true when on screen
+static inline bool projectForPass (Stuff::Vector3D &point, Stuff::Vector4D &screen)
 {
-	if (Terrain::eyeSignedW)
-		eye->projectZSigned(point,screen);
-	else
-		eye->projectZ(point,screen);
+	return eye->projectZWith(point,screen,Terrain::eyeSignedW);
 }
 //---------------------------------------------------------------------------
 //---------------------------------------------------------------------------
@@ -538,7 +536,7 @@ void TerrainQuad::setupTextures (void)
 				vertex3D.z = ourCos + Terrain::waterElevation;
 			
 				bool clipData = false;
-				clipData = eye->projectZ(vertex3D,screenPos); 
+				clipData = projectForPass(vertex3D,screenPos); 
 				bool isVisible = Terrain::IsGameSelectTerrainPosition(vertex3D) || drawTerrainGrid;
 				if (!isVisible)
 				{
@@ -606,7 +604,7 @@ void TerrainQuad::setupTextures (void)
 				vertex3D.y = vertices[1]->vy;
 				
 				bool clipData = false;
-				clipData = eye->projectZ(vertex3D,screenPos); 
+				clipData = projectForPass(vertex3D,screenPos); 
 				bool isVisible = Terrain::IsGameSelectTerrainPosition(vertex3D) || drawTerrainGrid;
 				if (!isVisible)
 				{
@@ -674,7 +672,7 @@ void TerrainQuad::setupTextures (void)
 				vertex3D.y = vertices[2]->vy;
 			
 				bool clipData = false;
-				clipData = eye->projectZ(vertex3D,screenPos); 
+				clipData = projectForPass(vertex3D,screenPos); 
 				bool isVisible = Terrain::IsGameSelectTerrainPosition(vertex3D) || drawTerrainGrid;
 				if (!isVisible)
 				{
@@ -742,7 +740,7 @@ void TerrainQuad::setupTextures (void)
 				vertex3D.y = vertices[3]->vy;
 				
 				bool clipData = false;
-				clipData = eye->projectZ(vertex3D,screenPos); 
+				clipData = projectForPass(vertex3D,screenPos); 
 				bool isVisible = Terrain::IsGameSelectTerrainPosition(vertex3D) || drawTerrainGrid;
 				if (!isVisible)
 				{

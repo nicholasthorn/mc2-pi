@@ -52,9 +52,20 @@ campaigns/testbed/tb_01.toml):
               engine caps it for the tilt), at that tilt (default the view's)
               and turned orbit degrees round, and glides to the view the cut
               started from) or look ({at, seconds, orbit, altitude, tilt}:
-              the camera circles the objective or [x, y] by orbit degrees).
+              the camera circles the objective or [x, y] by orbit degrees) or
+              staged ({keys = [{t, at, h, tilt, yaw, dist, fov}, ...],
+              seconds}: a staged shot, as direct.py's boards film them, on
+              the cinematic camera, which may sit near the ground and look
+              up (tilt below 0): straight lines between keys at t seconds
+              (the first at 0), each looking at an objective or [x, y], h
+              metres above the ground, from dist away; fov default the
+              view's; seconds default the last key's t). Or shots = [{look
+              = ...}, {staged = ...}, ...]: several shots back to back, a
+              hard cut between them (a fly-in only last); vr_join ("cut",
+              the default, or "fade"): how the headset joins them.
               One cut plays at a time; the view is given back exactly after
-              it; Escape skips it, and in VR it is not played
+              it; Escape skips it; in VR each shot is a held pose, faded in
+              from black and out to it
               (planning/future-features/INGAME-CUTSCENES.md)
   [purchase]  mechs, pilots
 
@@ -619,6 +630,10 @@ CUT_WHENS = ('start',) + tuple(ENDINGS)
 # a cut's shots: the key that names its point, and the defaults
 SHOTS = {'fly_in': ('over', {'seconds': 8.0, 'orbit': 90.0, 'altitude': 1500.0}),
          'look': ('at', {'seconds': 6.0, 'orbit': 45.0, 'altitude': 900.0})}
+CUT_KINDS = tuple(SHOTS) + ('staged',)
+# how a cut's shots are joined in the headset: a hard cut between held
+# poses, or a fade to black and back (render_vr_cut)
+VR_JOINS = ('cut', 'fade')
 
 
 def _place(value, ids, where, key):
@@ -628,6 +643,37 @@ def _place(value, ids, where, key):
             raise SpecError('%s: %s %s is not an objective with a place' % (where, key, value))
         return ids[value]['x'], ids[value]['y']
     return _point(value, '%s: %s' % (where, key))
+
+
+STAGED_KEY = {'h': 10.0, 'tilt': 5.0, 'yaw': 0.0, 'dist': 120.0}
+
+
+def _staged(shot, ids, where):
+    """A staged shot's keys, in time order: t, x, y, h, tilt, yaw, dist,
+    fov (None: the view's), and its seconds."""
+    keys = shot.get('keys')
+    if not isinstance(keys, list) or not keys or not all(isinstance(k, dict) for k in keys):
+        raise SpecError('%s: staged needs keys = [{t, at, ...}, ...]' % where)
+    out = []
+    for i, k in enumerate(keys):
+        kw = '%s key %d' % (where, i + 1)
+        x, y = _place(k.get('at'), ids, kw, 'at')
+        key = {n: float(_number(k, n, v, kw)) for n, v in STAGED_KEY.items()}
+        key.update(t=float(_number(k, 't', 0.0, kw)), x=float(x), y=float(y),
+                   fov=None if k.get('fov') is None else float(_number(k, 'fov', 0, kw)))
+        if key['dist'] <= 0:
+            raise SpecError('%s: dist must be above 0' % kw)
+        if out and key['t'] <= out[-1]['t']:
+            raise SpecError('%s: t must come after the last key\'s' % kw)
+        out.append(key)
+    if out[0]['t'] != 0.0:
+        raise SpecError('%s: the first key is at t = 0' % where)
+    if len({k['fov'] is None for k in out}) > 1:
+        raise SpecError('%s: give fov on every key or on none' % where)
+    seconds = float(_number(shot, 'seconds', out[-1]['t'], where))
+    if seconds <= 0 or seconds < out[-1]['t']:
+        raise SpecError('%s: seconds must be above 0 and reach the last key' % where)
+    return out, seconds
 
 
 def _cutscenes(cuts, ids):
@@ -645,22 +691,51 @@ def _cutscenes(cuts, ids):
         # not _ident: a wav's name may start with a digit
         if voice is not None and not (isinstance(voice, str) and re.match(r'^[A-Za-z0-9_]+$', voice)):
             raise SpecError('%s: voice is a wav name in data/sound, letters, digits and _ only' % where)
-        kinds = [k for k in SHOTS if k in c]
-        if len(kinds) != 1 or not isinstance(c[kinds[0]], dict):
-            raise SpecError('%s: needs one of fly_in = {over = ...} or look = {at = ...}' % where)
-        kind = kinds[0]
-        shot, (place_key, defaults) = c[kind], SHOTS[kind]
-        x, y = _place(shot.get(place_key), ids, where, place_key)
-        cut = {k: float(_number(shot, k, v, where)) for k, v in defaults.items()}
-        if cut['seconds'] <= 0:
-            raise SpecError('%s: seconds must be above 0' % where)
-        tilt = shot.get('tilt')
-        cut.update(when=when, index=ids[when]['index'] if when in ids else None, kind=kind, voice=voice,
-                   x=float(x), y=float(y), tilt=None if tilt is None else float(_number(shot, 'tilt', 0, where)))
-        out.append(cut)
+        if 'shots' in c:
+            listed = c['shots']
+            if any(k in c for k in CUT_KINDS) or not isinstance(listed, list) or not listed:
+                raise SpecError('%s: shots = [{look = ...}, {staged = ...}, ...] takes the place of one shot'
+                                % where)
+            for j, entry in enumerate(listed):
+                if isinstance(entry, dict) and set(entry) - set(CUT_KINDS):
+                    raise SpecError('%s shot %d: a shot is one of fly_in, look or staged, not %s'
+                                    % (where, j + 1, ', '.join(sorted(set(entry) - set(CUT_KINDS)))))
+            shots = [_shot(s, ids, '%s shot %d' % (where, j + 1)) for j, s in enumerate(listed)]
+            # a fly-in lands on the view the cut started from, so it ends the cut
+            if any(s['kind'] == 'fly_in' for s in shots[:-1]):
+                raise SpecError('%s: a fly-in ends on the player\'s view: only the last shot can be one' % where)
+        else:
+            shots = [_shot(c, ids, where)]
+        join = c.get('vr_join', 'cut')
+        if join not in VR_JOINS:
+            raise SpecError('%s: vr_join is "cut" or "fade"' % where)
+        out.append(dict(when=when, index=ids[when]['index'] if when in ids else None, voice=voice,
+                        vr_join=join, shots=shots, seconds=sum(s['seconds'] for s in shots)))
     # the endings first: on a frame where an ending and an objective's cut
     # both fire, the ending starts and cancels the other (render_cutscenes)
     return sorted(out, key=lambda c: c['when'] not in ENDINGS)
+
+
+def _shot(c, ids, where):
+    """One shot of a cut, from a table with one of fly_in, look or staged:
+    its kind, seconds and numbers."""
+    kinds = [k for k in CUT_KINDS if k in c] if isinstance(c, dict) else []
+    if len(kinds) != 1 or not isinstance(c[kinds[0]], dict):
+        raise SpecError('%s: needs one of fly_in = {over = ...}, look = {at = ...} or staged = {keys = ...}'
+                        % where)
+    kind = kinds[0]
+    if kind == 'staged':
+        keys, seconds = _staged(c[kind], ids, where)
+        return dict(kind=kind, keys=keys, seconds=seconds)
+    shot, (place_key, defaults) = c[kind], SHOTS[kind]
+    x, y = _place(shot.get(place_key), ids, where, place_key)
+    out = {k: float(_number(shot, k, v, where)) for k, v in defaults.items()}
+    if out['seconds'] <= 0:
+        raise SpecError('%s: seconds must be above 0' % where)
+    tilt = shot.get('tilt')
+    out.update(kind=kind, x=float(x), y=float(y),
+               tilt=None if tilt is None else float(_number(shot, 'tilt', 0, where)))
+    return out
 
 
 #---------------------------------------------------------------- mission file
@@ -1294,6 +1369,40 @@ def _lerp(start, end):
     return '%.3f + (%s %s %.3f) * u' % (start, end, '-' if start >= 0 else '+', abs(start))
 
 
+def _toward(a, b, f0, k):
+    # a + (b - a) * (u - f0) * k, the sign with the number (ABL reads no "- -")
+    return '%.3f %s %.4f * (u - %.4f)' % (a, '-' if b < a else '+', abs(b - a) * k, f0)
+
+
+def _staged_frame(vals, fov):
+    """A staged shot's camera from its six values (ABL expressions) and fov."""
+    return (['cutPos[0] = %s;' % vals[0], 'cutPos[1] = %s;' % vals[1], 'cutPos[2] = %s;' % vals[2],
+             'cutCam[0] = %s;' % vals[3], 'cutCam[1] = %s;' % vals[4], 'cutCam[2] = %s;' % vals[5]] +
+            (['setCameraZoom(%s);' % fov] if fov is not None else []))
+
+
+STAGED_VALUES = ('x', 'y', 'h', 'tilt', 'yaw', 'dist')
+
+
+def render_staged(c):
+    """A staged shot's frame at u (0 to 1, not eased): straight lines
+    between its keys, as direct.py's paths are; the last key held."""
+    keys, secs = c['keys'], c['seconds']
+    lines = []
+    for i, (a, b) in enumerate(zip(keys, keys[1:])):
+        f0, f1 = a['t'] / secs, b['t'] / secs
+        k = 1.0 / (f1 - f0)
+        vals = [_toward(a[n], b[n], f0, k) for n in STAGED_VALUES]
+        fov = _toward(a['fov'], b['fov'], f0, k) if a['fov'] is not None else None
+        cond = 'u < %.4f' % f1 if i == 0 else '(u >= %.4f) and (u < %.4f)' % (f0, f1)
+        lines += _if(cond, _staged_frame(vals, fov))
+    last = keys[-1]
+    hold = _staged_frame(['%.3f' % last[n] for n in STAGED_VALUES],
+                         '%.3f' % last['fov'] if last['fov'] is not None else None)
+    lines += _if('u >= %.4f' % (last['t'] / secs), hold) if len(keys) > 1 else hold
+    return lines + ['setCameraPosition(cutPos);', 'setCameraRotation(cutCam);']
+
+
 def render_shot(c):
     """A cut's frame at u (0 to 1, eased): a fly-in from high over its point
     to the view the cut started from; a look circling its point."""
@@ -1319,9 +1428,115 @@ def _if(cond, then, other=None):
             ['endif;'])
 
 
-CUT_STATICS = [('integer', 'cutPlaying'), ('integer', 'cutStatus'), ('real', 'cutStart'), ('real', 'cutFov'),
-               ('real', 'u'), ('real[3]', 'cutView'), ('real[3]', 'cutRot'), ('real[3]', 'cutPos'),
+CUT_STATICS = [('integer', 'cutPlaying'), ('integer', 'cutStatus'), ('integer', 'cutVR'), ('integer', 'cutShot'),
+               ('real', 'cutStart'),
+               ('real', 'cutFov'), ('real', 'u'), ('real', 'cutE'), ('real[3]', 'cutView'), ('real[3]', 'cutRot'), ('real[3]', 'cutPos'),
                ('real[3]', 'cutCam')]
+
+
+# VR (INGAME-CUTSCENES.md, "VR"): a cut is the shot's first pose, held, with
+# fades to and from black between it and the player's view. Each step waits
+# VR_STEP for a fade of VR_FADE: a fade asked for while one runs is ignored.
+# Whole seconds: execFadeToColor reads the time as a whole number (a stock
+# fadeToColor(0, 0.1) does nothing).
+VR_FADE = 1.0
+VR_STEP = 1.1
+BLACK = 4278190080  # 0xFF000000, as the stock scripts write it
+
+
+def render_pose(c):
+    """A cut's first pose, held: a fly-in high over its point, a look at the
+    circle's start, a staged shot's first key. The headset keeps its own
+    field of view."""
+    if c['kind'] == 'staged':
+        key = c['keys'][0]
+        return (_staged_frame(['%.3f' % key[n] for n in STAGED_VALUES], None) +
+                ['setCameraPosition(cutPos);', 'setCameraRotation(cutCam);'])
+    return ['u = 0.0;'] + render_shot(c)
+
+
+def _by_shot(cases, n=1):
+    """Lines for the shot playing (cutShot): cases[0] for shot n, and on;
+    the last case is the else (an empty last case: no else)."""
+    if len(cases) == 1:
+        return cases[0]
+    return _if('cutShot == %d' % n, cases[0], _by_shot(cases[1:], n + 1))
+
+
+def enter_shot(s, n, flat=True):
+    """A shot's first frame, at the cut's begin or after a hard cut: the
+    cinematic camera on for a staged shot and off for the others (a look or
+    fly-in reads its height from the ground, cutView), and in the flat game
+    the view's field of view back unless the shot sets its own."""
+    staged = s['kind'] == 'staged'
+    return (['cutShot = %d;' % n, 'setCinematicCamera(%s);' % ('true' if staged else 'false')] +
+            (['setCameraZoom(cutFov);'] if flat and not (staged and s['keys'][0]['fov'] is not None) else []))
+
+
+def _clock_on(seconds):
+    """The next shot's clock: on by exactly the last one's length, so no
+    frame's overshoot is lost at a cut."""
+    return ['cutStart = cutStart + %.3f;' % seconds, 'cutE = cutE - %.3f;' % seconds]
+
+
+def _voice(c):
+    return ['playWave("%s", 0);' % c['voice']] if c['voice'] else []
+
+
+def render_vr_cut(c, restore, finish):
+    """A cut in the headset, after its begin has faded to black (cutVR 1):
+    the first shot's pose and the voice, faded in (2), each shot's pose held
+    for its length (cutE from the shot's start), then black (3), the
+    player's view faded in (4), done. Escape, once a fade is in, ends the
+    cut. Shots are joined by a hard cut to the next pose, or (vr_join
+    "fade") a fade to black (5) and in."""
+    shots = c['shots']
+    step = lambda n: ['cutVR = %d;' % n, 'cutStart = getTime;']
+    fade_in = ['fadeToColor(0, %.1f);' % VR_FADE]
+    black = ['fadeToColor(%d, %.1f);' % (BLACK, VR_FADE)]
+    enter = [enter_shot(s, n, flat=False) + render_pose(s) for n, s in enumerate(shots, 1)]
+    show = enter[0] + _voice(c) + fade_in + step(2)
+    out = black + step(3)
+    ready = 'cutE >= %.1f' % VR_STEP
+    fade = c['vr_join'] == 'fade'
+    holds = []
+    for n, s in enumerate(shots, 1):
+        hold = max(s['seconds'], VR_STEP)
+        if n == len(shots):
+            done = out
+        else:
+            done = black + step(5) if fade else enter[n] + _clock_on(hold)
+        holds.append(render_pose(s) + _if('cutE >= %.3f' % hold, done))
+    back = restore + fade_in + step(4)
+    end = ['EndMovieMode;', 'cutPlaying = 0;', 'cutVR = 0;'] + finish
+    tail = _if('cutVR == 3', _if(ready, back), _if(ready, end))
+    if fade and len(shots) > 1:
+        # black after shot n (cutShot): shot n + 1's pose, faded in
+        tail = _if('cutVR == 5', _if(ready, _by_shot([e + fade_in + step(2) for e in enter[1:]])), tail)
+    # Escape waits for a fade in to finish; after a hard cut none runs
+    skip = ready if fade or len(shots) == 1 else '(cutShot > 1) or (%s)' % ready
+    return _if('cutVR == 1', _if(ready, show),
+               _if('cutVR == 2', _if('forceMovieEnd == 1', _if(skip, out), _by_shot(holds)), tail))
+
+
+def render_flat_cut(c, restore, finish):
+    """A cut on a screen: its shots back to back (cutShot, cutE from the
+    shot's start), a hard cut between them; the view given back after the
+    last or on Escape."""
+    shots = c['shots']
+    over = 'cutE >= %.3f' % shots[-1]['seconds']
+    if len(shots) > 1:
+        over = '(cutShot == %d) and (%s)' % (len(shots), over)
+    cuts = [_if('cutE >= %.3f' % s['seconds'], enter_shot(shots[n], n + 1) + _clock_on(s['seconds']))
+            for n, s in enumerate(shots[:-1], 1)]
+    frames = [['u = cutE / %.3f;' % s['seconds']] +
+              (render_staged(s) if s['kind'] == 'staged' else ['u = u * u * (3.0 - 2.0 * u);'] + render_shot(s))
+              for s in shots]
+    # the cuts first: the end is then tested on the shot that plays, so no
+    # frame is drawn past its end
+    return ((_by_shot(cuts + [[]]) if cuts else []) +
+            _if('(%s) or (forceMovieEnd == 1)' % over, restore + ['EndMovieMode;', 'cutPlaying = 0;'] + finish,
+                _by_shot(frames)))
 
 
 def render_cutscenes(cuts):
@@ -1333,8 +1548,8 @@ def render_cutscenes(cuts):
     the view back exactly. An ending cut returns -1 from the mission's
     first frame of a result, which holds the engine's ending
     (Mission::update) until the cut is over, and cancels the cuts still
-    waiting. In the headset, where the head is the camera, a cut is marked
-    done and not played. ABL evaluates both sides of an "and", so each
+    waiting. In the headset, where the head is the camera, a cut is held
+    views joined by fades (render_vr_cut), and nothing moves. ABL evaluates both sides of an "and", so each
     test is its own if, the cheap ones outside."""
     statics = CUT_STATICS + [('integer', 'cutDone%d' % n) for n in range(1, len(cuts) + 1)]
     decls = ''.join('\t\tstatic %s\t\t%s;\n' % kv for kv in statics)
@@ -1350,25 +1565,23 @@ def render_cutscenes(cuts):
     for n, c in enumerate(cuts, 1):
         ending = c['when'] in ENDINGS
         finish = ['cutDone%d = 1;' % n] + (['ScenarioResult = PLAYING;'] if ending else [])
+        flat = enter_shot(c['shots'][0], 1) + _voice(c)
         begin = (['getCameraPosition(cutView);', 'getCameraRotation(cutRot);', 'cutRot[2] = getCameraAltitude;',
                   'cutFov = getCameraZoom;', 'SetMovieMode;'] +
-                 (['playWave("%s", 0);' % c['voice']] if c['voice'] else []) +
+                 _if('isVR', ['fadeToColor(%d, %.1f);' % (BLACK, VR_FADE), 'cutVR = 1;'], flat) +
                  ['cutStart = getTime;', 'cutPlaying = %d;' % n] +
                  (['cutDone%d = 1;' % w for w in waiting] if ending else []))
-        start = _if('cutPlaying == 0', _if('isVR', finish, begin))
+        start = _if('cutPlaying == 0', begin)
         if ending:
             # hold the ending while the cut waits and plays
             start = _if('cutStatus == %d' % ENDINGS[c['when']], ['ScenarioResult = -1;'] + start)
         elif c['index'] is not None:
             start = _if('checkObjectiveStatus(%d) == 1' % c['index'], start)
-        code.append('// cut %d: %s, a %s' % (n, c['when'], c['kind'].replace('_', '-')))
+        code.append('// cut %d: %s, %s' % (n, c['when'], ', '.join(s['kind'].replace('_', '-') for s in c['shots'])))
         code += _if('cutDone%d == 0' % n, start)
-        code += _if('cutPlaying == %d' % n,
-                    ['u = (getTime - cutStart) / %.3f;' % c['seconds']] +
-                    _if('(u >= 1.0) or (forceMovieEnd == 1)',
-                        ['setCameraPosition(cutView);', 'setCameraRotation(cutRot);', 'setCameraZoom(cutFov);',
-                         'EndMovieMode;', 'cutPlaying = 0;'] + finish,
-                        ['u = u * u * (3.0 - 2.0 * u);'] + render_shot(c)))
+        restore = ['setCameraPosition(cutView);', 'setCameraRotation(cutRot);', 'setCameraZoom(cutFov);']
+        code += _if('cutPlaying == %d' % n, ['cutE = getTime - cutStart;'] +
+                    _if('cutVR == 0', render_flat_cut(c, restore, finish), render_vr_cut(c, restore, finish)))
     return decls, inits, ''.join('\t\t%s\n' % line for line in code)
 
 

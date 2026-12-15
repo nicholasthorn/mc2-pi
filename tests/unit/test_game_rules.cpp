@@ -63,8 +63,9 @@ TEST_CASE("game rules: defaults equal today's behaviour") {
     CHECK_FALSE(g.dropWeightPurchase);
     CHECK(g.heat == kHeatMC2);
     CHECK(g.ammoExplosions == kAmmoExplMC2);
-    // Theirs checks this against their MC2_CALLED_SHOT_FIX gate here.
-    CHECK(g.calledShots == kCalledFloors);
+    // Theirs checks this against their MC2_CALLED_SHOT_FIX gate here; ours is
+    // Classic, the stock game (no called-shot floors were ever shipped here).
+    CHECK(g.calledShots == kCalledClassic);
     CHECK(g.pilotSkillWeight == 100);
     CHECK(g.salvage == kSalvageMC2);
     CHECK(g.cbillMultiplier == 100);
@@ -155,7 +156,7 @@ TEST_CASE("game rules: options.cfg keys round trip garbage and out-of-range valu
     for (const auto& e : cfgEntries(battleTechPreset())) text += std::string(1, e.type) + " " + e.key + " = " + e.text + "\n";
     text += "FITend\n";
     CHECK(text.find("l GameRulesHeat = 2") != std::string::npos);
-    CHECK(cfgEntries(GameRules{}).size() == kRuleCount + kRangeSlots + 1);
+    CHECK(cfgEntries(GameRules{}).size() == kRuleCount + kAdvancedCount + kRangeSlots + 1);
     GameRules reloaded;
     loadCfgText(reloaded, text);
     CHECK(reloaded == battleTechPreset());
@@ -174,7 +175,7 @@ TEST_CASE("game rules: options.cfg keys round trip garbage and out-of-range valu
     CHECK(edited.heat == kHeatMC2);
     CHECK(edited.cbillMultiplier == 120);
     CHECK(edited.ammoExplosions == kAmmoExplMC2);
-    CHECK(edited.calledShots == kCalledFloors);
+    CHECK(edited.calledShots == kCalledClassic);
     CHECK(edited.pilotSkillWeight == 100);
     CHECK_FALSE(edited.dropWeightPurchase);
     CHECK(edited.salvage == kSalvageGenerous);
@@ -444,6 +445,29 @@ TEST_CASE("advanced: the heat helpers are identities at stock") {
     CHECK(mc2::heat::scaleCoolSeconds(20, 200) == 10);   // twice the dissipation: half the time to cool
     CHECK(mc2::heat::scaleCoolSeconds(20, 50) == 40);
     CHECK(mc2::heat::scaleCoolSeconds(1, 500) == 1);     // never below one second
+}
+
+TEST_CASE("advanced: options.cfg carries every percent knob") {
+    GameRules g;
+    loadCfgText(g, "l GameRulesDamageScale = 200\r\nl GameRulesBvExcess = 0\nl GameRulesHeatGeneration = 9999\nl GameRulesDamageScale = 50\n");
+    CHECK(g.damageScale == 200);      // the first line wins
+    CHECK(g.bvExcess == 0);
+    CHECK(g.heatGeneration == 100);   // out of range: the default stays
+
+    GameRules changed;
+    for (const Rule& r : kAdvancedRules) setLong(changed, r, r.hi);
+    std::string text;
+    for (const CfgEntry& e : cfgEntries(changed)) text += std::string(1, e.type) + " " + e.key + " = " + e.text + "\n";
+    GameRules back;
+    loadCfgText(back, text);
+    CHECK(back == changed);
+}
+
+TEST_CASE("advanced: the damage scale is an identity at stock") {
+    for (float d : {0.0f, 0.1f, 0.3f, 7.25f, 255.0f}) CHECK(scaleDamage(d, 100) == d);
+    CHECK(scaleDamage(10.0f, 10) == doctest::Approx(1.0f));
+    CHECK(scaleDamage(10.0f, 50) == 5.0f);
+    CHECK(scaleDamage(10.0f, 500) == 50.0f);
 }
 
 TEST_CASE("advanced: networked games publish stock knobs") {

@@ -128,6 +128,9 @@
 
 #include "../resource.h"
 #include"tonnagetable.h"
+#include"called_shot_floor.h"
+#include"game_rules.h"
+#include"weapon_ranges.h"
 
 //--------
 // DEFINES
@@ -1630,7 +1633,7 @@ long BattleMech::init (DWORD variantNum)
 					inventory[realItemNum].bodyLocation = 255;
 					inventory[realItemNum].effectiveness = (short)(MasterComponent::masterList[inventory[realItemNum].masterID].getWeaponDamage() * 10.0 /	// damage over 10 seconds
 													 MasterComponent::masterList[inventory[realItemNum].masterID].getWeaponRecycleTime());
-					inventory[realItemNum].effectiveness *= WeaponRanges[MasterComponent::masterList[inventory[realItemNum].masterID].getWeaponRange()][1] / 24;
+					inventory[realItemNum].effectiveness *= weaponMaxRange(inventory[realItemNum].masterID) / 24;
 					ItemLocationToInvLocation[curItem] = realItemNum;
 					realItemNum++;
 					//-------------------------------------
@@ -2361,7 +2364,7 @@ void BattleMech::resetComponents (long totalComponents, long *componentList)
 					inventory[realItemNum].bodyLocation = 255;
 					inventory[realItemNum].effectiveness = (short)(MasterComponent::masterList[inventory[realItemNum].masterID].getWeaponDamage() * 10.0 /	// damage over 10 seconds
 													 MasterComponent::masterList[inventory[realItemNum].masterID].getWeaponRecycleTime());
-					inventory[realItemNum].effectiveness *= WeaponRanges[MasterComponent::masterList[inventory[realItemNum].masterID].getWeaponRange()][1] / 24;
+					inventory[realItemNum].effectiveness *= weaponMaxRange(inventory[realItemNum].masterID) / 24;
 					ItemLocationToInvLocation[curItem] = realItemNum;
 					realItemNum++;
 					//-------------------------------------
@@ -3054,7 +3057,7 @@ long BattleMech::init (FitIniFile* mechFile) {
 		inventory[curItem].bodyLocation = 255;
 		inventory[curItem].effectiveness = (short)(MasterComponent::masterList[inventory[curItem].masterID].getWeaponDamage() * 10.0 /	// damage over 10 seconds
 										   MasterComponent::masterList[inventory[curItem].masterID].getWeaponRecycleTime());
-		inventory[curItem].effectiveness *= WeaponRanges[MasterComponent::masterList[inventory[curItem].masterID].getWeaponRange()][1] / 24;
+		inventory[curItem].effectiveness *= weaponMaxRange(inventory[curItem].masterID) / 24;
 
 		//-------------------------------------
 		// Cache in the weapon special effect.
@@ -7944,6 +7947,9 @@ long BattleMech::handleWeaponHit (WeaponShotInfoPtr shotInfo, bool addMultiplayC
 //---------------------------------------------------------------------------
 
 long BattleMech::fireWeapon (GameObjectPtr target, float targetTime, long weaponIndex, long attackType, long aimLocation, Stuff::Vector3D* targetPoint, float &dmgDone) {
+
+	// GameRules CalledShots (read per call): Off drops the aim for both sides.
+	aimLocation = called_shot::aim(aimLocation, mc2::rules::current().calledShots);
 
 //	if (getTeam() != Team::home)
 //		return(1);

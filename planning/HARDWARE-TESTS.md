@@ -7,7 +7,7 @@ launch the game in a window or run anything on the Pi without asking
 runs them.
 
 When one is done, tick it, add the date, the machine and the result, and
-put a line in the `PROGRESS.md` log. Add new ones when a PR leaves something
+put a line in the log (`log/`). Add new ones when a PR leaves something
 only a person can check; say which renderer each needs.
 
 Renderers: **GL** is a desktop GL build (`MC2_GLES=OFF`), **GLES** a GLES build
@@ -112,6 +112,16 @@ Renderers: **GL** is a desktop GL build (`MC2_GLES=OFF`), **GLES** a GLES build
       location in `mc2.log` debug lines, or watch that part's damage). No label over a
       vehicle or with only missiles selected (the cursor says no). Options' hot keys
       and F1 list the two new arm keys.
+- [ ] **Called shots by rule** (#282, GL). In `options.cfg` set
+  `l GameRulesCalledShots = 0`, start a campaign mission, select a mech and hold
+  numpad 2, 4, 5, 6 and 8 over an enemy mech: the refused cursor, no "Aim at ..."
+  label, and a click gives no aimed order. Then `= 1` in a new campaign: aimed
+  shots are accepted and hit the called part clearly more often than with `= 2`.
+- [ ] **Weapon ranges and damage by rule** (#286, GL). In `options.cfg` set
+  `l GameRulesRangeLaserLong = 400` and `l GameRulesDamageScale = 200`, start a
+  new campaign with a long-range laser mech: it opens fire from about twice the
+  usual distance, and enemies fall in about half the hits. Enemy laser turrets
+  may fire from further out too, up to their type's engagement radius.
 
 - [ ] **Mouse wheel on lists** (branch `ui-wheel-scroll`, GL): the wheel over a list
       with a scroll bar (mech lab, pilots, briefing text, encyclopedia, load and save,

@@ -60,6 +60,8 @@
 #include"mover.h"
 #endif
 
+#include"game_rules.h"
+
 #ifndef MECH_H
 #include"mech.h"
 #endif
@@ -1326,6 +1328,9 @@ float applyDifficultyWeapon (float dmg, bool isPlayer)
 				break;
 		}
 	}
+
+	// the DamageScale game rule, on top of the difficulty; 100 is stock
+	dmg = mc2::rules::scaleDamage(dmg, mc2::rules::current().damageScale);
 
 	//------------------------------------------------------------------
 	// Must keep damage an integral part of .25 or bad things happen
@@ -3407,6 +3412,7 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, Stu
 	gosASSERT(result == NO_ERR);
 
 	eye->inMovieMode = false;
+	Camera::setCinematic(false);
 
 	loadProgress = 99.0;
 
@@ -3573,6 +3579,10 @@ void Mission::destroy (bool initLogistics)
 
 	delete missionBrainParams;
 	missionBrainParams = NULL;
+
+	//a mission left in a cut gives the player's camera limits back, for
+	//whatever loads next (Mission::load as well as Mission::init)
+	Camera::setCinematic(false);
 
 	//Team::home->objectives.Clear();
 
