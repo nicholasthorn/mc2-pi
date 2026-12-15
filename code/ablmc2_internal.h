@@ -127,7 +127,6 @@ extern bool				GeneralAlarm;
 extern bool 			friendlyDestroyed;
 extern float			cameraLookHeight;		//mclib/camera.cpp
 extern bool				neverEndingStory;		//code/mission.cpp
-extern bool				freeCamera;				//mclib/camera.cpp: MC2_FREE_CAMERA
 void setObjectHidden (GameObjectPtr obj, bool hidden);	//code/objmgr.cpp
 extern bool 			enemyDestroyed;
 extern bool 			invulnerableON;		//Used for tutorials so mechs can take damage, but look like they are taking damage!  Otherwise, I'd just use NOPAIN!!
@@ -363,6 +362,7 @@ void execDestroyMechBodyLocation (void);
 void execSetMechGesture (void);
 void execGetCameraAltitude (void);
 void execIsVR (void);
+void execSetCinematicCamera (void);
 void execGetObjectivesStatus (void);
 void execSetObjectActive(void);
 void execObjectTypeID (void);
