@@ -12,7 +12,9 @@ lost, with two shots (`fly_in`, `look`); three ABL functions for them
 Thorin's first mission. Since then (same day): the cinematic camera, a
 script's switch for what `MC2_FREE_CAMERA` does, and a `staged` shot of
 keys on it. Then: in the headset, held views joined by fades ("VR").
-A cut of several shots is specified here, not built.
+Then (2026-12-15): a cut of several shots joined by hard cuts, and
+`direct.py spec` writing a storyboard's picks as one; th01's win cut is
+three shots from a board.
 
 ## What the engine already has
 
@@ -151,9 +153,32 @@ on the lance at the landing zone, which is then the player's view. Seen:
   subject's feet in frame (`MC2_DRAW_ALL` turns the cull off for filming,
   but draws objects behind the camera mirrored, so a live cut does not
   use it).
-- **A cut of several shots (spec).** The boards' picks, each a few keys,
-  joined as `write_path_abl` joins them (a hard cut between shots); and
-  `direct.py` writing a mission spec's keys from a board.
+- **A cut of several shots (built).** `shots = [...]` in place of the one
+  shot: any mix of `fly_in`, `look` and `staged`, each with its own
+  seconds, back to back with a hard cut between them, as `write_path_abl`
+  joins a board's picks. The cut's begin and end are as for one shot (the
+  view read, movie mode, an ending held, Escape ending the whole cut). On
+  a hard cut the script sets up the next shot once (`cutShot`): the
+  cinematic camera on for a staged shot and **off** for a look or fly-in
+  (their look-at height is `cutView`'s, which the cinematic camera would
+  read as a height above the ground, and their distance floor is the
+  player's), and the view's field of view back unless the shot's keys set
+  their own. A fly-in lands on the player's view, so it can only be the
+  last shot. `direct.py spec BOARD ANGLES picks WHEN` (campaigns repo,
+  `thorin/staged/`) writes a board's picks as such a cut: each pick's move
+  (`move.path`) as staged keys every 0.5 s (the eased move as straight
+  lines), a held shot as one key. What the game cannot do it leaves out
+  and says: hidden objects, poses, rolls, silhouettes. A board of map
+  points only needs no scene. First run (2026-12-15): th01's win as
+  three shots from `thorin/staged/th01_win_board.toml` (the wrecked dish
+  from high, orbiting; the landing zone from low, pushing in on the
+  lance; low among the mechs, swinging round), `--autoplay`, llvmpipe:
+  flat, the shots cut at 3.0 and 6.5 s and the view is back at 9.5 s;
+  with `MC2_VR_PATHS=1`, black, the three poses with hard cuts, black,
+  the view, 12.5 s in all. The board was solved with no shoot-and-check
+  round (the lance is wherever the battle leaves it), and the mechs
+  still landed in frame. The desktop VR mirror shows a black band above
+  the horizon in the low poses; not looked into (the headset may not).
 - **Not in game:** the silhouette (a second, "plate" run), Dutch-angle roll
   (the camera has no roll) and grading are done to filmed frames. A shot
   that needs them stays a movie (`build_media`), or does without.
@@ -175,6 +200,17 @@ moving camera (`render_vr_cut` in `build_mission.py`):
    the voice line, and the fade in;
 3. the pose held for the shot's length, or to the skip once the fade is in;
 4. black again, the player's view put back, the fade in, the end.
+
+A cut of several shots holds each shot's first pose for its length and
+joins them with a **hard cut** by default: the next pose at once, no
+fade. Chosen because a jump between still poses has no visual motion, so
+none of the vection that makes a moving camera sickening (it is how
+teleport and snap turning work); and because a fade costs 2.2 s per join
+(1 s at the least, whole seconds, out and in), which would pad a 3 s shot
+to 5 s and lose the cut's rhythm. Not yet judged in the headset: a jump
+of place with no warning can disorient. `vr_join = "fade"` on the cut
+joins its shots by a fade to black and back instead (step 5), to compare
+on the Quest.
 
 Each step waits 1.1 s for its 1 s fade: `fadeToColor` ignores a fade asked
 for while one runs. The fade is whole seconds, because `execFadeToColor`
@@ -222,7 +258,20 @@ staged = { seconds = 7.0, keys = [
 ] }
 ```
 
-One shot per cut, `fly_in`, `look` or `staged`. A staged key's defaults:
+A cut of several shots (`[[cutscene.shots]]` is the same list):
+
+```toml
+[[cutscene]]
+when = "win"
+vr_join = "cut"           # optional: "cut" (default) or "fade", the headset's join
+shots = [
+  { staged = { seconds = 3.0, keys = [{ t = 0.0, at = "dish", h = 14.0, tilt = 50.0, yaw = 200.0, dist = 600.0, fov = 40.0 }] } },
+  { look = { at = "extract", seconds = 4.0, orbit = 30.0, altitude = 700.0 } },
+]
+```
+
+One shot per cut, `fly_in`, `look` or `staged`, or a list of them in
+`shots` (a fly-in only last). A staged key's defaults:
 `h` 10, `tilt` 5 (below 0 looks up), `yaw` 0, `dist` 120, `fov` the
 view's (on every key or none); the first key at `t = 0`; `seconds` the
 last key's `t` if left out. `over` and `at` are an objective id
@@ -233,8 +282,9 @@ fly-in 8 s, 90 degrees, 1500; look 6 s, 45 degrees, 900.
 
 ## Next steps
 
-1. A cut of several shots, and `direct.py` writing a board's picks as a
-   mission's keys; poses in the spec.
+1. Poses and hidden objects in the spec (`direct.py spec` drops them);
+   a voice line per shot; the multi-shot join judged in the headset
+   (hard cut or `vr_join = "fade"`).
 2. VR: the cut on a panel (held views with fades are built).
 3. More triggers (an area, a unit, a time) and holding the loss of the
    whole lance.
