@@ -41,6 +41,7 @@
 #include<gameos.hpp>
 
 #include"missaim.h"
+#include "math/stuff_glm_bridge.h"
 
 //---------------------------------------------------------------------------
 extern bool hasGuardBand;
@@ -469,19 +470,19 @@ long WeaponBolt::update (void)
 			
 		if (gosEffect && gosEffect->IsExecuted())
 		{
-			Stuff::LinearMatrix4D 	shapeOrigin;
-			Stuff::LinearMatrix4D	localToWorld;
-			Stuff::LinearMatrix4D	localResult;
+			glm::mat4 	shapeOrigin;
+			glm::mat4	localToWorld;
+			glm::mat4	localResult;
 			
-			shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-			shapeOrigin.BuildTranslation(actualPosition);
+			mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+			mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(actualPosition));
 			
 			rotation = -world_angle_between(position, *targetPosition);
 
-			Stuff::UnitQuaternion effectRot;
-			effectRot = Stuff::EulerAngles(0.0f,rotation * DEGREES_TO_RADS,0.0f);
-			localToWorld.Multiply(gosFX::Effect_Against_Motion,effectRot);
-			localResult.Multiply(localToWorld,shapeOrigin);
+			glm::quat effectRot;
+			effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,rotation * DEGREES_TO_RADS,0.0f));
+			localToWorld = mc2::math::multiply(gosFX::Effect_Against_Motion, effectRot);
+			localResult = mc2::math::multiplyAffine(localToWorld, shapeOrigin);
 			
 			gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&localResult,NULL);
 			gosEffect->Start(&info);
@@ -490,25 +491,25 @@ long WeaponBolt::update (void)
 		if (muzzleEffect && muzzleEffect->IsExecuted())
 		{
 			Stuff::Point3D			mPosition;
-			Stuff::LinearMatrix4D 	shapeOrigin;
-			Stuff::LinearMatrix4D	localToWorld;
-			Stuff::LinearMatrix4D	localResult;
+			glm::mat4 	shapeOrigin;
+			glm::mat4	localToWorld;
+			glm::mat4	localResult;
 			
 			mPosition.x = -position.x;
 			mPosition.y = position.z;
 			mPosition.z = position.y;
 			
- 			shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-			shapeOrigin.BuildTranslation(mPosition);
+ 			mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+			mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(mPosition));
 			
-			Stuff::UnitQuaternion effectRot;
+			glm::quat effectRot;
 			if (myOwner)
-				effectRot = Stuff::EulerAngles(0.0f, myOwner->getRotation() * DEGREES_TO_RADS,0.0f);
+				effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f, myOwner->getRotation() * DEGREES_TO_RADS,0.0f));
 			else
-				effectRot = Stuff::EulerAngles(0.0f, 0.0f ,0.0f);
+				effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f, 0.0f ,0.0f));
 
-			localToWorld.Multiply(gosFX::Effect_Into_Motion,effectRot);
-			localResult.Multiply(localToWorld,shapeOrigin);
+			localToWorld = mc2::math::multiply(gosFX::Effect_Into_Motion, effectRot);
+			localResult = mc2::math::multiplyAffine(localToWorld, shapeOrigin);
 			
  			gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&localResult,NULL);
 			muzzleEffect->Start(&info);
@@ -640,15 +641,15 @@ long WeaponBolt::update (void)
 					if (hitEffect && hitEffect->IsExecuted())
 					{
 						Stuff::Point3D			tPosition;
-						Stuff::LinearMatrix4D 	shapeOrigin;
-						Stuff::LinearMatrix4D	localToWorld;
+						glm::mat4 	shapeOrigin;
+						glm::mat4	localToWorld;
 						
 						tPosition.x = -hotSpot.x;
 						tPosition.y = hotSpot.z;
 						tPosition.z = hotSpot.y;
 						
-						shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-						shapeOrigin.BuildTranslation(tPosition);
+						mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+						mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(tPosition));
 						
 						gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&shapeOrigin,NULL);
 						hitEffect->Start(&info);
@@ -698,15 +699,15 @@ long WeaponBolt::update (void)
 						if (waterMissEffect && waterMissEffect->IsExecuted())
 						{
 							Stuff::Point3D			tPosition;
-							Stuff::LinearMatrix4D 	shapeOrigin;
-							Stuff::LinearMatrix4D	localToWorld;
+							glm::mat4 	shapeOrigin;
+							glm::mat4	localToWorld;
 							
 							tPosition.x = -hotSpot.x;
 							tPosition.y = Terrain::waterElevation;
 							tPosition.z = hotSpot.y;
 							
-							shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-							shapeOrigin.BuildTranslation(tPosition);
+							mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+							mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(tPosition));
 							
 							gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&shapeOrigin,NULL);
 							waterMissEffect->Start(&info);
@@ -724,15 +725,15 @@ long WeaponBolt::update (void)
 						if (missEffect && missEffect->IsExecuted())
 						{
 							Stuff::Point3D			tPosition;
-							Stuff::LinearMatrix4D 	shapeOrigin;
-							Stuff::LinearMatrix4D	localToWorld;
+							glm::mat4 	shapeOrigin;
+							glm::mat4	localToWorld;
 							
 							tPosition.x = -hotSpot.x;
 							tPosition.y = hotSpot.z;
 							tPosition.z = hotSpot.y;
 							
-							shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-							shapeOrigin.BuildTranslation(tPosition);
+							mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+							mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(tPosition));
 							
 							gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&shapeOrigin,NULL);
 							missEffect->Start(&info);
@@ -916,15 +917,15 @@ long WeaponBolt::update (void)
 					if (hitEffect && hitEffect->IsExecuted())
 					{
 						Stuff::Point3D			tPosition;
-						Stuff::LinearMatrix4D 	shapeOrigin;
-						Stuff::LinearMatrix4D	localToWorld;
+						glm::mat4 	shapeOrigin;
+						glm::mat4	localToWorld;
 						
 						tPosition.x = -hotSpot.x;
 						tPosition.y = hotSpot.z;
 						tPosition.z = hotSpot.y;
 						
-						shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-						shapeOrigin.BuildTranslation(tPosition);
+						mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+						mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(tPosition));
 						
 						gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&shapeOrigin,NULL);
 						hitEffect->Start(&info);
@@ -971,15 +972,15 @@ long WeaponBolt::update (void)
 						if (waterMissEffect && waterMissEffect->IsExecuted())
 						{
 							Stuff::Point3D			tPosition;
-							Stuff::LinearMatrix4D 	shapeOrigin;
-							Stuff::LinearMatrix4D	localToWorld;
+							glm::mat4 	shapeOrigin;
+							glm::mat4	localToWorld;
 							
 							tPosition.x = -hotSpot.x;
 							tPosition.y = Terrain::waterElevation;
 							tPosition.z = hotSpot.y;
 							
-							shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-							shapeOrigin.BuildTranslation(tPosition);
+							mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+							mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(tPosition));
 							
 							gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&shapeOrigin,NULL);
 							waterMissEffect->Start(&info);
@@ -997,15 +998,15 @@ long WeaponBolt::update (void)
 						if (missEffect && missEffect->IsExecuted())
 						{
 							Stuff::Point3D			tPosition;
-							Stuff::LinearMatrix4D 	shapeOrigin;
-							Stuff::LinearMatrix4D	localToWorld;
+							glm::mat4 	shapeOrigin;
+							glm::mat4	localToWorld;
 							
 							tPosition.x = -hotSpot.x;
 							tPosition.y = hotSpot.z;
 							tPosition.z = hotSpot.y;
 							
-							shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-							shapeOrigin.BuildTranslation(tPosition);
+							mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+							mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(tPosition));
 							
 							gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&shapeOrigin,NULL);
 							missEffect->Start(&info);
@@ -1214,21 +1215,21 @@ long WeaponBolt::update (void)
 			actualPosition.z = laserPosition.y;
 		}
 	
-		Stuff::LinearMatrix4D 	shapeOrigin;
-		Stuff::LinearMatrix4D 	localToWorld;
-		Stuff::LinearMatrix4D 	localResult;
+		glm::mat4 	shapeOrigin;
+		glm::mat4 	localToWorld;
+		glm::mat4 	localResult;
 			
-		shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-		shapeOrigin.BuildTranslation(actualPosition);
+		mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+		mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(actualPosition));
 		
 		rotation = -world_angle_between(laserPosition, *targetPosition);
 		
-		Stuff::UnitQuaternion effectRot;
-		effectRot = Stuff::EulerAngles(0.0f,rotation * DEGREES_TO_RADS,0.0f);
-		localToWorld.Multiply(gosFX::Effect_Against_Motion,effectRot);
-		localResult.Multiply(localToWorld,shapeOrigin);
+		glm::quat effectRot;
+		effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,rotation * DEGREES_TO_RADS,0.0f));
+		localToWorld = mc2::math::multiply(gosFX::Effect_Against_Motion, effectRot);
+		localResult = mc2::math::multiplyAffine(localToWorld, shapeOrigin);
  
-		Stuff::OBB boundingBox;
+		mc2::math::Obb boundingBox;
    		gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&localResult,&boundingBox);
 
 		bool result = gosEffect->Execute(&info);
@@ -1247,23 +1248,23 @@ long WeaponBolt::update (void)
 		mPosition.y = position.z;
 		mPosition.z = position.y;
 	
-		Stuff::LinearMatrix4D 	shapeOrigin;
-		Stuff::LinearMatrix4D 	localToWorld;
-		Stuff::LinearMatrix4D 	localResult;
+		glm::mat4 	shapeOrigin;
+		glm::mat4 	localToWorld;
+		glm::mat4 	localResult;
 			
-		shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-		shapeOrigin.BuildTranslation(mPosition);
+		mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+		mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(mPosition));
 
-		Stuff::UnitQuaternion effectRot;
+		glm::quat effectRot;
 		if (myOwner)
-			effectRot = Stuff::EulerAngles(0.0f, myOwner->getRotation() * DEGREES_TO_RADS,0.0f);
+			effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f, myOwner->getRotation() * DEGREES_TO_RADS,0.0f));
 		else
-			effectRot = Stuff::EulerAngles(0.0f, 0.0f ,0.0f); 
+			effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f, 0.0f ,0.0f)); 
 
-		localToWorld.Multiply(gosFX::Effect_Into_Motion,effectRot);
-		localResult.Multiply(localToWorld,shapeOrigin);
+		localToWorld = mc2::math::multiply(gosFX::Effect_Into_Motion, effectRot);
+		localResult = mc2::math::multiplyAffine(localToWorld, shapeOrigin);
 			
- 		Stuff::OBB boundingBox;
+ 		mc2::math::Obb boundingBox;
    		gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&localResult,&boundingBox);
 
 		bool result = muzzleEffect->Execute(&info);
@@ -1427,13 +1428,13 @@ long WeaponBolt::update (void)
 			tPosition.y = hotSpot.z;
 			tPosition.z = hotSpot.y;
 		
-			Stuff::LinearMatrix4D 	shapeOrigin;
-			Stuff::LinearMatrix4D 	localToWorld;
+			glm::mat4 	shapeOrigin;
+			glm::mat4 	localToWorld;
 				
-			shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-			shapeOrigin.BuildTranslation(tPosition);
+			mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+			mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(tPosition));
 	
-			Stuff::OBB boundingBox;
+			mc2::math::Obb boundingBox;
 			gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&shapeOrigin,&boundingBox);
 	
 			bool result = hitEffect->Execute(&info);
@@ -1504,13 +1505,13 @@ long WeaponBolt::update (void)
 			tPosition.y = hotSpot.z;
 			tPosition.z = hotSpot.y;
 		
-			Stuff::LinearMatrix4D 	shapeOrigin;
-			Stuff::LinearMatrix4D 	localToWorld;
+			glm::mat4 	shapeOrigin;
+			glm::mat4 	localToWorld;
 				
-			shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-			shapeOrigin.BuildTranslation(tPosition);
+			mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+			mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(tPosition));
 	
-			Stuff::OBB boundingBox;
+			mc2::math::Obb boundingBox;
 			gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&shapeOrigin,&boundingBox);
 	
 			bool result = missEffect->Execute(&info);
@@ -1581,13 +1582,13 @@ long WeaponBolt::update (void)
 			tPosition.y = Terrain::waterElevation; 
 			tPosition.z = hotSpot.y;
 		
-			Stuff::LinearMatrix4D 	shapeOrigin;
-			Stuff::LinearMatrix4D 	localToWorld;
+			glm::mat4 	shapeOrigin;
+			glm::mat4 	localToWorld;
 				
-			shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-			shapeOrigin.BuildTranslation(tPosition);
+			mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+			mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(tPosition));
 	
-			Stuff::OBB boundingBox;
+			mc2::math::Obb boundingBox;
 			gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&shapeOrigin,&boundingBox);
 	
 			bool result = waterMissEffect->Execute(&info);
@@ -2180,17 +2181,17 @@ void WeaponBolt::render (void)
 				actualPosition.y = hotSpot.z;
 				actualPosition.z = hotSpot.y;
 				
-				Stuff::LinearMatrix4D 	shapeOrigin;
-				Stuff::LinearMatrix4D	localToWorld;
-				Stuff::LinearMatrix4D	localResult;
+				glm::mat4 	shapeOrigin;
+				glm::mat4	localToWorld;
+				glm::mat4	localResult;
 				
-				shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-				shapeOrigin.BuildTranslation(actualPosition);
+				mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+				mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(actualPosition));
 				
-				Stuff::UnitQuaternion effectRot;
-				effectRot = Stuff::EulerAngles(0.0f,rotation * DEGREES_TO_RADS,0.0f);
-				localToWorld.Multiply(gosFX::Effect_Against_Motion,effectRot);
-				localResult.Multiply(localToWorld,shapeOrigin);
+				glm::quat effectRot;
+				effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,rotation * DEGREES_TO_RADS,0.0f));
+				localToWorld = mc2::math::multiply(gosFX::Effect_Against_Motion, effectRot);
+				localResult = mc2::math::multiplyAffine(localToWorld, shapeOrigin);
 				
 				drawInfo.m_parentToWorld = &localResult;
 		 
@@ -2205,17 +2206,17 @@ void WeaponBolt::render (void)
 			actualPosition.y = laserPosition.z;
 			actualPosition.z = laserPosition.y;
 			
-			Stuff::LinearMatrix4D 	shapeOrigin;
-			Stuff::LinearMatrix4D	localToWorld;
-			Stuff::LinearMatrix4D	localResult;
+			glm::mat4 	shapeOrigin;
+			glm::mat4	localToWorld;
+			glm::mat4	localResult;
 			
-			shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-			shapeOrigin.BuildTranslation(actualPosition);
+			mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+			mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(actualPosition));
 			
-			Stuff::UnitQuaternion effectRot;
-			effectRot = Stuff::EulerAngles(0.0f,rotation * DEGREES_TO_RADS,0.0f);
-			localToWorld.Multiply(gosFX::Effect_Against_Motion,effectRot);
-			localResult.Multiply(localToWorld,shapeOrigin);
+			glm::quat effectRot;
+			effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,rotation * DEGREES_TO_RADS,0.0f));
+			localToWorld = mc2::math::multiply(gosFX::Effect_Against_Motion, effectRot);
+			localResult = mc2::math::multiplyAffine(localToWorld, shapeOrigin);
 			
  			drawInfo.m_parentToWorld = &localResult;
 	 
@@ -2230,23 +2231,23 @@ void WeaponBolt::render (void)
 			mPosition.y = position.z;
 			mPosition.z = position.y;
 			
-			Stuff::LinearMatrix4D 	shapeOrigin;
-			Stuff::LinearMatrix4D	localToWorld;
-			Stuff::LinearMatrix4D	localResult;
+			glm::mat4 	shapeOrigin;
+			glm::mat4	localToWorld;
+			glm::mat4	localResult;
 			
-			shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-			shapeOrigin.BuildTranslation(mPosition);
+			mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+			mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(mPosition));
 			
 			GameObjectPtr myOwner = ObjectManager->getByWatchID(ownerWID);
-			Stuff::UnitQuaternion effectRot;
+			glm::quat effectRot;
 		
 			if (myOwner)
-				effectRot = Stuff::EulerAngles(0.0f, myOwner->getRotation() * DEGREES_TO_RADS,0.0f);
+				effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f, myOwner->getRotation() * DEGREES_TO_RADS,0.0f));
 			else
-				effectRot = Stuff::EulerAngles(0.0f,0.0f,0.0f); 
+				effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,0.0f,0.0f)); 
 
-			localToWorld.Multiply(gosFX::Effect_Into_Motion,effectRot);
-			localResult.Multiply(localToWorld,shapeOrigin);
+			localToWorld = mc2::math::multiply(gosFX::Effect_Into_Motion, effectRot);
+			localResult = mc2::math::multiplyAffine(localToWorld, shapeOrigin);
 		
  			// cppcheck-suppress invalidLifetime ; drawInfo is re-pointed at this block's own matrix before Draw(), which copies it
  			drawInfo.m_parentToWorld = &localResult;
@@ -2279,11 +2280,11 @@ void WeaponBolt::render (void)
 			tPosition.y = hotSpot.z;
 			tPosition.z = hotSpot.y;
 			
-			Stuff::LinearMatrix4D 	shapeOrigin;
-			Stuff::LinearMatrix4D	localToWorld;
+			glm::mat4 	shapeOrigin;
+			glm::mat4	localToWorld;
 			
-			shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-			shapeOrigin.BuildTranslation(tPosition);
+			mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+			mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(tPosition));
 			
 			// cppcheck-suppress invalidLifetime ; drawInfo is re-pointed at this block's own matrix before Draw(), which copies it
 			drawInfo.m_parentToWorld = &shapeOrigin;
@@ -2301,11 +2302,11 @@ void WeaponBolt::render (void)
 			tPosition.y = hotSpot.z;
 			tPosition.z = hotSpot.y;
 			
-			Stuff::LinearMatrix4D 	shapeOrigin;
-			Stuff::LinearMatrix4D	localToWorld;
+			glm::mat4 	shapeOrigin;
+			glm::mat4	localToWorld;
 			
-			shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-			shapeOrigin.BuildTranslation(tPosition);
+			mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+			mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(tPosition));
 			
 			// cppcheck-suppress invalidLifetime ; drawInfo is re-pointed at this block's own matrix before Draw(), which copies it
 			drawInfo.m_parentToWorld = &shapeOrigin;
@@ -2323,11 +2324,11 @@ void WeaponBolt::render (void)
 			tPosition.y = Terrain::waterElevation; 
 			tPosition.z = hotSpot.y;
 			
-			Stuff::LinearMatrix4D 	shapeOrigin;
-			Stuff::LinearMatrix4D	localToWorld;
+			glm::mat4 	shapeOrigin;
+			glm::mat4	localToWorld;
 			
-			shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-			shapeOrigin.BuildTranslation(tPosition);
+			mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+			mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(tPosition));
 			
 			// cppcheck-suppress invalidLifetime ; drawInfo is re-pointed at this block's own matrix before Draw(), which copies it
 			drawInfo.m_parentToWorld = &shapeOrigin;

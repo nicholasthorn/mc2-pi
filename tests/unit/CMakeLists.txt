@@ -302,4 +302,5 @@ target_sources(mc2_tests PRIVATE
     ${MC2_SRC}/mclib/stuff/affinematrix.cpp
     ${MC2_SRC}/mclib/stuff/linearmatrix.cpp
     ${MC2_SRC}/mclib/stuff/rotation.cpp
+    ${MC2_SRC}/mclib/stuff/obb.cpp
 )

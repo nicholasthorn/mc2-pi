@@ -62,6 +62,7 @@
 #endif
 
 #include "../code/unitdesg.h" /* just for definition of MIN_TERRAIN_PART_ID and MAX_MAP_CELL_WIDTH */
+#include "math/stuff_glm_bridge.h"
 //******************************************************************************************
 extern float	worldUnitsPerMeter;
 extern bool 	drawTerrainGrid;
@@ -987,7 +988,7 @@ bool BldgAppearance::worldRayHit (const Stuff::Vector3D& origin, const Stuff::Ve
 	worldOrigin.x = -origin.x;
 	worldOrigin.y = origin.z;
 	worldOrigin.z = origin.y;
-	shapeOrigin.Multiply(worldOrigin,worldToShape);
+	shapeOrigin.Multiply(worldOrigin, worldToShape);
 
 	Stuff::Vector3D worldDirection, shapeDirection;
 	worldDirection.x = -direction.x;
@@ -1490,8 +1491,8 @@ bool BldgAppearance::playDestruction (void)
 			MidLevelRenderer::MLRTexturePool::Instance->LoadImages();
 		
 			Stuff::Point3D			tPosition;
-			Stuff::LinearMatrix4D 	shapeOrigin;
-			Stuff::LinearMatrix4D	localToWorld;
+			glm::mat4 	shapeOrigin;
+			glm::mat4	localToWorld;
 			
             //Stuff::Vector3D offsetPosition;
 			//offsetPosition.x = Terrain::worldUnitsPerVertex / 3.0f;
@@ -1508,11 +1509,11 @@ bool BldgAppearance::playDestruction (void)
 			tPosition.z = actualPosition.y;
 
 			float yaw = (180.0f + rotation) * DEGREES_TO_RADS;
-			Stuff::UnitQuaternion rot;
-			rot = Stuff::EulerAngles(0.0f, yaw, 0.0f);
+			glm::quat rot;
+			rot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f, yaw, 0.0f));
 
-			shapeOrigin.BuildRotation(rot);
-			shapeOrigin.BuildTranslation(tPosition);
+			mc2::math::buildRotation(shapeOrigin, rot);
+			mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(tPosition));
 			
 			gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&shapeOrigin,NULL);
 			destructFX->Start(&info);
@@ -1602,8 +1603,8 @@ long BldgAppearance::render (long depthFixup)
 			drawInfo.m_state = mlrState;
 			drawInfo.m_clippingFlags = 0x0;
 
- 			Stuff::LinearMatrix4D 	shapeOrigin;
-			Stuff::LinearMatrix4D	localToWorld;
+ 			glm::mat4 	shapeOrigin;
+			glm::mat4	localToWorld;
 			Stuff::Point3D			tPosition;
 			
 			//Stuff::Vector3D offsetPosition;
@@ -1621,10 +1622,10 @@ long BldgAppearance::render (long depthFixup)
 			tPosition.z = actualPosition.y;
 
 			float yaw = (180.0f + rotation) * DEGREES_TO_RADS;
-			Stuff::UnitQuaternion rot;
-			rot = Stuff::EulerAngles(0.0f, yaw, 0.0f);
- 			shapeOrigin.BuildRotation(rot);
-			shapeOrigin.BuildTranslation(tPosition);
+			glm::quat rot;
+			rot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f, yaw, 0.0f));
+ 			mc2::math::buildRotation(shapeOrigin, rot);
+			mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(tPosition));
 			
 			drawInfo.m_parentToWorld = &shapeOrigin;
 			
@@ -1646,9 +1647,9 @@ long BldgAppearance::render (long depthFixup)
 			drawInfo.m_state = mlrState;
 			drawInfo.m_clippingFlags = 0x0;
 
-			Stuff::LinearMatrix4D 	shapeOrigin;
-			Stuff::LinearMatrix4D	localToWorld;
-			Stuff::LinearMatrix4D	localResult;
+			glm::mat4 	shapeOrigin;
+			glm::mat4	localToWorld;
+			glm::mat4	localResult;
 
 			if (activityNodeId == -1)
 				activityNodeId = bldgShape->GetNodeNameId("activity_node");
@@ -1670,14 +1671,14 @@ long BldgAppearance::render (long depthFixup)
 			wakePos.y = dustPos.z;
 			wakePos.z = dustPos.y;
 			
-			shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-			shapeOrigin.BuildTranslation(wakePos);
+			mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+			mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(wakePos));
 					
 			/*
-			Stuff::UnitQuaternion effectRot;
-			effectRot = Stuff::EulerAngles(0.0f,rotation * DEGREES_TO_RADS,0.0f);
-			localToWorld.Multiply(gosFX::Effect_Against_Motion,effectRot);
-			localResult.Multiply(localToWorld,shapeOrigin);
+			glm::quat effectRot;
+			effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,rotation * DEGREES_TO_RADS,0.0f));
+			localToWorld = mc2::math::multiply(gosFX::Effect_Against_Motion, effectRot);
+			localResult = mc2::math::multiplyAffine(localToWorld, shapeOrigin);
 			*/
 
 			drawInfo.m_parentToWorld = &shapeOrigin;
@@ -1706,14 +1707,14 @@ long BldgAppearance::render (long depthFixup)
 				wakePos.y = dustPos.z;
 				wakePos.z = dustPos.y;
 				
-				shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-				shapeOrigin.BuildTranslation(wakePos);
+				mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+				mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(wakePos));
 						
 				/*
-				Stuff::UnitQuaternion effectRot;
-				effectRot = Stuff::EulerAngles(0.0f,rotation * DEGREES_TO_RADS,0.0f);
-				localToWorld.Multiply(gosFX::Effect_Against_Motion,effectRot);
-				localResult.Multiply(localToWorld,shapeOrigin);
+				glm::quat effectRot;
+				effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,rotation * DEGREES_TO_RADS,0.0f));
+				localToWorld = mc2::math::multiply(gosFX::Effect_Against_Motion, effectRot);
+				localResult = mc2::math::multiplyAffine(localToWorld, shapeOrigin);
 				*/
 	
 				drawInfo.m_parentToWorld = &shapeOrigin;
@@ -2143,8 +2144,8 @@ long BldgAppearance::update (bool animate)
 		// Update GOSFX
 		if (destructFX && destructFX->IsExecuted())
 		{
-			Stuff::LinearMatrix4D 	shapeOrigin;
-			Stuff::LinearMatrix4D 	localToWorld;
+			glm::mat4 	shapeOrigin;
+			glm::mat4 	localToWorld;
 			Stuff::Point3D			tPosition;
 				
 			//Stuff::Vector3D offsetPosition;
@@ -2162,12 +2163,12 @@ long BldgAppearance::update (bool animate)
 			tPosition.z = actualPosition.y;
 
 			float yaw = (180.0f + rotation) * DEGREES_TO_RADS;
-			Stuff::UnitQuaternion rot;
-			rot = Stuff::EulerAngles(0.0f, yaw, 0.0f);
- 			shapeOrigin.BuildRotation(rot);
-			shapeOrigin.BuildTranslation(tPosition);
+			glm::quat rot;
+			rot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f, yaw, 0.0f));
+ 			mc2::math::buildRotation(shapeOrigin, rot);
+			mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(tPosition));
 
-	 		Stuff::OBB boundingBox;
+	 		mc2::math::Obb boundingBox;
 			gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&shapeOrigin,&boundingBox);
 	
 			bool result = destructFX->Execute(&info);
@@ -2181,9 +2182,9 @@ long BldgAppearance::update (bool animate)
 		
 		if (isActivitying)
 		{
-			Stuff::LinearMatrix4D 	shapeOrigin;
-			Stuff::LinearMatrix4D	localToWorld;
-			Stuff::LinearMatrix4D	localResult;
+			glm::mat4 	shapeOrigin;
+			glm::mat4	localToWorld;
+			glm::mat4	localResult;
 					
 			if (activityNodeId == -1)
 				activityNodeId = bldgShape->GetNodeNameId("activity_node");
@@ -2205,17 +2206,17 @@ long BldgAppearance::update (bool animate)
 			wakePos.y = dustPos.z;
 			wakePos.z = dustPos.y;
 			
-			shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-			shapeOrigin.BuildTranslation(wakePos);
+			mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+			mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(wakePos));
 					
 			/*
-			Stuff::UnitQuaternion effectRot;
-			effectRot = Stuff::EulerAngles(0.0f,rotation * DEGREES_TO_RADS,0.0f);
-			localToWorld.Multiply(gosFX::Effect_Against_Motion,effectRot);
-			localResult.Multiply(localToWorld,shapeOrigin);
+			glm::quat effectRot;
+			effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,rotation * DEGREES_TO_RADS,0.0f));
+			localToWorld = mc2::math::multiply(gosFX::Effect_Against_Motion, effectRot);
+			localResult = mc2::math::multiplyAffine(localToWorld, shapeOrigin);
 			*/
 			
-			Stuff::OBB boundingBox;
+			mc2::math::Obb boundingBox;
 			gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&shapeOrigin,&boundingBox);
 			
 			// sebi: make as all other do with Execute(), otherwise ther is constanrt assert in Execute() function (at line Verify(IsExecuted()) )
@@ -2253,17 +2254,17 @@ long BldgAppearance::update (bool animate)
 				wakePos.y = dustPos.z;
 				wakePos.z = dustPos.y;
 				
-				shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-				shapeOrigin.BuildTranslation(wakePos);
+				mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+				mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(wakePos));
 						
 				/*
-				Stuff::UnitQuaternion effectRot;
-				effectRot = Stuff::EulerAngles(0.0f,rotation * DEGREES_TO_RADS,0.0f);
-				localToWorld.Multiply(gosFX::Effect_Against_Motion,effectRot);
-				localResult.Multiply(localToWorld,shapeOrigin);
+				glm::quat effectRot;
+				effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,rotation * DEGREES_TO_RADS,0.0f));
+				localToWorld = mc2::math::multiply(gosFX::Effect_Against_Motion, effectRot);
+				localResult = mc2::math::multiplyAffine(localToWorld, shapeOrigin);
 				*/
 				
-				Stuff::OBB boundingBox;
+				mc2::math::Obb boundingBox;
 				gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&shapeOrigin,&boundingBox);
 				
 				//sebi:
@@ -2325,9 +2326,9 @@ void BldgAppearance::startActivity (long effectId, bool loop)
 	
 	if (!isActivitying && activity)		//Start the effect if we are not running it yet!!
 	{
-		Stuff::LinearMatrix4D 	shapeOrigin;
-		Stuff::LinearMatrix4D	localToWorld;
-		Stuff::LinearMatrix4D	localResult;
+		glm::mat4 	shapeOrigin;
+		glm::mat4	localToWorld;
+		glm::mat4	localResult;
 		
 		if (activityNodeId == -1)
    			activityNodeId = bldgShape->GetNodeNameId("activity_node");
@@ -2349,14 +2350,14 @@ void BldgAppearance::startActivity (long effectId, bool loop)
 		wakePos.y = nodePos.z;	//Wake is at Water Level!
 		wakePos.z = nodePos.y;
 		
- 		shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-		shapeOrigin.BuildTranslation(wakePos);
+ 		mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+		mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(wakePos));
 				
 		/*
-		Stuff::UnitQuaternion effectRot;
-		effectRot = Stuff::EulerAngles(0.0f,rotation * DEGREES_TO_RADS,0.0f);
-		localToWorld.Multiply(gosFX::Effect_Against_Motion,effectRot);
-		localResult.Multiply(localToWorld,shapeOrigin);
+		glm::quat effectRot;
+		effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,rotation * DEGREES_TO_RADS,0.0f));
+		localToWorld = mc2::math::multiply(gosFX::Effect_Against_Motion, effectRot);
+		localResult = mc2::math::multiplyAffine(localToWorld, shapeOrigin);
 		*/
 			
  		gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&shapeOrigin,NULL);
@@ -2385,14 +2386,14 @@ void BldgAppearance::startActivity (long effectId, bool loop)
 			wakePos.y = nodePos.z;	//Wake is at Water Level!
 			wakePos.z = nodePos.y;
 			
-			shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-			shapeOrigin.BuildTranslation(wakePos);
+			mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+			mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(wakePos));
 					
 			/*
-			Stuff::UnitQuaternion effectRot;
-			effectRot = Stuff::EulerAngles(0.0f,rotation * DEGREES_TO_RADS,0.0f);
-			localToWorld.Multiply(gosFX::Effect_Against_Motion,effectRot);
-			localResult.Multiply(localToWorld,shapeOrigin);
+			glm::quat effectRot;
+			effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,rotation * DEGREES_TO_RADS,0.0f));
+			localToWorld = mc2::math::multiply(gosFX::Effect_Against_Motion, effectRot);
+			localResult = mc2::math::multiplyAffine(localToWorld, shapeOrigin);
 			*/
 				
 			gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&shapeOrigin,NULL);

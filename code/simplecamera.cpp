@@ -14,6 +14,7 @@ SimpleCamera.cpp	: Implementation of the SimpleCamera component.
 // sebi: !NB remove when assert(0 && "test") is removed below
 #include <cassert>
 #include<utils/str_bounded.h>
+#include "math/stuff_glm_bridge.h"
 
 extern bool useShadows;
 extern bool drawOldWay;
@@ -171,7 +172,7 @@ void SimpleCamera::render(long xOffset, long yOffset)
 
 			float z = 1.0;
 			MidLevelRenderer::PerspectiveMode = usePerspective;
-			theClipper->StartDraw(cameraOrigin, cameraToClip, fColor, &fColor, default_state, &z);
+			theClipper->StartDraw(mc2::math::toGlm(cameraOrigin), mc2::math::toGlm(cameraToClip), fColor, &fColor, default_state, &z);
 			MidLevelRenderer::GOSVertex::farClipReciprocal = (1.0f-cameraToClip(2, 2))/cameraToClip(3, 2);
 
 			//--------------------------------

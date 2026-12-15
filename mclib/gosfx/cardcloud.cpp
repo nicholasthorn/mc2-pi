@@ -4,8 +4,6 @@
 
 #include"gosfxheaders.hpp"
 #include<mlr/mlrcardcloud.hpp>
-#include "math/stuff_glm_bridge.h"
-
 //------------------------------------------------------------------------------
 //
 gosFX::CardCloud__Specification::CardCloud__Specification(
@@ -306,8 +304,8 @@ gosFX::CardCloud::CardCloud(
 	gos_PopCurrentHeap();
 
 	unsigned index = spec->m_maxParticleCount*sizeof(Particle);
-	m_P_vertices = Cast_Pointer(Stuff::Point3D*, &m_data[index]);
-	index += 4*spec->m_maxParticleCount*sizeof(Stuff::Point3D);
+	m_P_vertices = Cast_Pointer(glm::vec3*, &m_data[index]);
+	index += 4*spec->m_maxParticleCount*sizeof(glm::vec3);
 	m_P_color = Cast_Pointer(Stuff::RGBAColor*, &m_data[index]);
 	index += spec->m_maxParticleCount * sizeof(Stuff::RGBAColor);
 	m_P_uvs = Cast_Pointer(Stuff::Vector2DOf<Stuff::Scalar>*, &m_data[index]);
@@ -350,7 +348,7 @@ gosFX::CardCloud*
 void
 	gosFX::CardCloud::CreateNewParticle(
 		unsigned index,
-		Stuff::Point3D *translation
+		glm::vec3 *translation
 	)
 {
 	Check_Object(this);
@@ -389,7 +387,7 @@ void
 bool
 	gosFX::CardCloud::AnimateParticle(
 		unsigned index,
-		const Stuff::LinearMatrix4D *world_to_new_local,
+		const glm::mat4 *world_to_new_local,
 		Stuff::Time till
 	)
 {
@@ -499,8 +497,8 @@ void gosFX::CardCloud::Draw(DrawInfo *info)
 		Check_Object(spec);
 		dInfo.state.Combine(info->m_state, spec->m_state);
 		dInfo.clippingFlags = info->m_clippingFlags;
-		Stuff::LinearMatrix4D local_to_world;
-		local_to_world.Multiply(m_localToParent, *info->m_parentToWorld);
+			glm::mat4 local_to_world;
+			local_to_world = mc2::math::multiplyAffine(m_localToParent, *info->m_parentToWorld);
 		dInfo.effectToWorld = &local_to_world;
 
 		//
@@ -519,10 +517,10 @@ void gosFX::CardCloud::Draw(DrawInfo *info)
 				// Get the camera location into local space
 				//-----------------------------------------
 				//
-				Stuff::Point3D
-					camera_in_world(info->m_clipper->GetCameraToWorldMatrix());
-				Stuff::Point3D camera_in_cloud;
-				camera_in_cloud = mc2::math::pointByInverse(camera_in_world, local_to_world);
+				glm::vec3
+					camera_in_world = mc2::math::getTranslation(info->m_clipper->GetCameraToWorldMatrix());
+				glm::vec3 camera_in_cloud;
+				camera_in_cloud = mc2::math::transformPoint(camera_in_world, glm::inverse(local_to_world));
 
 				//
 				//--------------------------------------
@@ -541,22 +539,12 @@ void gosFX::CardCloud::Draw(DrawInfo *info)
 						// Build the local to cloud matrix
 						//--------------------------------
 						//
-						Stuff::Vector3D direction_in_cloud;
-						direction_in_cloud.Subtract(
-							camera_in_cloud,
-							particle->m_localTranslation
-						);
-						Stuff::LinearMatrix4D card_to_cloud;
-						card_to_cloud.BuildRotation(particle->m_localRotation);
-						card_to_cloud.AlignLocalAxisToWorldVector(
-							direction_in_cloud,
-							Stuff::Z_Axis,
-							Stuff::Y_Axis,
-							Stuff::X_Axis
-						);
-						card_to_cloud.BuildTranslation(
-							particle->m_localTranslation
-						);
+						glm::vec3 direction_in_cloud;
+						direction_in_cloud = camera_in_cloud - particle->m_localTranslation;
+						glm::mat4 card_to_cloud;
+						mc2::math::buildRotation(card_to_cloud, particle->m_localRotation);
+						mc2::math::alignLocalAxisToWorldVector(card_to_cloud, direction_in_cloud, Stuff::Z_Axis, Stuff::Y_Axis, Stuff::X_Axis);
+						mc2::math::buildTranslation(card_to_cloud, particle->m_localTranslation);
 
 						//
 						//-------------------------------------------------
@@ -564,38 +552,26 @@ void gosFX::CardCloud::Draw(DrawInfo *info)
 						//-------------------------------------------------
 						//
 						Stuff::Scalar scale = particle->m_scale;
-						m_P_vertices[vert++].Multiply(
-							Stuff::Point3D(
+					m_P_vertices[vert++] = mc2::math::transformPoint(glm::vec3(
 								scale*particle->m_halfX,
 								-scale*particle->m_halfY,
 								0.0f
-							),
-							card_to_cloud
-						);
-						m_P_vertices[vert++].Multiply(
-							Stuff::Point3D(
+						), card_to_cloud);
+					m_P_vertices[vert++] = mc2::math::transformPoint(glm::vec3(
 								-scale*particle->m_halfX,
 								-scale*particle->m_halfY,
 								0.0f
-							),
-							card_to_cloud
-						);
-						m_P_vertices[vert++].Multiply(
-							Stuff::Point3D(
+						), card_to_cloud);
+					m_P_vertices[vert++] = mc2::math::transformPoint(glm::vec3(
 								-scale*particle->m_halfX,
 								scale*particle->m_halfY,
 								0.0f
-							),
-							card_to_cloud
-						);
-						m_P_vertices[vert++].Multiply(
-							Stuff::Point3D(
+						), card_to_cloud);
+					m_P_vertices[vert++] = mc2::math::transformPoint(glm::vec3(
 								scale*particle->m_halfX,
 								scale*particle->m_halfY,
 								0.0f
-							),
-							card_to_cloud
-						);
+						), card_to_cloud);
 					}
 					else
 						vert += 4;
@@ -614,10 +590,10 @@ void gosFX::CardCloud::Draw(DrawInfo *info)
 				// Get the camera location into local space
 				//-----------------------------------------
 				//
-				Stuff::Point3D
-					camera_in_world(info->m_clipper->GetCameraToWorldMatrix());
-				Stuff::Point3D camera_in_cloud;
-				camera_in_cloud = mc2::math::pointByInverse(camera_in_world, local_to_world);
+				glm::vec3
+					camera_in_world = mc2::math::getTranslation(info->m_clipper->GetCameraToWorldMatrix());
+				glm::vec3 camera_in_cloud;
+				camera_in_cloud = mc2::math::transformPoint(camera_in_world, glm::inverse(local_to_world));
 
 				//
 				//--------------------------------------
@@ -636,20 +612,12 @@ void gosFX::CardCloud::Draw(DrawInfo *info)
 						// Build the local to cloud matrix
 						//--------------------------------
 						//
-						Stuff::Vector3D direction_in_cloud;
-						direction_in_cloud.Subtract(
-							camera_in_cloud,
-							particle->m_localTranslation
-						);
-						Stuff::LinearMatrix4D card_to_cloud;
-						card_to_cloud.BuildRotation(particle->m_localRotation);
-						card_to_cloud.AlignLocalAxisToWorldVector(
-							direction_in_cloud,
-							Stuff::Z_Axis,
-							Stuff::X_Axis,
-							-1
-						);
-						card_to_cloud.BuildTranslation(particle->m_localTranslation);
+						glm::vec3 direction_in_cloud;
+						direction_in_cloud = camera_in_cloud - particle->m_localTranslation;
+						glm::mat4 card_to_cloud;
+						mc2::math::buildRotation(card_to_cloud, particle->m_localRotation);
+						mc2::math::alignLocalAxisToWorldVector(card_to_cloud, direction_in_cloud, Stuff::Z_Axis, Stuff::X_Axis, -1);
+						mc2::math::buildTranslation(card_to_cloud, particle->m_localTranslation);
 
 						//
 						//-------------------------------------------------
@@ -657,38 +625,26 @@ void gosFX::CardCloud::Draw(DrawInfo *info)
 						//-------------------------------------------------
 						//
 						Stuff::Scalar scale = particle->m_scale;
-						m_P_vertices[vert++].Multiply(
-							Stuff::Point3D(
+					m_P_vertices[vert++] = mc2::math::transformPoint(glm::vec3(
 								scale*particle->m_halfX,
 								-scale*particle->m_halfY,
 								0.0f
-							),
-							card_to_cloud
-						);
-						m_P_vertices[vert++].Multiply(
-							Stuff::Point3D(
+						), card_to_cloud);
+					m_P_vertices[vert++] = mc2::math::transformPoint(glm::vec3(
 								-scale*particle->m_halfX,
 								-scale*particle->m_halfY,
 								0.0f
-							),
-							card_to_cloud
-						);
-						m_P_vertices[vert++].Multiply(
-							Stuff::Point3D(
+						), card_to_cloud);
+					m_P_vertices[vert++] = mc2::math::transformPoint(glm::vec3(
 								-scale*particle->m_halfX,
 								scale*particle->m_halfY,
 								0.0f
-							),
-							card_to_cloud
-						);
-						m_P_vertices[vert++].Multiply(
-							Stuff::Point3D(
+						), card_to_cloud);
+					m_P_vertices[vert++] = mc2::math::transformPoint(glm::vec3(
 								scale*particle->m_halfX,
 								scale*particle->m_halfY,
 								0.0f
-							),
-							card_to_cloud
-						);
+						), card_to_cloud);
 					}
 					else
 						vert += 4;
@@ -708,10 +664,10 @@ void gosFX::CardCloud::Draw(DrawInfo *info)
 			// Get the camera location into local space
 			//-----------------------------------------
 			//
-			Stuff::Point3D
-				camera_in_world(info->m_clipper->GetCameraToWorldMatrix());
-			Stuff::Point3D camera_in_cloud;
-			camera_in_cloud = mc2::math::pointByInverse(camera_in_world, local_to_world);
+			glm::vec3
+				camera_in_world = mc2::math::getTranslation(info->m_clipper->GetCameraToWorldMatrix());
+			glm::vec3 camera_in_cloud;
+			camera_in_cloud = mc2::math::transformPoint(camera_in_world, glm::inverse(local_to_world));
 
 			//
 			//--------------------------------------
@@ -730,20 +686,12 @@ void gosFX::CardCloud::Draw(DrawInfo *info)
 					// Build the local to cloud matrix
 					//--------------------------------
 					//
-					Stuff::Vector3D direction_in_cloud;
-					direction_in_cloud.Subtract(
-						camera_in_cloud,
-						particle->m_localTranslation
-					);
-					Stuff::LinearMatrix4D card_to_cloud;
-					card_to_cloud.BuildRotation(particle->m_localRotation);
-					card_to_cloud.AlignLocalAxisToWorldVector(
-						direction_in_cloud,
-						Stuff::Z_Axis,
-						Stuff::Y_Axis,
-						-1
-					);
-					card_to_cloud.BuildTranslation(particle->m_localTranslation);
+					glm::vec3 direction_in_cloud;
+					direction_in_cloud = camera_in_cloud - particle->m_localTranslation;
+					glm::mat4 card_to_cloud;
+					mc2::math::buildRotation(card_to_cloud, particle->m_localRotation);
+					mc2::math::alignLocalAxisToWorldVector(card_to_cloud, direction_in_cloud, Stuff::Z_Axis, Stuff::Y_Axis, -1);
+					mc2::math::buildTranslation(card_to_cloud, particle->m_localTranslation);
 
 					//
 					//-------------------------------------------------
@@ -751,38 +699,26 @@ void gosFX::CardCloud::Draw(DrawInfo *info)
 					//-------------------------------------------------
 					//
 					Stuff::Scalar scale = particle->m_scale;
-					m_P_vertices[vert++].Multiply(
-						Stuff::Point3D(
+						m_P_vertices[vert++] = mc2::math::transformPoint(glm::vec3(
 							scale*particle->m_halfX,
 							-scale*particle->m_halfY,
 							0.0f
-						),
-						card_to_cloud
-					);
-					m_P_vertices[vert++].Multiply(
-						Stuff::Point3D(
+							), card_to_cloud);
+						m_P_vertices[vert++] = mc2::math::transformPoint(glm::vec3(
 							-scale*particle->m_halfX,
 							-scale*particle->m_halfY,
 							0.0f
-						),
-						card_to_cloud
-					);
-					m_P_vertices[vert++].Multiply(
-						Stuff::Point3D(
+							), card_to_cloud);
+						m_P_vertices[vert++] = mc2::math::transformPoint(glm::vec3(
 							-scale*particle->m_halfX,
 							scale*particle->m_halfY,
 							0.0f
-						),
-						card_to_cloud
-					);
-					m_P_vertices[vert++].Multiply(
-						Stuff::Point3D(
+							), card_to_cloud);
+						m_P_vertices[vert++] = mc2::math::transformPoint(glm::vec3(
 							scale*particle->m_halfX,
 							scale*particle->m_halfY,
 							0.0f
-						),
-						card_to_cloud
-					);
+							), card_to_cloud);
 				}
 				else
 					vert += 4;
@@ -809,9 +745,9 @@ void gosFX::CardCloud::Draw(DrawInfo *info)
 					// Build the local to cloud matrix
 					//--------------------------------
 					//
-					Stuff::LinearMatrix4D card_to_cloud;
-					card_to_cloud.BuildRotation(particle->m_localRotation);
-					card_to_cloud.BuildTranslation(particle->m_localTranslation);
+					glm::mat4 card_to_cloud;
+					mc2::math::buildRotation(card_to_cloud, particle->m_localRotation);
+					mc2::math::buildTranslation(card_to_cloud, particle->m_localTranslation);
 
 					//
 					//-------------------------------------------------
@@ -819,38 +755,26 @@ void gosFX::CardCloud::Draw(DrawInfo *info)
 					//-------------------------------------------------
 					//
 					Stuff::Scalar scale = particle->m_scale;
-					m_P_vertices[vert++].Multiply(
-						Stuff::Point3D(
+						m_P_vertices[vert++] = mc2::math::transformPoint(glm::vec3(
 							scale*particle->m_halfX,
 							-scale*particle->m_halfY,
 							0.0f
-						),
-						card_to_cloud
-					);
-					m_P_vertices[vert++].Multiply(
-						Stuff::Point3D(
+							), card_to_cloud);
+						m_P_vertices[vert++] = mc2::math::transformPoint(glm::vec3(
 							-scale*particle->m_halfX,
 							-scale*particle->m_halfY,
 							0.0f
-						),
-						card_to_cloud
-					);
-					m_P_vertices[vert++].Multiply(
-						Stuff::Point3D(
+							), card_to_cloud);
+						m_P_vertices[vert++] = mc2::math::transformPoint(glm::vec3(
 							-scale*particle->m_halfX,
 							scale*particle->m_halfY,
 							0.0f
-						),
-						card_to_cloud
-					);
-					m_P_vertices[vert++].Multiply(
-						Stuff::Point3D(
+							), card_to_cloud);
+						m_P_vertices[vert++] = mc2::math::transformPoint(glm::vec3(
 							scale*particle->m_halfX,
 							scale*particle->m_halfY,
 							0.0f
-						),
-						card_to_cloud
-					);
+							), card_to_cloud);
 				}
 				else
 					vert += 4;

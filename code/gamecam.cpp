@@ -39,6 +39,7 @@
 #endif
 
 #include<mlr/mlr.hpp>
+#include "math/stuff_glm_bridge.h"
 #include<utils/str_bounded.h>
 #include "Gates/gate.h"
 
@@ -139,7 +140,7 @@ void GameCamera::render (void)
 	eye->setLightIntensity(1,1.0);
 
 	MidLevelRenderer::PerspectiveMode = usePerspective;
-	theClipper->StartDraw(cameraOrigin, cameraToClip, fColor, &fColor, default_state, &z);
+	theClipper->StartDraw(mc2::math::toGlm(cameraOrigin), mc2::math::toGlm(cameraToClip), fColor, &fColor, default_state, &z);
 	MidLevelRenderer::GOSVertex::farClipReciprocal = (1.0f-cameraToClip(2, 2))/cameraToClip(3, 2);
 
 	if (active && turn > 1)

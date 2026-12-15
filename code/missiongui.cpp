@@ -105,6 +105,7 @@
 #include"mc2xunits.h"
 #include"utils/vr_eye.h"
 #include"formation.h"
+#include "math/stuff_glm_bridge.h"
 #include"called_shot_floor.h"
 #include"game_rules.h"
 
@@ -1172,9 +1173,9 @@ void MissionInterfaceManager::updateVTol()
 					//Start GOsFX - We are now hovering.
 					if (recoveryBeam[vtolNum])
 					{
-						Stuff::LinearMatrix4D 	shapeOrigin;
-						Stuff::LinearMatrix4D	localToWorld;
-						Stuff::LinearMatrix4D	localResult;
+						glm::mat4 	shapeOrigin;
+						glm::mat4	localToWorld;
+						glm::mat4	localResult;
 									
 						Stuff::Vector3D dustPos = vTol[vtolNum]->position;
 						Stuff::Point3D wakePos;
@@ -1182,8 +1183,8 @@ void MissionInterfaceManager::updateVTol()
 						wakePos.y = dustPos.z;
 						wakePos.z = dustPos.y;
 							
-						shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-						shapeOrigin.BuildTranslation(wakePos);
+						mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+						mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(wakePos));
 									
 						gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&shapeOrigin,NULL);
 					
@@ -1255,9 +1256,9 @@ void MissionInterfaceManager::updateVTol()
 	
 			if (dustCloud[vtolNum] && dustCloud[vtolNum]->IsExecuted())
 			{
-				Stuff::LinearMatrix4D 	shapeOrigin;
-				Stuff::LinearMatrix4D	localToWorld;
-				Stuff::LinearMatrix4D	localResult;
+				glm::mat4 	shapeOrigin;
+				glm::mat4	localToWorld;
+				glm::mat4	localResult;
 						
 				Stuff::Vector3D dustPos = vTol[vtolNum]->position;
 				Stuff::Point3D wakePos;
@@ -1265,10 +1266,10 @@ void MissionInterfaceManager::updateVTol()
 				wakePos.y = dustPos.z;
 				wakePos.z = dustPos.y;
 				
-				shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-				shapeOrigin.BuildTranslation(wakePos);
+				mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+				mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(wakePos));
 						
-				Stuff::OBB boundingBox;
+				mc2::math::Obb boundingBox;
 				gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&shapeOrigin,&boundingBox);
 				
 				dustCloud[vtolNum]->Execute(&info);
@@ -1276,9 +1277,9 @@ void MissionInterfaceManager::updateVTol()
 			
 			if (recoveryBeam[vtolNum] && recoveryBeam[vtolNum]->IsExecuted())
 			{
-				Stuff::LinearMatrix4D 	shapeOrigin;
-				Stuff::LinearMatrix4D	localToWorld;
-				Stuff::LinearMatrix4D	localResult;
+				glm::mat4 	shapeOrigin;
+				glm::mat4	localToWorld;
+				glm::mat4	localResult;
 						
 				Stuff::Vector3D dustPos = vTol[vtolNum]->position;
 				Stuff::Point3D wakePos;
@@ -1286,10 +1287,10 @@ void MissionInterfaceManager::updateVTol()
 				wakePos.y = dustPos.z;
 				wakePos.z = dustPos.y;
 				
-				shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-				shapeOrigin.BuildTranslation(wakePos);
+				mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+				mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(wakePos));
 						
-				Stuff::OBB boundingBox;
+				mc2::math::Obb boundingBox;
 				gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&shapeOrigin,&boundingBox);
 				
 				recoveryBeam[vtolNum]->Execute(&info);
@@ -3088,9 +3089,9 @@ void MissionInterfaceManager::drawVTOL (void)
 				gosFX::Effect::DrawInfo drawInfo;
 				drawInfo.m_clipper = theClipper;
 	
-				Stuff::LinearMatrix4D 	shapeOrigin;
-				Stuff::LinearMatrix4D	localToWorld;
-				Stuff::LinearMatrix4D	localResult;
+				glm::mat4 	shapeOrigin;
+				glm::mat4	localToWorld;
+				glm::mat4	localResult;
 						
 				Stuff::Vector3D dustPos = vTol[vtolNum]->position;
 				Stuff::Point3D wakePos;
@@ -3098,8 +3099,8 @@ void MissionInterfaceManager::drawVTOL (void)
 				wakePos.y = dustPos.z;
 				wakePos.z = dustPos.y;
 				
-				shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-				shapeOrigin.BuildTranslation(wakePos);
+				mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+				mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(wakePos));
 						
 				drawInfo.m_parentToWorld = &shapeOrigin;
 				if (!MLRVertexLimitReached)
@@ -3111,9 +3112,9 @@ void MissionInterfaceManager::drawVTOL (void)
 				gosFX::Effect::DrawInfo drawInfo;
 				drawInfo.m_clipper = theClipper;
 	
-				Stuff::LinearMatrix4D 	shapeOrigin;
-				Stuff::LinearMatrix4D	localToWorld;
-				Stuff::LinearMatrix4D	localResult;
+				glm::mat4 	shapeOrigin;
+				glm::mat4	localToWorld;
+				glm::mat4	localResult;
 						
 				Stuff::Vector3D dustPos = vTol[vtolNum]->position;
 				Stuff::Point3D wakePos;
@@ -3121,8 +3122,8 @@ void MissionInterfaceManager::drawVTOL (void)
 				wakePos.y = dustPos.z;
 				wakePos.z = dustPos.y;
 				
-				shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-				shapeOrigin.BuildTranslation(wakePos);
+				mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+				mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(wakePos));
 						
 				drawInfo.m_parentToWorld = &shapeOrigin;
 				if (!MLRVertexLimitReached)
@@ -4921,9 +4922,9 @@ void MissionInterfaceManager::beginVtol (long supportID, long commanderID, Stuff
 
 	if (dustCloud[commanderID])
 	{
-		Stuff::LinearMatrix4D 	shapeOrigin;
-		Stuff::LinearMatrix4D	localToWorld;
-		Stuff::LinearMatrix4D	localResult;
+		glm::mat4 	shapeOrigin;
+		glm::mat4	localToWorld;
+		glm::mat4	localResult;
 					
 		Stuff::Vector3D dustPos = vTol[commanderID]->position;
 		Stuff::Point3D wakePos;
@@ -4931,8 +4932,8 @@ void MissionInterfaceManager::beginVtol (long supportID, long commanderID, Stuff
 		wakePos.y = dustPos.z;
 		wakePos.z = dustPos.y;
 			
-		shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-		shapeOrigin.BuildTranslation(wakePos);
+		mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+		mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(wakePos));
 					
 		gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&shapeOrigin,NULL);
 	
@@ -6372,9 +6373,9 @@ void MissionInterfaceManager::Load (FitIniFilePtr file)
 
 		if (dustCloud[commanderID])
 		{
-			Stuff::LinearMatrix4D 	shapeOrigin;
-			Stuff::LinearMatrix4D	localToWorld;
-			Stuff::LinearMatrix4D	localResult;
+			glm::mat4 	shapeOrigin;
+			glm::mat4	localToWorld;
+			glm::mat4	localResult;
 
 			Stuff::Vector3D dustPos = vTol[commanderID]->position;
 			Stuff::Point3D wakePos;
@@ -6382,8 +6383,8 @@ void MissionInterfaceManager::Load (FitIniFilePtr file)
 			wakePos.y = dustPos.z;
 			wakePos.z = dustPos.y;
 
-			shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-			shapeOrigin.BuildTranslation(wakePos);
+			mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+			mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(wakePos));
 
 			gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&shapeOrigin,NULL);
 
