@@ -1,6 +1,8 @@
 // Mover: attack chance, ammo explosion, disable, shutdown/startup, refit and recover.
 // Declared in the class headers; shared names in mover_internal.h.
 #include "mover_internal.h"
+#include "called_shot_floor.h"
+#include "game_rules.h"
 
 #define MAX_SHORT_RANGE		(60.0f * worldUnitsPerMeter)
 #define MIN_MEDIUM_RANGE	(31.0f * worldUnitsPerMeter)
@@ -40,7 +42,8 @@ float Mover::calcAttackChance (GameObjectPtr target, long aimLocation, float tar
 	else
 		return(-9999.0);
 
-	float attackChance = pilot->getSkill(MWS_GUNNERY);
+	// GameRules PilotSkillWeight: scales the skill before the difficulty scale (100 = unchanged).
+	float attackChance = called_shot::weightSkill(pilot->getSkill(MWS_GUNNERY), mc2::rules::current().pilotSkillWeight);
 	
 	// Kept as shipped (PROGRESS.md): both tests are "the player's unit", so
 	// the enemy branch never runs and EnemySkills is never applied.

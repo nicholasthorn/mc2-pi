@@ -73,6 +73,8 @@
 #endif
 
 #include "../resource.h"
+#include"called_shot_floor.h"
+#include"game_rules.h"
 //***************************************************************************
 
 //extern float worldUnitsPerMeter;
@@ -1042,7 +1044,8 @@ float Turret::calcAttackChance (GameObjectPtr target, long* range, long weaponId
 		targetPosition = target->getPosition();
 	}
 	
-	float attackChance = ((TurretTypePtr)getObjectType())->pilotSkill;
+	// GameRules PilotSkillWeight: turrets have their own skill term (100 = unchanged).
+	float attackChance = called_shot::weightSkill((static_cast<TurretTypePtr>(getObjectType()))->pilotSkill, mc2::rules::current().pilotSkillWeight);
 	//----------------------
 	// General fire range...
 	float distanceToTarget = distanceFrom(targetPosition);
