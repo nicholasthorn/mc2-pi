@@ -114,6 +114,7 @@ enum class UiAction {
 	SwapVariant,		// mechlab+swap: pick another variant in the variant list
 	OwnVariant,			// mechlab+own: pick the mech's own variant again
 	LabAccept,			// mechlab+accept: leave by Accept, not Cancel, at the next step
+	PlayOut,			// mission+play: its own script ends it, the driver does not win it
 	OpenMods,			// start menu "MODS" (Return to Game's place, QUEST-ONE-APP.md)
 	PlayMod				// mods+play: pick the first game other than the running one
 						// and PLAY; the walk ends there, as

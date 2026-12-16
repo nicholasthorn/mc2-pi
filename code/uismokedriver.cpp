@@ -58,6 +58,7 @@ long g_frames = 0;
 std::chrono::steady_clock::time_point g_last;	// previous update()
 UiScreen g_from = UiScreen::Unknown;	// the screen the last action left
 bool g_labAccept = false;	// mechlab+accept: leave the mech lab by Accept
+bool g_playOut = false;		// mission+play: the mission's own script ends it
 UiAction g_retry = UiAction::None;	// a step that waits on another player: tried each frame, with the walk held
 float g_retryWaited = 0.0f;
 bool g_sawHostGone = false;
@@ -561,6 +562,12 @@ const char* UiSmokeDriver::press(UiAction action)
 		// (campaignOver() only turns true once the win is counted)
 		if (LogisticsData::instance->isLastMission())
 			return "the campaign's last mission shows no results";
+		// mission+play: its script ends it, the last cut and all
+		// (MC2_UISMOKE_TIMEOUT is how long that may take)
+		if (g_playOut) {
+			g_playOut = false;
+			return NULL;
+		}
 		scenarioResult = mis_PLAYER_WIN_BIG;	// what Mission::update's win cheat sets
 		return NULL;
 	case UiAction::SalvageDone:
@@ -687,6 +694,9 @@ const char* UiSmokeDriver::press(UiAction action)
 		return pickVariant(screen, false);
 	case UiAction::LabAccept:
 		g_labAccept = true;
+		return NULL;
+	case UiAction::PlayOut:
+		g_playOut = true;
 		return NULL;
 	case UiAction::None:
 		break;
