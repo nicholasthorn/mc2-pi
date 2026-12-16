@@ -427,12 +427,7 @@ long Camera::init (FitIniFilePtr cameraFile )
 		numTerrainLights = 0;
 	}
 	
-  	glm::mat4 lightToWorldMatrix;
-	
-	mc2::math::buildTranslation(lightToWorldMatrix, glm::vec3(0.0,0.0,0.0));
-	mc2::math::buildRotation(lightToWorldMatrix, mc2::math::Euler(lightPitch * DEGREES_TO_RADS, (lightYaw + 135.0) * DEGREES_TO_RADS, 0.0f));
-	
-	worldLights[0]->SetLightToWorld(lightToWorldMatrix);
+	worldLights[0]->SetLightToWorld(mc2::math::rotationMatrix(mc2::math::Euler(lightPitch * DEGREES_TO_RADS, (lightYaw + 135.0) * DEGREES_TO_RADS, 0.0f)));
 
 	//---------------------------------------------------------
 	// Second light is ambient.
@@ -1414,10 +1409,7 @@ void Camera::updateDaylight (bool bInitialize)
 		lightGreen = fLightGreen;
 		lightBlue = fLightBlue;
 
-		glm::mat4 lightToWorldMatrix;
-		mc2::math::buildTranslation(lightToWorldMatrix, glm::vec3(0.0f,0.0f,0.0f));
-		mc2::math::buildRotation(lightToWorldMatrix, mc2::math::Euler(lightPitch * DEGREES_TO_RADS, (lightYaw + 135.0) * DEGREES_TO_RADS, 0.0f));
-		worldLights[0]->SetLightToWorld(lightToWorldMatrix);
+		worldLights[0]->SetLightToWorld(mc2::math::rotationMatrix(mc2::math::Euler(lightPitch * DEGREES_TO_RADS, (lightYaw + 135.0) * DEGREES_TO_RADS, 0.0f)));
 
 		/* In the real world, fog color is generally varies with the ambient color, but in our
 		game fog color more reflects "sky color near the horizon" */
@@ -2134,36 +2126,9 @@ void Camera::setOrthogonal(void)
 		if (vrEye)		//VR: the eye's own, asymmetric field of view
 			vr_eye::clipEdges(vrEye->fov, near_clip, left_clip, right_clip, top_clip, bottom_clip);
 		
-		float horizontal_range = APPLY_LEFT_SIGN(1.0f) / (left_clip - right_clip);
-		float vertical_range = APPLY_UP_SIGN(1.0f) / (top_clip - bottom_clip);
-		float depth_range = APPLY_FORWARD_SIGN(1.0f) / (far_clip - near_clip);
-		
- 		//
-		//------------------------------------------------------------------------
-		// Set up the camera to clip matrix.  This matrix takes camera space
-		// coordinates and maps them into a homogeneous culling space where valid
-		// X, Y, and Z axis values (when divided by W) will all be between 0 and 1
-		//------------------------------------------------------------------------
-		//
-		mc2::math::at(cameraToClip, LEFT_AXIS, LEFT_AXIS) = near_clip * horizontal_range;
-		mc2::math::at(cameraToClip, LEFT_AXIS, UP_AXIS) = 0.0f;
-		mc2::math::at(cameraToClip, LEFT_AXIS, FORWARD_AXIS) = 0.0f;
-		mc2::math::at(cameraToClip, LEFT_AXIS, 3) = 0.0f;
-	
-		mc2::math::at(cameraToClip, UP_AXIS, LEFT_AXIS) = 0.0f;
-		mc2::math::at(cameraToClip, UP_AXIS, UP_AXIS) = near_clip * vertical_range;
-		mc2::math::at(cameraToClip, UP_AXIS, FORWARD_AXIS) = 0.0f;
-		mc2::math::at(cameraToClip, UP_AXIS, 3) = 0.0f;
-	
-		mc2::math::at(cameraToClip, FORWARD_AXIS, LEFT_AXIS) = -right_clip * horizontal_range;
-		mc2::math::at(cameraToClip, FORWARD_AXIS, UP_AXIS) = -bottom_clip * vertical_range;
-		mc2::math::at(cameraToClip, FORWARD_AXIS, FORWARD_AXIS) = far_clip * depth_range;
-		mc2::math::at(cameraToClip, FORWARD_AXIS, 3) = 1.0f;
-	
-		mc2::math::at(cameraToClip, 3, LEFT_AXIS) = 0.0f;
-		mc2::math::at(cameraToClip, 3, UP_AXIS) = 0.0f;
-		mc2::math::at(cameraToClip, 3, FORWARD_AXIS) = -far_clip * near_clip * depth_range;
-		mc2::math::at(cameraToClip, 3, 3) = 0.0f;
+		// Camera space to a homogeneous culling space where valid X, Y and Z
+		// (divided by W) are between 0 and 1.
+		mc2::math::setPerspective(cameraToClip, near_clip, far_clip, left_clip, right_clip, top_clip, bottom_clip);
 	}
 }
 
@@ -3325,12 +3290,7 @@ void Camera::rotateLightLeft(float amount)
 		lightYaw -= 360;
 
 	//Replace with TGL Lights
-	glm::mat4 lightToWorldMatrix;
-
-	mc2::math::buildTranslation(lightToWorldMatrix, glm::vec3(0.0,0.0,0.0));
-	mc2::math::buildRotation(lightToWorldMatrix, mc2::math::Euler(lightPitch * DEGREES_TO_RADS, (lightYaw + 135.0) * DEGREES_TO_RADS, 0.0f));
-	
-	worldLights[0]->SetLightToWorld(lightToWorldMatrix);
+	worldLights[0]->SetLightToWorld(mc2::math::rotationMatrix(mc2::math::Euler(lightPitch * DEGREES_TO_RADS, (lightYaw + 135.0) * DEGREES_TO_RADS, 0.0f)));
 }	
 
 //---------------------------------------------------------------------------
@@ -3341,11 +3301,7 @@ void Camera::rotateLightRight(float amount)
 		lightYaw += 360;
 
 	//Replace with TGL Lights
-	glm::mat4 lightToWorldMatrix;
-	mc2::math::buildTranslation(lightToWorldMatrix, glm::vec3(0.0,0.0,0.0));
-	mc2::math::buildRotation(lightToWorldMatrix, mc2::math::Euler(lightPitch * DEGREES_TO_RADS, (lightYaw + 135.0) * DEGREES_TO_RADS, 0.0f));
-	
-	worldLights[0]->SetLightToWorld(lightToWorldMatrix);
+	worldLights[0]->SetLightToWorld(mc2::math::rotationMatrix(mc2::math::Euler(lightPitch * DEGREES_TO_RADS, (lightYaw + 135.0) * DEGREES_TO_RADS, 0.0f)));
 }	
 
 //---------------------------------------------------------------------------
@@ -3356,12 +3312,7 @@ void Camera::rotateLightUp(float amount)
 		lightPitch = 90.0;
 
 	//Replace with TGL Lights
-	glm::mat4 lightToWorldMatrix;
-	
-	mc2::math::buildTranslation(lightToWorldMatrix, glm::vec3(0.0,0.0,0.0));
-	mc2::math::buildRotation(lightToWorldMatrix, mc2::math::Euler(lightPitch * DEGREES_TO_RADS, (lightYaw + 135.0) * DEGREES_TO_RADS, 0.0f));
-	
-	worldLights[0]->SetLightToWorld(lightToWorldMatrix);
+	worldLights[0]->SetLightToWorld(mc2::math::rotationMatrix(mc2::math::Euler(lightPitch * DEGREES_TO_RADS, (lightYaw + 135.0) * DEGREES_TO_RADS, 0.0f)));
 }	
 
 //---------------------------------------------------------------------------
@@ -3372,12 +3323,7 @@ void Camera::rotateLightDown(float amount)
 		lightPitch = 5.0f;
 
 	//Replace with TGL Lights
-	glm::mat4 lightToWorldMatrix;
-	
-	mc2::math::buildTranslation(lightToWorldMatrix, glm::vec3(0.0,0.0,0.0));
-	mc2::math::buildRotation(lightToWorldMatrix, mc2::math::Euler(lightPitch * DEGREES_TO_RADS, (lightYaw + 135.0) * DEGREES_TO_RADS, 0.0f));
-	
-	worldLights[0]->SetLightToWorld(lightToWorldMatrix);
+	worldLights[0]->SetLightToWorld(mc2::math::rotationMatrix(mc2::math::Euler(lightPitch * DEGREES_TO_RADS, (lightYaw + 135.0) * DEGREES_TO_RADS, 0.0f)));
 }	
 
 //---------------------------------------------------------------------------

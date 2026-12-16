@@ -17,6 +17,8 @@
 #include"mclib.h"
 #endif
 
+#include"math/mc2_xform.h"
+
 #ifndef DMOVEMGR_H
 #include"dmovemgr.h"
 #endif

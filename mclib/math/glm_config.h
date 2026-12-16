@@ -37,3 +37,13 @@ static_assert(GLM_CONFIG_ALIGNED_GENTYPES == GLM_DISABLE, "aligned GLM gentypes 
 
 // The byte layouts the Stuff types had, which saves and streamed records rely on.
 static_assert(sizeof(glm::vec3) == 12 && sizeof(glm::quat) == 16 && sizeof(glm::mat4) == 64, "Stuff byte layouts");
+
+// Operators that compile but round or compare differently from the Stuff ones the engine was written with, so they are
+// deleted: Stuff's vector == is tolerant (use mc2::math::closeEnough) and it divides by a scalar through one reciprocal
+// (use mc2::math::divide). vec3 / vec3 is identical and stays.
+namespace glm {
+bool operator==(const vec3&, const vec3&) = delete;
+bool operator!=(const vec3&, const vec3&) = delete;
+vec3 operator/(const vec3&, float) = delete;
+vec3& operator/=(vec3&, float) = delete;
+} // namespace glm

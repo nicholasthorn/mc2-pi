@@ -15,6 +15,8 @@
 #include"mclib.h"
 #endif
 
+#include"math/mc2_xform.h"
+
 //----------------------------------------------------------------------------------
 // Macro Definitions
 #define			BASE_RAIN_UPDATE_TIME			30.0f

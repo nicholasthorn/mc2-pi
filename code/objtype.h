@@ -27,8 +27,9 @@
 
 #ifndef STUFF_HPP
 #include<stuff/stuff.hpp>
-#include"math/mc2_xform.h"
 #endif
+
+#include"math/mc2_xform.h"
 
 #define MAX_NAME		25
 

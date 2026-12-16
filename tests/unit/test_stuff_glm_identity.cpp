@@ -190,7 +190,7 @@ void vectors(Corpus& corpus, const Stuff::Vector3D& a, const Stuff::Vector3D& b,
 	corpus.scalar("vector.length", a.GetLength(), glm::length(ga), true);
 	corpus.scalar("vector.approximate-length", a.GetApproximateLength(), glm::length(ga), true);
 	if (!Stuff::Small_Enough(t)) {
-		corpus.vector("vector.scalar-divide", out.Divide(a, t), ga / t);
+		corpus.vector("vector.scalar-divide", out.Divide(a, t), glm::operator/ <float, glm::defaultp>(ga, t));	// deleted in glm_config.h
 		corpus.vector("exact.divide", out.Divide(a, t), mc2::math::divide(ga, t), true);
 	}
 	if (!Stuff::Small_Enough(b.x) && !Stuff::Small_Enough(b.y) && !Stuff::Small_Enough(b.z))
@@ -649,7 +649,7 @@ float relative(const Stuff::Point3D& a, const glm::vec3& b, float size)
 	return std::max({relative(a.x, b.x, size), relative(a.y, b.y, size), relative(a.z, b.z, size)});
 }
 
-glm::vec3 dehomogenise(const Stuff::Vector4D& v) { return glm::vec3(v.x, v.y, v.z) / v.w; }
+glm::vec3 dehomogenise(const Stuff::Vector4D& v) { return glm::vec3(v.x / v.w, v.y / v.w, v.z / v.w); }
 } // namespace
 
 // G3 (STUFF-TO-GLM.md) moves the render-side inverses (camera, shapes, gosFX,

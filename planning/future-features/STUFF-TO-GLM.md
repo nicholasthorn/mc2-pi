@@ -2,7 +2,7 @@
 
 Status: G1 (#241) to G5c (#293) landed; G5d (the rest of `mclib` and
 `code/`) in review; G6 is left. Step 10 of
-`REMASTER-ALIGNMENT.md`. Step 10 of `REMASTER-ALIGNMENT.md`.
+`REMASTER-ALIGNMENT.md`.
 
 ## Problem
 
@@ -419,9 +419,11 @@ improvements".
   division by a float as deprecated. It found 11 sites, now `closeEnough`
   (Stuff's comparison is tolerant) and `divide` (one reciprocal). A dot
   product (`a * b` in Stuff) does not compile as one, so it cannot slip by.
-- **Left for G6.** Nothing outside `mclib/stuff` names a Stuff math type but
-  the identity test. `TG_Shape` still keeps a pointer to the camera's matrix,
-  only for its position (a copy could go
+  `glm_config.h` now deletes those operators for good.
+- **Left for G6.** Of the Stuff math types only `Vector4D` (screen
+  positions) and `Vector2DOf`, which both stay, are still named outside
+  `mclib/stuff`, apart from the identity test. `TG_Shape` still keeps a
+  pointer to the camera's matrix, only for its position (a copy could go
   stale when a camera moves after `SetCameraMatrices`). The swap from game to model axes, `(-x, z, y)`, is
   written out at about 70 places: name it before the placement helper of
   follow-up (2), which takes its result; the light placements (5 point

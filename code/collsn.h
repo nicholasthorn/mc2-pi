@@ -15,6 +15,8 @@
 #include"mclib.h"
 #endif
 
+#include"math/mc2_xform.h"
+
 #ifndef DCOLLSN_H
 #include"dcollsn.h"
 #endif

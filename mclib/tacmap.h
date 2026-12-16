@@ -9,6 +9,7 @@ TacMap.h			: Interface for the TacMap component.
 
 //*************************************************************************************************
 #include"mclib.h"
+#include"math/mc2_xform.h"
 
 
 #define BUILDING_COLOR 0xffff9f00

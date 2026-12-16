@@ -16,7 +16,7 @@ Status: in progress; the table below is the summary (updated 2026-12-14). Writte
 | 7 Settings | landed (docs) | #215 | |
 | 8 C++ standard | C++20 landed; C++23 not started | #212, #217 | |
 | 9 SDL3 | landed; hardware checks not run | #219, #234 | |
-| 10 Stuff to glm | G1 to G4, fused multiply-add off (#247), G5a (MLR and gosFX), G5b (the model layer, `tgl` and `msl`) and G5c (the actors) landed; G5d (the rest of `mclib` and `code/`) in review | | #241, #242, #247, #252, #274, #283, #289, #293 |
+| 10 Stuff to glm | G1 to G4, fused multiply-add off (#247), G5a (MLR and gosFX), G5b (the model layer, `tgl` and `msl`) and G5c (the actors) landed; G5d (the rest of `mclib` and `code/`) in review | | #241, #242, #247, #252, #274, #283, #289, #293, #295 |
 | 11 Modernisations | ratchet, gates, logging and all six heap slices landed | #218, #221, #222, #223, #228, #229, #238, #239, #240, #243, #244, #245 | |
 | 12 Tests | landed: five batches, the MC2X map limit fix, the gameplay fixes (seven fixed, difficulty kept) and the capture-or-destroy failure conditions; no bugs left open (`REMASTER-TESTS.md`) | #220, #225, #233, #237, #248, #249, #266 | |
 | 13 File splits | all five splits in review as stacked PRs (`FILE-SPLITS.md`) | | #272, #273, #275, #276, #277 |
@@ -178,8 +178,8 @@ or layout around it move towards theirs.
     from the remaster's patches with exact helpers wherever plain glm
     rounds differently; checksums and screenshots unchanged. G5b (#289,
     landed): the model layer (`tgl`, `msl`) on glm. G5c (#293, landed):
-    the actors' own math (mechs, vehicles, buildings, trees). G5d (PRNUM, in
-    review): all that was left outside Stuff, in `mclib` and `code/`. Next:
+    the actors' own math (mechs, vehicles, buildings, trees). G5d (#295, in
+    review): the last vectors and matrices, in `mclib` and `code/`. Next:
     G6, deleting the Stuff math types.
 11. **Smaller modernisations** (M each): the engine heap replaced by the C
     runtime allocator and standard containers; one `std::format` logging

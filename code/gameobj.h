@@ -57,8 +57,9 @@
 
 #ifndef STUFF_HPP
 #include<stuff/stuff.hpp>
-#include"math/mc2_xform.h"
 #endif
+
+#include"math/mc2_xform.h"
 
 extern float metersPerWorldUnit;
 extern ObjectTypeManagerPtr objectTypeManager;

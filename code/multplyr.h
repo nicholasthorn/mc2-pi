@@ -18,6 +18,8 @@
 #include"mclib.h"
 #endif
 
+#include"math/mc2_xform.h"
+
 #ifndef DMULTPLYR_H
 #include"dmultplyr.h"
 #endif
