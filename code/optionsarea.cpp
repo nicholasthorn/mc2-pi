@@ -40,6 +40,8 @@ CPrefs originalSettings;
 #include"logisticsdata.h"
 #include"brain_library.h"
 #include"gamerulesscreen.h"
+#include"gos_overlay.h"
+#include"weapon_ranges.h"
 
 extern SoundSystem *sndSystem;
 
@@ -320,7 +322,7 @@ bool OptionsXScreen::isDone()
 void OptionsXScreen::update()
 {
 	// its buttons would light up and sound as the cursor passes over them
-	if ( game_rules_screen::isOpen() )
+	if ( gos_overlay::isOpen() )
 		return;
 
 	if ( bShowWarning )
@@ -870,27 +872,6 @@ OptionsGamePlay::~OptionsGamePlay()
 	game_rules_screen::close();
 }
 
-// The weapon ranges of the game data in use, as the mission will read them.
-static mc2::rules::StockBands stockWeaponRanges()
-{
-	mc2::rules::StockBands bands;
-	FullPathFileName path;
-	path.init( missionPath, "gamesys", ".fit" );
-	FitIniFile file;
-	if ( file.open( path ) != NO_ERR || file.seekBlock( "WeaponRanges" ) != NO_ERR )
-		return bands;
-	for ( int i = 0; i < mc2::rules::kRangeBands; i++ )
-	{
-		float span[2];
-		if ( file.readIdFloatArray( mc2::rules::kRangeBandKeys[i].data(), span, 2 ) == NO_ERR )
-		{
-			bands.lo[i] = span[0];
-			bands.hi[i] = span[1];
-		}
-	}
-	return bands;
-}
-
 bool OptionsGamePlay::openRules()
 {
 	if ( !bRulesOffered )
@@ -902,7 +883,7 @@ bool OptionsGamePlay::openRules()
 	setup.defaults = prefs.defaultRules();
 	setup.scope = !bCampaignRules ? Scope::NewGames
 		: LogisticsData::instance->isSingleMission() ? Scope::SoloMission : Scope::Campaign;
-	setup.bands = stockWeaponRanges();
+	setup.bands = readStockWeaponRanges();
 	setup.magicUnavailable = ABL_BrainLibraryUnavailable( mc2::brainpolicy::Library::Magic );
 	game_rules_screen::open( setup, []( void* user, const mc2::rules::GameRules& chosen )
 		{ static_cast<OptionsGamePlay*>( user )->rules = chosen; }, this );
@@ -1097,10 +1078,13 @@ void OptionsGamePlay::end()
 	prefs.useLeftRightMouseProfile = getButton( MSG_LEFT_CLICK )->isPressed();
 	//prefs.tutorials = getButton( MSG_TUTORIALS )->isPressed();
 
-	if ( bRulesOffered && bCampaignRules )
-		LogisticsData::instance->setRules( rules );
-	else if ( bRulesOffered )
-		prefs.gameRules = rules;
+	if ( bRulesOffered )
+	{
+		if ( bCampaignRules )
+			LogisticsData::instance->setRules( rules );
+		else
+			prefs.gameRules = rules;
+	}
 
 	//Do NOT setup a camera in mission.
 	// A.  We don't need it cause the option is greyed out.

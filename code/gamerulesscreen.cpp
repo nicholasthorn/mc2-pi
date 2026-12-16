@@ -19,11 +19,11 @@ struct State {
     Accept accept = nullptr;
     void* user = nullptr;
     std::string help;       // for the last row the pointer or the keys were on
-    Button showTab = Button::TabRules;
-    bool switchTab = false; // press() asked for showTab
+    std::optional<Button> showTab;  // the tab to turn to
 };
 State g_state;
-bool g_open = false;
+
+const char* const kNoHelp = "Point at a rule to read what it does.";
 
 constexpr float kLabelWidth = 190.0f;
 constexpr float kRowHeight = 30.0f;
@@ -44,30 +44,33 @@ const char* scopeText(Scope scope)
     return "For new campaigns and solo missions. A campaign under way keeps its own.";
 }
 
-// The last control drawn: is the pointer, or the keyboard's frame, on it?
+// The last control drawn: is the pointer, or the keyboard's frame, on it? A
+// slider being dragged keeps the pointer, whatever it passes over.
 bool onLastItem()
 {
+    if (ImGui::IsAnyItemActive()) return ImGui::IsItemActive();
     return ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled | ImGuiHoveredFlags_AllowWhenBlockedByActiveItem)
         || (ImGui::IsItemFocused() && ImGui::GetIO().NavVisible);
 }
 
-// A slider on notches, showing text. The notch it was moved to, if it was.
-std::optional<int> notchSlider(const char* id, int notch, int last, const std::string& text, float width)
+// A slider on notches, showing text: one to an ImGui ID. The notch it was
+// moved to, if it was.
+std::optional<int> notchSlider(int notch, int last, std::string_view text, float width)
 {
     // text is the slider's format string
     std::string format;
     for (const char c : text) format.append(c == '%' ? 2 : 1, c);
     ImGui::SetNextItemWidth(width);
-    if (!ImGui::SliderInt(id, &notch, 0, last, format.c_str(), ImGuiSliderFlags_NoInput | ImGuiSliderFlags_AlwaysClamp))
+    if (!ImGui::SliderInt("##slider", &notch, 0, last, format.c_str(), ImGuiSliderFlags_NoInput | ImGuiSliderFlags_AlwaysClamp))
         return std::nullopt;
     return notch;
 }
 
 // One button per value, the chosen one lit: one press whatever it was before.
-struct Choice { long value; bool touched; };     // touched: onLastItem for any of them
-Choice choiceButtons(const Rule& r, const long value)
+// The value chosen now; touched is set when onLastItem is true of any of them.
+long choiceButtons(const Rule& r, const long value, bool& touched)
 {
-    Choice result{value, false};
+    long result = value;
     const long count = r.kind == Kind::Bool ? 2 : offeredValues(r);
     const float gap = ImGui::GetStyle().ItemSpacing.x;
     const float width = std::min(170.0f, (ImGui::GetContentRegionAvail().x - gap * (float)(count - 1)) / (float)count);
@@ -79,10 +82,10 @@ Choice choiceButtons(const Rule& r, const long value)
             ImGui::PushStyleColor(ImGuiCol_ButtonHovered, kChosenHot);
         }
         ImGui::PushID((int)v);
-        if (ImGui::Button(ruleValueText(r, v).c_str(), ImVec2(width, kRowHeight - 4.0f))) result.value = v;
+        if (ImGui::Button(ruleValueText(r, v).c_str(), ImVec2(width, kRowHeight - 4.0f))) result = v;
         ImGui::PopID();
         if (chosen) ImGui::PopStyleColor(2);
-        result.touched |= onLastItem();
+        touched |= onLastItem();
     }
     return result;
 }
@@ -94,7 +97,7 @@ std::string helpFor(const Rule& r, long v, bool advanced)
         return i ? std::string(kAdvancedInfo[*i].help) : std::string();
     }
     if (r.key != "AI") return ruleDescription(r, v);
-    if (v >= kTechBrainFirst) return std::string(ruleValueText(r, v)) + " is not in this build: it plays ORIGINAL.";
+    if (v >= kTechBrainFirst) return ruleValueText(r, v) + " is not in this build: it plays ORIGINAL.";
     if (v == 1 && !g_state.setup.magicUnavailable.empty())
         return "MAGIC cannot run here: " + g_state.setup.magicUnavailable + ". It plays ORIGINAL.";
     return std::string(aiBehaviourHelp(v, true));
@@ -128,13 +131,11 @@ void ruleRow(const Rule& r, bool advanced)
         const long step = pageStep(r, advanced);
         const int notch = notchOf(value, r.lo, r.hi, step);
         // only a move writes: a hand-written 112% stays 112%
-        if (const auto moved = notchSlider("##value", notch, notchCount(r.lo, r.hi, step), ruleValueText(r, value), 350.0f))
+        if (const auto moved = notchSlider(notch, notchCount(r.lo, r.hi, step), ruleValueText(r, value), 350.0f))
             value = valueAtNotch(*moved, r.lo, step);
         touched |= onLastItem();
     } else {
-        const Choice choice = choiceButtons(r, value);
-        value = choice.value;
-        touched |= choice.touched;
+        value = choiceButtons(r, value, touched);
     }
     ImGui::EndDisabled();
     ImGui::PopID();
@@ -194,7 +195,7 @@ void rangesTab()
             const int notch = notchOf(metres, kRangeMin, kRangeMax, kRangeStep);
             ImGui::SameLine(kLabelWidth + (float)band * (width + gap));
             ImGui::PushID(band);
-            if (const auto moved = notchSlider("##reach", notch, last, std::to_string(metres) + " m", width))
+            if (const auto moved = notchSlider(notch, last, std::to_string(metres) + " m", width))
                 setRangeSlot(g, rangeSlot(cls, band),
                         editedRangeValue(valueAtNotch(*moved, kRangeMin, kRangeStep), band, reach.hi, stock.hi[band]));
             ImGui::PopID();
@@ -208,10 +209,10 @@ void rangesTab()
     }
 }
 
-void tab(const char* name, Button id, void (*content)())
+// name is a string literal
+void tab(std::string_view name, Button id, void (*content)())
 {
-    const bool show = g_state.switchTab && g_state.showTab == id;
-    if (!ImGui::BeginTabItem(name, nullptr, show ? ImGuiTabItemFlags_SetSelected : ImGuiTabItemFlags_None)) return;
+    if (!ImGui::BeginTabItem(name.data(), nullptr, g_state.showTab == id ? ImGuiTabItemFlags_SetSelected : ImGuiTabItemFlags_None)) return;
     // the help line and the buttons keep their place under it
     ImGui::BeginChild("rows", ImVec2(0.0f, -112.0f), ImGuiChildFlags_NavFlattened);
     content();
@@ -235,7 +236,7 @@ void draw(void*)
         tab("Weapon ranges", Button::TabRanges, rangesTab);
         ImGui::EndTabBar();
     }
-    g_state.switchTab = false;
+    g_state.showTab.reset();
 
     ImGui::BeginChild("help", ImVec2(0.0f, 58.0f), ImGuiChildFlags_Borders);
     ImGui::PushTextWrapPos(0.0f);
@@ -266,23 +267,20 @@ void draw(void*)
 
 void open(const Setup& setup, Accept accept, void* user)
 {
-    g_state = State{setup, accept, user, "Point at a rule to read what it does.", Button::TabRules, true};
-    g_open = true;
+    g_state = State{setup, accept, user, kNoHelp, Button::TabRules};
     gos_overlay::open(draw, nullptr);
 }
 
 void close()
 {
-    if (!g_open) return;
-    g_open = false;
-    gos_overlay::close();
+    if (isOpen()) gos_overlay::close();
 }
 
-bool isOpen() { return g_open; }
+bool isOpen() { return gos_overlay::isOpen(draw); }
 
 void press(Button button)
 {
-    if (!g_open) return;
+    if (!isOpen()) return;
     switch (button) {
     case Button::Ok: {
         // closed first: what it calls may open something else
@@ -296,15 +294,16 @@ void press(Button button)
         break;
     case Button::Defaults:
         g_state.setup.rules = g_state.setup.defaults;
+        g_state.help = kNoHelp;     // it may be of a value that has gone
         break;
     case Button::Preset:
         applyBattleTechPreset(g_state.setup.rules);
+        g_state.help = kNoHelp;
         break;
     case Button::TabRules:
     case Button::TabAdvanced:
     case Button::TabRanges:
         g_state.showTab = button;
-        g_state.switchTab = true;
         break;
     }
 }

@@ -27,6 +27,8 @@ using Draw = void (*)(void* user);
 void open(Draw draw, void* user);
 void close();
 bool isOpen();
+// Is this the open screen? Another may have taken its place.
+bool isOpen(Draw draw);
 
 // GameOS's side:
 // at each input sample, after the game's mouse and keyboard were updated
