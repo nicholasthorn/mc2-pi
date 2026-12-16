@@ -42,7 +42,7 @@ cp "$APK" "$OUT/$NAME.apk"
 
 cp -r "$ROOT/shaders" "$STAGE/"
 cp "$ROOT/license.txt" "$ROOT/dist/INSTALL.md" "$STAGE/"
-cp "$ROOT/dist/licenses/README.md" "$ROOT/dist/licenses/pl_mpeg.txt" "$ROOT/dist/licenses/stb.txt" "$STAGE/licenses/"
+cp "$ROOT/dist/licenses/README.md" "$ROOT/dist/licenses/pl_mpeg.txt" "$ROOT/dist/licenses/stb.txt" "$ROOT/dist/licenses/imgui.txt" "$STAGE/licenses/"
 # what the APK bundles: SDL3 and SDL3_mixer (build.sh turns off every decoder
 # but the built-in dr_libs and stb_vorbis, whose licence is stb.txt), and the
 # OpenXR loader, whose AAR holds its licence

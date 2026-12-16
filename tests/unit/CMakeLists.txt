@@ -56,6 +56,7 @@ set(_mc2_new_code
     ${MC2_SRC}/GameOS/gameos/utils/log_file.cpp
     ${MC2_SRC}/GameOS/gameos/utils/mod_layers.cpp
     ${MC2_SRC}/GameOS/gameos/utils/mod_picker.cpp
+    ${MC2_SRC}/GameOS/gameos/utils/overlay_layout.cpp
     ${MC2_SRC}/GameOS/gameos/utils/pe_strings.cpp
     ${MC2_SRC}/GameOS/gameos/utils/pixel_repack.cpp
     ${MC2_SRC}/GameOS/gameos/utils/screen_fit.cpp

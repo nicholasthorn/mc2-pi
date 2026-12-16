@@ -73,9 +73,7 @@ void __stdcall gos_GetMouseInfo( float* pXPosition, float* pYPosition, int* pXDe
         DWORD bs = 0;
         for(int i=0; i<input::MouseInfo::NUM_BUTTONS;++i)
         {
-            bool down = mi->button_state_[i] == input::KS_PRESSED;
-            down |= mi->button_state_[i] == input::KS_HELD;
-            bs |= down ? (1<<i) : 0;
+            bs |= input::isDown(mi->button_state_[i]) ? (1<<i) : 0;
         }
         *pButtonsPressed = bs;
     }
