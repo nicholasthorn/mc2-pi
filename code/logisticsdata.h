@@ -141,6 +141,7 @@ public:
 	// the rules of the campaign or single mission in logistics; the
 	// player's when there is none yet
 	const mc2::rules::GameRules&	getRules() const;
+	void				setRules( const mc2::rules::GameRules& rules );	// the campaign's, or the single mission's
 	bool				isSingleMission();
 	long				getCurrentMissionTune();
 	const char *		getCurrentABLScript() const;

@@ -350,6 +350,7 @@ set(SOURCES
     "code/mploadmap.cpp"
     "code/mpparameterscreen.cpp"
     "code/mpsetuparea.cpp"
+    "code/gamerulesscreen.cpp"
     "code/optionsarea.cpp"
     "code/optionsscreenwrapper.cpp"
     "code/pausewindow.cpp"
@@ -432,7 +433,7 @@ endif()
 if(MC2_STRICT_WARNINGS)
     set_source_files_properties(code/benchscenario.cpp code/typename.cpp code/campaignglobals.cpp code/campaignstart.cpp
         PROPERTIES COMPILE_OPTIONS "${MC2_STRICT_WARNINGS};-Wno-unknown-pragmas")
-    set_source_files_properties(code/uismokewalk.cpp code/netwire.cpp code/netsession.cpp code/netlan.cpp code/netlobby.cpp code/netrules.cpp code/netforce.cpp code/iconsheet.cpp code/forcegroupcycle.cpp code/briefingpanes.cpp code/msglines.cpp code/formation.cpp code/mc2xsupport.cpp code/missaim.cpp code/battle_value.cpp
+    set_source_files_properties(code/uismokewalk.cpp code/gamerulesscreen.cpp code/netwire.cpp code/netsession.cpp code/netlan.cpp code/netlobby.cpp code/netrules.cpp code/netforce.cpp code/iconsheet.cpp code/forcegroupcycle.cpp code/briefingpanes.cpp code/msglines.cpp code/formation.cpp code/mc2xsupport.cpp code/missaim.cpp code/battle_value.cpp
         PROPERTIES COMPILE_OPTIONS "${MC2_STRICT_WARNINGS}")
     # uismokedriver.cpp is game glue (like benchdirector.cpp) but new code, as is
     # ondisksizes.cpp (compile-time size checks over the game's structs):

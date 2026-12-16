@@ -370,7 +370,7 @@ int	MainMenu::handleMessage( unsigned long what, unsigned long who )
 				optionsScreenWrapper = new OptionsScreenWrapper;
 				optionsScreenWrapper->init();
 			}
-			optionsScreenWrapper->begin();
+			optionsScreenWrapper->begin( !bDrawBackground );
 
 			bOptions = true;
 			break;

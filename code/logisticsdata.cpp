@@ -2933,6 +2933,12 @@ const mc2::rules::GameRules&	LogisticsData::getRules() const
 	return missionInfo ? missionInfo->getRules() : prefs.gameRules;
 }
 
+void	LogisticsData::setRules( const mc2::rules::GameRules& rules )
+{
+	if ( missionInfo )
+		missionInfo->setRules( rules );
+}
+
 void	LogisticsData::setSingleMission( const char* pName )
 {
 	missionInfo->setSingleMission( pName );

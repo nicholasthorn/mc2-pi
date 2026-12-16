@@ -63,7 +63,9 @@ set -u
 #    from mission selection (no logistics, no results); win the first four,
 #    launch the fifth (winning it would end the campaign: the final video,
 #    no results; the driver refuses that win).
-UI_OPTIONS="mainmenu,options-graphics,options-audio,options-gameplay,options-hotkeys,mainmenu"
+UI_OPTIONS="mainmenu,options-graphics,options-audio,options-gameplay"
+UI_OPTIONS="$UI_OPTIONS,gamerules+preset,gamerules+advanced,gamerules+ranges,options-gameplay"
+UI_OPTIONS="$UI_OPTIONS,options-hotkeys,mainmenu"
 UI_OPTIONS="$UI_OPTIONS,mechlopedia-mechs,mechlopedia-buildings,mechlopedia-vehicles"
 UI_OPTIONS="$UI_OPTIONS,mechlopedia-weapons,mechlopedia-pilots,mechlopedia-history,mainmenu"
 UI_OPTIONS_MCO="$UI_OPTIONS"
