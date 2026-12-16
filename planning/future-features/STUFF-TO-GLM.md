@@ -339,6 +339,7 @@ two runs each) byte-identical against G5a (74ac9052). Model and animation
 files keep their bytes (`vec3` 12, `quat` 16, x, y, z, w). Every product is
 `multiplyAffine` / `multiplyAffineFull`, or plain `*` for two full matrices
 (a required row); the animation quaternions use `normalizeQuat`.
+The Quest APK builds (2026-12-16); not run on a headset.
 
 G4: `[STATEHASH]` unchanged on desktop GL and GLES, twice each, at the
 end and after S5.6 and S5.10. Every replaced body is the Stuff one
