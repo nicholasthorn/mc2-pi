@@ -380,7 +380,7 @@ TEST_CASE("dumpConfig lists the rows the environment sets, warns on bad and unre
 TEST_CASE("Bool rows reproduce the readers they replaced") {
     auto lead1 = [](const char* v) { return v && v[0] == '1'; };
     auto notLead0 = [](const char* v) { return !(v && v[0] == '0'); };
-    for (const char* n : {"MC2_AR_TABLE", "MC2_DRAW_ALL", "MC2_OFFMAP_REPORT", "MC2_SCREEN_KEYBOARD", "MC2_VR_GAME_PITCH",
+    for (const char* n : {"MC2_AR_TABLE", "MC2_DRAW_ALL", "MC2_OFFMAP_REPORT", "MC2_OVERLAY_TEST", "MC2_SCREEN_KEYBOARD", "MC2_VR_GAME_PITCH",
                           "MC2_VR_PATHS", "MC2_XR_HUD_EVERY_FRAME", "MC2_XR_PICK_LOG", "MC2_XR_STICK_LOG", "MC2_XR_TABLE"})
         checkBoolRow(n, lead1);
     for (const char* n : {"MC2_LOG_FILE", "MC2_MESH_LIST", "MC2_XR", "MC2_XR_EYES", "MC2_XR_FOLLOW", "MC2_XR_HUD_MIPS"})

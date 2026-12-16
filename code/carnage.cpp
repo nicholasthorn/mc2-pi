@@ -49,6 +49,7 @@
 #endif
 
 #include<gameos.hpp>
+#include "math/stuff_glm_bridge.h"
 
 //---------------------------------------------------------------------------
 
@@ -655,16 +656,16 @@ long Carnage::update (void)
 		{
 			setFlag(OBJECT_FLAG_JUSTCREATED, false);
 				
-			Stuff::LinearMatrix4D 	shapeOrigin;
-			Stuff::LinearMatrix4D	localToWorld;
+			glm::mat4 	shapeOrigin;
+			glm::mat4	localToWorld;
 				
 			Stuff::Point3D actualPosition;
 			actualPosition.x = -position.x;
 			actualPosition.y = position.z;
 			actualPosition.z = position.y;
 	
-			shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-			shapeOrigin.BuildTranslation(actualPosition);
+			mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+			mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(actualPosition));
 			
 			if (gosEffect && gosEffect->IsExecuted())
 			{
@@ -774,14 +775,14 @@ long Carnage::update (void)
 			actualPosition.y = position.z;
 			actualPosition.z = position.y;
 			
-			Stuff::LinearMatrix4D 	shapeOrigin;
-			Stuff::LinearMatrix4D 	localToWorld;
+			glm::mat4 	shapeOrigin;
+			glm::mat4 	localToWorld;
 			   
-			shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-			shapeOrigin.BuildTranslation(actualPosition);
-			localToWorld.Multiply(shapeOrigin,gosFX::Effect_Into_Motion);
+			mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+			mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(actualPosition));
+			localToWorld = mc2::math::multiplyAffine(shapeOrigin, gosFX::Effect_Into_Motion);
 		
- 			Stuff::OBB boundingBox;
+ 			mc2::math::Obb boundingBox;
 			gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&shapeOrigin,&boundingBox);
 			
 			bool result = gosEffect->Execute(&info);
@@ -845,11 +846,11 @@ void Carnage::render (void)
 			actualPosition.y = position.z;
 			actualPosition.z = position.y;
 			
-			Stuff::LinearMatrix4D 	shapeOrigin;
-			Stuff::LinearMatrix4D	localToWorld;
+			glm::mat4 	shapeOrigin;
+			glm::mat4	localToWorld;
 			
-			shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-			shapeOrigin.BuildTranslation(actualPosition);
+			mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+			mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(actualPosition));
 			
 			drawInfo.m_parentToWorld = &shapeOrigin;
 	 

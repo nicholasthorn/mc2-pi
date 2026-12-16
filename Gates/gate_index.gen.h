@@ -10,7 +10,7 @@
 
 namespace mc2::gate::detail {
 
-inline constexpr std::size_t kGateCount = 56;
+inline constexpr std::size_t kGateCount = 57;
 
 inline constexpr IndexEntry kIndex[kGateCount] = {
     {"MC2_ACTIVE_MOD", Kind::String, Rule::Std, {}, {}},
@@ -35,6 +35,7 @@ inline constexpr IndexEntry kIndex[kGateCount] = {
     {"MC2_NET_RESULTS_FRAMES", Kind::Int, Rule::Prefix, {}, {}},
     {"MC2_OFFMAP_AFTER", Kind::Float, Rule::Prefix, {}, {}},
     {"MC2_OFFMAP_REPORT", Kind::Bool, Rule::Lead1, {}, {}},
+    {"MC2_OVERLAY_TEST", Kind::Bool, Rule::Lead1, {}, {}},
     {"MC2_PATH_WORKER", Kind::Bool, Rule::Lead1, {}, {}},
     {"MC2_PERF_ACK", Kind::String, Rule::Std, {}, {}},
     {"MC2_PERF_CTL", Kind::String, Rule::Std, {}, {}},

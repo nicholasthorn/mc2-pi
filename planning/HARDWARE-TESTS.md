@@ -823,6 +823,20 @@ again, so these need a person in the headset:
 - [ ] **A launch choice locks the list:** with `-mod omnitech` in
       `mc2args.txt`, MODS shows the note and PLAY is off.
 
+## The ImGui overlay (`REMASTER-ALIGNMENT.md` item 17)
+
+Seen on Mesa's software renderer only (desktop GL and GLES, a scripted
+mouse). `MC2_OVERLAY_TEST=1` (on the Quest, a line in `mc2args.txt`) opens
+its test screen at the start: a button, a box, a slider, a list and Close.
+
+- [ ] **Quest:** the screen is on the interface panel, its text sharp and
+      easy to read, not squashed. The controller's pointer lands where it
+      points; the trigger presses, drags the slider and the list's scroll
+      bar; the stick scrolls the list. After Close the menu works as before.
+- [ ] **Phone:** a finger presses and drags the same; the screen sits inside
+      the menus' 4:3 picture, not over its bars.
+- [ ] **Pi 4:** it draws, and the menu under it is undamaged.
+
 ## Done
 
 Move items here with the date, the machine and the result.

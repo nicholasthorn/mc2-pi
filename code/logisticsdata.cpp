@@ -1567,6 +1567,17 @@ LogisticsPilot*	LogisticsData::getPilot( const char* pilotName )
 	return NULL;
 }
 
+LogisticsPilot*	LogisticsData::getPilotByFile( const char* pilotFileName )
+{
+	for( PILOT_LIST::EIterator iter = pilots.Begin(); !iter.IsDone(); iter++ )
+	{
+		if ( (*iter).getFileName().Compare( pilotFileName, 0 ) == 0 )
+			return &(*iter);
+	}
+
+	return NULL;
+}
+
 LogisticsVariant* LogisticsData::getVariant( const char* mechName )
 {
 	for ( VARIANT_LIST::EIterator iter = variants.Begin(); !iter.IsDone(); iter++ )

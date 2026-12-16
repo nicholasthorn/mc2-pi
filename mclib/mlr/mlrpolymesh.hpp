@@ -77,7 +77,7 @@ namespace MidLevelRenderer {
 			Transform(Stuff::Matrix4D*);
 
 		virtual void
-			TransformNoClip(Stuff::Matrix4D*, GOSVertexPool*);
+			TransformNoClip(glm::mat4*, GOSVertexPool*);
 
 	//	Initializes the visibility test list
 		void

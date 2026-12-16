@@ -10,6 +10,9 @@ enum KeyState {
     KS_RELEASED // just released
 };
 
+// takes KeyboardInfo::last_state_'s bytes too
+inline bool isDown(int state) { return state == KS_PRESSED || state == KS_HELD; }
+
 struct MouseInfo {
     MouseInfo();
 
@@ -62,6 +65,10 @@ void setVirtualKey(int scancode, bool down);
 // mouse button: the game sees the button up. Called after updateMouseState,
 // on every sample until the button is let go.
 void hideButton(int index);
+// the overlay (gos_overlay) has the mouse and keyboard: the game sees every
+// button and key up and no wheel, the cursor where it is. Called after
+// updateMouseState and updateKeyboardState.
+void hideAll();
 // virtual wheel steps, added to the mouse's own at the next
 // updateMouseState: positive is the wheel turned up
 void addVirtualWheel(float steps);

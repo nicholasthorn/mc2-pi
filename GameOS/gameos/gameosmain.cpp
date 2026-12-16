@@ -15,6 +15,7 @@
 #endif
 #include "gos_input.h"
 #include "gos_touch.h"
+#include "gos_overlay.h"
 #include "gos_screen_keyboard.h"
 #include "android_data.h"
 #include "gos_logfile.h"
@@ -593,6 +594,8 @@ static void process_events( bool sample, bool reset ) {
         gos_screen_keyboard::sample(g_logic_since_sample);
         g_logic_since_sample = false;
         input::updateKeyboardState();
+        // an open overlay screen takes them all
+        gos_overlay::sample();
     }
 }
 
@@ -926,6 +929,9 @@ int main(int argc, char** argv)
     bool stepped = false;
     bool input_used = true;     // the last input sample went to a game step
 
+    if(mc2::gate::get<"MC2_OVERLAY_TEST">())
+        gos_overlay::openTest();
+
     while( !g_exit ) {
 
 		uint64_t start_tick = timing::gettickcount();
@@ -963,6 +969,7 @@ int main(int argc, char** argv)
                 gos_RenderUpdateDebugInput();
             } else {
                 Environment.DoGameLogic();
+                gos_overlay::update();
                 g_logic_since_sample = true;
             }
         }

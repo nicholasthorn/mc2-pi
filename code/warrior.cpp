@@ -105,6 +105,7 @@
 
 #include"platform_windows.h"
 #include<utils/str_bounded.h>
+#include"pilotname.h"
 
 enum {
 	T_A = 0,
@@ -1012,7 +1013,8 @@ long MechWarrior::init (FitIniFile* warriorFile) {
 	if (result != NO_ERR)
 		descID = -1;
 
-	cLoadString( descID, name, MAXLEN_PILOT_NAME - 1);
+	static_assert( MAX_DISPLAY_NAME == MAXLEN_PILOT_NAME - 1, "see pilotname.h" );
+	pilotDisplayName( *warriorFile, descID, name, MAXLEN_PILOT_NAME - 1);
 		
 	result = warriorFile->readIdInt("NameIndex", nameIndex);
 	if (result != NO_ERR)

@@ -128,6 +128,7 @@
 
 #include "../resource.h"
 #include"tonnagetable.h"
+#include<utils/str_bounded.h>
 #include"called_shot_floor.h"
 #include"game_rules.h"
 #include"weapon_ranges.h"
@@ -5808,7 +5809,9 @@ long BattleMech::update (void)
 	if ( getTeam() == Team::home )
 	{
 		((ObjectAppearance*)appearance)->pilotNameID = getPilot()->descID;
-		((ObjectAppearance*)appearance)->pilotName[0] = 0;
+		// the pilot's own name, as loaded: a campaign pilot's DisplayName has
+		// no string id (pilotname.h); for a stock pilot it is the same text
+		copyBounded( ((ObjectAppearance*)appearance)->pilotName, getPilot()->getName() );
 		appearance->setMechName( variantName );
 	}
 	else if ( MPlayer )
@@ -5816,7 +5819,10 @@ long BattleMech::update (void)
 		strcpy( ((ObjectAppearance*)appearance)->pilotName, (commanderId > -1) ? MPlayer->playerInfo[commanderId].name : " " );
 	}
 	else
+	{
 		((ObjectAppearance*)appearance)->pilotNameID = -1;
+		((ObjectAppearance*)appearance)->pilotName[0] = 0;	// it may have been ours
+	}
 
 	if (isDestroyed() || isDisabled())
 		setTangible(false);
@@ -6115,6 +6121,9 @@ long BattleMech::update (void)
 		updatePathLock(false);
 	
 		((ObjectAppearance*)appearance)->pilotNameID = IDS_NOPILOT;
+		// the label draws pilotName before the id
+		if ( getTeam() == Team::home )
+			((ObjectAppearance*)appearance)->pilotName[0] = 0;
 		//--------------------------------------------------------
 		//We are disabled now.  Stop trying to animate, dammit!
 		control.settings.mech.gestureGoal = -1;

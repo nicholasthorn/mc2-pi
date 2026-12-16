@@ -152,7 +152,7 @@ void sample(bool gameUpdated)
         const input::KeyState state = mi->button_state_[b];
         if(state == input::KS_PRESSED)
             pressed |= 1u << b;
-        if(state == input::KS_PRESSED || state == input::KS_HELD)
+        if(input::isDown(state))
             down |= 1u << b;
     }
     float x = 0.0f, y = 0.0f;

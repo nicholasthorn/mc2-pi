@@ -41,7 +41,7 @@ namespace MidLevelRenderer {
 			 SetDrawData 
 				(
 					GOSVertexPool*,
-					Stuff::Matrix4D*,
+					glm::mat4*,
 					MLRClippingState&,
 					MLRState&
 				);
@@ -69,7 +69,7 @@ namespace MidLevelRenderer {
 				{ Check_Object(this); Check_Object(stream); *stream << red << green << blue << alpha; }
 
 		inline void
-			AddCoord(Stuff::Point3D coord)
+			AddCoord(glm::vec3 coord)
 				{ Check_Object(this); Check_Object(stream); *stream << coord; }
 
 		inline void

@@ -366,6 +366,43 @@ namespace Stuff {
 				return *this;
 			}
 
+		// G5 (planning/future-features/STUFF-TO-GLM.md): the point products on glm types, the Stuff bodies of
+		// Multiply(const Point3D&, const Matrix4D&) and MultiplySetClip below (C branches), in the same order: glm's
+		// m[c][r] is Stuff's m(r, c). From the Vulkan remaster's vector4d.hpp.
+		Vector4D& MultiplyPoint(
+			const glm::vec3 &v,
+			const glm::mat4 &m
+		)
+			{
+				x = v.x*m[0][0] + v.y*m[0][1] + v.z*m[0][2] + m[0][3];
+				y = v.x*m[1][0] + v.y*m[1][1] + v.z*m[1][2] + m[1][3];
+				z = v.x*m[2][0] + v.y*m[2][1] + v.z*m[2][2] + m[2][3];
+				w = v.x*m[3][0] + v.y*m[3][1] + v.z*m[3][2] + m[3][3];
+				return *this;
+			}
+		Vector4D& MultiplySetClip(
+			const glm::vec3 &v,
+			const glm::mat4 &m,
+			int *clipper
+		)
+			{
+				MultiplyPoint(v, m);
+				*clipper = 0;
+				if(w <= z)
+					*clipper |= 32;
+				if(z < 0.0f)
+					*clipper |= 16;
+				if(x < 0.0f)
+					*clipper |= 8;
+				if(w < x)
+					*clipper |= 4;
+				if(y < 0.0f)
+					*clipper |= 2;
+				if(w < y)
+					*clipper |= 1;
+				return *this;
+			}
+
 		Vector4D& MultiplySetClip(
 			const Point3D &v,
 			const Matrix4D &m,

@@ -77,6 +77,7 @@
 #ifndef GVACTOR_H
 #include"gvactor.h"
 #endif
+#include "math/stuff_glm_bridge.h"
 
 //-------------------------------------------------------------------------------
 // Static Globals
@@ -2442,11 +2443,11 @@ long Mech3DAppearance::render (long depthFixup)
 					{
 						if (rightFootPoofDraw[i] && rightDustPoofEffect[i] && rightDustPoofEffect[i]->IsExecuted())
 						{
-							Stuff::LinearMatrix4D 	shapeOrigin;
-							Stuff::LinearMatrix4D	localToWorld;
+							glm::mat4 	shapeOrigin;
+							glm::mat4	localToWorld;
 							
-							shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-							shapeOrigin.BuildTranslation(rFootPosition[i]);
+							mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+							mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(rFootPosition[i]));
 							
 							drawInfo.m_parentToWorld = &shapeOrigin;
 					 
@@ -2456,11 +2457,11 @@ long Mech3DAppearance::render (long depthFixup)
 						
 						if (leftFootPoofDraw[i] && leftDustPoofEffect[i] && leftDustPoofEffect[i]->IsExecuted())
 						{
-							Stuff::LinearMatrix4D 	shapeOrigin;
-							Stuff::LinearMatrix4D	localToWorld;
+							glm::mat4 	shapeOrigin;
+							glm::mat4	localToWorld;
 							
-							shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-							shapeOrigin.BuildTranslation(lFootPosition[i]);
+							mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+							mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(lFootPosition[i]));
 							
 							// cppcheck-suppress invalidLifetime ; drawInfo is re-pointed at this block's own matrix before Draw(), which copies it
 							drawInfo.m_parentToWorld = &shapeOrigin;
@@ -2477,21 +2478,21 @@ long Mech3DAppearance::render (long depthFixup)
 					Stuff::Vector3D jumpNodePos = getNodePosition(jumpNodeId);
 					
 					Stuff::Point3D			actualPosition;
-					Stuff::LinearMatrix4D 	shapeOrigin;
-					Stuff::LinearMatrix4D	localToWorld;
-					Stuff::LinearMatrix4D	localResult;
+					glm::mat4 	shapeOrigin;
+					glm::mat4	localToWorld;
+					glm::mat4	localResult;
 					
 					actualPosition.x = -jumpNodePos.x;
 					actualPosition.y = jumpNodePos.z;
 					actualPosition.z = jumpNodePos.y;
 					
- 					shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-					shapeOrigin.BuildTranslation(actualPosition);
+ 					mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+					mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(actualPosition));
 					
-					Stuff::UnitQuaternion effectRot;
-					effectRot = Stuff::EulerAngles(JUMP_PITCH * DEGREES_TO_RADS,rotation * DEGREES_TO_RADS,0.0f);
-					localToWorld.Multiply(gosFX::Effect_Against_Motion,effectRot);
-					localResult.Multiply(localToWorld,shapeOrigin);
+					glm::quat effectRot;
+					effectRot = mc2::math::quatFromEuler(mc2::math::Euler(JUMP_PITCH * DEGREES_TO_RADS,rotation * DEGREES_TO_RADS,0.0f));
+					localToWorld = mc2::math::multiply(gosFX::Effect_Against_Motion, effectRot);
+					localResult = mc2::math::multiplyAffine(localToWorld, shapeOrigin);
 					
  					drawInfo.m_parentToWorld = &localResult;
 					if (!MLRVertexLimitReached)
@@ -2502,9 +2503,9 @@ long Mech3DAppearance::render (long depthFixup)
 				// Arm Blown FX
 				if (leftShoulderBoom)
 				{
-					Stuff::LinearMatrix4D 	shapeOrigin;
-					Stuff::LinearMatrix4D	localToWorld;
-					Stuff::LinearMatrix4D	localResult;
+					glm::mat4 	shapeOrigin;
+					glm::mat4	localToWorld;
+					glm::mat4	localResult;
 							
 					if (leftArmNodeIndex == -1)
 						leftArmNodeIndex = mechShape->GetNodeNameId("joint_luarm");
@@ -2514,13 +2515,13 @@ long Mech3DAppearance::render (long depthFixup)
 					leftShoulderPos.y = leftNodePos.z;
 					leftShoulderPos.z = leftNodePos.y;
 		
- 					shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-					shapeOrigin.BuildTranslation(leftShoulderPos);
+ 					mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+					mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(leftShoulderPos));
 							
-					Stuff::UnitQuaternion effectRot;
-					effectRot = Stuff::EulerAngles(0.0f,rotation * DEGREES_TO_RADS,0.0f);
-					localToWorld.Multiply(gosFX::Effect_Against_Motion,effectRot);
-					localResult.Multiply(localToWorld,shapeOrigin);
+					glm::quat effectRot;
+					effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,rotation * DEGREES_TO_RADS,0.0f));
+					localToWorld = mc2::math::multiply(gosFX::Effect_Against_Motion, effectRot);
+					localResult = mc2::math::multiplyAffine(localToWorld, shapeOrigin);
 					
  					// cppcheck-suppress invalidLifetime ; drawInfo is re-pointed at this block's own matrix before Draw(), which copies it
  					drawInfo.m_parentToWorld = &localResult;
@@ -2530,9 +2531,9 @@ long Mech3DAppearance::render (long depthFixup)
 				
 				if (rightShoulderBoom)
 				{
-					Stuff::LinearMatrix4D 	shapeOrigin;
-					Stuff::LinearMatrix4D	localToWorld;
-					Stuff::LinearMatrix4D	localResult;
+					glm::mat4 	shapeOrigin;
+					glm::mat4	localToWorld;
+					glm::mat4	localResult;
 							
 					if (rightArmNodeIndex == -1)
 						rightArmNodeIndex = mechShape->GetNodeNameId("joint_ruarm");
@@ -2542,13 +2543,13 @@ long Mech3DAppearance::render (long depthFixup)
 					rightShoulderPos.y = rightNodePos.z;
 					rightShoulderPos.z = rightNodePos.y;
 					
- 					shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-					shapeOrigin.BuildTranslation(rightShoulderPos);
+ 					mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+					mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(rightShoulderPos));
 							
-					Stuff::UnitQuaternion effectRot;
-					effectRot = Stuff::EulerAngles(0.0f,rotation * DEGREES_TO_RADS,0.0f);
-					localToWorld.Multiply(gosFX::Effect_Against_Motion,effectRot);
-					localResult.Multiply(localToWorld,shapeOrigin);
+					glm::quat effectRot;
+					effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,rotation * DEGREES_TO_RADS,0.0f));
+					localToWorld = mc2::math::multiply(gosFX::Effect_Against_Motion, effectRot);
+					localResult = mc2::math::multiplyAffine(localToWorld, shapeOrigin);
 					
  					// cppcheck-suppress invalidLifetime ; drawInfo is re-pointed at this block's own matrix before Draw(), which copies it
  					drawInfo.m_parentToWorld = &localResult;
@@ -2560,8 +2561,8 @@ long Mech3DAppearance::render (long depthFixup)
 				// All other FXs
 				if (isSmoking != -1)
 				{
-					Stuff::LinearMatrix4D 	shapeOrigin;
-					Stuff::LinearMatrix4D	localToWorld;
+					glm::mat4 	shapeOrigin;
+					glm::mat4	localToWorld;
 							
 					Stuff::Vector3D smokeNodePos = getNodePosition(0);
 					Stuff::Point3D smokePos;
@@ -2569,8 +2570,8 @@ long Mech3DAppearance::render (long depthFixup)
 					smokePos.y = smokeNodePos.z;
 					smokePos.z = smokeNodePos.y;
 					
-					shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-					shapeOrigin.BuildTranslation(smokePos);
+					mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+					mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(smokePos));
 							
 					// cppcheck-suppress invalidLifetime ; drawInfo is re-pointed at this block's own matrix before Draw(), which copies it
 					drawInfo.m_parentToWorld = &shapeOrigin;
@@ -2589,27 +2590,27 @@ long Mech3DAppearance::render (long depthFixup)
 				
 				if (waterWake && isWaking && (currentGestureId != 20))	//Do NOT draw wake if we are jumping.  keep calcing it, though!
 				{
-					Stuff::LinearMatrix4D 	shapeOrigin;
-					Stuff::LinearMatrix4D	localToWorld;
-					Stuff::LinearMatrix4D	localResult;
+					glm::mat4 	shapeOrigin;
+					glm::mat4	localToWorld;
+					glm::mat4	localResult;
 							
 					Stuff::Point3D wakePos;
 					wakePos.x = -position.x;
 					wakePos.y = Terrain::waterElevation;
 					wakePos.z = position.y;
 					
-					shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-					shapeOrigin.BuildTranslation(wakePos);
+					mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+					mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(wakePos));
 							
-					Stuff::UnitQuaternion effectRot;
-					effectRot = Stuff::EulerAngles(90.0f * DEGREES_TO_RADS,rotation * DEGREES_TO_RADS,0.0f);
+					glm::quat effectRot;
+					effectRot = mc2::math::quatFromEuler(mc2::math::Euler(90.0f * DEGREES_TO_RADS,rotation * DEGREES_TO_RADS,0.0f));
 
 					if (!inReverse)
-						localToWorld.Multiply(gosFX::Effect_Against_Motion,effectRot);
+						localToWorld = mc2::math::multiply(gosFX::Effect_Against_Motion, effectRot);
 					else
-						localToWorld.Multiply(gosFX::Effect_Into_Motion,effectRot);
+						localToWorld = mc2::math::multiply(gosFX::Effect_Into_Motion, effectRot);
 
-					localResult.Multiply(localToWorld,shapeOrigin);
+					localResult = mc2::math::multiplyAffine(localToWorld, shapeOrigin);
 		
  					drawInfo.m_parentToWorld = &localResult;
 					if (!MLRVertexLimitReached)
@@ -2618,23 +2619,23 @@ long Mech3DAppearance::render (long depthFixup)
 				
 				if (isDusting && helicopterDustCloud)
 				{
-					Stuff::LinearMatrix4D 	shapeOrigin;
-					Stuff::LinearMatrix4D	localToWorld;
-					Stuff::LinearMatrix4D	localResult;
+					glm::mat4 	shapeOrigin;
+					glm::mat4	localToWorld;
+					glm::mat4	localResult;
 							
 					Stuff::Point3D wakePos;
 					wakePos.x = -position.x;
 					wakePos.y = position.z;
 					wakePos.z = position.y;
 					
-					shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-					shapeOrigin.BuildTranslation(wakePos);
+					mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+					mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(wakePos));
 							
 					/*
-					Stuff::UnitQuaternion effectRot;
-					effectRot = Stuff::EulerAngles(0.0f,rotation * DEGREES_TO_RADS,0.0f);
-					localToWorld.Multiply(gosFX::Effect_Against_Motion,effectRot);
-					localResult.Multiply(localToWorld,shapeOrigin);
+					glm::quat effectRot;
+					effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,rotation * DEGREES_TO_RADS,0.0f));
+					localToWorld = mc2::math::multiply(gosFX::Effect_Against_Motion, effectRot);
+					localResult = mc2::math::multiplyAffine(localToWorld, shapeOrigin);
 					*/
 		
  					// cppcheck-suppress invalidLifetime ; drawInfo is re-pointed at this block's own matrix before Draw(), which copies it
@@ -2785,21 +2786,21 @@ long Mech3DAppearance::render (long depthFixup)
 			drawInfo.m_state = mlrState;
 			drawInfo.m_clippingFlags = 0x0;
  		
-			Stuff::LinearMatrix4D 	shapeOrigin;
-			Stuff::LinearMatrix4D	localToWorld;
-			Stuff::LinearMatrix4D	localResult;
+			glm::mat4 	shapeOrigin;
+			glm::mat4	localToWorld;
+			glm::mat4	localResult;
 					
 			rightShoulderPos.x = -rightArmPos.x;
 			rightShoulderPos.y = rightArmPos.z;
 			rightShoulderPos.z = rightArmPos.y;
 			
-			shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-			shapeOrigin.BuildTranslation(rightShoulderPos);
+			mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+			mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(rightShoulderPos));
 					
-			Stuff::UnitQuaternion effectRot;
-			effectRot = Stuff::EulerAngles(0.0f,rotation * DEGREES_TO_RADS,0.0f);
-			localToWorld.Multiply(gosFX::Effect_Against_Motion,effectRot);
-			localResult.Multiply(localToWorld,shapeOrigin);
+			glm::quat effectRot;
+			effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,rotation * DEGREES_TO_RADS,0.0f));
+			localToWorld = mc2::math::multiply(gosFX::Effect_Against_Motion, effectRot);
+			localResult = mc2::math::multiplyAffine(localToWorld, shapeOrigin);
 			
 			drawInfo.m_parentToWorld = &localResult;
 			if (!MLRVertexLimitReached)
@@ -2827,21 +2828,21 @@ long Mech3DAppearance::render (long depthFixup)
 			drawInfo.m_state = mlrState;
 			drawInfo.m_clippingFlags = 0x0;
 				
- 			Stuff::LinearMatrix4D 	shapeOrigin;
-			Stuff::LinearMatrix4D	localToWorld;
-			Stuff::LinearMatrix4D	localResult;
+ 			glm::mat4 	shapeOrigin;
+			glm::mat4	localToWorld;
+			glm::mat4	localResult;
 					
 			leftShoulderPos.x = -leftArmPos.x;
 			leftShoulderPos.y = leftArmPos.z;
 			leftShoulderPos.z = leftArmPos.y;
 			
-			shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-			shapeOrigin.BuildTranslation(leftShoulderPos);
+			mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+			mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(leftShoulderPos));
 					
-			Stuff::UnitQuaternion effectRot;
-			effectRot = Stuff::EulerAngles(0.0f,rotation * DEGREES_TO_RADS,0.0f);
-			localToWorld.Multiply(gosFX::Effect_Against_Motion,effectRot);
-			localResult.Multiply(localToWorld,shapeOrigin);
+			glm::quat effectRot;
+			effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,rotation * DEGREES_TO_RADS,0.0f));
+			localToWorld = mc2::math::multiply(gosFX::Effect_Against_Motion, effectRot);
+			localResult = mc2::math::multiplyAffine(localToWorld, shapeOrigin);
 			
 			drawInfo.m_parentToWorld = &localResult;
 			if (!MLRVertexLimitReached)
@@ -3201,15 +3202,15 @@ void Mech3DAppearance::updateGeometry (void)
 			if (rightDustPoofEffect[currentRightPoof] && (currentGestureId != 13))
 			{
 				Stuff::Point3D			actualPosition;
-				Stuff::LinearMatrix4D 	shapeOrigin;
-				Stuff::LinearMatrix4D	localToWorld;
+				glm::mat4 	shapeOrigin;
+				glm::mat4	localToWorld;
 				
 				rFootPosition[currentRightPoof].x = -rFootPos.x;
 				rFootPosition[currentRightPoof].y = rFootPos.z;
 				rFootPosition[currentRightPoof].z = rFootPos.y;
 				
-				shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-				shapeOrigin.BuildTranslation(rFootPosition[currentRightPoof]);
+				mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+				mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(rFootPosition[currentRightPoof]));
 				
 				gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&shapeOrigin,NULL);
 				rightDustPoofEffect[currentRightPoof]->Start(&info);
@@ -3235,15 +3236,15 @@ void Mech3DAppearance::updateGeometry (void)
 			if (rightDustPoofEffect[currentRightPoof] && (currentGestureId != 13))
 			{
 				Stuff::Point3D			actualPosition;
-				Stuff::LinearMatrix4D 	shapeOrigin;
-				Stuff::LinearMatrix4D	localToWorld;
+				glm::mat4 	shapeOrigin;
+				glm::mat4	localToWorld;
 				
 				rFootPosition[currentRightPoof].x = -rFootPos.x;
 				rFootPosition[currentRightPoof].y = rFootPos.z;
 				rFootPosition[currentRightPoof].z = rFootPos.y;
 				
-				shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-				shapeOrigin.BuildTranslation(rFootPosition[currentRightPoof]);
+				mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+				mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(rFootPosition[currentRightPoof]));
 				
 				gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&shapeOrigin,NULL);
 				rightDustPoofEffect[currentRightPoof]->Start(&info);
@@ -3283,15 +3284,15 @@ void Mech3DAppearance::updateGeometry (void)
 			if (leftDustPoofEffect[currentLeftPoof] && (currentGestureId != 13))
 			{
 				Stuff::Point3D			actualPosition;
-				Stuff::LinearMatrix4D 	shapeOrigin;
-				Stuff::LinearMatrix4D	localToWorld;
+				glm::mat4 	shapeOrigin;
+				glm::mat4	localToWorld;
 				
 				lFootPosition[currentLeftPoof].x = -lFootPos.x;
 				lFootPosition[currentLeftPoof].y = lFootPos.z;
 				lFootPosition[currentLeftPoof].z = lFootPos.y;
 				
-				shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-				shapeOrigin.BuildTranslation(lFootPosition[currentLeftPoof]);
+				mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+				mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(lFootPosition[currentLeftPoof]));
 				
 				gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&shapeOrigin,NULL);
 				leftDustPoofEffect[currentLeftPoof]->Start(&info);
@@ -3317,15 +3318,15 @@ void Mech3DAppearance::updateGeometry (void)
 			if (leftDustPoofEffect[currentLeftPoof] && (currentGestureId != 13))
 			{
 				Stuff::Point3D			actualPosition;
-				Stuff::LinearMatrix4D 	shapeOrigin;
-				Stuff::LinearMatrix4D	localToWorld;
+				glm::mat4 	shapeOrigin;
+				glm::mat4	localToWorld;
 				
 				lFootPosition[currentLeftPoof].x = -lFootPos.x;
 				lFootPosition[currentLeftPoof].y = lFootPos.z;
 				lFootPosition[currentLeftPoof].z = lFootPos.y;
 				
-				shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-				shapeOrigin.BuildTranslation(lFootPosition[currentLeftPoof]);
+				mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+				mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(lFootPosition[currentLeftPoof]));
 				
 				gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&shapeOrigin,NULL);
 				leftDustPoofEffect[currentLeftPoof]->Start(&info);
@@ -3391,21 +3392,21 @@ void Mech3DAppearance::updateGeometry (void)
 		Stuff::Vector3D jumpNodePos = getNodePosition(jumpNodeId);
 		
 		Stuff::Point3D			actualPosition;
-		Stuff::LinearMatrix4D 	shapeOrigin;
-		Stuff::LinearMatrix4D	localToWorld;
-		Stuff::LinearMatrix4D	localResult;
+		glm::mat4 	shapeOrigin;
+		glm::mat4	localToWorld;
+		glm::mat4	localResult;
 		
 		actualPosition.x = -jumpNodePos.x;
 		actualPosition.y = jumpNodePos.z;
 		actualPosition.z = jumpNodePos.y;
 		
-		shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-		shapeOrigin.BuildTranslation(actualPosition);
+		mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+		mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(actualPosition));
 		
-		Stuff::UnitQuaternion effectRot;
-		effectRot = Stuff::EulerAngles(JUMP_PITCH * DEGREES_TO_RADS,rotation * DEGREES_TO_RADS,0.0f);
-		localToWorld.Multiply(gosFX::Effect_Against_Motion,effectRot);
-		localResult.Multiply(localToWorld,shapeOrigin);
+		glm::quat effectRot;
+		effectRot = mc2::math::quatFromEuler(mc2::math::Euler(JUMP_PITCH * DEGREES_TO_RADS,rotation * DEGREES_TO_RADS,0.0f));
+		localToWorld = mc2::math::multiply(gosFX::Effect_Against_Motion, effectRot);
+		localResult = mc2::math::multiplyAffine(localToWorld, shapeOrigin);
 					
  		gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&localResult,NULL);
 		jumpJetEffect->Start(&info);
@@ -3419,13 +3420,13 @@ void Mech3DAppearance::updateGeometry (void)
 	{
 		if (rightFootPoofDraw[i] && rightDustPoofEffect[i] && rightDustPoofEffect[i]->IsExecuted())
 		{
-			Stuff::LinearMatrix4D 	shapeOrigin;
-			Stuff::LinearMatrix4D 	localToWorld;
+			glm::mat4 	shapeOrigin;
+			glm::mat4 	localToWorld;
 				
-			shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-			shapeOrigin.BuildTranslation(rFootPosition[i]);
+			mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+			mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(rFootPosition[i]));
 	
-			Stuff::OBB boundingBox;
+			mc2::math::Obb boundingBox;
 			gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&shapeOrigin,&boundingBox);
 	
 			bool result = rightDustPoofEffect[i]->Execute(&info);
@@ -3437,13 +3438,13 @@ void Mech3DAppearance::updateGeometry (void)
 		
 		if (leftFootPoofDraw[i] && leftDustPoofEffect[i] && leftDustPoofEffect[i]->IsExecuted())
 		{
-			Stuff::LinearMatrix4D 	shapeOrigin;
-			Stuff::LinearMatrix4D 	localToWorld;
+			glm::mat4 	shapeOrigin;
+			glm::mat4 	localToWorld;
 				
-			shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-			shapeOrigin.BuildTranslation(lFootPosition[i]);
+			mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+			mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(lFootPosition[i]));
 	
-			Stuff::OBB boundingBox;
+			mc2::math::Obb boundingBox;
 			gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&shapeOrigin,&boundingBox);
 	
 			bool result = leftDustPoofEffect[i]->Execute(&info);
@@ -3460,23 +3461,23 @@ void Mech3DAppearance::updateGeometry (void)
 		Stuff::Vector3D jumpNodePos = getNodePosition(jumpNodeId);
 		
 		Stuff::Point3D			actualPosition;
-		Stuff::LinearMatrix4D 	shapeOrigin;
-		Stuff::LinearMatrix4D	localToWorld;
-		Stuff::LinearMatrix4D	localResult;
+		glm::mat4 	shapeOrigin;
+		glm::mat4	localToWorld;
+		glm::mat4	localResult;
 		
 		actualPosition.x = -jumpNodePos.x;
 		actualPosition.y = jumpNodePos.z;
 		actualPosition.z = jumpNodePos.y;
 		
-		shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-		shapeOrigin.BuildTranslation(actualPosition);
+		mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+		mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(actualPosition));
 		
-		Stuff::UnitQuaternion effectRot;
-		effectRot = Stuff::EulerAngles(JUMP_PITCH * DEGREES_TO_RADS,rotation * DEGREES_TO_RADS,0.0f);
-		localToWorld.Multiply(gosFX::Effect_Against_Motion,effectRot);
-		localResult.Multiply(localToWorld,shapeOrigin);
+		glm::quat effectRot;
+		effectRot = mc2::math::quatFromEuler(mc2::math::Euler(JUMP_PITCH * DEGREES_TO_RADS,rotation * DEGREES_TO_RADS,0.0f));
+		localToWorld = mc2::math::multiply(gosFX::Effect_Against_Motion, effectRot);
+		localResult = mc2::math::multiplyAffine(localToWorld, shapeOrigin);
 					
- 		Stuff::OBB boundingBox;
+ 		mc2::math::Obb boundingBox;
    		gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&localResult,&boundingBox);
 		jumpJetEffect->Execute(&info);
 	}
@@ -3491,9 +3492,9 @@ void Mech3DAppearance::updateGeometry (void)
 	// Arm Blown FX
 	if (leftShoulderBoom)
 	{
-		Stuff::LinearMatrix4D 	shapeOrigin;
-		Stuff::LinearMatrix4D	localToWorld;
-		Stuff::LinearMatrix4D	localResult;
+		glm::mat4 	shapeOrigin;
+		glm::mat4	localToWorld;
+		glm::mat4	localResult;
 				
 		if (leftArmNodeIndex == -1)
 			leftArmNodeIndex = mechShape->GetNodeNameId("joint_luarm");
@@ -3503,15 +3504,15 @@ void Mech3DAppearance::updateGeometry (void)
 		leftShoulderPos.y = leftNodePos.z;
 		leftShoulderPos.z = leftNodePos.y;
 		
-		shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-		shapeOrigin.BuildTranslation(leftShoulderPos);
+		mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+		mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(leftShoulderPos));
 				
-		Stuff::UnitQuaternion effectRot;
-		effectRot = Stuff::EulerAngles(0.0f,rotation * DEGREES_TO_RADS,0.0f);
-		localToWorld.Multiply(gosFX::Effect_Against_Motion,effectRot);
-		localResult.Multiply(localToWorld,shapeOrigin);
+		glm::quat effectRot;
+		effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,rotation * DEGREES_TO_RADS,0.0f));
+		localToWorld = mc2::math::multiply(gosFX::Effect_Against_Motion, effectRot);
+		localResult = mc2::math::multiplyAffine(localToWorld, shapeOrigin);
 		
- 		Stuff::OBB boundingBox;
+ 		mc2::math::Obb boundingBox;
 		gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&localResult,&boundingBox);
 		bool result = leftShoulderBoom->Execute(&info);
 		if (!result)
@@ -3524,9 +3525,9 @@ void Mech3DAppearance::updateGeometry (void)
 	
 	if (rightShoulderBoom)
 	{
-		Stuff::LinearMatrix4D 	shapeOrigin;
-		Stuff::LinearMatrix4D	localToWorld;
-		Stuff::LinearMatrix4D	localResult;
+		glm::mat4 	shapeOrigin;
+		glm::mat4	localToWorld;
+		glm::mat4	localResult;
 				
 		if (rightArmNodeIndex == -1)
 			rightArmNodeIndex = mechShape->GetNodeNameId("joint_ruarm");
@@ -3536,15 +3537,15 @@ void Mech3DAppearance::updateGeometry (void)
 		rightShoulderPos.y = rightNodePos.z;
 		rightShoulderPos.z = rightNodePos.y;
 		
- 		shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-		shapeOrigin.BuildTranslation(rightShoulderPos);
+ 		mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+		mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(rightShoulderPos));
 				
-		Stuff::UnitQuaternion effectRot;
-		effectRot = Stuff::EulerAngles(0.0f,rotation * DEGREES_TO_RADS,0.0f);
-		localToWorld.Multiply(gosFX::Effect_Against_Motion,effectRot);
-		localResult.Multiply(localToWorld,shapeOrigin);
+		glm::quat effectRot;
+		effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,rotation * DEGREES_TO_RADS,0.0f));
+		localToWorld = mc2::math::multiply(gosFX::Effect_Against_Motion, effectRot);
+		localResult = mc2::math::multiplyAffine(localToWorld, shapeOrigin);
 		
- 		Stuff::OBB boundingBox;
+ 		mc2::math::Obb boundingBox;
 		gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&localResult,&boundingBox);
 		bool result = rightShoulderBoom->Execute(&info);
 		if (!result)
@@ -3559,8 +3560,8 @@ void Mech3DAppearance::updateGeometry (void)
 	// All other effects
 	if ((criticalSmoke && (isSmoking > 0)) || (smokeEffect && (isSmoking == 0)))
 	{
-		Stuff::LinearMatrix4D 	shapeOrigin;
-		Stuff::LinearMatrix4D	localToWorld;
+		glm::mat4 	shapeOrigin;
+		glm::mat4	localToWorld;
 				
 		Stuff::Vector3D smokeNodePos = getNodePosition(0);
 		Stuff::Point3D smokePos;
@@ -3568,10 +3569,10 @@ void Mech3DAppearance::updateGeometry (void)
 		smokePos.y = smokeNodePos.z;
 		smokePos.z = smokeNodePos.y;
 		
- 		shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-		shapeOrigin.BuildTranslation(smokePos);
+ 		mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+		mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(smokePos));
 				
-		Stuff::OBB boundingBox;
+		mc2::math::Obb boundingBox;
 		gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&shapeOrigin,&boundingBox);
 		
 		if (isSmoking > 0)
@@ -3598,27 +3599,27 @@ void Mech3DAppearance::updateGeometry (void)
 			waterWake->SetExecuteOn();
 		}
 		
- 		Stuff::LinearMatrix4D 	shapeOrigin;
-		Stuff::LinearMatrix4D	localToWorld;
-		Stuff::LinearMatrix4D	localResult;
+ 		glm::mat4 	shapeOrigin;
+		glm::mat4	localToWorld;
+		glm::mat4	localResult;
 				
 		Stuff::Point3D wakePos;
 		wakePos.x = -position.x;
 		wakePos.y = Terrain::waterElevation;
 		wakePos.z = position.y;
 		
- 		shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-		shapeOrigin.BuildTranslation(wakePos);
+ 		mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+		mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(wakePos));
 				
-		Stuff::UnitQuaternion effectRot;
-		effectRot = Stuff::EulerAngles(90.0f * DEGREES_TO_RADS,rotation * DEGREES_TO_RADS,0.0f);
+		glm::quat effectRot;
+		effectRot = mc2::math::quatFromEuler(mc2::math::Euler(90.0f * DEGREES_TO_RADS,rotation * DEGREES_TO_RADS,0.0f));
 		if (!inReverse)
-			localToWorld.Multiply(gosFX::Effect_Against_Motion,effectRot);
+			localToWorld = mc2::math::multiply(gosFX::Effect_Against_Motion, effectRot);
 		else
-			localToWorld.Multiply(gosFX::Effect_Into_Motion,effectRot);
-		localResult.Multiply(localToWorld,shapeOrigin);
+			localToWorld = mc2::math::multiply(gosFX::Effect_Into_Motion, effectRot);
+		localResult = mc2::math::multiplyAffine(localToWorld, shapeOrigin);
 		
- 		Stuff::OBB boundingBox;
+ 		mc2::math::Obb boundingBox;
 		gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&localResult,&boundingBox);
 		
 		waterWake->Execute(&info);
@@ -3626,26 +3627,26 @@ void Mech3DAppearance::updateGeometry (void)
 	
 	if (helicopterDustCloud && isDusting)
 	{
- 		Stuff::LinearMatrix4D 	shapeOrigin;
-		Stuff::LinearMatrix4D	localToWorld;
-		Stuff::LinearMatrix4D	localResult;
+ 		glm::mat4 	shapeOrigin;
+		glm::mat4	localToWorld;
+		glm::mat4	localResult;
 				
 		Stuff::Point3D wakePos;
 		wakePos.x = -position.x;
 		wakePos.y = position.z;
 		wakePos.z = position.y;
 		
- 		shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-		shapeOrigin.BuildTranslation(wakePos);
+ 		mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+		mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(wakePos));
 				
 		/*
-		Stuff::UnitQuaternion effectRot;
-		effectRot = Stuff::EulerAngles(0.0f,rotation * DEGREES_TO_RADS,0.0f);
-		localToWorld.Multiply(gosFX::Effect_Against_Motion,effectRot);
-		localResult.Multiply(localToWorld,shapeOrigin);
+		glm::quat effectRot;
+		effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,rotation * DEGREES_TO_RADS,0.0f));
+		localToWorld = mc2::math::multiply(gosFX::Effect_Against_Motion, effectRot);
+		localResult = mc2::math::multiplyAffine(localToWorld, shapeOrigin);
 		*/
 		
- 		Stuff::OBB boundingBox;
+ 		mc2::math::Obb boundingBox;
 		gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&shapeOrigin,&boundingBox);
 		
 		bool result = helicopterDustCloud->Execute(&info);
@@ -4246,23 +4247,23 @@ long Mech3DAppearance::update (bool animate)
 			
 		if (leftArmSmoke)
 		{
-			Stuff::LinearMatrix4D 	shapeOrigin;
-			Stuff::LinearMatrix4D	localToWorld;
-			Stuff::LinearMatrix4D	localResult;
+			glm::mat4 	shapeOrigin;
+			glm::mat4	localToWorld;
+			glm::mat4	localResult;
 					
 			leftShoulderPos.x = -leftArmPos.x;
 			leftShoulderPos.y = leftArmPos.z;
 			leftShoulderPos.z = leftArmPos.y;
 			
-			shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-			shapeOrigin.BuildTranslation(leftShoulderPos);
+			mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+			mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(leftShoulderPos));
 					
-			Stuff::UnitQuaternion effectRot;
-			effectRot = Stuff::EulerAngles(0.0f,rotation * DEGREES_TO_RADS,0.0f);
-			localToWorld.Multiply(gosFX::Effect_Against_Motion,effectRot);
-			localResult.Multiply(localToWorld,shapeOrigin);
+			glm::quat effectRot;
+			effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,rotation * DEGREES_TO_RADS,0.0f));
+			localToWorld = mc2::math::multiply(gosFX::Effect_Against_Motion, effectRot);
+			localResult = mc2::math::multiplyAffine(localToWorld, shapeOrigin);
 			
-			Stuff::OBB boundingBox;
+			mc2::math::Obb boundingBox;
 			gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&localResult,&boundingBox);
 			bool result = leftArmSmoke->Execute(&info);
 			if (!result)
@@ -4330,23 +4331,23 @@ long Mech3DAppearance::update (bool animate)
 		
 		if (rightArmSmoke)
 		{
-			Stuff::LinearMatrix4D 	shapeOrigin;
-			Stuff::LinearMatrix4D	localToWorld;
-			Stuff::LinearMatrix4D	localResult;
+			glm::mat4 	shapeOrigin;
+			glm::mat4	localToWorld;
+			glm::mat4	localResult;
 					
 			rightShoulderPos.x = -rightArmPos.x;
 			rightShoulderPos.y = rightArmPos.z;
 			rightShoulderPos.z = rightArmPos.y;
 			
-			shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-			shapeOrigin.BuildTranslation(rightShoulderPos);
+			mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+			mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(rightShoulderPos));
 					
-			Stuff::UnitQuaternion effectRot;
-			effectRot = Stuff::EulerAngles(0.0f,rotation * DEGREES_TO_RADS,0.0f);
-			localToWorld.Multiply(gosFX::Effect_Against_Motion,effectRot);
-			localResult.Multiply(localToWorld,shapeOrigin);
+			glm::quat effectRot;
+			effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,rotation * DEGREES_TO_RADS,0.0f));
+			localToWorld = mc2::math::multiply(gosFX::Effect_Against_Motion, effectRot);
+			localResult = mc2::math::multiplyAffine(localToWorld, shapeOrigin);
 			
-			Stuff::OBB boundingBox;
+			mc2::math::Obb boundingBox;
 			gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&localResult,&boundingBox);
 			bool result = rightArmSmoke->Execute(&info);
 			if (!result)
@@ -4416,21 +4417,21 @@ void Mech3DAppearance::blowLeftArm (void)
 
  	if (leftShoulderBoom)
 	{
-		Stuff::LinearMatrix4D 	shapeOrigin;
-		Stuff::LinearMatrix4D	localToWorld;
-		Stuff::LinearMatrix4D	localResult;
+		glm::mat4 	shapeOrigin;
+		glm::mat4	localToWorld;
+		glm::mat4	localResult;
 				
 		leftShoulderPos.x = -leftNodePos.x;
 		leftShoulderPos.y = leftNodePos.z;
 		leftShoulderPos.z = leftNodePos.y;
 		
- 		shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-		shapeOrigin.BuildTranslation(leftShoulderPos);
+ 		mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+		mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(leftShoulderPos));
 				
-		Stuff::UnitQuaternion effectRot;
-		effectRot = Stuff::EulerAngles(0.0f * DEGREES_TO_RADS,rotation * DEGREES_TO_RADS,0.0f);
-		localToWorld.Multiply(gosFX::Effect_Against_Motion,effectRot);
-		localResult.Multiply(localToWorld,shapeOrigin);
+		glm::quat effectRot;
+		effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f * DEGREES_TO_RADS,rotation * DEGREES_TO_RADS,0.0f));
+		localToWorld = mc2::math::multiply(gosFX::Effect_Against_Motion, effectRot);
+		localResult = mc2::math::multiplyAffine(localToWorld, shapeOrigin);
 		
  		gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&localResult,NULL);
 		leftShoulderBoom->Start(&info);
@@ -4438,21 +4439,21 @@ void Mech3DAppearance::blowLeftArm (void)
 
  	if (leftArmSmoke)
 	{
-		Stuff::LinearMatrix4D 	shapeOrigin;
-		Stuff::LinearMatrix4D	localToWorld;
-		Stuff::LinearMatrix4D	localResult;
+		glm::mat4 	shapeOrigin;
+		glm::mat4	localToWorld;
+		glm::mat4	localResult;
 				
 		leftShoulderPos.x = -leftArmPos.x;
 		leftShoulderPos.y = leftArmPos.z;
 		leftShoulderPos.z = leftArmPos.y;
 		
- 		shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-		shapeOrigin.BuildTranslation(leftShoulderPos);
+ 		mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+		mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(leftShoulderPos));
 				
-		Stuff::UnitQuaternion effectRot;
-		effectRot = Stuff::EulerAngles(0.0f * DEGREES_TO_RADS,rotation * DEGREES_TO_RADS,0.0f);
-		localToWorld.Multiply(gosFX::Effect_Against_Motion,effectRot);
-		localResult.Multiply(localToWorld,shapeOrigin);
+		glm::quat effectRot;
+		effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f * DEGREES_TO_RADS,rotation * DEGREES_TO_RADS,0.0f));
+		localToWorld = mc2::math::multiply(gosFX::Effect_Against_Motion, effectRot);
+		localResult = mc2::math::multiplyAffine(localToWorld, shapeOrigin);
 		
  		gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&localResult,NULL);
 		leftArmSmoke->Start(&info);
@@ -4542,21 +4543,21 @@ void Mech3DAppearance::blowRightArm (void)
 
  	if (rightShoulderBoom)
 	{
-		Stuff::LinearMatrix4D 	shapeOrigin;
-		Stuff::LinearMatrix4D	localToWorld;
-		Stuff::LinearMatrix4D	localResult;
+		glm::mat4 	shapeOrigin;
+		glm::mat4	localToWorld;
+		glm::mat4	localResult;
 				
 		rightShoulderPos.x = -rightNodePos.x;
 		rightShoulderPos.y = rightNodePos.z;
 		rightShoulderPos.z = rightNodePos.y;
 		
- 		shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-		shapeOrigin.BuildTranslation(rightShoulderPos);
+ 		mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+		mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(rightShoulderPos));
 				
-		Stuff::UnitQuaternion effectRot;
-		effectRot = Stuff::EulerAngles(0.0f * DEGREES_TO_RADS,rotation * DEGREES_TO_RADS,0.0f);
-		localToWorld.Multiply(gosFX::Effect_Against_Motion,effectRot);
-		localResult.Multiply(localToWorld,shapeOrigin);
+		glm::quat effectRot;
+		effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f * DEGREES_TO_RADS,rotation * DEGREES_TO_RADS,0.0f));
+		localToWorld = mc2::math::multiply(gosFX::Effect_Against_Motion, effectRot);
+		localResult = mc2::math::multiplyAffine(localToWorld, shapeOrigin);
 		
  		gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&localResult,NULL);
 		rightShoulderBoom->Start(&info);
@@ -4564,21 +4565,21 @@ void Mech3DAppearance::blowRightArm (void)
 
  	if (rightArmSmoke)
 	{
-		Stuff::LinearMatrix4D 	shapeOrigin;
-		Stuff::LinearMatrix4D	localToWorld;
-		Stuff::LinearMatrix4D	localResult;
+		glm::mat4 	shapeOrigin;
+		glm::mat4	localToWorld;
+		glm::mat4	localResult;
 				
 		rightShoulderPos.x = -rightArmPos.x;
 		rightShoulderPos.y = rightArmPos.z;
 		rightShoulderPos.z = rightArmPos.y;
 		
- 		shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-		shapeOrigin.BuildTranslation(rightShoulderPos);
+ 		mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+		mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(rightShoulderPos));
 				
-		Stuff::UnitQuaternion effectRot;
-		effectRot = Stuff::EulerAngles(0.0f * DEGREES_TO_RADS,rotation * DEGREES_TO_RADS,0.0f);
-		localToWorld.Multiply(gosFX::Effect_Against_Motion,effectRot);
-		localResult.Multiply(localToWorld,shapeOrigin);
+		glm::quat effectRot;
+		effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f * DEGREES_TO_RADS,rotation * DEGREES_TO_RADS,0.0f));
+		localToWorld = mc2::math::multiply(gosFX::Effect_Against_Motion, effectRot);
+		localResult = mc2::math::multiplyAffine(localToWorld, shapeOrigin);
 		
  		gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&localResult,NULL);
 		rightArmSmoke->Start(&info);
@@ -4672,8 +4673,8 @@ void Mech3DAppearance::startSmoking (long smokeLvl)
 	{
 		if ((isSmoking == -1) || ((isSmoking != smokeLvl) && (smokeLvl != -1)))
 		{
-			Stuff::LinearMatrix4D 	shapeOrigin;
-			Stuff::LinearMatrix4D	localToWorld;
+			glm::mat4 	shapeOrigin;
+			glm::mat4	localToWorld;
 
 			Stuff::Vector3D smokeNodePos = getNodePosition(0);	//Always SMOKE if it exists!!
 			Stuff::Point3D smokePos;
@@ -4681,8 +4682,8 @@ void Mech3DAppearance::startSmoking (long smokeLvl)
 			smokePos.y = smokeNodePos.z;
 			smokePos.z = smokeNodePos.y;
 
-			shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-			shapeOrigin.BuildTranslation(smokePos);
+			mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+			mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(smokePos));
 
 			gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&shapeOrigin,NULL);
 
@@ -4742,25 +4743,25 @@ void Mech3DAppearance::startWaterWake (void)
 	
 	if (waterWake && !isWaking)		//Start the effect if we are not running it yet!!
 	{
-		Stuff::LinearMatrix4D 	shapeOrigin;
-		Stuff::LinearMatrix4D	localToWorld;
-		Stuff::LinearMatrix4D	localResult;
+		glm::mat4 	shapeOrigin;
+		glm::mat4	localToWorld;
+		glm::mat4	localResult;
 				
 		Stuff::Point3D wakePos;
 		wakePos.x = -position.x;
 		wakePos.y = Terrain::waterElevation;	//Wake is at Water Level!
 		wakePos.z = position.y;
 		
- 		shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-		shapeOrigin.BuildTranslation(wakePos);
+ 		mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+		mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(wakePos));
 				
-		Stuff::UnitQuaternion effectRot;
-		effectRot = Stuff::EulerAngles(90.0f * DEGREES_TO_RADS,rotation * DEGREES_TO_RADS,0.0f);
+		glm::quat effectRot;
+		effectRot = mc2::math::quatFromEuler(mc2::math::Euler(90.0f * DEGREES_TO_RADS,rotation * DEGREES_TO_RADS,0.0f));
 		if (!inReverse)
-			localToWorld.Multiply(gosFX::Effect_Against_Motion,effectRot);
+			localToWorld = mc2::math::multiply(gosFX::Effect_Against_Motion, effectRot);
 		else
-			localToWorld.Multiply(gosFX::Effect_Into_Motion,effectRot);
-		localResult.Multiply(localToWorld,shapeOrigin);
+			localToWorld = mc2::math::multiply(gosFX::Effect_Into_Motion, effectRot);
+		localResult = mc2::math::multiplyAffine(localToWorld, shapeOrigin);
 			
  		gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&localResult,NULL);
 
@@ -4811,23 +4812,23 @@ void Mech3DAppearance::playEjection (void)
 	
 	if (!isDusting && helicopterDustCloud)		//Start the effect if we are not running it yet!!
 	{
-		Stuff::LinearMatrix4D 	shapeOrigin;
-		Stuff::LinearMatrix4D	localToWorld;
-		Stuff::LinearMatrix4D	localResult;
+		glm::mat4 	shapeOrigin;
+		glm::mat4	localToWorld;
+		glm::mat4	localResult;
 				
 		Stuff::Point3D wakePos;
 		wakePos.x = -position.x;
 		wakePos.y = position.z;	//dustCloud is just centered on position.
 		wakePos.z = position.y;
 		
- 		shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-		shapeOrigin.BuildTranslation(wakePos);
+ 		mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+		mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(wakePos));
 				
 		/*
-		Stuff::UnitQuaternion effectRot;
-		effectRot = Stuff::EulerAngles(0.0f,rotation * DEGREES_TO_RADS,0.0f);
-		localToWorld.Multiply(gosFX::Effect_Against_Motion,effectRot);
-		localResult.Multiply(localToWorld,shapeOrigin);
+		glm::quat effectRot;
+		effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,rotation * DEGREES_TO_RADS,0.0f));
+		localToWorld = mc2::math::multiply(gosFX::Effect_Against_Motion, effectRot);
+		localResult = mc2::math::multiplyAffine(localToWorld, shapeOrigin);
 		*/
 			
  		gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&shapeOrigin,NULL);
@@ -5085,21 +5086,21 @@ void Mech3DAppearance::copyFrom (MechAppearanceData *data)
 		Stuff::Vector3D jumpNodePos = getNodePosition(jumpNodeId);
 		
 		Stuff::Point3D			actualPosition;
-		Stuff::LinearMatrix4D 	shapeOrigin;
-		Stuff::LinearMatrix4D	localToWorld;
-		Stuff::LinearMatrix4D	localResult;
+		glm::mat4 	shapeOrigin;
+		glm::mat4	localToWorld;
+		glm::mat4	localResult;
 		
 		actualPosition.x = -jumpNodePos.x;
 		actualPosition.y = jumpNodePos.z;
 		actualPosition.z = jumpNodePos.y;
 		
-		shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-		shapeOrigin.BuildTranslation(actualPosition);
+		mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+		mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(actualPosition));
 		
-		Stuff::UnitQuaternion effectRot;
-		effectRot = Stuff::EulerAngles(JUMP_PITCH * DEGREES_TO_RADS,rotation * DEGREES_TO_RADS,0.0f);
-		localToWorld.Multiply(gosFX::Effect_Against_Motion,effectRot);
-		localResult.Multiply(localToWorld,shapeOrigin);
+		glm::quat effectRot;
+		effectRot = mc2::math::quatFromEuler(mc2::math::Euler(JUMP_PITCH * DEGREES_TO_RADS,rotation * DEGREES_TO_RADS,0.0f));
+		localToWorld = mc2::math::multiply(gosFX::Effect_Against_Motion, effectRot);
+		localResult = mc2::math::multiplyAffine(localToWorld, shapeOrigin);
 					
  		gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&localResult,NULL);
 		jumpJetEffect->Start(&info);
