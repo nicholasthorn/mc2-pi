@@ -117,6 +117,7 @@
 #include"mc2xunits.h"
 #include"brain_library.h"
 #include"game_rules_save.h"
+#include"weapon_ranges.h"
 #include<optional>
 #ifndef LINUX_BUILD
 #include<ddraw.h>
@@ -144,9 +145,6 @@ extern void (*AsynFunc)(RECT& WinRect,DDSURFACEDESC2& mouseSurfaceDesc );
 void initABL (void);
 void closeABL (void);
 
-extern float WeaponRanges[NUM_WEAPON_RANGE_TYPES][2];
-extern float OptimalRangePoints[NUM_WEAPON_RANGE_TYPES];
-extern bool OptimalRangePointInRange[NUM_WEAPON_RANGE_TYPES][3];
 
 
 //--------------------------------------------------
@@ -771,35 +769,7 @@ void Mission::load (const char *loadFileName)
 	result = gameSystemFile->open(fullGameSystemName);
 	gosASSERT(result == NO_ERR);
 
-	result = gameSystemFile->seekBlock("WeaponRanges");
-	gosASSERT(result == NO_ERR);
-
-	float span[2];
-	result = gameSystemFile->readIdFloatArray("Short", span, 2);
-	gosASSERT(result == NO_ERR);
-	WeaponRanges[WEAPON_RANGE_SHORT][0] = span[0];
-	WeaponRanges[WEAPON_RANGE_SHORT][1] = span[1];
-
-	result = gameSystemFile->readIdFloatArray("Medium", span, 2);
-	gosASSERT(result == NO_ERR);
-	WeaponRanges[WEAPON_RANGE_MEDIUM][0] = span[0];
-	WeaponRanges[WEAPON_RANGE_MEDIUM][1] = span[1];
-
-	result = gameSystemFile->readIdFloatArray("Long", span, 2);
-	gosASSERT(result == NO_ERR);
-	WeaponRanges[WEAPON_RANGE_LONG][0] = span[0];
-	WeaponRanges[WEAPON_RANGE_LONG][1] = span[1];
-
-	result = gameSystemFile->readIdFloatArray("OptimalRangePoints", OptimalRangePoints, 5);
-	gosASSERT(result == NO_ERR);
-
-	for (long i = 0; i < 5; i++)
-		for (long j = 0; j < 3; j++) {
-			OptimalRangePointInRange[i][j] = false;
-			if (OptimalRangePoints[i] > WeaponRanges[j][0])
-				if (OptimalRangePoints[i] <= WeaponRanges[j][1])
-					OptimalRangePointInRange[i][j] = true;
-		}
+	loadWeaponRanges(*gameSystemFile);
 
 	result = gameSystemFile->seekBlock("General");
 	gosASSERT(result == NO_ERR);

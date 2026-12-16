@@ -8,6 +8,8 @@
 
 #include "weapon_range_rules.h"
 
+class FitIniFile;
+
 // The window of master component `masterId` (a weapon, read from the master list); {0, 0} for a master that is not in a band.
 void weaponRangeWindow(long masterId, float& lo, float& hi);
 // The same for a caller that already knows the band (the mech lab's component, before any master list exists).
@@ -17,3 +19,5 @@ inline float weaponMaxRange(long masterId) { float lo = 0, hi = 0; weaponRangeWi
 bool weaponRangesCustom();
 // The bands of the game data in use, read from gamesys.fit as a mission does: for the menus, where no mission has filled WeaponRanges yet.
 mc2::rules::StockBands readStockWeaponRanges();
+// A mission's load, new or saved: fills WeaponRanges and the optimal range points from the open gamesys.fit.
+void loadWeaponRanges(FitIniFile& gameSystemFile);

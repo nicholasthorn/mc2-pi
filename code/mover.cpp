@@ -192,12 +192,10 @@ static mc2::rules::StockBands stockBandsNow() {
 	return s;
 }
 
-mc2::rules::StockBands readStockWeaponRanges() {
+// gamesys.fit's [WeaponRanges] bands, from the open file: a band it does not set keeps StockBands' own.
+static mc2::rules::StockBands readWeaponRanges(FitIniFile& file) {
 	mc2::rules::StockBands s;
-	FullPathFileName path;
-	path.init(missionPath, "gamesys", ".fit");
-	FitIniFile file;
-	if (file.open(path) != NO_ERR || file.seekBlock("WeaponRanges") != NO_ERR)
+	if (file.seekBlock("WeaponRanges") != NO_ERR)
 		return s;
 	for (int b = 0; b < mc2::rules::kRangeBands; ++b) {
 		float span[2];
@@ -207,6 +205,26 @@ mc2::rules::StockBands readStockWeaponRanges() {
 		}
 	}
 	return s;
+}
+
+mc2::rules::StockBands readStockWeaponRanges() {
+	FullPathFileName path;
+	path.init(missionPath, "gamesys", ".fit");
+	FitIniFile file;
+	return file.open(path) == NO_ERR ? readWeaponRanges(file) : mc2::rules::StockBands{};
+}
+
+void loadWeaponRanges(FitIniFile& gameSystemFile) {
+	const mc2::rules::StockBands s = readWeaponRanges(gameSystemFile);
+	for (int b = 0; b < mc2::rules::kRangeBands; ++b) {
+		WeaponRanges[b][0] = s.lo[b];
+		WeaponRanges[b][1] = s.hi[b];
+	}
+	const long result = gameSystemFile.readIdFloatArray("OptimalRangePoints", OptimalRangePoints, NUM_WEAPON_RANGE_TYPES);
+	gosASSERT(result == NO_ERR);
+	for (long i = 0; i < NUM_WEAPON_RANGE_TYPES; i++)
+		for (long j = 0; j < 3; j++)
+			OptimalRangePointInRange[i][j] = OptimalRangePoints[i] > WeaponRanges[j][0] && OptimalRangePoints[i] <= WeaponRanges[j][1];
 }
 
 bool weaponRangesCustom() {
