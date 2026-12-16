@@ -198,8 +198,9 @@ From the remaster's corpus, confirmed by ours in G1:
 - `Vector3D::Lerp`: `a + t * (b - a)`; `glm::mix` is `a * (1 - t) + b * t`.
   Exact: `mc2::math::lerp`.
 - `Normalize`: Stuff multiplies by one reciprocal of the length; glm
-  `normalize` multiplies by `inversesqrt`. Exact helper needed where a sim
-  path normalizes.
+  `normalize` multiplies by `inversesqrt`. The corpus pins a vector's
+  `glm::normalize` identical, so it is used as is; a quaternion's is not
+  (`normalizeQuat`).
 - `Radian::Normalize`: double `fmod`, two intervals ((-Pi, Pi] static,
   [-Pi, Pi] member). Exact: `wrapAngleStatic` / `wrapAngleMember`.
 - `Stuff::Sin`, `Cos`, `Arccos`, `Arctan`: bound to the float or the double
@@ -341,6 +342,11 @@ files keep their bytes (`vec3` 12, `quat` 16, x, y, z, w). Every product is
 (a required row); the animation quaternions use `normalizeQuat`.
 The Quest APK builds (2026-12-16); not run on a headset.
 
+G5c (the actors): `[STATEHASH]` unchanged on desktop GL and GLES, twice
+each, and the four screenshots (desktop GL, two runs each) byte-identical
+against `pi-port` b9943185. The Quest APK builds (2026-12-16); not run on a
+headset.
+
 G4: `[STATEHASH]` unchanged on desktop GL and GLES, twice each, at the
 end and after S5.6 and S5.10. Every replaced body is the Stuff one
 verbatim, with a required corpus row against a copy of the deleted code
@@ -410,5 +416,15 @@ improvements".
   copy could go stale when a camera moves after `SetCameraMatrices`. When the
   cameras convert, store the position instead, after checking that no draw
   needs the live value. The light placements (5 point lights, 6 sun sites in
-  `camera.cpp`) belong with the placement helper of follow-up (2), and the
-  bridge includes in the four actor headers go when the actors convert.
+  `camera.cpp`) belong with the placement helper of follow-up (2).
+- **What G5c left in the actors.** A value stays on Stuff where it comes from
+  one Stuff interface and goes to another, so converting it now would only add
+  bridges: the distance and view-cone tests and the projected boxes
+  (`camera.h`), the covered-cell loops (`terrain.h`), `position` and the node
+  position results (`appear.h`). They convert with those headers. When
+  `position` converts, its comparisons need `closeEnough`: Stuff's `==` and
+  `!=` are tolerant, glm's are exact. They are in `setObjectParameters`
+  (vehicles and mechs), `activity_node1`, the mech's light,
+  `gvehicl_control.cpp` and `turret.cpp`. The swap from game to model axes,
+  `(-x, z, y)`, is written out at about 70 places: name it before the
+  placement helper of follow-up (2), which takes its result.

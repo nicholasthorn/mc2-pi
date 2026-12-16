@@ -11,8 +11,6 @@
 #ifndef GENACTOR_H
 #define GENACTOR_H
 
-#include "math/stuff_glm_bridge.h"
-
 //---------------------------------------------------------------------------
 // Include files
 #ifndef APPEAR_H
@@ -250,11 +248,7 @@ class GenericAppearance : public ObjectAppearance
 			genShape->ScaleShape(scaleFactor);
 		}
 		
-		virtual Stuff::Point3D getRootNodeCenter (void)
-		{
-			Stuff::Point3D result = mc2::math::toPoint3D(genShape->GetRootNodeCenter());
-			return result;
-		}
+		virtual Stuff::Point3D getRootNodeCenter (void);
 		
 		virtual void setSkyNumber (long skyNum);
 };
