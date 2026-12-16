@@ -26,9 +26,10 @@ green="${5:-}"
 title="Smoke is failing on pi-port"
 url="https://github.com/$GITHUB_REPOSITORY/actions/runs/$run"
 
-# Only the workflow's own issue and comments: anyone can write here. (The
-# author is a search filter because "issue list" prints a bot's login as "app/".)
-issue=$(gh issue list --state open --author app/github-actions --limit 100 --json number,title \
+# Only the workflow's own issue and comments: anyone can write here. (GitHub
+# finds a bot's issues by its "[bot]" name only; "issue list" prints "app/...",
+# which finds none, and a comment's author is the bare name.)
+issue=$(gh issue list --state open --author 'github-actions[bot]' --limit 100 --json number,title \
     --jq "[.[] | select(.title == \"$title\")][0].number // empty")
 
 case "$result" in
