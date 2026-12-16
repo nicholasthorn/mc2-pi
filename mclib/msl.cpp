@@ -1241,7 +1241,6 @@ void TG_MultiShape::GatherLightsForShape(const int shape_index, TG_HWLights& lig
 }
 #endif
 
-glm::quat moveem;
 //-------------------------------------------------------------------------------
 //This function does the actual transform math, clip checks and lighting math.
 //The matrices passed in are the translation/rotation matrix for the shape and

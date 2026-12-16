@@ -88,6 +88,9 @@ MC2_PIN_SIZE(TG_TypeVertex, 28);
 MC2_PIN_SIZE(TG_TypeTriangle, 56);
 MC2_PIN_SIZE(TG_Texture, 268);
 MC2_PIN_SIZE(TG_TinyTexture, 12);
+// Animation files hold quaternions as x, y, z, w, read straight into glm::quat.
+static_assert(offsetof(glm::quat, x) == 0 && offsetof(glm::quat, y) == 4 && offsetof(glm::quat, z) == 8 &&
+	offsetof(glm::quat, w) == 12, "glm::quat changed member order: see _TG_Animation::LoadBinaryCopy");
 MC2_PIN_SIZE(TGAFileHeader, 18);
 MC2_PIN_SIZE(MapCell, 4);
 MC2_PIN_SIZE(PostcompVertex, 32);	// terrain (MapData::newInit, MapData::save)
