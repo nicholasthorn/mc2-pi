@@ -64,7 +64,7 @@ struct Part
 	long				active;				//Am I currently awake?
 	long				exists;				//Am I currently in Existance?
 	bool				destroyed;			//Have I been destroyed for this scenario?
-	Stuff::Vector3D		position;			//Where do I start?  (relative to area)
+	glm::vec3		position;			//Where do I start?  (relative to area)
 	float				velocity;			//How fast am I going?
 	float				rotation;			//Which direction am I facing?
 	unsigned long		gestureId;			//What gesture do I start in?
@@ -137,7 +137,7 @@ struct Objective
 	ObjectiveType		type;
 	float				timeLeft;
 	ObjectiveStatus		status;
-	Stuff::Vector3D		position;
+	glm::vec3		position;
 	long				points;
 	float				radius;
 };
@@ -204,7 +204,7 @@ class Mission
 		
 		MissionInterfaceManagerPtr		missionInterface;
 
-		Stuff::Vector3D					dropZone;
+		glm::vec3					dropZone;
 		
 		long							theSkyNumber;
 
@@ -266,7 +266,7 @@ class Mission
 
 		bool calcComplexDropZones (char* missionName, char dropZoneList[MAX_MC_PLAYERS]);
 
-		void init (const char *missionName, long loadType, long dropZoneID, Stuff::Vector3D* dropZoneList, char commandersToLoad[8][3], long numMoversPerCommander);
+		void init (const char *missionName, long loadType, long dropZoneID, glm::vec3* dropZoneList, char commandersToLoad[8][3], long numMoversPerCommander);
 
 		static void initBareMinimum();
 		
@@ -276,7 +276,7 @@ class Mission
 		
 		void start (void);
 
-		Stuff::Vector3D getDropZone( ) const { return dropZone; }
+		glm::vec3 getDropZone( ) const { return dropZone; }
 		
 		long update (void);
 		long render (void);

@@ -378,20 +378,20 @@ inline bool inMapBounds (int r, int c, int mapHeight, int mapWidth) {
 
 //---------------------------------------------------------------------------
 
-Stuff::Vector3D relativePositionToPoint (Stuff::Vector3D point, float angle, float distance, unsigned long flags) {
+glm::vec3 relativePositionToPoint (glm::vec3 point, float angle, float distance, unsigned long flags) {
 
 	//--------------------------------------------------------
 	// Note that the angle should be -180 <= angle <= 180, and
 	// the distance is in meters...
 
-	Stuff::Vector3D curPos;
+	glm::vec3 curPos;
 	curPos.x = point.x;
 	curPos.y = point.y;
 	curPos.z = 0.0;
 
 	distance *= -worldUnitsPerMeter;
 
-	Stuff::Vector3D shiftVect;
+	glm::vec3 shiftVect;
 	shiftVect.x = 0.0;
 	shiftVect.y = 1.0;
 	shiftVect.z = 0.0;
@@ -399,13 +399,13 @@ Stuff::Vector3D relativePositionToPoint (Stuff::Vector3D point, float angle, flo
 	Rotate(shiftVect,angle);
 
 	shiftVect *= distance;
-	Stuff::Vector3D relPos;
-	relPos.Zero();
-	relPos.Add(curPos,shiftVect);
+	glm::vec3 relPos;
+	relPos = glm::vec3(0.0f);
+	relPos = curPos + shiftVect;
 
-	Stuff::Vector3D start2d;
-	Stuff::Vector3D goal2d;
-	Stuff::Vector3D deltaVector;
+	glm::vec3 start2d;
+	glm::vec3 goal2d;
+	glm::vec3 deltaVector;
 	if (flags & RELPOS_FLAG_PASSABLE_START) {
 		start2d  = curPos;
 		goal2d = relPos;
@@ -415,14 +415,14 @@ Stuff::Vector3D relativePositionToPoint (Stuff::Vector3D point, float angle, flo
 		goal2d = curPos;
 	}
 
-	deltaVector.Subtract(goal2d,start2d);
+	deltaVector = goal2d - start2d;
 
 	//-------------------------------------------------------------
 	// First, we need to calc the delta vector--how much we extend
 	// the ray everytime we check the map cell for clear placement.
-	deltaVector.Normalize(deltaVector);
+	deltaVector = glm::normalize(deltaVector);
 	deltaVector *= Terrain::halfWorldUnitsPerCell;
-	if (deltaVector.GetLength() == 0.0)
+	if (glm::length(deltaVector) == 0.0)
 		return(curPos);
 
 	//-------------------------------------------------
@@ -433,23 +433,23 @@ Stuff::Vector3D relativePositionToPoint (Stuff::Vector3D point, float angle, flo
 	// We'll start at the target, and if it's blocked, we'll move
 	// toward our start location, looking for the first valid/open
 	// cell...
-	Stuff::Vector3D curPoint = start2d;
-	Stuff::Vector3D curRay;
-	curRay.Zero();
+	glm::vec3 curPoint = start2d;
+	glm::vec3 curRay;
+	curRay = glm::vec3(0.0f);
 	float rayLength = 0.0;
 
 	int cellR, cellC;
-	Stuff::Vector3D curPoint3d(curPoint.x, curPoint.y, 0.0);
+	glm::vec3 curPoint3d(curPoint.x, curPoint.y, 0.0);
 	land->worldToCell(curPoint3d, cellR, cellC);
 	unsigned int cellClear = GameMap->getPassable(cellR, cellC);
 
-	Stuff::Vector3D lastGoodPoint = curPoint;
+	glm::vec3 lastGoodPoint = curPoint;
 	if (flags & RELPOS_FLAG_PASSABLE_START)
 		while (cellClear && (rayLength < maxLength)) {
 			lastGoodPoint = curPoint;
 			curPoint += deltaVector;
-			curRay.Subtract(curPoint,start2d);
-			rayLength = curRay.GetLength();
+			curRay = curPoint - start2d;
+			rayLength = glm::length(curRay);
 
 			curPoint3d.x = curPoint.x;
 			curPoint3d.y = curPoint.y;
@@ -462,8 +462,8 @@ Stuff::Vector3D relativePositionToPoint (Stuff::Vector3D point, float angle, flo
 		while (!cellClear && (rayLength < maxLength)) {
 			lastGoodPoint = curPoint;
 			curPoint += deltaVector;
-			curRay.Subtract(curPoint,start2d);
-			rayLength = curRay.GetLength();
+			curRay = curPoint - start2d;
+			rayLength = glm::length(curRay);
 
 			curPoint3d.x = curPoint.x;
 			curPoint3d.y = curPoint.y;
@@ -559,7 +559,7 @@ void MOVE_buildData (long height, long width, MissionMapCellInfo* mapData, long 
 	long numOffMap = 0;
 	for (long r = 0; r < height; r++)
 		for (long c = 0; c < width; c++) {
-			Stuff::Vector3D worldPos;
+			glm::vec3 worldPos;
 			land->cellToWorld(r, c, worldPos);
 			bool set = (land->IsEditorSelectTerrainPosition(worldPos) && !land->IsGameSelectTerrainPosition(worldPos));
 			GameMap->setOffMap(r, c, set);
@@ -692,7 +692,7 @@ long MOVE_readData (PacketFile* packetFile, long whichPacket) {
 	//	for (long c = 0; c < GameMap->width; c++) {
 	//		if (GameMap->getOffMap(r, c))
 	//			numOffMap[0]++;
-	//		Stuff::Vector3D worldPos;
+	//		glm::vec3 worldPos;
 	//		land->cellToWorld(r, c, worldPos);
 	//		bool set = (land->IsEditorSelectTerrainPosition(worldPos) && !land->IsGameSelectTerrainPosition(worldPos));
 	//		if (set)
@@ -903,7 +903,7 @@ long MissionMap::init (PacketFile* packetFile, long whichPacket) {
 	//long numOffMap = 0;
 	//for (long r = 0; r < height; r++)
 	//	for (long c = 0; c < width; c++) {
-	//		Stuff::Vector3D worldPos;
+	//		glm::vec3 worldPos;
 	//		land->cellToWorld(r, c, worldPos);
 	//		bool set = (land->IsEditorSelectTerrainPosition(worldPos) && !land->IsGameSelectTerrainPosition(worldPos));
 	//		GameMap->setOffMap(r, c, set);
@@ -945,7 +945,7 @@ long MissionMap::write (PacketFile* packetFile, long whichPacket) {
 
 //---------------------------------------------------------------------------
 
-bool MissionMap::getPassable (Stuff::Vector3D cellPosition) {
+bool MissionMap::getPassable (glm::vec3 cellPosition) {
 
 	int row, col;
 	land->worldToCell(cellPosition, row, col);
@@ -986,7 +986,7 @@ long MissionMap::init (long cellHeight, long cellWidth, long curPlanet, MissionM
 				setForest(row, col, mapData[row * width + col].forest);
 				setBuildWall(row, col, false);
 				setBuildGate(row, col, false);
-				Stuff::Vector3D worldPos;
+				glm::vec3 worldPos;
 				land->cellToWorld(row, col, worldPos);
 				long cellWaterType = land->getWater(worldPos);
 				if (cellWaterType == WATER_TYPE_SHALLOW)
@@ -1084,7 +1084,7 @@ void MissionMap::spreadState (long cellRow, long cellCol, long radius) {
 
 //---------------------------------------------------------------------------
 
-long MissionMap::placeObject (Stuff::Vector3D position, float radius) {
+long MissionMap::placeObject (glm::vec3 position, float radius) {
 
 	int cellRow, cellCol;
 	land->worldToCell(position, cellRow, cellCol);
@@ -1334,7 +1334,7 @@ void MovePath::destroy (void) {
 
 //---------------------------------------------------------------------------
 
-float MovePath::getDistanceLeft (Stuff::Vector3D position, long stepNumber) {
+float MovePath::getDistanceLeft (glm::vec3 position, long stepNumber) {
 
 	if (stepNumber == -1)
 		stepNumber = curStep;
@@ -2581,7 +2581,7 @@ long GlobalMap::calcLinkCost (long startDoor, long thruArea, long goalDoor) {
 		goalCol += (doors[goalDoor].length / 2);
 	}
 
-	Stuff::Vector3D goalWorldPos;
+	glm::vec3 goalWorldPos;
 	land->cellToWorld(goalRow, goalCol, goalWorldPos);
 	//goalWorldPos.x = (float)goalCol * Terrain::worldUnitsPerCell + Terrain::worldUnitsPerCell / 2 - Terrain::worldUnitsMapSide / 2;
 	//goalWorldPos.y = (Terrain::worldUnitsMapSide / 2) - ((float)goalCellR * Terrain::worldUnitsPerCell) - Terrain::worldUnitsPerCell / 2;
@@ -3162,13 +3162,13 @@ bool GlobalMap::getAdjacentAreaCell (long area, long adjacentArea, long& cellRow
 
 //------------------------------------------------------------------------------------------
 
-Stuff::Vector3D GlobalMap::getDoorWorldPos (long area, long door, long* prevGoalCell) {
+glm::vec3 GlobalMap::getDoorWorldPos (long area, long door, long* prevGoalCell) {
 
 	long cellR, cellC;
 	cellR = prevGoalCell[0];// + adjTile[areas[area].doors[door].direction][0];
 	cellC = prevGoalCell[1];// += adjTile[areas[area].doors[door].direction][1];
-	Stuff::Vector3D pos;
-	pos.Zero();
+	glm::vec3 pos;
+	pos = glm::vec3(0.0f);
 	pos.x = (float)cellC * Terrain::worldUnitsPerCell + Terrain::worldUnitsPerCell / 2 - Terrain::worldUnitsMapSide / 2;
 	pos.y = (Terrain::worldUnitsMapSide / 2) - ((float)cellR * Terrain::worldUnitsPerCell) - Terrain::worldUnitsPerCell / 2;
 	pos.z = (float)land->getTerrainElevation(pos); // How do we get the elevation for this point? Do we care?
@@ -3919,7 +3919,7 @@ long GlobalMap::calcPath (long startArea,
 
 //------------------------------------------------------------------------------------------
 
-long GlobalMap::calcPath (Stuff::Vector3D start, Stuff::Vector3D goal, GlobalPathStepPtr path) {
+long GlobalMap::calcPath (glm::vec3 start, glm::vec3 goal, GlobalPathStepPtr path) {
 
 	int startR, startC;
 	land->worldToCell(start, startR, startC);
@@ -4209,7 +4209,7 @@ void MoveMap::clear (void) {
 		node->hPrime = initHPrime;
 	}
 
-	goal.Zero();
+	goal = glm::vec3(0.0f);
 	target.x = -999999.0;
 	target.y = -999999.0;
 	target.z = -999999.0;
@@ -4217,14 +4217,14 @@ void MoveMap::clear (void) {
 
 //---------------------------------------------------------------------------
 
-void MoveMap::setTarget (Stuff::Vector3D targetPos) {
+void MoveMap::setTarget (glm::vec3 targetPos) {
 
 	target = targetPos;
 }
 
 //---------------------------------------------------------------------------
 
-void MoveMap::setStart (Stuff::Vector3D* startPos, long startRow, long startCol) {
+void MoveMap::setStart (glm::vec3* startPos, long startRow, long startCol) {
 
 	if (startPos)
 		start = *startPos;
@@ -4247,7 +4247,7 @@ void MoveMap::setStart (Stuff::Vector3D* startPos, long startRow, long startCol)
 
 //---------------------------------------------------------------------------
 
-void MoveMap::setGoal (Stuff::Vector3D goalPos, long goalRow, long goalCol) {
+void MoveMap::setGoal (glm::vec3 goalPos, long goalRow, long goalCol) {
 
 	goal = goalPos;
 	if (goalRow == -1) {
@@ -4319,7 +4319,7 @@ void MoveMap::setGoal (long thruArea, long goalDoor) {
 
 //---------------------------------------------------------------------------
 
-inline long MoveMap::markGoals (Stuff::Vector3D finalGoal) {
+inline long MoveMap::markGoals (glm::vec3 finalGoal) {
 
 	//--------------------------------------
 	// First, mark the blocked goal cells...
@@ -4447,7 +4447,7 @@ inline long MoveMap::markGoals (Stuff::Vector3D finalGoal) {
 
 //---------------------------------------------------------------------------
 
-inline long MoveMap::markEscapeGoals (Stuff::Vector3D finalGoal) {
+inline long MoveMap::markEscapeGoals (glm::vec3 finalGoal) {
 
 	long numGoalCells = 0;
 
@@ -4486,10 +4486,10 @@ long MoveMap::setUp (long mapULr,
 					 long mapWidth,
 					 long mapHeight,
 					 long level,
-					 Stuff::Vector3D* startPos,
+					 glm::vec3* startPos,
 					 long startRow,
 					 long startCol,
-					 Stuff::Vector3D goalPos,
+					 glm::vec3 goalPos,
 					 long goalRow,
 					 long goalCol,
 					 long clearCellCost,
@@ -4663,12 +4663,12 @@ long MoveMap::setUp (long mapULr,
 //---------------------------------------------------------------------------
 
 long MoveMap::setUp (long level,
-					 Stuff::Vector3D* startPos,
+					 glm::vec3* startPos,
 					 long startRow,
 					 long startCol,
 					 long thruArea[2],
 					 long goalDoor,
-					 Stuff::Vector3D finalGoal,
+					 glm::vec3 finalGoal,
 					 long clearCellCost,
 					 long jumpCellCost,
 					 long offsets,
@@ -5120,7 +5120,7 @@ inline void MoveMap::propogateCostJUMP (long r, long c, long cost, long g) {
 //#define TIME_PATH
 //#define DEBUG_MOVE_MAP
 
-long MoveMap::calcPath (MovePathPtr path, Stuff::Vector3D* goalWorldPos, int* goalCell) {
+long MoveMap::calcPath (MovePathPtr path, glm::vec3* goalWorldPos, int* goalCell) {
 
 	#ifdef TIME_PATH
 		L_INTEGER calcStart, calcStop;
@@ -5128,7 +5128,7 @@ long MoveMap::calcPath (MovePathPtr path, Stuff::Vector3D* goalWorldPos, int* go
 	#endif
 
 	if ((goalR < 0) || (goalR >= height) || (goalC < 0) || (goalC >= width)) {
-		Stuff::Vector3D p;
+		glm::vec3 p;
 		p.x = (float)(goalC) * Terrain::worldUnitsPerCell + Terrain::worldUnitsPerCell / 2 - Terrain::worldUnitsMapSide / 2;
 		p.y = (Terrain::worldUnitsMapSide / 2) - ((float)(goalR) * Terrain::worldUnitsPerCell) - Terrain::worldUnitsPerCell / 2;
 		p.z = (float)0; // How do we get the elevation for this point? Do we care?
@@ -5465,7 +5465,7 @@ long MoveMap::calcPath (MovePathPtr path, Stuff::Vector3D* goalWorldPos, int* go
 
 				goalCell[0] = ULr + doorR;
 				goalCell[1] = ULc + doorC;
-				Stuff::Vector3D stepDest;
+				glm::vec3 stepDest;
 				stepDest.x = (float)(ULc + doorC) * Terrain::worldUnitsPerCell + Terrain::worldUnitsPerCell / 2 - Terrain::worldUnitsMapSide / 2;
 				stepDest.y = (Terrain::worldUnitsMapSide / 2) - ((float)(ULr + doorR) * Terrain::worldUnitsPerCell) - Terrain::worldUnitsPerCell / 2;
 				stepDest.z = (float)0; // How do we get the elevation for this point? Do we care?
@@ -5501,7 +5501,7 @@ long MoveMap::calcPath (MovePathPtr path, Stuff::Vector3D* goalWorldPos, int* go
 				else
 					path->setDirection(curCell, parent);
 
-				Stuff::Vector3D stepDest;
+				glm::vec3 stepDest;
 				int cell_r, cell_c;
 				cell_r = ULr + curRow;
 				cell_c = ULc + curCol;
@@ -5588,7 +5588,7 @@ long MoveMap::calcPath (MovePathPtr path, Stuff::Vector3D* goalWorldPos, int* go
 
 //---------------------------------------------------------------------------
 
-long MoveMap::calcPathJUMP (MovePathPtr path, Stuff::Vector3D* goalWorldPos, int* goalCell) {
+long MoveMap::calcPathJUMP (MovePathPtr path, glm::vec3* goalWorldPos, int* goalCell) {
 
 	#ifdef TIME_PATH
 		L_INTEGER calcStart, calcStop;
@@ -5616,7 +5616,7 @@ long MoveMap::calcPathJUMP (MovePathPtr path, Stuff::Vector3D* goalWorldPos, int
 */
 
 	if ((goalR < 0) || (goalR >= height) || (goalC < 0) || (goalC >= width)) {
-		Stuff::Vector3D p;
+		glm::vec3 p;
 		p.x = (float)(goalC) * Terrain::worldUnitsPerCell + Terrain::worldUnitsPerCell / 2 - Terrain::worldUnitsMapSide / 2;
 		p.y = (Terrain::worldUnitsMapSide / 2) - ((float)(goalR) * Terrain::worldUnitsPerCell) - Terrain::worldUnitsPerCell / 2;
 		p.z = (float)0; // How do we get the elevation for this point? Do we care?
@@ -5966,7 +5966,7 @@ long MoveMap::calcPathJUMP (MovePathPtr path, Stuff::Vector3D* goalWorldPos, int
 
 				goalCell[0] = ULr + doorR;
 				goalCell[1] = ULc + doorC;
-				Stuff::Vector3D stepDest;
+				glm::vec3 stepDest;
 				stepDest.x = (float)(ULc + doorC) * Terrain::worldUnitsPerCell + Terrain::worldUnitsPerCell / 2 - Terrain::worldUnitsMapSide / 2;
 				stepDest.y = (Terrain::worldUnitsMapSide / 2) - ((float)(ULr + doorR) * Terrain::worldUnitsPerCell) - Terrain::worldUnitsPerCell / 2;
 				stepDest.z = 0.0f; // How do we get the elevation for this point? Do we care?
@@ -6002,7 +6002,7 @@ long MoveMap::calcPathJUMP (MovePathPtr path, Stuff::Vector3D* goalWorldPos, int
 				else
 					path->setDirection(curCell, parent);
 
-				Stuff::Vector3D stepDest;
+				glm::vec3 stepDest;
 				int cell_r, cell_c;
 				cell_r = ULr + curRow;
 				cell_c = ULc + curCol;
@@ -6069,7 +6069,7 @@ long MoveMap::calcPathJUMP (MovePathPtr path, Stuff::Vector3D* goalWorldPos, int
 
 //---------------------------------------------------------------------------
 
-long MoveMap::calcEscapePath (MovePathPtr path, Stuff::Vector3D* goalWorldPos, long* goalCell) {
+long MoveMap::calcEscapePath (MovePathPtr path, glm::vec3* goalWorldPos, long* goalCell) {
 
 	#ifdef TIME_PATH
 		L_INTEGER calcStart, calcStop;
@@ -6098,7 +6098,7 @@ long MoveMap::calcEscapePath (MovePathPtr path, Stuff::Vector3D* goalWorldPos, l
 
 /*
 	if ((goalR < 0) || (goalR >= cellHeight) || (goalC < 0) || (goalC >= cellWidth)) {
-		Stuff::Vector3D p;
+		glm::vec3 p;
 		p.x = (float)(goalC) * MetersPerCell + MetersPerCell / 2 - Terrain::worldUnitsMapSide / 2;
 		p.y = (Terrain::worldUnitsMapSide / 2) - ((float)(goalR) * MetersPerCell) - MetersPerCell / 2;
 		p.z = (float)0; // How do we get the elevation for this point? Do we care?
@@ -6428,7 +6428,7 @@ long MoveMap::calcEscapePath (MovePathPtr path, Stuff::Vector3D* goalWorldPos, l
 
 				goalCell[0] = ULr + doorR;
 				goalCell[1] = ULc + doorC;
-				Stuff::Vector3D stepDest;
+				glm::vec3 stepDest;
 				stepDest.x = (float)(ULc + doorC) * Terrain::worldUnitsPerCell + Terrain::worldUnitsPerCell / 2 - Terrain::worldUnitsMapSide / 2;
 				stepDest.y = (Terrain::worldUnitsMapSide / 2) - ((float)(ULr + doorR) * Terrain::worldUnitsPerCell) - Terrain::worldUnitsPerCell / 2;
 				stepDest.z = (float)0; // How do we get the elevation for this point? Do we care?
@@ -6464,7 +6464,7 @@ long MoveMap::calcEscapePath (MovePathPtr path, Stuff::Vector3D* goalWorldPos, l
 				else
 					path->setDirection(curCell, parent);
 
-				Stuff::Vector3D stepDest;
+				glm::vec3 stepDest;
 				long cell[2];
 				cell[0] = ULr + curRow;
 				cell[1] = ULc + curCol;

@@ -69,7 +69,6 @@
 #endif
 
 #include "math/mc2_xform.h"
-#include "math/stuff_glm_bridge.h"
 
 //******************************************************************************************
 extern float	worldUnitsPerMeter;
@@ -421,7 +420,7 @@ void GVAppearanceType::setAnimation (TG_MultiShapePtr shape, DWORD animationNum)
 
 //-----------------------------------------------------------------------------
 
-Stuff::Vector3D debugGVActorPosition;
+glm::vec3 debugGVActorPosition;
 float vehicleDebugAngle = 0.0;
 float turretDebugAngle = 0.0;
 float debugVelMag = 0.0;
@@ -450,9 +449,9 @@ void GVAppearance::applyTurretRotation (void)
 }
 
 //-----------------------------------------------------------------------------
-Stuff::Vector3D GVAppearance::getWeaponNodePosition (long nodeId)
+glm::vec3 GVAppearance::getWeaponNodePosition (long nodeId)
 {
-	Stuff::Vector3D result = position;
+	glm::vec3 result = position;
 	if ((nodeId < appearType->numSmokeNodes) || (nodeId >= (appearType->numSmokeNodes+appearType->numWeaponNodes)))
 		return result;
 	
@@ -472,7 +471,7 @@ Stuff::Vector3D GVAppearance::getWeaponNodePosition (long nodeId)
 		weaponNodeId[nodeId - appearType->numSmokeNodes] = -2;
 
 	if (weaponNodeId[nodeId - appearType->numSmokeNodes] >= 0)
-		result = mc2::math::toVector3D(gvShape->GetTransformedNodePosition(weaponNodeId[nodeId - appearType->numSmokeNodes]));
+		result = gvShape->GetTransformedNodePosition(weaponNodeId[nodeId - appearType->numSmokeNodes]);
 
 	if ((result.x == 0.0f) &&
 		(result.y == 0.0f) && 
@@ -483,9 +482,9 @@ Stuff::Vector3D GVAppearance::getWeaponNodePosition (long nodeId)
 }
 
 //-----------------------------------------------------------------------------
-Stuff::Vector3D GVAppearance::getSmokeNodePosition (long nodeId)
+glm::vec3 GVAppearance::getSmokeNodePosition (long nodeId)
 {
-	Stuff::Vector3D result = position;
+	glm::vec3 result = position;
 	if ((nodeId < 0) || (nodeId >= appearType->numSmokeNodes))
 		return result;
 	
@@ -494,15 +493,15 @@ Stuff::Vector3D GVAppearance::getSmokeNodePosition (long nodeId)
 
 	applyTurretRotation();
    
-	result = mc2::math::toVector3D(gvShape->GetTransformedNodePosition(appearType->nodeData[nodeId].nodeId));
+	result = gvShape->GetTransformedNodePosition(appearType->nodeData[nodeId].nodeId);
 
 	return result;
 }
 
 //-----------------------------------------------------------------------------
-Stuff::Vector3D GVAppearance::getDustNodePosition (long nodeId)
+glm::vec3 GVAppearance::getDustNodePosition (long nodeId)
 {
-	Stuff::Vector3D result = position;
+	glm::vec3 result = position;
 	if ((nodeId < 0) || (nodeId >= appearType->numFootNodes))
 		return result;
 	
@@ -511,7 +510,7 @@ Stuff::Vector3D GVAppearance::getDustNodePosition (long nodeId)
 
 	applyTurretRotation();
    
-	result = mc2::math::toVector3D(gvShape->GetTransformedNodePosition(appearType->nodeData[nodeId+appearType->numWeaponNodes+appearType->numSmokeNodes].nodeId));
+	result = gvShape->GetTransformedNodePosition(appearType->nodeData[nodeId+appearType->numWeaponNodes+appearType->numSmokeNodes].nodeId);
 
 	return result;
 }
@@ -527,7 +526,7 @@ long GVAppearance::getLowestWeaponNode (void)
 	lowestPosZ = 9999999999999.0f;
 	for (long i=0;i<appearType->numWeaponNodes;i++)
 	{
-		Stuff::Vector3D nodePosition = getWeaponNodePosition(i+numSmokeNodes);
+		glm::vec3 nodePosition = getWeaponNodePosition(i+numSmokeNodes);
 		if (((nodePosition.z - position.z) < lowestPosZ) && (nodePosition.z != position.z))
 		{
 			lowestPosZ = nodePosition.z - position.z;
@@ -663,7 +662,7 @@ void GVAppearance::init (AppearanceTypePtr tree, GameObjectPtr obj)
 	dustNodeIndex = activityNodeIndex = hitNodeId = weaponNodeId[0] = weaponNodeId[1] = weaponNodeId[2] = weaponNodeId[3] = -1;
 
 	screenPos.x = screenPos.y = screenPos.z = screenPos.w = -999.0f;
-	position.Zero();
+	position = glm::vec3(0.0f);
 	rotation = 0.0;;
 	turretRotation= 0.0;
 	selected = 0;
@@ -921,8 +920,8 @@ void GVAppearance::init (AppearanceTypePtr tree, GameObjectPtr obj)
 		
 		if (!appearType->getDesignerTypeBounds())
 		{
-			appearType->typeUpperLeft = mc2::math::toVector3D(gvShape->GetMinBox());
-			appearType->typeLowerRight = mc2::math::toVector3D(gvShape->GetMaxBox());
+			appearType->typeUpperLeft = gvShape->GetMinBox();
+			appearType->typeLowerRight = gvShape->GetMaxBox();
 
 			//Now expand box by some percentage to make selection easier.
 			appearType->typeUpperLeft.x *= EXPAND_FACTOR;
@@ -1354,20 +1353,20 @@ void GVAppearance::setGesture (unsigned long gestureId)
 }
 
 //-----------------------------------------------------------------------------
-Stuff::Vector3D GVAppearance::getHitNode (void)
+glm::vec3 GVAppearance::getHitNode (void)
 {
 	if (hitNodeId == -1)
 		hitNodeId = gvShape->GetNodeNameId("hitnode");
 
-	Stuff::Vector3D result = getNodeIdPosition(hitNodeId);
+	glm::vec3 result = getNodeIdPosition(hitNodeId);
  	return result;
 }
 
 //-----------------------------------------------------------------------------
-void GVAppearance::setObjectParameters (const Stuff::Vector3D &pos, float Rot, long sel, long team, long homeRelations)
+void GVAppearance::setObjectParameters (const glm::vec3 &pos, float Rot, long sel, long team, long homeRelations)
 {
 	movedThisFrame = false;
-	if ((rotation != Rot) || (pos != position))
+	if ((rotation != Rot) || !mc2::math::closeEnough(pos, position))
 		movedThisFrame = true;
 	
 	rotation = Rot;
@@ -1449,7 +1448,7 @@ void GVAppearance::debugUpdate (void)
 
 	//------------------------------------------------------------------
 	// Adjust position based on vehicle Velocity which is based on gesture
-	Stuff::Vector3D velocity;
+	glm::vec3 velocity;
 	velocity.x = 0.7071f;
 	velocity.z = 0.0;
 	velocity.y = -0.7071f;
@@ -1461,7 +1460,7 @@ void GVAppearance::debugUpdate (void)
 	//-----------------------------------------
 	// Take slope being walked on into account.
 	// Use for ground vehicles for sure.
-	Stuff::Vector3D currentNormal = land->getTerrainNormal(debugGVActorPosition);
+	glm::vec3 currentNormal = land->getTerrainNormal(debugGVActorPosition);
 	float angle = angle_from(velocity,currentNormal);
 	if (angle != 90.0)
 	{
@@ -1504,17 +1503,17 @@ bool GVAppearance::isMouseOver (float px, float py)
 //-----------------------------------------------------------------------------
 // VR pointer: the box recalcBounds projects for the selection box, turned
 // with the vehicle as it is there.
-bool GVAppearance::worldSelectBox (Stuff::Vector3D& corner0, Stuff::Vector3D& corner1)
+bool GVAppearance::worldSelectBox (glm::vec3& corner0, glm::vec3& corner1)
 {
 	if (!appearType)
 		return false;
 
-	Stuff::Vector3D minBox;
+	glm::vec3 minBox;
 	minBox.x = -appearType->typeUpperLeft.x;
 	minBox.y = appearType->typeUpperLeft.z;
 	minBox.z = appearType->typeUpperLeft.y;
 
-	Stuff::Vector3D maxBox;
+	glm::vec3 maxBox;
 	maxBox.x = -appearType->typeLowerRight.x;
 	maxBox.y = appearType->typeLowerRight.z;
 	maxBox.z = appearType->typeLowerRight.y;
@@ -1525,8 +1524,8 @@ bool GVAppearance::worldSelectBox (Stuff::Vector3D& corner0, Stuff::Vector3D& co
 		Rotate(maxBox,-rotation);
 	}
 
-	corner0.Add(position,minBox);
-	corner1.Add(position,maxBox);
+	corner0 = position + minBox;
+	corner1 = position + maxBox;
 	return true;
 }
 
@@ -1548,15 +1547,15 @@ bool GVAppearance::recalcBounds (void)
 		// if object too far from camera.  Far Clip Plane.
 		if (eye->usePerspective)
 		{
-			Stuff::Point3D Distance;
-			Stuff::Point3D objPosition;
-			Stuff::Point3D eyePosition(eye->getCameraOrigin());
+			glm::vec3 Distance;
+			glm::vec3 objPosition;
+			glm::vec3 eyePosition(eye->getCameraOrigin());
 			objPosition.x = -position.x;
 			objPosition.y = position.z;
 			objPosition.z = position.y;
 	
-			Distance.Subtract(objPosition,eyePosition);
-			eyeDistance = Distance.GetApproximateLength();
+			Distance = objPosition - eyePosition;
+			eyeDistance = glm::length(Distance);
 			if (eyeDistance > Camera::MaxClipDistance)
 			{
 				hazeFactor = 1.0f;
@@ -1579,17 +1578,17 @@ bool GVAppearance::recalcBounds (void)
 			// to Target.  If angle is less then halfFOV, object is visible.
 			if (inView)
 			{
-				Stuff::Vector3D Distance;
-				Stuff::Point3D objPosition;
-				Stuff::Point3D eyePosition(eye->getCameraOrigin());
+				glm::vec3 Distance;
+				glm::vec3 objPosition;
+				glm::vec3 eyePosition(eye->getCameraOrigin());
 				objPosition.x = -position.x;
 				objPosition.y = position.z;
 				objPosition.z = position.y;
 		
-				Distance.Subtract(objPosition,eyePosition);
-				Distance.Normalize(Distance);
+				Distance = objPosition - eyePosition;
+				Distance = glm::normalize(Distance);
 				
-				float cosine = Distance * eye->getLookVector();
+				float cosine = glm::dot(Distance, eye->getLookVector());
  				if ((cosine > eye->cosHalfFOV) || eye->drawsAll())
 					inView = true;
 				else
@@ -1631,15 +1630,15 @@ bool GVAppearance::recalcBounds (void)
 				(upperLeft.y <= eye->getScreenResY())))
 			{
 				//We are on screen.  Figure out selection box.
-				Stuff::Vector3D boxCoords[8];
+				glm::vec3 boxCoords[8];
 				Stuff::Vector4D bcsp[8];
 
-				Stuff::Vector3D minBox;
+				glm::vec3 minBox;
 				minBox.x = -appearType->typeUpperLeft.x;
 				minBox.y = appearType->typeUpperLeft.z;
 				minBox.z = appearType->typeUpperLeft.y;
 				
-				Stuff::Vector3D maxBox;
+				glm::vec3 maxBox;
 				maxBox.x = -appearType->typeLowerRight.x;
 				maxBox.y = appearType->typeLowerRight.z;
 				maxBox.z = appearType->typeLowerRight.y;
@@ -1909,22 +1908,22 @@ bool GVAppearance::playDestruction (void)
 }
 
 //-----------------------------------------------------------------------------
-Stuff::Point3D GVAppearance::getRootNodeCenter (void)
+glm::vec3 GVAppearance::getRootNodeCenter (void)
 {
-	return mc2::math::toPoint3D(gvShape->GetRootNodeCenter());
+	return gvShape->GetRootNodeCenter();
 }
 
 //-----------------------------------------------------------------------------
-Stuff::Vector3D GVAppearance::getNodeNamePosition (const char *nodeName)
+glm::vec3 GVAppearance::getNodeNamePosition (const char *nodeName)
 {
-	Stuff::Vector3D result = position;
+	glm::vec3 result = position;
 	
 	if (!inView)
 		return result;
 
 	applyTurretRotation();
    
-	result = mc2::math::toVector3D(gvShape->GetTransformedNodePosition(nodeName));
+	result = gvShape->GetTransformedNodePosition(nodeName);
 
 	if ((result.x == 0.0f) &&
 		(result.y == 0.0f) && 
@@ -1935,16 +1934,16 @@ Stuff::Vector3D GVAppearance::getNodeNamePosition (const char *nodeName)
 }
 
 //-----------------------------------------------------------------------------
-Stuff::Vector3D GVAppearance::getNodeIdPosition (long nodeId)
+glm::vec3 GVAppearance::getNodeIdPosition (long nodeId)
 {
-	Stuff::Vector3D result = position;
+	glm::vec3 result = position;
 	
 	if (!inView)
 		return result;
 
 	applyTurretRotation();
    
-	result = mc2::math::toVector3D(gvShape->GetTransformedNodePosition(nodeId));
+	result = gvShape->GetTransformedNodePosition(nodeId);
 
 	if ((result.x == 0.0f) &&
 		(result.y == 0.0f) && 
@@ -2140,7 +2139,7 @@ long GVAppearance::render (long depthFixup)
 					if (dustNodeIndex == -1)
 						dustNodeIndex = gvShape->GetNodeNameId("dust_body");
 
-					Stuff::Vector3D dustPos = getNodeIdPosition(dustNodeIndex);
+					glm::vec3 dustPos = getNodeIdPosition(dustNodeIndex);
 
 					glm::vec3 wakePos;
 					wakePos.x = -dustPos.x;
@@ -2180,7 +2179,7 @@ long GVAppearance::render (long depthFixup)
 					if (activityNodeIndex == -1)
 						activityNodeIndex = gvShape->GetNodeNameId("activity_node");
 
-					Stuff::Vector3D dustPos = getNodeIdPosition(activityNodeIndex);
+					glm::vec3 dustPos = getNodeIdPosition(activityNodeIndex);
 					glm::vec3 wakePos;
 					wakePos.x = -dustPos.x;
 					wakePos.y = dustPos.z;
@@ -2246,9 +2245,9 @@ void GVAppearance::updateGeometry (void)
 			land->worldToCell(position,cellR, cellC);
 			if (GameMap && !GameMap->getDeepWater(cellR, cellC) && !GameMap->getShallowWater(cellR, cellC))
 			{
-				Stuff::Vector3D terrainK;
+				glm::vec3 terrainK;
 				land->getTerrainAngle(position,&terrainK);
-				glm::vec3 worldK = mc2::math::toGlm(terrainK);
+				glm::vec3 worldK = terrainK;
 
 				//--------------------------------------------------
 				// Rotate Angle obtained into Vehicle Rotation.
@@ -2430,7 +2429,7 @@ void GVAppearance::updateGeometry (void)
 			if (dustNodeIndex == -1)
 				dustNodeIndex = gvShape->GetNodeNameId("dust_body");
 
-			Stuff::Vector3D dustPos = getNodeIdPosition(dustNodeIndex);
+			glm::vec3 dustPos = getNodeIdPosition(dustNodeIndex);
 
 			glm::vec3 wakePos;
 			wakePos.x = -dustPos.x;
@@ -2457,7 +2456,7 @@ void GVAppearance::updateGeometry (void)
 		if (dustNodeIndex == -1)
 			dustNodeIndex = gvShape->GetNodeNameId("dust_body");
 
-		Stuff::Vector3D dustPos = getNodeIdPosition(dustNodeIndex);
+		glm::vec3 dustPos = getNodeIdPosition(dustNodeIndex);
 
 		glm::vec3 wakePos;
 		wakePos.x = -dustPos.x;
@@ -2486,7 +2485,7 @@ void GVAppearance::updateGeometry (void)
 		if (activityNodeIndex == -1)
 			activityNodeIndex = gvShape->GetNodeNameId("activity_node");
 
-		Stuff::Vector3D dustPos = getNodeIdPosition(activityNodeIndex);
+		glm::vec3 dustPos = getNodeIdPosition(activityNodeIndex);
 
 		glm::vec3 wakePos;
 		wakePos.x = -dustPos.x;
@@ -2790,7 +2789,7 @@ void GVAppearance::startActivity (long effectId, bool loop)
 		if (activityNodeIndex == -1)
 			activityNodeIndex = gvShape->GetNodeNameId("activity_node");
 
-		Stuff::Vector3D nodePos = getNodeIdPosition(activityNodeIndex);
+		glm::vec3 nodePos = getNodeIdPosition(activityNodeIndex);
 
 		glm::vec3 wakePos;
 		wakePos.x = -nodePos.x;

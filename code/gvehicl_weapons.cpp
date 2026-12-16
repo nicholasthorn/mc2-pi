@@ -6,7 +6,7 @@
 
 //----------------------------------------------------------------------------------
 
-float GroundVehicle::relFacingTo (Stuff::Vector3D goal, long bodyLocation) {
+float GroundVehicle::relFacingTo (glm::vec3 goal, long bodyLocation) {
 
 	float relFacing = Mover::relFacingTo(goal);
 
@@ -26,7 +26,7 @@ float GroundVehicle::relFacingTo (Stuff::Vector3D goal, long bodyLocation) {
 // COMBAT routines
 //---------------------------------------------------------------------------
 
-float GroundVehicle::calcAttackChance (GameObjectPtr target, long aimLocation, float targetTime, long weaponIndex, float modifiers, long* range, Stuff::Vector3D* targetPoint) {
+float GroundVehicle::calcAttackChance (GameObjectPtr target, long aimLocation, float targetTime, long weaponIndex, float modifiers, long* range, glm::vec3* targetPoint) {
 
 	if ((weaponIndex < numOther) || (weaponIndex >= numOther + numWeapons))
 		return(-1000.0);
@@ -283,7 +283,7 @@ long GroundVehicle::handleMoveChunk (unsigned long chunk) {
 
 //---------------------------------------------------------------------------
 
-float GroundVehicle::weaponLocked (long weaponIndex, Stuff::Vector3D targetPosition) {
+float GroundVehicle::weaponLocked (long weaponIndex, glm::vec3 targetPosition) {
 
 	return(relFacingTo(targetPosition, GROUNDVEHICLE_LOCATION_TURRET));
 }
@@ -468,7 +468,7 @@ long GroundVehicle::handleWeaponHit (WeaponShotInfoPtr shotInfo, bool addMultipl
 
 //---------------------------------------------------------------------------
 
-long GroundVehicle::fireWeapon (GameObjectPtr target, float targetTime, long weaponIndex, long attackType, long aimLocation, Stuff::Vector3D* targetPoint, float &dmgDone) {
+long GroundVehicle::fireWeapon (GameObjectPtr target, float targetTime, long weaponIndex, long attackType, long aimLocation, glm::vec3* targetPoint, float &dmgDone) {
 
 	// GameRules CalledShots (read per call): Off drops the aim for both sides.
 	aimLocation = called_shot::aim(aimLocation, mc2::rules::current().calledShots);
@@ -888,7 +888,7 @@ long GroundVehicle::fireWeapon (GameObjectPtr target, float targetTime, long wea
 					//-------------------------------------------------------------------------------------------
 					// If we missed, pick sights away from the target and check LOS to each one.  If all are
 					// invisible, just hit the target with zero points of damage.
-					Stuff::Vector3D positionOffset;
+					glm::vec3 positionOffset;
 					bool canSeeHit = pickMissPoint(target, targetPoint, positionOffset);
 					if (!canSeeHit)
 					{
@@ -955,7 +955,7 @@ long GroundVehicle::fireWeapon (GameObjectPtr target, float targetTime, long wea
 				//-------------------------------------------------------------------------------------------
 				// If we missed, pick sights away from the target and check LOS to each one.  If all are
 				// invisible, just hit the target with zero points of damage.
-				Stuff::Vector3D positionOffset;
+				glm::vec3 positionOffset;
 				bool canSeeHit = pickMissPoint(target, targetPoint, positionOffset);
 				if (!canSeeHit)
 				{
@@ -1029,7 +1029,7 @@ long GroundVehicle::fireWeapon (GameObjectPtr target, float targetTime, long wea
 
 long GroundVehicle::handleWeaponFire (long weaponIndex,
 								   GameObjectPtr target,
-								   Stuff::Vector3D* targetPoint,
+								   glm::vec3* targetPoint,
 								   bool hit,
 								   float entryAngle,
 								   long numMissiles,

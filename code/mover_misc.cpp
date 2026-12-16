@@ -79,7 +79,7 @@ void Mover::initOptimalCells (long numIncrements) {
 	char rangedMap[MAX_ATTACK_CELLRANGE * 2 + 1][MAX_ATTACK_CELLRANGE * 2 + 1];
 	for (int r = 0; r < (MAX_ATTACK_CELLRANGE * 2 + 1); r++)
 		for (long c = 0; c < (MAX_ATTACK_CELLRANGE * 2 + 1); c++) {
-			Stuff::Vector3D start, goal;
+			glm::vec3 start, goal;
 			start.x = c;
 			start.y = r;
 			start.z = 0;
@@ -218,7 +218,7 @@ void PlaceStationaryMovers (MoveMap* map) {
 	}
 }
 
-bool Mover::isCloseToFirstTacOrder( Stuff::Vector3D& pos )
+bool Mover::isCloseToFirstTacOrder( glm::vec3& pos )
 {
 	return getPilot()->isCloseToFirstTacOrder( pos );
 }

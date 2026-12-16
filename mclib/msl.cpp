@@ -55,7 +55,7 @@
 #include "../ARM/Microsoft.Xna.Arm.h"
 #include<utils/str_bounded.h>
 #include"gos_mods.h"
-#include "math/stuff_glm_bridge.h"
+#include "math/mc2_xform.h"
 using namespace Microsoft::Xna::Arm;
 
 //-------------------------------------------------------------------------------
@@ -1311,7 +1311,7 @@ long TG_MultiShape::TransformMultiShape (const glm::vec3 &pos, const glm::quat &
 
     long i=0;
     glm::vec3 camPosition;
-    camPosition = mc2::math::getTranslation(mc2::math::toGlm(*TG_Shape::s_cameraOrigin));
+    camPosition = mc2::math::getTranslation(*TG_Shape::s_cameraOrigin);
 
     glm::mat4  shapeToClip;
     glm::vec3 backFacePoint;

@@ -32,11 +32,11 @@ void execGetRelativePositionToPoint (void) {
 	long flags = ABLi_popInteger();
 	float* relPos = ABLi_popRealPtr();
 
-	Stuff::Vector3D curPos;
+	glm::vec3 curPos;
 	curPos.x = pos[0];
 	curPos.y = pos[1];
 	curPos.z = 0;
-	Stuff::Vector3D newPos;
+	glm::vec3 newPos;
 	newPos = relativePositionToPoint(curPos, angle, distance, flags);
 	relPos[0] = newPos.x;
 	relPos[1] = newPos.y;
@@ -83,7 +83,7 @@ void execGetRelativePositionToObject (void) {
 
 	GameObjectPtr object = getObject(objectId);
 	if (object) {
-		Stuff::Vector3D newPos;
+		glm::vec3 newPos;
 		newPos = object->relativePosition(angle, distance, flags);
 		relPos[0] = newPos.x;
 		relPos[1] = newPos.y;

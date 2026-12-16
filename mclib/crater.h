@@ -20,6 +20,7 @@
 
 
 #include<stuff/stuff.hpp>
+#include"math/mc2_xform.h"
 
 //---------------------------------------------------------------------
 // Macro Definitions
@@ -51,7 +52,7 @@ enum craterTypes
 typedef struct _CraterData
 {
 	int 			craterShapeId;
-	Stuff::Vector3D position[4];
+	glm::vec3 position[4];
 	Stuff::Vector4D screenPos[4];
 } CraterData;
 
@@ -107,7 +108,7 @@ class CraterManager
 		
 		void destroy (void);
 		
-		long addCrater (long craterType, Stuff::Vector3D &position, float rotation);
+		long addCrater (long craterType, glm::vec3 &position, float rotation);
 		
 		long update (void);
 		void render (void);

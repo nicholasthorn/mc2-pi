@@ -806,7 +806,7 @@ void	ActivePilotListItem::render()
 	// when adding a new icon, play sound
 	if ( oldPossible != numPossible && numPossible < pilot->killedIcons.Count() )
 	{
-		soundSystem->playDigitalSample( LOG_KILLMARKER, Stuff::Vector3D(-9999.0f,-9999.0,-9999.0f), true );
+		soundSystem->playDigitalSample( LOG_KILLMARKER, glm::vec3(-9999.0f,-9999.0,-9999.0f), true );
 	}
 
 	for ( EList< ForceGroupIcon*, ForceGroupIcon* >::EIterator iter = pilot->killedIcons.Begin();

@@ -6,6 +6,7 @@
 // turned down before a carnage slot is recycled. Recycling finishes whatever
 // the slot holds, so a wrong type used to put out a live fire or explosion.
 
+#include "math/mc2_xform.h"
 #include "doctest.h"
 
 #include <cstddef>
@@ -17,14 +18,6 @@ namespace
 constexpr long INVALID_OBJECT = -1;
 enum ObjectClass { EXPLOSION = 1, FIRE = 2, BUILDING = 3 };
 enum CarnageEnumType { CARNAGE_NONE, CARNAGE_FIRE, CARNAGE_EXPLOSION };
-
-namespace Stuff
-{
-struct Vector3D
-{
-	float x = 0.0f, y = 0.0f, z = 0.0f;
-};
-} // namespace Stuff
 
 struct GameObject;
 using GameObjectPtr = GameObject*;
@@ -45,7 +38,7 @@ struct Carnage
 	void init(CarnageEnumType type) { carnageType = type; }
 	void init(long) {}
 	void init(bool, ObjectTypePtr) {}
-	void setPosition(Stuff::Vector3D&) {}
+	void setPosition(glm::vec3&) {}
 	void setExtentRadius(float) {}
 	void setExplDmg(float) {}
 	void setExists(bool set) { exists = set; }
@@ -77,7 +70,7 @@ struct GameObjectManager
 	}
 	ObjectTypePtr getObjectType(long) { return type; }
 
-	CarnagePtr createExplosion(long effectId, GameObjectPtr owner, Stuff::Vector3D& position,
+	CarnagePtr createExplosion(long effectId, GameObjectPtr owner, glm::vec3& position,
 		float damage, float radius);
 };
 
@@ -89,7 +82,7 @@ TEST_CASE("createExplosion: a missing or wrong object type recycles no carnage s
 {
 	GameObjectManager objects;
 	objects.pool[1].carnageType = CARNAGE_FIRE;	// a fire burning in the next slot
-	Stuff::Vector3D position;
+	glm::vec3 position;
 	effects.objNum = 7;
 
 	// an effect-only entry whose type is not loaded
@@ -111,7 +104,7 @@ TEST_CASE("createExplosion: a missing or wrong object type recycles no carnage s
 TEST_CASE("createExplosion: an explosion or fire type takes the next slot")
 {
 	GameObjectManager objects;
-	Stuff::Vector3D position;
+	glm::vec3 position;
 	effects.objNum = 7;
 	for (ObjectClass objectClass : {EXPLOSION, FIRE})
 	{

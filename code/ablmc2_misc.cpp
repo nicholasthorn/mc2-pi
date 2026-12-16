@@ -511,7 +511,7 @@ void execConvertCoords (void) {
 
 	if (convertType == 0) {
 		// world to cell
-		Stuff::Vector3D worldP;
+		glm::vec3 worldP;
 		worldP.x = worldPos[0];
 		worldP.y = worldPos[1];
 		worldP.z = worldPos[2];
@@ -519,7 +519,7 @@ void execConvertCoords (void) {
 		}
 	else {
 		// cell to world
-		Stuff::Vector3D worldP;
+		glm::vec3 worldP;
 		land->cellToWorld(cellPos[0], cellPos[1], worldP);
 		worldPos[0] = worldP.x;
 		worldPos[1] = worldP.y;

@@ -131,23 +131,23 @@ public:
 		float						vTolSpeed;
 		const char*					vehicleFile;
 		long						vehicleID[MAX_TEAMS];
-		Stuff::Vector3D				dragStart;
-		Stuff::Vector3D				dragEnd;
+		glm::vec3				dragStart;
+		glm::vec3				dragEnd;
 		//VR: the drag box on the ground, its outline round the edges and back
 		//to the first point (updateVRDragOutline, drawVRDragBox)
 		enum { kVRDragSteps = 16, kVRDragPoints = 4 * kVRDragSteps + 1 };
-		Stuff::Vector3D				vrDragOutline[kVRDragPoints];
-		Stuff::Vector3D				vrDragCentre;
+		glm::vec3				vrDragOutline[kVRDragPoints];
+		glm::vec3				vrDragCentre;
 		long						vrDragPoints;
 		bool						selectClicked;			// left click
 		bool						commandClicked;			// usually right clicked
 		bool						cameraClicked;
 		
 		ControlGui					controlGui;
-		Stuff::Vector3D				wPos;					//World Position of camera cursor.
+		glm::vec3				wPos;					//World Position of camera cursor.
 		
 		//vTol
-		Stuff::Vector3D				vPos[MAX_TEAMS];		// vehicle position
+		glm::vec3				vPos[MAX_TEAMS];		// vehicle position
 		BldgAppearance*				vTol[MAX_TEAMS];
 		bool						paintingVtol[MAX_TEAMS];
 		float						vTolTime[MAX_TEAMS];
@@ -284,16 +284,16 @@ public:
 		int		toggleHoldPosition();
 		int		showObjectives();
 		int		showObjectives(bool on);
-		void	doMove(const Stuff::Vector3D& pos);
+		void	doMove(const glm::vec3& pos);
 		void	doGuard(GameObject* pObj);
 		int toggleHotKeys();
-		void	beginVtol(long supportID, long commanderID = 0, Stuff::Vector3D* reinforcePos = NULL, MoverPtr salvageTarget = NULL);
+		void	beginVtol(long supportID, long commanderID = 0, glm::vec3* reinforcePos = NULL, MoverPtr salvageTarget = NULL);
 		// multiplayer: what the host decided
 		bool	isVtolBusy(long commanderID) { return paintingVtol[commanderID]; }
 		void	endVtol(long commanderID);
 		void	recoverMech(long commanderID, MoverPtr mech);
 		// a test's click: press a support button, then click on pos
-		void	callSupportAt(int buttonID, const Stuff::Vector3D& pos, MoverPtr target);
+		void	callSupportAt(int buttonID, const glm::vec3& pos, MoverPtr target);
 
 		//Tutorial Stuff goes here.
 		bool startAnimation(long buttonId,bool isButton,bool isPressed,float timeToScroll,long numFlashes);
@@ -470,8 +470,8 @@ public:
 		int rotateObjectLeft ();
 		int rotateObjectRight ();
 
-		bool	canAddVehicle( const Stuff::Vector3D& pos );
-		bool	canRecover( const Stuff::Vector3D& pos );
+		bool	canAddVehicle( const glm::vec3& pos );
+		bool	canRecover( const glm::vec3& pos );
 		long	makeNoTargetCursor( bool passable, bool lineOfSight, bool ctrl, bool bGui,
 			long moverCount, long nonMoverCount );
 		long	makeRangeCursor( bool LOS);
@@ -484,7 +484,7 @@ public:
 
 
 		void	addAirstrike();
-		void	addVehicle( const Stuff::Vector3D& pos );
+		void	addVehicle( const glm::vec3& pos );
 		void	updateTarget(bool bCursorIsInGui);
 		void	drawWayPointPaths();
 
@@ -502,7 +502,7 @@ public:
 
 
 
-		Stuff::Vector3D makeAirStrikeTarget( const Stuff::Vector3D& pos );
+		glm::vec3 makeAirStrikeTarget( const glm::vec3& pos );
 
 		GameObject*		oldTargets[MAX_ICONS];
 

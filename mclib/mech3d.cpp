@@ -79,7 +79,6 @@
 #endif
 
 #include "math/mc2_xform.h"
-#include "math/stuff_glm_bridge.h"
 
 //-------------------------------------------------------------------------------
 // Static Globals
@@ -670,7 +669,7 @@ void Mech3DAppearanceType::setAnimation (TG_MultiShapePtr shape, DWORD animation
 //-----------------------------------------------------------------------------
 
 #define MAX_MECHS					1
-Stuff::Vector3D debugMechActorPosition[MAX_MECHS];
+glm::vec3 debugMechActorPosition[MAX_MECHS];
 float mechDebugAngle[MAX_MECHS];
 float torsoDebugAngle[MAX_MECHS];
 //-----------------------------------------------------------------------------
@@ -718,9 +717,9 @@ glm::quat Mech3DAppearance::applyTorsoRotation (void)
 }
 
 //-----------------------------------------------------------------------------
-Stuff::Vector3D Mech3DAppearance::getWeaponNodePosition (long nodeId)
+glm::vec3 Mech3DAppearance::getWeaponNodePosition (long nodeId)
 {
-	Stuff::Vector3D result = position;
+	glm::vec3 result = position;
 	if ((nodeId < mechType->numSmokeNodes) || (nodeId >= (mechType->numSmokeNodes+mechType->numWeaponNodes)))
 		return result;
 	
@@ -731,7 +730,7 @@ Stuff::Vector3D Mech3DAppearance::getWeaponNodePosition (long nodeId)
 		
 	applyTorsoRotation();
    
-	result = mc2::math::toVector3D(mechShape->GetTransformedNodePosition(mechType->nodeData[nodeId].nodeId));
+	result = mechShape->GetTransformedNodePosition(mechType->nodeData[nodeId].nodeId);
 
 	if ((result.x == 0.0f) &&
 		(result.y == 0.0f) && 
@@ -742,28 +741,28 @@ Stuff::Vector3D Mech3DAppearance::getWeaponNodePosition (long nodeId)
 }
 
 //-----------------------------------------------------------------------------
-Stuff::Point3D Mech3DAppearance::getRootNodeCenter (void)
+glm::vec3 Mech3DAppearance::getRootNodeCenter (void)
 {
-	return mc2::math::toPoint3D(mechShape->GetRootNodeCenter());
+	return mechShape->GetRootNodeCenter();
 }
 
 //-----------------------------------------------------------------------------
-Stuff::Vector3D Mech3DAppearance::getVelocity (void)
+glm::vec3 Mech3DAppearance::getVelocity (void)
 {
-	return mc2::math::toVector3D(jumpVelocity);
+	return jumpVelocity;
 }
 
 //-----------------------------------------------------------------------------
-Stuff::Vector3D Mech3DAppearance::getNodeNamePosition (const char *nodeName)
+glm::vec3 Mech3DAppearance::getNodeNamePosition (const char *nodeName)
 {
-	Stuff::Vector3D result = position;
+	glm::vec3 result = position;
 	
 	if (!inView)
 		return result;
 
 	applyTorsoRotation();
     
-	result = mc2::math::toVector3D(mechShape->GetTransformedNodePosition(nodeName));
+	result = mechShape->GetTransformedNodePosition(nodeName);
 
 	if ((result.x == 0.0f) &&
 		(result.y == 0.0f) && 
@@ -774,16 +773,16 @@ Stuff::Vector3D Mech3DAppearance::getNodeNamePosition (const char *nodeName)
 }
 
 //-----------------------------------------------------------------------------
-Stuff::Vector3D Mech3DAppearance::getNodeIdPosition (long nodeId)
+glm::vec3 Mech3DAppearance::getNodeIdPosition (long nodeId)
 {
-	Stuff::Vector3D result = position;
+	glm::vec3 result = position;
 	
 	if (!inView)
 		return result;
 
 	applyTorsoRotation();
     
-	result = mc2::math::toVector3D(mechShape->GetTransformedNodePosition(nodeId));
+	result = mechShape->GetTransformedNodePosition(nodeId);
 
 	if ((result.x == 0.0f) &&
 		(result.y == 0.0f) && 
@@ -794,9 +793,9 @@ Stuff::Vector3D Mech3DAppearance::getNodeIdPosition (long nodeId)
 }
 
 //-----------------------------------------------------------------------------
-Stuff::Vector3D Mech3DAppearance::getNodePosition (long nodeId)
+glm::vec3 Mech3DAppearance::getNodePosition (long nodeId)
 {
-	Stuff::Vector3D result = position;
+	glm::vec3 result = position;
 	if ((nodeId < 0) || (nodeId >= mechType->getTotalNodes()))
 		return result;
 	
@@ -805,7 +804,7 @@ Stuff::Vector3D Mech3DAppearance::getNodePosition (long nodeId)
 
 	applyTorsoRotation();
     
-	result = mc2::math::toVector3D(mechShape->GetTransformedNodePosition(mechType->nodeData[nodeId].nodeId));
+	result = mechShape->GetTransformedNodePosition(mechType->nodeData[nodeId].nodeId);
 
 	return result;
 }
@@ -821,7 +820,7 @@ long Mech3DAppearance::getLowestWeaponNode (void)
 	lowestPosZ = 9999999999999.0f;
 	for (long i=0;i<mechType->numWeaponNodes;i++)
 	{
-		Stuff::Vector3D nodePosition = getNodePosition(i+numSmokeNodes);
+		glm::vec3 nodePosition = getNodePosition(i+numSmokeNodes);
 		if (nodePosition.z < lowestPosZ)
 		{
 			lowestPosZ = nodePosition.z;
@@ -1795,10 +1794,10 @@ void Mech3DAppearance::resetPaintScheme (DWORD red, DWORD green, DWORD blue)
 }	
 
 //-----------------------------------------------------------------------------
-void Mech3DAppearance::setObjectParameters (const Stuff::Vector3D &pos, float Rot, long sel, long team, long homeRelations)
+void Mech3DAppearance::setObjectParameters (const glm::vec3 &pos, float Rot, long sel, long team, long homeRelations)
 {
 	movedThisFrame = false;
-	if ((rotation != Rot) || (pos != position))
+	if ((rotation != Rot) || !mc2::math::closeEnough(pos, position))
 		movedThisFrame = true;
  
 	if ((currentGestureId == 23) || (currentGestureId == 24) || (currentGestureId == 21) || (currentGestureId == 22) ||
@@ -1939,7 +1938,7 @@ void Mech3DAppearance::debugUpdate (long whichOne)
 
 	//------------------------------------------------------------------
 	// Adjust position based on mech Velocity which is based on gesture
-	Stuff::Vector3D velocity;
+	glm::vec3 velocity;
 	velocity.x = 0.7071f;
 	velocity.z = 0.0;
 	velocity.y = -0.7071f;
@@ -1952,7 +1951,7 @@ void Mech3DAppearance::debugUpdate (long whichOne)
 	// Take slope being walked on into account.
 	// Use for ground vehicles for sure.
 	/*
-	Stuff::Vector3D currentNormal = land->getTerrainNormal(debugMechActorPosition);
+	glm::vec3 currentNormal = land->getTerrainNormal(debugMechActorPosition);
 	float angle = angle_from(velocity,currentNormal);
 	if (angle != 90.0)
 	{
@@ -1997,7 +1996,7 @@ bool Mech3DAppearance::isMouseOver (float px, float py)
 //-----------------------------------------------------------------------------
 // VR pointer: the box recalcBounds projects for the selection box, with the
 // root node offset it last found (a copter's flight height, a jump).
-bool Mech3DAppearance::worldSelectBox (Stuff::Vector3D& corner0, Stuff::Vector3D& corner1)
+bool Mech3DAppearance::worldSelectBox (glm::vec3& corner0, glm::vec3& corner1)
 {
 	if (!mechType)
 		return false;
@@ -2030,15 +2029,15 @@ bool Mech3DAppearance::recalcBounds (void)
 		// if object too far from camera.  Far Clip Plane.
 		if (eye->usePerspective)
 		{
-			Stuff::Point3D Distance;
-			Stuff::Point3D objPosition;
-			Stuff::Point3D eyePosition(eye->getCameraOrigin());
+			glm::vec3 Distance;
+			glm::vec3 objPosition;
+			glm::vec3 eyePosition(eye->getCameraOrigin());
 			objPosition.x = -position.x;
 			objPosition.y = position.z;
 			objPosition.z = position.y;
 	
-			Distance.Subtract(objPosition,eyePosition);
-			eyeDistance = Distance.GetApproximateLength();
+			Distance = objPosition - eyePosition;
+			eyeDistance = glm::length(Distance);
 			if (eyeDistance > Camera::MaxClipDistance)
 			{
 				hazeFactor = 1.0f;
@@ -2061,17 +2060,17 @@ bool Mech3DAppearance::recalcBounds (void)
 			// to Target.  If angle is less then halfFOV, object is visible.
 			if (inView)
 			{
-				Stuff::Vector3D Distance;
-				Stuff::Point3D objPosition;
-				Stuff::Point3D eyePosition(eye->getCameraOrigin());
+				glm::vec3 Distance;
+				glm::vec3 objPosition;
+				glm::vec3 eyePosition(eye->getCameraOrigin());
 				objPosition.x = -position.x;
 				objPosition.y = position.z;
 				objPosition.z = position.y;
 		
-				Distance.Subtract(objPosition,eyePosition);
-				Distance.Normalize(Distance);
+				Distance = objPosition - eyePosition;
+				Distance = glm::normalize(Distance);
 				
-				float cosine = Distance * eye->getLookVector();
+				float cosine = glm::dot(Distance, eye->getLookVector());
  				if ((cosine > eye->cosHalfFOV) || eye->drawsAll())
 					inView = true;
 				else
@@ -2113,7 +2112,7 @@ bool Mech3DAppearance::recalcBounds (void)
 				(upperLeft.y <= eye->getScreenResY())))
 			{
 				//We are on screen.  Figure out selection box.
-				Stuff::Vector3D boxCoords[8];
+				glm::vec3 boxCoords[8];
 				Stuff::Vector4D bcsp[8];
 	
 				if (rootNodeIndex == -1)
@@ -2437,7 +2436,7 @@ long Mech3DAppearance::render (long depthFixup)
 				if ((currentGestureId == GestureJump) && inJump && jumpJetEffect && jumpJetEffect->IsExecuted())
 				{
 					long jumpNodeId = mechType->numSmokeNodes + mechType->numWeaponNodes;
-					Stuff::Vector3D jumpNodePos = getNodePosition(jumpNodeId);
+					glm::vec3 jumpNodePos = getNodePosition(jumpNodeId);
 					
 					glm::vec3			actualPosition;
 					glm::mat4 	shapeOrigin;
@@ -2471,7 +2470,7 @@ long Mech3DAppearance::render (long depthFixup)
 					if (leftArmNodeIndex == -1)
 						leftArmNodeIndex = mechShape->GetNodeNameId("joint_luarm");
 
-					Stuff::Vector3D leftNodePos = getNodeIdPosition(leftArmNodeIndex);
+					glm::vec3 leftNodePos = getNodeIdPosition(leftArmNodeIndex);
 					leftShoulderPos.x = -leftNodePos.x;
 					leftShoulderPos.y = leftNodePos.z;
 					leftShoulderPos.z = leftNodePos.y;
@@ -2498,7 +2497,7 @@ long Mech3DAppearance::render (long depthFixup)
 					if (rightArmNodeIndex == -1)
 						rightArmNodeIndex = mechShape->GetNodeNameId("joint_ruarm");
 
-					Stuff::Vector3D rightNodePos = getNodeIdPosition(rightArmNodeIndex);
+					glm::vec3 rightNodePos = getNodeIdPosition(rightArmNodeIndex);
 					rightShoulderPos.x = -rightNodePos.x;
 					rightShoulderPos.y = rightNodePos.z;
 					rightShoulderPos.z = rightNodePos.y;
@@ -2523,7 +2522,7 @@ long Mech3DAppearance::render (long depthFixup)
 					glm::mat4 	shapeOrigin;
 					glm::mat4	localToWorld;
 							
-					Stuff::Vector3D smokeNodePos = getNodePosition(0);
+					glm::vec3 smokeNodePos = getNodePosition(0);
 					glm::vec3 smokePos;
 					smokePos.x = -smokeNodePos.x;
 					smokePos.y = smokeNodePos.z;
@@ -2607,7 +2606,7 @@ long Mech3DAppearance::render (long depthFixup)
 			// Render the Bounding Box to see if it is OK.
 			const glm::vec3 nodeCenter = mechShape->GetRootNodeCenter();
 
-			Stuff::Vector3D boxCoords[8];
+			glm::vec3 boxCoords[8];
 			boxCoords[0].x = position.x + mechType->typeUpperLeft.x;
 			boxCoords[0].y = position.y + mechType->typeUpperLeft.y;
 			boxCoords[0].z = position.z + mechType->typeUpperLeft.z;
@@ -3044,8 +3043,8 @@ void Mech3DAppearance::updateGeometry (void)
 			if (lightCircleNodeIndex == -1)
 				lightCircleNodeIndex = mechShape->GetNodeNameId("SLCircle_anubis");
 
-			Stuff::Vector3D lightPos = getNodeIdPosition(lightCircleNodeIndex);
-			if (lightPos != position)
+			glm::vec3 lightPos = getNodeIdPosition(lightCircleNodeIndex);
+			if (!mc2::math::closeEnough(lightPos, position))
 			{
 				pointLight = (TG_LightPtr)malloc(sizeof(TG_Light));
 				pointLight->init(TG_LIGHT_SPOT);
@@ -3064,7 +3063,7 @@ void Mech3DAppearance::updateGeometry (void)
 				if (lightCircleNodeIndex == -1)
 					lightCircleNodeIndex = mechShape->GetNodeNameId("SLCircle_anubis");
 
-				Stuff::Vector3D lightPos = getNodeIdPosition(lightCircleNodeIndex);
+				glm::vec3 lightPos = getNodeIdPosition(lightCircleNodeIndex);
 
 				glm::vec3 ourPosition;
 				ourPosition.x = -lightPos.x;
@@ -3083,7 +3082,7 @@ void Mech3DAppearance::updateGeometry (void)
 				mc2::math::buildTranslation(lightToWorldMatrix, ourPosition);
 				mc2::math::buildRotation(lightToWorldMatrix, mc2::math::Euler(0.0f,0.0f,0.0f));
 				pointLight->SetLightToWorld(lightToWorldMatrix);
-				pointLight->SetPosition(mc2::math::toGlm(lightPos));
+				pointLight->SetPosition(lightPos);
 				pointLight->active = true;
 			}
 			else
@@ -3135,7 +3134,7 @@ void Mech3DAppearance::updateGeometry (void)
 	{
 		//--------------------------------------------------------------
 		// Having already transformed the mech, the foot poofs go here.
-		Stuff::Vector3D rFootPos, lFootPos;
+		glm::vec3 rFootPos, lFootPos;
 		long footId1 = mechType->getTotalNodes() - 2;
 		long footId0 = mechType->getTotalNodes() - 1;
 		
@@ -3335,7 +3334,7 @@ void Mech3DAppearance::updateGeometry (void)
 	if (!jumpFXSetup && (currentGestureId == GestureJump) && inJump && jumpJetEffect)
 	{
 		long jumpNodeId = mechType->numSmokeNodes + mechType->numWeaponNodes;
-		Stuff::Vector3D jumpNodePos = getNodePosition(jumpNodeId);
+		glm::vec3 jumpNodePos = getNodePosition(jumpNodeId);
 		
 		glm::vec3			actualPosition;
 		glm::mat4 	shapeOrigin;
@@ -3403,7 +3402,7 @@ void Mech3DAppearance::updateGeometry (void)
 	if ((currentGestureId == GestureJump) && inJump && jumpJetEffect && jumpJetEffect->IsExecuted())
 	{
 		long jumpNodeId = mechType->numSmokeNodes + mechType->numWeaponNodes;
-		Stuff::Vector3D jumpNodePos = getNodePosition(jumpNodeId);
+		glm::vec3 jumpNodePos = getNodePosition(jumpNodeId);
 		
 		glm::vec3			actualPosition;
 		glm::mat4 	shapeOrigin;
@@ -3443,7 +3442,7 @@ void Mech3DAppearance::updateGeometry (void)
 		if (leftArmNodeIndex == -1)
 			leftArmNodeIndex = mechShape->GetNodeNameId("joint_luarm");
 
-		Stuff::Vector3D leftNodePos = getNodeIdPosition(leftArmNodeIndex);
+		glm::vec3 leftNodePos = getNodeIdPosition(leftArmNodeIndex);
 		leftShoulderPos.x = -leftNodePos.x;
 		leftShoulderPos.y = leftNodePos.z;
 		leftShoulderPos.z = leftNodePos.y;
@@ -3475,7 +3474,7 @@ void Mech3DAppearance::updateGeometry (void)
 		if (rightArmNodeIndex == -1)
 			rightArmNodeIndex = mechShape->GetNodeNameId("joint_ruarm");
 
-		Stuff::Vector3D rightNodePos = getNodeIdPosition(rightArmNodeIndex);
+		glm::vec3 rightNodePos = getNodeIdPosition(rightArmNodeIndex);
 		rightShoulderPos.x = -rightNodePos.x;
 		rightShoulderPos.y = rightNodePos.z;
 		rightShoulderPos.z = rightNodePos.y;
@@ -3505,7 +3504,7 @@ void Mech3DAppearance::updateGeometry (void)
 		glm::mat4 	shapeOrigin;
 		glm::mat4	localToWorld;
 				
-		Stuff::Vector3D smokeNodePos = getNodePosition(0);
+		glm::vec3 smokeNodePos = getNodePosition(0);
 		glm::vec3 smokePos;
 		smokePos.x = -smokeNodePos.x;
 		smokePos.y = smokeNodePos.z;
@@ -3608,12 +3607,12 @@ FilePtr logFile = NULL;
 #endif
 
 //-----------------------------------------------------------------------------
-bool Mech3DAppearance::setJumpParameters (Stuff::Vector3D &end)
+bool Mech3DAppearance::setJumpParameters (glm::vec3 &end)
 {
 	if (!inJump)
 	{
 		jumpSetup = true;
-		jumpDestination = mc2::math::toGlm(end);
+		jumpDestination = end;
 
 		return true;
 	}
@@ -3634,15 +3633,15 @@ bool Mech3DAppearance::leftArmRecalc (void)
 	// if object too far from camera.  Far Clip Plane.
 	if (eye->usePerspective)
 	{
-		Stuff::Point3D Distance;
-		Stuff::Point3D objPosition;
-		Stuff::Point3D eyePosition(eye->getCameraOrigin());
+		glm::vec3 Distance;
+		glm::vec3 objPosition;
+		glm::vec3 eyePosition(eye->getCameraOrigin());
 		objPosition.x = -leftArmPos.x;
 		objPosition.y = leftArmPos.z;
 		objPosition.z = leftArmPos.y;
 
-		Distance.Subtract(objPosition,eyePosition);
-		eyeDistance = Distance.GetApproximateLength();
+		Distance = objPosition - eyePosition;
+		eyeDistance = glm::length(Distance);
 		if (eyeDistance > Camera::MaxClipDistance)
 		{
 			leftArmHazeFactor = 1.0f;
@@ -3665,9 +3664,9 @@ bool Mech3DAppearance::leftArmRecalc (void)
 		// to Target.  If angle is less then halfFOV, object is visible.
 		if (inView)
 		{
-			Distance.Normalize(Distance);
+			Distance = glm::normalize(Distance);
 
-			float cosine = Distance * eye->getLookVector();
+			float cosine = glm::dot(Distance, eye->getLookVector());
 			if (cosine > eye->cosHalfFOV)
 				leftArmInView = true;
 			else
@@ -3691,15 +3690,15 @@ bool Mech3DAppearance::rightArmRecalc (void)
 	// if object too far from camera.  Far Clip Plane.
 	if (eye->usePerspective)
 	{
-		Stuff::Point3D Distance;
-		Stuff::Point3D objPosition;
-		Stuff::Point3D eyePosition(eye->getCameraOrigin());
+		glm::vec3 Distance;
+		glm::vec3 objPosition;
+		glm::vec3 eyePosition(eye->getCameraOrigin());
 		objPosition.x = -rightArmPos.x;
 		objPosition.y = rightArmPos.z;
 		objPosition.z = rightArmPos.y;
 
-		Distance.Subtract(objPosition,eyePosition);
-		eyeDistance = Distance.GetApproximateLength();
+		Distance = objPosition - eyePosition;
+		eyeDistance = glm::length(Distance);
 		if (eyeDistance > Camera::MaxClipDistance)
 		{
 			rightArmHazeFactor = 1.0f;
@@ -3722,9 +3721,9 @@ bool Mech3DAppearance::rightArmRecalc (void)
 		// to Target.  If angle is less then halfFOV, object is visible.
 		if (inView)
 		{
-			Distance.Normalize(Distance);
+			Distance = glm::normalize(Distance);
 
-			float cosine = Distance * eye->getLookVector();
+			float cosine = glm::dot(Distance, eye->getLookVector());
 			if (cosine > eye->cosHalfFOV)
 				rightArmInView = true;
 			else
@@ -3749,7 +3748,7 @@ void Mech3DAppearance::stepBlownArm (int arm, glm::vec3& armPos)
 		dVel[arm] = glm::vec3(0.0f);
 
 	armPos += dVel[arm] * frameLength;
-	float elev = land->getTerrainElevation(mc2::math::toVector3D(armPos));
+	float elev = land->getTerrainElevation(armPos);
 	if (armPos.z < elev)
 	{
 		armPos.z = elev;
@@ -3967,7 +3966,7 @@ long Mech3DAppearance::update (bool animate)
 
 		//-----------------------------------------
 		// Get mech flying toward targetPosition.
-		jumpVelocity = jumpDestination - mc2::math::toGlm(position);
+		jumpVelocity = jumpDestination - position;
 					
 		float velMag = glm::length(jumpVelocity) / ((landingFrame - takeoffFrame) / 30.0f);
 		jumpVelocity = glm::normalize(jumpVelocity);
@@ -4311,8 +4310,8 @@ void Mech3DAppearance::blowLeftArm (void)
 	if (leftArmNodeIndex == -1)
 		leftArmNodeIndex = mechShape->GetNodeNameId("joint_luarm");
 
-	Stuff::Vector3D leftNodePos = getNodeIdPosition(leftArmNodeIndex);
-	leftArmPos = mc2::math::toGlm(leftNodePos);
+	glm::vec3 leftNodePos = getNodeIdPosition(leftArmNodeIndex);
+	leftArmPos = leftNodePos;
 
  	if (leftShoulderBoom)
 	{
@@ -4435,8 +4434,8 @@ void Mech3DAppearance::blowRightArm (void)
 	if (rightArmNodeIndex == -1)
 		rightArmNodeIndex = mechShape->GetNodeNameId("joint_ruarm");
 
-	Stuff::Vector3D rightNodePos = getNodeIdPosition(rightArmNodeIndex);
-	rightArmPos = mc2::math::toGlm(rightNodePos);
+	glm::vec3 rightNodePos = getNodeIdPosition(rightArmNodeIndex);
+	rightArmPos = rightNodePos;
 
  	if (rightShoulderBoom)
 	{
@@ -4571,7 +4570,7 @@ void Mech3DAppearance::startSmoking (long smokeLvl)
 			glm::mat4 	shapeOrigin;
 			glm::mat4	localToWorld;
 
-			Stuff::Vector3D smokeNodePos = getNodePosition(0);	//Always SMOKE if it exists!!
+			glm::vec3 smokeNodePos = getNodePosition(0);	//Always SMOKE if it exists!!
 			glm::vec3 smokePos;
 			smokePos.x = -smokeNodePos.x;
 			smokePos.y = smokeNodePos.z;
@@ -4976,7 +4975,7 @@ void Mech3DAppearance::copyFrom (MechAppearanceData *data)
 	if (data->inJump)
 	{
 		long jumpNodeId = mechType->numSmokeNodes + mechType->numWeaponNodes;
-		Stuff::Vector3D jumpNodePos = getNodePosition(jumpNodeId);
+		glm::vec3 jumpNodePos = getNodePosition(jumpNodeId);
 		
 		glm::vec3			actualPosition;
 		glm::mat4 	shapeOrigin;
@@ -5013,18 +5012,18 @@ void Mech3DAppearance::flashBuilding (float dur, float fDuration, DWORD color)
 	currentFlash = flashDuration;
 }
 
-Stuff::Vector3D Mech3DAppearance::getHitNodeLeft (void)
+glm::vec3 Mech3DAppearance::getHitNodeLeft (void)
 {
 	if (hitLeftNodeIndex == -1)
 		hitLeftNodeIndex = mechShape->GetNodeNameId("hit_left");
 
-	Stuff::Vector3D result = position;
+	glm::vec3 result = position;
 	if (!inView)
 		return result;
 
 	applyTorsoRotation();
    
-	result = mc2::math::toVector3D(mechShape->GetTransformedNodePosition(hitLeftNodeIndex));
+	result = mechShape->GetTransformedNodePosition(hitLeftNodeIndex);
 
 	if ((result.x == 0.0f) &&
 		(result.y == 0.0f) && 
@@ -5034,18 +5033,18 @@ Stuff::Vector3D Mech3DAppearance::getHitNodeLeft (void)
 	return result;
 }
 
-Stuff::Vector3D Mech3DAppearance::getHitNodeRight (void)
+glm::vec3 Mech3DAppearance::getHitNodeRight (void)
 {
 	if (hitRightNodeIndex == -1)
 		hitRightNodeIndex = mechShape->GetNodeNameId("hit_right");
 
-	Stuff::Vector3D result = position;
+	glm::vec3 result = position;
 	if (!inView)
 		return result;
 
 	applyTorsoRotation();
    
-	result = mc2::math::toVector3D(mechShape->GetTransformedNodePosition(hitRightNodeIndex));
+	result = mechShape->GetTransformedNodePosition(hitRightNodeIndex);
 
 	if ((result.x == 0.0f) &&
 		(result.y == 0.0f) && 

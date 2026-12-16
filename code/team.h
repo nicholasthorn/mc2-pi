@@ -17,6 +17,8 @@
 #include"mclib.h"
 #endif
 
+#include"math/mc2_xform.h"
+
 #ifndef DTEAM_H
 #include"dteam.h"
 #endif
@@ -131,7 +133,7 @@ class Team {
 
 		void addToGUI (void);
 
-		Stuff::Vector3D calcEscapeVector (MoverPtr mover, float threatRange);
+		glm::vec3 calcEscapeVector (MoverPtr mover, float threatRange);
 
 		void statusCount (int* statusTally);
 
@@ -149,18 +151,18 @@ class Team {
 
 		static bool lineOfSight (float startLocal, long mCellRow, long mCellCol, float endLocal, long tCellRow, long tCellCol, long teamId, float targetRadius, float startRadius = 0.0f, bool checkVisibleBits = true);
 
-		static bool lineOfSight (Stuff::Vector3D myPos, Stuff::Vector3D targetPosition, long teamId, float targetRadius, float startRadius = 0.0f, bool checkVisibleBits = true);
+		static bool lineOfSight (glm::vec3 myPos, glm::vec3 targetPosition, long teamId, float targetRadius, float startRadius = 0.0f, bool checkVisibleBits = true);
 
 		//-------------------------------------------		
 		// Can anyone on my team see this position?
 		// Used for cursors, artillery, indirect fire.
-		bool teamLineOfSight (Stuff::Vector3D tPos, float extRad);
+		bool teamLineOfSight (glm::vec3 tPos, float extRad);
 
-		void markRadiusSeen (Stuff::Vector3D& location, float radius);
+		void markRadiusSeen (glm::vec3& location, float radius);
 
-		void markRadiusSeenToTeams (Stuff::Vector3D& location, float radius = -1, bool shrinkForNight = false);
+		void markRadiusSeenToTeams (glm::vec3& location, float radius = -1, bool shrinkForNight = false);
 
-		void markSeen (Stuff::Vector3D& location, float specialUnitExpand);
+		void markSeen (glm::vec3& location, float specialUnitExpand);
 
 		void setRelation (TeamPtr team, char relation) {
 			relations[id][team->getId()] = relation;

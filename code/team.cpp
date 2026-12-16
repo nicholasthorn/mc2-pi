@@ -410,7 +410,7 @@ bool Team::isCapturing (GameObjectWatchID targetWID, GameObjectWatchID exceptWID
 
 //---------------------------------------------------------------------------
 
-void Team::markRadiusSeen (Stuff::Vector3D& location, float radius) {
+void Team::markRadiusSeen (glm::vec3& location, float radius) {
 
 	//---------------------------------------------------------------
 	// Once we get visibits in for all 8 teams, we should change this
@@ -420,7 +420,7 @@ void Team::markRadiusSeen (Stuff::Vector3D& location, float radius) {
 
 //---------------------------------------------------------------------------
 
-void Team::markRadiusSeenToTeams (Stuff::Vector3D& location, float radius, bool shrinkForNight) {
+void Team::markRadiusSeenToTeams (glm::vec3& location, float radius, bool shrinkForNight) {
 
 	if (radius < 0.0)
 		radius = fireVisualRange;
@@ -432,11 +432,11 @@ void Team::markRadiusSeenToTeams (Stuff::Vector3D& location, float radius, bool 
 	for (long i = 0; i < ObjectManager->getNumMovers(); i++) {
 		MoverPtr mover = ObjectManager->getMover(i);
 		if (mover->getTeam() && !didTeam[mover->getTeamId()] && !isFriendly(mover->getTeam())) {
-			Stuff::Vector3D result;
+			glm::vec3 result;
 			result.x = location.x - mover->getPosition().x;
 			result.y = location.y - mover->getPosition().y;
 			result.z = 0.0;
-			float dist = result.GetLength() * metersPerWorldUnit;
+			float dist = glm::length(result) * metersPerWorldUnit;
 			if (dist < maxVisualRange) {
 				markRadiusSeen(location, radius);
 				didTeam[mover->getTeamId()] = true;
@@ -447,7 +447,7 @@ void Team::markRadiusSeenToTeams (Stuff::Vector3D& location, float radius, bool 
 
 //---------------------------------------------------------------------------
 
-void Team::markSeen (Stuff::Vector3D& location, float specialUnitExpand) {
+void Team::markSeen (glm::vec3& location, float specialUnitExpand) {
 
 	//---------------------------------------------------------------
 	// Once we get visibits in for all 8 teams, we should change this
@@ -620,7 +620,7 @@ void Team::removeECM (SystemTrackerPtr ecm) {
 
 //---------------------------------------------------------------------------
 
-float Team::getECMEffect (Stuff::Vector3D position) {
+float Team::getECMEffect (glm::vec3 position) {
 
 	//NOT how it works anymore.  An ECM component stealths a mech.  Period.
 
@@ -662,13 +662,13 @@ float Team::getECMEffect (Stuff::Vector3D position) {
 
 //---------------------------------------------------------------------------
 
-Stuff::Vector3D Team::calcEscapeVector (MoverPtr mover, float threatRange) {
+glm::vec3 Team::calcEscapeVector (MoverPtr mover, float threatRange) {
 
 	static float distance[100];
-	static Stuff::Vector3D delta[100];
+	static glm::vec3 delta[100];
 
-	Stuff::Vector3D escapeVector;
-	escapeVector.Zero();
+	glm::vec3 escapeVector;
+	escapeVector = glm::vec3(0.0f);
 
 	//------------------------------
 	// Get the initial delta info...
@@ -679,7 +679,7 @@ Stuff::Vector3D Team::calcEscapeVector (MoverPtr mover, float threatRange) {
 		if (obj) {
 			float distanceToObj = mover->distanceFrom(obj->getPosition());
 			if (distanceToObj <= threatRange) {
-				delta[i].Subtract(mover->getPosition(), obj->getPosition());
+				delta[i] = mover->getPosition() - obj->getPosition();
 				distance[i] = distanceToObj;
 				if (distance[i] > longest)
 					longest = i;
@@ -705,7 +705,7 @@ Stuff::Vector3D Team::calcEscapeVector (MoverPtr mover, float threatRange) {
 	//--------------------------------------------------------------------------------
 	// We don't care about the length, just the direction (we assume you want to go as
 	// FAR as necessary)...
-	escapeVector.Normalize(escapeVector);
+	escapeVector = glm::normalize(escapeVector);
 
 	return(escapeVector);
 }
@@ -767,7 +767,7 @@ void Team::destroy (void) {
 }
 
 //---------------------------------------------------------------------------
-bool Team::teamLineOfSight (Stuff::Vector3D tPos, float extRad)
+bool Team::teamLineOfSight (glm::vec3 tPos, float extRad)
 {
 	//-----------------------------------------------------------
 	// For each member of the team, check LOS to point provided.
@@ -776,9 +776,9 @@ bool Team::teamLineOfSight (Stuff::Vector3D tPos, float extRad)
 		MoverPtr obj = (MoverPtr)ObjectManager->getByWatchID(roster[i]);
 		if (!obj->isDisabled() && !obj->isDestroyed() && (obj->getStatus() != OBJECT_STATUS_SHUTDOWN))
 		{
-			Stuff::Vector3D distance;
-			distance.Subtract(tPos,obj->getPosition());
-			float dist = distance.GetApproximateLength();
+			glm::vec3 distance;
+			distance = tPos - obj->getPosition();
+			float dist = glm::length(distance);
 		
 			//Figure out altitude above minimum terrain altitude and look up in table.
 			float baseElevation = MapData::waterDepth;
@@ -829,9 +829,9 @@ bool Team::teamLineOfSight (Stuff::Vector3D tPos, float extRad)
 			GameObjectPtr obj = ObjectManager->specialBuildings[spBuilding];
 			if (!obj->isDisabled() && !obj->isDestroyed() && (obj->getStatus() != OBJECT_STATUS_SHUTDOWN))
 			{
-				Stuff::Vector3D distance;
-				distance.Subtract(tPos,obj->getPosition());
-				float dist = distance.GetApproximateLength();
+				glm::vec3 distance;
+				distance = tPos - obj->getPosition();
+				float dist = glm::length(distance);
 			
 				//Figure out altitude above minimum terrain altitude and look up in table.
 				float baseElevation = MapData::waterDepth;
@@ -900,21 +900,21 @@ bool Team::lineOfSight (float startLocal, long mCellRow, long mCellCol, long tCe
 		// Check is really simple.
 		// Find deltaCellRow and deltaCellCol and iterate over them from source to dest.
 		// If the magic line ever goes BELOW the terrainElevation PLUS localElevation return false.
-		Stuff::Vector3D startPos, endPos;
-		startPos.Zero();
-		endPos.Zero();
+		glm::vec3 startPos, endPos;
+		startPos = glm::vec3(0.0f);
+		endPos = glm::vec3(0.0f);
 		
 		land->getCellPos(tCellRow,tCellCol,endPos);
 		land->getCellPos(mCellRow,mCellCol,startPos);
 		startPos.z += startLocal;
 
-		Stuff::Vector3D deltaCellVec;
+		glm::vec3 deltaCellVec;
 		deltaCellVec.y = tCellRow - mCellRow;
 		deltaCellVec.x = tCellCol - mCellCol;
 		deltaCellVec.z = 0.0f;
 		float startHeight = startPos.z;
 		
-		float length = deltaCellVec.GetApproximateLength();
+		float length = glm::length(deltaCellVec);
 		
 		if (length > Stuff::SMALL)
 		{
@@ -931,11 +931,11 @@ bool Team::lineOfSight (float startLocal, long mCellRow, long mCellCol, long tCe
 			float endCellRow = tCellRow;
 			float endCellCol = tCellCol;
 			
-			Stuff::Vector3D currentPos = startPos;
-			Stuff::Vector3D dist;
-			dist.Subtract(endPos,currentPos);
+			glm::vec3 currentPos = startPos;
+			glm::vec3 dist;
+			dist = endPos - currentPos;
 			
-			float remainingDist = dist.GetApproximateLength();
+			float remainingDist = glm::length(dist);
 			bool colDone = false, rowDone = false;
 			while (!colDone || !rowDone)
 			{
@@ -977,7 +977,7 @@ bool Team::lineOfSight (float startLocal, long mCellRow, long mCellCol, long tCe
 #ifdef LAB_ONLY
 		if (drawTerrainGrid)
 		{
-			Stuff::Vector3D realStart = startPos;
+			glm::vec3 realStart = startPos;
 			Stuff::Vector4D lineStart, lineEnd;
 			eye->projectZ(realStart,lineStart);
 			eye->projectZ(endPos,lineEnd);
@@ -990,8 +990,8 @@ bool Team::lineOfSight (float startLocal, long mCellRow, long mCellCol, long tCe
 
 				if (extRad > Stuff::SMALL)
 				{
-					dist.Subtract(endPos,currentPos);
-					remainingDist = dist.GetApproximateLength();
+					dist = endPos - currentPos;
+					remainingDist = glm::length(dist);
 					if (remainingDist < extRad)
 						break;
 				}
@@ -1001,7 +1001,7 @@ bool Team::lineOfSight (float startLocal, long mCellRow, long mCellCol, long tCe
 #ifdef LAB_ONLY
 		if (drawTerrainGrid)
 		{
-			Stuff::Vector3D realStart = startPos;
+			glm::vec3 realStart = startPos;
 			Stuff::Vector4D lineStart, lineEnd;
 			eye->projectZ(realStart,lineStart);
 			eye->projectZ(endPos,lineEnd);
@@ -1040,22 +1040,22 @@ bool Team::lineOfSight (float startLocal, long mCellRow, long mCellCol, float en
 		// Check is really simple.
 		// Find deltaCellRow and deltaCellCol and iterate over them from source to dest.
 		// If the magic line ever goes BELOW the terrainElevation PLUS localElevation return false.
-		Stuff::Vector3D startPos, endPos;
-		startPos.Zero();
-		endPos.Zero();
+		glm::vec3 startPos, endPos;
+		startPos = glm::vec3(0.0f);
+		endPos = glm::vec3(0.0f);
 		
 		land->getCellPos(tCellRow,tCellCol,endPos);
 		land->getCellPos(mCellRow,mCellCol,startPos);
 		startPos.z += startLocal;
 		endPos.z += endLocal;
 
-		Stuff::Vector3D deltaCellVec;
+		glm::vec3 deltaCellVec;
 		deltaCellVec.y = tCellRow - mCellRow;
 		deltaCellVec.x = tCellCol - mCellCol;
 		deltaCellVec.z = 0.0f;
 		float startHeight = startPos.z;
 		
-		float length = deltaCellVec.GetApproximateLength();
+		float length = glm::length(deltaCellVec);
 		length *= ACCURACY_ADJUST;
 		
 		if (length > Stuff::SMALL)
@@ -1064,15 +1064,15 @@ bool Team::lineOfSight (float startLocal, long mCellRow, long mCellCol, float en
 			float rowLength = (endPos.y - startPos.y) / length;
 			float heightLen = (endPos.z - startPos.z) / (length + ACCURACY_ADJUST);
 			
-			Stuff::Vector3D currentPos = startPos;
+			glm::vec3 currentPos = startPos;
 			currentPos.z = land->getTerrainElevation(currentPos);
 			long maxDistIter = (length - 0.5f);
 			long maxTrees = 0;
 
-			Stuff::Vector3D dist;
-			dist.Subtract(endPos,currentPos);
+			glm::vec3 dist;
+			dist = endPos - currentPos;
 			
-			float remainingDist = dist.GetApproximateLength();
+			float remainingDist = glm::length(dist);
 			bool checkExtent = (extRad > Stuff::SMALL);
 			bool checkStart = (startExtRad > Stuff::SMALL);
 			extRad += HALF_CELL_DIST;
@@ -1081,10 +1081,10 @@ bool Team::lineOfSight (float startLocal, long mCellRow, long mCellCol, float en
 				bool outsideStartRadius = true;
 				if (checkStart)
 				{
-					Stuff::Vector3D distance;
-					distance.Subtract(currentPos,startPos);
+					glm::vec3 distance;
+					distance = currentPos - startPos;
 					distance.z = 0.0f;
-					float dist = distance.GetApproximateLength();
+					float dist = glm::length(distance);
 					if (dist <= startExtRad)
 						outsideStartRadius = false;
 				}
@@ -1101,8 +1101,8 @@ bool Team::lineOfSight (float startLocal, long mCellRow, long mCellCol, float en
 				// If we are and we haven't returned false since we're here, we can see it!!!!
 				if (checkExtent)
 				{
-					dist.Subtract(endPos,currentPos);
-					remainingDist = dist.GetApproximateLength();
+					dist = endPos - currentPos;
+					remainingDist = glm::length(dist);
 					if (remainingDist <= extRad)
 						break;
 				}
@@ -1126,7 +1126,7 @@ bool Team::lineOfSight (float startLocal, long mCellRow, long mCellCol, float en
 #ifdef LAB_ONLY
 						if (drawTerrainGrid)
 						{
-							Stuff::Vector3D realStart = startPos;
+							glm::vec3 realStart = startPos;
 							Stuff::Vector4D lineStart, lineEnd;
 							eye->projectZ(realStart,lineStart);
 							eye->projectZ(endPos,lineEnd);
@@ -1147,7 +1147,7 @@ bool Team::lineOfSight (float startLocal, long mCellRow, long mCellCol, float en
 #ifdef LAB_ONLY
 		if (drawTerrainGrid)
 		{
-			Stuff::Vector3D realStart = startPos;
+			glm::vec3 realStart = startPos;
 			Stuff::Vector4D lineStart, lineEnd;
 			eye->projectZ(realStart,lineStart);
 			eye->projectZ(endPos,lineEnd);
@@ -1167,7 +1167,7 @@ bool Team::lineOfSight (float startLocal, long mCellRow, long mCellCol, float en
 #endif
 
 //---------------------------------------------------------------------------
-bool Team::lineOfSight (Stuff::Vector3D position, Stuff::Vector3D targetPosition, long teamId, float extRad, float startExtRad, bool checkVisibleBits) 
+bool Team::lineOfSight (glm::vec3 position, glm::vec3 targetPosition, long teamId, float extRad, float startExtRad, bool checkVisibleBits) 
 {
 	int posCellR, posCellC;
 	int tarCellR, tarCellC;

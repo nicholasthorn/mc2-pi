@@ -284,7 +284,7 @@ bool VFXAppearance::recalcBounds (void)
 
 	if (eye)
 	{
-		Stuff::Vector3D topPosition(position);
+		glm::vec3 topPosition(position);
 		topPosition.z += appearType->actorStateData[currentShapeTypeId].textureSize;
 
 		eye->projectZ(topPosition,tempPos);
@@ -341,7 +341,7 @@ bool VFXAppearance::recalcBounds (void)
 }
 
 //-----------------------------------------------------------------------------
-void VFXAppearance::setObjectParameters (const Stuff::Vector3D &pos, float rot, long sel)
+void VFXAppearance::setObjectParameters (const glm::vec3 &pos, float rot, long sel)
 {
 	position = pos;
 	rotation = rot;

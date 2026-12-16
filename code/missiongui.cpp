@@ -105,7 +105,7 @@
 #include"mc2xunits.h"
 #include"utils/vr_eye.h"
 #include"formation.h"
-#include "math/stuff_glm_bridge.h"
+#include "math/mc2_xform.h"
 #include"called_shot_floor.h"
 #include"game_rules.h"
 
@@ -128,7 +128,7 @@
 
 
 extern void testKeyStuff();
-extern bool vrWorldPickPoint (Stuff::Vector3D &point);
+extern bool vrWorldPickPoint (glm::vec3 &point);
 
 extern long helpTextHeaderID;
 extern long helpTextID;
@@ -370,8 +370,8 @@ extern char DebugStatusBarString[256];
 void MissionInterfaceManager::init (void)
 {
 	realRotation = 0.0;
-	dragStart.Zero();
-	dragEnd.Zero();
+	dragStart = glm::vec3(0.0f);
+	dragEnd = glm::vec3(0.0f);
 	isDragging = FALSE;	
 	vrDragPoints = 0;
 	terrainLineChanged = 0;
@@ -818,7 +818,7 @@ void MissionInterfaceManager::update (void)
 	eye->inverseProject(mouseXY, wPos);
 	//VR: the point the controller's ray met, where the mouse was put; the
 	//ground found again under the mouse can be elsewhere (vrWorldPickPoint)
-	Stuff::Vector3D vrPoint;
+	glm::vec3 vrPoint;
 	if (!bGui && gos_VRPointerActive() && vrWorldPickPoint(vrPoint))
 	{
 		if (gos_VRPickLog() && (userInput->isLeftClick() || userInput->isRightClick()))
@@ -1062,7 +1062,7 @@ void MissionInterfaceManager::endVtol(long commanderID)
 	}
 }
 
-void MissionInterfaceManager::callSupportAt(int buttonID, const Stuff::Vector3D& pos, MoverPtr target)
+void MissionInterfaceManager::callSupportAt(int buttonID, const glm::vec3& pos, MoverPtr target)
 {
 	controlGui.pressVehicleButton(buttonID);
 	wPos = pos;
@@ -1177,14 +1177,14 @@ void MissionInterfaceManager::updateVTol()
 						glm::mat4	localToWorld;
 						glm::mat4	localResult;
 									
-						Stuff::Vector3D dustPos = vTol[vtolNum]->position;
-						Stuff::Point3D wakePos;
+						glm::vec3 dustPos = vTol[vtolNum]->position;
+						glm::vec3 wakePos;
 						wakePos.x = -dustPos.x;
 						wakePos.y = dustPos.z;
 						wakePos.z = dustPos.y;
 							
 						mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
-						mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(wakePos));
+						mc2::math::buildTranslation(shapeOrigin, wakePos);
 									
 						gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&shapeOrigin,NULL);
 					
@@ -1241,7 +1241,7 @@ void MissionInterfaceManager::updateVTol()
 						if (MPlayer) {
 							if (MPlayer->isServer()) {
 								//MPlayer->playerInfo[vtolNum].resourcePoints += 10000;
-								Stuff::Vector3D pos;
+								glm::vec3 pos;
 								MPlayer->sendReinforcement(10000, 0, "noname", vtolNum, pos, 6);
 							}
 							}
@@ -1260,14 +1260,14 @@ void MissionInterfaceManager::updateVTol()
 				glm::mat4	localToWorld;
 				glm::mat4	localResult;
 						
-				Stuff::Vector3D dustPos = vTol[vtolNum]->position;
-				Stuff::Point3D wakePos;
+				glm::vec3 dustPos = vTol[vtolNum]->position;
+				glm::vec3 wakePos;
 				wakePos.x = -dustPos.x;
 				wakePos.y = dustPos.z;
 				wakePos.z = dustPos.y;
 				
 				mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
-				mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(wakePos));
+				mc2::math::buildTranslation(shapeOrigin, wakePos);
 						
 				mc2::math::Obb boundingBox;
 				gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&shapeOrigin,&boundingBox);
@@ -1281,14 +1281,14 @@ void MissionInterfaceManager::updateVTol()
 				glm::mat4	localToWorld;
 				glm::mat4	localResult;
 						
-				Stuff::Vector3D dustPos = vTol[vtolNum]->position;
-				Stuff::Point3D wakePos;
+				glm::vec3 dustPos = vTol[vtolNum]->position;
+				glm::vec3 wakePos;
 				wakePos.x = -dustPos.x;
 				wakePos.y = dustPos.z;
 				wakePos.z = dustPos.y;
 				
 				mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
-				mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(wakePos));
+				mc2::math::buildTranslation(shapeOrigin, wakePos);
 						
 				mc2::math::Obb boundingBox;
 				gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&shapeOrigin,&boundingBox);
@@ -2226,7 +2226,7 @@ int MissionInterfaceManager::addVisibleToSelection()
 {
 	//----------------------------------------------------------------
 	// Grab each member of the homeTeam and see if they are onScreen
-	dragStart.Zero();		
+	dragStart = glm::vec3(0.0f);		
 	dragEnd = eye->getScreenRes();
 	
 	for (int i=0;i<ObjectManager->getNumMovers();i++)
@@ -2241,8 +2241,8 @@ int MissionInterfaceManager::addVisibleToSelection()
 		}
 	}
 
-	dragStart.Zero();
-	dragEnd.Zero();
+	dragStart = glm::vec3(0.0f);
+	dragEnd = glm::vec3(0.0f);
 
 	return 1;
 }
@@ -2546,7 +2546,7 @@ int MissionInterfaceManager::eject()
 
 int MissionInterfaceManager::bigAirStrike()
 {
-	Stuff::Vector3D v = makeAirStrikeTarget( wPos );
+	glm::vec3 v = makeAirStrikeTarget( wPos );
 
 	IfaceCallStrike (ARTILLERY_LARGE,&v,NULL);
 //	if ( !isPaused() )
@@ -2555,7 +2555,7 @@ int MissionInterfaceManager::bigAirStrike()
 }
 int MissionInterfaceManager::smlAirStrike()
 {
-	Stuff::Vector3D v = makeAirStrikeTarget( wPos );
+	glm::vec3 v = makeAirStrikeTarget( wPos );
 
 	IfaceCallStrike (ARTILLERY_SMALL,&v,NULL);
 //	if ( !isPaused() )
@@ -2564,7 +2564,7 @@ int MissionInterfaceManager::smlAirStrike()
 }
 int MissionInterfaceManager::snsAirStrike()
 {
-	Stuff::Vector3D v = makeAirStrikeTarget( wPos );
+	glm::vec3 v = makeAirStrikeTarget( wPos );
 
 	IfaceCallStrike (ARTILLERY_SENSOR,&v,NULL);
 //	if ( !isPaused() )
@@ -2572,9 +2572,9 @@ int MissionInterfaceManager::snsAirStrike()
 	return 1;
 }
 
-Stuff::Vector3D MissionInterfaceManager::makeAirStrikeTarget( const Stuff::Vector3D& pos )
+glm::vec3 MissionInterfaceManager::makeAirStrikeTarget( const glm::vec3& pos )
 {
-	Stuff::Vector3D newPos = pos;
+	glm::vec3 newPos = pos;
 /*	bool 	lineOfSight = Team::home->teamLineOfSight(pos);
 	if ( !lineOfSight )
 	{
@@ -2686,7 +2686,7 @@ int MissionInterfaceManager::handleOrders( TacticalOrder& order)
 	// First, find out how many are jumping and calc a list of
 	// jump locations...
 	bool isMoveOrder = false;
-	Stuff::Vector3D moveGoals[MAX_MOVERS];
+	glm::vec3 moveGoals[MAX_MOVERS];
 	long numMovers = 0;
 	if (order.code == TACTICAL_ORDER_JUMPTO_POINT) {
 		for (long i = 0; i < pTeam->getRosterSize(); i++) {
@@ -3093,14 +3093,14 @@ void MissionInterfaceManager::drawVTOL (void)
 				glm::mat4	localToWorld;
 				glm::mat4	localResult;
 						
-				Stuff::Vector3D dustPos = vTol[vtolNum]->position;
-				Stuff::Point3D wakePos;
+				glm::vec3 dustPos = vTol[vtolNum]->position;
+				glm::vec3 wakePos;
 				wakePos.x = -dustPos.x;
 				wakePos.y = dustPos.z;
 				wakePos.z = dustPos.y;
 				
 				mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
-				mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(wakePos));
+				mc2::math::buildTranslation(shapeOrigin, wakePos);
 						
 				drawInfo.m_parentToWorld = &shapeOrigin;
 				if (!MLRVertexLimitReached)
@@ -3116,14 +3116,14 @@ void MissionInterfaceManager::drawVTOL (void)
 				glm::mat4	localToWorld;
 				glm::mat4	localResult;
 						
-				Stuff::Vector3D dustPos = vTol[vtolNum]->position;
-				Stuff::Point3D wakePos;
+				glm::vec3 dustPos = vTol[vtolNum]->position;
+				glm::vec3 wakePos;
 				wakePos.x = -dustPos.x;
 				wakePos.y = dustPos.z;
 				wakePos.z = dustPos.y;
 				
 				mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
-				mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(wakePos));
+				mc2::math::buildTranslation(shapeOrigin, wakePos);
 						
 				drawInfo.m_parentToWorld = &shapeOrigin;
 				if (!MLRVertexLimitReached)
@@ -3279,15 +3279,15 @@ void MissionInterfaceManager::render (void)
 			if (eye->usePerspective)
 			{
 				//Depth cue the cursor.
-				Stuff::Vector3D Distance;
-				Stuff::Point3D objPosition;
-				Stuff::Point3D eyePosition(eye->getCameraOrigin());
+				glm::vec3 Distance;
+				glm::vec3 objPosition;
+				glm::vec3 eyePosition(eye->getCameraOrigin());
 				objPosition.x = -wPos.x;
 				objPosition.y = wPos.z;
 				objPosition.z = wPos.y;
 		
-				Distance.Subtract(objPosition,eyePosition);
-				float eyeDistance = Distance.GetApproximateLength();
+				Distance = objPosition - eyePosition;
+				float eyeDistance = glm::length(Distance);
 				float scaleFactor = 0.0f;
 				scaleFactor = eyeDistance / (Camera::MaxClipDistance * 2.0f);
 				scaleFactor = 1.5f - scaleFactor;
@@ -3392,7 +3392,7 @@ void MissionInterfaceManager::printDebugInfo()
 
 }
 
-void MissionInterfaceManager::doMove(const Stuff::Vector3D& pos)
+void MissionInterfaceManager::doMove(const glm::vec3& pos)
 {
 	/*if ( controlGui.getGuardTower()  )
 	{
@@ -3402,7 +3402,7 @@ void MissionInterfaceManager::doMove(const Stuff::Vector3D& pos)
 	if ( controlGui.isAddingAirstrike() &&  controlGui.isButtonPressed( ControlGui::SENSOR_PROBE ))
 	{
 		// tmp hack
-		Stuff::Vector3D tmp = wPos;
+		glm::vec3 tmp = wPos;
 		wPos = pos;
 		addAirstrike( );
 		wPos = tmp;
@@ -3458,9 +3458,9 @@ bool MissionInterfaceManager::makePatrolPath()
 			}
 			else 
 			{
-				Stuff::Vector3D tmp;
-				tmp.Subtract( wPos, pMover->getPosition() );
-				if ( tmp.GetLength() < 25 ) // random amount
+				glm::vec3 tmp;
+				tmp = wPos - pMover->getPosition();
+				if ( glm::length(tmp) < 25 ) // random amount
 				{
 					userInput->setMouseCursor( mState_LINK );
 					if ( commandClicked )
@@ -3890,17 +3890,17 @@ bool MissionInterfaceManager::canJumpToWPos()
 				{
 					TacticalOrder lastQueuedTacOrder;
 					long err = pMover->getPilot()->peekQueuedTacOrder(-1, &lastQueuedTacOrder);
-					Stuff::Vector3D lastWayPoint;
+					glm::vec3 lastWayPoint;
 					if (err)
 						lastWayPoint = pMover->getPosition();
 					else
 						lastWayPoint = lastQueuedTacOrder.getWayPoint(0);
-					Stuff::Vector3D distance;
-					distance.Subtract(lastWayPoint,wPos);
+					glm::vec3 distance;
+					distance = lastWayPoint - wPos;
 
 					//JUMP distance is always JUST horizontal.  NO Vertical!!
 					distance.z = 0.0f;
-					float dist = distance.GetLength();
+					float dist = glm::length(distance);
 					
 					if (dist > pMover->getJumpRange())
 						canJump = false;
@@ -3961,7 +3961,7 @@ void MissionInterfaceManager::doDrag(bool bGui)
 			memset( objsInRect, 0, sizeof( GameObject* ) * 16 );
 			for (long i=0;i<ObjectManager->getNumMovers();i++)
 			{
-				Stuff::Vector3D screenStart;
+				glm::vec3 screenStart;
 				Stuff::Vector4D screenPos;
 				eye->projectZ( dragStart, screenPos );
 				screenStart.x = screenPos.x;
@@ -3999,14 +3999,14 @@ void MissionInterfaceManager::doDrag(bool bGui)
 					(controlGui).setInfoWndMover( (Mover*)objsInRect[0] );
 			}
 			
-			dragStart.Zero();
-			dragEnd.Zero();		
+			dragStart = glm::vec3(0.0f);
+			dragEnd = glm::vec3(0.0f);		
 			isDragging = FALSE;
 		}
 	}
 	else if ( gos_GetKeyStatus(KEY_LMOUSE) == KEY_RELEASED )
 	{
-		dragStart.Zero();
+		dragStart = glm::vec3(0.0f);
 	}
 	updateVRDragOutline();
 }
@@ -4015,7 +4015,7 @@ void MissionInterfaceManager::doDrag(bool bGui)
 //ground's height there (vr_eye::groundForScreen)
 static bool vrGroundOnScreen (float x, float y, void *, float screen[2])
 {
-	Stuff::Vector3D ground( x, y, 0.0f );
+	glm::vec3 ground( x, y, 0.0f );
 	if ( Terrain::IsValidTerrainPosition( ground ) )
 		ground.z = land->getTerrainElevation( ground );
 	Stuff::Vector4D onScreen;
@@ -4028,9 +4028,9 @@ static bool vrGroundOnScreen (float x, float y, void *, float screen[2])
 //VR: the ground that shows at sx, sy on the game camera's screen, found by
 //the projection the selection goes by, from the guess x, y (moved to the
 //answer); where that fails, the ground the camera's rays meet instead
-static Stuff::Vector3D vrGroundForScreen (float sx, float sy, float &x, float &y)
+static glm::vec3 vrGroundForScreen (float sx, float sy, float &x, float &y)
 {
-	Stuff::Vector3D ground;
+	glm::vec3 ground;
 	if ( vr_eye::groundForScreen( vrGroundOnScreen, NULL, sx, sy, x, y, 8.0f ) )
 	{
 		ground.x = x;
@@ -4124,7 +4124,7 @@ void MissionInterfaceManager::drawVRDragBox (void)
 	gos_SetRenderState( gos_State_ZWrite, 1 );
 }
 
-bool MissionInterfaceManager::canAddVehicle( const Stuff::Vector3D& pos )
+bool MissionInterfaceManager::canAddVehicle( const glm::vec3& pos )
 {
 	//We're probably going to use this alot!
 	long commanderID = Commander::home->getId();
@@ -4151,7 +4151,7 @@ bool MissionInterfaceManager::canAddVehicle( const Stuff::Vector3D& pos )
 	return false;
 }
 
-bool MissionInterfaceManager::canRecover( const Stuff::Vector3D& pos )
+bool MissionInterfaceManager::canRecover( const glm::vec3& pos )
 {
 	//We're probably going to use this alot!
 	long commanderID = Commander::home->getId();
@@ -4629,7 +4629,7 @@ void MissionInterfaceManager::addAirstrike()
 
 //-----------------------------------------------------------------------------
 
-MoverPtr BringInReinforcement (long vehicleID, long rosterIndex, long commanderID, Stuff::Vector3D pos, bool exists) {
+MoverPtr BringInReinforcement (long vehicleID, long rosterIndex, long commanderID, glm::vec3 pos, bool exists) {
 
 	MoverInitData data;
 	memset( &data, 0, sizeof( data ) );
@@ -4694,7 +4694,7 @@ MoverPtr BringInReinforcement (long vehicleID, long rosterIndex, long commanderI
 
 //-----------------------------------------------------------------------------
 
-void MissionInterfaceManager::addVehicle( const Stuff::Vector3D& pos )
+void MissionInterfaceManager::addVehicle( const glm::vec3& pos )
 {
 	
 //	LogisticsPilot* pPilot = LogisticsData::instance->getFirstAvailablePilot();
@@ -4723,7 +4723,7 @@ void MissionInterfaceManager::addVehicle( const Stuff::Vector3D& pos )
 	// at once (the VTOL's own power-up is for the first)
 	const long count = controlGui.getVehicleCount();
 	for (long i = 1; i < count; i++) {
-		Stuff::Vector3D spot = pos;
+		glm::vec3 spot = pos;
 		spot.x += (i & 1) ? 64.0f : -64.0f;
 		spot.y += (i & 2) ? 64.0f : -64.0f;
 		MoverPtr extra = BringInReinforcement(vehicleID[Commander::home->getId()], 255, Commander::home->getId(), spot, true);
@@ -4732,9 +4732,9 @@ void MissionInterfaceManager::addVehicle( const Stuff::Vector3D& pos )
 	}
 }
 
-void MissionInterfaceManager::beginVtol (long supportID, long commanderID, Stuff::Vector3D* reinforcePos, MoverPtr salvageTarget)
+void MissionInterfaceManager::beginVtol (long supportID, long commanderID, glm::vec3* reinforcePos, MoverPtr salvageTarget)
 {
-	Stuff::Vector3D vtolPos = wPos;
+	glm::vec3 vtolPos = wPos;
 	if (reinforcePos)
 		vtolPos = *reinforcePos;
 
@@ -4893,7 +4893,7 @@ void MissionInterfaceManager::beginVtol (long supportID, long commanderID, Stuff
 		}
 	}
 
-	Stuff::Vector3D newPos = vtolPos;
+	glm::vec3 newPos = vtolPos;
 	float rotation = 0.f;  // this needs to be pointing 180 degrees from drop point
 	
 	if (vehicleID[commanderID] == 147)
@@ -4926,14 +4926,14 @@ void MissionInterfaceManager::beginVtol (long supportID, long commanderID, Stuff
 		glm::mat4	localToWorld;
 		glm::mat4	localResult;
 					
-		Stuff::Vector3D dustPos = vTol[commanderID]->position;
-		Stuff::Point3D wakePos;
+		glm::vec3 dustPos = vTol[commanderID]->position;
+		glm::vec3 wakePos;
 		wakePos.x = -dustPos.x;
 		wakePos.y = dustPos.z;
 		wakePos.z = dustPos.y;
 			
 		mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
-		mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(wakePos));
+		mc2::math::buildTranslation(shapeOrigin, wakePos);
 					
 		gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&shapeOrigin,NULL);
 	
@@ -5212,7 +5212,7 @@ int MissionInterfaceManager::gotoNextNavMarker()
 		{
 			if ( (*iter)->Status(Team::home->objectives) == OS_UNDETERMINED  && (*iter)->DisplayMarker() == NAV )
 			{
-				Stuff::Vector3D pos;
+				glm::vec3 pos;
 				pos.x = (*iter)->MarkerX();
 				pos.y = (*iter)->MarkerY();
 				if ( !pos.x && !pos.y )
@@ -5468,7 +5468,7 @@ int MissionInterfaceManager::teleport() {
 	static double lastTime = 0.0;
 	if ((lastTime + 0.5) < gos_GetElapsedTime()) {
 		Team* pTeam = Team::home;
-		Stuff::Vector3D moveGoals[MAX_MOVERS];
+		glm::vec3 moveGoals[MAX_MOVERS];
 		long numMovers = 0;
 		for (long i = 0; i < pTeam->getRosterSize(); i++) {
 			Mover* mover = pTeam->getMover(i);
@@ -6079,7 +6079,7 @@ long MissionInterfaceManager::makeRunCursor( bool bLineOfSite )
 
 long MissionInterfaceManager::calcRotation()
 {
-	Stuff::Vector3D pos;
+	glm::vec3 pos;
 	pos.x = 0.f;
 	pos.y = 0.f;
 	pos.z = 0.f;
@@ -6111,20 +6111,20 @@ long MissionInterfaceManager::calcRotation()
 	// do the projections based on the camera center (which is always the
 	// center of the screen) and the new vector.  Complex but it works!!
 	// -fs
-	Stuff::Vector3D actualPos;
-	actualPos.Subtract(pos, wPos);
+	glm::vec3 actualPos;
+	actualPos = pos - wPos;
 	actualPos.z = 0.0f;
 	
-	float actualLength = actualPos.GetLength();
+	float actualLength = glm::length(actualPos);
 	if (actualLength > Stuff::SMALL)
-		actualPos /= actualLength;
+		actualPos = mc2::math::divide(actualPos, actualLength);
 	actualPos *= 200.0f;
 	
-	Stuff::Vector3D camPos = eye->getPosition();
+	glm::vec3 camPos = eye->getPosition();
 	
 	Stuff::Vector4D screenPosMover;
 	Stuff::Vector4D screenPosGoal;
-	actualPos.Add(camPos,actualPos);
+	actualPos = camPos + actualPos;
 	eye->projectZ( actualPos, screenPosMover );
 
 	// need to find second position
@@ -6361,7 +6361,7 @@ void MissionInterfaceManager::Load (FitIniFilePtr file)
 		else
 			soundSystem->playDigitalSample(SALVAGE_CRAFT,vPos[commanderID]);
 
-		Stuff::Vector3D newPos = vPos[commanderID];
+		glm::vec3 newPos = vPos[commanderID];
 		float rotation = 0.f;  // this needs to be pointing 180 degrees from drop point
 
 		vTol[commanderID]->setObjectParameters( newPos, 0, false, Team::home->id, 0);
@@ -6377,14 +6377,14 @@ void MissionInterfaceManager::Load (FitIniFilePtr file)
 			glm::mat4	localToWorld;
 			glm::mat4	localResult;
 
-			Stuff::Vector3D dustPos = vTol[commanderID]->position;
-			Stuff::Point3D wakePos;
+			glm::vec3 dustPos = vTol[commanderID]->position;
+			glm::vec3 wakePos;
 			wakePos.x = -dustPos.x;
 			wakePos.y = dustPos.z;
 			wakePos.z = dustPos.y;
 
 			mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
-			mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(wakePos));
+			mc2::math::buildTranslation(shapeOrigin, wakePos);
 
 			gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&shapeOrigin,NULL);
 

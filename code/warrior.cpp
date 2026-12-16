@@ -469,7 +469,7 @@ int32_t TargetPriorityList::calcAction (MechWarriorPtr pilot, GameObjectPtr targ
 
 //---------------------------------------------------------------------------
 
-int32_t TargetPriorityList::calcTarget (MechWarriorPtr pilot, Stuff::Vector3D location, int32_t contactCriteria, int32_t& action) {
+int32_t TargetPriorityList::calcTarget (MechWarriorPtr pilot, glm::vec3 location, int32_t contactCriteria, int32_t& action) {
 
 	if (!pilot->getTeam())
 		return(0);
@@ -631,18 +631,18 @@ int32_t TargetPriorityList::calcTarget (MechWarriorPtr pilot, Stuff::Vector3D lo
 					target = pilot->getLastTarget();
 				}
 				if (target) {
-					Stuff::Vector3D disengageCenter;
-					Stuff::Vector3D targetPosition;
+					glm::vec3 disengageCenter;
+					glm::vec3 targetPosition;
 					if (list[i].params[0] == -1)
 						disengageCenter = pilot->getVehicle()->getPosition();
 					else
 						disengageCenter = pilot->getVehicle()->getPosition(); //FOR NOW... should ref point list
 					targetPosition = target->getPosition();
-					Stuff::Vector3D delta;
+					glm::vec3 delta;
 					delta.x = disengageCenter.x - targetPosition.x;
 					delta.y = disengageCenter.y - targetPosition.y;
 					delta.z = 0.0;
-					float distanceToTarget = delta.GetLength() * metersPerWorldUnit;
+					float distanceToTarget = glm::length(delta) * metersPerWorldUnit;
 					if (distanceToTarget < list[i].params[1]) {
 						if (list[i].params[2] && target->isMover()) {
 							if (pilot->getTeam()->isContact(pilot->getVehicle(), (MoverPtr)target, list[i].params[2])) {
@@ -913,7 +913,7 @@ void MechWarrior::init (bool create) {
 	useGoalPlan = false;
 	mainGoalAction = GOAL_ACTION_NONE;
 	mainGoalObjectWID = 0;
-	mainGoalLocation.Zero();
+	mainGoalLocation = glm::vec3(0.0f);
 	mainGoalControlRadius = -1.0;
 	lastGoalPathSize = 0;
 
@@ -1208,7 +1208,7 @@ void MoveOrders::init (void) {
 */		
 	goalType = MOVEGOAL_NONE;
 	goalObjectWID = 0;
-	goalObjectPosition.Zero();
+	goalObjectPosition = glm::vec3(0.0f);
 	//------------------------------------------------
 	// Since world coord should never reach -999999...
 	goalLocation.x = -999999.0;
@@ -1253,7 +1253,7 @@ void AttackOrders::init (void) {
 	origin = ORDER_ORIGIN_COMMANDER;
 	type = ATTACK_NONE;
 	targetWID = 0;
-	targetPoint.Zero();
+	targetPoint = glm::vec3(0.0f);
 	aimLocation = -1;
 	pursue = false;
 	targetTime = 0.0;
@@ -1607,7 +1607,7 @@ long MechWarrior::removeQueuedTacOrder (TacticalOrderPtr tacOrder) {
 	tacOrderQueueIndex = 0;
 	tacOrder->data[0] = tacOrderQueue[tacOrderQueueIndex].packedData[0];
 	tacOrder->data[1] = tacOrderQueue[tacOrderQueueIndex].packedData[1];
-	Stuff::Vector3D point = tacOrderQueue[tacOrderQueueIndex].point;
+	glm::vec3 point = tacOrderQueue[tacOrderQueueIndex].point;
 	TacticType tactic = (TacticType)tacOrderQueue[tacOrderQueueIndex].tactic;
 
 	if ( tacOrderQueue[tacOrderQueueIndex].marker )
@@ -1666,7 +1666,7 @@ long MechWarrior::peekQueuedTacOrder (long index, TacticalOrderPtr tacOrder) {
 
 	tacOrder->data[0] = tacOrderQueue[index].packedData[0];
 	tacOrder->data[1] = tacOrderQueue[index].packedData[1];
-	Stuff::Vector3D point = tacOrderQueue[index].point;
+	glm::vec3 point = tacOrderQueue[index].point;
 	TacticType tactic = (TacticType)tacOrderQueue[index].tactic;
 	long tacOrderId = tacOrderQueue[index].id;
 
@@ -1808,7 +1808,7 @@ void MechWarrior::updateClientOrderQueue (long curTacOrderId) {
 // QUEUED PLAYER ORDERS end
 //---------------------------------------------------------------------------
 
-void MechWarrior::setMainGoal (long action, GameObjectPtr obj, Stuff::Vector3D* location, float range) {
+void MechWarrior::setMainGoal (long action, GameObjectPtr obj, glm::vec3* location, float range) {
 
 	mainGoalAction = action;
 	if (obj)
@@ -1818,13 +1818,13 @@ void MechWarrior::setMainGoal (long action, GameObjectPtr obj, Stuff::Vector3D* 
 	if (location)
 		mainGoalLocation = *location;
 	else
-		mainGoalLocation.Zero();
+		mainGoalLocation = glm::vec3(0.0f);
 	mainGoalControlRadius = range;
 }
 
 //---------------------------------------------------------------------------
 
-long MechWarrior::getMainGoal (GameObjectPtr& obj, Stuff::Vector3D& location, float& radius) {
+long MechWarrior::getMainGoal (GameObjectPtr& obj, glm::vec3& location, float& radius) {
 
 	obj = NULL;
 	if (mainGoalObjectWID)
@@ -2379,7 +2379,7 @@ void MechWarrior::setCurrentTarget (GameObjectPtr target) {
 
 //---------------------------------------------------------------------------
 
-GameObjectPtr MechWarrior::getAttackTargetPosition (Stuff::Vector3D& pos) {
+GameObjectPtr MechWarrior::getAttackTargetPosition (glm::vec3& pos) {
 
 	GameObjectPtr object = ObjectManager->getByWatchID(attackOrders.targetWID);
 	if (!object) {
@@ -2447,7 +2447,7 @@ unsigned long MechWarrior::getSituationGuardObjectPartId (void) {
 
 //---------------------------------------------------------------------------
 
-long MechWarrior::setMoveGoal (unsigned long type, Stuff::Vector3D* location, GameObjectPtr obj) {
+long MechWarrior::setMoveGoal (unsigned long type, glm::vec3* location, GameObjectPtr obj) {
 
 	moveOrders.goalType = type;
 	switch (type) {
@@ -2474,7 +2474,7 @@ long MechWarrior::setMoveGoal (unsigned long type, Stuff::Vector3D* location, Ga
 
 //---------------------------------------------------------------------------
 
-unsigned long MechWarrior::getMoveGoal (Stuff::Vector3D* location, GameObjectPtr* obj) {
+unsigned long MechWarrior::getMoveGoal (glm::vec3* location, GameObjectPtr* obj) {
 
 	if (obj)
 		*obj = ObjectManager->getByWatchID(moveOrders.goalObjectWID);
@@ -2503,7 +2503,7 @@ void MechWarrior::resumePath (void) {
 
 void MechWarrior::rethinkPath (unsigned long strategy) {
 
-	Stuff::Vector3D nextWayPoint;
+	glm::vec3 nextWayPoint;
 	bool haveWayPoint = getNextWayPoint(nextWayPoint, false);
 
 	if (moveOrders.pathType == MOVEPATH_SIMPLE) {
@@ -2583,7 +2583,7 @@ float MechWarrior::getMoveDistanceLeft (void) {
 
 //---------------------------------------------------------------------------
 
-bool MechWarrior::isJumping (Stuff::Vector3D* jumpGoal) {
+bool MechWarrior::isJumping (glm::vec3* jumpGoal) {
 
 	MoverPtr myVehicle = getVehicle();
 	if (myVehicle)
@@ -2617,7 +2617,7 @@ MovePathPtr MechWarrior::getMovePath (void) {
 			}
 */			//-------------------------------------------------------------
 			// We have a new move path, so set move orders appropriately...
-			Stuff::Vector3D goal;
+			glm::vec3 goal;
 			GameObjectPtr goalObject;
 			unsigned long goalType = getMoveGoal(&goal, &goalObject);
 			if (goalType == MOVEGOAL_NONE) {
@@ -2700,7 +2700,7 @@ if (InitWayPath) {
 
 //---------------------------------------------------------------------------
 
-void MechWarrior::addMoveWayPoint (Stuff::Vector3D wayPt, bool patrol) {
+void MechWarrior::addMoveWayPoint (glm::vec3 wayPt, bool patrol) {
 
 	moveOrders.wayPath[moveOrders.numWayPts] = wayPt;
 	moveOrders.numWayPts++;
@@ -2745,10 +2745,10 @@ long MechWarrior::calcMovePath (long selectionIndex, unsigned long moveParams) {
  	MoverPtr myVehicle = getVehicle();
 	bool flying = (myVehicle->getMoveLevel() > 0);
 
-	Stuff::Vector3D jumpGoal;
+	glm::vec3 jumpGoal;
 	bool jumping = isJumping(&jumpGoal);
 
-	Stuff::Vector3D start;
+	glm::vec3 start;
 	if (jumping)
 		start = jumpGoal;
 	else
@@ -2774,7 +2774,7 @@ long MechWarrior::calcMovePath (long selectionIndex, unsigned long moveParams) {
 
 	bool escapeTile = ((moveParams & MOVEPARAM_ESCAPE_TILE) != 0);
 
-	Stuff::Vector3D goal;
+	glm::vec3 goal;
 	GameObjectPtr goalObject;
 	unsigned long goalType = getMoveGoal(&goal, &goalObject);
 	if (goalType == MOVEGOAL_NONE) {
@@ -2818,7 +2818,7 @@ long MechWarrior::calcMovePath (long selectionIndex, unsigned long moveParams) {
 	bool yielding = isYielding();
   	if (moveParams & MOVEPARAM_RECALC) {
 		if (target) {
-			Stuff::Vector3D pos = target->getPosition();
+			glm::vec3 pos = target->getPosition();
 			setMoveGoal(target->getWatchID(), &pos, target);
 			}
 		else
@@ -2892,7 +2892,7 @@ long MechWarrior::calcMovePath (long selectionIndex, unsigned long moveParams) {
 				((MoverPtr)ramObject)->updatePathLock(false);
 			if (myVehicle->getObjectClass() != ELEMENTAL)
 				moveParams |= MOVEPARAM_AVOID_PATHLOCKS;
-			Stuff::Vector3D escapeGoal;
+			glm::vec3 escapeGoal;
 			long numSteps = myVehicle->calcEscapePath(moveOrders.path[pathNum], start, goal, NULL, moveParams | MOVEPARAM_STATIONARY_MOVERS, escapeGoal);
 			if (ramObject && ramObject->isMover())
 				((MoverPtr)ramObject)->updatePathLock(true);
@@ -3300,7 +3300,7 @@ long MechWarrior::calcMovePath (long selectionIndex, unsigned long moveParams) {
 
 //---------------------------------------------------------------------------
 
-bool MechWarrior::getNextWayPoint (Stuff::Vector3D& nextPoint, bool incWayPoint) {
+bool MechWarrior::getNextWayPoint (glm::vec3& nextPoint, bool incWayPoint) {
 
 	if (!curTacOrder.isWayPathOrder())
 		return(false);
@@ -3374,13 +3374,13 @@ bool MechWarrior::getNextWayPoint (Stuff::Vector3D& nextPoint, bool incWayPoint)
 // COMBAT DECISION TREE
 //---------------------------------------------------------------------------
 
-long MechWarrior::calcWeaponsStatus (GameObjectPtr target, int* weaponList, Stuff::Vector3D* targetPoint) {
+long MechWarrior::calcWeaponsStatus (GameObjectPtr target, int* weaponList, glm::vec3* targetPoint) {
 
 	MoverPtr myVehicle = getVehicle();
 	if (!myVehicle->canFireWeapons())
 		return(WEAPONS_STATUS_CANNOT_FIRE);
 
-	Stuff::Vector3D targetPosition;
+	glm::vec3 targetPosition;
 	if (target)
 		targetPosition = target->getPosition();
 	else if (targetPoint)
@@ -3495,7 +3495,7 @@ long MechWarrior::combatDecisionTree (void) {
 
 	combatUpdate = scenarioTime + CombatUpdateFrequency;
 
-	Stuff::Vector3D tPoint;
+	glm::vec3 tPoint;
 
 	MoverPtr myVehicle = getVehicle();
 	Assert(myVehicle != NULL, 0, " Pilot has no vehicle! ");
@@ -3515,7 +3515,7 @@ long MechWarrior::combatDecisionTree (void) {
 	//------------------------------------------------------------------------
 	// Our target is our last target, if we had one (and we weren't explicitly
 	// told to hold fire since then)...
-	Stuff::Vector3D *targetPoint = NULL;
+	glm::vec3 *targetPoint = NULL;
 	long attackType = ATTACK_TO_DESTROY;
 	long aimLocation = -1;
 	if (curTacOrder.isCombatOrder()) {
@@ -3551,7 +3551,7 @@ long MechWarrior::combatDecisionTree (void) {
 
 	if (target) {
 		if (!curTacOrder.isCombatOrder()) {
-			Stuff::Vector3D pos = target->getPosition();
+			glm::vec3 pos = target->getPosition();
 			if (myVehicle->distanceFrom(pos) > attackRadius) {
 				setLastTarget(NULL);
 				target = NULL;
@@ -3726,7 +3726,7 @@ long MechWarrior::combatDecisionTree (void) {
 
 #if 0
 
-Stuff::Vector3D vectorOffset (Stuff::Vector3D start, Stuff::Vector3D goal, long how) {
+glm::vec3 vectorOffset (glm::vec3 start, glm::vec3 goal, long how) {
 
 	Stuff::Vector2DOf<float> start2d(start.x, start.y);
 	Stuff::Vector2DOf<float> goal2d(goal.x, goal.y);
@@ -3748,11 +3748,11 @@ Stuff::Vector3D vectorOffset (Stuff::Vector3D start, Stuff::Vector3D goal, long 
 	//-------------------------------------------------------------
 	// First, we need to calc the delta vector--how much we extend
 	// the ray everytime we check the map cell for clear placement.
-	deltaVector.Normalize(deltaVector);
+	deltaVector = glm::normalize(deltaVector);
 	float cellLength = Terrain::MetersPerCell;
 	cellLength *= 0.5;
 	deltaVector *= cellLength;
-	if (deltaVector.GetLength() == 0.0)
+	if (glm::length(deltaVector) == 0.0)
 		return(start);
 
 	//-------------------------------------------------
@@ -3775,7 +3775,7 @@ Stuff::Vector3D vectorOffset (Stuff::Vector3D start, Stuff::Vector3D goal, long 
 	float rayLength = 0.0;
 
 	long tileR, tileC, cellR, cellC;
-	Stuff::Vector3D curPoint3d;
+	glm::vec3 curPoint3d;
 	curPoint3d.init(curPoint.x, curPoint.y, 0.0);
 	GameMap->worldToMapPos(curPoint3d, tileR, tileC, cellR, cellC);
 	bool cellClear = GameMap->cellPassable(tileR, tileC, cellR, cellC);
@@ -3799,9 +3799,9 @@ Stuff::Vector3D vectorOffset (Stuff::Vector3D start, Stuff::Vector3D goal, long 
 
 //---------------------------------------------------------------------------
 
-Stuff::Vector3D MechWarrior::calcWithdrawGoal (float withdrawRange) {
+glm::vec3 MechWarrior::calcWithdrawGoal (float withdrawRange) {
 
-	Stuff::Vector3D escapeVector;
+	glm::vec3 escapeVector;
 
 #ifdef USE_TEAMS
 
@@ -3830,8 +3830,8 @@ Stuff::Vector3D MechWarrior::calcWithdrawGoal (float withdrawRange) {
 	cellLength *= 0.5;
 	escapeVector *= cellLength;
 
-	Stuff::Vector3D curPoint = myVehicle->getPosition();
-	Stuff::Vector3D curRay = curPoint - myVehicle->getPosition();
+	glm::vec3 curPoint = myVehicle->getPosition();
+	glm::vec3 curRay = curPoint - myVehicle->getPosition();
 	float rayLength = curRay.magnitude() * metersPerWorldUnit;
 	long lastTileRow, lastTileCol;
 	GameMap->worldToMapTilePos(curPoint, lastTileRow, lastTileCol);
@@ -4017,7 +4017,7 @@ bool MechWarrior::movementDecisionTree (void) {
 		if (curTacOrder.code == TACTICAL_ORDER_WITHDRAW) {
 			//--------------------------------------------------------
 			// We are on the run, so let's choose a new escape goal...
-			Stuff::Vector3D escapeGoal = calcWithdrawGoal();
+			glm::vec3 escapeGoal = calcWithdrawGoal();
 			setMoveGoal(MOVEGOAL_LOCATION, &escapeGoal);
 			unsigned long params = MOVEPARAM_INIT | MOVEPARAM_FACE_TARGET;
 			if (curTacOrder.moveParams.jump)
@@ -4032,7 +4032,7 @@ bool MechWarrior::movementDecisionTree (void) {
 			GameObjectPtr moveTarget = curTacOrder.getTarget();
 			//-------------------------------------------------
 			// Pick the best move goal based upon the object...
-			Stuff::Vector3D targetPos = moveTarget->getPosition();
+			glm::vec3 targetPos = moveTarget->getPosition();
 			if (moveTarget->isMover())
 				targetPos = moveTarget->getPosition();
 			else {
@@ -4047,12 +4047,12 @@ bool MechWarrior::movementDecisionTree (void) {
 					if (foundGoal)
 						land->cellToWorld(goalRow, goalCol, targetPos);
 					else {
-						Stuff::Vector3D objectPos = moveTarget->getPosition();
+						glm::vec3 objectPos = moveTarget->getPosition();
 						targetPos = getVehicle()->calcOffsetMoveGoal(objectPos);
 					}
 					}
 				else {
-					Stuff::Vector3D objectPos = moveTarget->getPosition();
+					glm::vec3 objectPos = moveTarget->getPosition();
 					targetPos = getVehicle()->calcOffsetMoveGoal(objectPos);
 				}
 			}
@@ -4066,7 +4066,7 @@ bool MechWarrior::movementDecisionTree (void) {
 				requestMovePath(curTacOrder.selectionIndex, params, 8);
 			}
 		else if (curTacOrder.isCombatOrder()) {
-			Stuff::Vector3D targetPosition;
+			glm::vec3 targetPosition;
 			GameObjectPtr target = getCurrentTarget();
 			if (target)
 				targetPosition = target->getPosition();
@@ -4075,7 +4075,7 @@ bool MechWarrior::movementDecisionTree (void) {
 			else
 				return(true);
 			if (curTacOrder.attackParams.method == ATTACKMETHOD_RAMMING) {
-				Stuff::Vector3D pos = target->getPosition();
+				glm::vec3 pos = target->getPosition();
 				setMoveGoal(target->getWatchID(), &pos, target);
 				unsigned long params = MOVEPARAM_INIT | MOVEPARAM_FACE_TARGET;
 				if (curTacOrder.moveParams.jump)
@@ -4237,10 +4237,10 @@ bool MechWarrior::movementDecisionTree (void) {
 			//---------------------------------------------------------------
 			// We may want to call a modified orderMoveToObject routine (but,
 			// we don't want to play with the tacOrders)...
-			Stuff::Vector3D targetPos = goalObject->getPosition();
+			glm::vec3 targetPos = goalObject->getPosition();
 			if (!curTacOrder.isCombatOrder()) {
 				if (distance_from(targetPos, moveOrders.goalObjectPosition) > 50.0) {
-					Stuff::Vector3D pos = goalObject->getPosition();
+					glm::vec3 pos = goalObject->getPosition();
 					setMoveGoal(goalObject->getWatchID(), &pos, goalObject);
 					unsigned long params = MOVEPARAM_INIT | MOVEPARAM_FACE_TARGET;
 					if (curTacOrder.moveParams.jump)
@@ -4248,7 +4248,7 @@ bool MechWarrior::movementDecisionTree (void) {
 					requestMovePath(curTacOrder.selectionIndex, params, 13);
 					}
 				else if (getMovePath()->numStepsWhenNotPaused == 0) {
-					Stuff::Vector3D pos = goalObject->getPosition();
+					glm::vec3 pos = goalObject->getPosition();
 					setMoveGoal(goalObject->getWatchID(), &pos, goalObject);
 					unsigned long params = MOVEPARAM_INIT | MOVEPARAM_FACE_TARGET;
 					if (curTacOrder.moveParams.jump)
@@ -4376,7 +4376,7 @@ bool MechWarrior::movementDecisionTree (void) {
 					//--
 					if (recalcPath && (curTacOrder.attackParams.tactic != TACTIC_TURRET)) {
 //						setMoveStateGoal(MOVESTATE_FORWARD);
-						Stuff::Vector3D pos = target->getPosition();
+						glm::vec3 pos = target->getPosition();
 						setMoveGoal(target->getWatchID(), &pos, target);
 						if (curTacOrder.moveParams.jump)
 							moveParams |= MOVEPARAM_JUMP;
@@ -4466,7 +4466,7 @@ void MechWarrior::clearCurTacOrder (bool updateTacOrder) {
 				radioMessage(message, true);
 			setCurTacOrder(newTacOrder);
 			if (useGoalPlan) {
-				Stuff::Vector3D movePoint = newTacOrder.getWayPoint(0);
+				glm::vec3 movePoint = newTacOrder.getWayPoint(0);
 				if (!newTacOrder.subOrder)
 					switch (newTacOrder.code) {
 						case TACTICAL_ORDER_MOVETO_POINT:
@@ -4946,7 +4946,7 @@ long MechWarrior::mainDecisionTree (void) {
 		if (target)
 			weaponsStatusResult = calcWeaponsStatus(target, weaponsStatus);
 		else if (curTacOrder.code == TACTICAL_ORDER_ATTACK_POINT) {
-			Stuff::Vector3D pos = getAttackTargetPoint();
+			glm::vec3 pos = getAttackTargetPoint();
 			weaponsStatusResult = calcWeaponsStatus(target, weaponsStatus, &pos);
 		}
 	}
@@ -5080,7 +5080,7 @@ long MechWarrior::mainDecisionTree (void) {
 			radioMessage(message, true);
 		setCurTacOrder(newTacOrder);
 		if (useGoalPlan) {
-			Stuff::Vector3D movePoint = newTacOrder.getWayPoint(0);
+			glm::vec3 movePoint = newTacOrder.getWayPoint(0);
 			if (!newTacOrder.subOrder)
 				switch (newTacOrder.code) {
 					case TACTICAL_ORDER_MOVETO_POINT:
@@ -5305,7 +5305,7 @@ GameObjectPtr MechWarrior::selectTarget (bool moversOnly, long criteria) {
 // CORE COMMANDS (MC2 BEHAVIORS)
 //---------------------------------------------------------------------------
 
-long MechWarrior::coreMoveTo (Stuff::Vector3D location, unsigned long params) {
+long MechWarrior::coreMoveTo (glm::vec3 location, unsigned long params) {
 
 	bool run = ((params & TACORDER_PARAM_RUN) != 0);
 	bool jump = ((params & TACORDER_PARAM_JUMP) != 0);
@@ -5381,7 +5381,7 @@ long MechWarrior::coreMoveToObject (GameObjectPtr object, unsigned long params) 
 
 	//-------------------------------------------------
 	// Pick the best move goal based upon the object...
-	Stuff::Vector3D goal;
+	glm::vec3 goal;
 	if (object->isMover())
 		goal = object->getPosition();
 	else {
@@ -5389,7 +5389,7 @@ long MechWarrior::coreMoveToObject (GameObjectPtr object, unsigned long params) 
 		// If not a mover, then pick an open cell adjacent
 		// to it. If it happens to be adjacent to blocked
 		// cells, this could be off...
-		Stuff::Vector3D objectPos = object->getPosition();
+		glm::vec3 objectPos = object->getPosition();
 		goal = getVehicle()->calcOffsetMoveGoal(objectPos);
 	}
 	
@@ -5425,7 +5425,7 @@ long MechWarrior::coreMoveToObject (GameObjectPtr object, unsigned long params) 
 	//	(curTacOrder.params.move.selectionIndex == selectionIndex))
 	//	return(TACORDER_FAILURE);
 	tacOrder.targetWID = object->getWatchID();
-	Stuff::Vector3D pos = object->getPosition();
+	glm::vec3 pos = object->getPosition();
 	setMoveGoal(object->getWatchID(), &pos, object);
 	setMoveRun(run);
 
@@ -5456,7 +5456,7 @@ long MechWarrior::coreMoveToObject (GameObjectPtr object, unsigned long params) 
 
 #if 0
 
-long MechWarrior::coreJumpTo (Stuff::Vector3D location, unsigned long params) {
+long MechWarrior::coreJumpTo (glm::vec3 location, unsigned long params) {
 
 	bool setOrder = ((params & TACORDER_PARAM_DONT_SET_ORDER) == 0);
 
@@ -5829,7 +5829,7 @@ long MechWarrior::coreScan (GameObjectPtr object, unsigned long params) {
 	else {
 		//-------------------------------------------
 		// Scan for anything matching the criteria...
-		Stuff::Vector3D myPosition = getVehicle()->getPosition();
+		glm::vec3 myPosition = getVehicle()->getPosition();
 		int32_t action = -1;
 		coreScanTargetWID = targetPriorityList.calcTarget(this, myPosition, params, action);
 		return(coreScanTargetWID);
@@ -5861,7 +5861,7 @@ long MechWarrior::coreControl (GameObjectPtr object, unsigned long params) {
 
 #if 0
 
-long MechWarrior::coreWithdraw (Stuff::Vector3D location, unsigned long params) {
+long MechWarrior::coreWithdraw (glm::vec3 location, unsigned long params) {
 
 	bool run = ((params & TACORDER_PARAM_RUN) != 0);
 
@@ -5963,7 +5963,7 @@ long MechWarrior::orderStop (bool unitOrder, bool setTacOrder) {
 
 //---------------------------------------------------------------------------
 
-long MechWarrior::orderMoveToPoint (bool unitOrder, bool setTacOrder, long origin, Stuff::Vector3D location, long selectionIndex, unsigned long params) {
+long MechWarrior::orderMoveToPoint (bool unitOrder, bool setTacOrder, long origin, glm::vec3 location, long selectionIndex, unsigned long params) {
 
 	bool jump = ((params & TACORDER_PARAM_JUMP) != 0);
 	bool run = ((params & TACORDER_PARAM_RUN) != 0);
@@ -6047,7 +6047,7 @@ long MechWarrior::orderMoveToObject (bool unitOrder, bool setTacOrder, long orig
 
 	//-------------------------------------------------
 	// Pick the best move goal based upon the object...
-	Stuff::Vector3D goal;
+	glm::vec3 goal;
 	if (target->isMover())
 		goal = target->getPosition();
 	else {
@@ -6062,12 +6062,12 @@ long MechWarrior::orderMoveToObject (bool unitOrder, bool setTacOrder, long orig
 			if (foundGoal)
 				land->cellToWorld(goalRow, goalCol, goal);
 			else {
-				Stuff::Vector3D objectPos = target->getPosition();
+				glm::vec3 objectPos = target->getPosition();
 				goal = getVehicle()->calcOffsetMoveGoal(objectPos);
 			}
 			}
 		else {
-			Stuff::Vector3D objectPos = target->getPosition();
+			glm::vec3 objectPos = target->getPosition();
 			goal = getVehicle()->calcOffsetMoveGoal(objectPos);
 		}
 	}
@@ -6097,7 +6097,7 @@ long MechWarrior::orderMoveToObject (bool unitOrder, bool setTacOrder, long orig
 	//	(curTacOrder.params.move.selectionIndex == selectionIndex))
 	//	return(TACORDER_FAILURE);
 	tacOrder.targetWID = target->getWatchID();
-	Stuff::Vector3D pos = target->getPosition();
+	glm::vec3 pos = target->getPosition();
 	setMoveGoal(target->getWatchID(), &pos, target);
 	setMoveRun(run);
 
@@ -6126,7 +6126,7 @@ long MechWarrior::orderMoveToObject (bool unitOrder, bool setTacOrder, long orig
 
 //---------------------------------------------------------------------------
 
-long MechWarrior::orderJumpToPoint (bool unitOrder, bool setTacOrder, long origin, Stuff::Vector3D location, long selectionIndex) {
+long MechWarrior::orderJumpToPoint (bool unitOrder, bool setTacOrder, long origin, glm::vec3 location, long selectionIndex) {
 
 	MoverPtr myVehicle = getVehicle();
 	if (myVehicle->getJumpRange() < myVehicle->distanceFrom(location))
@@ -6169,7 +6169,7 @@ long MechWarrior::orderJumpToPoint (bool unitOrder, bool setTacOrder, long origi
 long MechWarrior::orderJumpToObject (bool unitOrder, bool setTacOrder, long origin, GameObjectPtr target, long selectionIndex) {
 
 	MoverPtr myVehicle = getVehicle();
-	Stuff::Vector3D location = target->getPosition();
+	glm::vec3 location = target->getPosition();
 
 	if (target->isMover()) {
 		if (target->getTeam() == myVehicle->getTeam())
@@ -6227,7 +6227,7 @@ long MechWarrior::orderTraversePath (bool unitOrder, bool setTacOrder, long orig
 	if (result == TACORDER_SUCCESS)
 		return(TACORDER_SUCCESS);
 
-	Stuff::Vector3D location;
+	glm::vec3 location;
 	location.x = tacOrder.moveParams.wayPath.points[0];
 	location.y = tacOrder.moveParams.wayPath.points[1];
 	location.z = tacOrder.moveParams.wayPath.points[2];
@@ -6259,7 +6259,7 @@ long MechWarrior::orderPatrolPath (bool unitOrder, bool setTacOrder, long origin
 	if (result == TACORDER_SUCCESS)
 		return(TACORDER_SUCCESS);
 
-	Stuff::Vector3D location;
+	glm::vec3 location;
 	location.x = tacOrder.moveParams.wayPath.points[0];
 	location.y = tacOrder.moveParams.wayPath.points[1];
 	location.z = tacOrder.moveParams.wayPath.points[2];
@@ -6368,7 +6368,7 @@ long MechWarrior::orderUseSpeed (float speed) {
 
 //---------------------------------------------------------------------------
 
-long MechWarrior::orderOrbitPoint (Stuff::Vector3D location) {
+long MechWarrior::orderOrbitPoint (glm::vec3 location) {
 
 	return(1);
 }
@@ -6514,7 +6514,7 @@ long MechWarrior::orderAttackObject (bool unitOrder, long origin, GameObjectPtr 
 
 //---------------------------------------------------------------------------
 
-long MechWarrior::orderAttackPoint (bool unitOrder, long origin, Stuff::Vector3D location, long type, long method, long range, unsigned long params) {
+long MechWarrior::orderAttackPoint (bool unitOrder, long origin, glm::vec3 location, long type, long method, long range, unsigned long params) {
 
 	bool pursue = ((params & TACORDER_PARAM_PURSUE) != 0);
 	bool jump = ((params & TACORDER_PARAM_JUMP) != 0);
@@ -6580,7 +6580,7 @@ long MechWarrior::orderAttackPoint (bool unitOrder, long origin, Stuff::Vector3D
 
 //---------------------------------------------------------------------------
 
-long MechWarrior::orderWithdraw (bool unitOrder, long origin, Stuff::Vector3D location) {
+long MechWarrior::orderWithdraw (bool unitOrder, long origin, glm::vec3 location) {
 
 	TacticalOrder tacOrder;
 	tacOrder.init((OrderOriginType)origin, TACTICAL_ORDER_WITHDRAW, unitOrder);
@@ -6878,7 +6878,7 @@ long MechWarrior::handleDamageTakenRate (void) {
 #if 0
 	TacticalOrder tacOrder;
 	tacOrder.init(ORDER_ORIGIN_SELF, TACTICAL_ORDER_WITHDRAW);
-	Stuff::Vector3D withdrawLocation = ((LancePtr)unit)->getWithdrawThresholdGate();
+	glm::vec3 withdrawLocation = ((LancePtr)unit)->getWithdrawThresholdGate();
 	tacOrder.params.move.location[0] = withdrawLocation.x;
 	tacOrder.params.move.location[1] = withdrawLocation.y;
 	tacOrder.params.move.location[2] = withdrawLocation.z;
@@ -7422,13 +7422,13 @@ void MechWarrior::drawWaypointPath()
 {
 	if ( tacOrderQueue )
 	{
-		Stuff::Vector3D tmpPos = this->getVehicle()->getPosition();
+		glm::vec3 tmpPos = this->getVehicle()->getPosition();
 		
 		{
 			Stuff::Vector4D screenPos1;
 			Stuff::Vector4D screenPos2;
 
-			Stuff::Vector3D pos;
+			glm::vec3 pos;
 			pos.x = getCurTacOrder()->moveParams.wayPath.points[0];
 			pos.y = getCurTacOrder()->moveParams.wayPath.points[1];
 			pos.z = getCurTacOrder()->moveParams.wayPath.points[2];
@@ -7508,13 +7508,13 @@ void MechWarrior::updateDrawWaypointPath()
 	}
 }
 
-bool MechWarrior::isCloseToFirstTacOrder( Stuff::Vector3D& pos )
+bool MechWarrior::isCloseToFirstTacOrder( glm::vec3& pos )
 {
 	if ( tacOrderQueue )
 	{
-		Stuff::Vector3D tmp;
-		tmp.Subtract(tacOrderQueue[0].point, pos );
-		if ( tmp.GetLength() < 5 ) // random amount
+		glm::vec3 tmp;
+		tmp = tacOrderQueue[0].point - pos;
+		if ( glm::length(tmp) < 5 ) // random amount
 			return true;
 	}
 
@@ -7580,7 +7580,7 @@ void MechWarrior::shutdown (void) {
 	}
 }
 
-BldgAppearance* MechWarrior::getWayPointMarker( const Stuff::Vector3D& pos, const char* name )
+BldgAppearance* MechWarrior::getWayPointMarker( const glm::vec3& pos, const char* name )
 {
 	int appearanceType = (BLDG_TYPE << 24);
 	AppearanceTypePtr buildingAppearanceType = appearanceTypeList->getAppearance(appearanceType, name );
@@ -7594,7 +7594,7 @@ BldgAppearance* MechWarrior::getWayPointMarker( const Stuff::Vector3D& pos, cons
 	
 	appearance->init((BldgAppearanceType*)buildingAppearanceType, (GameObjectPtr)this);
 
-	appearance->setObjectParameters( (const_cast<Stuff::Vector3D&>(pos)), 0, 1, 0, 0);
+	appearance->setObjectParameters( (const_cast<glm::vec3&>(pos)), 0, 1, 0, 0);
 	appearance->recalcBounds();
 	appearance->update();
 
@@ -7605,7 +7605,7 @@ BldgAppearance* MechWarrior::getWayPointMarker( const Stuff::Vector3D& pos, cons
 
 long MechWarrior::calcTacOrder (long goalAction,
 								long goalWID,
-								Stuff::Vector3D goalLocation,
+								glm::vec3 goalLocation,
 								float controlRadius,
 								long aggressiveness,
 								long searchDepth,
@@ -7637,7 +7637,7 @@ long MechWarrior::calcTacOrder (long goalAction,
 				else
 					goalAction = GOAL_ACTION_ATTACK;
 				goalWID = turretTarget->getWatchID();
-				goalLocation.Zero();
+				goalLocation = glm::vec3(0.0f);
 			}
 			alreadyAssessedTurrets = true;
 		}
@@ -7651,7 +7651,7 @@ long MechWarrior::calcTacOrder (long goalAction,
 		if (!mainTarget) {
 			goalAction = GOAL_ACTION_NONE;
 			goalWID = 0;
-			goalLocation.Zero();
+			goalLocation = glm::vec3(0.0f);
 			lastGoalPathSize = 0;
 			return(-1);
 		}
@@ -7661,7 +7661,7 @@ long MechWarrior::calcTacOrder (long goalAction,
 	// Preserve our original goal, as it may change short-term...
 	long currentAction = goalAction;
 	long currentWID = goalWID;
-	Stuff::Vector3D currentLocation = goalLocation;
+	glm::vec3 currentLocation = goalLocation;
 	GameObjectPtr currentTarget = mainTarget;
 
 	OrderOriginType orderOrigin = ORDER_ORIGIN_COMMANDER;
@@ -7709,7 +7709,7 @@ long MechWarrior::calcTacOrder (long goalAction,
 			else
 				currentAction = canCapture ? GOAL_ACTION_CAPTURE : GOAL_ACTION_ATTACK;
 			currentWID = turretTarget->getWatchID();
-			currentLocation.Zero();
+			currentLocation = glm::vec3(0.0f);
 			currentTarget = turretTarget;
 		}
 	}
@@ -7749,8 +7749,8 @@ long MechWarrior::calcTacOrder (long goalAction,
 				if (gate && !gate->isDestroyed() && (gate->getTeam() != getTeam())) {
 					GameObjectPtr controlBuilding = ObjectManager->getByWatchID(gate->parent);
 					if (canCapture && controlBuilding && (searchDepth > 0)) {
-						Stuff::Vector3D tempLocation;
-						tempLocation.Zero();
+						glm::vec3 tempLocation;
+						tempLocation = glm::vec3(0.0f);
 						long result = calcTacOrder(GOAL_ACTION_CAPTURE, controlBuilding->getWatchID(), tempLocation, -1.0, aggressiveness, searchDepth - 1, -1.0, 0, newTacOrder);
 						return(result);
 						}
@@ -7796,7 +7796,7 @@ long MechWarrior::calcTacOrder (long goalAction,
 			long fromArea = -1;	// change this?
 			//-------------------------------------------------
 			// Pick the best move goal based upon the object...
-			Stuff::Vector3D goal;
+			glm::vec3 goal;
 			if (currentTarget->isMover())
 				goal = currentTarget->getPosition();
 			else {
@@ -7811,12 +7811,12 @@ long MechWarrior::calcTacOrder (long goalAction,
 					if (foundGoal)
 						land->cellToWorld(goalRow, goalCol, goal);
 					else {
-						Stuff::Vector3D objectPos = currentTarget->getPosition();
+						glm::vec3 objectPos = currentTarget->getPosition();
 						goal = getVehicle()->calcOffsetMoveGoal(objectPos);
 					}
 					}
 				else {
-					Stuff::Vector3D objectPos = currentTarget->getPosition();
+					glm::vec3 objectPos = currentTarget->getPosition();
 					goal = getVehicle()->calcOffsetMoveGoal(objectPos);
 				}
 			}
@@ -7863,8 +7863,8 @@ long MechWarrior::calcTacOrder (long goalAction,
 				if (gate && !gate->isDestroyed() && (gate->getTeam() != getTeam())) {
 					GameObjectPtr controlBuilding = ObjectManager->getByWatchID(gate->parent);
 					if (canCapture && controlBuilding && (searchDepth > 0)) {
-						Stuff::Vector3D tempLocation;
-						tempLocation.Zero();
+						glm::vec3 tempLocation;
+						tempLocation = glm::vec3(0.0f);
 						long result = calcTacOrder(GOAL_ACTION_CAPTURE, controlBuilding->getWatchID(), tempLocation, -1.0, aggressiveness, searchDepth - 1, -1.0, 0, newTacOrder);
 						return(result);
 						}
@@ -7960,7 +7960,7 @@ long MechWarrior::calcTacOrder (long goalAction,
 
 				currentAction = GOAL_ACTION_ATTACK;
 				currentWID = blockerList[blockerToAttack]->getWatchID();
-				currentLocation.Zero();
+				currentLocation = glm::vec3(0.0f);
 				currentTarget = blockerList[blockerToAttack];
 				//}
 			}
@@ -7980,8 +7980,8 @@ long MechWarrior::calcTacOrder (long goalAction,
 					if (gate && !gate->isDestroyed() && (gate->getTeam() != getTeam())) {
 						GameObjectPtr controlBuilding = ObjectManager->getByWatchID(gate->parent);
 						if (controlBuilding && (searchDepth > 0)) {
-							Stuff::Vector3D tempLocation;
-							tempLocation.Zero();
+							glm::vec3 tempLocation;
+							tempLocation = glm::vec3(0.0f);
 							calcTacOrder(GOAL_ACTION_CAPTURE, controlBuilding->getWatchID(), tempLocation, -1.0, aggressiveness, searchDepth - 1, -1.0, 0, newTacOrder);
 							return(0);
 							}
@@ -8091,14 +8091,14 @@ long MechWarrior::calcTacOrder (long goalAction,
 					GameObjectPtr turretControl = ObjectManager->getByWatchID(((TurretPtr)nextTarget)->parent);
 					if (turretControl && (mainTarget/*getVehicle()*/->distanceFrom(turretControl->getPosition()) < controlRadius))
 						if (!turretControl->isDisabled()) {
-							Stuff::Vector3D tempLocation;
-							tempLocation.Zero();
+							glm::vec3 tempLocation;
+							tempLocation = glm::vec3(0.0f);
 							calcTacOrder(GOAL_ACTION_CAPTURE, turretControl->getWatchID(), tempLocation, -1.0, aggressiveness, searchDepth - 1, -1.0, 0, newTacOrder);
 							return(0);
 						}
 				}
-				Stuff::Vector3D tempLocation;
-				tempLocation.Zero();
+				glm::vec3 tempLocation;
+				tempLocation = glm::vec3(0.0f);
 				calcTacOrder(GOAL_ACTION_ATTACK, nextTarget->getWatchID(), tempLocation, -1.0, aggressiveness, searchDepth, -1.0, 0, newTacOrder);
 				return(0);
 			}

@@ -42,12 +42,12 @@
 // Include Files
 #include<toolos.hpp>
 #include "Gates/gate.h"
-#include "math/stuff_glm_bridge.h"
+#include "math/mc2_xform.h"
 
 #define USE_ASSEMBLY
 //-------------------------------------------------------------------------------
 // Statics
-Stuff::LinearMatrix4D 	*TG_Shape::s_cameraOrigin = NULL;
+const glm::mat4	*TG_Shape::s_cameraOrigin = NULL;
 glm::mat4			TG_Shape::s_worldToClip;
 
 float					TG_Shape::viewMulX = 0.0;
@@ -1626,11 +1626,11 @@ long TG_TypeShape::SetTextureAlpha (DWORD textureNum, bool alphaFlag)
 //This function sets up the camera Matrices for this TG_Shape to transform
 //itself with.  These matrices are static and only need to be set once per
 //render pass if the camera does not change for that pass.
-void TG_Shape::SetCameraMatrices (Stuff::LinearMatrix4D *camOrigin, Stuff::Matrix4D *camToClip)
+void TG_Shape::SetCameraMatrices (const glm::mat4 *camOrigin, const glm::mat4 *camToClip)
 {
 	s_cameraOrigin = camOrigin;
 
-	s_worldToClip = mc2::math::multiplyAffineFull(glm::inverse(mc2::math::toGlm(*camOrigin)), mc2::math::toGlm(*camToClip));
+	s_worldToClip = mc2::math::multiplyAffineFull(glm::inverse(*camOrigin), *camToClip);
 }	
 
 //-------------------------------------------------------------------------------
@@ -3156,7 +3156,7 @@ void TG_Shape::MultiTransformShadows (const glm::vec3 *pos, const glm::mat4 *s2w
 									glm::vec3 rPos;
 									rPos.x = -s_position.x;
 									rPos.y = s_position.z;
-									rPos.z = land->getTerrainElevation(mc2::math::toVector3D(rPos));
+									rPos.z = land->getTerrainElevation(rPos);
 									
 									listOfShadowVertices[index].position = rPos;
 									//--------------------------------------------------------------------------------
@@ -3295,7 +3295,7 @@ void TG_Shape::MultiTransformShadows (const glm::vec3 *pos, const glm::mat4 *s2w
 									glm::vec3 rPos;
 									rPos.x = -s_position.x;
 									rPos.y = s_position.z;
-									rPos.z = land->getTerrainElevation(mc2::math::toVector3D(rPos));
+									rPos.z = land->getTerrainElevation(rPos);
 	
 									listOfShadowVertices[index].position = rPos;
 									//--------------------------------------------------------------------------------
@@ -3448,7 +3448,7 @@ long TG_Shape::RenderShadows (long startFace)
 			for (long j=0;j<numVertices;j++)
 			{
 				long index = j + (i * numVertices);
-				eye->projectZ(mc2::math::toVector3D(listOfShadowVertices[index].position),listOfShadowTVertices[index].transformedPosition);
+				eye->projectZ(listOfShadowVertices[index].position,listOfShadowTVertices[index].transformedPosition);
 			}
 		}
 	}

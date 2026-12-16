@@ -9,6 +9,7 @@ TacMap.h			: Interface for the TacMap component.
 
 //*************************************************************************************************
 #include"mclib.h"
+#include"math/mc2_xform.h"
 
 
 #define BUILDING_COLOR 0xffff9f00
@@ -22,8 +23,8 @@ class TacMap
 
 	TacMap();
 
-	static void worldToTacMap( Stuff::Vector3D& world, int xOffset, int yOffset, int xSize, int ySize, gos_VERTEX& tac );
-	static void tacMapToWorld( const Stuff::Vector2DOf<long>& screen, int xSize, int ySize,  Stuff::Vector3D& world );
+	static void worldToTacMap( glm::vec3& world, int xOffset, int yOffset, int xSize, int ySize, gos_VERTEX& tac );
+	static void tacMapToWorld( const Stuff::Vector2DOf<long>& screen, int xSize, int ySize,  glm::vec3& world );
 
 };
 
