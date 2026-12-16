@@ -740,6 +740,9 @@ class Mech3DAppearance: public ObjectAppearance
 		virtual void blowLeftArm (void);
 		
 		virtual void blowRightArm (void);
+
+		glm::quat applyTorsoRotation (void);
+		void stepBlownArm (int arm, glm::vec3& armPos);
 		
 		virtual void setObjStatus (long oStatus);
 

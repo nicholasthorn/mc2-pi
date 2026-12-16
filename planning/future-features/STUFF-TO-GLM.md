@@ -198,8 +198,9 @@ From the remaster's corpus, confirmed by ours in G1:
 - `Vector3D::Lerp`: `a + t * (b - a)`; `glm::mix` is `a * (1 - t) + b * t`.
   Exact: `mc2::math::lerp`.
 - `Normalize`: Stuff multiplies by one reciprocal of the length; glm
-  `normalize` multiplies by `inversesqrt`. Exact helper needed where a sim
-  path normalizes.
+  `normalize` multiplies by `inversesqrt`. The corpus pins a vector's
+  `glm::normalize` identical, so it is used as is; a quaternion's is not
+  (`normalizeQuat`).
 - `Radian::Normalize`: double `fmod`, two intervals ((-Pi, Pi] static,
   [-Pi, Pi] member). Exact: `wrapAngleStatic` / `wrapAngleMember`.
 - `Stuff::Sin`, `Cos`, `Arccos`, `Arctan`: bound to the float or the double
@@ -419,4 +420,6 @@ improvements".
   `position` converts, its comparisons need `closeEnough`: Stuff's `==` and
   `!=` are tolerant, glm's are exact. They are in `setObjectParameters`
   (vehicles and mechs), `activity_node1`, the mech's light,
-  `gvehicl_control.cpp` and `turret.cpp`.
+  `gvehicl_control.cpp` and `turret.cpp`. The swap from game to model axes,
+  `(-x, z, y)`, is written out at about 70 places: name it before the
+  placement helper of follow-up (2), which takes its result.

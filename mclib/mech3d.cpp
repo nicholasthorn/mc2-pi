@@ -706,6 +706,18 @@ void Mech3DAppearance::setWeaponNodeRecycle(long nodeId, float time)
 }
 
 //-----------------------------------------------------------------------------
+// Turns the torso joint to torsoRotation, and returns that rotation.
+glm::quat Mech3DAppearance::applyTorsoRotation (void)
+{
+	const glm::quat torsoRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,(torsoRotation * DEGREES_TO_RADS),0.0f));
+	if (rotationalNodeIndex == -1)
+		rotationalNodeIndex = mechShape->SetNodeRotation("joint_torso",torsoRot);
+
+	mechShape->SetNodeRotation(rotationalNodeIndex,torsoRot);
+	return torsoRot;
+}
+
+//-----------------------------------------------------------------------------
 Stuff::Vector3D Mech3DAppearance::getWeaponNodePosition (long nodeId)
 {
 	Stuff::Vector3D result = position;
@@ -717,12 +729,7 @@ Stuff::Vector3D Mech3DAppearance::getWeaponNodePosition (long nodeId)
 
 	//We already know we are using this node.  Do NOT increment recycle or nodeUsed!
 		
-   	glm::quat torsoRot;
-   	torsoRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,(torsoRotation * DEGREES_TO_RADS),0.0f));
-	if (rotationalNodeIndex == -1)
-	   	rotationalNodeIndex = mechShape->SetNodeRotation("joint_torso",torsoRot);
-
-	mechShape->SetNodeRotation(rotationalNodeIndex,torsoRot);
+	applyTorsoRotation();
    
 	result = mc2::math::toVector3D(mechShape->GetTransformedNodePosition(mechType->nodeData[nodeId].nodeId));
 
@@ -754,12 +761,7 @@ Stuff::Vector3D Mech3DAppearance::getNodeNamePosition (const char *nodeName)
 	if (!inView)
 		return result;
 
-   	glm::quat torsoRot;
-   	torsoRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,(torsoRotation * DEGREES_TO_RADS),0.0f));
-	if (rotationalNodeIndex == -1)
-	   	rotationalNodeIndex = mechShape->SetNodeRotation("joint_torso",torsoRot);
-
-	mechShape->SetNodeRotation(rotationalNodeIndex,torsoRot);
+	applyTorsoRotation();
     
 	result = mc2::math::toVector3D(mechShape->GetTransformedNodePosition(nodeName));
 
@@ -779,12 +781,7 @@ Stuff::Vector3D Mech3DAppearance::getNodeIdPosition (long nodeId)
 	if (!inView)
 		return result;
 
-   	glm::quat torsoRot;
-   	torsoRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,(torsoRotation * DEGREES_TO_RADS),0.0f));
-	if (rotationalNodeIndex == -1)
-	   	rotationalNodeIndex = mechShape->SetNodeRotation("joint_torso",torsoRot);
-
-	mechShape->SetNodeRotation(rotationalNodeIndex,torsoRot);
+	applyTorsoRotation();
     
 	result = mc2::math::toVector3D(mechShape->GetTransformedNodePosition(nodeId));
 
@@ -806,12 +803,7 @@ Stuff::Vector3D Mech3DAppearance::getNodePosition (long nodeId)
 	if (!inView)
 		return result;
 
-   	glm::quat torsoRot;
-   	torsoRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,(torsoRotation * DEGREES_TO_RADS),0.0f));
-	if (rotationalNodeIndex == -1)
-	   	rotationalNodeIndex = mechShape->SetNodeRotation("joint_torso",torsoRot);
-
-	mechShape->SetNodeRotation(rotationalNodeIndex,torsoRot);
+	applyTorsoRotation();
     
 	result = mc2::math::toVector3D(mechShape->GetTransformedNodePosition(mechType->nodeData[nodeId].nodeId));
 
@@ -2459,8 +2451,7 @@ long Mech3DAppearance::render (long depthFixup)
  					mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
 					mc2::math::buildTranslation(shapeOrigin, actualPosition);
 					
-					glm::quat effectRot;
-					effectRot = mc2::math::quatFromEuler(mc2::math::Euler(JUMP_PITCH * DEGREES_TO_RADS,rotation * DEGREES_TO_RADS,0.0f));
+					const glm::quat effectRot = mc2::math::quatFromEuler(mc2::math::Euler(JUMP_PITCH * DEGREES_TO_RADS,rotation * DEGREES_TO_RADS,0.0f));
 					localToWorld = mc2::math::multiply(gosFX::Effect_Against_Motion, effectRot);
 					localResult = mc2::math::multiplyAffine(localToWorld, shapeOrigin);
 					
@@ -2488,8 +2479,7 @@ long Mech3DAppearance::render (long depthFixup)
  					mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
 					mc2::math::buildTranslation(shapeOrigin, leftShoulderPos);
 							
-					glm::quat effectRot;
-					effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,rotation * DEGREES_TO_RADS,0.0f));
+					const glm::quat effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,rotation * DEGREES_TO_RADS,0.0f));
 					localToWorld = mc2::math::multiply(gosFX::Effect_Against_Motion, effectRot);
 					localResult = mc2::math::multiplyAffine(localToWorld, shapeOrigin);
 					
@@ -2516,8 +2506,7 @@ long Mech3DAppearance::render (long depthFixup)
  					mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
 					mc2::math::buildTranslation(shapeOrigin, rightShoulderPos);
 							
-					glm::quat effectRot;
-					effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,rotation * DEGREES_TO_RADS,0.0f));
+					const glm::quat effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,rotation * DEGREES_TO_RADS,0.0f));
 					localToWorld = mc2::math::multiply(gosFX::Effect_Against_Motion, effectRot);
 					localResult = mc2::math::multiplyAffine(localToWorld, shapeOrigin);
 					
@@ -2572,8 +2561,7 @@ long Mech3DAppearance::render (long depthFixup)
 					mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
 					mc2::math::buildTranslation(shapeOrigin, wakePos);
 							
-					glm::quat effectRot;
-					effectRot = mc2::math::quatFromEuler(mc2::math::Euler(90.0f * DEGREES_TO_RADS,rotation * DEGREES_TO_RADS,0.0f));
+					const glm::quat effectRot = mc2::math::quatFromEuler(mc2::math::Euler(90.0f * DEGREES_TO_RADS,rotation * DEGREES_TO_RADS,0.0f));
 
 					if (!inReverse)
 						localToWorld = mc2::math::multiply(gosFX::Effect_Against_Motion, effectRot);
@@ -2602,8 +2590,7 @@ long Mech3DAppearance::render (long depthFixup)
 					mc2::math::buildTranslation(shapeOrigin, wakePos);
 							
 					/*
-					glm::quat effectRot;
-					effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,rotation * DEGREES_TO_RADS,0.0f));
+					const glm::quat effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,rotation * DEGREES_TO_RADS,0.0f));
 					localToWorld = mc2::math::multiply(gosFX::Effect_Against_Motion, effectRot);
 					localResult = mc2::math::multiplyAffine(localToWorld, shapeOrigin);
 					*/
@@ -2767,8 +2754,7 @@ long Mech3DAppearance::render (long depthFixup)
 			mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
 			mc2::math::buildTranslation(shapeOrigin, rightShoulderPos);
 					
-			glm::quat effectRot;
-			effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,rotation * DEGREES_TO_RADS,0.0f));
+			const glm::quat effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,rotation * DEGREES_TO_RADS,0.0f));
 			localToWorld = mc2::math::multiply(gosFX::Effect_Against_Motion, effectRot);
 			localResult = mc2::math::multiplyAffine(localToWorld, shapeOrigin);
 			
@@ -2809,8 +2795,7 @@ long Mech3DAppearance::render (long depthFixup)
 			mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
 			mc2::math::buildTranslation(shapeOrigin, leftShoulderPos);
 					
-			glm::quat effectRot;
-			effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,rotation * DEGREES_TO_RADS,0.0f));
+			const glm::quat effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,rotation * DEGREES_TO_RADS,0.0f));
 			localToWorld = mc2::math::multiply(gosFX::Effect_Against_Motion, effectRot);
 			localResult = mc2::math::multiplyAffine(localToWorld, shapeOrigin);
 			
@@ -3124,12 +3109,7 @@ void Mech3DAppearance::updateGeometry (void)
 			}
 		}
 	
-		glm::quat torsoRot;
-		torsoRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,(torsoRotation * DEGREES_TO_RADS),0.0f));
-		if (rotationalNodeIndex == -1)
-	   		rotationalNodeIndex = mechShape->SetNodeRotation("joint_torso",torsoRot);
-
-		mechShape->SetNodeRotation(rotationalNodeIndex,torsoRot);
+		const glm::quat torsoRot = applyTorsoRotation();
  	
 		if (mechShadowShape)
 			mechShape->SetUseShadow(false);
@@ -3171,7 +3151,6 @@ void Mech3DAppearance::updateGeometry (void)
 	
 			if (rightDustPoofEffect[currentRightPoof] && (currentGestureId != 13))
 			{
-				glm::vec3			actualPosition;
 				glm::mat4 	shapeOrigin;
 				glm::mat4	localToWorld;
 				
@@ -3205,7 +3184,6 @@ void Mech3DAppearance::updateGeometry (void)
 	
 			if (rightDustPoofEffect[currentRightPoof] && (currentGestureId != 13))
 			{
-				glm::vec3			actualPosition;
 				glm::mat4 	shapeOrigin;
 				glm::mat4	localToWorld;
 				
@@ -3253,7 +3231,6 @@ void Mech3DAppearance::updateGeometry (void)
 	
 			if (leftDustPoofEffect[currentLeftPoof] && (currentGestureId != 13))
 			{
-				glm::vec3			actualPosition;
 				glm::mat4 	shapeOrigin;
 				glm::mat4	localToWorld;
 				
@@ -3287,7 +3264,6 @@ void Mech3DAppearance::updateGeometry (void)
 	
 			if (leftDustPoofEffect[currentLeftPoof] && (currentGestureId != 13))
 			{
-				glm::vec3			actualPosition;
 				glm::mat4 	shapeOrigin;
 				glm::mat4	localToWorld;
 				
@@ -3373,8 +3349,7 @@ void Mech3DAppearance::updateGeometry (void)
 		mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
 		mc2::math::buildTranslation(shapeOrigin, actualPosition);
 		
-		glm::quat effectRot;
-		effectRot = mc2::math::quatFromEuler(mc2::math::Euler(JUMP_PITCH * DEGREES_TO_RADS,rotation * DEGREES_TO_RADS,0.0f));
+		const glm::quat effectRot = mc2::math::quatFromEuler(mc2::math::Euler(JUMP_PITCH * DEGREES_TO_RADS,rotation * DEGREES_TO_RADS,0.0f));
 		localToWorld = mc2::math::multiply(gosFX::Effect_Against_Motion, effectRot);
 		localResult = mc2::math::multiplyAffine(localToWorld, shapeOrigin);
 					
@@ -3442,8 +3417,7 @@ void Mech3DAppearance::updateGeometry (void)
 		mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
 		mc2::math::buildTranslation(shapeOrigin, actualPosition);
 		
-		glm::quat effectRot;
-		effectRot = mc2::math::quatFromEuler(mc2::math::Euler(JUMP_PITCH * DEGREES_TO_RADS,rotation * DEGREES_TO_RADS,0.0f));
+		const glm::quat effectRot = mc2::math::quatFromEuler(mc2::math::Euler(JUMP_PITCH * DEGREES_TO_RADS,rotation * DEGREES_TO_RADS,0.0f));
 		localToWorld = mc2::math::multiply(gosFX::Effect_Against_Motion, effectRot);
 		localResult = mc2::math::multiplyAffine(localToWorld, shapeOrigin);
 					
@@ -3477,8 +3451,7 @@ void Mech3DAppearance::updateGeometry (void)
 		mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
 		mc2::math::buildTranslation(shapeOrigin, leftShoulderPos);
 				
-		glm::quat effectRot;
-		effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,rotation * DEGREES_TO_RADS,0.0f));
+		const glm::quat effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,rotation * DEGREES_TO_RADS,0.0f));
 		localToWorld = mc2::math::multiply(gosFX::Effect_Against_Motion, effectRot);
 		localResult = mc2::math::multiplyAffine(localToWorld, shapeOrigin);
 		
@@ -3510,8 +3483,7 @@ void Mech3DAppearance::updateGeometry (void)
  		mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
 		mc2::math::buildTranslation(shapeOrigin, rightShoulderPos);
 				
-		glm::quat effectRot;
-		effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,rotation * DEGREES_TO_RADS,0.0f));
+		const glm::quat effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,rotation * DEGREES_TO_RADS,0.0f));
 		localToWorld = mc2::math::multiply(gosFX::Effect_Against_Motion, effectRot);
 		localResult = mc2::math::multiplyAffine(localToWorld, shapeOrigin);
 		
@@ -3581,8 +3553,7 @@ void Mech3DAppearance::updateGeometry (void)
  		mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
 		mc2::math::buildTranslation(shapeOrigin, wakePos);
 				
-		glm::quat effectRot;
-		effectRot = mc2::math::quatFromEuler(mc2::math::Euler(90.0f * DEGREES_TO_RADS,rotation * DEGREES_TO_RADS,0.0f));
+		const glm::quat effectRot = mc2::math::quatFromEuler(mc2::math::Euler(90.0f * DEGREES_TO_RADS,rotation * DEGREES_TO_RADS,0.0f));
 		if (!inReverse)
 			localToWorld = mc2::math::multiply(gosFX::Effect_Against_Motion, effectRot);
 		else
@@ -3610,8 +3581,7 @@ void Mech3DAppearance::updateGeometry (void)
 		mc2::math::buildTranslation(shapeOrigin, wakePos);
 				
 		/*
-		glm::quat effectRot;
-		effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,rotation * DEGREES_TO_RADS,0.0f));
+		const glm::quat effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,rotation * DEGREES_TO_RADS,0.0f));
 		localToWorld = mc2::math::multiply(gosFX::Effect_Against_Motion, effectRot);
 		localResult = mc2::math::multiplyAffine(localToWorld, shapeOrigin);
 		*/
@@ -3763,6 +3733,35 @@ bool Mech3DAppearance::rightArmRecalc (void)
 	}
 
 	return rightArmInView;
+}
+
+//-----------------------------------------------------------------------------
+// One frame of a blown-off arm's flight: arm 0 is the right one, 1 the left.
+void Mech3DAppearance::stepBlownArm (int arm, glm::vec3& armPos)
+{
+	float speed = glm::length(dVel[arm]);
+	if (!speed)
+		return;
+
+	dVel[arm] += dAcc[arm] * frameLength;
+	speed = glm::length(dVel[arm]);
+	if (speed < mc2::math::SmallValue)
+		dVel[arm] = glm::vec3(0.0f);
+
+	armPos += dVel[arm] * frameLength;
+	float elev = land->getTerrainElevation(mc2::math::toVector3D(armPos));
+	if (armPos.z < elev)
+	{
+		armPos.z = elev;
+		dRacc[arm] = glm::vec3(0.0f);
+		dRVel[arm] = glm::vec3(0.0f);
+		dTime[arm] -= frameLength;
+		if (dTime[arm] < 0.0)
+			dVel[arm] = glm::vec3(0.0f);
+	}
+
+	dRVel[arm] += dRacc[arm] * frameLength;
+	dRot[arm] += dRVel[arm] * frameLength;
 }
 
 //-----------------------------------------------------------------------------
@@ -4163,40 +4162,7 @@ long Mech3DAppearance::update (bool animate)
 	{
 		//--------------------------------------------------------
 		// Update the dynamics and position here for leftArm
-		float speed = glm::length(dVel[1]);
-		if (speed)
-		{
-			glm::vec3 velDiff = dAcc[1];
-			velDiff *= frameLength;
-			dVel[1] += velDiff;
-			speed = glm::length(dVel[1]); 
-			if (speed < mc2::math::SmallValue)
-			{
-				dVel[1].x = dVel[1].y = dVel[1].z = 0.0;
-			}
-				
-			glm::vec3 posDiff = dVel[1];
-			posDiff *= frameLength;
-			leftArmPos += posDiff;
-			float elev = land->getTerrainElevation(mc2::math::toVector3D(leftArmPos)); 
-			if (leftArmPos.z < elev)
-			{
-				leftArmPos.z = elev;
-				dRacc[1] = glm::vec3(0.0f);
-				dRVel[1] = glm::vec3(0.0f);
-				dTime[1] -= frameLength;
-				if (dTime[1] < 0.0)
-					dVel[1].x = dVel[1].y = dVel[1].z = 0.0;
-			}
-			
-			glm::vec3 rvDiff = dRacc[1];
-			rvDiff *= frameLength;
-			dRVel[1] += rvDiff;
-				
-			glm::vec3 rotDiff = dRVel[1];
-			rotDiff *= frameLength;
-			dRot[1] += rotDiff;
-		}
+		stepBlownArm(1, leftArmPos);
 
 		xlatPosition.x = -leftArmPos.x;
 		xlatPosition.y = leftArmPos.z;
@@ -4226,8 +4192,7 @@ long Mech3DAppearance::update (bool animate)
 			mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
 			mc2::math::buildTranslation(shapeOrigin, leftShoulderPos);
 					
-			glm::quat effectRot;
-			effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,rotation * DEGREES_TO_RADS,0.0f));
+			const glm::quat effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,rotation * DEGREES_TO_RADS,0.0f));
 			localToWorld = mc2::math::multiply(gosFX::Effect_Against_Motion, effectRot);
 			localResult = mc2::math::multiplyAffine(localToWorld, shapeOrigin);
 			
@@ -4246,41 +4211,8 @@ long Mech3DAppearance::update (bool animate)
 	if (rightArmOff && rightArm && rightArmRecalc())
 	{
 		//--------------------------------------------------------
-		// Update the dynamics and position here for leftArm
-		float speed = glm::length(dVel[0]);
-		if (speed)
-		{
-			glm::vec3 velDiff = dAcc[0];
-			velDiff *= frameLength;
-			dVel[0] += velDiff;
-			speed = glm::length(dVel[0]); 
-			if (speed < mc2::math::SmallValue)
-			{
-				dVel[0].x = dVel[0].y = dVel[0].z = 0.0;
-			}
-				
-			glm::vec3 posDiff = dVel[0];
-			posDiff *= frameLength;
-			rightArmPos += posDiff;
-			float elev = land->getTerrainElevation(mc2::math::toVector3D(rightArmPos)); 
-			if (rightArmPos.z < elev)
-			{
-				rightArmPos.z = elev;
-				dRacc[0] = glm::vec3(0.0f);
-				dRVel[0] = glm::vec3(0.0f);
-				dTime[0] -= frameLength;
-				if (dTime[0] < 0.0)
-					dVel[0].x = dVel[0].y = dVel[0].z = 0.0;
-			}
-			
-			glm::vec3 rvDiff = dRacc[0];
-			rvDiff *= frameLength;
-			dRVel[0] += rvDiff;
-				
-			glm::vec3 rotDiff = dRVel[0];
-			rotDiff *= frameLength;
-			dRot[0] += rotDiff;
-		}
+		// Update the dynamics and position here for rightArm
+		stepBlownArm(0, rightArmPos);
 
 		xlatPosition.x = -rightArmPos.x;
 		xlatPosition.y = rightArmPos.z;
@@ -4310,8 +4242,7 @@ long Mech3DAppearance::update (bool animate)
 			mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
 			mc2::math::buildTranslation(shapeOrigin, rightShoulderPos);
 					
-			glm::quat effectRot;
-			effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,rotation * DEGREES_TO_RADS,0.0f));
+			const glm::quat effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,rotation * DEGREES_TO_RADS,0.0f));
 			localToWorld = mc2::math::multiply(gosFX::Effect_Against_Motion, effectRot);
 			localResult = mc2::math::multiplyAffine(localToWorld, shapeOrigin);
 			
@@ -4396,8 +4327,7 @@ void Mech3DAppearance::blowLeftArm (void)
  		mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
 		mc2::math::buildTranslation(shapeOrigin, leftShoulderPos);
 				
-		glm::quat effectRot;
-		effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f * DEGREES_TO_RADS,rotation * DEGREES_TO_RADS,0.0f));
+		const glm::quat effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f * DEGREES_TO_RADS,rotation * DEGREES_TO_RADS,0.0f));
 		localToWorld = mc2::math::multiply(gosFX::Effect_Against_Motion, effectRot);
 		localResult = mc2::math::multiplyAffine(localToWorld, shapeOrigin);
 		
@@ -4418,8 +4348,7 @@ void Mech3DAppearance::blowLeftArm (void)
  		mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
 		mc2::math::buildTranslation(shapeOrigin, leftShoulderPos);
 				
-		glm::quat effectRot;
-		effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f * DEGREES_TO_RADS,rotation * DEGREES_TO_RADS,0.0f));
+		const glm::quat effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f * DEGREES_TO_RADS,rotation * DEGREES_TO_RADS,0.0f));
 		localToWorld = mc2::math::multiply(gosFX::Effect_Against_Motion, effectRot);
 		localResult = mc2::math::multiplyAffine(localToWorld, shapeOrigin);
 		
@@ -4522,8 +4451,7 @@ void Mech3DAppearance::blowRightArm (void)
  		mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
 		mc2::math::buildTranslation(shapeOrigin, rightShoulderPos);
 				
-		glm::quat effectRot;
-		effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f * DEGREES_TO_RADS,rotation * DEGREES_TO_RADS,0.0f));
+		const glm::quat effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f * DEGREES_TO_RADS,rotation * DEGREES_TO_RADS,0.0f));
 		localToWorld = mc2::math::multiply(gosFX::Effect_Against_Motion, effectRot);
 		localResult = mc2::math::multiplyAffine(localToWorld, shapeOrigin);
 		
@@ -4544,8 +4472,7 @@ void Mech3DAppearance::blowRightArm (void)
  		mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
 		mc2::math::buildTranslation(shapeOrigin, rightShoulderPos);
 				
-		glm::quat effectRot;
-		effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f * DEGREES_TO_RADS,rotation * DEGREES_TO_RADS,0.0f));
+		const glm::quat effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f * DEGREES_TO_RADS,rotation * DEGREES_TO_RADS,0.0f));
 		localToWorld = mc2::math::multiply(gosFX::Effect_Against_Motion, effectRot);
 		localResult = mc2::math::multiplyAffine(localToWorld, shapeOrigin);
 		
@@ -4723,8 +4650,7 @@ void Mech3DAppearance::startWaterWake (void)
  		mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
 		mc2::math::buildTranslation(shapeOrigin, wakePos);
 				
-		glm::quat effectRot;
-		effectRot = mc2::math::quatFromEuler(mc2::math::Euler(90.0f * DEGREES_TO_RADS,rotation * DEGREES_TO_RADS,0.0f));
+		const glm::quat effectRot = mc2::math::quatFromEuler(mc2::math::Euler(90.0f * DEGREES_TO_RADS,rotation * DEGREES_TO_RADS,0.0f));
 		if (!inReverse)
 			localToWorld = mc2::math::multiply(gosFX::Effect_Against_Motion, effectRot);
 		else
@@ -4793,8 +4719,7 @@ void Mech3DAppearance::playEjection (void)
 		mc2::math::buildTranslation(shapeOrigin, wakePos);
 				
 		/*
-		glm::quat effectRot;
-		effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,rotation * DEGREES_TO_RADS,0.0f));
+		const glm::quat effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,rotation * DEGREES_TO_RADS,0.0f));
 		localToWorld = mc2::math::multiply(gosFX::Effect_Against_Motion, effectRot);
 		localResult = mc2::math::multiplyAffine(localToWorld, shapeOrigin);
 		*/
@@ -5065,8 +4990,7 @@ void Mech3DAppearance::copyFrom (MechAppearanceData *data)
 		mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
 		mc2::math::buildTranslation(shapeOrigin, actualPosition);
 		
-		glm::quat effectRot;
-		effectRot = mc2::math::quatFromEuler(mc2::math::Euler(JUMP_PITCH * DEGREES_TO_RADS,rotation * DEGREES_TO_RADS,0.0f));
+		const glm::quat effectRot = mc2::math::quatFromEuler(mc2::math::Euler(JUMP_PITCH * DEGREES_TO_RADS,rotation * DEGREES_TO_RADS,0.0f));
 		localToWorld = mc2::math::multiply(gosFX::Effect_Against_Motion, effectRot);
 		localResult = mc2::math::multiplyAffine(localToWorld, shapeOrigin);
 					
@@ -5098,12 +5022,7 @@ Stuff::Vector3D Mech3DAppearance::getHitNodeLeft (void)
 	if (!inView)
 		return result;
 
-   	glm::quat torsoRot;
-   	torsoRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,(torsoRotation * DEGREES_TO_RADS),0.0f));
-	if (rotationalNodeIndex == -1)
-	   	rotationalNodeIndex = mechShape->SetNodeRotation("joint_torso",torsoRot);
-
-	mechShape->SetNodeRotation(rotationalNodeIndex,torsoRot);
+	applyTorsoRotation();
    
 	result = mc2::math::toVector3D(mechShape->GetTransformedNodePosition(hitLeftNodeIndex));
 
@@ -5124,12 +5043,7 @@ Stuff::Vector3D Mech3DAppearance::getHitNodeRight (void)
 	if (!inView)
 		return result;
 
-   	glm::quat torsoRot;
-   	torsoRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,(torsoRotation * DEGREES_TO_RADS),0.0f));
-	if (rotationalNodeIndex == -1)
-	   	rotationalNodeIndex = mechShape->SetNodeRotation("joint_torso",torsoRot);
-
-	mechShape->SetNodeRotation(rotationalNodeIndex,torsoRot);
+	applyTorsoRotation();
    
 	result = mc2::math::toVector3D(mechShape->GetTransformedNodePosition(hitRightNodeIndex));
 

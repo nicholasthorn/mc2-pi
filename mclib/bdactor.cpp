@@ -462,8 +462,7 @@ Stuff::Vector3D BldgAppearance::getWeaponNodePosition (long nodeId)
 	
 	//We already know we are using this node.  Do NOT increment recycle or nodeUsed!
 		
-   	glm::quat torsoRot;
-   	torsoRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,(turretYaw * DEGREES_TO_RADS),0.0f));
+   	const glm::quat torsoRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,(turretYaw * DEGREES_TO_RADS),0.0f));
 	if (rotationalNodeId == -1)
 	{
 		if (S_stricmp(appearType->rotationalNodeId,"NONE") != 0)
@@ -952,8 +951,7 @@ bool BldgAppearance::worldRayHit (const Stuff::Vector3D& origin, const Stuff::Ve
 	xlatPosition.y = position.z;
 	xlatPosition.z = position.y;
 	glm::mat4 shapeToWorld;
-	glm::quat qRotation;
-	qRotation = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,rotation * DEGREES_TO_RADS,0.0f));
+	const glm::quat qRotation = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,rotation * DEGREES_TO_RADS,0.0f));
 	mc2::math::buildRotation(shapeToWorld, qRotation);
 	mc2::math::buildTranslation(shapeToWorld, xlatPosition);
 	const glm::mat4 worldToShape = mc2::math::invertRigid(shapeToWorld);
@@ -1483,8 +1481,7 @@ bool BldgAppearance::playDestruction (void)
 			tPosition.z = actualPosition.y;
 
 			float yaw = (180.0f + rotation) * DEGREES_TO_RADS;
-			glm::quat rot;
-			rot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f, yaw, 0.0f));
+			const glm::quat rot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f, yaw, 0.0f));
 
 			mc2::math::buildRotation(shapeOrigin, rot);
 			mc2::math::buildTranslation(shapeOrigin, tPosition);
@@ -1596,8 +1593,7 @@ long BldgAppearance::render (long depthFixup)
 			tPosition.z = actualPosition.y;
 
 			float yaw = (180.0f + rotation) * DEGREES_TO_RADS;
-			glm::quat rot;
-			rot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f, yaw, 0.0f));
+			const glm::quat rot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f, yaw, 0.0f));
  			mc2::math::buildRotation(shapeOrigin, rot);
 			mc2::math::buildTranslation(shapeOrigin, tPosition);
 			
@@ -1649,8 +1645,7 @@ long BldgAppearance::render (long depthFixup)
 			mc2::math::buildTranslation(shapeOrigin, wakePos);
 					
 			/*
-			glm::quat effectRot;
-			effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,rotation * DEGREES_TO_RADS,0.0f));
+			const glm::quat effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,rotation * DEGREES_TO_RADS,0.0f));
 			localToWorld = mc2::math::multiply(gosFX::Effect_Against_Motion, effectRot);
 			localResult = mc2::math::multiplyAffine(localToWorld, shapeOrigin);
 			*/
@@ -1685,8 +1680,7 @@ long BldgAppearance::render (long depthFixup)
 				mc2::math::buildTranslation(shapeOrigin, wakePos);
 						
 				/*
-				glm::quat effectRot;
-				effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,rotation * DEGREES_TO_RADS,0.0f));
+				const glm::quat effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,rotation * DEGREES_TO_RADS,0.0f));
 				localToWorld = mc2::math::multiply(gosFX::Effect_Against_Motion, effectRot);
 				localResult = mc2::math::multiplyAffine(localToWorld, shapeOrigin);
 				*/
@@ -2032,8 +2026,7 @@ long BldgAppearance::update (bool animate)
 		else
 			bldgShape->SetFogRGB(0xffffffff);
 	
-		glm::quat turretRot;
-		turretRot = mc2::math::quatFromEuler(mc2::math::Euler((turretPitch * DEGREES_TO_RADS),(turretYaw * DEGREES_TO_RADS),0.0f));
+		const glm::quat turretRot = mc2::math::quatFromEuler(mc2::math::Euler((turretPitch * DEGREES_TO_RADS),(turretYaw * DEGREES_TO_RADS),0.0f));
 		if (rotationalNodeId == -1)
 	   		rotationalNodeId = bldgShape->SetNodeRotation(appearType->rotationalNodeId,turretRot);
    
@@ -2137,8 +2130,7 @@ long BldgAppearance::update (bool animate)
 			tPosition.z = actualPosition.y;
 
 			float yaw = (180.0f + rotation) * DEGREES_TO_RADS;
-			glm::quat rot;
-			rot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f, yaw, 0.0f));
+			const glm::quat rot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f, yaw, 0.0f));
  			mc2::math::buildRotation(shapeOrigin, rot);
 			mc2::math::buildTranslation(shapeOrigin, tPosition);
 
@@ -2184,8 +2176,7 @@ long BldgAppearance::update (bool animate)
 			mc2::math::buildTranslation(shapeOrigin, wakePos);
 					
 			/*
-			glm::quat effectRot;
-			effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,rotation * DEGREES_TO_RADS,0.0f));
+			const glm::quat effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,rotation * DEGREES_TO_RADS,0.0f));
 			localToWorld = mc2::math::multiply(gosFX::Effect_Against_Motion, effectRot);
 			localResult = mc2::math::multiplyAffine(localToWorld, shapeOrigin);
 			*/
@@ -2232,8 +2223,7 @@ long BldgAppearance::update (bool animate)
 				mc2::math::buildTranslation(shapeOrigin, wakePos);
 						
 				/*
-				glm::quat effectRot;
-				effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,rotation * DEGREES_TO_RADS,0.0f));
+				const glm::quat effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,rotation * DEGREES_TO_RADS,0.0f));
 				localToWorld = mc2::math::multiply(gosFX::Effect_Against_Motion, effectRot);
 				localResult = mc2::math::multiplyAffine(localToWorld, shapeOrigin);
 				*/
@@ -2328,8 +2318,7 @@ void BldgAppearance::startActivity (long effectId, bool loop)
 		mc2::math::buildTranslation(shapeOrigin, wakePos);
 				
 		/*
-		glm::quat effectRot;
-		effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,rotation * DEGREES_TO_RADS,0.0f));
+		const glm::quat effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,rotation * DEGREES_TO_RADS,0.0f));
 		localToWorld = mc2::math::multiply(gosFX::Effect_Against_Motion, effectRot);
 		localResult = mc2::math::multiplyAffine(localToWorld, shapeOrigin);
 		*/
@@ -2364,8 +2353,7 @@ void BldgAppearance::startActivity (long effectId, bool loop)
 			mc2::math::buildTranslation(shapeOrigin, wakePos);
 					
 			/*
-			glm::quat effectRot;
-			effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,rotation * DEGREES_TO_RADS,0.0f));
+			const glm::quat effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,rotation * DEGREES_TO_RADS,0.0f));
 			localToWorld = mc2::math::multiply(gosFX::Effect_Against_Motion, effectRot);
 			localResult = mc2::math::multiplyAffine(localToWorld, shapeOrigin);
 			*/

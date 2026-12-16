@@ -1003,8 +1003,6 @@ long GenericAppearance::update (bool animate)
 {
 	glm::vec3 xlatPosition;
 	glm::quat rot;
-	glm::quat yawAngle;
-	glm::quat pitchAngle;
 
 	if (inView)
 	{
@@ -1018,8 +1016,8 @@ long GenericAppearance::update (bool animate)
 		// Does math necessary to draw Tree
 		float yaw = rotation * DEGREES_TO_RADS;
 		float p = pitch * DEGREES_TO_RADS;
-		pitchAngle = mc2::math::quatFromEuler(mc2::math::Euler(p, 0.0f, 0.0f));
-		yawAngle = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,yaw,0.0f)); 
+		const glm::quat pitchAngle = mc2::math::quatFromEuler(mc2::math::Euler(p, 0.0f, 0.0f));
+		const glm::quat yawAngle = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,yaw,0.0f));
 		rot = mc2::math::composeQuat(pitchAngle,yawAngle);
 	
 		unsigned char lightr,lightg,lightb;

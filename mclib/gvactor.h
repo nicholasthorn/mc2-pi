@@ -331,6 +331,8 @@ class GVAppearance : public ObjectAppearance
 		// Once site Objects are in place, go get 'em
 		virtual void setWeaponNodeUsed (long nodeId);
 		
+		void applyTurretRotation (void);
+
 		virtual Stuff::Vector3D getWeaponNodePosition (long nodeId);
 		
 		virtual Stuff::Vector3D getSmokeNodePosition (long nodeId);

@@ -439,6 +439,17 @@ void GVAppearance::setWeaponNodeUsed (long weaponNode)
 }
 
 //-----------------------------------------------------------------------------
+// Turns the turret's node to turretRotation.
+void GVAppearance::applyTurretRotation (void)
+{
+	const glm::quat turretRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,(turretRotation * DEGREES_TO_RADS),0.0f));
+	if (rotationalNodeIndex == -1)
+		rotationalNodeIndex = gvShape->SetNodeRotation(appearType->rotationalNodeId,turretRot);
+
+	gvShape->SetNodeRotation(rotationalNodeIndex,turretRot);
+}
+
+//-----------------------------------------------------------------------------
 Stuff::Vector3D GVAppearance::getWeaponNodePosition (long nodeId)
 {
 	Stuff::Vector3D result = position;
@@ -450,12 +461,7 @@ Stuff::Vector3D GVAppearance::getWeaponNodePosition (long nodeId)
 
 	//We already know we are using this node.  Do NOT increment recycle or nodeUsed!
 	
-   	glm::quat torsoRot;
-   	torsoRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,(turretRotation * DEGREES_TO_RADS),0.0f));
-	if (rotationalNodeIndex == -1)
-	   	rotationalNodeIndex = gvShape->SetNodeRotation(appearType->rotationalNodeId,torsoRot);
-
-	gvShape->SetNodeRotation(rotationalNodeIndex,torsoRot);
+	applyTurretRotation();
 
 	if (weaponNodeId[nodeId - appearType->numSmokeNodes] == -1)
 		weaponNodeId[nodeId - appearType->numSmokeNodes] = gvShape->GetNodeNameId(appearType->nodeData[nodeId].nodeId);
@@ -486,12 +492,7 @@ Stuff::Vector3D GVAppearance::getSmokeNodePosition (long nodeId)
  	if (!inView)
 		return result;
 
-   	glm::quat torsoRot;
-   	torsoRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,(turretRotation * DEGREES_TO_RADS),0.0f));
-	if (rotationalNodeIndex == -1)
-	   	rotationalNodeIndex = gvShape->SetNodeRotation(appearType->rotationalNodeId,torsoRot);
-
-	gvShape->SetNodeRotation(rotationalNodeIndex,torsoRot);
+	applyTurretRotation();
    
 	result = mc2::math::toVector3D(gvShape->GetTransformedNodePosition(appearType->nodeData[nodeId].nodeId));
 
@@ -508,12 +509,7 @@ Stuff::Vector3D GVAppearance::getDustNodePosition (long nodeId)
 	if (!inView)
 		return result;
 
-   	glm::quat torsoRot;
-   	torsoRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,(turretRotation * DEGREES_TO_RADS),0.0f));
-	if (rotationalNodeIndex == -1)
-	   	rotationalNodeIndex = gvShape->SetNodeRotation(appearType->rotationalNodeId,torsoRot);
-
-	gvShape->SetNodeRotation(rotationalNodeIndex,torsoRot);
+	applyTurretRotation();
    
 	result = mc2::math::toVector3D(gvShape->GetTransformedNodePosition(appearType->nodeData[nodeId+appearType->numWeaponNodes+appearType->numSmokeNodes].nodeId));
 
@@ -1926,12 +1922,7 @@ Stuff::Vector3D GVAppearance::getNodeNamePosition (const char *nodeName)
 	if (!inView)
 		return result;
 
-   	glm::quat torsoRot;
-   	torsoRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,(turretRotation * DEGREES_TO_RADS),0.0f));
-	if (rotationalNodeIndex == -1)
-	   	rotationalNodeIndex = gvShape->SetNodeRotation(appearType->rotationalNodeId,torsoRot);
-
-	gvShape->SetNodeRotation(rotationalNodeIndex,torsoRot);
+	applyTurretRotation();
    
 	result = mc2::math::toVector3D(gvShape->GetTransformedNodePosition(nodeName));
 
@@ -1951,12 +1942,7 @@ Stuff::Vector3D GVAppearance::getNodeIdPosition (long nodeId)
 	if (!inView)
 		return result;
 
-   	glm::quat torsoRot;
-   	torsoRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,(turretRotation * DEGREES_TO_RADS),0.0f));
-	if (rotationalNodeIndex == -1)
-	   	rotationalNodeIndex = gvShape->SetNodeRotation(appearType->rotationalNodeId,torsoRot);
-
-	gvShape->SetNodeRotation(rotationalNodeIndex,torsoRot);
+	applyTurretRotation();
    
 	result = mc2::math::toVector3D(gvShape->GetTransformedNodePosition(nodeId));
 
@@ -2125,8 +2111,7 @@ long GVAppearance::render (long depthFixup)
 					mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
 					mc2::math::buildTranslation(shapeOrigin, wakePos);
 							
-					glm::quat effectRot;
-					effectRot = mc2::math::quatFromEuler(mc2::math::Euler(90.0f * DEGREES_TO_RADS,rotation * DEGREES_TO_RADS,0.0f));
+					const glm::quat effectRot = mc2::math::quatFromEuler(mc2::math::Euler(90.0f * DEGREES_TO_RADS,rotation * DEGREES_TO_RADS,0.0f));
 					localToWorld = mc2::math::multiply(gosFX::Effect_Against_Motion, effectRot);
 					localResult = mc2::math::multiplyAffine(localToWorld, shapeOrigin);
 		
@@ -2165,8 +2150,7 @@ long GVAppearance::render (long depthFixup)
 					mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
 					mc2::math::buildTranslation(shapeOrigin, wakePos);
 							
-					glm::quat effectRot;
-					effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,rotation * DEGREES_TO_RADS,0.0f));
+					const glm::quat effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,rotation * DEGREES_TO_RADS,0.0f));
 					localToWorld = mc2::math::multiply(gosFX::Effect_Against_Motion, effectRot);
 					localResult = mc2::math::multiplyAffine(localToWorld, shapeOrigin);
 		
@@ -2206,8 +2190,7 @@ long GVAppearance::render (long depthFixup)
 					mc2::math::buildTranslation(shapeOrigin, wakePos);
 					
 					/*		
-					glm::quat effectRot;
-					effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,rotation * DEGREES_TO_RADS,0.0f));
+					const glm::quat effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,rotation * DEGREES_TO_RADS,0.0f));
 					localToWorld = mc2::math::multiply(gosFX::Effect_Against_Motion, effectRot);
 					localResult = mc2::math::multiplyAffine(localToWorld, shapeOrigin);
 					*/
@@ -2273,15 +2256,8 @@ void GVAppearance::updateGeometry (void)
 
 				//------------------------------------------------
 				// Find Pitch first.
-				glm::vec3 pitchK;
-				pitchK = worldK;
-				pitchK.x = 0.0f;
-				pitchK = glm::normalize(pitchK);
-
-				glm::vec3 rollK;
-				rollK = worldK;
-				rollK.y = 0.0f;
-				rollK = glm::normalize(rollK);
+				const glm::vec3 pitchK = glm::normalize(glm::vec3(0.0f, worldK.y, worldK.z));
+				const glm::vec3 rollK = glm::normalize(glm::vec3(worldK.x, 0.0f, worldK.z));
 
 				const glm::vec3 up(0.0f, 0.0f, 1.0f);
 
@@ -2366,12 +2342,7 @@ void GVAppearance::updateGeometry (void)
 		else
 			gvShape->SetFogRGB(0xffffffff);
 	
-		glm::quat turretRot;
-		turretRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,(turretRotation * DEGREES_TO_RADS),0.0f));
-		if (rotationalNodeIndex == -1)
-		   	rotationalNodeIndex = gvShape->SetNodeRotation(appearType->rotationalNodeId,turretRot);
-
-		gvShape->SetNodeRotation(rotationalNodeIndex,turretRot);
+		applyTurretRotation();
 				 
 		if (gvShadowShape)
 			gvShape->SetUseShadow(false);
@@ -2428,8 +2399,7 @@ void GVAppearance::updateGeometry (void)
  		mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
 		mc2::math::buildTranslation(shapeOrigin, wakePos);
 				
-		glm::quat effectRot;
-		effectRot = mc2::math::quatFromEuler(mc2::math::Euler(90.0f * DEGREES_TO_RADS,rotation * DEGREES_TO_RADS,0.0f));
+		const glm::quat effectRot = mc2::math::quatFromEuler(mc2::math::Euler(90.0f * DEGREES_TO_RADS,rotation * DEGREES_TO_RADS,0.0f));
 		localToWorld = mc2::math::multiply(gosFX::Effect_Against_Motion, effectRot);
 		localResult = mc2::math::multiplyAffine(localToWorld, shapeOrigin);
 		
@@ -2470,8 +2440,7 @@ void GVAppearance::updateGeometry (void)
 			mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
 			mc2::math::buildTranslation(shapeOrigin, wakePos);
 					
-			glm::quat effectRot;
-			effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,rotation * DEGREES_TO_RADS,0.0f));
+			const glm::quat effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,rotation * DEGREES_TO_RADS,0.0f));
 			localToWorld = mc2::math::multiply(gosFX::Effect_Against_Motion, effectRot);
 			localResult = mc2::math::multiplyAffine(localToWorld, shapeOrigin);
 				
@@ -2498,8 +2467,7 @@ void GVAppearance::updateGeometry (void)
  		mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
 		mc2::math::buildTranslation(shapeOrigin, wakePos);
 				
-		glm::quat effectRot;
-		effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,rotation * DEGREES_TO_RADS,0.0f));
+		const glm::quat effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,rotation * DEGREES_TO_RADS,0.0f));
 		localToWorld = mc2::math::multiply(gosFX::Effect_Against_Motion, effectRot);
 		localResult = mc2::math::multiplyAffine(localToWorld, shapeOrigin);
 		
@@ -2529,8 +2497,7 @@ void GVAppearance::updateGeometry (void)
 		mc2::math::buildTranslation(shapeOrigin, wakePos);
 				
 		/*
-		glm::quat effectRot;
-		effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,rotation * DEGREES_TO_RADS,0.0f));
+		const glm::quat effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,rotation * DEGREES_TO_RADS,0.0f));
 		localToWorld = mc2::math::multiply(gosFX::Effect_Against_Motion, effectRot);
 		localResult = mc2::math::multiplyAffine(localToWorld, shapeOrigin);
 		*/
@@ -2761,8 +2728,7 @@ void GVAppearance::startWaterWake (void)
  		mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
 		mc2::math::buildTranslation(shapeOrigin, wakePos);
 				
-		glm::quat effectRot;
-		effectRot = mc2::math::quatFromEuler(mc2::math::Euler(90.0f * DEGREES_TO_RADS,rotation * DEGREES_TO_RADS,0.0f));
+		const glm::quat effectRot = mc2::math::quatFromEuler(mc2::math::Euler(90.0f * DEGREES_TO_RADS,rotation * DEGREES_TO_RADS,0.0f));
 		localToWorld = mc2::math::multiply(gosFX::Effect_Against_Motion, effectRot);
 		localResult = mc2::math::multiplyAffine(localToWorld, shapeOrigin);
 			
@@ -2835,8 +2801,7 @@ void GVAppearance::startActivity (long effectId, bool loop)
 		mc2::math::buildTranslation(shapeOrigin, wakePos);
 				
 		/*
-		glm::quat effectRot;
-		effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,rotation * DEGREES_TO_RADS,0.0f));
+		const glm::quat effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,rotation * DEGREES_TO_RADS,0.0f));
 		localToWorld = mc2::math::multiply(gosFX::Effect_Against_Motion, effectRot);
 		localResult = mc2::math::multiplyAffine(localToWorld, shapeOrigin);
 		*/
