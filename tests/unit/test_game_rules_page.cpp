@@ -3,6 +3,7 @@
 
 #include "game_rules_page.h"
 
+#include <ostream>      // MSVC: doctest prints the string_views it compares
 #include <set>
 #include <string>
 
