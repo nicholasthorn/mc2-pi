@@ -11,8 +11,6 @@
 #ifndef BDACTOR_H
 #define BDACTOR_H
 
-#include "math/stuff_glm_bridge.h"
-
 //---------------------------------------------------------------------------
 // Include files
 #ifndef APPEAR_H
@@ -383,11 +381,7 @@ class BldgAppearance : public ObjectAppearance
 			return appearType->isForestClump;
 		}
 		
-		virtual Stuff::Point3D getRootNodeCenter (void)
-		{
-			Stuff::Point3D result = mc2::math::toPoint3D(bldgShape->GetRootNodeCenter());
-			return result;
-		}
+		virtual Stuff::Point3D getRootNodeCenter (void);
 		
 		virtual Stuff::Vector3D getNodeNamePosition (const char *nodeName);
 		
@@ -566,11 +560,7 @@ class TreeAppearance : public ObjectAppearance
 		
 		virtual void markTerrain(_ScenarioMapCellInfo* pInfo, int type, int counter);
 
- 		virtual Stuff::Point3D getRootNodeCenter (void)
-		{
-			Stuff::Point3D result = mc2::math::toPoint3D(treeShape->GetRootNodeCenter());
-			return result;
-		}
+ 		virtual Stuff::Point3D getRootNodeCenter (void);
 
 		virtual void markLOS (bool clearIt = false);
 };

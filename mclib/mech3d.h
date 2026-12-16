@@ -13,7 +13,7 @@
 #ifndef MECH3D_H
 #define MECH3D_H
 
-#include "math/stuff_glm_bridge.h"
+#include "math/mc2_xform.h"
 //-------------------------------------------------------------------------------
 // Include Files
 #ifndef APPRTYPE_H
@@ -284,8 +284,8 @@ typedef struct _MechAppearanceData
 	long						nodeUsed[10];				//Used to stagger the weapon nodes for firing.
 	float						nodeRecycle[10];			//Used for ripple fire to find out if the node has fired recently.
 
-	Stuff::Vector3D				jumpDestination;
-	Stuff::Vector3D				jumpVelocity;			//Real velocity vector now.  Just plug into mech velocity.
+	glm::vec3					jumpDestination;
+	glm::vec3					jumpVelocity;			//Real velocity vector now.  Just plug into mech velocity.
 
 	float						baseRootNodeHeight;
 
@@ -314,8 +314,8 @@ class Mech3DAppearance: public ObjectAppearance
 		TG_MultiShapePtr			leftArm;
 		TG_MultiShapePtr			rightArm;
 		
-		Stuff::Vector3D				leftArmPos;
-		Stuff::Vector3D				rightArmPos;
+		glm::vec3					leftArmPos;
+		glm::vec3					rightArmPos;
 
 		float						leftArmHazeFactor;
 		float						rightArmHazeFactor;
@@ -367,14 +367,14 @@ class Mech3DAppearance: public ObjectAppearance
 		float						idleTime;				//Elapsed time since I've done something.
 															//If it gets larger then X, play the idle animation.
 															
-		Stuff::Vector3D				jumpDestination;
-		Stuff::Vector3D				jumpVelocity;			//Real velocity vector now.  Just plug into mech velocity.
+		glm::vec3					jumpDestination;
+		glm::vec3					jumpVelocity;			//Real velocity vector now.  Just plug into mech velocity.
 		float						hazeFactor;
 		
 		long						*nodeUsed;				//Used to stagger the weapon nodes for firing.
 		float						*nodeRecycle;			//Used for ripple fire to find out if the node has fired recently.
 		
-		Stuff::Vector3D				footPos[2];				//Used to store previous frame foot positions.
+		glm::vec3					footPos[2];				//Used to store previous frame foot positions.
 															//For foot poofs and footprints.
    		//NEW  GOS FX
    		gosFX::Effect				*rightDustPoofEffect[MAX_DUST_POOFS];
@@ -391,8 +391,8 @@ class Mech3DAppearance: public ObjectAppearance
 
 		bool						movedThisFrame;
 
-		Stuff::Point3D				leftShoulderPos;
-		Stuff::Point3D				rightShoulderPos;
+		glm::vec3					leftShoulderPos;
+		glm::vec3					rightShoulderPos;
 				
 		long						currentRightPoof;
 		long						currentLeftPoof;
@@ -400,8 +400,8 @@ class Mech3DAppearance: public ObjectAppearance
 		long						leftFootPoofDraw[MAX_DUST_POOFS];
 		long						rightFootPoofDraw[MAX_DUST_POOFS];
 		
-		Stuff::Point3D				lFootPosition[MAX_DUST_POOFS];
-		Stuff::Point3D				rFootPosition[MAX_DUST_POOFS];
+		glm::vec3					lFootPosition[MAX_DUST_POOFS];
+		glm::vec3					rFootPosition[MAX_DUST_POOFS];
 		bool						rightFootDone0;
 		bool						leftFootDone0;
 		bool						rightFootDone1;
@@ -427,11 +427,11 @@ class Mech3DAppearance: public ObjectAppearance
 		char						mechName[64];
 
 		//Arm off coolness
-		Stuff::Vector3D				dVel[2];
-		Stuff::Vector3D				dRot[2];
-		Stuff::Vector3D				dAcc[2];
-		Stuff::Vector3D				dRVel[2];
-		Stuff::Vector3D				dRacc[2];
+		glm::vec3					dVel[2];
+		glm::vec3					dRot[2];
+		glm::vec3					dAcc[2];
+		glm::vec3					dRVel[2];
+		glm::vec3					dRacc[2];
 		float						dTime[2];
 
 		float										flashDuration;
@@ -632,7 +632,7 @@ class Mech3DAppearance: public ObjectAppearance
 			{
 				float vel = otherResult - result;
 				otherResult = getNumFramesInGesture(gestureId);
-				if (otherResult > Stuff::SMALL)
+				if (otherResult > mc2::math::SmallValue)
 				{
 					vel *= currentFrame / otherResult;
 					vel += result;
@@ -642,10 +642,7 @@ class Mech3DAppearance: public ObjectAppearance
 			}
 		}
 
-		virtual Stuff::Vector3D getVelocity (void)
-		{
-			return jumpVelocity;
-		}
+		virtual Stuff::Vector3D getVelocity (void);
 		
 		virtual float getVelocityMagnitude (void)
 		{
@@ -748,11 +745,7 @@ class Mech3DAppearance: public ObjectAppearance
 
 		virtual bool PerPolySelect (long mouseX, long mouseY);
 		
-		virtual Stuff::Point3D getRootNodeCenter (void)
-		{
-			Stuff::Point3D result = mc2::math::toPoint3D(mechShape->GetRootNodeCenter());
-			return result;
-		}
+		virtual Stuff::Point3D getRootNodeCenter (void);
 		
 		virtual void setAlphaValue (BYTE aVal)
 		{

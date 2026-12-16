@@ -410,5 +410,13 @@ improvements".
   copy could go stale when a camera moves after `SetCameraMatrices`. When the
   cameras convert, store the position instead, after checking that no draw
   needs the live value. The light placements (5 point lights, 6 sun sites in
-  `camera.cpp`) belong with the placement helper of follow-up (2), and the
-  bridge includes in the four actor headers go when the actors convert.
+  `camera.cpp`) belong with the placement helper of follow-up (2).
+- **What G5c left in the actors.** A value stays on Stuff where it comes from
+  one Stuff interface and goes to another, so converting it now would only add
+  bridges: the distance and view-cone tests and the projected boxes
+  (`camera.h`), the covered-cell loops (`terrain.h`), `position` and the node
+  position results (`appear.h`). They convert with those headers. When
+  `position` converts, its comparisons need `closeEnough`: Stuff's `==` and
+  `!=` are tolerant, glm's are exact. They are in `setObjectParameters`
+  (vehicles and mechs), `activity_node1`, the mech's light,
+  `gvehicl_control.cpp` and `turret.cpp`.

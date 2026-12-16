@@ -11,8 +11,6 @@
 #ifndef GVACTOR_H
 #define GVACTOR_H
 
-#include "math/stuff_glm_bridge.h"
-
 //---------------------------------------------------------------------------
 // Include files
 #ifndef APPEAR_H
@@ -349,11 +347,7 @@ class GVAppearance : public ObjectAppearance
 		
  		virtual bool PerPolySelect (long mouseX, long mouseY);
 		
-		virtual Stuff::Point3D getRootNodeCenter (void)
-		{
-			Stuff::Point3D result = mc2::math::toPoint3D(gvShape->GetRootNodeCenter());
-			return result;
-		}
+		virtual Stuff::Point3D getRootNodeCenter (void);
 		
 		virtual void setAlphaValue (BYTE aVal)
 		{

@@ -66,8 +66,10 @@
 
 #ifndef MOVE_H
 #include"move.h"
-#include "math/stuff_glm_bridge.h"
 #endif
+
+#include "math/mc2_xform.h"
+#include "math/stuff_glm_bridge.h"
 
 //******************************************************************************************
 extern float	worldUnitsPerMeter;
@@ -448,12 +450,12 @@ Stuff::Vector3D GVAppearance::getWeaponNodePosition (long nodeId)
 
 	//We already know we are using this node.  Do NOT increment recycle or nodeUsed!
 	
-   	Stuff::UnitQuaternion torsoRot;
-   	torsoRot = Stuff::EulerAngles(0.0f,(turretRotation * DEGREES_TO_RADS),0.0f);
+   	glm::quat torsoRot;
+   	torsoRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,(turretRotation * DEGREES_TO_RADS),0.0f));
 	if (rotationalNodeIndex == -1)
-	   	rotationalNodeIndex = gvShape->SetNodeRotation(appearType->rotationalNodeId,mc2::math::toGlm(torsoRot));
+	   	rotationalNodeIndex = gvShape->SetNodeRotation(appearType->rotationalNodeId,torsoRot);
 
-	gvShape->SetNodeRotation(rotationalNodeIndex,mc2::math::toGlm(torsoRot));
+	gvShape->SetNodeRotation(rotationalNodeIndex,torsoRot);
 
 	if (weaponNodeId[nodeId - appearType->numSmokeNodes] == -1)
 		weaponNodeId[nodeId - appearType->numSmokeNodes] = gvShape->GetNodeNameId(appearType->nodeData[nodeId].nodeId);
@@ -484,12 +486,12 @@ Stuff::Vector3D GVAppearance::getSmokeNodePosition (long nodeId)
  	if (!inView)
 		return result;
 
-   	Stuff::UnitQuaternion torsoRot;
-   	torsoRot = Stuff::EulerAngles(0.0f,(turretRotation * DEGREES_TO_RADS),0.0f);
+   	glm::quat torsoRot;
+   	torsoRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,(turretRotation * DEGREES_TO_RADS),0.0f));
 	if (rotationalNodeIndex == -1)
-	   	rotationalNodeIndex = gvShape->SetNodeRotation(appearType->rotationalNodeId,mc2::math::toGlm(torsoRot));
+	   	rotationalNodeIndex = gvShape->SetNodeRotation(appearType->rotationalNodeId,torsoRot);
 
-	gvShape->SetNodeRotation(rotationalNodeIndex,mc2::math::toGlm(torsoRot));
+	gvShape->SetNodeRotation(rotationalNodeIndex,torsoRot);
    
 	result = mc2::math::toVector3D(gvShape->GetTransformedNodePosition(appearType->nodeData[nodeId].nodeId));
 
@@ -506,12 +508,12 @@ Stuff::Vector3D GVAppearance::getDustNodePosition (long nodeId)
 	if (!inView)
 		return result;
 
-   	Stuff::UnitQuaternion torsoRot;
-   	torsoRot = Stuff::EulerAngles(0.0f,(turretRotation * DEGREES_TO_RADS),0.0f);
+   	glm::quat torsoRot;
+   	torsoRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,(turretRotation * DEGREES_TO_RADS),0.0f));
 	if (rotationalNodeIndex == -1)
-	   	rotationalNodeIndex = gvShape->SetNodeRotation(appearType->rotationalNodeId,mc2::math::toGlm(torsoRot));
+	   	rotationalNodeIndex = gvShape->SetNodeRotation(appearType->rotationalNodeId,torsoRot);
 
-	gvShape->SetNodeRotation(rotationalNodeIndex,mc2::math::toGlm(torsoRot));
+	gvShape->SetNodeRotation(rotationalNodeIndex,torsoRot);
    
 	result = mc2::math::toVector3D(gvShape->GetTransformedNodePosition(appearType->nodeData[nodeId+appearType->numWeaponNodes+appearType->numSmokeNodes].nodeId));
 
@@ -872,8 +874,8 @@ void GVAppearance::init (AppearanceTypePtr tree, GameObjectPtr obj)
 			}
 		}
     		 
- 		Stuff::Vector3D boxCoords[8];
-		Stuff::Vector3D nodeCenter = mc2::math::toVector3D(gvShape->GetRootNodeCenter());
+ 		glm::vec3 boxCoords[8];
+		const glm::vec3 nodeCenter = gvShape->GetRootNodeCenter();
 
 		boxCoords[0].x = position.x + gvShape->GetMinBox().x + nodeCenter.x;
 		boxCoords[0].y = position.y + gvShape->GetMinBox().z + nodeCenter.z;
@@ -911,7 +913,7 @@ void GVAppearance::init (AppearanceTypePtr tree, GameObjectPtr obj)
 		
 		for (int i=0;i<8;i++)
 		{
-			testRadius = boxCoords[i].GetLength();
+			testRadius = glm::length(boxCoords[i]);
 			if (OBBRadius < testRadius)
 				OBBRadius = testRadius;
 		}
@@ -1887,7 +1889,7 @@ bool GVAppearance::playDestruction (void)
 		
 			MidLevelRenderer::MLRTexturePool::Instance->LoadImages();
 		
-			Stuff::Point3D			tPosition;
+			glm::vec3			tPosition;
 			glm::mat4 	shapeOrigin;
 			glm::mat4	localToWorld;
 			
@@ -1896,7 +1898,7 @@ bool GVAppearance::playDestruction (void)
 			tPosition.z = position.y;
 			
 			mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
-			mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(tPosition));
+			mc2::math::buildTranslation(shapeOrigin, tPosition);
 			
 			gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&shapeOrigin,NULL);
 			destructFX->Start(&info);
@@ -1911,6 +1913,12 @@ bool GVAppearance::playDestruction (void)
 }
 
 //-----------------------------------------------------------------------------
+Stuff::Point3D GVAppearance::getRootNodeCenter (void)
+{
+	return mc2::math::toPoint3D(gvShape->GetRootNodeCenter());
+}
+
+//-----------------------------------------------------------------------------
 Stuff::Vector3D GVAppearance::getNodeNamePosition (const char *nodeName)
 {
 	Stuff::Vector3D result = position;
@@ -1918,12 +1926,12 @@ Stuff::Vector3D GVAppearance::getNodeNamePosition (const char *nodeName)
 	if (!inView)
 		return result;
 
-   	Stuff::UnitQuaternion torsoRot;
-   	torsoRot = Stuff::EulerAngles(0.0f,(turretRotation * DEGREES_TO_RADS),0.0f);
+   	glm::quat torsoRot;
+   	torsoRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,(turretRotation * DEGREES_TO_RADS),0.0f));
 	if (rotationalNodeIndex == -1)
-	   	rotationalNodeIndex = gvShape->SetNodeRotation(appearType->rotationalNodeId,mc2::math::toGlm(torsoRot));
+	   	rotationalNodeIndex = gvShape->SetNodeRotation(appearType->rotationalNodeId,torsoRot);
 
-	gvShape->SetNodeRotation(rotationalNodeIndex,mc2::math::toGlm(torsoRot));
+	gvShape->SetNodeRotation(rotationalNodeIndex,torsoRot);
    
 	result = mc2::math::toVector3D(gvShape->GetTransformedNodePosition(nodeName));
 
@@ -1943,12 +1951,12 @@ Stuff::Vector3D GVAppearance::getNodeIdPosition (long nodeId)
 	if (!inView)
 		return result;
 
-   	Stuff::UnitQuaternion torsoRot;
-   	torsoRot = Stuff::EulerAngles(0.0f,(turretRotation * DEGREES_TO_RADS),0.0f);
+   	glm::quat torsoRot;
+   	torsoRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,(turretRotation * DEGREES_TO_RADS),0.0f));
 	if (rotationalNodeIndex == -1)
-	   	rotationalNodeIndex = gvShape->SetNodeRotation(appearType->rotationalNodeId,mc2::math::toGlm(torsoRot));
+	   	rotationalNodeIndex = gvShape->SetNodeRotation(appearType->rotationalNodeId,torsoRot);
 
-	gvShape->SetNodeRotation(rotationalNodeIndex,mc2::math::toGlm(torsoRot));
+	gvShape->SetNodeRotation(rotationalNodeIndex,torsoRot);
    
 	result = mc2::math::toVector3D(gvShape->GetTransformedNodePosition(nodeId));
 
@@ -2074,14 +2082,14 @@ long GVAppearance::render (long depthFixup)
 	
 				glm::mat4 	shapeOrigin;
 				glm::mat4	localToWorld;
-				Stuff::Point3D			tPosition;
+				glm::vec3			tPosition;
 				
 				tPosition.x = -position.x;
 				tPosition.y = position.z;
 				tPosition.z = position.y;
 				
 				mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
-				mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(tPosition));
+				mc2::math::buildTranslation(shapeOrigin, tPosition);
 				
 				drawInfo.m_parentToWorld = &shapeOrigin;
 				
@@ -2109,13 +2117,13 @@ long GVAppearance::render (long depthFixup)
 					glm::mat4	localToWorld;
 					glm::mat4	localResult;
 							
-					Stuff::Point3D wakePos;
+					glm::vec3 wakePos;
 					wakePos.x = -position.x;
 					wakePos.y = Terrain::waterElevation;
 					wakePos.z = position.y;
 					
 					mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
-					mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(wakePos));
+					mc2::math::buildTranslation(shapeOrigin, wakePos);
 							
 					glm::quat effectRot;
 					effectRot = mc2::math::quatFromEuler(mc2::math::Euler(90.0f * DEGREES_TO_RADS,rotation * DEGREES_TO_RADS,0.0f));
@@ -2149,13 +2157,13 @@ long GVAppearance::render (long depthFixup)
 
 					Stuff::Vector3D dustPos = getNodeIdPosition(dustNodeIndex);
 
-					Stuff::Point3D wakePos;
+					glm::vec3 wakePos;
 					wakePos.x = -dustPos.x;
 					wakePos.y = dustPos.z;
 					wakePos.z = dustPos.y;
 					
 					mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
-					mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(wakePos));
+					mc2::math::buildTranslation(shapeOrigin, wakePos);
 							
 					glm::quat effectRot;
 					effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,rotation * DEGREES_TO_RADS,0.0f));
@@ -2189,13 +2197,13 @@ long GVAppearance::render (long depthFixup)
 						activityNodeIndex = gvShape->GetNodeNameId("activity_node");
 
 					Stuff::Vector3D dustPos = getNodeIdPosition(activityNodeIndex);
-					Stuff::Point3D wakePos;
+					glm::vec3 wakePos;
 					wakePos.x = -dustPos.x;
 					wakePos.y = dustPos.z;
 					wakePos.z = dustPos.y;
 					
 					mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
-					mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(wakePos));
+					mc2::math::buildTranslation(shapeOrigin, wakePos);
 					
 					/*		
 					glm::quat effectRot;
@@ -2255,8 +2263,9 @@ void GVAppearance::updateGeometry (void)
 			land->worldToCell(position,cellR, cellC);
 			if (GameMap && !GameMap->getDeepWater(cellR, cellC) && !GameMap->getShallowWater(cellR, cellC))
 			{
-				Stuff::Vector3D worldK;
-				land->getTerrainAngle(position,&worldK);
+				Stuff::Vector3D terrainK;
+				land->getTerrainAngle(position,&terrainK);
+				glm::vec3 worldK = mc2::math::toGlm(terrainK);
 
 				//--------------------------------------------------
 				// Rotate Angle obtained into Vehicle Rotation.
@@ -2264,26 +2273,24 @@ void GVAppearance::updateGeometry (void)
 
 				//------------------------------------------------
 				// Find Pitch first.
-				Stuff::Vector3D pitchK;
+				glm::vec3 pitchK;
 				pitchK = worldK;
 				pitchK.x = 0.0f;
-				pitchK.Normalize(pitchK);
+				pitchK = glm::normalize(pitchK);
 
-				Stuff::Vector3D rollK;
+				glm::vec3 rollK;
 				rollK = worldK;
 				rollK.y = 0.0f;
-				rollK.Normalize(rollK);
+				rollK = glm::normalize(rollK);
 
-				Stuff::Vector3D up;
-				up.x = up.y = 0.0f;
-				up.z = 1.0f;
+				const glm::vec3 up(0.0f, 0.0f, 1.0f);
 
-				pitchAngle = up * pitchK;
+				pitchAngle = glm::dot(up, pitchK);
 				pitchAngle = acos(pitchAngle) * RADS_TO_DEGREES;
 				if (pitchK.y < 0.0f)
 					pitchAngle = -pitchAngle;
 
-				rollAngle = up * rollK;
+				rollAngle = glm::dot(up, rollK);
 				rollAngle = acos(rollAngle) * RADS_TO_DEGREES;
 				if (rollK.x < 0.0f)
 					rollAngle = -rollAngle;
@@ -2292,16 +2299,16 @@ void GVAppearance::updateGeometry (void)
 		
 		//-------------------------------------------
 		// Does math necessary to draw Vehicle
-		Stuff::UnitQuaternion rot, pitchRoll;
+		glm::quat rot, pitchRoll;
 		float yaw = rotation * DEGREES_TO_RADS;
 		pitchAngle *= DEGREES_TO_RADS;
 		rollAngle *= DEGREES_TO_RADS;
 	
-		Stuff::UnitQuaternion totalRotation;
-		rot = Stuff::EulerAngles(0.0f, yaw, 0.0f);
+		glm::quat totalRotation;
+		rot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f, yaw, 0.0f));
 	
-		pitchRoll = Stuff::EulerAngles(pitchAngle, 0.0f, rollAngle);
-		totalRotation.Multiply(pitchRoll,rot);
+		pitchRoll = mc2::math::quatFromEuler(mc2::math::Euler(pitchAngle, 0.0f, rollAngle));
+		totalRotation = mc2::math::composeQuat(pitchRoll,rot);
 	
 		unsigned char lightr,lightg,lightb;
 		float lightIntensity = 1.0f;
@@ -2321,7 +2328,7 @@ void GVAppearance::updateGeometry (void)
 		float fogStart = eye->fogStart;
 		float fogFull = eye->fogFull;
 	
-		Stuff::Point3D xlatPosition;
+		glm::vec3 xlatPosition;
 		xlatPosition.x = -position.x;
 		xlatPosition.y = position.z;
 		xlatPosition.z = position.y;
@@ -2359,12 +2366,12 @@ void GVAppearance::updateGeometry (void)
 		else
 			gvShape->SetFogRGB(0xffffffff);
 	
-		Stuff::UnitQuaternion turretRot;
-		turretRot = Stuff::EulerAngles(0.0f,(turretRotation * DEGREES_TO_RADS),0.0f);
+		glm::quat turretRot;
+		turretRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,(turretRotation * DEGREES_TO_RADS),0.0f));
 		if (rotationalNodeIndex == -1)
-		   	rotationalNodeIndex = gvShape->SetNodeRotation(appearType->rotationalNodeId,mc2::math::toGlm(turretRot));
+		   	rotationalNodeIndex = gvShape->SetNodeRotation(appearType->rotationalNodeId,turretRot);
 
-		gvShape->SetNodeRotation(rotationalNodeIndex,mc2::math::toGlm(turretRot));
+		gvShape->SetNodeRotation(rotationalNodeIndex,turretRot);
 				 
 		if (gvShadowShape)
 			gvShape->SetUseShadow(false);
@@ -2372,12 +2379,12 @@ void GVAppearance::updateGeometry (void)
 		if (gvShadowShape && useShadows)
 		{
 			gvShadowShape->SetLightList(eye->getWorldLights(),eye->getNumLights());
-			gvShadowShape->TransformMultiShape (mc2::math::toGlm(xlatPosition),mc2::math::toGlm(rot));
+			gvShadowShape->TransformMultiShape (xlatPosition,rot);
 		}
 		
 //		Camera::HazeFactor = hazeFactor;
 		gvShape->SetLightList(eye->getWorldLights(),eye->getNumLights());
-		gvShape->TransformMultiShape (mc2::math::toGlm(xlatPosition),mc2::math::toGlm(totalRotation));
+		gvShape->TransformMultiShape (xlatPosition,totalRotation);
 	//}
 	
 	//------------------------------------------------
@@ -2386,10 +2393,10 @@ void GVAppearance::updateGeometry (void)
 	{
 		glm::mat4 	shapeOrigin;
 		glm::mat4 	localToWorld;
-		Stuff::Point3D			tPosition;
+		glm::vec3			tPosition;
 			
 		mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
-		mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(tPosition));
+		mc2::math::buildTranslation(shapeOrigin, tPosition);
 
 		tPosition.x = -position.x;
 		tPosition.y = position.z;
@@ -2413,13 +2420,13 @@ void GVAppearance::updateGeometry (void)
 		glm::mat4	localToWorld;
 		glm::mat4	localResult;
 				
-		Stuff::Point3D wakePos;
+		glm::vec3 wakePos;
 		wakePos.x = -position.x;
 		wakePos.y = Terrain::waterElevation;
 		wakePos.z = position.y;
 		
  		mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
-		mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(wakePos));
+		mc2::math::buildTranslation(shapeOrigin, wakePos);
 				
 		glm::quat effectRot;
 		effectRot = mc2::math::quatFromEuler(mc2::math::Euler(90.0f * DEGREES_TO_RADS,rotation * DEGREES_TO_RADS,0.0f));
@@ -2455,13 +2462,13 @@ void GVAppearance::updateGeometry (void)
 
 			Stuff::Vector3D dustPos = getNodeIdPosition(dustNodeIndex);
 
-			Stuff::Point3D wakePos;
+			glm::vec3 wakePos;
 			wakePos.x = -dustPos.x;
 			wakePos.y = dustPos.z;
 			wakePos.z = dustPos.y;
  			
 			mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
-			mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(wakePos));
+			mc2::math::buildTranslation(shapeOrigin, wakePos);
 					
 			glm::quat effectRot;
 			effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,rotation * DEGREES_TO_RADS,0.0f));
@@ -2483,13 +2490,13 @@ void GVAppearance::updateGeometry (void)
 
 		Stuff::Vector3D dustPos = getNodeIdPosition(dustNodeIndex);
 
-		Stuff::Point3D wakePos;
+		glm::vec3 wakePos;
 		wakePos.x = -dustPos.x;
 		wakePos.y = dustPos.z;
 		wakePos.z = dustPos.y;
 		
  		mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
-		mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(wakePos));
+		mc2::math::buildTranslation(shapeOrigin, wakePos);
 				
 		glm::quat effectRot;
 		effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,rotation * DEGREES_TO_RADS,0.0f));
@@ -2513,13 +2520,13 @@ void GVAppearance::updateGeometry (void)
 
 		Stuff::Vector3D dustPos = getNodeIdPosition(activityNodeIndex);
 
-		Stuff::Point3D wakePos;
+		glm::vec3 wakePos;
 		wakePos.x = -dustPos.x;
 		wakePos.y = dustPos.z;
 		wakePos.z = dustPos.y;
 		
  		mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
-		mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(wakePos));
+		mc2::math::buildTranslation(shapeOrigin, wakePos);
 				
 		/*
 		glm::quat effectRot;
@@ -2541,18 +2548,18 @@ void GVAppearance::updateGeometry (void)
 	if (sensorSpin < -180)
 		sensorSpin += 360;
 
-	totalRotation = Stuff::EulerAngles(0.0f,sensorSpin * DEGREES_TO_RADS,0.0f);
+	totalRotation = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,sensorSpin * DEGREES_TO_RADS,0.0f));
 	//----------------------------------------------
 	// Do geometry here to draw sensor contact
 	sensorTriangleShape->SetFogRGB(0xffffffff);
 	sensorTriangleShape->SetLightList(eye->getWorldLights(),eye->getNumLights());
-	sensorTriangleShape->TransformMultiShape (mc2::math::toGlm(xlatPosition),mc2::math::toGlm(totalRotation));
+	sensorTriangleShape->TransformMultiShape (xlatPosition,totalRotation);
 		
 	//----------------------------------------------
 	// Do geometry here to draw sensor contact
 	sensorCircleShape->SetFogRGB(0xffffffff);
 	sensorCircleShape->SetLightList(eye->getWorldLights(),eye->getNumLights());
-	sensorCircleShape->TransformMultiShape (mc2::math::toGlm(xlatPosition),mc2::math::toGlm(totalRotation));
+	sensorCircleShape->TransformMultiShape (xlatPosition,totalRotation);
 }
 
 //-----------------------------------------------------------------------------
@@ -2746,13 +2753,13 @@ void GVAppearance::startWaterWake (void)
 		glm::mat4	localToWorld;
 		glm::mat4	localResult;
 				
-		Stuff::Point3D wakePos;
+		glm::vec3 wakePos;
 		wakePos.x = -position.x;
 		wakePos.y = Terrain::waterElevation;	//Wake is at Water Level!
 		wakePos.z = position.y;
 		
  		mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
-		mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(wakePos));
+		mc2::math::buildTranslation(shapeOrigin, wakePos);
 				
 		glm::quat effectRot;
 		effectRot = mc2::math::quatFromEuler(mc2::math::Euler(90.0f * DEGREES_TO_RADS,rotation * DEGREES_TO_RADS,0.0f));
@@ -2819,13 +2826,13 @@ void GVAppearance::startActivity (long effectId, bool loop)
 
 		Stuff::Vector3D nodePos = getNodeIdPosition(activityNodeIndex);
 
-		Stuff::Point3D wakePos;
+		glm::vec3 wakePos;
 		wakePos.x = -nodePos.x;
 		wakePos.y = nodePos.z;	//Wake is at Water Level!
 		wakePos.z = nodePos.y;
 		
  		mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
-		mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(wakePos));
+		mc2::math::buildTranslation(shapeOrigin, wakePos);
 				
 		/*
 		glm::quat effectRot;

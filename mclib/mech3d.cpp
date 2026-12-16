@@ -77,6 +77,8 @@
 #ifndef GVACTOR_H
 #include"gvactor.h"
 #endif
+
+#include "math/mc2_xform.h"
 #include "math/stuff_glm_bridge.h"
 
 //-------------------------------------------------------------------------------
@@ -715,12 +717,12 @@ Stuff::Vector3D Mech3DAppearance::getWeaponNodePosition (long nodeId)
 
 	//We already know we are using this node.  Do NOT increment recycle or nodeUsed!
 		
-   	Stuff::UnitQuaternion torsoRot;
-   	torsoRot = Stuff::EulerAngles(0.0f,(torsoRotation * DEGREES_TO_RADS),0.0f);
+   	glm::quat torsoRot;
+   	torsoRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,(torsoRotation * DEGREES_TO_RADS),0.0f));
 	if (rotationalNodeIndex == -1)
-	   	rotationalNodeIndex = mechShape->SetNodeRotation("joint_torso",mc2::math::toGlm(torsoRot));
+	   	rotationalNodeIndex = mechShape->SetNodeRotation("joint_torso",torsoRot);
 
-	mechShape->SetNodeRotation(rotationalNodeIndex,mc2::math::toGlm(torsoRot));
+	mechShape->SetNodeRotation(rotationalNodeIndex,torsoRot);
    
 	result = mc2::math::toVector3D(mechShape->GetTransformedNodePosition(mechType->nodeData[nodeId].nodeId));
 
@@ -733,6 +735,18 @@ Stuff::Vector3D Mech3DAppearance::getWeaponNodePosition (long nodeId)
 }
 
 //-----------------------------------------------------------------------------
+Stuff::Point3D Mech3DAppearance::getRootNodeCenter (void)
+{
+	return mc2::math::toPoint3D(mechShape->GetRootNodeCenter());
+}
+
+//-----------------------------------------------------------------------------
+Stuff::Vector3D Mech3DAppearance::getVelocity (void)
+{
+	return mc2::math::toVector3D(jumpVelocity);
+}
+
+//-----------------------------------------------------------------------------
 Stuff::Vector3D Mech3DAppearance::getNodeNamePosition (const char *nodeName)
 {
 	Stuff::Vector3D result = position;
@@ -740,12 +754,12 @@ Stuff::Vector3D Mech3DAppearance::getNodeNamePosition (const char *nodeName)
 	if (!inView)
 		return result;
 
-   	Stuff::UnitQuaternion torsoRot;
-   	torsoRot = Stuff::EulerAngles(0.0f,(torsoRotation * DEGREES_TO_RADS),0.0f);
+   	glm::quat torsoRot;
+   	torsoRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,(torsoRotation * DEGREES_TO_RADS),0.0f));
 	if (rotationalNodeIndex == -1)
-	   	rotationalNodeIndex = mechShape->SetNodeRotation("joint_torso",mc2::math::toGlm(torsoRot));
+	   	rotationalNodeIndex = mechShape->SetNodeRotation("joint_torso",torsoRot);
 
-	mechShape->SetNodeRotation(rotationalNodeIndex,mc2::math::toGlm(torsoRot));
+	mechShape->SetNodeRotation(rotationalNodeIndex,torsoRot);
     
 	result = mc2::math::toVector3D(mechShape->GetTransformedNodePosition(nodeName));
 
@@ -765,12 +779,12 @@ Stuff::Vector3D Mech3DAppearance::getNodeIdPosition (long nodeId)
 	if (!inView)
 		return result;
 
-   	Stuff::UnitQuaternion torsoRot;
-   	torsoRot = Stuff::EulerAngles(0.0f,(torsoRotation * DEGREES_TO_RADS),0.0f);
+   	glm::quat torsoRot;
+   	torsoRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,(torsoRotation * DEGREES_TO_RADS),0.0f));
 	if (rotationalNodeIndex == -1)
-	   	rotationalNodeIndex = mechShape->SetNodeRotation("joint_torso",mc2::math::toGlm(torsoRot));
+	   	rotationalNodeIndex = mechShape->SetNodeRotation("joint_torso",torsoRot);
 
-	mechShape->SetNodeRotation(rotationalNodeIndex,mc2::math::toGlm(torsoRot));
+	mechShape->SetNodeRotation(rotationalNodeIndex,torsoRot);
     
 	result = mc2::math::toVector3D(mechShape->GetTransformedNodePosition(nodeId));
 
@@ -792,12 +806,12 @@ Stuff::Vector3D Mech3DAppearance::getNodePosition (long nodeId)
 	if (!inView)
 		return result;
 
-   	Stuff::UnitQuaternion torsoRot;
-   	torsoRot = Stuff::EulerAngles(0.0f,(torsoRotation * DEGREES_TO_RADS),0.0f);
+   	glm::quat torsoRot;
+   	torsoRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,(torsoRotation * DEGREES_TO_RADS),0.0f));
 	if (rotationalNodeIndex == -1)
-	   	rotationalNodeIndex = mechShape->SetNodeRotation("joint_torso",mc2::math::toGlm(torsoRot));
+	   	rotationalNodeIndex = mechShape->SetNodeRotation("joint_torso",torsoRot);
 
-	mechShape->SetNodeRotation(rotationalNodeIndex,mc2::math::toGlm(torsoRot));
+	mechShape->SetNodeRotation(rotationalNodeIndex,torsoRot);
     
 	result = mc2::math::toVector3D(mechShape->GetTransformedNodePosition(mechType->nodeData[nodeId].nodeId));
 
@@ -1005,7 +1019,7 @@ void Mech3DAppearance::init (AppearanceTypePtr tree, GameObjectPtr obj)
 	OBBRadius = 0.0f;
 	currentLOD = 0;
 	
-	jumpVelocity.Zero();
+	jumpVelocity = glm::vec3(0.0f);
 	jumpFXSetup = false;
 	
 	nodeUsed = NULL;
@@ -1172,8 +1186,8 @@ void Mech3DAppearance::init (AppearanceTypePtr tree, GameObjectPtr obj)
 				mechType->nodeData[i+mechType->numSmokeNodes].isLArmNode = false;
 		}
 
-		Stuff::Vector3D boxCoords[8];
-		Stuff::Vector3D nodeCenter = mc2::math::toVector3D(mechShape->GetRootNodeCenter());
+		glm::vec3 boxCoords[8];
+		const glm::vec3 nodeCenter = mechShape->GetRootNodeCenter();
 
 		boxCoords[0].x = position.x + mechShape->GetMinBox().x + nodeCenter.x;
 		boxCoords[0].y = position.y + mechShape->GetMinBox().z + nodeCenter.z;
@@ -1211,7 +1225,7 @@ void Mech3DAppearance::init (AppearanceTypePtr tree, GameObjectPtr obj)
 		
 		for (int i=0;i<8;i++)
 		{
-			testRadius = boxCoords[i].GetLength();
+			testRadius = glm::length(boxCoords[i]);
 			if (OBBRadius < testRadius)
 				OBBRadius = testRadius;
 		}
@@ -2403,7 +2417,7 @@ long Mech3DAppearance::render (long depthFixup)
 							glm::mat4	localToWorld;
 							
 							mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
-							mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(rFootPosition[i]));
+							mc2::math::buildTranslation(shapeOrigin, rFootPosition[i]);
 							
 							drawInfo.m_parentToWorld = &shapeOrigin;
 					 
@@ -2417,7 +2431,7 @@ long Mech3DAppearance::render (long depthFixup)
 							glm::mat4	localToWorld;
 							
 							mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
-							mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(lFootPosition[i]));
+							mc2::math::buildTranslation(shapeOrigin, lFootPosition[i]);
 							
 							// cppcheck-suppress invalidLifetime ; drawInfo is re-pointed at this block's own matrix before Draw(), which copies it
 							drawInfo.m_parentToWorld = &shapeOrigin;
@@ -2433,7 +2447,7 @@ long Mech3DAppearance::render (long depthFixup)
 					long jumpNodeId = mechType->numSmokeNodes + mechType->numWeaponNodes;
 					Stuff::Vector3D jumpNodePos = getNodePosition(jumpNodeId);
 					
-					Stuff::Point3D			actualPosition;
+					glm::vec3			actualPosition;
 					glm::mat4 	shapeOrigin;
 					glm::mat4	localToWorld;
 					glm::mat4	localResult;
@@ -2443,7 +2457,7 @@ long Mech3DAppearance::render (long depthFixup)
 					actualPosition.z = jumpNodePos.y;
 					
  					mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
-					mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(actualPosition));
+					mc2::math::buildTranslation(shapeOrigin, actualPosition);
 					
 					glm::quat effectRot;
 					effectRot = mc2::math::quatFromEuler(mc2::math::Euler(JUMP_PITCH * DEGREES_TO_RADS,rotation * DEGREES_TO_RADS,0.0f));
@@ -2472,7 +2486,7 @@ long Mech3DAppearance::render (long depthFixup)
 					leftShoulderPos.z = leftNodePos.y;
 		
  					mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
-					mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(leftShoulderPos));
+					mc2::math::buildTranslation(shapeOrigin, leftShoulderPos);
 							
 					glm::quat effectRot;
 					effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,rotation * DEGREES_TO_RADS,0.0f));
@@ -2500,7 +2514,7 @@ long Mech3DAppearance::render (long depthFixup)
 					rightShoulderPos.z = rightNodePos.y;
 					
  					mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
-					mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(rightShoulderPos));
+					mc2::math::buildTranslation(shapeOrigin, rightShoulderPos);
 							
 					glm::quat effectRot;
 					effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,rotation * DEGREES_TO_RADS,0.0f));
@@ -2521,13 +2535,13 @@ long Mech3DAppearance::render (long depthFixup)
 					glm::mat4	localToWorld;
 							
 					Stuff::Vector3D smokeNodePos = getNodePosition(0);
-					Stuff::Point3D smokePos;
+					glm::vec3 smokePos;
 					smokePos.x = -smokeNodePos.x;
 					smokePos.y = smokeNodePos.z;
 					smokePos.z = smokeNodePos.y;
 					
 					mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
-					mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(smokePos));
+					mc2::math::buildTranslation(shapeOrigin, smokePos);
 							
 					// cppcheck-suppress invalidLifetime ; drawInfo is re-pointed at this block's own matrix before Draw(), which copies it
 					drawInfo.m_parentToWorld = &shapeOrigin;
@@ -2550,13 +2564,13 @@ long Mech3DAppearance::render (long depthFixup)
 					glm::mat4	localToWorld;
 					glm::mat4	localResult;
 							
-					Stuff::Point3D wakePos;
+					glm::vec3 wakePos;
 					wakePos.x = -position.x;
 					wakePos.y = Terrain::waterElevation;
 					wakePos.z = position.y;
 					
 					mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
-					mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(wakePos));
+					mc2::math::buildTranslation(shapeOrigin, wakePos);
 							
 					glm::quat effectRot;
 					effectRot = mc2::math::quatFromEuler(mc2::math::Euler(90.0f * DEGREES_TO_RADS,rotation * DEGREES_TO_RADS,0.0f));
@@ -2579,13 +2593,13 @@ long Mech3DAppearance::render (long depthFixup)
 					glm::mat4	localToWorld;
 					glm::mat4	localResult;
 							
-					Stuff::Point3D wakePos;
+					glm::vec3 wakePos;
 					wakePos.x = -position.x;
 					wakePos.y = position.z;
 					wakePos.z = position.y;
 					
 					mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
-					mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(wakePos));
+					mc2::math::buildTranslation(shapeOrigin, wakePos);
 							
 					/*
 					glm::quat effectRot;
@@ -2604,7 +2618,7 @@ long Mech3DAppearance::render (long depthFixup)
 #ifdef DRAW_BOX
 			//---------------------------------------------------------
 			// Render the Bounding Box to see if it is OK.
-			Stuff::Vector3D nodeCenter = mc2::math::toVector3D(mechShape->GetRootNodeCenter());
+			const glm::vec3 nodeCenter = mechShape->GetRootNodeCenter();
 
 			Stuff::Vector3D boxCoords[8];
 			boxCoords[0].x = position.x + mechType->typeUpperLeft.x;
@@ -2751,7 +2765,7 @@ long Mech3DAppearance::render (long depthFixup)
 			rightShoulderPos.z = rightArmPos.y;
 			
 			mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
-			mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(rightShoulderPos));
+			mc2::math::buildTranslation(shapeOrigin, rightShoulderPos);
 					
 			glm::quat effectRot;
 			effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,rotation * DEGREES_TO_RADS,0.0f));
@@ -2793,7 +2807,7 @@ long Mech3DAppearance::render (long depthFixup)
 			leftShoulderPos.z = leftArmPos.y;
 			
 			mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
-			mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(leftShoulderPos));
+			mc2::math::buildTranslation(shapeOrigin, leftShoulderPos);
 					
 			glm::quat effectRot;
 			effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,rotation * DEGREES_TO_RADS,0.0f));
@@ -2957,7 +2971,7 @@ void Mech3DAppearance::updateGeometry (void)
 		mechShape->SetLightsOut(false);
 	}
 	
-   	Stuff::Point3D xlatPosition;
+   	glm::vec3 xlatPosition;
    	xlatPosition.x = -position.x;
    	xlatPosition.y = position.z;
    	xlatPosition.z = position.y;
@@ -2982,9 +2996,9 @@ void Mech3DAppearance::updateGeometry (void)
 	{
 		//-------------------------------------------
 		// Does math necessary to draw mech.
-		Stuff::UnitQuaternion qRotation;
+		glm::quat qRotation;
 		float yaw = rotation * DEGREES_TO_RADS;
-		qRotation = Stuff::EulerAngles(0.0f, yaw, 0.0f);
+		qRotation = mc2::math::quatFromEuler(mc2::math::Euler(0.0f, yaw, 0.0f));
 	
 		unsigned char lightr,lightg,lightb;
 		float lightIntensity = 1.0f;
@@ -3067,12 +3081,12 @@ void Mech3DAppearance::updateGeometry (void)
 
 				Stuff::Vector3D lightPos = getNodeIdPosition(lightCircleNodeIndex);
 
-				Stuff::Point3D ourPosition;
+				glm::vec3 ourPosition;
 				ourPosition.x = -lightPos.x;
 				ourPosition.y = lightPos.z;
 				ourPosition.z = lightPos.y;
 		
-				pointLight->direction = mc2::math::toGlm(ourPosition);
+				pointLight->direction = ourPosition;
 		
 				pointLight->spotDir.x = -position.x;
 				pointLight->spotDir.y = position.z;
@@ -3080,10 +3094,10 @@ void Mech3DAppearance::updateGeometry (void)
 
 				pointLight->maxSpotLength = 50.0f;
 
-				Stuff::LinearMatrix4D lightToWorldMatrix;
-				lightToWorldMatrix.BuildTranslation(ourPosition);
-				lightToWorldMatrix.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-				pointLight->SetLightToWorld(mc2::math::toGlm(lightToWorldMatrix));
+				glm::mat4 lightToWorldMatrix;
+				mc2::math::buildTranslation(lightToWorldMatrix, ourPosition);
+				mc2::math::buildRotation(lightToWorldMatrix, mc2::math::Euler(0.0f,0.0f,0.0f));
+				pointLight->SetLightToWorld(lightToWorldMatrix);
 				pointLight->SetPosition(mc2::math::toGlm(lightPos));
 				pointLight->active = true;
 			}
@@ -3110,12 +3124,12 @@ void Mech3DAppearance::updateGeometry (void)
 			}
 		}
 	
-		Stuff::UnitQuaternion torsoRot;
-		torsoRot = Stuff::EulerAngles(0.0f,(torsoRotation * DEGREES_TO_RADS),0.0f);
+		glm::quat torsoRot;
+		torsoRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,(torsoRotation * DEGREES_TO_RADS),0.0f));
 		if (rotationalNodeIndex == -1)
-	   		rotationalNodeIndex = mechShape->SetNodeRotation("joint_torso",mc2::math::toGlm(torsoRot));
+	   		rotationalNodeIndex = mechShape->SetNodeRotation("joint_torso",torsoRot);
 
-		mechShape->SetNodeRotation(rotationalNodeIndex,mc2::math::toGlm(torsoRot));
+		mechShape->SetNodeRotation(rotationalNodeIndex,torsoRot);
  	
 		if (mechShadowShape)
 			mechShape->SetUseShadow(false);
@@ -3126,15 +3140,15 @@ void Mech3DAppearance::updateGeometry (void)
 			// to mechShape, whose nodes may be in a different order. Found by
 			// name (a string scan over the nodes) once, then set by index.
 			if (shadowRotationalNodeIndex == -1)
-				shadowRotationalNodeIndex = mechShadowShape->SetNodeRotation("joint_torso",mc2::math::toGlm(torsoRot));
+				shadowRotationalNodeIndex = mechShadowShape->SetNodeRotation("joint_torso",torsoRot);
 			else
-				mechShadowShape->SetNodeRotation(shadowRotationalNodeIndex,mc2::math::toGlm(torsoRot));
+				mechShadowShape->SetNodeRotation(shadowRotationalNodeIndex,torsoRot);
 			mechShadowShape->SetLightList(eye->getWorldLights(),eye->getNumLights());
-			mechShadowShape->TransformMultiShape (mc2::math::toGlm(xlatPosition),mc2::math::toGlm(qRotation));
+			mechShadowShape->TransformMultiShape (xlatPosition,qRotation);
 		}
 
 		mechShape->SetLightList(eye->getWorldLights(),eye->getNumLights());
-		mechShape->TransformMultiShape (mc2::math::toGlm(xlatPosition),mc2::math::toGlm(qRotation));
+		mechShape->TransformMultiShape (xlatPosition,qRotation);
 	}
 	  
 	if (visible && (sensorLevel > 4) && !InEditor && useNonWeaponEffects)
@@ -3157,7 +3171,7 @@ void Mech3DAppearance::updateGeometry (void)
 	
 			if (rightDustPoofEffect[currentRightPoof] && (currentGestureId != 13))
 			{
-				Stuff::Point3D			actualPosition;
+				glm::vec3			actualPosition;
 				glm::mat4 	shapeOrigin;
 				glm::mat4	localToWorld;
 				
@@ -3166,7 +3180,7 @@ void Mech3DAppearance::updateGeometry (void)
 				rFootPosition[currentRightPoof].z = rFootPos.y;
 				
 				mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
-				mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(rFootPosition[currentRightPoof]));
+				mc2::math::buildTranslation(shapeOrigin, rFootPosition[currentRightPoof]);
 				
 				gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&shapeOrigin,NULL);
 				rightDustPoofEffect[currentRightPoof]->Start(&info);
@@ -3191,7 +3205,7 @@ void Mech3DAppearance::updateGeometry (void)
 	
 			if (rightDustPoofEffect[currentRightPoof] && (currentGestureId != 13))
 			{
-				Stuff::Point3D			actualPosition;
+				glm::vec3			actualPosition;
 				glm::mat4 	shapeOrigin;
 				glm::mat4	localToWorld;
 				
@@ -3200,7 +3214,7 @@ void Mech3DAppearance::updateGeometry (void)
 				rFootPosition[currentRightPoof].z = rFootPos.y;
 				
 				mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
-				mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(rFootPosition[currentRightPoof]));
+				mc2::math::buildTranslation(shapeOrigin, rFootPosition[currentRightPoof]);
 				
 				gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&shapeOrigin,NULL);
 				rightDustPoofEffect[currentRightPoof]->Start(&info);
@@ -3239,7 +3253,7 @@ void Mech3DAppearance::updateGeometry (void)
 	
 			if (leftDustPoofEffect[currentLeftPoof] && (currentGestureId != 13))
 			{
-				Stuff::Point3D			actualPosition;
+				glm::vec3			actualPosition;
 				glm::mat4 	shapeOrigin;
 				glm::mat4	localToWorld;
 				
@@ -3248,7 +3262,7 @@ void Mech3DAppearance::updateGeometry (void)
 				lFootPosition[currentLeftPoof].z = lFootPos.y;
 				
 				mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
-				mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(lFootPosition[currentLeftPoof]));
+				mc2::math::buildTranslation(shapeOrigin, lFootPosition[currentLeftPoof]);
 				
 				gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&shapeOrigin,NULL);
 				leftDustPoofEffect[currentLeftPoof]->Start(&info);
@@ -3273,7 +3287,7 @@ void Mech3DAppearance::updateGeometry (void)
 	
 			if (leftDustPoofEffect[currentLeftPoof] && (currentGestureId != 13))
 			{
-				Stuff::Point3D			actualPosition;
+				glm::vec3			actualPosition;
 				glm::mat4 	shapeOrigin;
 				glm::mat4	localToWorld;
 				
@@ -3282,7 +3296,7 @@ void Mech3DAppearance::updateGeometry (void)
 				lFootPosition[currentLeftPoof].z = lFootPos.y;
 				
 				mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
-				mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(lFootPosition[currentLeftPoof]));
+				mc2::math::buildTranslation(shapeOrigin, lFootPosition[currentLeftPoof]);
 				
 				gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&shapeOrigin,NULL);
 				leftDustPoofEffect[currentLeftPoof]->Start(&info);
@@ -3313,7 +3327,7 @@ void Mech3DAppearance::updateGeometry (void)
 		}
 	}
 	
-	Stuff::UnitQuaternion totalRotation;
+	glm::quat totalRotation;
 	sensorSpin += SPIN_RATE * frameLength;
 	if (sensorSpin > 180)
 		sensorSpin -= 360;
@@ -3321,7 +3335,7 @@ void Mech3DAppearance::updateGeometry (void)
 	if (sensorSpin < -180)
 		sensorSpin += 360;
 
-	totalRotation = Stuff::EulerAngles(0.0f,sensorSpin * DEGREES_TO_RADS,0.0f);
+	totalRotation = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,sensorSpin * DEGREES_TO_RADS,0.0f));
 
 	float baseRootNodeDifference = baseRootNodeHeight;
 	if (isHelicopter)
@@ -3332,13 +3346,13 @@ void Mech3DAppearance::updateGeometry (void)
 	// Do geometry here to draw sensor contact
 	sensorTriangleShape->SetFogRGB(0xffffffff);
 	sensorTriangleShape->SetLightList(eye->getWorldLights(),eye->getNumLights());
-	sensorTriangleShape->TransformMultiShape(mc2::math::toGlm(xlatPosition),mc2::math::toGlm(totalRotation));
+	sensorTriangleShape->TransformMultiShape(xlatPosition,totalRotation);
 	
 	//----------------------------------------------
 	// Do geometry here to draw sensor contact
 	sensorSquareShape->SetFogRGB(0xffffffff);
 	sensorSquareShape->SetLightList(eye->getWorldLights(),eye->getNumLights());
-	sensorSquareShape->TransformMultiShape(mc2::math::toGlm(xlatPosition),mc2::math::toGlm(totalRotation));
+	sensorSquareShape->TransformMultiShape(xlatPosition,totalRotation);
 	
 	//-----------------------------------------
 	// Create Jump FX Here.
@@ -3347,7 +3361,7 @@ void Mech3DAppearance::updateGeometry (void)
 		long jumpNodeId = mechType->numSmokeNodes + mechType->numWeaponNodes;
 		Stuff::Vector3D jumpNodePos = getNodePosition(jumpNodeId);
 		
-		Stuff::Point3D			actualPosition;
+		glm::vec3			actualPosition;
 		glm::mat4 	shapeOrigin;
 		glm::mat4	localToWorld;
 		glm::mat4	localResult;
@@ -3357,7 +3371,7 @@ void Mech3DAppearance::updateGeometry (void)
 		actualPosition.z = jumpNodePos.y;
 		
 		mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
-		mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(actualPosition));
+		mc2::math::buildTranslation(shapeOrigin, actualPosition);
 		
 		glm::quat effectRot;
 		effectRot = mc2::math::quatFromEuler(mc2::math::Euler(JUMP_PITCH * DEGREES_TO_RADS,rotation * DEGREES_TO_RADS,0.0f));
@@ -3380,7 +3394,7 @@ void Mech3DAppearance::updateGeometry (void)
 			glm::mat4 	localToWorld;
 				
 			mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
-			mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(rFootPosition[i]));
+			mc2::math::buildTranslation(shapeOrigin, rFootPosition[i]);
 	
 			mc2::math::Obb boundingBox;
 			gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&shapeOrigin,&boundingBox);
@@ -3398,7 +3412,7 @@ void Mech3DAppearance::updateGeometry (void)
 			glm::mat4 	localToWorld;
 				
 			mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
-			mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(lFootPosition[i]));
+			mc2::math::buildTranslation(shapeOrigin, lFootPosition[i]);
 	
 			mc2::math::Obb boundingBox;
 			gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&shapeOrigin,&boundingBox);
@@ -3416,7 +3430,7 @@ void Mech3DAppearance::updateGeometry (void)
 		long jumpNodeId = mechType->numSmokeNodes + mechType->numWeaponNodes;
 		Stuff::Vector3D jumpNodePos = getNodePosition(jumpNodeId);
 		
-		Stuff::Point3D			actualPosition;
+		glm::vec3			actualPosition;
 		glm::mat4 	shapeOrigin;
 		glm::mat4	localToWorld;
 		glm::mat4	localResult;
@@ -3426,7 +3440,7 @@ void Mech3DAppearance::updateGeometry (void)
 		actualPosition.z = jumpNodePos.y;
 		
 		mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
-		mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(actualPosition));
+		mc2::math::buildTranslation(shapeOrigin, actualPosition);
 		
 		glm::quat effectRot;
 		effectRot = mc2::math::quatFromEuler(mc2::math::Euler(JUMP_PITCH * DEGREES_TO_RADS,rotation * DEGREES_TO_RADS,0.0f));
@@ -3461,7 +3475,7 @@ void Mech3DAppearance::updateGeometry (void)
 		leftShoulderPos.z = leftNodePos.y;
 		
 		mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
-		mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(leftShoulderPos));
+		mc2::math::buildTranslation(shapeOrigin, leftShoulderPos);
 				
 		glm::quat effectRot;
 		effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,rotation * DEGREES_TO_RADS,0.0f));
@@ -3494,7 +3508,7 @@ void Mech3DAppearance::updateGeometry (void)
 		rightShoulderPos.z = rightNodePos.y;
 		
  		mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
-		mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(rightShoulderPos));
+		mc2::math::buildTranslation(shapeOrigin, rightShoulderPos);
 				
 		glm::quat effectRot;
 		effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,rotation * DEGREES_TO_RADS,0.0f));
@@ -3520,13 +3534,13 @@ void Mech3DAppearance::updateGeometry (void)
 		glm::mat4	localToWorld;
 				
 		Stuff::Vector3D smokeNodePos = getNodePosition(0);
-		Stuff::Point3D smokePos;
+		glm::vec3 smokePos;
 		smokePos.x = -smokeNodePos.x;
 		smokePos.y = smokeNodePos.z;
 		smokePos.z = smokeNodePos.y;
 		
  		mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
-		mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(smokePos));
+		mc2::math::buildTranslation(shapeOrigin, smokePos);
 				
 		mc2::math::Obb boundingBox;
 		gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&shapeOrigin,&boundingBox);
@@ -3559,13 +3573,13 @@ void Mech3DAppearance::updateGeometry (void)
 		glm::mat4	localToWorld;
 		glm::mat4	localResult;
 				
-		Stuff::Point3D wakePos;
+		glm::vec3 wakePos;
 		wakePos.x = -position.x;
 		wakePos.y = Terrain::waterElevation;
 		wakePos.z = position.y;
 		
  		mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
-		mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(wakePos));
+		mc2::math::buildTranslation(shapeOrigin, wakePos);
 				
 		glm::quat effectRot;
 		effectRot = mc2::math::quatFromEuler(mc2::math::Euler(90.0f * DEGREES_TO_RADS,rotation * DEGREES_TO_RADS,0.0f));
@@ -3587,13 +3601,13 @@ void Mech3DAppearance::updateGeometry (void)
 		glm::mat4	localToWorld;
 		glm::mat4	localResult;
 				
-		Stuff::Point3D wakePos;
+		glm::vec3 wakePos;
 		wakePos.x = -position.x;
 		wakePos.y = position.z;
 		wakePos.z = position.y;
 		
  		mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
-		mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(wakePos));
+		mc2::math::buildTranslation(shapeOrigin, wakePos);
 				
 		/*
 		glm::quat effectRot;
@@ -3629,7 +3643,7 @@ bool Mech3DAppearance::setJumpParameters (Stuff::Vector3D &end)
 	if (!inJump)
 	{
 		jumpSetup = true;
-		jumpDestination = end;
+		jumpDestination = mc2::math::toGlm(end);
 
 		return true;
 	}
@@ -3954,12 +3968,10 @@ long Mech3DAppearance::update (bool animate)
 
 		//-----------------------------------------
 		// Get mech flying toward targetPosition.
-		Stuff::Vector3D ownerPosition = position;
-		Stuff::Vector3D targetPosition = jumpDestination;
-		jumpVelocity.Subtract(targetPosition,ownerPosition);
+		jumpVelocity = jumpDestination - mc2::math::toGlm(position);
 					
-		float velMag = jumpVelocity.GetLength() / ((landingFrame - takeoffFrame) / 30.0f);
-		jumpVelocity.Normalize(jumpVelocity);
+		float velMag = glm::length(jumpVelocity) / ((landingFrame - takeoffFrame) / 30.0f);
+		jumpVelocity = glm::normalize(jumpVelocity);
 		jumpVelocity *= velMag;
 		
 		//---------------------------------------------
@@ -3977,7 +3989,7 @@ long Mech3DAppearance::update (bool animate)
 		if ((currentFrame >= mechType->getJumpLandFrame()) && jumpAirborne)
 		{
 			jumpAirborne = false;
-			jumpVelocity.Zero();
+			jumpVelocity = glm::vec3(0.0f);
 			
 			if (jumpJetEffect)
 			{
@@ -4145,52 +4157,52 @@ long Mech3DAppearance::update (bool animate)
 	//------------------------------------------------
 	// If arms are off, process their geometry here!
 	// MUST do every frame.  We don't know where the arms are!!!
-	Stuff::Point3D xlatPosition;
-	Stuff::UnitQuaternion qRotation;
+	glm::vec3 xlatPosition;
+	glm::quat qRotation;
  	if (leftArmOff && leftArm && leftArmRecalc())
 	{
 		//--------------------------------------------------------
 		// Update the dynamics and position here for leftArm
-		float speed = dVel[1].GetLength();
+		float speed = glm::length(dVel[1]);
 		if (speed)
 		{
-			Stuff::Vector3D velDiff = dAcc[1];
+			glm::vec3 velDiff = dAcc[1];
 			velDiff *= frameLength;
-			dVel[1].Add(dVel[1],velDiff);
-			speed = dVel[1].GetLength(); 
-			if (speed < Stuff::SMALL)
+			dVel[1] += velDiff;
+			speed = glm::length(dVel[1]); 
+			if (speed < mc2::math::SmallValue)
 			{
 				dVel[1].x = dVel[1].y = dVel[1].z = 0.0;
 			}
 				
-			Stuff::Vector3D posDiff = dVel[1];
+			glm::vec3 posDiff = dVel[1];
 			posDiff *= frameLength;
-			leftArmPos.Add(leftArmPos,posDiff);
-			float elev = land->getTerrainElevation(leftArmPos); 
+			leftArmPos += posDiff;
+			float elev = land->getTerrainElevation(mc2::math::toVector3D(leftArmPos)); 
 			if (leftArmPos.z < elev)
 			{
 				leftArmPos.z = elev;
-				dRacc[1].Zero();
-				dRVel[1].Zero();
+				dRacc[1] = glm::vec3(0.0f);
+				dRVel[1] = glm::vec3(0.0f);
 				dTime[1] -= frameLength;
 				if (dTime[1] < 0.0)
 					dVel[1].x = dVel[1].y = dVel[1].z = 0.0;
 			}
 			
-			Stuff::Vector3D rvDiff = dRacc[1];
+			glm::vec3 rvDiff = dRacc[1];
 			rvDiff *= frameLength;
-			dRVel[1].Add(dRVel[1],rvDiff);
+			dRVel[1] += rvDiff;
 				
-			Stuff::Vector3D rotDiff = dRVel[1];
+			glm::vec3 rotDiff = dRVel[1];
 			rotDiff *= frameLength;
-			dRot[1].Add(dRot[1],rotDiff);
+			dRot[1] += rotDiff;
 		}
 
 		xlatPosition.x = -leftArmPos.x;
 		xlatPosition.y = leftArmPos.z;
 		xlatPosition.z = leftArmPos.y;
 		
-		qRotation = Stuff::EulerAngles(dRot[1].x * DEGREES_TO_RADS, dRot[1].y * DEGREES_TO_RADS, dRot[1].z * DEGREES_TO_RADS);
+		qRotation = mc2::math::quatFromEuler(mc2::math::Euler(dRot[1].x * DEGREES_TO_RADS, dRot[1].y * DEGREES_TO_RADS, dRot[1].z * DEGREES_TO_RADS));
 
         // sebi: update texture handle, it will not be updated if updateGeometry 
         // is not called which is not correct and leads to 
@@ -4199,7 +4211,7 @@ long Mech3DAppearance::update (bool animate)
 
 		leftArm->SetFogRGB(0xffffffff);
 		leftArm->SetLightList(eye->getWorldLights(),eye->getNumLights());
-		leftArm->TransformMultiShape(mc2::math::toGlm(xlatPosition),mc2::math::toGlm(qRotation));
+		leftArm->TransformMultiShape(xlatPosition,qRotation);
 			
 		if (leftArmSmoke)
 		{
@@ -4212,7 +4224,7 @@ long Mech3DAppearance::update (bool animate)
 			leftShoulderPos.z = leftArmPos.y;
 			
 			mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
-			mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(leftShoulderPos));
+			mc2::math::buildTranslation(shapeOrigin, leftShoulderPos);
 					
 			glm::quat effectRot;
 			effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,rotation * DEGREES_TO_RADS,0.0f));
@@ -4235,46 +4247,46 @@ long Mech3DAppearance::update (bool animate)
 	{
 		//--------------------------------------------------------
 		// Update the dynamics and position here for leftArm
-		float speed = dVel[0].GetLength();
+		float speed = glm::length(dVel[0]);
 		if (speed)
 		{
-			Stuff::Vector3D velDiff = dAcc[0];
+			glm::vec3 velDiff = dAcc[0];
 			velDiff *= frameLength;
-			dVel[0].Add(dVel[0],velDiff);
-			speed = dVel[0].GetLength(); 
-			if (speed < Stuff::SMALL)
+			dVel[0] += velDiff;
+			speed = glm::length(dVel[0]); 
+			if (speed < mc2::math::SmallValue)
 			{
 				dVel[0].x = dVel[0].y = dVel[0].z = 0.0;
 			}
 				
-			Stuff::Vector3D posDiff = dVel[0];
+			glm::vec3 posDiff = dVel[0];
 			posDiff *= frameLength;
-			rightArmPos.Add(rightArmPos,posDiff);
-			float elev = land->getTerrainElevation(rightArmPos); 
+			rightArmPos += posDiff;
+			float elev = land->getTerrainElevation(mc2::math::toVector3D(rightArmPos)); 
 			if (rightArmPos.z < elev)
 			{
 				rightArmPos.z = elev;
-				dRacc[0].Zero();
-				dRVel[0].Zero();
+				dRacc[0] = glm::vec3(0.0f);
+				dRVel[0] = glm::vec3(0.0f);
 				dTime[0] -= frameLength;
 				if (dTime[0] < 0.0)
 					dVel[0].x = dVel[0].y = dVel[0].z = 0.0;
 			}
 			
-			Stuff::Vector3D rvDiff = dRacc[0];
+			glm::vec3 rvDiff = dRacc[0];
 			rvDiff *= frameLength;
-			dRVel[0].Add(dRVel[0],rvDiff);
+			dRVel[0] += rvDiff;
 				
-			Stuff::Vector3D rotDiff = dRVel[0];
+			glm::vec3 rotDiff = dRVel[0];
 			rotDiff *= frameLength;
-			dRot[0].Add(dRot[0],rotDiff);
+			dRot[0] += rotDiff;
 		}
 
 		xlatPosition.x = -rightArmPos.x;
 		xlatPosition.y = rightArmPos.z;
 		xlatPosition.z = rightArmPos.y;
 		
-		qRotation = Stuff::EulerAngles(dRot[0].x * DEGREES_TO_RADS, dRot[0].y * DEGREES_TO_RADS, dRot[0].z * DEGREES_TO_RADS);
+		qRotation = mc2::math::quatFromEuler(mc2::math::Euler(dRot[0].x * DEGREES_TO_RADS, dRot[0].y * DEGREES_TO_RADS, dRot[0].z * DEGREES_TO_RADS));
 
         // sebi: update texture handle, it will not be updated if updateGeometry 
         // is not called which is not correct and leads to 
@@ -4283,7 +4295,7 @@ long Mech3DAppearance::update (bool animate)
 
 		rightArm->SetFogRGB(0xffffffff);
 		rightArm->SetLightList(eye->getWorldLights(),eye->getNumLights());
-		rightArm->TransformMultiShape(mc2::math::toGlm(xlatPosition),mc2::math::toGlm(qRotation));
+		rightArm->TransformMultiShape(xlatPosition,qRotation);
 		
 		if (rightArmSmoke)
 		{
@@ -4296,7 +4308,7 @@ long Mech3DAppearance::update (bool animate)
 			rightShoulderPos.z = rightArmPos.y;
 			
 			mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
-			mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(rightShoulderPos));
+			mc2::math::buildTranslation(shapeOrigin, rightShoulderPos);
 					
 			glm::quat effectRot;
 			effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,rotation * DEGREES_TO_RADS,0.0f));
@@ -4369,7 +4381,7 @@ void Mech3DAppearance::blowLeftArm (void)
 		leftArmNodeIndex = mechShape->GetNodeNameId("joint_luarm");
 
 	Stuff::Vector3D leftNodePos = getNodeIdPosition(leftArmNodeIndex);
-	leftArmPos = leftNodePos;
+	leftArmPos = mc2::math::toGlm(leftNodePos);
 
  	if (leftShoulderBoom)
 	{
@@ -4382,7 +4394,7 @@ void Mech3DAppearance::blowLeftArm (void)
 		leftShoulderPos.z = leftNodePos.y;
 		
  		mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
-		mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(leftShoulderPos));
+		mc2::math::buildTranslation(shapeOrigin, leftShoulderPos);
 				
 		glm::quat effectRot;
 		effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f * DEGREES_TO_RADS,rotation * DEGREES_TO_RADS,0.0f));
@@ -4404,7 +4416,7 @@ void Mech3DAppearance::blowLeftArm (void)
 		leftShoulderPos.z = leftArmPos.y;
 		
  		mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
-		mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(leftShoulderPos));
+		mc2::math::buildTranslation(shapeOrigin, leftShoulderPos);
 				
 		glm::quat effectRot;
 		effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f * DEGREES_TO_RADS,rotation * DEGREES_TO_RADS,0.0f));
@@ -4429,17 +4441,17 @@ void Mech3DAppearance::blowLeftArm (void)
 	dRVel[1].y = RandomNumber(rotBase * 2.0) - rotBase;
 	dRVel[1].z = RandomNumber(rotBase * 2.0) - rotBase;
 
-	dRot[1].Zero();
+	dRot[1] = glm::vec3(0.0f);
 
 	dAcc[1].x = dVel[1].x * 0.1f;
 	dAcc[1].y = dVel[1].y * 0.1f;
 	dAcc[1].z = dVel[1].z * 0.5f;
-	dAcc[1].Negate(dAcc[1]);
+	dAcc[1] = -dAcc[1];
 
 	dRacc[1].x = dRVel[1].x * 0.1f;
 	dRacc[1].y = dRVel[1].y * 0.1f;
 	dRacc[1].z = dRVel[1].z * 0.1f;
-	dRacc[1].Negate(dRacc[1]);
+	dRacc[1] = -dRacc[1];
 
 	dTime[1] = 4.0f;
 
@@ -4495,7 +4507,7 @@ void Mech3DAppearance::blowRightArm (void)
 		rightArmNodeIndex = mechShape->GetNodeNameId("joint_ruarm");
 
 	Stuff::Vector3D rightNodePos = getNodeIdPosition(rightArmNodeIndex);
-	rightArmPos = rightNodePos;
+	rightArmPos = mc2::math::toGlm(rightNodePos);
 
  	if (rightShoulderBoom)
 	{
@@ -4508,7 +4520,7 @@ void Mech3DAppearance::blowRightArm (void)
 		rightShoulderPos.z = rightNodePos.y;
 		
  		mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
-		mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(rightShoulderPos));
+		mc2::math::buildTranslation(shapeOrigin, rightShoulderPos);
 				
 		glm::quat effectRot;
 		effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f * DEGREES_TO_RADS,rotation * DEGREES_TO_RADS,0.0f));
@@ -4530,7 +4542,7 @@ void Mech3DAppearance::blowRightArm (void)
 		rightShoulderPos.z = rightArmPos.y;
 		
  		mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
-		mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(rightShoulderPos));
+		mc2::math::buildTranslation(shapeOrigin, rightShoulderPos);
 				
 		glm::quat effectRot;
 		effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f * DEGREES_TO_RADS,rotation * DEGREES_TO_RADS,0.0f));
@@ -4555,17 +4567,17 @@ void Mech3DAppearance::blowRightArm (void)
 	dRVel[0].y = RandomNumber(rotBase * 2.0) - rotBase;
 	dRVel[0].z = RandomNumber(rotBase * 2.0) - rotBase;
 
-	dRot[0].Zero();
+	dRot[0] = glm::vec3(0.0f);
 
 	dAcc[0].x = dVel[0].x * 0.1f;
 	dAcc[0].y = dVel[0].y * 0.1f;
 	dAcc[0].z = dVel[0].z * 0.5f;
-	dAcc[0].Negate(dAcc[0]);
+	dAcc[0] = -dAcc[0];
 
 	dRacc[0].x = dRVel[0].x * 0.1f;
 	dRacc[0].y = dRVel[0].y * 0.1f;
 	dRacc[0].z = dRVel[0].z * 0.1f;
-	dRacc[0].Negate(dRacc[0]);
+	dRacc[0] = -dRacc[0];
 
 	dTime[0] = 4.0f;
 	
@@ -4633,13 +4645,13 @@ void Mech3DAppearance::startSmoking (long smokeLvl)
 			glm::mat4	localToWorld;
 
 			Stuff::Vector3D smokeNodePos = getNodePosition(0);	//Always SMOKE if it exists!!
-			Stuff::Point3D smokePos;
+			glm::vec3 smokePos;
 			smokePos.x = -smokeNodePos.x;
 			smokePos.y = smokeNodePos.z;
 			smokePos.z = smokeNodePos.y;
 
 			mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
-			mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(smokePos));
+			mc2::math::buildTranslation(shapeOrigin, smokePos);
 
 			gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&shapeOrigin,NULL);
 
@@ -4703,13 +4715,13 @@ void Mech3DAppearance::startWaterWake (void)
 		glm::mat4	localToWorld;
 		glm::mat4	localResult;
 				
-		Stuff::Point3D wakePos;
+		glm::vec3 wakePos;
 		wakePos.x = -position.x;
 		wakePos.y = Terrain::waterElevation;	//Wake is at Water Level!
 		wakePos.z = position.y;
 		
  		mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
-		mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(wakePos));
+		mc2::math::buildTranslation(shapeOrigin, wakePos);
 				
 		glm::quat effectRot;
 		effectRot = mc2::math::quatFromEuler(mc2::math::Euler(90.0f * DEGREES_TO_RADS,rotation * DEGREES_TO_RADS,0.0f));
@@ -4772,13 +4784,13 @@ void Mech3DAppearance::playEjection (void)
 		glm::mat4	localToWorld;
 		glm::mat4	localResult;
 				
-		Stuff::Point3D wakePos;
+		glm::vec3 wakePos;
 		wakePos.x = -position.x;
 		wakePos.y = position.z;	//dustCloud is just centered on position.
 		wakePos.z = position.y;
 		
  		mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
-		mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(wakePos));
+		mc2::math::buildTranslation(shapeOrigin, wakePos);
 				
 		/*
 		glm::quat effectRot;
@@ -5041,7 +5053,7 @@ void Mech3DAppearance::copyFrom (MechAppearanceData *data)
 		long jumpNodeId = mechType->numSmokeNodes + mechType->numWeaponNodes;
 		Stuff::Vector3D jumpNodePos = getNodePosition(jumpNodeId);
 		
-		Stuff::Point3D			actualPosition;
+		glm::vec3			actualPosition;
 		glm::mat4 	shapeOrigin;
 		glm::mat4	localToWorld;
 		glm::mat4	localResult;
@@ -5051,7 +5063,7 @@ void Mech3DAppearance::copyFrom (MechAppearanceData *data)
 		actualPosition.z = jumpNodePos.y;
 		
 		mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
-		mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(actualPosition));
+		mc2::math::buildTranslation(shapeOrigin, actualPosition);
 		
 		glm::quat effectRot;
 		effectRot = mc2::math::quatFromEuler(mc2::math::Euler(JUMP_PITCH * DEGREES_TO_RADS,rotation * DEGREES_TO_RADS,0.0f));
@@ -5086,12 +5098,12 @@ Stuff::Vector3D Mech3DAppearance::getHitNodeLeft (void)
 	if (!inView)
 		return result;
 
-   	Stuff::UnitQuaternion torsoRot;
-   	torsoRot = Stuff::EulerAngles(0.0f,(torsoRotation * DEGREES_TO_RADS),0.0f);
+   	glm::quat torsoRot;
+   	torsoRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,(torsoRotation * DEGREES_TO_RADS),0.0f));
 	if (rotationalNodeIndex == -1)
-	   	rotationalNodeIndex = mechShape->SetNodeRotation("joint_torso",mc2::math::toGlm(torsoRot));
+	   	rotationalNodeIndex = mechShape->SetNodeRotation("joint_torso",torsoRot);
 
-	mechShape->SetNodeRotation(rotationalNodeIndex,mc2::math::toGlm(torsoRot));
+	mechShape->SetNodeRotation(rotationalNodeIndex,torsoRot);
    
 	result = mc2::math::toVector3D(mechShape->GetTransformedNodePosition(hitLeftNodeIndex));
 
@@ -5112,12 +5124,12 @@ Stuff::Vector3D Mech3DAppearance::getHitNodeRight (void)
 	if (!inView)
 		return result;
 
-   	Stuff::UnitQuaternion torsoRot;
-   	torsoRot = Stuff::EulerAngles(0.0f,(torsoRotation * DEGREES_TO_RADS),0.0f);
+   	glm::quat torsoRot;
+   	torsoRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,(torsoRotation * DEGREES_TO_RADS),0.0f));
 	if (rotationalNodeIndex == -1)
-	   	rotationalNodeIndex = mechShape->SetNodeRotation("joint_torso",mc2::math::toGlm(torsoRot));
+	   	rotationalNodeIndex = mechShape->SetNodeRotation("joint_torso",torsoRot);
 
-	mechShape->SetNodeRotation(rotationalNodeIndex,mc2::math::toGlm(torsoRot));
+	mechShape->SetNodeRotation(rotationalNodeIndex,torsoRot);
    
 	result = mc2::math::toVector3D(mechShape->GetTransformedNodePosition(hitRightNodeIndex));
 
