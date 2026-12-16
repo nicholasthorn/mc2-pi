@@ -1,7 +1,7 @@
 # Stuff math to glm
 
-Status: G1 (#241) to G5c (#293) landed; G5d (the rest of `mclib` and
-`code/`) in review; G6 is left. Step 10 of
+Status: G1 (#241) to G5d (#295) landed; G6 (deleting the Stuff math types)
+in review. Step 10 of
 `REMASTER-ALIGNMENT.md`.
 
 ## Problem
@@ -420,11 +420,24 @@ improvements".
   (Stuff's comparison is tolerant) and `divide` (one reciprocal). A dot
   product (`a * b` in Stuff) does not compile as one, so it cannot slip by.
   `glm_config.h` now deletes those operators for good.
-- **Left for G6.** Of the Stuff math types only `Vector4D` (screen
-  positions) and `Vector2DOf`, which both stay, are still named outside
-  `mclib/stuff`, apart from the identity test. `TG_Shape` still keeps a
+- **Left after G6.** `TG_Shape` still keeps a
   pointer to the camera's matrix, only for its position (a copy could go
   stale when a camera moves after `SetCameraMatrices`). The swap from game
   to model axes, `(-x, z, y)`, is written out at about 70 places: name it
   before the placement helper of follow-up (2), which takes its result; the
   5 point-light placements belong with that helper.
+
+**G6: the types leave the engine**
+
+- The Stuff vectors, matrices, rotations and OBB, with the bridge, moved to
+  `tests/unit/stuff_reference/`. No game target compiles them. They stay as
+  the reference the identity corpus compares glm against, so a new compiler
+  or glm version cannot change results unseen. (The remaster keeps short
+  copies of the old bodies in its test for the same purpose.)
+- `mclib/stuff` keeps `Vector4D` (screen positions), `Vector2DOf`, the
+  colours, streams and containers. The axis names and signs moved to
+  `mclib/stuff/axes.hpp`.
+- Deleted: `extentpoly` and eleven MLR files that were in no build, all gone
+  from the remaster too.
+- The slerp and sine tables `UnitQuaternion` built at startup are gone with
+  it; nothing read them since G5.

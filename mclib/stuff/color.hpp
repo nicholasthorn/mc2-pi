@@ -11,7 +11,6 @@
 #include"stuff.hpp"
 #include"memorystream.hpp"
 #include"scalar.hpp"
-#include"vector3d.hpp"
 
 namespace Stuff {
 	class RGBColor;

@@ -5,8 +5,10 @@
 // Copyright (C) Microsoft Corporation. All rights reserved.                 //
 //===========================================================================//
 
-#include"stuffheaders.hpp"
-#include"../math/mc2_math.h"
+#include"stuff_math.hpp"
+
+using namespace Stuff;
+#include"math/mc2_math.h"
 
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ EulerAngles ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 

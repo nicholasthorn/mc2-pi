@@ -5,7 +5,9 @@
 // Copyright (C) Microsoft Corporation. All rights reserved.                 //
 //===========================================================================//
 
-#include"stuffheaders.hpp"
+#include"stuff_math.hpp"
+
+using namespace Stuff;
 
 const Point3D
 	Point3D::Identity(0.0f,0.0f,0.0f);

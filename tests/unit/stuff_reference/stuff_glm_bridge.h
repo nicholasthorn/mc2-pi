@@ -1,14 +1,14 @@
 #pragma once
-// Stuff:: <-> glm conversions while the port runs (planning/future-features/STUFF-TO-GLM.md); deleted with the last
-// Stuff:: math type. From the Vulkan remaster's mclib/math/stuff_glm_bridge.h.
+// Stuff:: <-> glm conversions for the identity corpus (planning/future-features/STUFF-TO-GLM.md), from the port.
+// From the Vulkan remaster's mclib/math/stuff_glm_bridge.h.
 // Index mapping: glm m[column][row] == Stuff M(row, column). Matrix4D, AffineMatrix4D and LinearMatrix4D store
 // entries[(column << 2) + row], the glm column-major layout, so the matrices copy as bytes with no transpose. Stuff
 // multiplies ROW vectors (p' = p * M): the glm equivalent is glm::vec4(p, 1) * m (mc2::math::transformPoint), never
 // m * v.
-#include "glm_config.h"
-#include "mc2_math.h"
+#include "math/glm_config.h"
+#include "math/mc2_math.h"
 
-#include <stuff/stuff.hpp>
+#include "stuff_math.hpp"
 
 #include <cstring>
 

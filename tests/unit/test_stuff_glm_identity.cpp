@@ -9,7 +9,7 @@
 // wraps on glm::mod, every inverse, the quaternion normalize, the 4-term vector transform; and the double C sin/cos
 // (Stuff::Sin binds sinf with GCC).
 #include <stuff/stuff.hpp>
-#include "math/stuff_glm_bridge.h"
+#include <stuff_glm_bridge.h>
 #include "math/mc2_xform.h"
 #include "doctest.h"
 
@@ -448,10 +448,10 @@ void xforms(Corpus& corpus, std::mt19937& rng, unsigned index)
 		const auto sameClip = [&] {
 			return same(byStuff.x, byGlm.x) && same(byStuff.y, byGlm.y) && same(byStuff.z, byGlm.z) && same(byStuff.w, byGlm.w);
 		};
-		byStuff.Multiply(point, full);
+		byStuff = Stuff::multiply(point, full);
 		byGlm.MultiplyPoint(toGlm(point), gfull);
 		corpus.record("exact.point-to-clip", true, sameClip());
-		byStuff.Multiply(clip, full);
+		byStuff = Stuff::multiply(clip, full);
 		byGlm.Multiply(clip, gfull);
 		corpus.record("exact.vector4-full-multiply", true, sameClip());
 	}
@@ -690,10 +690,9 @@ TEST_CASE("Stuff/glm render inverses agree with Stuff to rounding")
 		const float d = depth(rng);
 		Stuff::Point3D inCamera(lateral(rng) * d * 0.5f, lateral(rng) * d * 0.5f, d), world;
 		world.Multiply(inCamera, m);
-		Stuff::Vector4D clip, oldBack, newBack;
-		clip.Multiply(world, worldToClip);
-		oldBack.Multiply(clip, oldClipToWorld);
-		newBack.Multiply(clip, newClipToWorld);
+		const Stuff::Vector4D clip = Stuff::multiply(world, worldToClip);
+		const Stuff::Vector4D oldBack = Stuff::multiply(clip, oldClipToWorld);
+		const Stuff::Vector4D newBack = Stuff::multiply(clip, newClipToWorld);
 		const float reach = size + d;
 		worstStuffUnproject = std::max(worstStuffUnproject, relative(world, dehomogenise(oldBack), reach));
 		worstUnproject = std::max(worstUnproject, relative(world, dehomogenise(newBack), reach));

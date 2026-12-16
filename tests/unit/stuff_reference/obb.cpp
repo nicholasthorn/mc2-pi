@@ -2,7 +2,9 @@
 // Copyright (C) Microsoft Corporation. All rights reserved.                 //
 //===========================================================================//
 
-#include"stuffheaders.hpp"
+#include"stuff_math.hpp"
+
+using namespace Stuff;
 
 OBB
 	OBB::Identity(LinearMatrix4D::Identity, Vector3D::Identity, 0.0f);
