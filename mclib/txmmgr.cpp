@@ -1152,7 +1152,7 @@ void MC_TextureManager::renderLists (void)
     sceneData_->fog_end = eye->fogFull;
     sceneData_->min_haze_dist = Camera::MinHazeDistance;
     sceneData_->dist_factor = Camera::DistanceFactor;
-    Stuff::Vector3D cp = eye->getCameraOrigin();
+    glm::vec3 cp = eye->getCameraOrigin();
     sceneData_->cam_pos[0] = cp.x;
     sceneData_->cam_pos[1] = cp.y;
     sceneData_->cam_pos[2] = cp.z;
@@ -1166,7 +1166,7 @@ void MC_TextureManager::renderLists (void)
     if (gos_IsVR() && land && !gos_GetVRTabletop())     // the tabletop: no fade (Terrain::geometry)
     {
         const vr_edge_fade::Range edgeRange = vr_edge_fade::rangeFor(Terrain::visibleVerticesPerSide, Terrain::worldUnitsPerVertex);
-        const Stuff::Vector3D edgeCentre = eye->getPosition();
+        const glm::vec3 edgeCentre = eye->getPosition();
         // the shaders' world is the camera origin's: x is -x, z is y
         sceneData_->vr_edge[0] = -edgeCentre.x;
         sceneData_->vr_edge[1] = edgeCentre.y;

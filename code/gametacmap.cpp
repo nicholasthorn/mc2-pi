@@ -93,7 +93,7 @@ void GameTacMap::update()
 		screen.x -= left;
 		screen.y -= top;
 		
-		Stuff::Vector3D world;
+		glm::vec3 world;
 
 		tacMapToWorld( screen, width, height, world );
 		if (MissionInterfaceManager::instance()->getControlGui()->isAddingAirstrike() &&  
@@ -110,7 +110,7 @@ void GameTacMap::update()
 		screen.x -= left;
 		screen.y -= top;
 		
-		Stuff::Vector3D world;
+		glm::vec3 world;
 
 		tacMapToWorld( screen, width, height, world );
 
@@ -183,7 +183,7 @@ void GameTacMap::render()
 
 	Stuff::Vector2DOf<long> screen;
 	Stuff::Vector4D 		nScreen;
-	Stuff::Vector3D			world;
+	glm::vec3			world;
 
 	//-----------------------------------------------------------
 	// Render the objective markers
@@ -284,7 +284,7 @@ void GameTacMap::render()
 
 	unsigned long colors[MAX_MOVERS];
 	unsigned long ringColors[MAX_MOVERS];
-	Stuff::Vector3D positions[MAX_MOVERS];
+	glm::vec3 positions[MAX_MOVERS];
 	unsigned long ranges[MAX_MOVERS];
 	bool		  selected[MAX_MOVERS];
 
@@ -449,7 +449,7 @@ void GameTacMap::render()
 
 }
 
-void GameTacMap::worldToTacMap( Stuff::Vector3D& world, gos_VERTEX& tac )
+void GameTacMap::worldToTacMap( glm::vec3& world, gos_VERTEX& tac )
 {
 	TacMap::worldToTacMap( world, left, top, right - left, bottom - top, tac );
 }	
@@ -491,7 +491,7 @@ void GameTacMap::initBuildings( unsigned char* data, int size )
 	}
 }
 
-void GameTacMap::drawSensor( const Stuff::Vector3D& pos, float radius, long color )
+void GameTacMap::drawSensor( const glm::vec3& pos, float radius, long color )
 {
 	if ( color == 0 )
 		return;
@@ -510,7 +510,7 @@ void GameTacMap::drawSensor( const Stuff::Vector3D& pos, float radius, long colo
 		sqare[i].frgb = 0;
 	}
 
-	worldToTacMap( (Stuff::Vector3D&)pos, sqare[0] );
+	worldToTacMap( (glm::vec3&)pos, sqare[0] );
 
 	sqare[1].x = sqare[0].x;
 	sqare[1].y = sqare[0].y + 1;
@@ -539,7 +539,7 @@ void GameTacMap::drawSensor( const Stuff::Vector3D& pos, float radius, long colo
 
 }
 
-void GameTacMap::drawBlip( const Stuff::Vector3D& pos, long color, int type )
+void GameTacMap::drawBlip( const glm::vec3& pos, long color, int type )
 {
 	if ( color == 0 )
 		return;
@@ -566,7 +566,7 @@ void GameTacMap::drawBlip( const Stuff::Vector3D& pos, long color, int type )
 
 	
 
-	worldToTacMap( (Stuff::Vector3D&)pos, triangle[0] );
+	worldToTacMap( (glm::vec3&)pos, triangle[0] );
 	triangle[0].x -= 2.f;
 	triangle[1].x = triangle[0].x;
 	triangle[2].x = triangle[3].x = triangle[0].x + 4.1f;

@@ -102,7 +102,7 @@ char CellSpiralIncrement[JUMPMAP_CELL_DIM * JUMPMAP_CELL_DIM * 2] = {
 
 //---------------------------------------------------------------------------
 
-void MoverGroup::sortMovers (long numMoversInGroup, MoverPtr* moverList, Stuff::Vector3D destination) {
+void MoverGroup::sortMovers (long numMoversInGroup, MoverPtr* moverList, glm::vec3 destination) {
 
 	Mover::sortList->clear();
 	for (long i = 0; i < numMoversInGroup; i++) {
@@ -110,9 +110,9 @@ void MoverGroup::sortMovers (long numMoversInGroup, MoverPtr* moverList, Stuff::
 		float dist = (float)3.48E+37;
 		if (moverList[i]) {
 			index = i;
-			Stuff::Vector3D resultVector;
-			resultVector.Subtract(moverList[i]->getPosition(), destination);
-			dist = resultVector.GetLength();
+			glm::vec3 resultVector;
+			resultVector = moverList[i]->getPosition() - destination;
+			dist = glm::length(resultVector);
 		}
 		Mover::sortList->setId(i, index);
 		Mover::sortList->setValue(i, dist);
@@ -136,7 +136,7 @@ void MoverGroup::sortMovers (long numMoversInGroup, MoverPtr* moverList, Stuff::
 // or keeps its stock goal when there is none near its slot. Returns how many
 // movers got a slot. kKeepShape: the shape the group already stands in.
 
-long MoverGroup::calcFormationGoals (long kind, Stuff::Vector3D goal, long numMovers, MoverPtr* movers, Stuff::Vector3D* goalList) {
+long MoverGroup::calcFormationGoals (long kind, glm::vec3 goal, long numMovers, MoverPtr* movers, glm::vec3* goalList) {
 
 	const bool keepShape = (kind == formation::kKeepShape);
 	if ((numMovers < 2) || (numMovers > MAX_MOVERS) || (!keepShape && ((kind <= formation::kNone) || (kind >= formation::kCount))))
@@ -147,7 +147,7 @@ long MoverGroup::calcFormationGoals (long kind, Stuff::Vector3D goal, long numMo
 	int slotOf[MAX_MOVERS];
 	formation::Point centre = {0.0f, 0.0f};
 	for (long i = 0; i < numMovers; i++) {
-		Stuff::Vector3D pos = movers[i]->getPosition();
+		glm::vec3 pos = movers[i]->getPosition();
 		moverPos[i].x = pos.x;
 		moverPos[i].y = pos.y;
 		centre.x += pos.x;
@@ -203,7 +203,7 @@ long MoverGroup::calcFormationGoals (long kind, Stuff::Vector3D goal, long numMo
 
 	long placed = 0;
 	for (long i = 0; i < numMovers; i++) {
-		Stuff::Vector3D slot(slotPos[slotOf[i]].x, slotPos[slotOf[i]].y, 0.0f);
+		glm::vec3 slot(slotPos[slotOf[i]].x, slotPos[slotOf[i]].y, 0.0f);
 		int row, col;
 		land->worldToCell(slot, row, col);
 		bool found = formation::nearestFreeCell(row, col, 3, isFree);
@@ -227,7 +227,7 @@ long MoverGroup::calcFormationGoals (long kind, Stuff::Vector3D goal, long numMo
 
 //---------------------------------------------------------------------------
 
-long MoverGroup::calcMoveGoals (Stuff::Vector3D goal, long numMovers, Stuff::Vector3D* goalList) {
+long MoverGroup::calcMoveGoals (glm::vec3 goal, long numMovers, glm::vec3* goalList) {
 
 	if ( !numMovers ) // 07/24/HKG: crashes if no movers
 		return 0;
@@ -393,7 +393,7 @@ long MoverGroup::calcMoveGoals (Stuff::Vector3D goal, long numMovers, Stuff::Vec
 
 #define DEBUGJUMPGOALS TRUE
 
-long MoverGroup::calcJumpGoals (Stuff::Vector3D goal, long numMovers, Stuff::Vector3D* goalList, GameObjectPtr DFATarget) {
+long MoverGroup::calcJumpGoals (glm::vec3 goal, long numMovers, glm::vec3* goalList, GameObjectPtr DFATarget) {
 
 	long numJumping = 0;
 
@@ -543,7 +543,7 @@ long MoverGroup::calcJumpGoals (Stuff::Vector3D goal, long numMovers, Stuff::Vec
 
 //---------------------------------------------------------------------------
 
-long MoverGroup::calcJumpGoals (Stuff::Vector3D goal, Stuff::Vector3D* goalList, GameObjectPtr DFATarget) {
+long MoverGroup::calcJumpGoals (glm::vec3 goal, glm::vec3* goalList, GameObjectPtr DFATarget) {
 
 	return(calcJumpGoals(goal, numMovers, goalList, DFATarget));
 }

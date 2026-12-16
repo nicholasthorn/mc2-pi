@@ -14,7 +14,7 @@ SimpleCamera.cpp	: Implementation of the SimpleCamera component.
 // sebi: !NB remove when assert(0 && "test") is removed below
 #include <cassert>
 #include<utils/str_bounded.h>
-#include "math/stuff_glm_bridge.h"
+#include "math/mc2_xform.h"
 
 extern bool useShadows;
 extern bool drawOldWay;
@@ -172,8 +172,8 @@ void SimpleCamera::render(long xOffset, long yOffset)
 
 			float z = 1.0;
 			MidLevelRenderer::PerspectiveMode = usePerspective;
-			theClipper->StartDraw(mc2::math::toGlm(cameraOrigin), mc2::math::toGlm(cameraToClip), fColor, &fColor, default_state, &z);
-			MidLevelRenderer::GOSVertex::farClipReciprocal = (1.0f-cameraToClip(2, 2))/cameraToClip(3, 2);
+			theClipper->StartDraw(cameraOrigin, cameraToClip, fColor, &fColor, default_state, &z);
+			MidLevelRenderer::GOSVertex::farClipReciprocal = (1.0f-mc2::math::at(cameraToClip, 2, 2))/mc2::math::at(cameraToClip, 3, 2);
 
 			//--------------------------------
 			//Set States for Software Renderer
@@ -278,7 +278,7 @@ long SimpleCamera::update()
 		pObject->scale(shapeScale);
 
 		// we don't want to center around the feet
-		Stuff::Vector3D mechPos = pObject->getRootNodeCenter();
+		glm::vec3 mechPos = pObject->getRootNodeCenter();
 		mechPos.x = -mechPos.x/2.f;
 		float tmp = -mechPos.y/2.f;
 		mechPos.y = -mechPos.z/2.f;

@@ -440,6 +440,20 @@ void xforms(Corpus& corpus, std::mt19937& rng, unsigned index)
 		const glm::mat4 gfull = toGlm(full);
 		corpus.matrix("exact.affine-full-multiply", product, mm::multiplyAffineFull(gra, gfull), 4, true);
 		corpus.matrix("glm.affine-full-multiply", product, gra * gfull, 4);
+		// Vector4D::Multiply through a full matrix, from a point (Camera::projectZ) and from a Vector4D
+		// (Camera::inverseProjectZ, overlayToEye).
+		const Stuff::Point3D point(smallRand(), smallRand(), smallRand());
+		const Stuff::Vector4D clip(smallRand(), smallRand(), smallRand(), smallRand());
+		Stuff::Vector4D byStuff, byGlm;
+		const auto sameClip = [&] {
+			return same(byStuff.x, byGlm.x) && same(byStuff.y, byGlm.y) && same(byStuff.z, byGlm.z) && same(byStuff.w, byGlm.w);
+		};
+		byStuff.Multiply(point, full);
+		byGlm.MultiplyPoint(toGlm(point), gfull);
+		corpus.record("exact.point-to-clip", true, sameClip());
+		byStuff.Multiply(clip, full);
+		byGlm.Multiply(clip, gfull);
+		corpus.record("exact.vector4-full-multiply", true, sameClip());
 	}
 	{
 		// The fuzzy == of Vector3D and UnitQuaternion, near the threshold.
@@ -531,6 +545,8 @@ void xforms(Corpus& corpus, std::mt19937& rng, unsigned index)
 		const Stuff::AffineMatrix4D& affine = ra;	// LinearMatrix4D hides the Vector3D getters
 		affine.GetLocalForwardInWorld(&axis);
 		corpus.vector("exact.local-forward", axis, mm::localForwardInWorld(gra), true);
+		affine.GetLocalRightInWorld(&axis);
+		corpus.vector("exact.local-right", axis, mm::localRightInWorld(gra), true);
 		affine.GetWorldRightInLocal(&axis);
 		corpus.vector("exact.world-right", axis, mm::worldRightInLocal(gra), true);
 	}

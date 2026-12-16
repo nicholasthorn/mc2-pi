@@ -34,7 +34,7 @@ struct UnitState
 	int supplyMode = kSupplyOff;
 	std::vector<unsigned long> carried;	// watch IDs, off the map
 	unsigned long pickUpTarget = 0;		// a unit the transport is going for
-	Stuff::Vector3D pickUpGoal;			// where it was sent to meet it
+	glm::vec3 pickUpGoal;			// where it was sent to meet it
 };
 
 struct TransportProfile
@@ -92,7 +92,7 @@ const TransportProfile& profileOf(Mover* transport)
 }
 
 // a and b no further apart than reach, across the ground
-bool within2D(const Stuff::Vector3D& a, const Stuff::Vector3D& b, float reach)
+bool within2D(const glm::vec3& a, const glm::vec3& b, float reach)
 {
 	return (a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y) <= reach * reach;
 }
@@ -133,7 +133,7 @@ void load(Mover* transport, Mover* unit)
 
 // a cell a unit can stand on near spot: the transport may hover over water
 // or a cliff it cannot be put down on
-void standable(Stuff::Vector3D& spot)
+void standable(glm::vec3& spot)
 {
 	if (!land || !GameMap)
 		return;
@@ -147,14 +147,14 @@ void standable(Stuff::Vector3D& spot)
 }
 
 // the carried units back on the ground round where the transport is
-void putDown(UnitState& state, Stuff::Vector3D where)
+void putDown(UnitState& state, glm::vec3 where)
 {
 	for (size_t i = 0; i < state.carried.size(); i++)
 	{
 		Mover* m = moverOf(state.carried[i]);
 		if (!m)
 			continue;
-		Stuff::Vector3D spot = where;
+		glm::vec3 spot = where;
 		const float angle = Stuff::Two_Pi * (float)i / (float)state.carried.size();
 		if (state.carried.size() > 1)
 		{
@@ -174,7 +174,7 @@ void putDown(UnitState& state, Stuff::Vector3D where)
 // else the first unit in it, last was
 void putDownWhereLost(Mover* transport, UnitState& state)
 {
-	Stuff::Vector3D where(0.f, 0.f, 0.f);
+	glm::vec3 where(0.f, 0.f, 0.f);
 	if (transport)
 		where = transport->getPosition();
 	else if (Mover* first = moverOf(state.carried[0]))
@@ -188,7 +188,7 @@ bool atDefault(const UnitState& state)
 	return !state.idHidden && (state.supplyMode == kSupplyOff) && state.carried.empty() && !state.pickUpTarget;
 }
 
-void moveTo(Mover* transport, Stuff::Vector3D goal)
+void moveTo(Mover* transport, glm::vec3 goal)
 {
 	TacticalOrder order;
 	order.init(ORDER_ORIGIN_PLAYER, TACTICAL_ORDER_MOVETO_POINT, false);
@@ -215,7 +215,7 @@ void updateUnit(Mover* unit, UnitState& state, float seconds)
 		else
 		{
 			// the unit moved on: follow it
-			const Stuff::Vector3D at = target->getPosition();
+			const glm::vec3 at = target->getPosition();
 			if (!within2D(at, state.pickUpGoal, mc2xhud::kAirliftReach))
 			{
 				state.pickUpGoal = at;

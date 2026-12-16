@@ -296,7 +296,7 @@ bool Mover::hasWeaponNode (void)
 	if ((lowestWeaponNodeID == -1) || (lowestWeaponNodeID == -2) || (turn < 6))
 	{
 		lowestWeaponNodeID = appearance->getLowestWeaponNode();
-		Stuff::Vector3D nodePos = appearance->getWeaponNodePosition(lowestWeaponNodeID);
+		glm::vec3 nodePos = appearance->getWeaponNodePosition(lowestWeaponNodeID);
 		lowestWeaponNodeZ = nodePos.z - land->getTerrainElevation(nodePos);
 	}
 
@@ -305,7 +305,7 @@ bool Mover::hasWeaponNode (void)
 
 //---------------------------------------------------------------------------
 
-Stuff::Vector3D Mover::getLOSPosition (void)
+glm::vec3 Mover::getLOSPosition (void)
 {
 	float jumpLowestNode = 0.0f;
 	// the worker leaves the appearance to the frames being drawn: startWorker has
@@ -334,19 +334,19 @@ Stuff::Vector3D Mover::getLOSPosition (void)
 			}
 
 
-			Stuff::Vector3D nodePos = appearance->getWeaponNodePosition(lowestWeaponNodeID);
+			glm::vec3 nodePos = appearance->getWeaponNodePosition(lowestWeaponNodeID);
 			lowestWeaponNodeZ = nodePos.z - land->getTerrainElevation(nodePos);
 		}
 
 		if (appearance->getCurrentGestureId() == 20)
 		{
-			Stuff::Vector3D nodePos = appearance->getWeaponNodePosition(lowestWeaponNodeID);
+			glm::vec3 nodePos = appearance->getWeaponNodePosition(lowestWeaponNodeID);
 			jumpLowestNode = nodePos.z - land->getTerrainElevation(nodePos);
 		}
 
 		if (lowestWeaponNodeZ <= 0.0f)
 		{
-			Stuff::Vector3D nodePos = appearance->getWeaponNodePosition(lowestWeaponNodeID);
+			glm::vec3 nodePos = appearance->getWeaponNodePosition(lowestWeaponNodeID);
 			lowestWeaponNodeZ = nodePos.z - land->getTerrainElevation(nodePos);
 		}
 
@@ -354,8 +354,8 @@ Stuff::Vector3D Mover::getLOSPosition (void)
 		losJumpLowestNode = jumpLowestNode;
 	}
 
-	const Stuff::Vector3D losBase = getLOSBasePosition();
-	Stuff::Vector3D losPos = losBase;
+	const glm::vec3 losBase = getLOSBasePosition();
+	glm::vec3 losPos = losBase;
 	if (lowestWeaponNodeZ != -9999.9f)
 		losPos.z += lowestWeaponNodeZ;
 	else
@@ -500,7 +500,7 @@ long Mover::updateWeaponFireChunks (long which) {
 							 chunk.hitLocation);
 			}
 		else if (chunk.targetType == 3 /*WEAPONFIRECHUNK_TARGET_LOCATION*/) {
-			Stuff::Vector3D targetPoint;
+			glm::vec3 targetPoint;
 			targetPoint.x = (float)chunk.targetCell[1] * Terrain::worldUnitsPerCell + Terrain::worldUnitsPerCell / 2 - Terrain::worldUnitsMapSide / 2;
 			targetPoint.y = (Terrain::worldUnitsMapSide / 2) - ((float)chunk.targetCell[0] * Terrain::worldUnitsPerCell) - Terrain::worldUnitsPerCell / 2;
 			targetPoint.z = (float)land->getTerrainElevation(targetPoint);
@@ -700,7 +700,7 @@ void Mover::getDamageClass (long& damageClass, bool& shutDown) {
 
 //------------------------------------------------------------------------------------------
 
-void Mover::setTeleportPosition (Stuff::Vector3D& newPos) {
+void Mover::setTeleportPosition (glm::vec3& newPos) {
 
 	teleportPosition = newPos;
 }
@@ -762,7 +762,7 @@ long Mover::getContactStatus (long scanningTeamID, bool includingAllies) {
 
 //------------------------------------------------------------------------------------------
 
-float Mover::weaponLocked (long weaponIndex, Stuff::Vector3D targetPosition) {
+float Mover::weaponLocked (long weaponIndex, glm::vec3 targetPosition) {
 
 	long bodyLocation = inventory[weaponIndex].bodyLocation;
 	return(relFacingTo(targetPosition, bodyLocation));
@@ -823,7 +823,7 @@ long Mover::getWeaponsLocked (int* list, int listSize) {
 	if (!target)
 		return(-2);
 
-	Stuff::Vector3D targetPosition = target->getPosition();
+	glm::vec3 targetPosition = target->getPosition();
 
 	long numLocked = 0;
 	float fireArc = getFireArc();

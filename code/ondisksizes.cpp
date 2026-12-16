@@ -96,8 +96,8 @@ MC2_PIN_SIZE(MapCell, 4);
 MC2_PIN_SIZE(PostcompVertex, 32);	// terrain (MapData::newInit, MapData::save)
 MC2_PIN_SIZE(FILEENTRY, 266);		// FST archive table (mclib/ffile.cpp)
 // animation frames (mclib/msl.cpp); aliased because the macro pastes the name
-typedef Stuff::Point3D AnimPosition;
-typedef Stuff::UnitQuaternion AnimRotation;
+typedef glm::vec3 AnimPosition;
+typedef glm::quat AnimRotation;
 MC2_PIN_SIZE(AnimPosition, 12);
 MC2_PIN_SIZE(AnimRotation, 16);
 

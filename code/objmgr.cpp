@@ -1020,7 +1020,7 @@ void GameObjectManager::loadTerrainObjects (PacketFile* terrainFile,
 			}
 			else if (!controlBuilding)
 			{
-				Stuff::Vector3D worldPos;
+				glm::vec3 worldPos;
 				if (land)
 					land->cellToWorld((turrets[i]->parentId>>16),(turrets[i]->parentId & 0x0000ffff),worldPos);
 				PAUSE(("Turret linked to bldg @ R %d, C %d  X:%f Y:%f No Bldg there!",(turrets[i]->parentId>>16),(turrets[i]->parentId & 0x0000ffff),worldPos.x,worldPos.y));
@@ -1075,15 +1075,15 @@ void GameObjectManager::loadTerrainObjects (PacketFile* terrainFile,
 	{
 		for (int i=0;i<numBuildings;i++)
 		{
-			Stuff::Vector3D maxDist;
+			glm::vec3 maxDist;
 			long generatorIndex = 0;
-			maxDist.Subtract(buildings[i]->getPosition(),powerGenerators[0]->getPosition());
-			float minDistance = maxDist.GetApproximateLength();
+			maxDist = buildings[i]->getPosition() - powerGenerators[0]->getPosition();
+			float minDistance = glm::length(maxDist);
 			
 			for (long j=1;j<numPowerGenerators;j++)
 			{
-				maxDist.Subtract(buildings[i]->getPosition(),powerGenerators[j]->getPosition()); 
-				float newDistance = maxDist.GetApproximateLength(); 
+				maxDist = buildings[i]->getPosition() - powerGenerators[j]->getPosition(); 
+				float newDistance = glm::length(maxDist); 
 				
 				if (newDistance < minDistance)
 				{
@@ -1097,15 +1097,15 @@ void GameObjectManager::loadTerrainObjects (PacketFile* terrainFile,
 		
 		for (int i=0;i<numTerrainObjects;i++)
 		{
-			Stuff::Vector3D maxDist;
+			glm::vec3 maxDist;
 			long generatorIndex = 0;
-			maxDist.Subtract(terrainObjects[i]->getPosition(),powerGenerators[0]->getPosition());
-			float minDistance = maxDist.GetApproximateLength();
+			maxDist = terrainObjects[i]->getPosition() - powerGenerators[0]->getPosition();
+			float minDistance = glm::length(maxDist);
 			
 			for (long j=1;j<numPowerGenerators;j++)
 			{
-				maxDist.Subtract(terrainObjects[i]->getPosition(),powerGenerators[j]->getPosition()); 
-				float newDistance = maxDist.GetApproximateLength(); 
+				maxDist = terrainObjects[i]->getPosition() - powerGenerators[j]->getPosition(); 
+				float newDistance = glm::length(maxDist); 
 				
 				if (newDistance < minDistance)
 				{
@@ -1248,7 +1248,7 @@ void GameObjectManager::addObject (ObjDataLoader *objData, long& curTerrainObjec
 				obj->setRotation(objData->rotation);
 
 			if (obj->isTerrainObject()) {
-				Stuff::Vector3D pos = objData->vector;
+				glm::vec3 pos = objData->vector;
 				((TerrainObjectPtr)obj)->calcCellFootprint(pos);
 				if (obj->getObjectClass() == BUILDING) {
 					if (objType->getSubType() == BUILDING_SUBTYPE_WALL) {
@@ -2129,7 +2129,7 @@ bool GameObjectManager::modifyMoverLists (MoverPtr mover, long action) {
 
 //---------------------------------------------------------------------------
 
-GameObjectPtr GameObjectManager::findObject (Stuff::Vector3D position) {
+GameObjectPtr GameObjectManager::findObject (glm::vec3 position) {
 
 	float closestDistance = 10000.0;
 	GameObjectPtr closestObj = NULL;
@@ -2456,7 +2456,7 @@ GameObjectPtr GameObjectManager::findObjectByMouse (long mouseX, long mouseY) {
 }
 
 //---------------------------------------------------------------------------
-bool GameObjectManager::moverInRect(long index, Stuff::Vector3D &dStart, Stuff::Vector3D &dEnd)
+bool GameObjectManager::moverInRect(long index, glm::vec3 &dStart, glm::vec3 &dEnd)
 {
 	//------------------------------------------------------------------------------
 	// This function checks the mover passed in to see if it
@@ -2712,7 +2712,7 @@ bool GameObjectManager::isTeamCapturing (TeamPtr team, GameObjectWatchID targetW
 
 CarnagePtr GameObjectManager::createFire (ObjectTypeNumber fireObjTypeHandle,
 										  GameObjectPtr owner,
-										  Stuff::Vector3D& position,
+										  glm::vec3& position,
 										  float tonnage) {
 
 	CarnagePtr fire = getCarnage(CARNAGE_FIRE);
@@ -2738,7 +2738,7 @@ CarnagePtr GameObjectManager::createFire (ObjectTypeNumber fireObjTypeHandle,
 
 CarnagePtr GameObjectManager::createExplosion (long effectId,
 											   GameObjectPtr owner,
-											   Stuff::Vector3D& position,
+											   glm::vec3& position,
 											   float damage,
 											   float radius) 
 {
@@ -2785,8 +2785,8 @@ LightPtr GameObjectManager::createLight (ObjectTypeNumber lightObjTypeHandle) {
 		light->init(false, objectType);
 //		light->setOwner(owner);
 //		light->setTonnage(tonnage);
-		Stuff::Vector3D startPosition;
-		startPosition.Zero();
+		glm::vec3 startPosition;
+		startPosition = glm::vec3(0.0f);
 		light->setPosition(startPosition);
 		light->setExists(true);
 	}
@@ -2823,7 +2823,7 @@ WeaponBoltPtr GameObjectManager::createWeaponBolt (long effectId)
 
 //---------------------------------------------------------------------------
 
-ArtilleryPtr GameObjectManager::createArtillery (long artilleryType, Stuff::Vector3D& position) 
+ArtilleryPtr GameObjectManager::createArtillery (long artilleryType, glm::vec3& position) 
 {
 	ArtilleryPtr artillery = getArtillery();
 	if (artillery) 
@@ -2851,7 +2851,7 @@ static void refreshAppearanceOnly (GameObjectPtr obj)
 	if (obj->getAppearance()->recalcBounds()) 
 	{
 		// Must force here as well.
-		Stuff::Vector3D pos = obj->getPosition();
+		glm::vec3 pos = obj->getPosition();
 		float rot = obj->getRotation();
 		pos.z = land->getTerrainElevation(pos);
 		long drawFlags = obj->drawFlags;
@@ -2928,7 +2928,7 @@ void GameObjectManager::updateAppearancesOnly( bool terrain, bool movers, bool o
 						mechs[i]->windowsVisible = turn;
 					
 					// Must force here as well.
-					Stuff::Vector3D pos = mechs[i]->getPosition();
+					glm::vec3 pos = mechs[i]->getPosition();
 					float rot = mechs[i]->getRotation();
 					pos.z = land->getTerrainElevation(pos);
 					bool selected = mechs[i]->isSelected();
@@ -2949,7 +2949,7 @@ void GameObjectManager::updateAppearancesOnly( bool terrain, bool movers, bool o
 					vehicles[i]->windowsVisible = turn;
 
 					// Must force here as well.
-					Stuff::Vector3D pos = vehicles[i]->getPosition();
+					glm::vec3 pos = vehicles[i]->getPosition();
 					float rot = vehicles[i]->getRotation();
 					pos.z = land->getTerrainElevation(pos);
 					if ((pos.z < MapData::waterDepth))
@@ -2976,7 +2976,7 @@ void GameObjectManager::updateAppearancesOnly( bool terrain, bool movers, bool o
 					if (turrets[i]->getAppearance()->recalcBounds())
 					{
 						// Must force here as well.
-						Stuff::Vector3D pos = turrets[i]->getPosition();
+						glm::vec3 pos = turrets[i]->getPosition();
 						float rot = turrets[i]->getRotation();
 						pos.z = land->getTerrainElevation(pos);
 						bool selected = turrets[i]->isSelected();
@@ -3639,7 +3639,7 @@ long GameObjectManager::Load (PacketFilePtr file, long packetNum)
 			}
 			else if (!controlBuilding)
 			{
-				Stuff::Vector3D worldPos;
+				glm::vec3 worldPos;
 				if (land)
 					land->cellToWorld((turrets[i]->parentId>>16),(turrets[i]->parentId & 0x0000ffff),worldPos);
 				PAUSE(("Turret linked to bldg @ R %d, C %d  X:%f Y:%f No Bldg there!",(turrets[i]->parentId>>16),(turrets[i]->parentId & 0x0000ffff),worldPos.x,worldPos.y));
@@ -3694,15 +3694,15 @@ long GameObjectManager::Load (PacketFilePtr file, long packetNum)
 	{
 		for (i=0;i<numBuildings;i++)
 		{
-			Stuff::Vector3D maxDist;
+			glm::vec3 maxDist;
 			long generatorIndex = 0;
-			maxDist.Subtract(buildings[i]->getPosition(),powerGenerators[0]->getPosition());
-			float minDistance = maxDist.GetApproximateLength();
+			maxDist = buildings[i]->getPosition() - powerGenerators[0]->getPosition();
+			float minDistance = glm::length(maxDist);
 			
 			for (long j=1;j<numPowerGenerators;j++)
 			{
-				maxDist.Subtract(buildings[i]->getPosition(),powerGenerators[j]->getPosition()); 
-				float newDistance = maxDist.GetApproximateLength(); 
+				maxDist = buildings[i]->getPosition() - powerGenerators[j]->getPosition(); 
+				float newDistance = glm::length(maxDist); 
 				
 				if (newDistance < minDistance)
 				{
@@ -3716,15 +3716,15 @@ long GameObjectManager::Load (PacketFilePtr file, long packetNum)
 		
 		for (i=0;i<numTerrainObjects;i++)
 		{
-			Stuff::Vector3D maxDist;
+			glm::vec3 maxDist;
 			long generatorIndex = 0;
-			maxDist.Subtract(terrainObjects[i]->getPosition(),powerGenerators[0]->getPosition());
-			float minDistance = maxDist.GetApproximateLength();
+			maxDist = terrainObjects[i]->getPosition() - powerGenerators[0]->getPosition();
+			float minDistance = glm::length(maxDist);
 			
 			for (long j=1;j<numPowerGenerators;j++)
 			{
-				maxDist.Subtract(terrainObjects[i]->getPosition(),powerGenerators[j]->getPosition()); 
-				float newDistance = maxDist.GetApproximateLength(); 
+				maxDist = terrainObjects[i]->getPosition() - powerGenerators[j]->getPosition(); 
+				float newDistance = glm::length(maxDist); 
 				
 				if (newDistance < minDistance)
 				{

@@ -104,7 +104,7 @@ void Clouds::update (void)
 		
 		//-------------------------------------------------------
 		// Create the cloud grid based on camera CENTER position.
-		Stuff::Vector3D centerPosition(eye->getPosition());
+		glm::vec3 centerPosition(eye->getPosition());
 		
 		//-------------------------------------------------------
 		// Create a topLeft vertex
@@ -145,15 +145,15 @@ void Clouds::update (void)
 			//-------------------------------------------------------------------
 			// Then figure out if FarClipped.  Should weed out a boatload more!
 			float hazeFactor = 0.0f;
-			Stuff::Point3D Distance;
-			Stuff::Point3D vPosition;
-			Stuff::Point3D eyePosition(eye->getPosition());
+			glm::vec3 Distance;
+			glm::vec3 vPosition;
+			glm::vec3 eyePosition(eye->getPosition());
 			vPosition.x = cloudVertices[i].vx;;
 			vPosition.y = cloudVertices[i].vy;
 			vPosition.z = centerPosition.z;
 				
-			Distance.Subtract(eyePosition,vPosition);
-			float eyeDistance = Distance.GetApproximateLength();
+			Distance = eyePosition - vPosition;
+			float eyeDistance = glm::length(Distance);
 			if (eyeDistance > Camera::MaxClipDistance)
 			{
 				hazeFactor = 1.0f;
@@ -184,17 +184,17 @@ void Clouds::update (void)
 			
 			if (onScreen)
 			{
-				Stuff::Vector3D Distance;
-				Stuff::Point3D objPosition;
-				Stuff::Point3D eyePosition(eye->getCameraOrigin());
+				glm::vec3 Distance;
+				glm::vec3 objPosition;
+				glm::vec3 eyePosition(eye->getCameraOrigin());
 				objPosition.x = -cloudVertices[i].vx;
 				objPosition.y = CLOUD_ALTITUDE;
 				objPosition.z = cloudVertices[i].vy;
 			
-				Distance.Subtract(objPosition,eyePosition);
-				Distance.Normalize(Distance);
+				Distance = objPosition - eyePosition;
+				Distance = glm::normalize(Distance);
 					
-				float cosine = Distance * eye->getLookVector();
+				float cosine = glm::dot(Distance, eye->getLookVector());
 				if (cosine > eye->cosHalfFOV)
 					onScreen = true;
 				else
@@ -205,7 +205,7 @@ void Clouds::update (void)
 				hazeFactor = 1.0f;
 			}
 			
-			Stuff::Vector3D vertex3D(cloudVertices[i].vx,cloudVertices[i].vy,(CLOUD_ALTITUDE+eye->getCameraOrigin().y));
+			glm::vec3 vertex3D(cloudVertices[i].vx,cloudVertices[i].vy,(CLOUD_ALTITUDE+eye->getCameraOrigin().y));
 			Stuff::Vector4D screenPos;
 			bool inView = eye->projectZ(vertex3D,screenPos);
 			

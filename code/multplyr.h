@@ -375,7 +375,7 @@ class WorldChunk {
 
 		void buildArtillery (long commanderId,
 							 long artilleryType,
-							 Stuff::Vector3D location,
+							 glm::vec3 location,
 							 long seconds);
 
 		void buildMine (long tileR,
@@ -1700,7 +1700,7 @@ class MultiPlayer : public MultiPlayerState {
 
 //		long addTerrainAlignmentChunk (GameObjectPtr object, long alignment);
 
-		long addArtilleryChunk (long commanderId, long artilleryType, Stuff::Vector3D location, long seconds);
+		long addArtilleryChunk (long commanderId, long artilleryType, glm::vec3 location, long seconds);
 
 		long addMineChunk (long tileR, long tileC, long teamId, long mineState, long explosionType);
 
@@ -1856,7 +1856,7 @@ class MultiPlayer : public MultiPlayerState {
 
 		void sendEndMission (long result);
 
-		void sendReinforcement (long vehicleID, long rosterIndex, const char pilotName[16], long commanderID, Stuff::Vector3D pos, unsigned char stage);
+		void sendReinforcement (long vehicleID, long rosterIndex, const char pilotName[16], long commanderID, glm::vec3 pos, unsigned char stage);
 
 		void sendNewServer (void);
 
@@ -1877,7 +1877,7 @@ class MultiPlayer : public MultiPlayerState {
 								   MoverPtr* moverList,
 								   long point);
 
-		void sendPlayerArtillery (long strikeType, Stuff::Vector3D location, long seconds);
+		void sendPlayerArtillery (long strikeType, glm::vec3 location, long seconds);
 			
 		long sendPing(void);
 

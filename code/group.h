@@ -162,16 +162,16 @@ class MoverGroup {
 
 		void addToGUI (bool visible = true);
 
-		long calcMoveGoals (Stuff::Vector3D goal, Stuff::Vector3D* goalList);
+		long calcMoveGoals (glm::vec3 goal, glm::vec3* goalList);
 
-		long calcJumpGoals (Stuff::Vector3D goal, Stuff::Vector3D* goalList, GameObjectPtr DFATarget = NULL);
+		long calcJumpGoals (glm::vec3 goal, glm::vec3* goalList, GameObjectPtr DFATarget = NULL);
 
 		//----------------
 		// Tactical Orders
 
-		virtual long handleTacticalOrder (TacticalOrder tacOrder, long priority, Stuff::Vector3D* jumpGoalList = NULL, bool queueGroupOrder = false);
+		virtual long handleTacticalOrder (TacticalOrder tacOrder, long priority, glm::vec3* jumpGoalList = NULL, bool queueGroupOrder = false);
 
-		long orderMoveToPoint (bool setTacOrder, long origin, Stuff::Vector3D location, unsigned long params);
+		long orderMoveToPoint (bool setTacOrder, long origin, glm::vec3 location, unsigned long params);
 
 		long orderMoveToObject (bool setTacOrder, long origin, GameObjectPtr target, long fromArea, unsigned long params);
 
@@ -185,7 +185,7 @@ class MoverGroup {
 
 		long orderAttackObject (long origin, GameObjectPtr target, long attackType, long attackMethod, long attackRange, long aimLocation, long fromArea, unsigned long params);
 
-		long orderWithdraw (long origin, Stuff::Vector3D location);
+		long orderWithdraw (long origin, glm::vec3 location);
 
 		long orderEject (long origin);
 
@@ -203,14 +203,14 @@ class MoverGroup {
 
 		void handleMateFiredWeapon (unsigned long mateWID);
 
-		static void sortMovers (long numMoversInGroup, MoverPtr* moverList, Stuff::Vector3D dest);
+		static void sortMovers (long numMoversInGroup, MoverPtr* moverList, glm::vec3 dest);
 
-		static long calcMoveGoals (Stuff::Vector3D goal, long numMovers, Stuff::Vector3D* goalList);
+		static long calcMoveGoals (glm::vec3 goal, long numMovers, glm::vec3* goalList);
 
 		// wolfman-MC2X's formations: goalList holds calcMoveGoals' goals on entry
-		static long calcFormationGoals (long kind, Stuff::Vector3D goal, long numMovers, MoverPtr* movers, Stuff::Vector3D* goalList);
+		static long calcFormationGoals (long kind, glm::vec3 goal, long numMovers, MoverPtr* movers, glm::vec3* goalList);
 
-		static long calcJumpGoals (Stuff::Vector3D goal, long numMovers, Stuff::Vector3D* goalList, GameObjectPtr DFATarget);
+		static long calcJumpGoals (glm::vec3 goal, long numMovers, glm::vec3* goalList, GameObjectPtr DFATarget);
 
 		//----------------
 		// Save Load

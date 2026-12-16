@@ -764,7 +764,7 @@ class TG_Shape
 
 	public:
 		//Matrices used to transform the shapes.
-		static Stuff::LinearMatrix4D 	*s_cameraOrigin;	//the camera's own matrix (Stuff until the cameras convert)
+		static const glm::mat4	*s_cameraOrigin;	//the camera's own matrix
 		static glm::mat4			s_worldToClip;
 		static TG_LightPtr				*s_listOfLights;		//List passed in a transform time
 		static DWORD					s_numLights;
@@ -845,7 +845,7 @@ class TG_Shape
 		//This function sets up the camera Matrices for this TG_Shape to transform
 		//itself with.  These matrices are static and only need to be set once per
 		//render pass if the camera does not change for that pass.
-		static void SetCameraMatrices (Stuff::LinearMatrix4D *camOrigin, Stuff::Matrix4D *camToClip);
+		static void SetCameraMatrices (const glm::mat4 *camOrigin, const glm::mat4 *camToClip);
 
 		static void SetViewport (float mulX, float mulY, float addX, float addY);
 

@@ -53,7 +53,7 @@
 #include"userinput.h"
 #endif
 #include "Gates/gate.h"
-#include "math/stuff_glm_bridge.h"
+#include "math/mc2_xform.h"
 
 extern void AG_ellipse_draw(PANE *pane, LONG xc, LONG yc, LONG width, LONG height, LONG color);
 extern void AG_ellipse_fill(PANE *pane, LONG xc, LONG yc, LONG width, LONG height, LONG color);
@@ -427,12 +427,12 @@ long Camera::init (FitIniFilePtr cameraFile )
 		numTerrainLights = 0;
 	}
 	
-  	Stuff::LinearMatrix4D lightToWorldMatrix;
+  	glm::mat4 lightToWorldMatrix;
 	
-	lightToWorldMatrix.BuildTranslation(Stuff::Point3D(0.0,0.0,0.0));
-	lightToWorldMatrix.BuildRotation(Stuff::EulerAngles(lightPitch * DEGREES_TO_RADS, (lightYaw + 135.0) * DEGREES_TO_RADS, 0.0f));
+	mc2::math::buildTranslation(lightToWorldMatrix, glm::vec3(0.0,0.0,0.0));
+	mc2::math::buildRotation(lightToWorldMatrix, mc2::math::Euler(lightPitch * DEGREES_TO_RADS, (lightYaw + 135.0) * DEGREES_TO_RADS, 0.0f));
 	
-	worldLights[0]->SetLightToWorld(mc2::math::toGlm(lightToWorldMatrix));
+	worldLights[0]->SetLightToWorld(lightToWorldMatrix);
 
 	//---------------------------------------------------------
 	// Second light is ambient.
@@ -613,7 +613,7 @@ void Camera::getClosestVertex (Stuff::Vector2DOf<long> &screenPos, long &row, lo
 
 //---------------------------------------------------------------------------
 
-inline void mapTileCellToWorldPos (long tileR, long tileC, long cellR, long cellC, Stuff::Vector3D& worldPos) {
+inline void mapTileCellToWorldPos (long tileR, long tileC, long cellR, long cellC, glm::vec3& worldPos) {
 
 	worldPos.x = Terrain::tileColToWorldCoord[tileC] + Terrain::cellToWorldCoord[cellC] + Terrain::halfWorldUnitsPerCell;
 	worldPos.y = Terrain::tileRowToWorldCoord[tileR] - Terrain::cellToWorldCoord[cellR] - Terrain::halfWorldUnitsPerCell;
@@ -622,7 +622,7 @@ inline void mapTileCellToWorldPos (long tileR, long tileC, long cellR, long cell
 
 //---------------------------------------------------------------------------
 
-inline void mapCellToWorldPos (long cellR, long cellC, Stuff::Vector3D& worldPos) {
+inline void mapCellToWorldPos (long cellR, long cellC, glm::vec3& worldPos) {
 
 	worldPos.x = Terrain::cellColToWorldCoord[cellC] + Terrain::halfWorldUnitsPerCell;
 	worldPos.y = Terrain::cellRowToWorldCoord[cellR] - Terrain::halfWorldUnitsPerCell;
@@ -634,7 +634,7 @@ inline bool overThisTile (TerrainQuadPtr tile, long mouseX, long mouseY)
 {
 	if (tile)
 	{
-		Stuff::Point3D v0,v1,v2;
+		glm::vec3 v0,v1,v2;
 		v0.x = tile->vertices[0]->px;
 		v0.y = tile->vertices[0]->py;
 		
@@ -665,10 +665,10 @@ inline bool overThisTile (TerrainQuadPtr tile, long mouseX, long mouseY)
 		//
 		// Dx is the same sign for each line as the correct sign for clockwise or counterclockwise vertices!
 		//
-		Stuff::Vector3D line1;
-		Stuff::Vector3D line2;
-		line1.Subtract(v0,v1);
-		line2.Subtract(v1,v2);
+		glm::vec3 line1;
+		glm::vec3 line2;
+		line1 = v0 - v1;
+		line2 = v1 - v2;
 		
 		float order = line2.x * line1.y - line1.x * line2.y;
 		order = sign2(order);
@@ -722,8 +722,8 @@ inline bool overThisTile (TerrainQuadPtr tile, long mouseX, long mouseY)
 		//
 		// Dx is the same sign for each line as the correct sign for clockwise or counterclockwise vertices!
 		//
-		line1.Subtract(v0,v1);
-		line2.Subtract(v1,v2);
+		line1 = v0 - v1;
+		line2 = v1 - v2;
 		
 		order = line2.x * line1.y - line1.x * line2.y;
 		order = sign2(order);
@@ -751,7 +751,7 @@ inline bool overThisTile (TerrainQuadPtr tile, long mouseX, long mouseY)
 }
 		
 //---------------------------------------------------------------------------
-unsigned long Camera::inverseProject (Stuff::Vector2DOf<long> &screenPos, Stuff::Vector3D &point)
+unsigned long Camera::inverseProject (Stuff::Vector2DOf<long> &screenPos, glm::vec3 &point)
 {
 	if (turn < 4)
 	{
@@ -919,7 +919,7 @@ unsigned long Camera::inverseProject (Stuff::Vector2DOf<long> &screenPos, Stuff:
 		// closest vertex
 		float dis = 999999999.f;
 		int closeRow = 0, closeCol = 0;
-		Stuff::Vector3D tmpWorld;
+		glm::vec3 tmpWorld;
 		Stuff::Vector4D tmpScreen;
 		
 		/*for ( int column = 0; column < land->realVerticesMapSide; column += land->realVerticesMapSide - 1 )
@@ -978,16 +978,16 @@ void Camera::updateGoalVelocity (void)
 {
 	if (goalVelTime > 0.0)
 	{
-		Stuff::Vector3D velDiff;
-		velDiff.Subtract(goalVelocity,velocity);
-		velDiff /= goalVelTime;
+		glm::vec3 velDiff;
+		velDiff = goalVelocity - velocity;
+		velDiff = mc2::math::divide(velDiff, goalVelTime);
 		velDiff *= frameLength;
 		goalVelTime -= frameLength;
 
 		if (goalVelTime < 0.0)
 			velocity = goalVelocity;
 		else
-			velocity.Add(velocity,velDiff);
+			velocity = velocity + velDiff;
 	}
 	else
 	{
@@ -1065,12 +1065,12 @@ void Camera::updateGoalRotation (void)
 }
 
 //---------------------------------------------------------------------------
-void Camera::updateGoalPosition (Stuff::Vector3D &pos)
+void Camera::updateGoalPosition (glm::vec3 &pos)
 {
 	if (goalPosTime > 0.0)
 	{
-		Stuff::Vector3D posDiff;
-		posDiff.Subtract(goalPosition,pos);
+		glm::vec3 posDiff;
+		posDiff = goalPosition - pos;
 		//sebi
 		//posDiff /= goalPosTime;
 		//posDiff *= frameLength;
@@ -1080,7 +1080,7 @@ void Camera::updateGoalPosition (Stuff::Vector3D &pos)
 		if (goalPosTime < 0.0f)
 			pos = goalPosition;
 		else
-			pos.Add(position,posDiff);
+			pos = position + posDiff;
 	}
 	else
 	{
@@ -1414,10 +1414,10 @@ void Camera::updateDaylight (bool bInitialize)
 		lightGreen = fLightGreen;
 		lightBlue = fLightBlue;
 
-		Stuff::LinearMatrix4D lightToWorldMatrix;
-		lightToWorldMatrix.BuildTranslation(Stuff::Point3D(0.0f,0.0f,0.0f));
-		lightToWorldMatrix.BuildRotation(Stuff::EulerAngles(lightPitch * DEGREES_TO_RADS, (lightYaw + 135.0) * DEGREES_TO_RADS, 0.0f));
-		worldLights[0]->SetLightToWorld(mc2::math::toGlm(lightToWorldMatrix));
+		glm::mat4 lightToWorldMatrix;
+		mc2::math::buildTranslation(lightToWorldMatrix, glm::vec3(0.0f,0.0f,0.0f));
+		mc2::math::buildRotation(lightToWorldMatrix, mc2::math::Euler(lightPitch * DEGREES_TO_RADS, (lightYaw + 135.0) * DEGREES_TO_RADS, 0.0f));
+		worldLights[0]->SetLightToWorld(lightToWorldMatrix);
 
 		/* In the real world, fog color is generally varies with the ambient color, but in our
 		game fog color more reflects "sky color near the horizon" */
@@ -1553,7 +1553,7 @@ long Camera::update (void)
 	lightDirection.y = sin((lightYaw + 45.0f) * DEGREES_TO_RADS);
 	lightDirection.z = sin(lightPitch * DEGREES_TO_RADS);
 
-	lightDirection.Normalize(lightDirection);
+	lightDirection = glm::normalize(lightDirection);
 
 	//If we are not transitioning, we need to set the night/day flags and factors.
 	//If we ARE transitioning, they have already been set in updateDaylight!
@@ -1608,7 +1608,7 @@ long Camera::update (void)
  	//--------------------------------------------------
 	// Camera Scripting Here.
 	// Basically, update anything we have to do.
-	Stuff::Vector3D newPosition = position;
+	glm::vec3 newPosition = position;
 	
 	//------------------
 	// Velocity Update
@@ -1618,7 +1618,7 @@ long Camera::update (void)
 		(velocity.y != 0.0) ||
 		(velocity.z != 0.0))
 	{
-		Stuff::Vector3D posOffset;
+		glm::vec3 posOffset;
 		posOffset = velocity;
 		posOffset *= frameLength;
 		
@@ -1725,7 +1725,7 @@ void Camera::renderWorld (void)
 
 	// eyeParallax (see overlayShiftX), measured on the point the camera looks
 	// at (getPosition()); projectZ's screen w is never 0
-	Stuff::Vector3D reference = getPosition();
+	glm::vec3 reference = getPosition();
 	Stuff::Vector4D gameScreen;
 	projectZ(reference,gameScreen);
 
@@ -1735,8 +1735,8 @@ void Camera::renderWorld (void)
 	if (vrEyes)
 	{
 		gameClipToWorld = clipToWorld;
-		gameClipX = cameraToClip(LEFT_AXIS,LEFT_AXIS);
-		gameClipY = cameraToClip(UP_AXIS,UP_AXIS);
+		gameClipX = mc2::math::at(cameraToClip, LEFT_AXIS, LEFT_AXIS);
+		gameClipY = mc2::math::at(cameraToClip, UP_AXIS, UP_AXIS);
 	}
 
 	auto setEye = [&](int eyeIndex)
@@ -1745,7 +1745,7 @@ void Camera::renderWorld (void)
 		eyeOffset = stereo::eyeOffset(eyeIndex, separation);
 		calculateProjectionConstants();
 		if (vrEye)
-			gameToEyeClip.Multiply(gameClipToWorld, worldToClip);
+			gameToEyeClip = gameClipToWorld * worldToClip;
 		TG_Shape::SetCameraMatrices(&cameraOrigin,&cameraToClip);
 		if (land)
 			land->projectForEye(vrEye != NULL);		//a VR eye: signed w, the GPU clips near ground
@@ -1809,8 +1809,8 @@ bool Camera::overlayToEye (const Stuff::Vector4D& anchor, float& x, float& y)
 	const float eyeRhw = 1.0f / eyeClip.w;
 	const float eyeX = (eyeClip.x * eyeRhw) * viewMulX + viewAddX;
 	const float eyeY = (eyeClip.y * eyeRhw) * viewMulY + viewAddY;
-	const float scaleX = (cameraToClip(LEFT_AXIS,LEFT_AXIS) * fabs(eyeRhw)) / (gameClipX * anchor.w);
-	const float scaleY = (cameraToClip(UP_AXIS,UP_AXIS) * fabs(eyeRhw)) / (gameClipY * anchor.w);
+	const float scaleX = (mc2::math::at(cameraToClip, LEFT_AXIS, LEFT_AXIS) * fabs(eyeRhw)) / (gameClipX * anchor.w);
+	const float scaleY = (mc2::math::at(cameraToClip, UP_AXIS, UP_AXIS) * fabs(eyeRhw)) / (gameClipY * anchor.w);
 
 	x = eyeX + (x - anchor.x) * scaleX;
 	y = eyeY + (y - anchor.y) * scaleY;
@@ -1900,7 +1900,7 @@ void Camera::updateLights()
 			if (light->lightType == TG_LIGHT_TERRAIN)
 			{
 				Stuff::Vector4D dummy;
-				light->active = projectZ(mc2::math::toVector3D(light->position),dummy);
+				light->active = projectZ(light->position,dummy);
 				if (light->active)
 				{
 					if (terrainLightCalc)
@@ -1926,7 +1926,7 @@ void Camera::updateLights()
 			if (light->lightType >= TG_LIGHT_POINT && light->lightType < TG_LIGHT_TERRAIN)
 			{
 				Stuff::Vector4D dummy;
-				light->active = projectZ(mc2::math::toVector3D(light->position),dummy);
+				light->active = projectZ(light->position,dummy);
 				activeLights[numActiveLights++] = light;
 				terrainLights[numTerrainLights++] = light;
 			}
@@ -1941,7 +1941,7 @@ void Camera::updateLights()
 // around this frame's terrain vertices (same world coords as the vertices:
 // vx, vy, elevation). A light out of range of the box is out of range of
 // every vertex in it, so the lighting is unchanged.
-void Camera::cullTerrainLights (const Stuff::Vector3D &boxMin, const Stuff::Vector3D &boxMax)
+void Camera::cullTerrainLights (const glm::vec3 &boxMin, const glm::vec3 &boxMax)
 {
 	numNearTerrainLights = 0;
 	for (long i=0;i<numTerrainLights;i++)
@@ -1988,7 +1988,7 @@ float point1 = 0.000001f;
 // a REAL W and Z are passed in.  Will see if there's was a to better interpolate those.
 // More then accurate enough for the TacMap at present.  Really improves frameRate ALOT!
 // -fs
-void Camera::inverseProjectZ (Stuff::Vector4D &screen, Stuff::Vector3D &point)
+void Camera::inverseProjectZ (Stuff::Vector4D &screen, glm::vec3 &point)
 {
 	if (!usePerspective)
 	{
@@ -2056,11 +2056,11 @@ void Camera::inverseProjectZ (Stuff::Vector4D &screen, Stuff::Vector3D &point)
 }
 
 //---------------------------------------------------------------------------
-void Camera::projectCamera (Stuff::Vector3D &point)
+void Camera::projectCamera (glm::vec3 &point)
 {
 	//--------------------------------------------------------------------
 	// This is already in -x,z,y reference frame.
-	point *= worldToCameraMatrix;
+	point = mc2::math::transformVector(point, worldToCameraMatrix);
 }
  
 //------------------------------------------------------------------------------
@@ -2088,25 +2088,25 @@ void Camera::setOrthogonal(void)
 		// X, Y, and Z axis values (when divided by W) will all be between 0 and 1
 		//------------------------------------------------------------------------
 		//
-		cameraToClip(LEFT_AXIS, LEFT_AXIS) = 1.0f / (left_clip-right_clip);
-		cameraToClip(LEFT_AXIS, UP_AXIS) = 0.0f;
-		cameraToClip(LEFT_AXIS, FORWARD_AXIS) = 0.0f;
-		cameraToClip(LEFT_AXIS, 3) = 0.0f;
+		mc2::math::at(cameraToClip, LEFT_AXIS, LEFT_AXIS) = 1.0f / (left_clip-right_clip);
+		mc2::math::at(cameraToClip, LEFT_AXIS, UP_AXIS) = 0.0f;
+		mc2::math::at(cameraToClip, LEFT_AXIS, FORWARD_AXIS) = 0.0f;
+		mc2::math::at(cameraToClip, LEFT_AXIS, 3) = 0.0f;
 
-		cameraToClip(UP_AXIS, LEFT_AXIS) = 0.0f;
-		cameraToClip(UP_AXIS, UP_AXIS) = 1.0f / (top_clip-bottom_clip);
-		cameraToClip(UP_AXIS, FORWARD_AXIS) = 0.0f;
-		cameraToClip(UP_AXIS, 3) = 0.0f;
+		mc2::math::at(cameraToClip, UP_AXIS, LEFT_AXIS) = 0.0f;
+		mc2::math::at(cameraToClip, UP_AXIS, UP_AXIS) = 1.0f / (top_clip-bottom_clip);
+		mc2::math::at(cameraToClip, UP_AXIS, FORWARD_AXIS) = 0.0f;
+		mc2::math::at(cameraToClip, UP_AXIS, 3) = 0.0f;
 
-		cameraToClip(FORWARD_AXIS, LEFT_AXIS) = 0.0;
-		cameraToClip(FORWARD_AXIS, UP_AXIS) = 0.0;
-		cameraToClip(FORWARD_AXIS, FORWARD_AXIS) = 1.0f / (far_clip-near_clip);
-		cameraToClip(FORWARD_AXIS, 3) = 0.0;
+		mc2::math::at(cameraToClip, FORWARD_AXIS, LEFT_AXIS) = 0.0;
+		mc2::math::at(cameraToClip, FORWARD_AXIS, UP_AXIS) = 0.0;
+		mc2::math::at(cameraToClip, FORWARD_AXIS, FORWARD_AXIS) = 1.0f / (far_clip-near_clip);
+		mc2::math::at(cameraToClip, FORWARD_AXIS, 3) = 0.0;
 
-		cameraToClip(3, LEFT_AXIS) = -right_clip / (left_clip-right_clip);
-		cameraToClip(3, UP_AXIS) = -bottom_clip / (top_clip-bottom_clip);
-		cameraToClip(3, FORWARD_AXIS) = -near_clip / (far_clip-near_clip);
-		cameraToClip(3, 3) = 1.0f;
+		mc2::math::at(cameraToClip, 3, LEFT_AXIS) = -right_clip / (left_clip-right_clip);
+		mc2::math::at(cameraToClip, 3, UP_AXIS) = -bottom_clip / (top_clip-bottom_clip);
+		mc2::math::at(cameraToClip, 3, FORWARD_AXIS) = -near_clip / (far_clip-near_clip);
+		mc2::math::at(cameraToClip, 3, 3) = 1.0f;
 	}
 	else
 	{
@@ -2145,25 +2145,25 @@ void Camera::setOrthogonal(void)
 		// X, Y, and Z axis values (when divided by W) will all be between 0 and 1
 		//------------------------------------------------------------------------
 		//
-		cameraToClip(LEFT_AXIS, LEFT_AXIS) = near_clip * horizontal_range;
-		cameraToClip(LEFT_AXIS, UP_AXIS) = 0.0f;
-		cameraToClip(LEFT_AXIS, FORWARD_AXIS) = 0.0f;
-		cameraToClip(LEFT_AXIS, 3) = 0.0f;
+		mc2::math::at(cameraToClip, LEFT_AXIS, LEFT_AXIS) = near_clip * horizontal_range;
+		mc2::math::at(cameraToClip, LEFT_AXIS, UP_AXIS) = 0.0f;
+		mc2::math::at(cameraToClip, LEFT_AXIS, FORWARD_AXIS) = 0.0f;
+		mc2::math::at(cameraToClip, LEFT_AXIS, 3) = 0.0f;
 	
-		cameraToClip(UP_AXIS, LEFT_AXIS) = 0.0f;
-		cameraToClip(UP_AXIS, UP_AXIS) = near_clip * vertical_range;
-		cameraToClip(UP_AXIS, FORWARD_AXIS) = 0.0f;
-		cameraToClip(UP_AXIS, 3) = 0.0f;
+		mc2::math::at(cameraToClip, UP_AXIS, LEFT_AXIS) = 0.0f;
+		mc2::math::at(cameraToClip, UP_AXIS, UP_AXIS) = near_clip * vertical_range;
+		mc2::math::at(cameraToClip, UP_AXIS, FORWARD_AXIS) = 0.0f;
+		mc2::math::at(cameraToClip, UP_AXIS, 3) = 0.0f;
 	
-		cameraToClip(FORWARD_AXIS, LEFT_AXIS) = -right_clip * horizontal_range;
-		cameraToClip(FORWARD_AXIS, UP_AXIS) = -bottom_clip * vertical_range;
-		cameraToClip(FORWARD_AXIS, FORWARD_AXIS) = far_clip * depth_range;
-		cameraToClip(FORWARD_AXIS, 3) = 1.0f;
+		mc2::math::at(cameraToClip, FORWARD_AXIS, LEFT_AXIS) = -right_clip * horizontal_range;
+		mc2::math::at(cameraToClip, FORWARD_AXIS, UP_AXIS) = -bottom_clip * vertical_range;
+		mc2::math::at(cameraToClip, FORWARD_AXIS, FORWARD_AXIS) = far_clip * depth_range;
+		mc2::math::at(cameraToClip, FORWARD_AXIS, 3) = 1.0f;
 	
-		cameraToClip(3, LEFT_AXIS) = 0.0f;
-		cameraToClip(3, UP_AXIS) = 0.0f;
-		cameraToClip(3, FORWARD_AXIS) = -far_clip * near_clip * depth_range;
-		cameraToClip(3, 3) = 0.0f;
+		mc2::math::at(cameraToClip, 3, LEFT_AXIS) = 0.0f;
+		mc2::math::at(cameraToClip, 3, UP_AXIS) = 0.0f;
+		mc2::math::at(cameraToClip, 3, FORWARD_AXIS) = -far_clip * near_clip * depth_range;
+		mc2::math::at(cameraToClip, 3, 3) = 0.0f;
 	}
 }
 
@@ -2197,14 +2197,14 @@ bool freeCamera = mc2::gate::get<"MC2_FREE_CAMERA">();
 // horizon looks up at the mechs. Other cameras ignore it.
 float cameraLookHeight = 0.0f;
 extern float	worldUnitsPerMeter;
-Stuff::Vector3D actualPosition;
+glm::vec3 actualPosition;
 
 #define MOVE_IN_INC			50.0f
 #define ELEVATION_BUFFER	125.0f
 #define ANGLE_UP_INC		0.25f
 
 //-----------------------------------------------------------------------------------------------
-bool CameraLineOfSight (Stuff::Vector3D position, Stuff::Vector3D targetPosition) 
+bool CameraLineOfSight (glm::vec3 position, glm::vec3 targetPosition) 
 {
 	int posCellR, posCellC;
 	int tarCellR, tarCellC;
@@ -2220,9 +2220,9 @@ bool CameraLineOfSight (Stuff::Vector3D position, Stuff::Vector3D targetPosition
 	// Check is really simple.
 	// Find deltaCellRow and deltaCellCol and iterate over them from source to dest.
 	// If the magic line ever goes BELOW the terrainElevation PLUS localElevation return false.
-	Stuff::Vector3D startPos, endPos;
-	startPos.Zero();
-	endPos.Zero();
+	glm::vec3 startPos, endPos;
+	startPos = glm::vec3(0.0f);
+	endPos = glm::vec3(0.0f);
 	
 	int tCellRow = tarCellR, tCellCol = tarCellC;
 	int mCellRow = posCellR, mCellCol = posCellC;
@@ -2233,13 +2233,13 @@ bool CameraLineOfSight (Stuff::Vector3D position, Stuff::Vector3D targetPosition
 //	land->getCellPos(mCellRow,mCellCol,startPos);
 //	startPos.z = position.z;
 
-	Stuff::Vector3D deltaCellVec;
+	glm::vec3 deltaCellVec;
 	deltaCellVec.y = tCellRow - mCellRow;
 	deltaCellVec.x = tCellCol - mCellCol;
 	deltaCellVec.z = 0.0f;
 	float startHeight = startPos.z;
 	
-	float length = deltaCellVec.GetApproximateLength();
+	float length = glm::length(deltaCellVec);
 	
 	if (length > Stuff::SMALL)
 	{
@@ -2256,9 +2256,9 @@ bool CameraLineOfSight (Stuff::Vector3D position, Stuff::Vector3D targetPosition
 		float endCellRow = tCellRow;
 		float endCellCol = tCellCol;
 		
-		Stuff::Vector3D currentPos = startPos;
-		Stuff::Vector3D dist;
-		dist.Subtract(endPos,currentPos);
+		glm::vec3 currentPos = startPos;
+		glm::vec3 dist;
+		dist = endPos - currentPos;
 		
 		bool colDone = false, rowDone = false;
 		while (!colDone || !rowDone)
@@ -2304,16 +2304,16 @@ bool CameraLineOfSight (Stuff::Vector3D position, Stuff::Vector3D targetPosition
 // VR: a camera matrix as vr_eye sees it. The rows of cameraOrigin are the
 // camera's axes in world space: as projectZ maps them, LEFT_AXIS is screen
 // left, UP_AXIS screen down and FORWARD_AXIS forward.
-static vr_eye::Basis basisOf (const Stuff::LinearMatrix4D &origin)
+static vr_eye::Basis basisOf (const glm::mat4 &origin)
 {
 	vr_eye::Basis basis;
 	for (int c=0;c<3;c++)
 	{
-		basis.x[c] = origin(LEFT_AXIS,c);
-		basis.y[c] = origin(UP_AXIS,c);
-		basis.z[c] = origin(FORWARD_AXIS,c);
+		basis.x[c] = mc2::math::at(origin, LEFT_AXIS, c);
+		basis.y[c] = mc2::math::at(origin, UP_AXIS, c);
+		basis.z[c] = mc2::math::at(origin, FORWARD_AXIS, c);
 	}
-	Stuff::Point3D position(origin);
+	const glm::vec3 position = mc2::math::getTranslation(origin);
 	basis.position[0] = position.x;
 	basis.position[1] = position.y;
 	basis.position[2] = position.z;
@@ -2325,7 +2325,7 @@ static vr_eye::Basis basisOf (const Stuff::LinearMatrix4D &origin)
 // pointer are in the table's frame, whose centre is the point the camera looks
 // at, on the ground, and whose forward is the camera's heading. The basis the
 // head is put on is the game camera's, moved there.
-vr_eye::Basis Camera::vrBaseFor (const Stuff::LinearMatrix4D &origin)
+vr_eye::Basis Camera::vrBaseFor (const glm::mat4 &origin)
 {
 	vr_eye::Basis basis = basisOf(origin);
 	if (vrTable && gos_GetVRTabletop())
@@ -2358,17 +2358,17 @@ void Camera::setCameraOrigin (void)
 		//Parallel Projection
 		cameraDirection.range = -3000.0f;
 		//cameraDirection.pitch = cameraDirection.pitch;
-		cameraOrigin.BuildRotation(Stuff::EulerAngles(cameraDirection.pitch, cameraDirection.yaw, 0.0f));
+		mc2::math::buildRotation(cameraOrigin, mc2::math::Euler(cameraDirection.pitch, cameraDirection.yaw, 0.0f));
 
-		Stuff::Point3D translation = mc2::math::toPoint3D(mc2::math::polarToVector(cameraDirection));
+		glm::vec3 translation = mc2::math::polarToVector(cameraDirection);
 
 		translation.x -= cameraShift.x;
 		translation.z += cameraShift.y;
 		translation.y += cameraShiftZ;
 
-		cameraOrigin.BuildTranslation(translation);
+		mc2::math::buildTranslation(cameraOrigin, translation);
 		
-		lookVector.Normalize(translation);
+		lookVector = glm::normalize(translation);
 	}
 	else
 	{
@@ -2430,12 +2430,12 @@ void Camera::setCameraOrigin (void)
 		{
 			cameraDirection.range = localAltitude;
 			cameraDirection.pitch = -localAngle * DEGREES_TO_RADS;
-			cameraOrigin.BuildRotation(Stuff::EulerAngles(cameraDirection.pitch, cameraDirection.yaw, 0.0f));
+			mc2::math::buildRotation(cameraOrigin, mc2::math::Euler(cameraDirection.pitch, cameraDirection.yaw, 0.0f));
 	
-			Stuff::Point3D translation = mc2::math::toPoint3D(mc2::math::polarToVector(cameraDirection));
+			glm::vec3 translation = mc2::math::polarToVector(cameraDirection);
 			lookVector = translation;
-			lookVector.Normalize(lookVector);
-			lookVector.Negate(lookVector);
+			lookVector = glm::normalize(lookVector);
+			lookVector = -lookVector;
 			
 			translation.x += -cameraShift.x;
 			translation.z += cameraShift.y;
@@ -2478,14 +2478,14 @@ void Camera::setCameraOrigin (void)
 				else
 				{
 					isOKView = true;
-					cameraOrigin.BuildTranslation(translation);
+					mc2::math::buildTranslation(cameraOrigin, translation);
 					physicalPos = translation;
 				}
 			}
 			else
 			{
 				isOKView = true;
-				cameraOrigin.BuildTranslation(translation);
+				mc2::math::buildTranslation(cameraOrigin, translation);
 				physicalPos = translation;
 			}
 		}
@@ -2498,11 +2498,10 @@ void Camera::setCameraOrigin (void)
 	// -eyeOffset (with +eyeOffset the eyes came out swapped on a screenshot).
 	if (eyeOffset != 0.0f)
 	{
-		Stuff::UnitVector3D right;
-		cameraOrigin.GetLocalRightInWorld(&right);
-		Stuff::Point3D eyePosition(cameraOrigin);
-		eyePosition.AddScaled(eyePosition, right, -eyeOffset);
-		cameraOrigin.BuildTranslation(eyePosition);
+		const glm::vec3 right = mc2::math::localRightInWorld(cameraOrigin);
+		glm::vec3 eyePosition = mc2::math::getTranslation(cameraOrigin);
+		eyePosition = eyePosition + right * -eyeOffset;
+		mc2::math::buildTranslation(cameraOrigin, eyePosition);
 	}
 
 	//------------------------------------------------------------
@@ -2518,11 +2517,11 @@ void Camera::setCameraOrigin (void)
 			worldUnitsPerMeter * gos_GetVRWorldScale(), gos_GetVRKeepGamePitch());
 		for (int c=0;c<3;c++)
 		{
-			cameraOrigin(LEFT_AXIS,c) = eye.x[c];
-			cameraOrigin(UP_AXIS,c) = eye.y[c];
-			cameraOrigin(FORWARD_AXIS,c) = eye.z[c];
+			mc2::math::at(cameraOrigin, LEFT_AXIS, c) = eye.x[c];
+			mc2::math::at(cameraOrigin, UP_AXIS, c) = eye.y[c];
+			mc2::math::at(cameraOrigin, FORWARD_AXIS, c) = eye.z[c];
 		}
-		cameraOrigin.BuildTranslation(Stuff::Point3D(eye.position[0],eye.position[1],eye.position[2]));
+		mc2::math::buildTranslation(cameraOrigin, glm::vec3(eye.position[0],eye.position[1],eye.position[2]));
 	}
 	// VR: the game camera itself, outside the eyes' passes, looks where the
 	// head does (planning/future-features/VR-HEAD-CAMERA.md): the picture is the
@@ -2536,9 +2535,9 @@ void Camera::setCameraOrigin (void)
 		const vr_eye::Basis follow = vr_eye::followHead(basisOf(cameraOrigin), worldUp, vrHead, gos_GetVRKeepGamePitch());
 		for (int c=0;c<3;c++)
 		{
-			cameraOrigin(LEFT_AXIS,c) = follow.x[c];
-			cameraOrigin(UP_AXIS,c) = follow.y[c];
-			cameraOrigin(FORWARD_AXIS,c) = follow.z[c];
+			mc2::math::at(cameraOrigin, LEFT_AXIS, c) = follow.x[c];
+			mc2::math::at(cameraOrigin, UP_AXIS, c) = follow.y[c];
+			mc2::math::at(cameraOrigin, FORWARD_AXIS, c) = follow.z[c];
 		}
 		float view[3], i[3], j[3], k[3];
 		vr_eye::viewDirection(follow, view);
@@ -2553,14 +2552,12 @@ void Camera::setCameraOrigin (void)
 
 	//------------------------------------------------------------
 	// DO Exactly what MLR does to create its Internal Matrices.
-	Stuff::LinearMatrix4D cameraToWorldMatrix(cameraOrigin);
-																  
-	mc2::math::invert(worldToCameraMatrix, cameraToWorldMatrix);
+	worldToCameraMatrix = mc2::math::asAffine(glm::inverse(cameraOrigin));
 
-	worldToClip.Multiply(worldToCameraMatrix, cameraToClip);
+	worldToClip = mc2::math::multiplyAffineFull(worldToCameraMatrix, cameraToClip);
 	
 	if (usePerspective)
-		mc2::math::invert(clipToWorld, worldToClip);
+		clipToWorld = glm::inverse(worldToClip);
 }
 
 //---------------------------------------------------------------------------
@@ -2569,7 +2566,7 @@ void Camera::setCameraOrigin (void)
 // the head-tracked eyes are (vr_eye::eyeBasis). Call with the game camera in
 // place (outside an eye's pass). unitsPerMetre: world units per real metre.
 bool Camera::vrRayToWorld (const float xrPosition[3], const float xrOrientation[4],
-	Stuff::Vector3D &origin, Stuff::Vector3D &direction, float &unitsPerMetre)
+	glm::vec3 &origin, glm::vec3 &direction, float &unitsPerMetre)
 {
 	if (vrEye)
 		return false;
@@ -2615,7 +2612,7 @@ void Camera::calculateProjectionConstants (void)
 	
 	if (usePerspective)
 	{
-		float oneOverResMag = screenResolution.GetLength();
+		float oneOverResMag = glm::length(screenResolution);
 		if (oneOverResMag > Stuff::SMALL)
 			oneOverResMag = 1.0f / oneOverResMag;
 
@@ -2624,7 +2621,7 @@ void Camera::calculateProjectionConstants (void)
 		
 		cameraFrame.reset_to_world_frame();
 		
-		Stuff::Vector3D rotationVector(-projectionAngle,0.0f,cameraRotation);
+		glm::vec3 rotationVector(-projectionAngle,0.0f,cameraRotation);
 		cameraFrame.rotate(rotationVector);
 	}
 	
@@ -2658,7 +2655,7 @@ void Camera::deactivate (void)
 }
 
 //---------------------------------------------------------------------------
-void Camera::setPosition(Stuff::Vector3D newPosition, bool swoopy)
+void Camera::setPosition(glm::vec3 newPosition, bool swoopy)
 {
 	position = newPosition;
 
@@ -2718,18 +2715,18 @@ void Camera::setPosition(Stuff::Vector3D newPosition, bool swoopy)
 	float zoomInClip = 375.0;
 	float MAX_CORNER_DISTANCE = 1300.0;
 	
-	Stuff::Vector3D cornerPos1(maxVisual,0,0), cornerPos2(0,maxVisual,0), cornerPos3(-maxVisual,0,0), cornerPos4(0,-maxVisual,0);
-	Stuff::Vector3D distance1, distance2, distance3, distance4;
+	glm::vec3 cornerPos1(maxVisual,0,0), cornerPos2(0,maxVisual,0), cornerPos3(-maxVisual,0,0), cornerPos4(0,-maxVisual,0);
+	glm::vec3 distance1, distance2, distance3, distance4;
 
-	distance1.Subtract(newPosition,cornerPos1);
-	distance2.Subtract(newPosition,cornerPos2);
-	distance3.Subtract(newPosition,cornerPos3);
-	distance4.Subtract(newPosition,cornerPos4);
+	distance1 = newPosition - cornerPos1;
+	distance2 = newPosition - cornerPos2;
+	distance3 = newPosition - cornerPos3;
+	distance4 = newPosition - cornerPos4;
 
-	float dist1 = distance1.GetLength();
-	float dist2 = distance2.GetLength();
-	float dist3 = distance3.GetLength();
-	float dist4 = distance4.GetLength();
+	float dist1 = glm::length(distance1);
+	float dist2 = glm::length(distance2);
+	float dist3 = glm::length(distance3);
+	float dist4 = glm::length(distance4);
 	
 	if (newScaleFactor <= 0.5)
 	{
@@ -3149,9 +3146,9 @@ void Camera::rotateNormal (void)
 }
 
 //---------------------------------------------------------------------------
-void Camera::movePosLeft(float amount, Stuff::Vector3D &pos)
+void Camera::movePosLeft(float amount, glm::vec3 &pos)
 {
-	Stuff::Vector3D direction;
+	glm::vec3 direction;
 	direction.x = -0.7071f;
 	direction.y = -0.7071f;
 	direction.z = 0.0;
@@ -3164,9 +3161,9 @@ void Camera::movePosLeft(float amount, Stuff::Vector3D &pos)
 }
 
 //---------------------------------------------------------------------------
-void Camera::movePosRight(float amount, Stuff::Vector3D &pos)
+void Camera::movePosRight(float amount, glm::vec3 &pos)
 {
-	Stuff::Vector3D direction;
+	glm::vec3 direction;
 	direction.x = 0.7071f;
 	direction.y = 0.7071f;
 	direction.z = 0.0;
@@ -3179,9 +3176,9 @@ void Camera::movePosRight(float amount, Stuff::Vector3D &pos)
 }
 
 //---------------------------------------------------------------------------
-void Camera::movePosUp(float amount, Stuff::Vector3D &pos)
+void Camera::movePosUp(float amount, glm::vec3 &pos)
 {
-	Stuff::Vector3D direction;
+	glm::vec3 direction;
 	direction.x = -0.7071f;
 	direction.y = 0.7071f;
 	direction.z = 0.0;
@@ -3194,9 +3191,9 @@ void Camera::movePosUp(float amount, Stuff::Vector3D &pos)
 }
 
 //---------------------------------------------------------------------------
-void Camera::movePosDown(float amount, Stuff::Vector3D &pos)
+void Camera::movePosDown(float amount, glm::vec3 &pos)
 {
-	Stuff::Vector3D direction;
+	glm::vec3 direction;
 	direction.x = 0.7071f;
 	direction.y = -0.7071f;
 	direction.z = 0.0;
@@ -3211,7 +3208,7 @@ void Camera::movePosDown(float amount, Stuff::Vector3D &pos)
 //---------------------------------------------------------------------------
 void Camera::moveLeft(float amount)
 {
-	Stuff::Vector3D direction;
+	glm::vec3 direction;
 	
 	if (!usePerspective)
 	{
@@ -3229,7 +3226,7 @@ void Camera::moveLeft(float amount)
 	OppRotate(direction,worldCameraRotation);
 	direction *= amount;
 
-	Stuff::Vector3D newPosition = position;
+	glm::vec3 newPosition = position;
 	newPosition.x += direction.x;
 	newPosition.y += direction.y;
 
@@ -3239,7 +3236,7 @@ void Camera::moveLeft(float amount)
 //---------------------------------------------------------------------------
 void Camera::moveRight(float amount)
 {
-	Stuff::Vector3D direction;
+	glm::vec3 direction;
 	
 	if (!usePerspective)
 	{
@@ -3257,7 +3254,7 @@ void Camera::moveRight(float amount)
 	OppRotate(direction,worldCameraRotation);
 	direction *= amount;
 
-	Stuff::Vector3D newPosition = position;
+	glm::vec3 newPosition = position;
 	newPosition.x += direction.x;
 	newPosition.y += direction.y;
 
@@ -3267,7 +3264,7 @@ void Camera::moveRight(float amount)
 //---------------------------------------------------------------------------
 void Camera::moveUp(float amount)
 {
-	Stuff::Vector3D direction;
+	glm::vec3 direction;
 	
 	if (!usePerspective)
 	{
@@ -3285,7 +3282,7 @@ void Camera::moveUp(float amount)
 	OppRotate(direction,worldCameraRotation);
 	direction *= amount;
 
-	Stuff::Vector3D newPosition = position;
+	glm::vec3 newPosition = position;
 	newPosition.x += direction.x;
 	newPosition.y += direction.y;
 	
@@ -3295,7 +3292,7 @@ void Camera::moveUp(float amount)
 //---------------------------------------------------------------------------
 void Camera::moveDown(float amount)
 {
-	Stuff::Vector3D direction;
+	glm::vec3 direction;
 	
 	if (!usePerspective)
 	{
@@ -3313,7 +3310,7 @@ void Camera::moveDown(float amount)
 	OppRotate(direction,worldCameraRotation);
 	direction *= amount;
 
-	Stuff::Vector3D newPosition = position;
+	glm::vec3 newPosition = position;
 	newPosition.x += direction.x;
 	newPosition.y += direction.y;
 
@@ -3328,12 +3325,12 @@ void Camera::rotateLightLeft(float amount)
 		lightYaw -= 360;
 
 	//Replace with TGL Lights
-	Stuff::LinearMatrix4D lightToWorldMatrix;
+	glm::mat4 lightToWorldMatrix;
 
-	lightToWorldMatrix.BuildTranslation(Stuff::Point3D(0.0,0.0,0.0));
-	lightToWorldMatrix.BuildRotation(Stuff::EulerAngles(lightPitch * DEGREES_TO_RADS, (lightYaw + 135.0) * DEGREES_TO_RADS, 0.0f));
+	mc2::math::buildTranslation(lightToWorldMatrix, glm::vec3(0.0,0.0,0.0));
+	mc2::math::buildRotation(lightToWorldMatrix, mc2::math::Euler(lightPitch * DEGREES_TO_RADS, (lightYaw + 135.0) * DEGREES_TO_RADS, 0.0f));
 	
-	worldLights[0]->SetLightToWorld(mc2::math::toGlm(lightToWorldMatrix));
+	worldLights[0]->SetLightToWorld(lightToWorldMatrix);
 }	
 
 //---------------------------------------------------------------------------
@@ -3344,11 +3341,11 @@ void Camera::rotateLightRight(float amount)
 		lightYaw += 360;
 
 	//Replace with TGL Lights
-	Stuff::LinearMatrix4D lightToWorldMatrix;
-	lightToWorldMatrix.BuildTranslation(Stuff::Point3D(0.0,0.0,0.0));
-	lightToWorldMatrix.BuildRotation(Stuff::EulerAngles(lightPitch * DEGREES_TO_RADS, (lightYaw + 135.0) * DEGREES_TO_RADS, 0.0f));
+	glm::mat4 lightToWorldMatrix;
+	mc2::math::buildTranslation(lightToWorldMatrix, glm::vec3(0.0,0.0,0.0));
+	mc2::math::buildRotation(lightToWorldMatrix, mc2::math::Euler(lightPitch * DEGREES_TO_RADS, (lightYaw + 135.0) * DEGREES_TO_RADS, 0.0f));
 	
-	worldLights[0]->SetLightToWorld(mc2::math::toGlm(lightToWorldMatrix));
+	worldLights[0]->SetLightToWorld(lightToWorldMatrix);
 }	
 
 //---------------------------------------------------------------------------
@@ -3359,12 +3356,12 @@ void Camera::rotateLightUp(float amount)
 		lightPitch = 90.0;
 
 	//Replace with TGL Lights
-	Stuff::LinearMatrix4D lightToWorldMatrix;
+	glm::mat4 lightToWorldMatrix;
 	
-	lightToWorldMatrix.BuildTranslation(Stuff::Point3D(0.0,0.0,0.0));
-	lightToWorldMatrix.BuildRotation(Stuff::EulerAngles(lightPitch * DEGREES_TO_RADS, (lightYaw + 135.0) * DEGREES_TO_RADS, 0.0f));
+	mc2::math::buildTranslation(lightToWorldMatrix, glm::vec3(0.0,0.0,0.0));
+	mc2::math::buildRotation(lightToWorldMatrix, mc2::math::Euler(lightPitch * DEGREES_TO_RADS, (lightYaw + 135.0) * DEGREES_TO_RADS, 0.0f));
 	
-	worldLights[0]->SetLightToWorld(mc2::math::toGlm(lightToWorldMatrix));
+	worldLights[0]->SetLightToWorld(lightToWorldMatrix);
 }	
 
 //---------------------------------------------------------------------------
@@ -3375,12 +3372,12 @@ void Camera::rotateLightDown(float amount)
 		lightPitch = 5.0f;
 
 	//Replace with TGL Lights
-	Stuff::LinearMatrix4D lightToWorldMatrix;
+	glm::mat4 lightToWorldMatrix;
 	
-	lightToWorldMatrix.BuildTranslation(Stuff::Point3D(0.0,0.0,0.0));
-	lightToWorldMatrix.BuildRotation(Stuff::EulerAngles(lightPitch * DEGREES_TO_RADS, (lightYaw + 135.0) * DEGREES_TO_RADS, 0.0f));
+	mc2::math::buildTranslation(lightToWorldMatrix, glm::vec3(0.0,0.0,0.0));
+	mc2::math::buildRotation(lightToWorldMatrix, mc2::math::Euler(lightPitch * DEGREES_TO_RADS, (lightYaw + 135.0) * DEGREES_TO_RADS, 0.0f));
 	
-	worldLights[0]->SetLightToWorld(mc2::math::toGlm(lightToWorldMatrix));
+	worldLights[0]->SetLightToWorld(lightToWorldMatrix);
 }	
 
 //---------------------------------------------------------------------------

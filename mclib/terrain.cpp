@@ -93,7 +93,7 @@ float						Terrain::oneOverWorldUnitsMapSide = 0.0f;
 long						Terrain::halfVerticesMapSide = 0;
 long						Terrain::realVerticesMapSide = 0;
 
-Stuff::Vector3D				Terrain::mapTopLeft3d;					//Calced during load.
+glm::vec3				Terrain::mapTopLeft3d;					//Calced during load.
 bool						Terrain::eyeSignedW = false;
 
 char *						Terrain::terrainName = NULL;
@@ -549,7 +549,7 @@ void Terrain::resetVisibleVertices (long maxVisibleVertices)
 }
 
 //---------------------------------------------------------------------------
-bool Terrain::IsValidTerrainPosition (const Stuff::Vector3D pos)
+bool Terrain::IsValidTerrainPosition (const glm::vec3 pos)
 {
 	float metersCheck = (Terrain::worldUnitsMapSide / 2.0f);
 
@@ -565,7 +565,7 @@ bool Terrain::IsValidTerrainPosition (const Stuff::Vector3D pos)
 }
 
 //---------------------------------------------------------------------------
-bool Terrain::IsEditorSelectTerrainPosition (const Stuff::Vector3D pos)
+bool Terrain::IsEditorSelectTerrainPosition (const glm::vec3 pos)
 {
 	float metersCheck = (Terrain::worldUnitsMapSide / 2.0f) - Terrain::worldUnitsPerVertex;
 
@@ -581,7 +581,7 @@ bool Terrain::IsEditorSelectTerrainPosition (const Stuff::Vector3D pos)
 }
 
 //---------------------------------------------------------------------------
-bool Terrain::IsGameSelectTerrainPosition (const Stuff::Vector3D pos)
+bool Terrain::IsGameSelectTerrainPosition (const glm::vec3 pos)
 {
 	float metersCheck = (Terrain::worldUnitsMapSide / 2.0f) - (Terrain::worldUnitsPerVertex * 2.0f);
 
@@ -718,7 +718,7 @@ void Terrain::destroy (void)
 	
 	worldUnitsMapSide = 0.0f;
 	
-	mapTopLeft3d.Zero();
+	mapTopLeft3d = glm::vec3(0.0f);
 		
 	numObjBlocks = 0;
 
@@ -910,11 +910,11 @@ float mostZ = -1.0f, mostW = -1.0;
 float leastWY = 0.0f, mostWY = 0.0f;
 extern bool InEditor;
 //---------------------------------------------------------------------------
-bool Terrain::isInWindow (const Stuff::Vector3D& pos)
+bool Terrain::isInWindow (const glm::vec3& pos)
 {
 	if (gos_IsVR())		//round, as drawn, and inside the square (vr_edge_fade.h)
 	{
-		const Stuff::Vector3D centre = eye->getPosition();
+		const glm::vec3 centre = eye->getPosition();
 		return vr_edge_fade::pointInCircle(visibleVerticesPerSide, worldUnitsPerVertex, pos.x - centre.x, pos.y - centre.y);
 	}
 	const float column = (pos.x - mapTopLeft3d.x) * oneOverWorldUnitsPerVertex;
@@ -937,7 +937,7 @@ void Terrain::geometry (void)
 	// Transform entire list of vertices
 	VertexPtr currentVertex = vertexList;
 
-	Stuff::Vector3D cameraPos;
+	glm::vec3 cameraPos;
 	cameraPos.x = -eye->getCameraOrigin().x;
 	cameraPos.y = eye->getCameraOrigin().z;
 	cameraPos.z = eye->getCameraOrigin().y;
@@ -953,15 +953,15 @@ void Terrain::geometry (void)
 	float hClipConstant = eye->horizontalSphereClipConstant;
 
 	// box around every vertex in the list, for Camera::cullTerrainLights()
-	Stuff::Vector3D boxMin(FLT_MAX, FLT_MAX, FLT_MAX);
-	Stuff::Vector3D boxMax(-FLT_MAX, -FLT_MAX, -FLT_MAX);
+	glm::vec3 boxMin(FLT_MAX, FLT_MAX, FLT_MAX);
+	glm::vec3 boxMax(-FLT_MAX, -FLT_MAX, -FLT_MAX);
 
 	//VR: the ground fades out before the window's edge (vr_edge_fade.h); on
 	//the tabletop it ends at the round window's tiles instead, as the fade
 	//goes to the fog colour, a misty ring over the room
 	const bool vrEdge = gos_IsVR() && !gos_GetVRTabletop();
 	const vr_edge_fade::Range vrEdgeRange = vr_edge_fade::rangeFor(visibleVerticesPerSide, worldUnitsPerVertex);
-	const Stuff::Vector3D vrEdgeCentre = eye->getPosition();
+	const glm::vec3 vrEdgeCentre = eye->getPosition();
 
  	long i=0;
 	for (i=0;i<numberVertices;i++)
@@ -989,19 +989,19 @@ void Terrain::geometry (void)
 			//NEW METHOD from the WAY BACK Days
 			onScreen = true;
 			
-			Stuff::Vector3D vPosition;
+			glm::vec3 vPosition;
 			vPosition.x = currentVertex->vx;
 			vPosition.y = currentVertex->vy;
 			vPosition.z = currentVertex->pVertex->elevation;
   
-			Stuff::Vector3D objectCenter;
-			objectCenter.Subtract(vPosition,cameraPos);
+			glm::vec3 objectCenter;
+			objectCenter = vPosition - cameraPos;
 			Camera::cameraFrame.trans_to_frame(objectCenter);
-			float distanceToEye = objectCenter.GetApproximateLength();
+			float distanceToEye = glm::length(objectCenter);
 
-			Stuff::Vector3D clipVector = objectCenter;
+			glm::vec3 clipVector = objectCenter;
 			clipVector.z = 0.0f;
-			float distanceToClip = clipVector.GetApproximateLength();
+			float distanceToClip = glm::length(clipVector);
 			float clip_distance = fabs(1.0f / objectCenter.y);
 			
 			if (distanceToClip > CLIP_THRESHOLD_DISTANCE)
@@ -1071,7 +1071,7 @@ void Terrain::geometry (void)
 
 				//---------------------------------------
 				// Vertex is at edge of world or beyond.
-				Stuff::Vector3D vPos(currentVertex->vx,currentVertex->vy,currentVertex->pVertex->elevation);
+				glm::vec3 vPos(currentVertex->vx,currentVertex->vy,currentVertex->pVertex->elevation);
 				bool isVisible = Terrain::IsGameSelectTerrainPosition(vPos) || drawTerrainGrid;
 				if (!isVisible)
 				{
@@ -1094,7 +1094,7 @@ void Terrain::geometry (void)
 		Stuff::Vector4D screenPos(-10000.0f,-10000.0f,-10000.0f,-10000.0f);
 		if (onScreen)
 		{
-			Stuff::Vector3D vertex3D(currentVertex->vx,currentVertex->vy,currentVertex->pVertex->elevation);
+			glm::vec3 vertex3D(currentVertex->vx,currentVertex->vy,currentVertex->pVertex->elevation);
 			inView = eye->projectZWith(vertex3D,screenPos,eyeSignedW);
 		
 			currentVertex->px = screenPos.x;
@@ -1220,7 +1220,7 @@ void Terrain::projectForEye (bool signedW)
 	{
 		if (currentVertex->calcThisFrame & 4)
 		{
-			Stuff::Vector3D vertex3D(currentVertex->vx,currentVertex->vy,currentVertex->pVertex->elevation);
+			glm::vec3 vertex3D(currentVertex->vx,currentVertex->vy,currentVertex->pVertex->elevation);
 			eye->projectZWith(vertex3D,screenPos,signedW);
 			currentVertex->px = screenPos.x;
 			currentVertex->py = screenPos.y;
@@ -1230,7 +1230,7 @@ void Terrain::projectForEye (bool signedW)
 
 		if (currentVertex->calcThisFrame & 2)
 		{
-			Stuff::Vector3D vertex3D(currentVertex->vx,currentVertex->vy,currentVertex->wElevation);
+			glm::vec3 vertex3D(currentVertex->vx,currentVertex->vy,currentVertex->wElevation);
 			eye->projectZWith(vertex3D,screenPos,signedW);
 			currentVertex->wx = screenPos.x;
 			currentVertex->wy = screenPos.y;
@@ -1241,7 +1241,7 @@ void Terrain::projectForEye (bool signedW)
 }
 
 //---------------------------------------------------------------------------
-float Terrain::getTerrainElevation (const Stuff::Vector3D &position)
+float Terrain::getTerrainElevation (const glm::vec3 &position)
 {
 	float result = mapData->terrainElevation(position);
 	return(result);
@@ -1260,30 +1260,30 @@ unsigned long Terrain::getTexture( long tileR, long tileC )
 }
 
 //---------------------------------------------------------------------------
-float Terrain::getTerrainAngle (const Stuff::Vector3D &position, Stuff::Vector3D* normal)
+float Terrain::getTerrainAngle (const glm::vec3 &position, glm::vec3* normal)
 {
 	float result = mapData->terrainAngle(position, normal);
 	return(result);
 }
 
 //---------------------------------------------------------------------------
-float Terrain::getTerrainLight (const Stuff::Vector3D &position)
+float Terrain::getTerrainLight (const glm::vec3 &position)
 {
 	float result = mapData->terrainLight(position);
 	return(result);
 }
 
 //---------------------------------------------------------------------------
-Stuff::Vector3D Terrain::getTerrainNormal (const Stuff::Vector3D &position)
+glm::vec3 Terrain::getTerrainNormal (const glm::vec3 &position)
 {
-	Stuff::Vector3D result = Terrain::mapData->terrainNormal(position);
+	glm::vec3 result = Terrain::mapData->terrainNormal(position);
 	return(result);
 }
 
 //---------------------------------------------------------------------------
 // Uses a simple value to mark radius.  It never changes now!!
 // First value in range table!!
-void Terrain::markSeen (const Stuff::Vector3D &looker, byte who, float specialUnitExpand)
+void Terrain::markSeen (const glm::vec3 &looker, byte who, float specialUnitExpand)
 {
 	//Not needed anymore.  Real LOS now.
 	return;
@@ -1291,7 +1291,7 @@ void Terrain::markSeen (const Stuff::Vector3D &looker, byte who, float specialUn
 
 //---------------------------------------------------------------------------
 // Uses dist passed in as radius.
-void Terrain::markRadiusSeen (const Stuff::Vector3D &looker, float dist, byte who)
+void Terrain::markRadiusSeen (const glm::vec3 &looker, float dist, byte who)
 {
 	//Not needed.  Real LOS now!
 	return;
@@ -1424,7 +1424,7 @@ void Terrain::unselectAll()
 //---------------------------------------------------------------------------
 void Terrain::selectVerticesInRect( const Stuff::Vector4D& topLeft, const Stuff::Vector4D& bottomRight, bool bToggle )
 {
-	Stuff::Vector3D worldPos;
+	glm::vec3 worldPos;
 	Stuff::Vector4D screenPos;
 
 	int xMin, xMax;
@@ -1579,7 +1579,7 @@ void Terrain::clearShadows()
 
 //---------------------------------------------------------------------------
 
-long Terrain::getWater (const Stuff::Vector3D& worldPos) {
+long Terrain::getWater (const glm::vec3& worldPos) {
 	//-------------------------------------------------
 	// Get elevation at this point and compare to deep
 	// water altitude for this map.

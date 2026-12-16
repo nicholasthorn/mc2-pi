@@ -2378,7 +2378,7 @@ bool CObjective::RenderMarkers(GameTacMap *tacMap, bool blink )
 	} 
 	else 
 	{
-			Stuff::Vector3D objectivePos;
+			glm::vec3 objectivePos;
 			objectivePos.x = m_markerX;
 			objectivePos.y = m_markerY;
 			long color = SD_YELLOW;
@@ -2472,7 +2472,7 @@ bool ReadNavMarkers( FitIniFile* missionFile, CObjectives &objectives )
 
 int C_RemoveStructure::Execute()
 {
-	Stuff::Vector3D ludicrousPos;
+	glm::vec3 ludicrousPos;
 	ludicrousPos.x = 100000.f;
 	ludicrousPos.y = 100000.f;
 	ludicrousPos.z = 100000.f;

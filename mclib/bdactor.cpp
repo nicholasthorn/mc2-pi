@@ -63,7 +63,6 @@
 
 #include "../code/unitdesg.h" /* just for definition of MIN_TERRAIN_PART_ID and MAX_MAP_CELL_WIDTH */
 #include "math/mc2_xform.h"
-#include "math/stuff_glm_bridge.h"
 //******************************************************************************************
 extern float	worldUnitsPerMeter;
 extern bool 	drawTerrainGrid;
@@ -454,9 +453,9 @@ void BldgAppearance::setWeaponNodeUsed (long weaponNode)
 }
 
 //-----------------------------------------------------------------------------
-Stuff::Vector3D BldgAppearance::getWeaponNodePosition (long nodeId)
+glm::vec3 BldgAppearance::getWeaponNodePosition (long nodeId)
 {
-	Stuff::Vector3D result = position;
+	glm::vec3 result = position;
 	if ((nodeId < 0) || (nodeId >= appearType->numWeaponNodes))
 		return result;
 	
@@ -474,7 +473,7 @@ Stuff::Vector3D BldgAppearance::getWeaponNodePosition (long nodeId)
 	if (rotationalNodeId >= 0)
 	   	bldgShape->SetNodeRotation(rotationalNodeId,torsoRot);
 
-	result = mc2::math::toVector3D(bldgShape->GetTransformedNodePosition(appearType->nodeData[nodeId].nodeId));
+	result = bldgShape->GetTransformedNodePosition(appearType->nodeData[nodeId].nodeId);
 
 	if ((result.x == 0.0f) &&
 		(result.y == 0.0f) && 
@@ -485,12 +484,12 @@ Stuff::Vector3D BldgAppearance::getWeaponNodePosition (long nodeId)
 }
 
 //-----------------------------------------------------------------------------
-Stuff::Vector3D BldgAppearance::getHitNode (void)
+glm::vec3 BldgAppearance::getHitNode (void)
 {
 	if (hitNodeId == -1)
 		hitNodeId = bldgShape->GetNodeNameId("hitnode");
 
-	Stuff::Vector3D result = getNodeIdPosition(hitNodeId);
+	glm::vec3 result = getNodeIdPosition(hitNodeId);
  	return result;
 }
 
@@ -560,7 +559,7 @@ void BldgAppearance::init (AppearanceTypePtr tree, GameObjectPtr obj)
 	forceLightsOut = false;
 	
 	screenPos.x = screenPos.y = screenPos.z = screenPos.w = -999.0f;
-	position.Zero();
+	position = glm::vec3(0.0f);
 	rotation = 0.0f;
 	selected = 0;
 	teamId = -1;
@@ -717,8 +716,8 @@ void BldgAppearance::init (AppearanceTypePtr tree, GameObjectPtr obj)
 		if (!appearType->getDesignerTypeBounds())
 		{
 			const glm::vec3 nodeCenter = bldgShape->GetRootNodeCenter();
-			appearType->typeUpperLeft = mc2::math::toVector3D(bldgShape->GetMinBox() + nodeCenter);
-			appearType->typeLowerRight = mc2::math::toVector3D(bldgShape->GetMaxBox() + nodeCenter);
+			appearType->typeUpperLeft = bldgShape->GetMinBox() + nodeCenter;
+			appearType->typeLowerRight = bldgShape->GetMaxBox() + nodeCenter;
 		}
 		
  		if (appearType->numWeaponNodes)
@@ -892,17 +891,17 @@ void BldgAppearance::setObjStatus (long oStatus)
 }
 
 //-----------------------------------------------------------------------------
-Stuff::Point3D BldgAppearance::getRootNodeCenter (void)
+glm::vec3 BldgAppearance::getRootNodeCenter (void)
 {
-	return mc2::math::toPoint3D(bldgShape->GetRootNodeCenter());
+	return bldgShape->GetRootNodeCenter();
 }
 
 //-----------------------------------------------------------------------------
-Stuff::Vector3D BldgAppearance::getNodeNamePosition (const char *nodeName)
+glm::vec3 BldgAppearance::getNodeNamePosition (const char *nodeName)
 {
-	Stuff::Vector3D result = position;
+	glm::vec3 result = position;
 	
-	result = mc2::math::toVector3D(bldgShape->GetTransformedNodePosition(nodeName));
+	result = bldgShape->GetTransformedNodePosition(nodeName);
 
 	if ((result.x == 0.0f) &&
 		(result.y == 0.0f) && 
@@ -913,11 +912,11 @@ Stuff::Vector3D BldgAppearance::getNodeNamePosition (const char *nodeName)
 }
 
 //-----------------------------------------------------------------------------
-Stuff::Vector3D BldgAppearance::getNodeIdPosition (long nodeId)
+glm::vec3 BldgAppearance::getNodeIdPosition (long nodeId)
 {
-	Stuff::Vector3D result = position;
+	glm::vec3 result = position;
 	
-	result = mc2::math::toVector3D(bldgShape->GetTransformedNodePosition(nodeId));
+	result = bldgShape->GetTransformedNodePosition(nodeId);
 
 	if ((result.x == 0.0f) &&
 		(result.y == 0.0f) && 
@@ -940,8 +939,8 @@ bool BldgAppearance::PerPolySelect (long mouseX, long mouseY)
 // follows (PerPolySelect) if the ray meets it, not just its box, and near where
 // the player points, where the box's centre of a long building may be another
 // object's on the game camera's screen, or off that screen altogether.
-bool BldgAppearance::worldRayHit (const Stuff::Vector3D& origin, const Stuff::Vector3D& direction,
-	float& distance, Stuff::Vector3D& aimAt)
+bool BldgAppearance::worldRayHit (const glm::vec3& origin, const glm::vec3& direction,
+	float& distance, glm::vec3& aimAt)
 {
 	if (!bldgShape)
 		return false;
@@ -1042,7 +1041,7 @@ void BldgAppearance::setMoverParameters (float turretRot, float lArmRot, float r
 }
 
 //-----------------------------------------------------------------------------
-void BldgAppearance::setObjectParameters (const Stuff::Vector3D &pos, float Rot, long sel, long team, long homeRelations)
+void BldgAppearance::setObjectParameters (const glm::vec3 &pos, float Rot, long sel, long team, long homeRelations)
 {
 	rotation = Rot;
 
@@ -1092,17 +1091,17 @@ bool BldgAppearance::recalcBounds (void)
 		
 		if (eye->usePerspective)
 		{
-			Stuff::Vector3D cameraPos;
+			glm::vec3 cameraPos;
 			cameraPos.x = -eye->getCameraOrigin().x;
 			cameraPos.y = eye->getCameraOrigin().z;
 			cameraPos.z = eye->getCameraOrigin().y;
 			float vClipConstant = eye->verticalSphereClipConstant;
 			float hClipConstant = eye->horizontalSphereClipConstant; 
 	
-			Stuff::Vector3D objectCenter;
-			objectCenter.Subtract(position,cameraPos);
+			glm::vec3 objectCenter;
+			objectCenter = position - cameraPos;
 			Camera::cameraFrame.trans_to_frame(objectCenter);
-			distanceToEye = objectCenter.GetApproximateLength();
+			distanceToEye = glm::length(objectCenter);
 			float clip_distance = fabs(1.0f / objectCenter.y);
 			
 			//Is vertex on Screen OR close enough to screen that its triangle MAY be visible?
@@ -1188,20 +1187,20 @@ bool BldgAppearance::recalcBounds (void)
 				(upperLeft.y <= eye->getScreenResY())))
 			{
 				//We are on screen.  Figure out selection box.
-				Stuff::Vector3D boxCoords[8];
+				glm::vec3 boxCoords[8];
 				Stuff::Vector4D bcsp[8];
 
-				Stuff::Vector3D boxStart;
+				glm::vec3 boxStart;
 				boxStart.x = -appearType->typeUpperLeft.x;
 				boxStart.y = appearType->typeUpperLeft.z;
 				boxStart.z = appearType->typeUpperLeft.y;
 
-				Stuff::Vector3D boxEnd;
+				glm::vec3 boxEnd;
 				boxEnd.x = -appearType->typeLowerRight.x;
 				boxEnd.y = appearType->typeLowerRight.z;
 				boxEnd.z = appearType->typeLowerRight.y;
 				
-				Stuff::Vector3D addCoords;
+				glm::vec3 addCoords;
 		
 				addCoords.x = boxStart.x;
 				addCoords.y = boxStart.y;
@@ -1209,7 +1208,7 @@ bool BldgAppearance::recalcBounds (void)
 				if (rotation != 0.0f)
 					Rotate(addCoords,-rotation);
 				
-				boxCoords[0].Add(position,addCoords);
+				boxCoords[0] = position + addCoords;
 		
 				addCoords.x = boxStart.x;
 				addCoords.y = boxEnd.y;  
@@ -1217,7 +1216,7 @@ bool BldgAppearance::recalcBounds (void)
 				if (rotation != 0.0f)
 					Rotate(addCoords,-rotation);
 				
-				boxCoords[1].Add(position,addCoords);
+				boxCoords[1] = position + addCoords;
 		
 				addCoords.x = boxEnd.x; 
 				addCoords.y = boxEnd.y; 
@@ -1225,7 +1224,7 @@ bool BldgAppearance::recalcBounds (void)
 				if (rotation != 0.0f)
 					Rotate(addCoords,-rotation);
 				
-				boxCoords[2].Add(position,addCoords);
+				boxCoords[2] = position + addCoords;
 				
 				addCoords.x = boxEnd.x;   
 				addCoords.y = boxStart.y; 
@@ -1233,7 +1232,7 @@ bool BldgAppearance::recalcBounds (void)
 				if (rotation != 0.0f)
 					Rotate(addCoords,-rotation);
 				
-				boxCoords[3].Add(position,addCoords);
+				boxCoords[3] = position + addCoords;
 				
 				addCoords.x = boxStart.x;
 				addCoords.y = boxStart.y; 
@@ -1241,7 +1240,7 @@ bool BldgAppearance::recalcBounds (void)
 				if (rotation != 0.0f)
 					Rotate(addCoords,-rotation);
 				
-				boxCoords[4].Add(position,addCoords);
+				boxCoords[4] = position + addCoords;
 							  
 				addCoords.x = boxEnd.x;   
 				addCoords.y = boxStart.y;   
@@ -1249,7 +1248,7 @@ bool BldgAppearance::recalcBounds (void)
 				if (rotation != 0.0f)
 					Rotate(addCoords,-rotation);
 				
-				boxCoords[5].Add(position,addCoords);
+				boxCoords[5] = position + addCoords;
 				
 				addCoords.x = boxEnd.x;   
 				addCoords.y = boxEnd.y;   
@@ -1257,7 +1256,7 @@ bool BldgAppearance::recalcBounds (void)
 				if (rotation != 0.0f)
 					Rotate(addCoords,-rotation);
 				
-				boxCoords[6].Add(position,addCoords);
+				boxCoords[6] = position + addCoords;
 				
 				addCoords.x = boxStart.x; 
 				addCoords.y = boxEnd.y;   
@@ -1265,7 +1264,7 @@ bool BldgAppearance::recalcBounds (void)
 				if (rotation != 0.0f)
 					Rotate(addCoords,-rotation);
 				
-				boxCoords[7].Add(position,addCoords);
+				boxCoords[7] = position + addCoords;
 				
 				float maxX = 0.0f, maxY = 0.0f;
 				float minX = 0.0f, minY = 0.0f;
@@ -1466,14 +1465,14 @@ bool BldgAppearance::playDestruction (void)
 			glm::mat4 	shapeOrigin;
 			glm::mat4	localToWorld;
 			
-            //Stuff::Vector3D offsetPosition;
+            //glm::vec3 offsetPosition;
 			//offsetPosition.x = Terrain::worldUnitsPerVertex / 3.0f;
 			//offsetPosition.y = -(Terrain::worldUnitsPerVertex / 3.0f);
 			//offsetPosition.z = 0.0f;
 
 			//OppRotate(offsetPosition,rotation);
 
-			Stuff::Vector3D actualPosition = position;
+			glm::vec3 actualPosition = position;
 			//actualPosition.Add(position,offsetPosition);
 
 			tPosition.x = -actualPosition.x;
@@ -1578,14 +1577,14 @@ long BldgAppearance::render (long depthFixup)
 			glm::mat4	localToWorld;
 			glm::vec3			tPosition;
 			
-			//Stuff::Vector3D offsetPosition;
+			//glm::vec3 offsetPosition;
 			//offsetPosition.x = Terrain::worldUnitsPerVertex / 3.0f;
 			//offsetPosition.y = -(Terrain::worldUnitsPerVertex / 3.0f);
 			//offsetPosition.z = 0.0f;
 
 			//OppRotate(offsetPosition,rotation);
 
-			Stuff::Vector3D actualPosition = position;
+			glm::vec3 actualPosition = position;
 			//actualPosition.Add(position,offsetPosition);
 
 			tPosition.x = -actualPosition.x;
@@ -1623,7 +1622,7 @@ long BldgAppearance::render (long depthFixup)
 
 			if (activityNodeId == -1)
 				activityNodeId = bldgShape->GetNodeNameId("activity_node");
-			Stuff::Vector3D dustPos = getNodeIdPosition(activityNodeId);
+			glm::vec3 dustPos = getNodeIdPosition(activityNodeId);
 
 			if (rotationalNodeId == -1)
 			{
@@ -1658,7 +1657,7 @@ long BldgAppearance::render (long depthFixup)
 			{
 				if (activityNodeId == -1)
 					activityNodeId = bldgShape->GetNodeNameId("activity_node");
-				Stuff::Vector3D dustPos = getNodeIdPosition(activityNodeId);
+				glm::vec3 dustPos = getNodeIdPosition(activityNodeId);
 	
 				if (rotationalNodeId == -1)
 				{
@@ -1698,8 +1697,8 @@ long BldgAppearance::render (long depthFixup)
 		//---------------------------------------------------------
 		// Render the Bounding Box to see if it is OK.
 		const glm::vec3 nodeCenter = bldgShape->GetRootNodeCenter();
-		Stuff::Vector3D boxStart;
-		Stuff::Vector3D boxEnd;
+		glm::vec3 boxStart;
+		glm::vec3 boxEnd;
 		boxStart.x = -(bldgShape->GetMinBox().x + nodeCenter.x);
 		boxStart.z = bldgShape->GetMinBox().y + nodeCenter.y;
 		boxStart.y = bldgShape->GetMinBox().z + nodeCenter.z;
@@ -1708,8 +1707,8 @@ long BldgAppearance::render (long depthFixup)
 		boxEnd.z = bldgShape->GetMaxBox().y + nodeCenter.y;
 		boxEnd.y = bldgShape->GetMaxBox().z + nodeCenter.z;
 		
- 		Stuff::Vector3D boxCoords[8];
-		Stuff::Vector3D addCoords;
+ 		glm::vec3 boxCoords[8];
+		glm::vec3 addCoords;
 		
 		addCoords.x = boxStart.x;
 		addCoords.y = boxStart.y;
@@ -1717,7 +1716,7 @@ long BldgAppearance::render (long depthFixup)
 		if (rotation != 0.0f)
 			Rotate(addCoords,-rotation);
  		
-		boxCoords[0].Add(position,addCoords);
+		boxCoords[0] = position + addCoords;
 
 		addCoords.x = boxStart.x;
 		addCoords.y = boxEnd.y;  
@@ -1725,7 +1724,7 @@ long BldgAppearance::render (long depthFixup)
 		if (rotation != 0.0f)
 			Rotate(addCoords,-rotation);
  		
-		boxCoords[1].Add(position,addCoords);
+		boxCoords[1] = position + addCoords;
 
  		addCoords.x = boxEnd.x; 
 		addCoords.y = boxEnd.y; 
@@ -1733,7 +1732,7 @@ long BldgAppearance::render (long depthFixup)
 		if (rotation != 0.0f)
 			Rotate(addCoords,-rotation);
  		
-		boxCoords[2].Add(position,addCoords);
+		boxCoords[2] = position + addCoords;
 		
  		addCoords.x = boxEnd.x;   
 		addCoords.y = boxStart.y; 
@@ -1741,7 +1740,7 @@ long BldgAppearance::render (long depthFixup)
 		if (rotation != 0.0f)
 			Rotate(addCoords,-rotation);
  		
-		boxCoords[3].Add(position,addCoords);
+		boxCoords[3] = position + addCoords;
 		
  		addCoords.x = boxStart.x;
 		addCoords.y = boxStart.y; 
@@ -1749,7 +1748,7 @@ long BldgAppearance::render (long depthFixup)
 		if (rotation != 0.0f)
 			Rotate(addCoords,-rotation);
  		
-		boxCoords[4].Add(position,addCoords);
+		boxCoords[4] = position + addCoords;
  					  
  		addCoords.x = boxEnd.x;   
 		addCoords.y = boxStart.y;   
@@ -1757,7 +1756,7 @@ long BldgAppearance::render (long depthFixup)
 		if (rotation != 0.0f)
 			Rotate(addCoords,-rotation);
  		
-		boxCoords[5].Add(position,addCoords);
+		boxCoords[5] = position + addCoords;
 		
  		addCoords.x = boxEnd.x;   
 		addCoords.y = boxEnd.y;   
@@ -1765,7 +1764,7 @@ long BldgAppearance::render (long depthFixup)
 		if (rotation != 0.0f)
 			Rotate(addCoords,-rotation);
  		
-		boxCoords[6].Add(position,addCoords);
+		boxCoords[6] = position + addCoords;
 		
  		addCoords.x = boxStart.x; 
 		addCoords.y = boxEnd.y;   
@@ -1773,7 +1772,7 @@ long BldgAppearance::render (long depthFixup)
 		if (rotation != 0.0f)
 			Rotate(addCoords,-rotation);
  		
-		boxCoords[7].Add(position,addCoords);
+		boxCoords[7] = position + addCoords;
 		
 		Stuff::Vector4D screenPos[8];
 		for (long i=0;i<8;i++)
@@ -1908,7 +1907,7 @@ long BldgAppearance::update (bool animate)
 			mc2::math::buildTranslation(lightToWorldMatrix, ourPosition);
 			mc2::math::buildRotation(lightToWorldMatrix, mc2::math::Euler(0.0f,0.0f,0.0f));
 			pointLight->SetLightToWorld(lightToWorldMatrix);
-			pointLight->SetPosition(mc2::math::toGlm(position));
+			pointLight->SetPosition(position);
 			pointLight->SetIntensity(appearType->terrainLightIntensity * eye->getNightFactor());
 		}
    	}
@@ -2115,14 +2114,14 @@ long BldgAppearance::update (bool animate)
 			glm::mat4 	localToWorld;
 			glm::vec3			tPosition;
 				
-			//Stuff::Vector3D offsetPosition;
+			//glm::vec3 offsetPosition;
 			//offsetPosition.x = Terrain::worldUnitsPerVertex / 3.0f;
 			//offsetPosition.y = -(Terrain::worldUnitsPerVertex / 3.0f);
 			//offsetPosition.z = 0.0f;
 
 			//OppRotate(offsetPosition,rotation);
 
-			Stuff::Vector3D actualPosition = position;
+			glm::vec3 actualPosition = position;
 			//actualPosition.Add(position,offsetPosition);
 
 			tPosition.x = -actualPosition.x;
@@ -2154,7 +2153,7 @@ long BldgAppearance::update (bool animate)
 					
 			if (activityNodeId == -1)
 				activityNodeId = bldgShape->GetNodeNameId("activity_node");
-			Stuff::Vector3D dustPos = getNodeIdPosition(activityNodeId);
+			glm::vec3 dustPos = getNodeIdPosition(activityNodeId);
 
 			if (rotationalNodeId == -1)
 			{
@@ -2201,7 +2200,7 @@ long BldgAppearance::update (bool animate)
 			{
 				if (activityNodeId == -1)
 					activityNodeId = bldgShape->GetNodeNameId("activity_node");
-				Stuff::Vector3D dustPos = getNodeIdPosition(activityNodeId);
+				glm::vec3 dustPos = getNodeIdPosition(activityNodeId);
 	
 				if (rotationalNodeId == -1)
 				{
@@ -2276,8 +2275,8 @@ void BldgAppearance::startActivity (long effectId, bool loop)
 				activity = gosFX::EffectLibrary::Instance->MakeEffect(gosEffectSpec->m_effectID, flags);
 				gosASSERT(activity != NULL);
 				
-				Stuff::Vector3D testPos = getNodeNamePosition("activity_node1");
-				if (testPos != position)
+				glm::vec3 testPos = getNodeNamePosition("activity_node1");
+				if (!mc2::math::closeEnough(testPos, position))
 				{
 					activity1 = gosFX::EffectLibrary::Instance->MakeEffect(gosEffectSpec->m_effectID, flags);
 					gosASSERT(activity1 != NULL);
@@ -2296,7 +2295,7 @@ void BldgAppearance::startActivity (long effectId, bool loop)
 		
 		if (activityNodeId == -1)
    			activityNodeId = bldgShape->GetNodeNameId("activity_node");
-   		Stuff::Vector3D nodePos = getNodeIdPosition(activityNodeId);
+   		glm::vec3 nodePos = getNodeIdPosition(activityNodeId);
 
    		if (rotationalNodeId == -1)
    		{
@@ -2331,7 +2330,7 @@ void BldgAppearance::startActivity (long effectId, bool loop)
 		{
 			if (activityNode1Id == -1)
 				activityNode1Id = bldgShape->GetNodeNameId("activity_node1");
-			Stuff::Vector3D nodePos = getNodeIdPosition(activityNode1Id);
+			glm::vec3 nodePos = getNodeIdPosition(activityNode1Id);
 
 			if (rotationalNodeId == -1)
 			{
@@ -2445,7 +2444,7 @@ void BldgAppearance::destroy (void)
 
 //-----------------------------------------------------------------------------
 
-long BldgAppearance::calcCellsCovered (Stuff::Vector3D& pos, short* cellList) {
+long BldgAppearance::calcCellsCovered (glm::vec3& pos, short* cellList) {
 
 	gosASSERT((Terrain::realVerticesMapSide * MAPCELL_DIM) == GameMap->width);
 	long numCoords = 0;
@@ -2475,9 +2474,9 @@ long BldgAppearance::calcCellsCovered (Stuff::Vector3D& pos, short* cellList) {
 		{
 			for (int j=0;j<bldgShape->GetNumVerticesInShape(i);j++) 
 			{
-				Stuff::Vector3D vertexPos, worldPos;
-				vertexPos = mc2::math::toVector3D(bldgShape->GetShapeVertexInEditor(i,j,-rotation));
-				worldPos.Add(pos,vertexPos);
+				glm::vec3 vertexPos, worldPos;
+				vertexPos = bldgShape->GetShapeVertexInEditor(i,j,-rotation);
+				worldPos = pos + vertexPos;
 	
 				bool recordCell = false;
 				if (appearType->isForestClump)
@@ -2546,9 +2545,9 @@ void BldgAppearance::markTerrain (_ScenarioMapCellInfo* pInfo, int type, int cou
 			{
 				for (int j=0;j<bldgShape->GetNumVerticesInShape(i);j++)
 				{
-					Stuff::Vector3D vertexPos, worldPos;
-					vertexPos = mc2::math::toVector3D(bldgShape->GetShapeVertexInEditor(i,j,-rotation));
-					worldPos.Add(position,vertexPos);
+					glm::vec3 vertexPos, worldPos;
+					vertexPos = bldgShape->GetShapeVertexInEditor(i,j,-rotation);
+					worldPos = position + vertexPos;
 		
 					int cellR, cellC;
 					land->worldToCell(worldPos,cellR,cellC);
@@ -2619,9 +2618,9 @@ void BldgAppearance::markTerrain (_ScenarioMapCellInfo* pInfo, int type, int cou
 			{
 				for (int j=0;j<bldgShape->GetNumVerticesInShape(i);j++)
 				{
-					Stuff::Vector3D vertexPos, worldPos;
-					vertexPos = mc2::math::toVector3D(bldgShape->GetShapeVertexInEditor(i,j,-rotation));
-					worldPos.Add(position,vertexPos);
+					glm::vec3 vertexPos, worldPos;
+					vertexPos = bldgShape->GetShapeVertexInEditor(i,j,-rotation);
+					worldPos = position + vertexPos;
 		
 					int cellR, cellC;
 					land->worldToCell(worldPos,cellR,cellC);
@@ -2717,9 +2716,9 @@ void BldgAppearance::markTerrain (_ScenarioMapCellInfo* pInfo, int type, int cou
 			{
 				for (int j=0;j<bldgShape->GetNumVerticesInShape(i);j++)
 				{
-					Stuff::Vector3D vertexPos, worldPos;
-					vertexPos = mc2::math::toVector3D(bldgShape->GetShapeVertexInEditor(i,j,-rotation));
-					worldPos.Add(position,vertexPos);
+					glm::vec3 vertexPos, worldPos;
+					vertexPos = bldgShape->GetShapeVertexInEditor(i,j,-rotation);
+					worldPos = position + vertexPos;
 		
 					int cellR, cellC;
 					land->worldToCell(worldPos,cellR,cellC);
@@ -2808,9 +2807,9 @@ long BldgAppearance::markMoveMap (bool passable, long* lineOfSightRect, bool use
 			{
 				for (int j=0;j<tempBldgShape->GetNumVerticesInShape(i);j++) 
 				{
-					Stuff::Vector3D vertexPos, worldPos;
-					vertexPos = mc2::math::toVector3D(tempBldgShape->GetShapeVertexInWorld(i,j,-rotation));
-					worldPos.Add(position,vertexPos);
+					glm::vec3 vertexPos, worldPos;
+					vertexPos = tempBldgShape->GetShapeVertexInWorld(i,j,-rotation);
+					worldPos = position + vertexPos;
 	
 					int cellR, cellC;
 					land->worldToCell(worldPos,cellR,cellC);
@@ -2852,9 +2851,9 @@ long BldgAppearance::markMoveMap (bool passable, long* lineOfSightRect, bool use
 			{
 				for (int j=0;j<tempBldgShape->GetNumVerticesInShape(i);j++)
 				{
-					Stuff::Vector3D vertexPos, worldPos;
-					vertexPos = mc2::math::toVector3D(tempBldgShape->GetShapeVertexInWorld(i,j,-rotation));
-					worldPos.Add(position,vertexPos);
+					glm::vec3 vertexPos, worldPos;
+					vertexPos = tempBldgShape->GetShapeVertexInWorld(i,j,-rotation);
+					worldPos = position + vertexPos;
 	
 					int cellR, cellC;
 					land->worldToCell(worldPos,cellR,cellC);
@@ -2934,10 +2933,10 @@ void BldgAppearance::markLOS (bool clearIt)
 		{
 			for (int j=0;j<tempBldgShape->GetNumVerticesInShape(i);j++)
 			{
-				Stuff::Vector3D vertexPos, worldPos;
-				vertexPos = mc2::math::toVector3D(tempBldgShape->GetShapeVertexInEditor(i,j,-rotation));
+				glm::vec3 vertexPos, worldPos;
+				vertexPos = tempBldgShape->GetShapeVertexInEditor(i,j,-rotation);
 //				vertexPos = tempBldgShape->GetShapeVertexInWorld(i,j,-rotation);
-				worldPos.Add(position,vertexPos);
+				worldPos = position + vertexPos;
 	
 				int cellR, cellC;
 				land->worldToCell(worldPos,cellR,cellC);
@@ -3004,9 +3003,9 @@ void BldgAppearance::calcAdjCell (long& row, long& col)
 	{
 		for (int j=0;j<bldgShape->GetNumVerticesInShape(i);j++)
 		{
-			Stuff::Vector3D vertexPos, worldPos;
-			vertexPos = mc2::math::toVector3D(bldgShape->GetShapeVertexInWorld(i,j,-rotation));
-			worldPos.Add(position,vertexPos);
+			glm::vec3 vertexPos, worldPos;
+			vertexPos = bldgShape->GetShapeVertexInWorld(i,j,-rotation);
+			worldPos = position + vertexPos;
 
 			{
 				numVert++;
@@ -3220,7 +3219,7 @@ void TreeAppearance::init (AppearanceTypePtr tree, GameObjectPtr obj)
 	hazeFactor = 0.0f;
 
 	screenPos.x = screenPos.y = screenPos.z = screenPos.w = -999.0f;
-	position.Zero();
+	position = glm::vec3(0.0f);
 	rotation = 0.0;;
 	selected = 0;
 	teamId = 0;
@@ -3371,8 +3370,8 @@ void TreeAppearance::init (AppearanceTypePtr tree, GameObjectPtr obj)
 		
 		if (!appearType->getDesignerTypeBounds())
 		{
-			appearType->typeUpperLeft = mc2::math::toVector3D(treeShape->GetMinBox());
-			appearType->typeLowerRight = mc2::math::toVector3D(treeShape->GetMaxBox());
+			appearType->typeUpperLeft = treeShape->GetMinBox();
+			appearType->typeLowerRight = treeShape->GetMaxBox();
 		}
 	}
 	
@@ -3519,13 +3518,13 @@ void TreeAppearance::setObjStatus (long oStatus)
 }
 
 //-----------------------------------------------------------------------------
-Stuff::Point3D TreeAppearance::getRootNodeCenter (void)
+glm::vec3 TreeAppearance::getRootNodeCenter (void)
 {
-	return mc2::math::toPoint3D(treeShape->GetRootNodeCenter());
+	return treeShape->GetRootNodeCenter();
 }
 
 //-----------------------------------------------------------------------------
-void TreeAppearance::setObjectParameters (const Stuff::Vector3D &pos, float Rot, long sel, long team, long homeRelations)
+void TreeAppearance::setObjectParameters (const glm::vec3 &pos, float Rot, long sel, long team, long homeRelations)
 {
 	rotation = Rot;
 
@@ -3580,17 +3579,17 @@ bool TreeAppearance::recalcBounds (void)
 		inView = true;
 		if (eye->usePerspective)
 		{
-			Stuff::Vector3D cameraPos;
+			glm::vec3 cameraPos;
 			cameraPos.x = -eye->getCameraOrigin().x;
 			cameraPos.y = eye->getCameraOrigin().z;
 			cameraPos.z = eye->getCameraOrigin().y;
 			float vClipConstant = eye->verticalSphereClipConstant;
 			float hClipConstant = eye->horizontalSphereClipConstant; 
 	
-			Stuff::Vector3D objectCenter;
-			objectCenter.Subtract(position,cameraPos);
+			glm::vec3 objectCenter;
+			objectCenter = position - cameraPos;
 			Camera::cameraFrame.trans_to_frame(objectCenter);
-			distanceToEye = objectCenter.GetApproximateLength();
+			distanceToEye = glm::length(objectCenter);
 			float clip_distance = fabs(1.0f / objectCenter.y);
 			
 			//Is vertex on Screen OR close enough to screen that its triangle MAY be visible?
@@ -3651,15 +3650,15 @@ bool TreeAppearance::recalcBounds (void)
 		if (inView)
 		{
 			//We are on screen.  Figure out selection box.
-			Stuff::Vector3D boxCoords[8];
+			glm::vec3 boxCoords[8];
 			Stuff::Vector4D bcsp[8];
 
-			Stuff::Vector3D minBox;
+			glm::vec3 minBox;
 			minBox.x = -appearType->typeUpperLeft.x;
 			minBox.y = appearType->typeUpperLeft.z;
 			minBox.z = appearType->typeUpperLeft.y;
 
-			Stuff::Vector3D maxBox;
+			glm::vec3 maxBox;
 			maxBox.x = -appearType->typeLowerRight.x;
 			maxBox.y = appearType->typeLowerRight.z;
 			maxBox.z = appearType->typeLowerRight.y;
@@ -4174,9 +4173,9 @@ void TreeAppearance::markTerrain (_ScenarioMapCellInfo* pInfo, int type, int cou
 		{
 			for (int j=0;j<treeShape->GetNumVerticesInShape(i);j++)
 			{
-				Stuff::Vector3D vertexPos, worldPos;
-				vertexPos = mc2::math::toVector3D(treeShape->GetShapeVertexInEditor(i,j,-rotation));
-				worldPos.Add(position,vertexPos);
+				glm::vec3 vertexPos, worldPos;
+				vertexPos = treeShape->GetShapeVertexInEditor(i,j,-rotation);
+				worldPos = position + vertexPos;
 	
 				int cellR, cellC;
 				land->worldToCell(worldPos,cellR,cellC);
@@ -4231,10 +4230,10 @@ void TreeAppearance::markLOS (bool clearIt)
 		{
 			for (int j=0;j<treeShape->GetNumVerticesInShape(i);j++)
 			{
-				Stuff::Vector3D vertexPos, worldPos;
-				vertexPos = mc2::math::toVector3D(treeShape->GetShapeVertexInEditor(i,j,-rotation));
+				glm::vec3 vertexPos, worldPos;
+				vertexPos = treeShape->GetShapeVertexInEditor(i,j,-rotation);
 //				vertexPos = treeShape->GetShapeVertexInWorld(i,j,-rotation);
-				worldPos.Add(position,vertexPos);
+				worldPos = position + vertexPos;
 	
 				int cellR, cellC;
 				land->worldToCell(worldPos,cellR,cellC);

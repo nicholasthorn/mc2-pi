@@ -1,8 +1,8 @@
 # Stuff math to glm
 
-Status: G1 (#241, glm in the tree, the bridge, the identity corpus), G2
-(#242) and FP (#247, fusing off for the whole build) landed 2026-12-14; G3
-(#252, render inverses) in review. Step 10 of `REMASTER-ALIGNMENT.md`.
+Status: G1 (#241) to G5c (#293) landed; G5d (the rest of `mclib` and
+`code/`) in review; G6 is left. Step 10 of
+`REMASTER-ALIGNMENT.md`. Step 10 of `REMASTER-ALIGNMENT.md`.
 
 ## Problem
 
@@ -408,23 +408,21 @@ improvements".
   includes `mclib/math` (the glm stream records, declared before its
   templates): a bridge in the wrong direction, Stuff depending on the
   layer that replaces it. Move the records out of Stuff with G6.
-- **The order of the rest of G5 (found in G5b).** `move.h`, `terrain.h`,
-  `camera.h` and `appear.h` name Stuff types in interfaces most of `code/`
-  calls, so they convert with `code/`, not with `mclib`. G5b is the model
-  layer (`tgl`, `msl`, `tglpp`); its callers convert at the call. `TG_Shape`
-  keeps a pointer to the camera's own Stuff matrix, only for its position: a
-  copy could go stale when a camera moves after `SetCameraMatrices`. When the
-  cameras convert, store the position instead, after checking that no draw
-  needs the live value. The light placements (5 point lights, 6 sun sites in
-  `camera.cpp`) belong with the placement helper of follow-up (2).
-- **What G5c left in the actors.** A value stays on Stuff where it comes from
-  one Stuff interface and goes to another, so converting it now would only add
-  bridges: the distance and view-cone tests and the projected boxes
-  (`camera.h`), the covered-cell loops (`terrain.h`), `position` and the node
-  position results (`appear.h`). They convert with those headers. When
-  `position` converts, its comparisons need `closeEnough`: Stuff's `==` and
-  `!=` are tolerant, glm's are exact. They are in `setObjectParameters`
-  (vehicles and mechs), `activity_node1`, the mech's light,
-  `gvehicl_control.cpp` and `turret.cpp`. The swap from game to model axes,
-  `(-x, z, y)`, is written out at about 70 places: name it before the
-  placement helper of follow-up (2), which takes its result.
+- **G5d took the rest in one step.** After G5c only `Vector3D`, `Point3D` and
+  the cameras' matrices were left outside Stuff: 1,576 type names but about
+  530 operations, of a dozen kinds, each with a corpus row. Splitting it by
+  header would have added bridges at most calls between `mclib` and `code/`
+  to take them out again, so the two layers converted together (decision of
+  G5a: fall back to one change when the bridges cost more than the change).
+  What compiles either way but means something else was found by the
+  compiler, not by eye: a temporary build marked glm's vector `==`, `!=` and
+  division by a float as deprecated. It found 11 sites, now `closeEnough`
+  (Stuff's comparison is tolerant) and `divide` (one reciprocal). A dot
+  product (`a * b` in Stuff) does not compile as one, so it cannot slip by.
+- **Left for G6.** Nothing outside `mclib/stuff` names a Stuff math type but
+  the identity test. `TG_Shape` still keeps a pointer to the camera's matrix,
+  only for its position (a copy could go
+  stale when a camera moves after `SetCameraMatrices`). The swap from game to model axes, `(-x, z, y)`, is
+  written out at about 70 places: name it before the placement helper of
+  follow-up (2), which takes its result; the light placements (5 point
+  lights, 6 sun sites in `camera.cpp`) belong with that helper.

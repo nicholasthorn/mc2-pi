@@ -165,11 +165,11 @@ extern bool OptimalRangePointInRange[NUM_WEAPON_RANGE_TYPES][3];
 
 float globalMissionValues[MAX_GLOBAL_MISSION_VALUES];
 
-extern Stuff::Vector3D debugMechActorPosition[];
+extern glm::vec3 debugMechActorPosition[];
 extern float mechDebugAngle[];
 extern float torsoDebugAngle[];
 
-extern Stuff::Vector3D debugGVActorPosition;
+extern glm::vec3 debugGVActorPosition;
 
 extern GameObjectFootPrint* tempSpecialAreaFootPrints;
 extern long tempNumSpecialAreas;
@@ -1019,7 +1019,7 @@ static float vrGroundHeight (void*, float x, float y)
 {
 	// off the map there is no ground: getTerrainElevation would say 0 there,
 	// and the ray would meet a flat plane beyond the edge
-	const Stuff::Vector3D position(x,y,0.0f);
+	const glm::vec3 position(x,y,0.0f);
 	if (!Terrain::IsValidTerrainPosition(position) || !land->isInWindow(position))
 		return -1.0e6f;
 	return land->getTerrainElevation(position);
@@ -1030,9 +1030,9 @@ static float vrGroundHeight (void*, float x, float y)
 //camera's screen, but finding the ground under the mouse again goes through
 //the terrain's tiles and can land elsewhere, far off on the tabletop
 static bool vrPickValid = false;
-static Stuff::Vector3D vrPickPoint;
+static glm::vec3 vrPickPoint;
 
-bool vrWorldPickPoint (Stuff::Vector3D &point)
+bool vrWorldPickPoint (glm::vec3 &point)
 {
 	if (!vrPickValid)
 		return false;
@@ -1080,7 +1080,7 @@ static void vrPickWorld (MissionInterfaceManager *missionGui)
 		gos_SetVRWorldPointer(false,0.0f,0.0f,0.0f);
 		return;
 	}
-	Stuff::Vector3D origin, direction;
+	glm::vec3 origin, direction;
 	float unitsPerMetre = 1.0f;
 	if (!eye || !land || !eye->vrRayToWorld(position,orientation,origin,direction,unitsPerMetre))
 	{
@@ -1092,7 +1092,7 @@ static void vrPickWorld (MissionInterfaceManager *missionGui)
 
 	float best = 0.0f;
 	bool hit = vr_controls::rayHitsGround(o,d,vrGroundHeight,NULL,32.0f,8000.0f,best);
-	Stuff::Vector3D target(o[0] + best * d[0], o[1] + best * d[1], o[2] + best * d[2]);
+	glm::vec3 target(o[0] + best * d[0], o[1] + best * d[1], o[2] + best * d[2]);
 	// how far along the ray the pointer's dot is drawn: where it hit, except
 	// on a unit, where it is level with the unit's centre (the ray's nearest
 	// point to it), not on the pick sphere up to 7 m in front of it
@@ -1114,7 +1114,7 @@ static void vrPickWorld (MissionInterfaceManager *missionGui)
 		float c[3] = {0.0f, 0.0f, 0.0f};
 		float radius = 0.0f;
 		AppearancePtr appearance = mover->getAppearance();
-		Stuff::Vector3D corner0, corner1;
+		glm::vec3 corner0, corner1;
 		// (an empty box, never filled from a shape, would aim at the feet)
 		if (appearance && appearance->worldSelectBox(corner0,corner1) && (corner0.z != corner1.z))
 		{
@@ -1128,7 +1128,7 @@ static void vrPickWorld (MissionInterfaceManager *missionGui)
 		else
 		{
 			const float halfHeight = mover->isMech() ? 30.0f : 12.0f;
-			const Stuff::Vector3D position = mover->getPosition();
+			const glm::vec3 position = mover->getPosition();
 			c[0] = position.x;
 			c[1] = position.y;
 			c[2] = position.z + halfHeight;
@@ -1141,7 +1141,7 @@ static void vrPickWorld (MissionInterfaceManager *missionGui)
 		{
 			hit = true;
 			best = distance;
-			target = Stuff::Vector3D(c[0],c[1],c[2]);
+			target = glm::vec3(c[0],c[1],c[2]);
 			const float alongToCentre = (c[0] - o[0]) * d[0] + (c[1] - o[1]) * d[1] + (c[2] - o[2]) * d[2];
 			shown = (alongToCentre > distance) ? alongToCentre : distance;
 		}
@@ -1149,7 +1149,7 @@ static void vrPickWorld (MissionInterfaceManager *missionGui)
 	// buildings: a ray meeting a wall must stop there, or the point it picks is
 	// the ground behind, off the building on the game camera's screen. What the
 	// game's picking skips (trees, rock clumps) does not stop it either.
-	const Stuff::Vector3D rayOrigin(o[0],o[1],o[2]), rayDirection(d[0],d[1],d[2]);
+	const glm::vec3 rayOrigin(o[0],o[1],o[2]), rayDirection(d[0],d[1],d[2]);
 	const long maxObjects = ObjectManager->getMaxObjects();
 	for (long handle=1;handle<=maxObjects;handle++)
 	{
@@ -1159,7 +1159,7 @@ static void vrPickWorld (MissionInterfaceManager *missionGui)
 			continue;
 		AppearancePtr appearance = obj->getAppearance();
 		float distance = 0.0f;
-		Stuff::Vector3D aimAt;
+		glm::vec3 aimAt;
 		if (appearance && appearance->canBeSeen() && appearance->worldRayHit(rayOrigin,rayDirection,distance,aimAt) &&
 			(!hit || (distance < best)))
 		{
@@ -1177,7 +1177,7 @@ static void vrPickWorld (MissionInterfaceManager *missionGui)
 	static int logCount = 0;
 	if (gos_VRPickLog() && ((logCount++ % 72) == 0))
 	{
-		Stuff::Vector3D camera = eye->getPosition();
+		glm::vec3 camera = eye->getPosition();
 		printf("[VR] pick: ray (%.0f %.0f %.0f) dir (%.2f %.2f %.2f), %s at %.0f -> (%.0f %.0f %.0f), screen %s (%.0f %.0f z %.3f w %.5f of %ld x %ld), camera looks at (%.0f %.0f %.0f)\n",
 			o[0],o[1],o[2],d[0],d[1],d[2],hit ? "hit" : "no hit",best,target.x,target.y,target.z,
 			onScreen ? "on" : "off",screen.x,screen.y,screen.z,screen.w,
@@ -2090,7 +2090,7 @@ bool IsGateOpen (int objectWID) {
 }
 
 //----------------------------------------------------------------------------
-void Mission::init (const char *missionName, long loadType, long dropZoneID, Stuff::Vector3D* dropZoneList, char commandersToLoad[8][3], long numMoversPerCommander)
+void Mission::init (const char *missionName, long loadType, long dropZoneID, glm::vec3* dropZoneList, char commandersToLoad[8][3], long numMoversPerCommander)
 {
 	neverEndingStory = false;
 	invulnerableON = false;

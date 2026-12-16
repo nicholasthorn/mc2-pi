@@ -6,6 +6,7 @@
 // in to capture a truck ran it over. As in the Vulkan remaster (ffd214382),
 // the vehicle a unit is capturing is spared, if it can still be captured.
 
+#include "math/mc2_xform.h"
 #include "doctest.h"
 
 #include <cstddef>
@@ -28,17 +29,9 @@ long turn = 1;
 float gvTonnageCollisionThreshold = 10.0f;
 float gvTreeDeflection = 1.0f;
 
-namespace Stuff
-{
-struct Vector3D
-{
-	float x = 0.0f, y = 0.0f, z = 0.0f;
-};
-} // namespace Stuff
-
 struct SoundSystem
 {
-	void playDigitalSample(long, Stuff::Vector3D) {}
+	void playDigitalSample(long, glm::vec3) {}
 };
 SoundSystem sounds;
 SoundSystem* soundSystem = &sounds;
@@ -80,7 +73,7 @@ struct GameObject
 	unsigned long collisionFreeFromWID = 0;
 	float collisionFreeTime = 0.0f;
 	Pilot pilot;
-	Stuff::Vector3D position;
+	glm::vec3 position;
 
 	ObjectClass getObjectClass() { return objectClass; }
 	unsigned long getWatchID(bool = true) { return wid; }
@@ -97,8 +90,8 @@ struct GameObject
 	void bounceToAdjCell() {}
 	long calcHitLocation(GameObjectPtr, long, long, long) { return 0; }
 	float getTonnage() { return 40.0f; }
-	Stuff::Vector3D& getPosition() { return position; }
-	float relFacingTo(Stuff::Vector3D&) { return 0.0f; }
+	glm::vec3& getPosition() { return position; }
+	float relFacingTo(glm::vec3&) { return 0.0f; }
 	void handleWeaponHit(WeaponShotInfo* shot, bool) { damageTaken += shot->damage; }
 	long getWindowsVisible() { return turn; }
 };

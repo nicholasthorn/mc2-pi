@@ -511,7 +511,7 @@ class Mech3DAppearance: public ObjectAppearance
 			return jumpAirborne;
 		}
 
-		virtual bool setJumpParameters (Stuff::Vector3D &end);
+		virtual bool setJumpParameters (glm::vec3 &end);
 
 		virtual bool haveFallen (void)
 		{
@@ -520,7 +520,7 @@ class Mech3DAppearance: public ObjectAppearance
 		
 		virtual bool isMouseOver (float px, float py);
 
-		virtual bool worldSelectBox (Stuff::Vector3D& corner0, Stuff::Vector3D& corner1);
+		virtual bool worldSelectBox (glm::vec3& corner0, glm::vec3& corner1);
 		
 		virtual bool recalcBounds (void);
 		
@@ -642,7 +642,7 @@ class Mech3DAppearance: public ObjectAppearance
 			}
 		}
 
-		virtual Stuff::Vector3D getVelocity (void);
+		virtual glm::vec3 getVelocity (void);
 		
 		virtual float getVelocityMagnitude (void)
 		{
@@ -659,7 +659,7 @@ class Mech3DAppearance: public ObjectAppearance
 			inCombatMode = combatMode;
 		}
 
-		virtual void setObjectParameters (const Stuff::Vector3D &pos, float legRot, long selected, long alignment, long homeRelations);
+		virtual void setObjectParameters (const glm::vec3 &pos, float legRot, long selected, long alignment, long homeRelations);
 
 		virtual void setMoverParameters (float turretRot, float lArmRot = 0.0f, float rArmRot = 0.0f, bool isAirborne = false);
 
@@ -690,11 +690,11 @@ class Mech3DAppearance: public ObjectAppearance
 		// Once site Objects are in place, go get 'em
 		virtual void setWeaponNodeUsed (long nodeId);
 		
-		virtual Stuff::Vector3D getWeaponNodePosition (long nodeId);
+		virtual glm::vec3 getWeaponNodePosition (long nodeId);
 		
-		virtual Stuff::Vector3D getNodePosition (long nodeId);
+		virtual glm::vec3 getNodePosition (long nodeId);
 		
-		virtual Stuff::Vector3D getNodeNamePosition (const char *nodeName);
+		virtual glm::vec3 getNodeNamePosition (const char *nodeName);
 		
 		virtual long getWeaponNode (long weapontype);
 		
@@ -748,7 +748,7 @@ class Mech3DAppearance: public ObjectAppearance
 
 		virtual bool PerPolySelect (long mouseX, long mouseY);
 		
-		virtual Stuff::Point3D getRootNodeCenter (void);
+		virtual glm::vec3 getRootNodeCenter (void);
 		
 		virtual void setAlphaValue (BYTE aVal)
 		{
@@ -785,10 +785,10 @@ class Mech3DAppearance: public ObjectAppearance
 			return leftArmOff;
 		}
 
-		virtual Stuff::Vector3D getHitNodeLeft (void);
-		virtual Stuff::Vector3D getHitNodeRight (void);
+		virtual glm::vec3 getHitNodeLeft (void);
+		virtual glm::vec3 getHitNodeRight (void);
 
-		virtual Stuff::Vector3D getNodeIdPosition (long nodeId);
+		virtual glm::vec3 getNodeIdPosition (long nodeId);
 };
 
 

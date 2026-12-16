@@ -46,6 +46,7 @@
 #include<math.h>
 #include<gameos.hpp>
 #include<stuff/stuff.hpp>
+#include"math/mc2_xform.h"
 //---------------------------------------------------------------------------
 // Macro Defintiions
 // Channels 0 through 10 are Main Sound Effect Channels
@@ -228,7 +229,7 @@ class SoundSystem
 		void preloadSoundBite (long sampleId);
 		long findOpenChannel (long start, long end);
 
-		long playDigitalSample (unsigned long sampleId, Stuff::Vector3D pos = Stuff::Vector3D(-9999.0f,-9999.0,-9999.0f), bool allowDupes = false);
+		long playDigitalSample (unsigned long sampleId, glm::vec3 pos = glm::vec3(-9999.0f,-9999.0,-9999.0f), bool allowDupes = false);
 		
 		long playDigitalMusic (long musicId);
 		

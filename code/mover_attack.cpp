@@ -17,7 +17,7 @@ static_assert(called_shot::kOff == mc2::rules::kCalledOff && called_shot::kFloor
 
 extern float applyDifficultySkill (float chance, bool isPlayer);
 //---------------------------------------------------------------------------
-float Mover::calcAttackChance (GameObjectPtr target, long aimLocation, float targetTime, long weaponIndex, float modifiers, long* range, Stuff::Vector3D* targetPoint) 
+float Mover::calcAttackChance (GameObjectPtr target, long aimLocation, float targetTime, long weaponIndex, float modifiers, long* range, glm::vec3* targetPoint) 
 {
 	if ((weaponIndex < numOther) || (weaponIndex >= numOther + numWeapons))
 		return(-9999.0);
@@ -29,7 +29,7 @@ float Mover::calcAttackChance (GameObjectPtr target, long aimLocation, float tar
 
 	//-------------------------------------------------------------
 	// First, let's find out what kind of object we're targeting...
-	Stuff::Vector3D targetPosition;
+	glm::vec3 targetPosition;
 	BattleMechPtr mech = NULL;
 	GroundVehiclePtr vehicle = NULL;
 	
@@ -375,7 +375,7 @@ void Mover::disable (unsigned long cause)
 		{
 			//We now want to play a BUNCH of critical Hit Explosions on the mech
 			// To indicate that we are going down.
-			Stuff::Vector3D explosionLoc;
+			glm::vec3 explosionLoc;
 			explosionLoc = appearance->getNodeNamePosition("cockpit");
 			ObjectManager->createExplosion(MECH_CRITICAL_HIT_ID,NULL,explosionLoc,0.0f,0.0f);
 

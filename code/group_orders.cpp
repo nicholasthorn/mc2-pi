@@ -4,7 +4,7 @@
 
 //---------------------------------------------------------------------------
 
-long MoverGroup::handleTacticalOrder (TacticalOrder tacOrder, long priority, Stuff::Vector3D* jumpGoalList, bool queueGroupOrder) {
+long MoverGroup::handleTacticalOrder (TacticalOrder tacOrder, long priority, glm::vec3* jumpGoalList, bool queueGroupOrder) {
 
 	if (numMovers == 0)
 		return(NO_ERR);
@@ -15,8 +15,8 @@ long MoverGroup::handleTacticalOrder (TacticalOrder tacOrder, long priority, Stu
 	//bool processOrder = true;
 	bool isJump = false;
 	bool isMove = false;
-	Stuff::Vector3D goalList[MAX_MOVERGROUP_COUNT];
-	Stuff::Vector3D location = tacOrder.getWayPoint(0);
+	glm::vec3 goalList[MAX_MOVERGROUP_COUNT];
+	glm::vec3 location = tacOrder.getWayPoint(0);
 	//MoverPtr pointVehicle = getPoint();
 
 	if (tacOrder.code == TACTICAL_ORDER_ATTACK_OBJECT)
@@ -199,7 +199,7 @@ Fatal(0, "Need to support jumpGoalList (and goalList) for MOVETO as well in mc2 
 // TAC ORDERS
 //---------------------------------------------------------------------------
 
-long MoverGroup::orderMoveToPoint (bool setTacOrder, long origin, Stuff::Vector3D location, unsigned long params) {
+long MoverGroup::orderMoveToPoint (bool setTacOrder, long origin, glm::vec3 location, unsigned long params) {
 
 	long result = TACORDER_FAILURE;
 
@@ -311,7 +311,7 @@ long MoverGroup::orderAttackObject (long origin, GameObjectPtr target, long atta
 
 //---------------------------------------------------------------------------
 
-long MoverGroup::orderWithdraw (long origin, Stuff::Vector3D location) {
+long MoverGroup::orderWithdraw (long origin, glm::vec3 location) {
 
 	long result = TACORDER_FAILURE;
 

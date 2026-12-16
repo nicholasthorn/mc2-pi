@@ -202,7 +202,7 @@ extern char* startupPakFile;
 // It allows the user to choose the type of connection.
 //extern HRESULT ConnectUsingDialog(HINSTANCE );
 
-extern void SortMoverList (long numMovers, MoverPtr* moverList, Stuff::Vector3D dest);
+extern void SortMoverList (long numMovers, MoverPtr* moverList, glm::vec3 dest);
 
 extern void killTheGame(void);
 
@@ -270,7 +270,7 @@ void WorldChunk::buildTerrainFire (GameObjectPtr object,
 
 void WorldChunk::buildArtillery (long commanderId,
 								 long artilleryType,
-								 Stuff::Vector3D location,
+								 glm::vec3 location,
 								 long seconds) {
 
 }
@@ -1497,7 +1497,7 @@ static bool netSpotUsable (const netforce::Spot& spot) {
 	const float bottom = land->mapTopLeft3d.y - land->worldUnitsMapSide + margin;
 	if ((spot.x < left) || (spot.x > right) || (spot.y > top) || (spot.y < bottom))
 		return(false);
-	Stuff::Vector3D at;
+	glm::vec3 at;
 	at.x = spot.x;
 	at.y = spot.y;
 	at.z = 0.0f;
@@ -1619,7 +1619,7 @@ long MultiPlayer::pollNetStart (void) {
 	printf("[NET] mission start\n");
 	printf("[NET] %ld turrets\n", ObjectManager ? ObjectManager->getNumTurrets() : 0L);
 	for (long i = 0; ObjectManager && (i < ObjectManager->getNumTurrets()) && (i < 4); i++) {
-		const Stuff::Vector3D at = ObjectManager->getTurret(i)->getPosition();
+		const glm::vec3 at = ObjectManager->getTurret(i)->getPosition();
 		printf("[NET] turret %ld at %.0f, %.0f, team %ld\n", i, at.x, at.y, ObjectManager->getTurret(i)->getTeamId());
 	}
 	fflush(stdout);
@@ -2183,7 +2183,7 @@ void MultiPlayer::addToTurretRoster (TurretPtr turret) {
 // Generic HQs: a base each on a capture base map, the hill or the territories otherwise.
 static std::vector<BuildingPtr> netHqs;
 
-static float netDistanceSquared (const Stuff::Vector3D& a, float x, float y) {
+static float netDistanceSquared (const glm::vec3& a, float x, float y) {
 
 	return((a.x - x) * (a.x - x) + (a.y - y) * (a.y - y));
 }
@@ -2309,7 +2309,7 @@ long MultiPlayer::addMissionScriptMessageChunk (long code, long param) {
 
 //---------------------------------------------------------------------------
 
-long MultiPlayer::addArtilleryChunk (long commanderId, long artilleryType, Stuff::Vector3D location, long seconds)
+long MultiPlayer::addArtilleryChunk (long commanderId, long artilleryType, glm::vec3 location, long seconds)
 {
 	int row = 0, col = 0;
 	land->worldToCell(location, row, col);
@@ -2585,7 +2585,7 @@ void MultiPlayer::sendEndMission (long result) {
 }
 
 //---------------------------------------------------------------------------
-extern MoverPtr BringInReinforcement (long vehicleID, long rosterIndex, long commanderID, Stuff::Vector3D pos, bool exists);
+extern MoverPtr BringInReinforcement (long vehicleID, long rosterIndex, long commanderID, glm::vec3 pos, bool exists);
 
 // Support vehicles and recoveries. The host decides everything: it holds every commander's
 // resource points, and takes the money when a request reaches it. A commander's own machine
@@ -2610,7 +2610,7 @@ static void netForgetGame (void) {
 	BenchDirector::missionEnded();
 }
 
-static netwire::SupportEvent netSupportEvent (netwire::SupportStage stage, long commander, long rosterIndex, long vehicleId, long cost, const Stuff::Vector3D& pos) {
+static netwire::SupportEvent netSupportEvent (netwire::SupportStage stage, long commander, long rosterIndex, long vehicleId, long cost, const glm::vec3& pos) {
 
 	netwire::SupportEvent event;
 	event.stage = stage;
@@ -2742,7 +2742,7 @@ static void netApplyRefused (MultiPlayer* player, const netwire::SupportEvent& e
 
 static void netHostRefuse (MultiPlayer* player, long commander, long vehicleId, long cost) {
 
-	const Stuff::Vector3D nowhere(0.0f, 0.0f, 0.0f);
+	const glm::vec3 nowhere(0.0f, 0.0f, 0.0f);
 	const netwire::SupportEvent event = netSupportEvent(netwire::SupportStage::Refused, commander, 0, vehicleId, (cost > 0) ? cost : 0, nowhere);
 	netApplyRefused(player, event);
 	netSendSupport(player, event);
@@ -2751,8 +2751,8 @@ static void netHostRefuse (MultiPlayer* player, long commander, long vehicleId, 
 // Every machine: the unit is there, not yet existing, while the VTOL flies it in.
 static bool netBeginVehicle (MultiPlayer* player, const netwire::SupportEvent& event) {
 
-	const Stuff::Vector3D where(event.x, event.y, event.z);
-	Stuff::Vector3D pos = where;
+	const glm::vec3 where(event.x, event.y, event.z);
+	glm::vec3 pos = where;
 	MoverPtr mover = BringInReinforcement(event.vehicleId, 255, event.commander, where, false);
 	if (!mover)
 		return(false);
@@ -2765,7 +2765,7 @@ static bool netBeginVehicle (MultiPlayer* player, const netwire::SupportEvent& e
 
 static void netBeginRecovery (MultiPlayer* player, const netwire::SupportEvent& event) {
 
-	Stuff::Vector3D pos(event.x, event.y, event.z);
+	glm::vec3 pos(event.x, event.y, event.z);
 	player->reinforcements[event.commander][1] = event.rosterIndex;
 	strncpy(player->reinforcementPilot[event.commander], LogisticsData::instance->getBestPilot(player->moverRoster[event.rosterIndex]->tonnage), 31);
 	player->reinforcementPilot[event.commander][31] = 0;
@@ -2774,7 +2774,7 @@ static void netBeginRecovery (MultiPlayer* player, const netwire::SupportEvent& 
 	netSupportCounts[2]++;
 }
 
-static bool netSeenPlace (long commander, const Stuff::Vector3D& pos) {
+static bool netSeenPlace (long commander, const glm::vec3& pos) {
 
 	int tileRow = -1, tileCol = -1;
 	land->worldToTile(pos, tileRow, tileCol);
@@ -2797,7 +2797,7 @@ static bool netSupportEnabled (const MultiPlayer* player, long vehicleId) {
 
 // The host: a commander's request, from the network or from the host's own interface,
 // checked as the interface checks it there (canAddVehicle, canRecover).
-static void netHostRequest (MultiPlayer* player, long commander, long vehicleId, long rosterIndex, Stuff::Vector3D pos, bool recovery) {
+static void netHostRequest (MultiPlayer* player, long commander, long vehicleId, long rosterIndex, glm::vec3 pos, bool recovery) {
 
 	const long cost = ControlGui::supportCost(vehicleId);
 	const bool own = (commander == player->commanderID);
@@ -2861,7 +2861,7 @@ void MultiPlayer::refundResources (long cost) {
 		playerInfo[commanderID].resourcePoints += cost;
 }
 
-void MultiPlayer::sendReinforcement (long vehicleID, long rosterIndex, const char pilotName[16], long commanderID, Stuff::Vector3D pos, unsigned char stage) {
+void MultiPlayer::sendReinforcement (long vehicleID, long rosterIndex, const char pilotName[16], long commanderID, glm::vec3 pos, unsigned char stage) {
 
 	if ((commanderID < 0) || (commanderID >= MAX_MC_PLAYERS))
 		return;
@@ -2992,7 +2992,7 @@ void MultiPlayer::sendPlayerMoverGroup (long groupId,
 
 //---------------------------------------------------------------------------
 
-void MultiPlayer::sendPlayerArtillery (long strikeType, Stuff::Vector3D location, long seconds) {
+void MultiPlayer::sendPlayerArtillery (long strikeType, glm::vec3 location, long seconds) {
 
 	if (!netSession || iAmHost)
 		return;
@@ -3177,7 +3177,7 @@ static void sendNetCheck (MultiPlayer* player) {
 		MoverPtr mover = player->moverRoster[i];
 		if (!mover)
 			continue;
-		const Stuff::Vector3D position = mover->getPosition();
+		const glm::vec3 position = mover->getPosition();
 		batch.words.push_back((uint32_t)i);
 		batch.words.push_back((uint32_t)mover->getStatus());
 		batch.words.push_back(netArmorTotal(mover));
@@ -3215,7 +3215,7 @@ static void applyNetCheck (MultiPlayer* player, const netwire::ChunkBatch& batch
 		}
 		if (down)
 			continue;	// nor does where it fell
-		const Stuff::Vector3D position = mover->getPosition();
+		const glm::vec3 position = mover->getPosition();
 		const float dx = position.x - (float)(int32_t)batch.words[i + 3];
 		const float dy = position.y - (float)(int32_t)batch.words[i + 4];
 		const float distance = sqrt(dx * dx + dy * dy);
@@ -3471,7 +3471,7 @@ static void applyWeaponHit (MultiPlayer* player, unsigned long data) {
 //---------------------------------------------------------------------------
 
 // Whether a strike from the network can be, and where on the ground.
-static bool netStrikeLocation (long strike, long row, long col, Stuff::Vector3D& location) {
+static bool netStrikeLocation (long strike, long row, long col, glm::vec3& location) {
 
 	if (((strike != ARTILLERY_SMALL) && (strike != ARTILLERY_LARGE) && (strike != ARTILLERY_SENSOR)) || !GameMap->inBounds(row, col))
 		return(false);
@@ -3489,7 +3489,7 @@ static void applyWorldEvent (MultiPlayer* player, const netwire::WorldEvent& eve
 			const long commander = event.value & 0xFF;
 			const long strike = (event.value >> 8) & 0xFF;
 			const long seconds = (short)(event.value >> 16);
-			Stuff::Vector3D location;
+			glm::vec3 location;
 			if ((commander >= MAX_MC_PLAYERS) || !Commander::commanders[commander] || !Commander::commanders[commander]->getTeam()
 				|| !netStrikeLocation(strike, event.a, event.b, location))
 				return;
@@ -3504,7 +3504,7 @@ static void applyWorldEvent (MultiPlayer* player, const netwire::WorldEvent& eve
 				return;
 			GameMap->setMine(event.a, event.b, state);
 			if (explosion == 2) {
-				Stuff::Vector3D location;
+				glm::vec3 location;
 				land->cellToWorld(event.a, event.b, location);
 				ObjectManager->createExplosion(MINE_EXPLOSION_ID, NULL, location, MineSplashDamage, MineSplashRange * worldUnitsPerMeter);
 			}
@@ -3721,7 +3721,7 @@ static void applyClientOrder (MultiPlayer* player, const netsession::Received& r
 				|| ((event.stage != netwire::SupportStage::RequestVehicle) && (event.stage != netwire::SupportStage::RequestRecovery)))
 				return;
 			// whatever commander it names, it is the sender's
-			netHostRequest(player, received.commander, event.vehicleId, event.rosterIndex, Stuff::Vector3D(event.x, event.y, event.z), event.stage == netwire::SupportStage::RequestRecovery);
+			netHostRequest(player, received.commander, event.vehicleId, event.rosterIndex, glm::vec3(event.x, event.y, event.z), event.stage == netwire::SupportStage::RequestRecovery);
 			netOrdersApplied++;
 			return;
 		}
@@ -3733,7 +3733,7 @@ static void applyClientOrder (MultiPlayer* player, const netsession::Received& r
 		const long col = (long)batch.words[2];
 		// more than five minutes is not a strike
 		const long seconds = (long)(int32_t)batch.words[3];
-		Stuff::Vector3D location;
+		glm::vec3 location;
 		const long cost = ControlGui::strikeCost(strike);
 		if ((cost < 0) || (seconds < -1) || (seconds > 300) || !netStrikeLocation(strike, row, col, location))
 			return;
