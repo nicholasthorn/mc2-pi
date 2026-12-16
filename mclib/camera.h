@@ -959,6 +959,13 @@ class Camera
 			}
 		}
 		
+		//a cut that has faded out and holds that colour: nothing else is seen
+		//until its script fades back or ends it
+		bool heldInFade (void) const
+		{
+			return inMovieMode && !startEnding && !inFadeMode && (fadeAlpha >= 0xff);
+		}
+
 		void forceMovieToEnd (void)	//ABL Script must handle this going true!!!!
 		{
 			forceMovieEnd = true;

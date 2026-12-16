@@ -270,7 +270,12 @@ storyboard grammar as Spielberg (`grammar.py`, `direct.py solve`, then
   (`setObjectHidden` now takes a unit, in movie mode only).
 - **`end = "black"`** on a win or lose cut: the picture fades out in the
   last shot's final 2 s, the script lets the ending go as the fade starts,
-  and the engine's 5 s countdown runs out in the dark.
+  and the engine's 5 s countdown runs out in the dark. The results screens
+  then come straight up: the objectives' panel is not drawn under a cut, so
+  the engine does not wait for it once the picture is held faded out
+  (`ControlGui::resultsDone`). To check an ending through to the results,
+  walk it: `-uismoke "mainmenu,campaign+pick,mission+play,salvage,..."` with
+  an autoplay mission; `mission+play` leaves the win to the mission's script.
 - **The cinematic camera** now draws every enemy unit, seen or not (a cut
   may show who is waiting; the script chooses what it looks at), does not
   drop a close subject whose feet are out of frame, and has the sky's ring
