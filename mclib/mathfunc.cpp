@@ -44,7 +44,20 @@ void Rotate (Stuff::Vector3D &vec, float angle)
 	vec.y -= (tx * sine);
 }
 
-void RotateLight (Stuff::Vector3D &vec, float angle)
+void Rotate (glm::vec3 &vec, float angle)
+{
+	float tx = vec.x;
+	float sine = sin(angle * DEGREES_TO_RADS);
+	float cosine = cos(angle * DEGREES_TO_RADS);
+
+	vec.x *= cosine;
+	vec.x += (vec.y * sine);
+
+	vec.y *= cosine;
+	vec.y -= (tx * sine);
+}
+
+void RotateLight (glm::vec3 &vec, float angle)
 {
 	float tx = vec.x;
 	float sine = sin(angle);

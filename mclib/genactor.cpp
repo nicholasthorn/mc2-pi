@@ -60,6 +60,9 @@
 #include"move.h"
 #endif
 
+#include "math/mc2_xform.h"
+#include "math/stuff_glm_bridge.h"
+
 //******************************************************************************************
 extern float	worldUnitsPerMeter;
 extern bool 	drawTerrainGrid;
@@ -313,8 +316,8 @@ void GenericAppearance::init (AppearanceTypePtr tree, GameObjectPtr obj)
 			}
 		}
 
-		Stuff::Vector3D boxCoords[8];
-		Stuff::Vector3D nodeCenter = genShape->GetRootNodeCenter();
+		glm::vec3 boxCoords[8];
+		const glm::vec3 nodeCenter = genShape->GetRootNodeCenter();
 
 		boxCoords[0].x = position.x + genShape->GetMinBox().x + nodeCenter.x;
 		boxCoords[0].y = position.y + genShape->GetMinBox().z + nodeCenter.z;
@@ -352,7 +355,7 @@ void GenericAppearance::init (AppearanceTypePtr tree, GameObjectPtr obj)
 		
 		for (int i=0;i<8;i++)
 		{
-			testRadius = boxCoords[i].GetLength();
+			testRadius = glm::length(boxCoords[i]);
 			if (OBBRadius < testRadius)
 				OBBRadius = testRadius;
 		}
@@ -365,8 +368,8 @@ void GenericAppearance::init (AppearanceTypePtr tree, GameObjectPtr obj)
 		
  		if (!appearType->getDesignerTypeBounds())
 		{
-			appearType->typeUpperLeft = genShape->GetMinBox();
-			appearType->typeLowerRight = genShape->GetMaxBox();
+			appearType->typeUpperLeft = mc2::math::toVector3D(genShape->GetMinBox());
+			appearType->typeLowerRight = mc2::math::toVector3D(genShape->GetMaxBox());
 		}
 	}
 }
@@ -459,6 +462,12 @@ void GenericAppearance::setGesture (unsigned long gestureId)
 void GenericAppearance::setMoverParameters (float turretRot, float lArmRot, float rArmRot, bool isAirborne)
 {
 	pitch = turretRot;
+}
+
+//-----------------------------------------------------------------------------
+Stuff::Point3D GenericAppearance::getRootNodeCenter (void)
+{
+	return mc2::math::toPoint3D(genShape->GetRootNodeCenter());
 }
 
 //-----------------------------------------------------------------------------
@@ -828,7 +837,7 @@ long GenericAppearance::render (long depthFixup)
 #ifdef DRAW_BOX
 		//---------------------------------------------------------
 		// Render the Bounding Box to see if it is OK.
-		Stuff::Vector3D nodeCenter = bldgShape->GetRootNodeCenter();
+		const glm::vec3 nodeCenter = bldgShape->GetRootNodeCenter();
 		Stuff::Vector3D boxStart;
 		Stuff::Vector3D boxEnd;
 		boxStart.x = -(bldgShape->GetMinBox().x + nodeCenter.x);
@@ -992,10 +1001,8 @@ long GenericAppearance::renderShadows (void)
 //-----------------------------------------------------------------------------
 long GenericAppearance::update (bool animate) 
 {
-	Stuff::Point3D xlatPosition;
-	Stuff::UnitQuaternion rot;
-	Stuff::UnitQuaternion yawAngle;
-	Stuff::UnitQuaternion pitchAngle;
+	glm::vec3 xlatPosition;
+	glm::quat rot;
 
 	if (inView)
 	{
@@ -1009,10 +1016,9 @@ long GenericAppearance::update (bool animate)
 		// Does math necessary to draw Tree
 		float yaw = rotation * DEGREES_TO_RADS;
 		float p = pitch * DEGREES_TO_RADS;
-		pitchAngle = Stuff::EulerAngles(p, 0.0f, 0.0f);
-		yawAngle = Stuff::EulerAngles(0.0f,yaw,0.0f); 
-		rot = pitchAngle;
-		rot.Multiply(pitchAngle,yawAngle);
+		const glm::quat pitchAngle = mc2::math::quatFromEuler(mc2::math::Euler(p, 0.0f, 0.0f));
+		const glm::quat yawAngle = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,yaw,0.0f));
+		rot = mc2::math::composeQuat(pitchAngle,yawAngle);
 	
 		unsigned char lightr,lightg,lightb;
 		float lightIntensity = 1.0f;
@@ -1125,7 +1131,7 @@ long GenericAppearance::update (bool animate)
 	{
 		genShape->SetIsClamped(true);
 		genShape->SetLightList(NULL,0);
-		genShape->TransformMultiShape (&xlatPosition,&rot);
+		genShape->TransformMultiShape (xlatPosition,rot);
 	}
 	
 	return TRUE;

@@ -739,13 +739,13 @@ long Carnage::update (void)
 				ourPosition.y = position.z;
 				ourPosition.z = position.y;
 			
-				pointLight->direction = ourPosition;
+				pointLight->direction = mc2::math::toGlm(ourPosition);
 			
 				Stuff::LinearMatrix4D lightToWorldMatrix;
 				lightToWorldMatrix.BuildTranslation(ourPosition);
 				lightToWorldMatrix.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-				pointLight->SetLightToWorld(&lightToWorldMatrix);
-				pointLight->SetPosition(&position);
+				pointLight->SetLightToWorld(mc2::math::toGlm(lightToWorldMatrix));
+				pointLight->SetPosition(mc2::math::toGlm(position));
 			}
 			else
 			{

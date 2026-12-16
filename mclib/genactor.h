@@ -248,11 +248,7 @@ class GenericAppearance : public ObjectAppearance
 			genShape->ScaleShape(scaleFactor);
 		}
 		
-		virtual Stuff::Point3D getRootNodeCenter (void)
-		{
-			Stuff::Point3D result = genShape->GetRootNodeCenter();
-			return result;
-		}
+		virtual Stuff::Point3D getRootNodeCenter (void);
 		
 		virtual void setSkyNumber (long skyNum);
 };

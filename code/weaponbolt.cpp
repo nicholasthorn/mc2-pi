@@ -1377,13 +1377,13 @@ long WeaponBolt::update (void)
 		ourPosition.y = laserPosition.z;
 		ourPosition.z = laserPosition.y;
 
-		pointLight->direction = ourPosition;
+		pointLight->direction = mc2::math::toGlm(ourPosition);
 
 		Stuff::LinearMatrix4D lightToWorldMatrix;
 		lightToWorldMatrix.BuildTranslation(ourPosition);
 		lightToWorldMatrix.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-		pointLight->SetLightToWorld(&lightToWorldMatrix);
-		pointLight->SetPosition(&laserPosition);
+		pointLight->SetLightToWorld(mc2::math::toGlm(lightToWorldMatrix));
+		pointLight->SetPosition(mc2::math::toGlm(laserPosition));
 	}
 		
  	if (hitTarget)

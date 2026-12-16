@@ -22,6 +22,7 @@
 
 #include<stuff/stuff.hpp>
 #include<gameos.hpp>
+#include"math/mc2_xform.h"
 
 //-------------------------------------------------------------------------------
 // Structs used by layer.
@@ -34,8 +35,8 @@ typedef DWORD* DWORDPtr;
 typedef struct _TG_TypeVertex
 {
 	//Only changes at load time.
-	Stuff::Point3D	position;				//Position of vertex relative to base position of shape.
-	Stuff::Vector3D normal;					//Vertex Normal
+	glm::vec3	position;				//Position of vertex relative to base position of shape.
+	glm::vec3 normal;					//Vertex Normal
 	DWORD    		aRGBLight;				//Vertex Light and Alpha
 
 } TG_TypeVertex;
@@ -48,8 +49,8 @@ typedef  TG_TypeVertex* TG_TypeVertexPtr;
 typedef struct _TG_HWTypeVertex
 {
 	//Only changes at load time.
-	Stuff::Point3D	position;				//Position of vertex relative to base position of shape.
-	Stuff::Vector3D normal;					//Vertex Normal
+	glm::vec3	position;				//Position of vertex relative to base position of shape.
+	glm::vec3 normal;					//Vertex Normal
 	DWORD    		aRGBLight;				//Vertex Light and Alpha
 	float			u;
 	float			v;
@@ -80,7 +81,7 @@ typedef struct _TG_ShadowVertex
 {
 	//Changes every frame if local light.  Rarely for the sun.  Moves slowly!
 	bool 			bDataIsNotValid;		//Indicates that the struct contains unitialized data
-	Stuff::Point3D	position;				//Position of vertex relative to base position of shape.
+	glm::vec3	position;				//Position of vertex relative to base position of shape.
 } TG_ShadowVertex;
 
 typedef  TG_ShadowVertex* TG_ShadowVertexPtr;
@@ -124,7 +125,7 @@ typedef struct _TG_TypeTriangle
 	DWORD    		renderStateFlags;		//Flags about render for this face.
 											//Bit 0 -- backFacing
 	TG_UVData  		uvdata;					//Texture UVs for this face.
-	Stuff::Vector3D faceNormal;				//Normal Vector to face
+	glm::vec3 faceNormal;				//Normal Vector to face
 } TG_TypeTriangle;
 
 // Texture handle can change from frame to frame. Texture Animation!
@@ -192,10 +193,10 @@ typedef struct _TG_Light
 	float    				closeDistance;		//Distance out light is constant
 	float    				farDistance;		//Distance at which light is off
 	float					oneOverDistance;	//Used for falloff calc
-	Stuff::Point3D 			direction;			//Direction in world of light source.  This is the light spot center for POINT and SPOT
-	Stuff::LinearMatrix4D	lightToWorld;		//Transformation Matrix
-	Stuff::Vector3D			position;			//Explicit position to aid terrain code with point sources.
-	Stuff::Point3D			spotDir;			//Direction of the actual Spotlight to help with shadows, etc.
+	glm::vec3 			direction;			//Direction in world of light source.  This is the light spot center for POINT and SPOT
+	glm::mat4	lightToWorld;		//Transformation Matrix
+	glm::vec3			position;			//Explicit position to aid terrain code with point sources.
+	glm::vec3			spotDir;			//Direction of the actual Spotlight to help with shadows, etc.
 	float					maxSpotLength;		//Maximum length spotlight can be from target.
 
 	void init (DWORD lType)
@@ -225,14 +226,14 @@ typedef struct _TG_Light
 		return aRGB;
 	}
 	
-	void SetLightToWorld (Stuff::LinearMatrix4D *l2w)
+	void SetLightToWorld (const glm::mat4 &l2w)
 	{
-		lightToWorld = *l2w;
+		lightToWorld = l2w;
 	}
 
-	void SetPosition (Stuff::Vector3D *pos)
+	void SetPosition (const glm::vec3 &pos)
 	{
-		position = *pos;
+		position = pos;
 	}
 
 	void SetFalloffDistances (float inner, float outer)
@@ -334,8 +335,8 @@ typedef struct _TG_Animation
 	DWORD						numFrames;				//Number of Frames of animation.
 	float 						frameRate;				//Number of Frames Per Second.
 	float						tickRate;				//Number of Ticks Per Second.
-	Stuff::UnitQuaternion		*quat;					//Stores animation offset in Quaternion rotation.
-	Stuff::Point3D				*pos;					//Stores Positional offsets if present.  OTHERWISE NULL!!!!!!!!
+	glm::quat		*quat;					//Stores animation offset in Quaternion rotation.
+	glm::vec3				*pos;					//Stores Positional offsets if present.  OTHERWISE NULL!!!!!!!!
 	
 	void SaveBinaryCopy (File *binFile);
 	void LoadBinaryCopy (File *binFile);
@@ -349,14 +350,14 @@ typedef TG_Animation *TG_AnimationPtr;
 typedef struct _TG_ShapeRec
 {
 	TG_Shape*					node;					//Pointer to the actual TG_Shape for this piece
-	Stuff::LinearMatrix4D		localShapeToWorld;		//Matrix to transform this TG_Shape.
-	Stuff::LinearMatrix4D		shapeToWorld;			//Matrix to transform this TG_Shape.
-	Stuff::LinearMatrix4D		worldToShape;			//Inverse of above Matrix.
+	glm::mat4		localShapeToWorld;		//Matrix to transform this TG_Shape.
+	glm::mat4		shapeToWorld;			//Matrix to transform this TG_Shape.
+	glm::mat4		worldToShape;			//Inverse of above Matrix.
 	int32_t                     calcedThisFrame;		//Turn number this matrix is current for.
 	bool						processMe;				//Flag indicating if I should transform/draw this.  Used for arms off.
 	TG_AnimationPtr				currentAnimation;		//Animation data being applied to this shape.  OK if NULL
 	_TG_ShapeRec				*parentNode;			//Parent Node.  OK if NULL but only for ROOT node!
-	Stuff::UnitQuaternion		baseRotation;			//Always ZERO unless set by appearance controlling this shape.
+	glm::quat		baseRotation;			//Always ZERO unless set by appearance controlling this shape.
 	
 	_TG_ShapeRec &operator=(const _TG_ShapeRec &rec)
 	{
@@ -382,8 +383,8 @@ class TG_TypeNode
 	//---------------
 	// Data Members
 	protected:
-		Stuff::Point3D			nodeCenter;
-		Stuff::Point3D			relativeNodeCenter;
+		glm::vec3			nodeCenter;
+		glm::vec3			relativeNodeCenter;
 		char					nodeId[TG_NODE_ID];
 		char					parentId[TG_NODE_ID];
 		
@@ -415,17 +416,17 @@ class TG_TypeNode
 			return parentId;
 		}
 
-		Stuff::Point3D GetNodeCenter (void)
+		glm::vec3 GetNodeCenter (void)
 		{
 			return nodeCenter;
 		}
 
-		Stuff::Point3D GetRelativeNodeCenter (void)
+		glm::vec3 GetRelativeNodeCenter (void)
 		{
 			return relativeNodeCenter;
 		}
 
-		void MoveNodeCenterRelative (Stuff::Point3D parent)
+		void MoveNodeCenterRelative (glm::vec3 parent)
 		{
 			relativeNodeCenter = nodeCenter;
 			relativeNodeCenter -= parent;
@@ -733,9 +734,9 @@ class TG_Shape
 
 		// a VR mesh keeps these instead of screen positions (MultiTransformShape)
 		bool					transformedForPick = false;
-		Stuff::Matrix4D			pickToClip;
-		Stuff::Point3D			pickBackFacePoint;
-		void pickScreenPosition (TG_TypeShape* theShape, long vertex, Stuff::Point3D& result);
+		glm::mat4			pickToClip;
+		glm::vec3			pickBackFacePoint;
+		void pickScreenPosition (TG_TypeShape* theShape, long vertex, glm::vec3& result);
 
 		TG_ShadowVertexPtr		listOfShadowVertices;		//Stores shadow vertex information for the shape.
 															//We just use existing listOfTriangles to draw!
@@ -763,10 +764,8 @@ class TG_Shape
 
 	public:
 		//Matrices used to transform the shapes.
-		static Stuff::LinearMatrix4D 	*s_cameraOrigin;
-		static Stuff::Matrix4D			*s_cameraToClip;
-		static Stuff::Matrix4D			s_worldToClip;
-		static Stuff::LinearMatrix4D	s_worldToCamera;
+		static Stuff::LinearMatrix4D 	*s_cameraOrigin;	//the camera's own matrix (Stuff until the cameras convert)
+		static glm::mat4			s_worldToClip;
 		static TG_LightPtr				*s_listOfLights;		//List passed in a transform time
 		static DWORD					s_numLights;
 
@@ -779,10 +778,10 @@ class TG_Shape
 		static float					fogFull;
 		static float					fogStart;
 
-		static Stuff::LinearMatrix4D 	s_lightToShape[MAX_LIGHTS_IN_WORLD];
-		static Stuff::Vector3D			s_lightDir[MAX_LIGHTS_IN_WORLD];
-		static Stuff::Vector3D			s_spotDir[MAX_LIGHTS_IN_WORLD];
-		static Stuff::Vector3D			s_rootLightDir[MAX_LIGHTS_IN_WORLD];
+		static glm::mat4 	s_lightToShape[MAX_LIGHTS_IN_WORLD];
+		static glm::vec3			s_lightDir[MAX_LIGHTS_IN_WORLD];
+		static glm::vec3			s_spotDir[MAX_LIGHTS_IN_WORLD];
+		static glm::vec3			s_rootLightDir[MAX_LIGHTS_IN_WORLD];
 
 		
 		static DWORD					lighteningLevel;
@@ -877,15 +876,15 @@ class TG_Shape
 		//Function returns 0 if any one vertex screen position is off screen.
 		//Function returns 1 is all vertex screen positions are on screen.
 		// NOTE:  THIS IS NOT A RIGOROUS CLIP!!!!!!!!!
-		long MultiTransformShape (Stuff::Matrix4D *shapeToClip, Stuff::Point3D *backFacePoint, TG_ShapeRecPtr parentNode, bool isHudElement, BYTE alphaValue, bool isClamped, bool isMarker);
+		long MultiTransformShape (glm::mat4 *shapeToClip, glm::vec3 *backFacePoint, TG_ShapeRecPtr parentNode, bool isHudElement, BYTE alphaValue, bool isClamped, bool isMarker);
 
 		//This function creates the list of shadows and transforms them in preparation to drawing.
 		//
-		void MultiTransformShadows (Stuff::Point3D *pos, Stuff::LinearMatrix4D *s2w, float rotation);
+		void MultiTransformShadows (const glm::vec3 *pos, const glm::mat4 *s2w, float rotation);
 
 		//This function takes the current listOfVisibleFaces and draws them using
 		//gos_DrawTriangle.  Does clipping, too!
-		void Render (float forceZ, bool isHudElement, BYTE alphaValue, bool isClamped, const Stuff::Matrix4D* shapeToClip, const Stuff::Matrix4D* shapeToWorld, bool isMarker);
+		void Render (float forceZ, bool isHudElement, BYTE alphaValue, bool isClamped, const glm::mat4* shapeToClip, const glm::mat4* shapeToWorld, bool isMarker);
 
 		//This function takes the current listOfShadowTriangles and draws them using
 		//gos_DrawTriangle.  Does clipping, too!
@@ -906,7 +905,7 @@ class TG_Shape
 			return myType->getNodeId();
 		}
 		
-		Stuff::Point3D GetRelativeNodeCenter (void)
+		glm::vec3 GetRelativeNodeCenter (void)
 		{
 			return myType->GetRelativeNodeCenter();
 		}
@@ -933,8 +932,8 @@ public:
 	HGOSBUFFER vb_;
 	HGOSBUFFER ib_;
 	HGOSVERTEXDECLARATION vdecl_;
-	Stuff::Matrix4D mvp_; // model -> projection
-	Stuff::Matrix4D mw_; // model -> world
+	glm::mat4 mvp_; // model -> projection
+	glm::mat4 mw_; // model -> world
 	float viewport_[4];
     TG_HWLightsData lights_;
     float alpha_; // the shape's alpha, 0..1: it fades in and out

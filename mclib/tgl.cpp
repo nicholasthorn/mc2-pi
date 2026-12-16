@@ -48,9 +48,7 @@
 //-------------------------------------------------------------------------------
 // Statics
 Stuff::LinearMatrix4D 	*TG_Shape::s_cameraOrigin = NULL;
-Stuff::Matrix4D			*TG_Shape::s_cameraToClip = NULL;
-Stuff::LinearMatrix4D	TG_Shape::s_worldToCamera;
-Stuff::Matrix4D			TG_Shape::s_worldToClip;
+glm::mat4			TG_Shape::s_worldToClip;
 
 float					TG_Shape::viewMulX = 0.0;
 float					TG_Shape::viewAddX = 0.0;
@@ -64,10 +62,10 @@ float					TG_Shape::fogFull = 0.0f;
 TG_LightPtr				*TG_Shape::s_listOfLights = NULL;
 DWORD					TG_Shape::s_numLights = 0;
 
-Stuff::LinearMatrix4D 	TG_Shape::s_lightToShape[MAX_LIGHTS_IN_WORLD];
-Stuff::Vector3D			TG_Shape::s_lightDir[MAX_LIGHTS_IN_WORLD];
-Stuff::Vector3D			TG_Shape::s_rootLightDir[MAX_LIGHTS_IN_WORLD];
-Stuff::Vector3D			TG_Shape::s_spotDir[MAX_LIGHTS_IN_WORLD];
+glm::mat4 	TG_Shape::s_lightToShape[MAX_LIGHTS_IN_WORLD];
+glm::vec3			TG_Shape::s_lightDir[MAX_LIGHTS_IN_WORLD];
+glm::vec3			TG_Shape::s_rootLightDir[MAX_LIGHTS_IN_WORLD];
+glm::vec3			TG_Shape::s_spotDir[MAX_LIGHTS_IN_WORLD];
 
 
 DWORD					TG_Shape::lighteningLevel = 0;
@@ -1066,7 +1064,7 @@ long TG_TypeShape::ParseASEFile (BYTE *aseBuffer, const char *fileName)
 			faceData += strlen(faceId);
 			GetNumberData(faceData,numberData);
 	
-			Stuff::Vector3D tVFaces;
+			glm::vec3 tVFaces;
 	
 			sprintf(faceId,"%s %d",ASE_MESH_TFACE_ID,i);
 	
@@ -1224,7 +1222,7 @@ long TG_TypeShape::ParseASEFile (BYTE *aseBuffer, const char *fileName)
 			faceData += strlen(faceId);
 			GetNumberData(faceData,numberData);
 
-			Stuff::Vector3D cVFaces;
+			glm::vec3 cVFaces;
 
 			sprintf(faceId,"%s %d",ASE_MESH_CFACE_ID,i);
 
@@ -1445,8 +1443,8 @@ long TG_TypeShape::ParseASEFile (BYTE *aseBuffer, const char *fileName)
 			listOfTypeVertices[i].normal.y /= float(vertexNormalCount[i]);
 			listOfTypeVertices[i].normal.z /= float(vertexNormalCount[i]);
 
-			if (listOfTypeVertices[i].normal.GetLength() > Stuff::SMALL)
-				listOfTypeVertices[i].normal.Normalize(listOfTypeVertices[i].normal);
+			if (glm::length(listOfTypeVertices[i].normal) > Stuff::SMALL)
+				listOfTypeVertices[i].normal = glm::normalize(listOfTypeVertices[i].normal);
 		}
 	}
 
@@ -1631,11 +1629,8 @@ long TG_TypeShape::SetTextureAlpha (DWORD textureNum, bool alphaFlag)
 void TG_Shape::SetCameraMatrices (Stuff::LinearMatrix4D *camOrigin, Stuff::Matrix4D *camToClip)
 {
 	s_cameraOrigin = camOrigin;
-	s_cameraToClip = camToClip;
 
-	mc2::math::invert(s_worldToCamera, *s_cameraOrigin);
-
-	s_worldToClip.Multiply(s_worldToCamera, *s_cameraToClip);
+	s_worldToClip = mc2::math::multiplyAffineFull(glm::inverse(mc2::math::toGlm(*camOrigin)), mc2::math::toGlm(*camToClip));
 }	
 
 //-------------------------------------------------------------------------------
@@ -1713,7 +1708,7 @@ extern float yawRotation;
 #define MAX_FOG_ELEVATION_INV		.01f
 #define TGL_WINDOW_THRESHOLD		0.75f
 
-long TG_Shape::MultiTransformShape (Stuff::Matrix4D *shapeToClip, Stuff::Point3D *backFacePoint, TG_ShapeRecPtr parentNode, bool isHudElement, BYTE alphaValue, bool isClamped, bool isMarker)
+long TG_Shape::MultiTransformShape (glm::mat4 *shapeToClip, glm::vec3 *backFacePoint, TG_ShapeRecPtr parentNode, bool isHudElement, BYTE alphaValue, bool isClamped, bool isMarker)
 {
 	if (!numVertices)		//WE are the root Shape which may have no shape or a helper shape which defintely has no shape!
 		return(1);
@@ -1804,14 +1799,14 @@ long TG_Shape::MultiTransformShape (Stuff::Matrix4D *shapeToClip, Stuff::Point3D
 
 	for (long j=0;j<numVerticesToTransform;j++)
 	{
-		Stuff::Point3D pos = theShape->listOfTypeVertices[j].position;
+		glm::vec3 pos = theShape->listOfTypeVertices[j].position;
 		if (shapeScalar > 0.0f)
 			pos *= shapeScalar;
 			
 		Stuff::Vector4D xformCoords;
 		Stuff::Vector4D screen;
 
-		xformCoords.Multiply(pos,*shapeToClip);
+		xformCoords.MultiplyPoint(pos,*shapeToClip);
 
 		if (eye->usePerspective)
 		{
@@ -2009,14 +2004,14 @@ long TG_Shape::MultiTransformShape (Stuff::Matrix4D *shapeToClip, Stuff::Point3D
 									// Mul that result by shinyness.
 									// Multiply THAT through color and apply!
 									float mirrorScalar = cosine * 2.0f;
-									Stuff::Vector3D MirrorVector(listOfVertices[i].normal);
+									glm::vec3 MirrorVector(listOfVertices[i].normal);
 									MirrorVector *= mirrorScalar;
-									MirrorVector.Subtract(MirrorVector,s_lightDir[i]);
-									MirrorVector.Normalize(MirrorVector);
+									MirrorVector = MirrorVector - s_lightDir[i];
+									MirrorVector = glm::normalize(MirrorVector);
 
-									Stuff::Vector3D SpecPoint;
+									glm::vec3 SpecPoint;
 									if (turn > 3)
-										SpecPoint.Normalize(*backFacePoint);
+										SpecPoint = glm::normalize(*backFacePoint);
 									float specular = SpecPoint.x * MirrorVector.x;
 									specular += SpecPoint.y * MirrorVector.y;
 									specular += SpecPoint.z * MirrorVector.z;
@@ -2047,11 +2042,11 @@ long TG_Shape::MultiTransformShape (Stuff::Matrix4D *shapeToClip, Stuff::Point3D
 	
 							case TG_LIGHT_INFINITEWITHFALLOFF:
 							{
-								Stuff::Point3D vertexToLight;
-								vertexToLight = s_lightToShape[i];
+								glm::vec3 vertexToLight;
+								vertexToLight = mc2::math::getTranslation(s_lightToShape[i]);
 								vertexToLight -= theShape->listOfTypeVertices[j].position;
 	
-								float length = vertexToLight.GetApproximateLength();
+								float length = glm::length(vertexToLight);
 	
 								float falloff = 1.0f;
 	
@@ -2059,7 +2054,7 @@ long TG_Shape::MultiTransformShape (Stuff::Matrix4D *shapeToClip, Stuff::Point3D
 	
 								if (s_listOfLights[i]->GetFalloff(length, falloff))
 								{
-									float cosine = -(s_lightDir[i] * (theShape->listOfTypeVertices[j].normal));
+									float cosine = -glm::dot(s_lightDir[i], theShape->listOfTypeVertices[j].normal);
 	
 									red = float((startLight>>16) & 0x000000ff) * falloff;
 									green = float((startLight>>8) & 0x000000ff) * falloff;
@@ -2078,19 +2073,19 @@ long TG_Shape::MultiTransformShape (Stuff::Matrix4D *shapeToClip, Stuff::Point3D
 	
 							case TG_LIGHT_POINT:
 							{
-								Stuff::Point3D vertexToLight;
+								glm::vec3 vertexToLight;
 								vertexToLight = s_lightDir[i];
-								float length = vertexToLight.GetApproximateLength();
+								float length = glm::length(vertexToLight);
 	
 								if (length > Stuff::SMALL)
 								{	
-									vertexToLight.Normalize(vertexToLight);
+									vertexToLight = glm::normalize(vertexToLight);
 		
 									float falloff = 1.0f;
 		
 									if (s_listOfLights[i]->GetFalloff(length, falloff))
 									{
-										float cosine = vertexToLight * (theShape->listOfTypeVertices[j].normal);
+										float cosine = glm::dot(vertexToLight, theShape->listOfTypeVertices[j].normal);
 		
 										float red,green,blue;
 		
@@ -2141,11 +2136,11 @@ long TG_Shape::MultiTransformShape (Stuff::Matrix4D *shapeToClip, Stuff::Point3D
 							{
 								if (useShadows)
 								{
-									Stuff::Point3D vertexToLight;
-									Stuff::Vector3D pos = theShape->listOfTypeVertices[j].position;
+									glm::vec3 vertexToLight;
+									glm::vec3 pos = theShape->listOfTypeVertices[j].position;
 									RotateLight(pos,yawRotation);
-									vertexToLight.Add(s_lightDir[i],pos);
-									float length = vertexToLight.GetApproximateLength();
+									vertexToLight = s_lightDir[i] + pos;
+									float length = glm::length(vertexToLight);
 		
 									if (length > Stuff::SMALL)
 									{	
@@ -2174,18 +2169,18 @@ long TG_Shape::MultiTransformShape (Stuff::Matrix4D *shapeToClip, Stuff::Point3D
 							
  							case TG_LIGHT_SPOT:
 							{
-								Stuff::Point3D vertexToLight;
+								glm::vec3 vertexToLight;
 								vertexToLight = s_lightDir[i];
 								
 								//-------------------------------------------------
 								// Defines the actual spot of light on the ground
-								float length = vertexToLight.GetApproximateLength();
+								float length = glm::length(vertexToLight);
 	
 								//-------------------------------------------------
 								// Defines the REAL direction of the spot light.
 								vertexToLight = s_spotDir[i];
-								if (vertexToLight.GetApproximateLength() > Stuff::SMALL)
-									vertexToLight.Normalize(vertexToLight);
+								if (glm::length(vertexToLight) > Stuff::SMALL)
+									vertexToLight = glm::normalize(vertexToLight);
 								else
 									length = 99999999999999.0f;
 	
@@ -2193,7 +2188,7 @@ long TG_Shape::MultiTransformShape (Stuff::Matrix4D *shapeToClip, Stuff::Point3D
 	
 								if (s_listOfLights[i]->GetFalloff(length, falloff))
 								{
-									float cosine = vertexToLight * (theShape->listOfTypeVertices[j].normal);
+									float cosine = glm::dot(vertexToLight, theShape->listOfTypeVertices[j].normal);
 	
 									float red,green,blue;
 	
@@ -2355,7 +2350,7 @@ long TG_Shape::MultiTransformShape (Stuff::Matrix4D *shapeToClip, Stuff::Point3D
 		//---------------------------------------
 		// Mark backfacing those that are.
 		float cosine = 0.0;
-		cosine = (*backFacePoint * (tri->faceNormal));
+		cosine = glm::dot(*backFacePoint, tri->faceNormal);
 		if ((cosine > 0.0f) || isSpotlight)
 		{
 			listOfVisibleFaces[numVisibleFaces] = j;
@@ -2381,10 +2376,10 @@ long TG_Shape::MultiTransformShape (Stuff::Matrix4D *shapeToClip, Stuff::Point3D
 						{
 							case TG_LIGHT_INFINITE:
 							{
-								if (s_lightDir[i].GetLength() > Stuff::SMALL)
-									s_lightDir[i].Normalize(s_lightDir[i]);
+								if (glm::length(s_lightDir[i]) > Stuff::SMALL)
+									s_lightDir[i] = glm::normalize(s_lightDir[i]);
 		
-								float cosine = -(s_lightDir[i] * (theShape->listOfTypeTriangles[j].faceNormal));
+								float cosine = -glm::dot(s_lightDir[i], theShape->listOfTypeTriangles[j].faceNormal);
 		
 								if (cosine > 0.0f)
 								{
@@ -2401,16 +2396,16 @@ long TG_Shape::MultiTransformShape (Stuff::Matrix4D *shapeToClip, Stuff::Point3D
 		
 							case TG_LIGHT_INFINITEWITHFALLOFF:
 							{
-								if (s_lightDir[i].GetLength() > Stuff::SMALL)
-									s_lightDir[i].Normalize(s_lightDir[i]);
+								if (glm::length(s_lightDir[i]) > Stuff::SMALL)
+									s_lightDir[i] = glm::normalize(s_lightDir[i]);
 		
-								float cosine = -(s_lightDir[i] * (theShape->listOfTypeTriangles[j].faceNormal));
+								float cosine = -glm::dot(s_lightDir[i], theShape->listOfTypeTriangles[j].faceNormal);
 		
-								Stuff::Point3D vertexToLight;
-								vertexToLight = s_lightToShape[i];
+								glm::vec3 vertexToLight;
+								vertexToLight = mc2::math::getTranslation(s_lightToShape[i]);
 								vertexToLight -= theShape->listOfTypeVertices[theShape->listOfTypeTriangles[j].Vertices[0]].position;
 		
-								float length = vertexToLight.GetApproximateLength();
+								float length = glm::length(vertexToLight);
 		
 								float falloff = 1.0f;
 		
@@ -2435,18 +2430,18 @@ long TG_Shape::MultiTransformShape (Stuff::Matrix4D *shapeToClip, Stuff::Point3D
 		
 							case TG_LIGHT_POINT:
 							{
-								Stuff::Point3D vertexToLight;
-								vertexToLight = s_lightToShape[i];
+								glm::vec3 vertexToLight;
+								vertexToLight = mc2::math::getTranslation(s_lightToShape[i]);
 								vertexToLight -= theShape->listOfTypeVertices[theShape->listOfTypeTriangles[j].Vertices[0]].position;
 		
-								float length = vertexToLight.GetApproximateLength();
+								float length = glm::length(vertexToLight);
 		
-								vertexToLight.Normalize(vertexToLight);
+								vertexToLight = glm::normalize(vertexToLight);
 								float falloff = 1.0f;
 		
 								if (s_listOfLights[i]->GetFalloff(length, falloff))
 								{
-									float cosine = -(vertexToLight * (theShape->listOfTypeTriangles[j].faceNormal));
+									float cosine = -glm::dot(vertexToLight, theShape->listOfTypeTriangles[j].faceNormal);
 		
 									float red,green,blue;
 		
@@ -2654,7 +2649,7 @@ bool TG_Shape::onMeshList (float forceZ, bool isHudElement)
 
 void TG_Shape::forThisEye (TG_RenderShape& rs)
 {
-	rs.mvp_.Multiply(rs.mw_, s_worldToClip);
+	rs.mvp_ = rs.mw_ * s_worldToClip;
 	rs.viewport_[0] = viewMulX;
 	rs.viewport_[1] = viewMulY;
 	rs.viewport_[2] = viewAddX;
@@ -2664,7 +2659,7 @@ void TG_Shape::forThisEye (TG_RenderShape& rs)
 //-------------------------------------------------------------------------------
 //This function takes the current listOfVisibleFaces and draws them using
 //gos_DrawTriangle.
-void TG_Shape::Render (float forceZ, bool isHudElement, BYTE alphaValue, bool isClamped, const Stuff::Matrix4D* shapeToClip, const Stuff::Matrix4D* shapeToWorld, bool isMarker)
+void TG_Shape::Render (float forceZ, bool isHudElement, BYTE alphaValue, bool isClamped, const glm::mat4* shapeToClip, const glm::mat4* shapeToWorld, bool isMarker)
 {
 	if (!renderTGLShapes)
 		return;
@@ -2872,14 +2867,14 @@ void TG_Shape::Render (float forceZ, bool isHudElement, BYTE alphaValue, bool is
 		// faded right out: nothing to see, so no draw in either eye
 		if (theShape->ib_ && theShape->vb_ && alphaValue) {
 
-			Stuff::Matrix4D mvp;
+			glm::mat4 mvp;
 			if ((forceZ >= 0.0f) && (forceZ < 1.0f))
 			{
 				// matrix that will make (x,y,w * forceZ, w) from (x,y,z,w), so that later after division by w, it will become just forceZ
-				Stuff::Matrix4D forceZMatrix = Stuff::Matrix4D::Identity;
-				forceZMatrix(2, 2) = 0.0f;
-				forceZMatrix(3, 2) = forceZ;
-				mvp.Multiply(*shapeToClip, forceZMatrix);
+				glm::mat4 forceZMatrix(1.0f);
+				mc2::math::at(forceZMatrix, 2, 2) = 0.0f;
+				mc2::math::at(forceZMatrix, 3, 2) = forceZ;
+				mvp = *shapeToClip * forceZMatrix;
 			}
 			else {
 				// the matrix for the camera drawing now (each eye under -stereo),
@@ -2921,14 +2916,14 @@ void TG_Shape::Render (float forceZ, bool isHudElement, BYTE alphaValue, bool is
 extern bool InEditor;
 //------------------------------------------------------------------------------
 // Where MultiTransformShape would have put a vertex on screen (x and y)
-void TG_Shape::pickScreenPosition (TG_TypeShape* theShape, long vertex, Stuff::Point3D& result)
+void TG_Shape::pickScreenPosition (TG_TypeShape* theShape, long vertex, glm::vec3& result)
 {
-	Stuff::Point3D pos = theShape->listOfTypeVertices[vertex].position;
+	glm::vec3 pos = theShape->listOfTypeVertices[vertex].position;
 	if (shapeScalar > 0.0f)
 		pos *= shapeScalar;
 
 	Stuff::Vector4D xformCoords;
-	xformCoords.Multiply(pos,pickToClip);
+	xformCoords.MultiplyPoint(pos,pickToClip);
 
 	if (eye->usePerspective)
 	{
@@ -2979,10 +2974,10 @@ bool TG_Shape::PerPolySelect (float mouseX, float mouseY)
 		if (face < numTriangles)
 		{
 			TG_TypeTriangle triType = theShape->listOfTypeTriangles[face];
-			Stuff::Point3D v0,v1,v2;
+			glm::vec3 v0,v1,v2;
 			if (transformedForPick)
 			{
-				if ((pickBackFacePoint * triType.faceNormal) <= 0.0f)
+				if (glm::dot(pickBackFacePoint, triType.faceNormal) <= 0.0f)
 					continue;
 				pickScreenPosition(theShape, triType.Vertices[0], v0);
 				pickScreenPosition(theShape, triType.Vertices[1], v1);
@@ -3015,10 +3010,10 @@ bool TG_Shape::PerPolySelect (float mouseX, float mouseY)
 			//
 			// Dx is the same sign for each line as the correct sign for clockwise or counterclockwise vertices!
 			//
-			Stuff::Vector3D line1;
-			Stuff::Vector3D line2;
-			line1.Subtract(v0,v1);
-			line2.Subtract(v1,v2);
+			glm::vec3 line1;
+			glm::vec3 line2;
+			line1 = v0 - v1;
+			line2 = v1 - v2;
 			
 			float order = line2.x * line1.y - line1.x * line2.y;
 			order = sign2(order);
@@ -3052,7 +3047,7 @@ bool TG_Shape::PerPolySelect (float mouseX, float mouseY)
 //-------------------------------------------------------------------------------
 //This function creates the list of shadows and transforms them in preparation to drawing.
 //
-void TG_Shape::MultiTransformShadows (Stuff::Point3D *pos, Stuff::LinearMatrix4D *s2w, float rotation)
+void TG_Shape::MultiTransformShadows (const glm::vec3 *pos, const glm::mat4 *s2w, float rotation)
 {
 	if (!numVertices)		//WE are the root Shape which may have no shape or a helper shape which defintely has no shape!
 		return;
@@ -3069,9 +3064,6 @@ void TG_Shape::MultiTransformShadows (Stuff::Point3D *pos, Stuff::LinearMatrix4D
 		!listOfVisibleShadows)
 		return;
 
-	Stuff::Matrix4D identityMatrix;
-	identityMatrix.BuildIdentity();
-	
 	TG_TypeShapePtr theShape = (TG_TypeShapePtr)myType;
 	//-----------------------------------------------------------------
 	// Run Through listOfVertices and create the listOfShadowVertices
@@ -3083,8 +3075,6 @@ void TG_Shape::MultiTransformShadows (Stuff::Point3D *pos, Stuff::LinearMatrix4D
 	// listOfTriangles will simply use these vertices to draw shadows.
 	//
 	// Again, note that after first iteration of infinite light we only need to transform infinite shadows!
-	Stuff::Matrix4D shapeToLocal;
-	Stuff::Matrix4D shapeToClip;
 	
 	long shadowNum = 0;
 
@@ -3111,7 +3101,7 @@ void TG_Shape::MultiTransformShadows (Stuff::Point3D *pos, Stuff::LinearMatrix4D
 						// The Sun casts no shadows at night!!!
 						if (!eye->getIsNight())
 						{
-							Stuff::Vector3D s_lightDir = s_rootLightDir[i];
+							glm::vec3 s_lightDir = s_rootLightDir[i];
 							RotateLight(s_lightDir,rotation);
 							
 							for (long j=0;j<numVertices;j++)
@@ -3132,12 +3122,11 @@ void TG_Shape::MultiTransformShadows (Stuff::Point3D *pos, Stuff::LinearMatrix4D
 													//Movers will recalc every frame.  Non-Movers will recalc 
 													//when the sun moves enough!
 								{
-									Stuff::Point3D post = theShape->listOfTypeVertices[j].position;
+									glm::vec3 post = theShape->listOfTypeVertices[j].position;
 									//--------------------------------------------------
 									Stuff::Vector4D up;
-									Stuff::Point3D s_position;
-									shapeToLocal.Multiply(*s2w,identityMatrix);
-									up.Multiply(post,shapeToLocal);
+									glm::vec3 s_position;
+									up.MultiplyPoint(post,*s2w);
 
 									//Everything is in WORLD coords now.
 									//But this assumes terrain is FLAT and at zero elevation.
@@ -3164,10 +3153,10 @@ void TG_Shape::MultiTransformShadows (Stuff::Point3D *pos, Stuff::LinearMatrix4D
 									//RotateLight(s_position,rotation);
 									//post.Add(s_position,*pos);
 									
-									Stuff::Vector3D rPos;
+									glm::vec3 rPos;
 									rPos.x = -s_position.x;
 									rPos.y = s_position.z;
-									rPos.z = land->getTerrainElevation(rPos);
+									rPos.z = land->getTerrainElevation(mc2::math::toVector3D(rPos));
 									
 									listOfShadowVertices[index].position = rPos;
 									//--------------------------------------------------------------------------------
@@ -3252,12 +3241,12 @@ void TG_Shape::MultiTransformShadows (Stuff::Point3D *pos, Stuff::LinearMatrix4D
 							
 							//-----------------------------------------------------
 							// Check if light source is IN_RANGE!
-							Stuff::Point3D vertexToLight;
+							glm::vec3 vertexToLight;
 							vertexToLight = s_lightDir[i];
-							float length = vertexToLight.GetApproximateLength();
+							float length = glm::length(vertexToLight);
 							
 							vertexToLight = s_rootLightDir[i];
-							float spotLength = s_listOfLights[i]->maxSpotLength - vertexToLight.GetApproximateLength();
+							float spotLength = s_listOfLights[i]->maxSpotLength - glm::length(vertexToLight);
 							if (spotLength < 50.0f)
 								spotLength = 50.0f;
 									
@@ -3270,12 +3259,11 @@ void TG_Shape::MultiTransformShadows (Stuff::Point3D *pos, Stuff::LinearMatrix4D
 								{
 									long index = j + (shadowNum * numVertices);
 									
-									Stuff::Point3D post = theShape->listOfTypeVertices[j].position;
+									glm::vec3 post = theShape->listOfTypeVertices[j].position;
 									//--------------------------------------------------
 									Stuff::Vector4D up;
-									Stuff::Point3D s_position;
-									shapeToLocal.Multiply(*s2w,identityMatrix);
-									up.Multiply(post,shapeToLocal);
+									glm::vec3 s_position;
+									up.MultiplyPoint(post,*s2w);
 	
 									//Everything is in WORLD coords now.
 									//But this assumes terrain is FLAT and at zero elevation.
@@ -3304,10 +3292,10 @@ void TG_Shape::MultiTransformShadows (Stuff::Point3D *pos, Stuff::LinearMatrix4D
 									//RotateLight(s_position,rotation);
 									//post.Add(s_position,*pos);
 	
-									Stuff::Vector3D rPos;
+									glm::vec3 rPos;
 									rPos.x = -s_position.x;
 									rPos.y = s_position.z;
-									rPos.z = land->getTerrainElevation(rPos);
+									rPos.z = land->getTerrainElevation(mc2::math::toVector3D(rPos));
 	
 									listOfShadowVertices[index].position = rPos;
 									//--------------------------------------------------------------------------------
@@ -3460,7 +3448,7 @@ long TG_Shape::RenderShadows (long startFace)
 			for (long j=0;j<numVertices;j++)
 			{
 				long index = j + (i * numVertices);
-				eye->projectZ(listOfShadowVertices[index].position,listOfShadowTVertices[index].transformedPosition);
+				eye->projectZ(mc2::math::toVector3D(listOfShadowVertices[index].position),listOfShadowTVertices[index].transformedPosition);
 			}
 		}
 	}
