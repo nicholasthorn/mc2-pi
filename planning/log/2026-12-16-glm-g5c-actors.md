@@ -5,3 +5,7 @@ placement, vehicle tilt, jumps, blown-off arms, the headset ray test against
 buildings) on glm with the exact helpers. The four actor headers no longer
 include the bridge. What only passes between the camera, terrain and
 appearance interfaces stays on Stuff until those convert.
+The torso and turret turn and the blown-off arm's flight are one function each
+now. `[STATEHASH]` unchanged on desktop GL and GLES, bench screenshots
+byte-identical. Found and left as shipped: a destroyed vehicle's explosion is
+updated at the map origin (`GVAppearance::updateGeometry`).

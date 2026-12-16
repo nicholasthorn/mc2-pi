@@ -342,6 +342,11 @@ files keep their bytes (`vec3` 12, `quat` 16, x, y, z, w). Every product is
 (a required row); the animation quaternions use `normalizeQuat`.
 The Quest APK builds (2026-12-16); not run on a headset.
 
+G5c (the actors): `[STATEHASH]` unchanged on desktop GL and GLES, twice
+each, and the four screenshots (desktop GL, two runs each) byte-identical
+against `pi-port` b9943185. The Quest APK builds (2026-12-16); not run on a
+headset.
+
 G4: `[STATEHASH]` unchanged on desktop GL and GLES, twice each, at the
 end and after S5.6 and S5.10. Every replaced body is the Stuff one
 verbatim, with a required corpus row against a copy of the deleted code
