@@ -19,8 +19,6 @@ namespace Stuff {
 
 	typedef float Scalar; // scalar.hpp
 
-
-
     class MStringRepresentation;
 
 }

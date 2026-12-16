@@ -45,7 +45,7 @@ inline void fromGlm(Stuff::Matrix4D& out, const glm::mat4& g) { std::memcpy(out.
 inline void fromGlm(Stuff::AffineMatrix4D& out, const glm::mat4& g) { std::memcpy(out.entries, &g, sizeof(out.entries)); }
 
 // Stuff's out.Invert(in), by glm's general inverse, written back as out's Stuff type. Not bit identical to Stuff's
-// (the identity corpus's inverse rows); used only where the result is drawn, never stored in game state.
+// (the identity corpus's inverse rows); the corpus measures how far apart they are.
 template <class Out, class In> inline void invert(Out& out, const In& in) { fromGlm(out, glm::inverse(toGlm(in))); }
 
 // Stuff's Point3D::MultiplyByInverse(p, m): p transformed by the inverse of m, as above.

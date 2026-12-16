@@ -150,7 +150,7 @@ namespace Stuff {
 		MStringClassID = FirstStuffClassID,
 		IntClassID,
 		ScalarClassID,
-		RadianClassID,
+		RadianClassID,	// this and the other math types are retired; kept so later ids do not move
 		Vector3DClassID,
 		Point3DClassID,
 		Normal3DClassID,
@@ -201,7 +201,6 @@ namespace Stuff {
 #include"table.hpp"
 #include"tree.hpp"
 #include"hash.hpp"
-#include"angle.hpp"
 #include"color.hpp"
 #include"marray.hpp"
 #include"axes.hpp"

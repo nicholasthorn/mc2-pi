@@ -8,7 +8,7 @@
 #pragma once
 
 #include<stuff/stuff.hpp>
-#include<stuff/angle.hpp>
+#include<stuff/scalar.hpp>
 #include"vector3d.hpp"
 
 namespace Stuff {
