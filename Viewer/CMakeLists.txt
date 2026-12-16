@@ -7,6 +7,7 @@ set(VIEWER_SOURCES
     "../code/logisticsmech.cpp"
     "../code/logisticsmissioninfo.cpp"
     "../code/logisticspilot.cpp"
+    "../code/pilotname.cpp"
     "../code/logisticsvariant.cpp"
     "../code/mechlopedia.cpp"
     "../code/mission2.cpp"

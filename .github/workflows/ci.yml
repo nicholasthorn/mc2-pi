@@ -72,6 +72,8 @@ jobs:
       - run: python3 tools/gate_gen.py --check
       # the Python scripts' own tests (made-up files only, no game data)
       - run: python3 -m unittest discover -s scripts/tests
+      # engine code reaches glm matrices only through the mc2::math helpers
+      - run: python3 scripts/check_glm_convention.py
 
   # Counts legacy C++ idioms per directory; a total (or, for the drive-to-zero
   # idioms, a file) may never rise above tools/cxx17_ratchet/baseline.json.

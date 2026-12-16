@@ -58,6 +58,7 @@ public:
 	LogisticsComponent* getComponent( int componentID );
 	LogisticsPilot*		getPilot( int pilotID );
 	LogisticsPilot*		getPilot( const char* pilotName );
+	LogisticsPilot*		getPilotByFile( const char* pilotFileName );
 	int					getPilotCount();
 	int					getPilots( LogisticsPilot**, long& count );
 	const char*			getBestPilot( long mechWeight );

@@ -41,6 +41,7 @@ set(_mc2_new_code
     ${MC2_SRC}/code/netrules.cpp
     ${MC2_SRC}/code/netsession.cpp
     ${MC2_SRC}/code/netwire.cpp
+    ${MC2_SRC}/code/pilotname.cpp
     ${MC2_SRC}/code/typename.cpp
     ${MC2_SRC}/code/uismokewalk.cpp
     ${MC2_SRC}/GameOS/gameos/gos_mods.cpp
@@ -303,4 +304,5 @@ target_sources(mc2_tests PRIVATE
     ${MC2_SRC}/mclib/stuff/affinematrix.cpp
     ${MC2_SRC}/mclib/stuff/linearmatrix.cpp
     ${MC2_SRC}/mclib/stuff/rotation.cpp
+    ${MC2_SRC}/mclib/stuff/obb.cpp
 )

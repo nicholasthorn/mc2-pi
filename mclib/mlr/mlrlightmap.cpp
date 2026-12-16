@@ -145,7 +145,7 @@ void
 	MLRLightMap::SetDrawData
 		(
 			GOSVertexPool *vp,
-			Stuff::Matrix4D *mat,
+			glm::mat4 *mat,
 			MLRClippingState& clippingState,
 			MLRState& _state
 		)
@@ -184,7 +184,7 @@ void
 
 	void *ptr, *end = stream->GetPointer();
 
-	Stuff::Matrix4D *currentMatrix=NULL;
+	glm::mat4 *currentMatrix=nullptr;
 	MLRClippingState currentClippingState;
 	
 	MLRState currentState, masterState;
@@ -196,10 +196,10 @@ void
 	int i;
     size_t pointerValue;
     //
-	Stuff::Point3D *coords = NULL;
+	glm::vec3 *coords = nullptr;
 	Stuff::RGBAColor color;
-	Stuff::RGBAColor *colors = NULL;
-	Vector2DScalar *texCoords = NULL;
+	Stuff::RGBAColor *colors = nullptr;
+	Vector2DScalar *texCoords = nullptr;
 	DWORD argb = 0xffffffff;
 
 	Check_Object(vertexPool);
@@ -223,7 +223,7 @@ void
 		{
 			case Matrix4D:
 				*stream >> pointerValue;
-				currentMatrix = reinterpret_cast<Stuff::Matrix4D*>(pointerValue);
+				currentMatrix = reinterpret_cast<glm::mat4*>(pointerValue);
 			break;
 			case ClippingState:
 				currentClippingState.Load(stream);
@@ -277,8 +277,8 @@ void
 
 				argb = GOSCopyColor(&color);
 
-				coords = (Stuff::Point3D *)stream->GetPointer();
-				stream->AdvancePointer(stride*sizeof(Stuff::Point3D));
+				coords = (glm::vec3 *)stream->GetPointer();
+				stream->AdvancePointer(stride*sizeof(glm::vec3));
 				texCoords = (Vector2DScalar *)stream->GetPointer();
 				stream->AdvancePointer(stride*sizeof(Vector2DScalar));
 
@@ -287,7 +287,7 @@ void
 				Vector4D *v4d = transformedCoords->GetData();
 				for(i=0;i<stride;i++,v4d++,cs++)
 				{
-					v4d->Multiply(coords[i], *currentMatrix);
+					v4d->MultiplyPoint(coords[i], *currentMatrix);
 
 					if(currentClippingState!=0)
 					{
@@ -819,8 +819,8 @@ void
 				*stream >> stride;
 				Verify(stride<=Limits::Max_Number_Vertices_Per_Polygon);
 
-				coords = (Stuff::Point3D *)stream->GetPointer();
-				stream->AdvancePointer(stride*sizeof(Stuff::Point3D));
+				coords = (glm::vec3 *)stream->GetPointer();
+				stream->AdvancePointer(stride*sizeof(glm::vec3));
 				
 				colors = (Stuff::RGBAColor *)stream->GetPointer();
 				stream->AdvancePointer(stride*sizeof(Stuff::RGBAColor));
@@ -833,7 +833,7 @@ void
 				Vector4D *v4d = transformedCoords->GetData();
 				for(i=0;i<stride;i++,v4d++,cs++)
 				{
-					v4d->Multiply(coords[i], *currentMatrix);
+					v4d->MultiplyPoint(coords[i], *currentMatrix);
 
 					if(currentClippingState!=0)
 					{
@@ -1441,10 +1441,10 @@ MLRShape*
 	unsigned short stride;
 
 	int i;
-	Stuff::Point3D *coords = NULL;
+	glm::vec3 *coords = nullptr;
 	Stuff::RGBAColor color;
-	Stuff::RGBAColor *colors = NULL;
-	Vector2DScalar *texCoords = NULL;
+	Stuff::RGBAColor *colors = nullptr;
+	Vector2DScalar *texCoords = nullptr;
 
 	int numGOSVertices = 0;
 
@@ -1522,8 +1522,8 @@ MLRShape*
 				argb = GOSCopyColor(&color);
 #endif
 
-				coords = (Stuff::Point3D *)stream->GetPointer();
-				stream->AdvancePointer(stride*sizeof(Stuff::Point3D));
+				coords = (glm::vec3 *)stream->GetPointer();
+				stream->AdvancePointer(stride*sizeof(glm::vec3));
 				texCoords = (Vector2DScalar *)stream->GetPointer();
 				stream->AdvancePointer(stride*sizeof(Vector2DScalar));
 
@@ -1550,8 +1550,8 @@ MLRShape*
 				*stream >> stride;
 				Verify(stride<=Limits::Max_Number_Vertices_Per_Polygon);
 
-				coords = (Stuff::Point3D *)stream->GetPointer();
-				stream->AdvancePointer(stride*sizeof(Stuff::Point3D));
+				coords = (glm::vec3 *)stream->GetPointer();
+				stream->AdvancePointer(stride*sizeof(glm::vec3));
 				
 				colors = (Stuff::RGBAColor *)stream->GetPointer();
 				stream->AdvancePointer(stride*sizeof(Stuff::RGBAColor));

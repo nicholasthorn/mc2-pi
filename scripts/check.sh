@@ -159,6 +159,18 @@ if echo "$CHANGED" | grep -q '^scripts/.*\.py$'; then
 fi
 
 #---------------------------------------------------------------------------
+# glm matrix convention (scripts/check_glm_convention.py): engine code reaches
+# glm matrices through the mc2::math helpers, never by raw [c][r] indexing it
+# could get backwards
+if echo "$CHANGED" | grep -qE '\.(cpp|cc|cxx|h|hpp|hxx|inl|inc)$|^scripts/check_glm_convention\.py$'; then
+    if python3 scripts/check_glm_convention.py > "${BUILD_DIRS[0]}/check-glm.log" 2>&1; then
+        ok "glm convention"
+    else
+        fail "glm convention (log: ${BUILD_DIRS[0]}/check-glm.log)"
+    fi
+fi
+
+#---------------------------------------------------------------------------
 # Legacy-idiom ratchet (tools/cxx17_ratchet): counts may only go down. Scans
 # the working tree, so uncommitted changes count.
 if echo "$CHANGED" | grep -qE '\.(cpp|cc|cxx|h|hpp|hxx|inl|inc)$|^tools/cxx17_ratchet/'; then

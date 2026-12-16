@@ -288,7 +288,7 @@ int
 //
 void
 	MLRPrimitiveBase::SetCoordData(
-		const Point3D *data,
+		const glm::vec3 *data,
 		int dataSize
 	)
 {
@@ -307,7 +307,7 @@ void
 //
 void
 	MLRPrimitiveBase::GetCoordData(
-		Point3D **data,
+		glm::vec3 **data,
 		int *dataSize
 	)
 {
@@ -349,7 +349,7 @@ void
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 //
 void
-	MLRPrimitiveBase::Transform(Matrix4D *mat)
+	MLRPrimitiveBase::Transform(glm::mat4 *mat)
 {
 	Check_Object(this);
 
@@ -357,7 +357,7 @@ void
 
 	for(i=0;i<len;i++)
 	{
-		(*transformedCoords)[i].Multiply(coords[i], *mat);
+		(*transformedCoords)[i].MultiplyPoint(coords[i], *mat);
 	}
 
 	#ifdef LAB_ONLY
@@ -429,9 +429,6 @@ MLRShape*
 		case MLR_I_L_DT_TMeshClassID:
 			return CreateIndexedTriIcosahedron_Color_Lit_2Tex(icoInfo, &(*states)[0], &(*states)[1]);
 		break;
-		case MLR_TerrainClassID:
-			return CreateIndexedTriIcosahedron_TerrainTest(icoInfo, &(*states)[0], &(*states)[1]);
-		break;
 	}
 	return NULL;
 }
@@ -499,9 +496,6 @@ const char *
 		break;
 		case MLR_I_L_DT_TMeshClassID:
 			return "colored, lit tri. mesh w/ 2 Tex";
-		break;
-		case MLR_TerrainClassID:
-			return "not colored, unlit terrain w/ DetTex";
 		break;
 	}
 	return "mesh";

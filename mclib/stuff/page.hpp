@@ -226,6 +226,29 @@ namespace Stuff {
 			);
 
 	//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+	// glm::vec3 access (G5): the Vector3D entry, the same text, copied component by component
+	//
+	public:
+		bool
+			GetEntry(
+				const char *entryname,
+				glm::vec3 *value,
+				bool required=false
+			)
+			{
+				Vector3D v(value->x, value->y, value->z);
+				const bool found = GetEntry(entryname, &v, required);
+				*value = glm::vec3(v.x, v.y, v.z);
+				return found;
+			}
+		void
+			SetEntry(
+				const char *entryname,
+				const glm::vec3 &value
+			)
+				{SetEntry(entryname, Vector3D(value.x, value.y, value.z));}
+
+	//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 	// RGBColor access
 	//
 	public:
