@@ -24,7 +24,7 @@ Status: in progress; the table below is the summary (updated 2026-12-14). Writte
 | 15 30 Hz tick | not started | | |
 | 16 Battle Value, rules, Magic AI | Magic AI, spec, mech-bay Battle Value, the rules core, the live AI / C-Bill / salvage rules, the saved brain library, pilot skill weight, called shots, damage and weapon ranges landed; the heat knobs need alpha-strike heat (not ported); the GAME RULES screen in review | #230, #231, #235, #250, #264, #269, #282, #286 | |
 | 17 ImGui | the overlay (`gos_overlay`) in review, and the GAME RULES screen on it | | #288, #291 |
-| 18 KTX2 and glTF | not started | | |
+| 18 KTX2 and glTF | spec (`KTX2-GLTF.md`) and the KTX2 reader in review | | |
 | 19 Movies, crash reporter, editors | not started | | |
 
 Related, not a numbered item: one Quest app for stock, Omnitech and MC2X,
@@ -278,6 +278,7 @@ or layout around it move towards theirs.
 18. **KTX2 textures and glTF models** from their content cooker (M to L).
     Their textures are BC-compressed: desktop GL can use them, GLES on the
     Pi and Quest cannot, so mobile needs ASTC or ETC2 cooked separately.
+    *Spec: `KTX2-GLTF.md`.*
 19. Lower priority: FFmpeg Bink movies, the crash reporter, the mission and
     UI editors.
 
