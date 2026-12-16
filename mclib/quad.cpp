@@ -39,6 +39,7 @@
 #endif
 
 #include"vr_edge_fade.h"
+#include "math/stuff_glm_bridge.h"
 
 #define SELECTION_COLOR 0xffff7fff
 #define HIGHLIGHT_COLOR	0xff00ff00
@@ -894,7 +895,7 @@ void TerrainQuad::setupTextures (void)
 								vertexToLight.y = vertices[0]->vy;
 								vertexToLight.z = vertices[0]->pVertex->elevation;
 
-								vertexToLight -= thisLight->position;
+								vertexToLight -= mc2::math::toVector3D(thisLight->position);
 
 								float length = vertexToLight.GetApproximateLength();
 								float falloff = 1.0f;
@@ -1047,7 +1048,7 @@ void TerrainQuad::setupTextures (void)
 								vertexToLight.y = vertices[1]->vy;
 								vertexToLight.z = vertices[1]->pVertex->elevation;
 
-								vertexToLight -= thisLight->position;
+								vertexToLight -= mc2::math::toVector3D(thisLight->position);
 
 								float length = vertexToLight.GetApproximateLength();
 								float falloff = 1.0f;
@@ -1201,7 +1202,7 @@ void TerrainQuad::setupTextures (void)
 								vertexToLight.y = vertices[2]->vy;
 								vertexToLight.z = vertices[2]->pVertex->elevation;
 
-								vertexToLight -= thisLight->position;
+								vertexToLight -= mc2::math::toVector3D(thisLight->position);
 
 								float length = vertexToLight.GetApproximateLength();
 								float falloff = 1.0f;
@@ -1355,7 +1356,7 @@ void TerrainQuad::setupTextures (void)
 								vertexToLight.y = vertices[3]->vy;
 								vertexToLight.z = vertices[3]->pVertex->elevation;
 
-								vertexToLight -= thisLight->position;
+								vertexToLight -= mc2::math::toVector3D(thisLight->position);
 
 								float length = vertexToLight.GetApproximateLength();
 								float falloff = 1.0f;
@@ -1479,9 +1480,6 @@ void TerrainQuad::draw (void)
 			maxU = uvData.maxU;
 			maxV = uvData.maxV;
 		}
-
-		Stuff::Point3D camPosition;
-		camPosition = *TG_Shape::s_cameraOrigin;
 
 		if (uvMode == BOTTOMRIGHT)
 		{

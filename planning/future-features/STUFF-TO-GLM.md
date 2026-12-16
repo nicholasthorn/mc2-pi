@@ -333,6 +333,14 @@ identical. Inverses stay `glm::inverse` (G3). The MLR terrain classes,
 never registered, are deleted (remaster 118c53413).
 The Quest APK builds (2026-12-15, `scripts/android/build.sh`); not run on a headset.
 
+G5b (the model layer: `tgl`, `msl`, `tglpp`): `[STATEHASH]` unchanged on
+desktop GL and GLES, twice each, and the same four screenshots (desktop GL,
+two runs each) byte-identical against G5a (74ac9052). Model and animation
+files keep their bytes (`vec3` 12, `quat` 16, x, y, z, w). Every product is
+`multiplyAffine` / `multiplyAffineFull`, or plain `*` for two full matrices
+(a required row); the animation quaternions use `normalizeQuat`.
+The Quest APK builds (2026-12-16); not run on a headset.
+
 G4: `[STATEHASH]` unchanged on desktop GL and GLES, twice each, at the
 end and after S5.6 and S5.10. Every replaced body is the Stuff one
 verbatim, with a required corpus row against a copy of the deleted code
@@ -394,3 +402,13 @@ improvements".
   includes `mclib/math` (the glm stream records, declared before its
   templates): a bridge in the wrong direction, Stuff depending on the
   layer that replaces it. Move the records out of Stuff with G6.
+- **The order of the rest of G5 (found in G5b).** `move.h`, `terrain.h`,
+  `camera.h` and `appear.h` name Stuff types in interfaces most of `code/`
+  calls, so they convert with `code/`, not with `mclib`. G5b is the model
+  layer (`tgl`, `msl`, `tglpp`); its callers convert at the call. `TG_Shape`
+  keeps a pointer to the camera's own Stuff matrix, only for its position: a
+  copy could go stale when a camera moves after `SetCameraMatrices`. When the
+  cameras convert, store the position instead, after checking that no draw
+  needs the live value. The light placements (5 point lights, 6 sun sites in
+  `camera.cpp`) belong with the placement helper of follow-up (2), and the
+  bridge includes in the four actor headers go when the actors convert.

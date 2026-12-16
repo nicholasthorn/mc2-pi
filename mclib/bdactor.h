@@ -11,6 +11,8 @@
 #ifndef BDACTOR_H
 #define BDACTOR_H
 
+#include "math/stuff_glm_bridge.h"
+
 //---------------------------------------------------------------------------
 // Include files
 #ifndef APPEAR_H
@@ -383,7 +385,7 @@ class BldgAppearance : public ObjectAppearance
 		
 		virtual Stuff::Point3D getRootNodeCenter (void)
 		{
-			Stuff::Point3D result = bldgShape->GetRootNodeCenter();
+			Stuff::Point3D result = mc2::math::toPoint3D(bldgShape->GetRootNodeCenter());
 			return result;
 		}
 		
@@ -566,7 +568,7 @@ class TreeAppearance : public ObjectAppearance
 
  		virtual Stuff::Point3D getRootNodeCenter (void)
 		{
-			Stuff::Point3D result = treeShape->GetRootNodeCenter();
+			Stuff::Point3D result = mc2::math::toPoint3D(treeShape->GetRootNodeCenter());
 			return result;
 		}
 

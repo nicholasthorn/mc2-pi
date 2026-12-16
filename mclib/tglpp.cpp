@@ -38,7 +38,7 @@ bool TG_Shape::PerPolySelect (float mouseX, float mouseY)
 		if (listOfVisibleFaces[j] != 0xffffffff)
 		{
 			TG_TypeTriangle triType = theShape->listOfTypeTriangles[listOfVisibleFaces[j]];
-			Stuff::Point3D v0,v1,v2;
+			glm::vec3 v0,v1,v2;
 			v0.x = listOfVertices[triType.Vertices[0]].x;
 			v0.y = listOfVertices[triType.Vertices[0]].y;
 			
@@ -63,10 +63,10 @@ bool TG_Shape::PerPolySelect (float mouseX, float mouseY)
 			//
 			// Dx is the same sign for each line as the correct sign for clockwise or counterclockwise vertices!
 			//
-			Stuff::Vector3D line1;
-			Stuff::Vector3D line2;
-			line1.Subtract(v0,v1);
-			line2.Subtract(v1,v2);
+			glm::vec3 line1;
+			glm::vec3 line2;
+			line1 = v0 - v1;
+			line2 = v1 - v2;
 			
 			float order = line2.x * line1.y - line1.x * line2.y;
 			order = sign(order);

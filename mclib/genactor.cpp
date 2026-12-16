@@ -314,7 +314,7 @@ void GenericAppearance::init (AppearanceTypePtr tree, GameObjectPtr obj)
 		}
 
 		Stuff::Vector3D boxCoords[8];
-		Stuff::Vector3D nodeCenter = genShape->GetRootNodeCenter();
+		Stuff::Vector3D nodeCenter = mc2::math::toVector3D(genShape->GetRootNodeCenter());
 
 		boxCoords[0].x = position.x + genShape->GetMinBox().x + nodeCenter.x;
 		boxCoords[0].y = position.y + genShape->GetMinBox().z + nodeCenter.z;
@@ -365,8 +365,8 @@ void GenericAppearance::init (AppearanceTypePtr tree, GameObjectPtr obj)
 		
  		if (!appearType->getDesignerTypeBounds())
 		{
-			appearType->typeUpperLeft = genShape->GetMinBox();
-			appearType->typeLowerRight = genShape->GetMaxBox();
+			appearType->typeUpperLeft = mc2::math::toVector3D(genShape->GetMinBox());
+			appearType->typeLowerRight = mc2::math::toVector3D(genShape->GetMaxBox());
 		}
 	}
 }
@@ -828,7 +828,7 @@ long GenericAppearance::render (long depthFixup)
 #ifdef DRAW_BOX
 		//---------------------------------------------------------
 		// Render the Bounding Box to see if it is OK.
-		Stuff::Vector3D nodeCenter = bldgShape->GetRootNodeCenter();
+		Stuff::Vector3D nodeCenter = mc2::math::toVector3D(bldgShape->GetRootNodeCenter());
 		Stuff::Vector3D boxStart;
 		Stuff::Vector3D boxEnd;
 		boxStart.x = -(bldgShape->GetMinBox().x + nodeCenter.x);
@@ -1125,7 +1125,7 @@ long GenericAppearance::update (bool animate)
 	{
 		genShape->SetIsClamped(true);
 		genShape->SetLightList(NULL,0);
-		genShape->TransformMultiShape (&xlatPosition,&rot);
+		genShape->TransformMultiShape (mc2::math::toGlm(xlatPosition),mc2::math::toGlm(rot));
 	}
 	
 	return TRUE;

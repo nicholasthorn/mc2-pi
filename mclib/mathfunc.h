@@ -9,6 +9,8 @@
 #include<stuff/stuff.hpp>
 #endif
 
+#include"math/glm_config.h"
+
 // DESCRIBES A COORDINATE SYSTEM, OR FRAME OR REFERENCE
 class frameOfRef
 {
@@ -90,7 +92,9 @@ void Rotate (Stuff::Vector2DOf<float> &vec, float angle);
 
 void Rotate (Stuff::Vector3D &vec, float angle);
 
-void RotateLight (Stuff::Vector3D &vec, float angle);
+void Rotate (glm::vec3 &vec, float angle);
+
+void RotateLight (glm::vec3 &vec, float angle);
 
 void OppRotate (Stuff::Vector3D &vec, float angle);
 
