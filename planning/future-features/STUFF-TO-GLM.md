@@ -424,7 +424,7 @@ improvements".
   positions) and `Vector2DOf`, which both stay, are still named outside
   `mclib/stuff`, apart from the identity test. `TG_Shape` still keeps a
   pointer to the camera's matrix, only for its position (a copy could go
-  stale when a camera moves after `SetCameraMatrices`). The swap from game to model axes, `(-x, z, y)`, is
-  written out at about 70 places: name it before the placement helper of
-  follow-up (2), which takes its result; the light placements (5 point
-  lights, 6 sun sites in `camera.cpp`) belong with that helper.
+  stale when a camera moves after `SetCameraMatrices`). The swap from game
+  to model axes, `(-x, z, y)`, is written out at about 70 places: name it
+  before the placement helper of follow-up (2), which takes its result; the
+  5 point-light placements belong with that helper.
