@@ -837,6 +837,14 @@ its test screen at the start: a button, a box, a slider, a list and Close.
       the menus' 4:3 picture, not over its bars.
 - [ ] **Pi 4:** it draws, and the menu under it is undamaged.
 
+## Directed cuts in the headset (PR #290)
+
+- [ ] **sm_03 with its four cuts** (GLES, Quest 3; installed 2026-12-16 in `com.nicholasthorn.mc2`,
+      Omnitech mod). Load the save made after sm_02. The briefing film on the mission screen, then in
+      play: the intro, the first sight of the enemy (walk at the Falcons: the usual route meets nobody)
+      and the Kwaidan's lift-off at the landing area. Is each held picture comfortable, is the sky whole,
+      does the ship rise smoothly with dust under her, and does the debrief follow the black ending?
+
 ## Done
 
 Move items here with the date, the machine and the result.
