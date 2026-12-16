@@ -1,0 +1,70 @@
+#pragma once
+
+#include <cstddef>
+#include <cstdint>
+#include <span>
+#include <string>
+#include <vector>
+
+// KTX2 texture files (planning/future-features/KTX2-GLTF.md): what the Vulkan
+// remaster's content cooker writes, and the ASTC and ETC2 files the usual
+// tools make for GLES. Mod data, so nothing in a file is trusted. Written from
+// the Khronos KTX 2.0 specification. No GL: the formats map to GL's in
+// utils/gl_utils.cpp.
+
+namespace ktx2 {
+
+// How the blocks are coded. sRGB files read as their plain twin: the renderer
+// works in gamma space, and samples every texture as stored.
+enum class Codec : uint8_t {
+    Rgba8,
+    Bc1Rgb,
+    Bc1Rgba,
+    Bc3,
+    Bc7,
+    Etc2Rgb8,
+    Etc2Rgb8A1,
+    Etc2Rgba8,
+    Astc,       // LDR, any of the 14 block sizes
+};
+
+struct Format {
+    Codec codec = Codec::Rgba8;
+    uint8_t blockWidth = 1;
+    uint8_t blockHeight = 1;
+    uint8_t blockBytes = 4;
+
+    // a pixel of this format can be other than opaque
+    bool hasAlpha() const { return codec != Codec::Bc1Rgb && codec != Codec::Etc2Rgb8; }
+    // the bytes of a level of this size
+    size_t levelBytes(uint32_t width, uint32_t height) const;
+};
+
+struct Level {
+    uint32_t width = 0;
+    uint32_t height = 0;
+    std::span<const uint8_t> data;      // in the file's bytes
+};
+
+struct Texture {
+    Format format;
+    std::vector<Level> levels;          // the full size first; never empty once parsed
+};
+
+// The largest side read: the Raspberry Pi 4's limit.
+inline constexpr uint32_t kMaxSide = 4096;
+
+// Whether the bytes start as a KTX2 file does.
+bool isKtx2(std::span<const uint8_t> file);
+
+// Reads a file. False, with the reason in error, for one that is damaged or
+// of a kind the game has no use for. The levels point into file.
+bool parse(std::span<const uint8_t> file, Texture& out, std::string& error);
+
+// Whether decode can read the format (ETC2 and ASTC it cannot).
+bool canDecode(const Format& format);
+
+// A level as RGBA8, top row first. False if canDecode is.
+bool decode(const Format& format, const Level& level, std::vector<uint8_t>& rgba);
+
+}

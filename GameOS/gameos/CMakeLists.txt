@@ -23,6 +23,8 @@ set(SOURCES ${SOURCES}
     utils/pixel_repack.cpp
     utils/audio_pan.cpp
     utils/jpeg_decode.cpp
+    utils/ktx2.cpp
+    utils/ktx2_decode.cpp
     utils/stb_image_impl.cpp
     utils/pe_strings.cpp
     utils/mod_layers.cpp

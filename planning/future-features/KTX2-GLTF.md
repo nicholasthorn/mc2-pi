@@ -114,7 +114,7 @@ do not read.
 
 ## KTX2: design
 
-### Reader (`mclib/ktx2.h/.cpp`)
+### Reader (`GameOS/gameos/utils/ktx2.h/.cpp`)
 
 No GL, SDL or engine heap; unit tested and fuzzed. Written from the Khronos
 KTX 2.0 specification, not copied.
@@ -131,7 +131,7 @@ KTX 2.0 specification, not copied.
   and their colour cook is already stored that way.
 - Rejected by name in the log: BC5, BC6H (no use without PBR or HDR), Basis,
   Zstd, arrays, cubes, 3D.
-- `decodeLevel()`: RGBA8, BC1, BC3 and BC7 to RGBA8. ETC2 and ASTC have no
+- `decode()`: RGBA8, BC1, BC3 and BC7 to RGBA8. ETC2 and ASTC have no
   decoder: a GLES driver always takes ETC2, and ASTC falls back to the TGA.
 
 ### Finding one (`mclib/txmmgr.cpp`)
@@ -230,7 +230,7 @@ decoder is fuzzed through the reader.
 
 ## Licences
 
-- `bcdec` 0.97 (Sergii Kudlai): MIT or public domain, taken from the
+- `bcdec` 0.98 (Sergii Kudlai): MIT or public domain, taken from the
   remaster's copy into `thirdparty/bcdec/`, with its licence text. One header,
   81 KB of source.
 - Our reader is our own work from the specification. The sidecar rule and the
@@ -241,7 +241,7 @@ decoder is fuzzed through the reader.
 ## Effect on each build
 
 No new package, download or CMake option anywhere. Two C++ files and a
-header-only decoder in GameOS, a few small hooks in the engine. Android: the same files, tens of
+header-only decoder in GameOS, small hooks in the engine. Android: the same files, tens of
 KB in the APK. macOS is not built in CI; its GL 4.1 has no BC7, so files are
 decoded there.
 
