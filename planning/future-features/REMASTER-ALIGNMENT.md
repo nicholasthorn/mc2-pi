@@ -16,7 +16,7 @@ Status: in progress; the table below is the summary (updated 2026-12-14). Writte
 | 7 Settings | landed (docs) | #215 | |
 | 8 C++ standard | C++20 landed; C++23 not started | #212, #217 | |
 | 9 SDL3 | landed; hardware checks not run | #219, #234 | |
-| 10 Stuff to glm | G1 to G4, fused multiply-add off (#247), G5a (MLR and gosFX), G5b (the model layer, `tgl` and `msl`) G5c (the actors) and G5d (the rest of `mclib` and `code/`) landed; G6 (the Stuff types deleted) in review | | #241, #242, #247, #252, #274, #283, #289, #293, #295, PRNUM |
+| 10 Stuff to glm | G1 to G4, fused multiply-add off (#247), G5a (MLR and gosFX), G5b (the model layer, `tgl` and `msl`) G5c (the actors) and G5d (the rest of `mclib` and `code/`) landed; G6 (the Stuff types deleted) in review | | #241, #242, #247, #252, #274, #283, #289, #293, #295, #297 |
 | 11 Modernisations | ratchet, gates, logging and all six heap slices landed | #218, #221, #222, #223, #228, #229, #238, #239, #240, #243, #244, #245 | |
 | 12 Tests | landed: five batches, the MC2X map limit fix, the gameplay fixes (seven fixed, difficulty kept) and the capture-or-destroy failure conditions; no bugs left open (`REMASTER-TESTS.md`) | #220, #225, #233, #237, #248, #249, #266 | |
 | 13 File splits | all five splits in review as stacked PRs (`FILE-SPLITS.md`) | | #272, #273, #275, #276, #277 |
@@ -180,7 +180,7 @@ or layout around it move towards theirs.
     landed): the model layer (`tgl`, `msl`) on glm. G5c (#293, landed):
     the actors' own math (mechs, vehicles, buildings, trees). G5d (#295,
     landed): the last vectors and matrices, in `mclib` and `code/`. G6
-    (PRNUM, in review): the Stuff math types leave the engine and stay only
+    (#297, in review): the Stuff math types leave the engine and stay only
     as the identity test's reference.
 11. **Smaller modernisations** (M each): the engine heap replaced by the C
     runtime allocator and standard containers; one `std::format` logging
