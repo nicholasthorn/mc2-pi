@@ -39,7 +39,9 @@ class OptionsScreenWrapper
 		status_type update();
 		void render();
 
-		void begin();
+		// campaign: opened from a campaign or a single mission, between
+		// missions, whose game rules it then edits, not the player's defaults
+		void begin( bool campaign = false );
 		void end();
 		bool isDone() { return (!isActive); }
 

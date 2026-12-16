@@ -140,6 +140,21 @@ TEST_CASE("the start menu's MODS list: opened from the main menu, Cancel goes ba
 	CHECK(uiScreenAction(UiScreen::Load, "name", 4) == UiAction::None);
 }
 
+TEST_CASE("the game rules: from the options' gameplay tab and back to it") {
+	CHECK(uiScreenFromName("gamerules", 9) == UiScreen::GameRules);
+	CHECK(uiRoute(UiScreen::OptionsGameplay, UiScreen::GameRules) == UiAction::OpenRules);
+	CHECK(uiRoute(UiScreen::GameRules, UiScreen::OptionsGameplay) == UiAction::RulesOk);
+	// nowhere else: it covers the options until it closes
+	CHECK(uiRoute(UiScreen::OptionsAudio, UiScreen::GameRules) == UiAction::None);
+	CHECK(uiRoute(UiScreen::GameRules, UiScreen::OptionsAudio) == UiAction::None);
+	CHECK(uiRoute(UiScreen::GameRules, UiScreen::MainMenu) == UiAction::None);
+	CHECK(uiScreenAction(UiScreen::GameRules, "preset", 6) == UiAction::RulesPreset);
+	UiSmokeWalk walk;
+	char err[128];
+	CHECK(walk.parse("mainmenu,options-graphics,options-gameplay,gamerules+preset,gamerules+ranges,options-gameplay,mainmenu",
+			err, sizeof(err)));
+}
+
 TEST_CASE("multiplayer: into a lobby by hosting or joining, and from it to the mission") {
 	CHECK(uiRoute(UiScreen::MainMenu, UiScreen::MpConnection) == UiAction::OpenMultiplayer);
 	CHECK(uiRoute(UiScreen::MpConnection, UiScreen::MpParams) == UiAction::MpHost);

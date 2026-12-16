@@ -15,6 +15,7 @@
 #include <mainmenu.h>
 #include <optionsscreenwrapper.h>
 #include <optionsarea.h>
+#include <gamerulesscreen.h>
 #include <logisticsdialog.h>
 #include <missionselectionscreen.h>
 #include <missionbriefingscreen.h>
@@ -140,6 +141,8 @@ UiScreen UiSmokeDriver::optionsTab(OptionsXScreen* options)
 	if (!options || options->bDone || options->bShowWarning
 			|| options->curTab < 0 || options->curTab > 3)
 		return UiScreen::Unknown;
+	if (game_rules_screen::isOpen())
+		return UiScreen::GameRules;	// over its Gameplay tab
 	return (UiScreen)((int)UiScreen::OptionsGraphics + options->curTab);
 }
 
@@ -543,6 +546,24 @@ const char* UiSmokeDriver::press(UiAction action)
 		return pressButton(menu, MM_MSG_RETURN_TO_GAME);
 	case UiAction::PlayMod:
 		return pickMod();
+	case UiAction::OpenRules: {
+		OptionsGamePlay* tab = options ? dynamic_cast<OptionsGamePlay*>(options->tabAreas[2]) : NULL;
+		if (!tab)
+			return "screen is gone";
+		return tab->openRules() ? NULL : "the game rules are not offered here";
+	}
+	case UiAction::RulesOk:
+		game_rules_screen::press(game_rules_screen::Button::Ok);
+		return NULL;
+	case UiAction::RulesPreset:
+		game_rules_screen::press(game_rules_screen::Button::Preset);
+		return NULL;
+	case UiAction::RulesAdvanced:
+		game_rules_screen::press(game_rules_screen::Button::TabAdvanced);
+		return NULL;
+	case UiAction::RulesRanges:
+		game_rules_screen::press(game_rules_screen::Button::TabRanges);
+		return NULL;
 	case UiAction::OpenSave:
 		// savePath is the player's config unless smoke.sh made a throwaway one
 		if (!mc2::gate::get<"MC2_UISMOKE_SAVES">())

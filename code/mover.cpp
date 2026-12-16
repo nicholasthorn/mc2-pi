@@ -192,6 +192,23 @@ static mc2::rules::StockBands stockBandsNow() {
 	return s;
 }
 
+mc2::rules::StockBands readStockWeaponRanges() {
+	mc2::rules::StockBands s;
+	FullPathFileName path;
+	path.init(missionPath, "gamesys", ".fit");
+	FitIniFile file;
+	if (file.open(path) != NO_ERR || file.seekBlock("WeaponRanges") != NO_ERR)
+		return s;
+	for (int b = 0; b < mc2::rules::kRangeBands; ++b) {
+		float span[2];
+		if (file.readIdFloatArray(mc2::rules::kRangeBandKeys[b].data(), span, 2) == NO_ERR) {
+			s.lo[b] = span[0];
+			s.hi[b] = span[1];
+		}
+	}
+	return s;
+}
+
 bool weaponRangesCustom() {
 	return !mc2::rules::rangesAreStock(mc2::rules::current().weaponRange);
 }

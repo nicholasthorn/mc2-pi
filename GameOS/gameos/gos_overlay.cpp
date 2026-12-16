@@ -125,6 +125,11 @@ bool isOpen()
     return g_draw != nullptr;
 }
 
+bool isOpen(Draw draw)
+{
+    return isOpen() && g_draw == draw;
+}
+
 void sample()
 {
     if(!isOpen() && !g_awaitRelease)

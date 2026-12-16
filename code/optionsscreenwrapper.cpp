@@ -25,7 +25,7 @@ OptionsScreenWrapper::~OptionsScreenWrapper()
 	}
 }
 
-void OptionsScreenWrapper::begin()
+void OptionsScreenWrapper::begin( bool campaign )
 {
 	isActive = true;
 	if (!pOptionsScreen)
@@ -43,7 +43,7 @@ void OptionsScreenWrapper::begin()
 			Assert( 0, 0, error );
 			return;
 		}
-		pOptionsScreen->init( &file );
+		pOptionsScreen->init( &file, campaign );
 	}
 }
 

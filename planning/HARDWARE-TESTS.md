@@ -836,6 +836,10 @@ its test screen at the start: a button, a box, a slider, a list and Close.
 - [ ] **Phone:** a finger presses and drags the same; the screen sits inside
       the menus' 4:3 picture, not over its bars.
 - [ ] **Pi 4:** it draws, and the menu under it is undamaged.
+- [ ] **GAME RULES, on each of them:** Options, Gameplay, GAME RULES. Press a
+      value, drag a slider on each tab (the weapon ranges are the narrowest),
+      read a rule's help by pointing at it, then OK and ACCEPT; opened again,
+      it shows what was set.
 
 ## Done
 

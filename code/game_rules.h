@@ -57,7 +57,7 @@ struct GameRules {
     long bvStructure          = 100;            // Battle Value: weight of internal structure
     long bvExcess             = 50;             // Battle Value: percent of a weapon's value kept once its heat exceeds the sink budget
     // Unlimited ammo is NOT a rule: it stays the player preference UnlimitedAmmo (Gates/preferences_values.h); the Game Rules dialog
-    // shows and edits it as its AMMUNITION row (code/gamerulesdialog.cpp), so the option is findable there (player 12-06).
+    // shows and edits it as its AMMUNITION row (theirs: code/gamerulesdialog.cpp; ours leaves it in the options, beside the button), so the option is findable there (player 12-06).
     bool operator==(const GameRules&) const = default;
 };
 
@@ -134,7 +134,7 @@ inline constexpr Rule kRules[] = {
 
 // The Advanced panel's knobs. Same descriptor type as kRules, but they are not rows of the page: they are saved with
 // the campaign ([GameRules] block, only when not stock) and travel in a ruleset file (rulesetText below, also valid as a mod's game_rules.cfg).
-// Ours are options.cfg keys too, unlike theirs: with no rules screen yet, that file is where a player sets them.
+// Ours are options.cfg keys too, unlike theirs: the player's rules are kept in that file, and the GAME RULES screen (code/gamerulesscreen.h) writes them there.
 // A percent of 100 is stock, except BvExcess (stock 50). Weapon range is not a percent: it is per weapon class in meters (GameRules::weaponRange,
 // weapon_range_rules.h), saved and loaded below beside these. Each effect is a hook the simulation already has: range bands (WeaponRanges),
 // applyDifficultyWeapon, getWeaponHeat, heatState.tick, and the BV profile coefficients (data/defs/rules/battle_value.fit).

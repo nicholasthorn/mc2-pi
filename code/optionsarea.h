@@ -18,6 +18,7 @@ OptionsArea.h			: Interface for the OptionsArea component.
 
 #include"alistbox.h"
 #include"attributemeter.h"
+#include"game_rules.h"
 
 class aButton;
 
@@ -36,7 +37,7 @@ public:
 	OptionsXScreen();
 	virtual ~OptionsXScreen();
 	
-	void init(FitIniFile* file);
+	void init(FitIniFile* file, bool campaign);
 	bool isDone();
 	virtual void render();
 	virtual void update();
@@ -181,7 +182,10 @@ private:
 class OptionsGamePlay : public LogisticsScreen
 {
 public:
-	void init(long xOffset, long yOffset);
+	OptionsGamePlay();
+	virtual ~OptionsGamePlay();
+
+	void init(long xOffset, long yOffset, bool campaign);
 	virtual void render();
 	virtual void update();
 	virtual void begin();
@@ -192,9 +196,20 @@ public:
 
 	void resetCamera();
 
+	// GAME RULES (gamerulesscreen.h); false where it is not offered: in a
+	// mission, whose rules are fixed, and in multiplayer, which plays stock
+	bool openRules();
+
 	private:
 
 	SimpleCamera	camera;
+
+	// GAME RULES, a button the layout does not have, and the rules it edits:
+	// kept with the other settings here when the options are accepted
+	aAnimButton		rulesButton;
+	bool			bRulesOffered;
+	bool			bCampaignRules;		// the campaign's or solo mission's, not prefs'
+	mc2::rules::GameRules	rules;
 };
 
 class HotKeyListItem : public aListItem

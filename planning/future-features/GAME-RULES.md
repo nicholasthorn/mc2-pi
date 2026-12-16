@@ -5,8 +5,7 @@ C-Bill and salvage rules landed (#264), the brain library recorded in saves
 landed (#269), pilot skill weight and called shots landed (#282), damage
 and weapon ranges open; the two heat knobs wait for alpha-strike heat,
 which is not ported; the
-GAME RULES screen waits for the ImGui overlays (alignment item 17, decided
-2026-12-14). Step 16 of
+GAME RULES screen is built on the ImGui overlay (PR #291). Step 16 of
 `REMASTER-ALIGNMENT.md`, written 2026-12-13 from the Vulkan remaster at
 `c5bc87466`. Needs step 14 (the headers, `REMASTER-HEADERS.md`, #232) and
 the Magic Brain mod loading (`magic_brain_compat.py`, `tdebugstring`,
@@ -148,7 +147,24 @@ Three PRs, each behind defaults that play exactly as today.
   - Not ported: their Floors also makes an aimed missile volley land on the
     called location (ISSUE-9 S2, `WeaponBolt::setAimedTarget`), which needs
     their weapon-bolt save record. Floors here is the hit-chance part only.
-- Still to build: the screen below.
+- Built (PR #291), the screen: `code/gamerulesscreen.*` draws it on the
+  ImGui overlay, `code/game_rules_page.h` holds what it shows and does.
+  - The GAME RULES button is in Options, on the Gameplay tab beside the
+    difficulty: the main menu has no free place, and the options open both
+    at the start and between missions. Not in a mission, whose rules are
+    fixed when it starts, nor in multiplayer, which plays stock.
+  - From the start menu it edits the player's rules (`options.cfg`); from a
+    campaign or a solo mission, that one's, and `options.cfg` stays as it is.
+  - OK keeps the rules with the other options; the options' ACCEPT applies
+    them and CANCEL drops them, as for the difficulty.
+  - Tabs: the page's rules, the Advanced knobs, the weapon ranges. The help
+    line follows the pointer or the keys. DEFAULTS is stock with what the
+    mods set. The AI row says when Magic cannot run, and why.
+  - BATTLETECH PRESET sets the live page rules only, and leaves the AI, the
+    Advanced knobs and the ranges: a save with a rule that does nothing yet
+    would start playing it in the build that makes it live.
+  - `-uismoke`: `gamerules` from `options-gameplay`, with `+preset`,
+    `+advanced` and `+ranges`; part of `smoke.sh`'s walk.
 
 - Decided 2026-12-14: the screen is an ImGui window, as the remaster's
   `gamerulesdialog.cpp`, built with the ImGui overlays (alignment item 17).
