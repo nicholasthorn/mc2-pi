@@ -61,6 +61,7 @@
 #endif
 
 #include"game_rules.h"
+#include"weapon_ranges.h"
 
 #ifndef MECH_H
 #include"mech.h"
@@ -159,9 +160,6 @@ long globalPlayerWeapons[4];
 long globalEnemySkills[4];
 long globalEnemyWeapons[4];
 
-extern float WeaponRanges[NUM_WEAPON_RANGE_TYPES][2];
-extern float OptimalRangePoints[NUM_WEAPON_RANGE_TYPES];
-extern bool OptimalRangePointInRange[NUM_WEAPON_RANGE_TYPES][3];
 
 float globalMissionValues[MAX_GLOBAL_MISSION_VALUES];
 
@@ -2184,35 +2182,7 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, Stu
 	long result = gameSystemFile->open(fullGameSystemName);
 	gosASSERT(result == NO_ERR);
 
-	result = gameSystemFile->seekBlock("WeaponRanges");
-	gosASSERT(result == NO_ERR);
-
-	float span[2];
-	result = gameSystemFile->readIdFloatArray("Short", span, 2);
-	gosASSERT(result == NO_ERR);
-	WeaponRanges[WEAPON_RANGE_SHORT][0] = span[0];
-	WeaponRanges[WEAPON_RANGE_SHORT][1] = span[1];
-
-	result = gameSystemFile->readIdFloatArray("Medium", span, 2);
-	gosASSERT(result == NO_ERR);
-	WeaponRanges[WEAPON_RANGE_MEDIUM][0] = span[0];
-	WeaponRanges[WEAPON_RANGE_MEDIUM][1] = span[1];
-
-	result = gameSystemFile->readIdFloatArray("Long", span, 2);
-	gosASSERT(result == NO_ERR);
-	WeaponRanges[WEAPON_RANGE_LONG][0] = span[0];
-	WeaponRanges[WEAPON_RANGE_LONG][1] = span[1];
-
-	result = gameSystemFile->readIdFloatArray("OptimalRangePoints", OptimalRangePoints, 5);
-	gosASSERT(result == NO_ERR);
-
-	for (long i = 0; i < 5; i++)
-		for (long j = 0; j < 3; j++) {
-			OptimalRangePointInRange[i][j] = false;
-			if (OptimalRangePoints[i] > WeaponRanges[j][0])
-				if (OptimalRangePoints[i] <= WeaponRanges[j][1])
-					OptimalRangePointInRange[i][j] = true;
-		}
+	loadWeaponRanges(*gameSystemFile);
 
 	result = gameSystemFile->seekBlock("General");
 	gosASSERT(result == NO_ERR);
