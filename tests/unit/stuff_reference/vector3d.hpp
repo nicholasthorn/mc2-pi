@@ -7,9 +7,9 @@
 
 #pragma once
 
-#include"stuff.hpp"
-#include"memorystream.hpp"
-#include"scalar.hpp"
+#include<stuff/stuff.hpp>
+#include<stuff/memorystream.hpp>
+#include<stuff/scalar.hpp>
 
 namespace Stuff {class Vector3D;}
 
@@ -32,13 +32,6 @@ namespace Stuff {
 
     bool Close_Enough( const Vector3D &v1, const Vector3D &v2, Scalar e = SMALL);
 
-	enum Axes {
-		X_Axis,
-		Y_Axis,
-		Z_Axis,
-		W_Axis
-	};
-
 	//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 	// The following macros define MUNGAs base coordinate system
 	//
@@ -49,12 +42,9 @@ namespace Stuff {
 	//
 //	#define LEFT_HANDED_COORDINATES
 
-	#define UP_AXIS Y_Axis
 	#define DOWN_AXIS Y_Axis
-	#define FORWARD_AXIS Z_Axis
 	#define BACKWARD_AXIS Z_Axis
 	#define RIGHT_AXIS X_Axis
-	#define LEFT_AXIS X_Axis
 
 	#define PRIMARY_AXIS LEFT_AXIS
 	#define SECONDARY_AXIS UP_AXIS

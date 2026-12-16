@@ -118,7 +118,7 @@ struct Plane {
 };
 static_assert(sizeof(Plane) == 16, "Stuff::Plane was a UnitVector3D and a Scalar");
 
-// Stuff::Vector3D = YawPitchRange (vector3d.cpp), verbatim: the float CRT sinf/cosf (== glm::sin/cos, corpus rows), y from
+// The former Stuff::Vector3D = YawPitchRange, verbatim: the float CRT sinf/cosf (== glm::sin/cos, corpus rows), y from
 // the pitch, x and z from the horizontal length. glm::euclidean uses another axis convention.
 inline glm::vec3 polarToVector(const YawPitchRange& polar)
 {

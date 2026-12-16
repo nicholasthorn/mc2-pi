@@ -19,10 +19,6 @@ namespace Stuff {
 
 	typedef float Scalar; // scalar.hpp
 
-    class Point3D;
-
-    class LinearMatrix4D;
-
     class MStringRepresentation;
 
 }
@@ -75,37 +71,6 @@ namespace MemoryStreamIO {
 			Stuff::MemoryStream* stream,
 			const Stuff::MString* str
 		);
-}
-
-// linearmatrix
-namespace MemoryStreamIO {
-
-	inline Stuff::MemoryStream&
-		Read(
-			Stuff::MemoryStream *stream,
-			Stuff::LinearMatrix4D *output
-		);
-	inline Stuff::MemoryStream&
-		Write(
-			Stuff::MemoryStream *stream,
-			const Stuff::LinearMatrix4D *input
-		);
-}
-
-// point3d
-namespace MemoryStreamIO {
-
-	inline Stuff::MemoryStream&
-		Read(
-			Stuff::MemoryStream* stream,
-			Stuff::Point3D *output
-		);
-	inline Stuff::MemoryStream&
-		Write(
-			Stuff::MemoryStream* stream,
-			const Stuff::Point3D *input
-        );
-
 }
 
 // from scalar.hpp

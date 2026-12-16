@@ -4,7 +4,7 @@
 
 #pragma once
 
-#include"stuff.hpp"
+#include<stuff/stuff.hpp>
 #include"linearmatrix.hpp"
 #include"point3d.hpp"
 

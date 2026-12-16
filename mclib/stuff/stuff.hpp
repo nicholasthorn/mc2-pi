@@ -150,7 +150,7 @@ namespace Stuff {
 		MStringClassID = FirstStuffClassID,
 		IntClassID,
 		ScalarClassID,
-		RadianClassID,
+		RadianClassID,	// this and the other math types are retired; kept so later ids do not move
 		Vector3DClassID,
 		Point3DClassID,
 		Normal3DClassID,
@@ -201,16 +201,11 @@ namespace Stuff {
 #include"table.hpp"
 #include"tree.hpp"
 #include"hash.hpp"
-#include"angle.hpp"
 #include"color.hpp"
-#include"marray.hpp"	// marray, unitvector and point3d were reached through extentbox.hpp; matrix.hpp needs the affine matrix
-#include"unitvector.hpp"
-#include"point3d.hpp"
+#include"marray.hpp"
+#include"axes.hpp"
 #include"filestream.hpp"
 #include"filestreammanager.hpp"
-#include"marray.hpp"
-#include"matrix.hpp"		// was reached through the deleted matrixstack.hpp
-#include"linearmatrix.hpp"
 #include"auto_ptr.hpp"
 #include"auto_container.hpp"
 #include"noncopyable.hpp"
@@ -218,8 +213,6 @@ namespace Stuff {
 #include"notationfile.hpp"
 #include"page.hpp"
 #include"note.hpp"
-#include"obb.hpp"
-#include"point3d.hpp"
 #include"random.hpp"
 #include"vector2d.hpp"
 #include"vector4d.hpp"
