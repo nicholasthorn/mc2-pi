@@ -1,8 +1,7 @@
 # Stuff math to glm
 
-Status: G1 (#241) to G5d (#295) landed; G6 (deleting the Stuff math types)
-in review. Step 10 of
-`REMASTER-ALIGNMENT.md`.
+Status: done. G1 (#241) to G6 (#297) landed; "Left after G6" lists optional
+cleanups. Step 10 of `REMASTER-ALIGNMENT.md`.
 
 ## Problem
 
