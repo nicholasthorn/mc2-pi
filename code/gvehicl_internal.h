@@ -138,7 +138,6 @@ extern long MineLayThrottle;
 extern float MapCellDiagonal;
 extern float				MaxTimeRevealed;
 extern bool CantTouchThis;
-bool allMoversShown (void);		//code/objmgr.cpp
 extern WeaponFireChunk CurMoverWeaponFireChunk;
 extern void DebugWeaponFireChunk (WeaponFireChunkPtr chunk1, WeaponFireChunkPtr chunk2, GameObjectPtr attacker);
 extern void LogWeaponFireChunk (WeaponFireChunkPtr chunk, GameObjectPtr attacker, GameObjectPtr target);

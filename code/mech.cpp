@@ -495,7 +495,6 @@ extern DebuggerPtr debugger;
 UserFile* MechDebugFile = NULL;
 #endif
 
-bool allMoversShown (void);		//code/objmgr.cpp
 extern void LogWeaponFireChunk (WeaponFireChunkPtr chunk, GameObjectPtr attacker, GameObjectPtr target);
 
 //**********************************************************************************

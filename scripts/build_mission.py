@@ -1521,20 +1521,20 @@ def _point_lines(value, into):
     return ['%s[0] = %.3f;' % (into, value[0]), '%s[1] = %.3f;' % (into, value[1]), '%s[2] = 0.0;' % into]
 
 
-def _find(actor, into, lance):
+def _find(actor, into, lance, near=None):
     """An actor's place into an ABL real[3]. The lance is its living unit
-    nearest the point already in cutNear (cutLead from then on); with none
-    alive, its first."""
+    nearest the point in `near` (cutLead from then on); with none alive,
+    its first."""
     kind, value = actor
     if kind == 'point':
         return _point_lines(value, into)
     if kind == 'lance':
-        near = []
+        pick = []
         for pid in lance:
-            near += _if('objectStatus(%d) == 0' % pid,
-                        ['cutD = distanceToPosition(%d, cutNear);' % pid] +
+            pick += _if('objectStatus(%d) == 0' % pid,
+                        ['cutD = distanceToPosition(%d, %s);' % (pid, near)] +
                         _if('cutD < cutBest', ['cutBest = cutD;', 'cutLead = %d;' % pid]))
-        return (['cutLead = %d;' % lance[0], 'cutBest = 1000000.0;'] + near +
+        return (['cutLead = %d;' % lance[0], 'cutBest = 1000000.0;'] + pick +
                 ['getObjectPosition(cutLead, %s);' % into])
     return ['getObjectPosition(%s, %s);' % ('cutFoe' if kind == 'contact' else value, into)]
 
@@ -1546,11 +1546,8 @@ def _meet(s, lance):
         return []
     pair = [(s['on'], 'cutSubj'), (s['front'], 'cutSide')]
     pair.sort(key=lambda a: a[0][0] == 'lance')     # the lance is found from the other
-    lines = _find(*pair[0], lance)
-    if pair[1][0][0] == 'lance':
-        lines += ['cutNear[%d] = %s[%d];' % (i, pair[0][1], i) for i in range(3)]
     # cutDir: the unit vector from the subject to its front
-    return (lines + _find(*pair[1], lance) +
+    return (_find(*pair[0], lance) + _find(*pair[1], lance, near=pair[0][1]) +
             ['cutAxis = getCameraYaw(cutSubj, cutSide);', 'cutDir[0] = cutSide[0] - cutSubj[0];',
              'cutDir[1] = cutSide[1] - cutSubj[1];', 'cutD = sqrt(cutDir[0] * cutDir[0] + cutDir[1] * cutDir[1]);'] +
             _if('cutD > 0.0', ['cutDir[0] = cutDir[0] / cutD;', 'cutDir[1] = cutDir[1] / cutD;']))
@@ -1624,7 +1621,7 @@ CUT_STATICS = [('integer', 'cutPlaying'), ('integer', 'cutStatus'), ('integer', 
 # enemy needs
 FOLLOW_STATICS = [('integer', 'cutLead'), ('integer', 'cutFoe'), ('integer', 'cutScan'), ('real', 'cutD'),
                   ('real', 'cutBest'), ('real', 'cutAxis'), ('real', 'cutLift'), ('real[3]', 'cutSubj'),
-                  ('real[3]', 'cutSide'), ('real[3]', 'cutNear'), ('real[3]', 'cutDir')]
+                  ('real[3]', 'cutSide'), ('real[3]', 'cutDir')]
 
 
 # VR (INGAME-CUTSCENES.md, "VR"): a cut is the shot's first pose, held, with
@@ -1729,7 +1726,9 @@ def render_flat_cut(c, restore, finish):
     cuts = [_if('cutE >= %.3f' % s['seconds'], enter_shot(shots[n], n + 1, c['lance']) + _clock_on(s['seconds']))
             for n, s in enumerate(shots[:-1], 1)]
     frames = [_raise(s) + ['u = cutE / %.3f;' % s['seconds']] +
-              (render_staged(s) if s['kind'] == 'staged' else ['u = u * u * (3.0 - 2.0 * u);'] + render_shot(s))
+              (render_staged(s) if s['kind'] == 'staged' else
+               (_if('u > 1.0', ['u = 1.0;']) if c['end'] == 'black' else []) +
+               ['u = u * u * (3.0 - 2.0 * u);'] + render_shot(s))
               for s in shots]
     # the cuts first: the end is then tested on the shot that plays, so no
     # frame is drawn past its end
@@ -1741,7 +1740,8 @@ def render_flat_cut(c, restore, finish):
         dark = '(cutShot == %d) and (cutE >= %.3f)' % (len(shots), max(0.0, last - FADE_OUT))
         out = _if('cutFade == 0', _if('(%s) or (forceMovieEnd == 1)' % dark,
                                       ['cutFade = 1;', 'fadeToColor(%d, %.1f);' % (BLACK, FADE_OUT)] + finish))
-        return (_by_shot(cuts + [[]]) if cuts else []) + out + _by_shot(frames)
+        # skipped, it fades on the shot it was in: no later shot, no later voice
+        return (_if('cutFade == 0', _by_shot(cuts + [[]])) if cuts else []) + out + _by_shot(frames)
     return ((_by_shot(cuts + [[]]) if cuts else []) +
             _if('(%s) or (forceMovieEnd == 1)' % over, restore + ['EndMovieMode;', 'cutPlaying = 0;'] + finish,
                 _by_shot(frames)))
@@ -1800,7 +1800,7 @@ def render_cutscenes(cuts):
             # hold the ending while the cut waits and plays
             start = _if('cutStatus == %d' % ENDINGS[c['when']], ['ScenarioResult = -1;'] + start)
         elif c['foes']:
-            start = _watch(c, start)
+            start = _watch(c, begin)
         elif c['index'] is not None:
             start = _if('checkObjectiveStatus(%d) == 1' % c['index'], start)
         code.append('// cut %d: %s, %s' % (n, c['when'], ', '.join(s['kind'].replace('_', '-') for s in c['shots'])))
@@ -1808,6 +1808,9 @@ def render_cutscenes(cuts):
         restore = ['setCameraPosition(cutView);', 'setCameraRotation(cutRot);', 'setCameraZoom(cutFov);']
         if any(s['aboard'] for s in c['shots']):
             restore += ['setObjectHidden(%d, false);' % p for p in c['lance']]
+        # back on the ground: it is still in play there
+        restore += ['setObjectLift(%d, 0.0, -1);' % p
+                    for p in sorted({s['lift']['part_id'] for s in c['shots'] if s['lift']})]
         code += _if('cutPlaying == %d' % n, ['cutE = getTime - cutStart;'] +
                     _if('cutVR == 0', render_flat_cut(c, restore, finish), render_vr_cut(c, restore, finish)))
     return decls, inits, ''.join('\t\t%s\n' % line for line in code)

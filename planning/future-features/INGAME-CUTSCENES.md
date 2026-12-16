@@ -265,6 +265,7 @@ storyboard grammar as Spielberg (`grammar.py`, `direct.py solve`, then
   drawn wherever its ground is. It works in the headset, where the ship
   moves and the camera does not. The effect needs the game's non-weapon
   effects option.
+  A cut that gives the view back sets the building down again.
 - **`aboard = true`** stops drawing the player's units to the cut's end
   (`setObjectHidden` now takes a unit, in movie mode only).
 - **`end = "black"`** on a win or lose cut: the picture fades out in the
@@ -341,9 +342,14 @@ fly-in 8 s, 90 degrees, 1500; look 6 s, 45 degrees, 900.
 
 ## Next steps
 
-1. Poses and hidden objects in the spec (`direct.py spec` drops them); the multi-shot join judged in the headset
-   (hard cut or `vr_join = "fade"`).
+1. Poses and hidden objects in the spec (`direct.py spec` drops them); the
+   multi-shot join judged in the headset (hard cut or `vr_join = "fade"`).
 2. VR: the cut on a panel (held views with fades are built).
 3. More triggers (an area, a unit, a time) and holding the loss of the
    whole lance.
 4. A shorter close for the bars after a cut that ends on the player's view.
+5. Culling in a cut: `Camera::drawsAll` keeps everything in front of the
+   cinematic camera, because the view cone (`cosHalfFOV`) stays the play
+   view's and the bounds start at a unit's feet. A cone that follows the
+   shot's lens and allows for the object's radius would draw less, and the
+   sky could be marked never culled instead of set 50 ahead of the camera.

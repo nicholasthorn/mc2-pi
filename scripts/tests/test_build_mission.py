@@ -996,7 +996,7 @@ class Cutscenes(unittest.TestCase):
 
 class DirectedCuts(unittest.TestCase):
     """Cuts whose shots follow a unit, meet an enemy or lift a ship off
-    (planning/future-features/INGAME-CUTSCENES.md, "Shots that follow")."""
+    (planning/future-features/INGAME-CUTSCENES.md, "Directed cuts")."""
 
     BASE = SPEC.replace('side = "player"\nunit', 'side = "player"\nid = "boss"\nunit', 1)
     KEYS = 'seconds = 3, keys = [{ t = 0, h = 20, tilt = -5, yaw = 30, dist = 90 }]'
@@ -1047,7 +1047,7 @@ class DirectedCuts(unittest.TestCase):
 
     def test_the_lance_is_found_nearest_the_other(self):
         s = self.script('[[cutscene]]\nwhen = "start"\nstaged = { on = "lance", front = "field", %s }' % self.KEYS)
-        self.assertLess(s.index('cutNear[0] = cutSide[0];'), s.index('distanceToPosition('))
+        self.assertLess(s.index('cutSide[0] = '), s.index(', cutSide);'))
         self.assertIn('cutLead = ', s)
 
     def test_a_lift_gathers_speed_and_meets_the_next(self):
@@ -1059,6 +1059,19 @@ class DirectedCuts(unittest.TestCase):
         self.assertEqual([top for _, top in climbs][:2], ['50.000', '800.000'])
         # the second starts where the first ended: 800 * 0.25 * 0.25
         self.assertIn('0.250', climbs[1][0])
+
+    def test_a_lifted_building_is_set_down_when_the_view_comes_back(self):
+        cut = '[[cutscene]]\nwhen = "%s"\nshots = [' + self.LIFT % '{ building = "ship", to = 200 }' + ']'
+        self.assertIn('setObjectLift(125182, 0.0, -1);', self.script(cut % 'start'))
+        dark = (cut % 'win').replace('"win"', '"win"\nend = "black"')
+        self.assertNotIn('setObjectLift(125182, 0.0, -1);', self.script(dark))
+
+    def test_a_skipped_black_ending_stays_on_its_shot(self):
+        s = self.script('[[cutscene]]\nwhen = "win"\nend = "black"\nshots = [{ look = { at = "hangar" } }, '
+                        '{ voice = "late", look = { at = "hangar" } }]')
+        flat = s[s.index('if (cutVR == 0) then'):]
+        self.assertIn('cutShot = 2;', Cutscenes.block(flat, 'if (cutFade == 0) then'))
+        self.assertIn('if (u > 1.0) then', flat)
 
     def test_a_black_ending_lets_the_engine_end_it_in_the_dark(self):
         s = self.script('[[cutscene]]\nwhen = "win"\nend = "black"\nlook = { at = "hangar", seconds = 6 }')

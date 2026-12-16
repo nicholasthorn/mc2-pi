@@ -1854,8 +1854,8 @@ void GameObjectManager::update (bool terrain, bool movers, bool other)
 		// A lifted building is drawn wherever its ground is, so it updates
 		// there too (a building updates once a turn: the loop below skips it).
 		for (const LiftedObject& lifted : liftedObjects)
-			if (lifted.object->getExists())
-				lifted.object->update();
+			if (lifted.object->getExists() && !lifted.object->update())
+				lifted.object->setExists(false);
 
 		// A multiplayer host's view must not change the game: buildings update
 		// wherever the camera is (trees are only for show).

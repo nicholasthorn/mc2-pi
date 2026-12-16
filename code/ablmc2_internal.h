@@ -127,8 +127,6 @@ extern bool				GeneralAlarm;
 extern bool 			friendlyDestroyed;
 extern float			cameraLookHeight;		//mclib/camera.cpp
 extern bool				neverEndingStory;		//code/mission.cpp
-void setObjectHidden (GameObjectPtr obj, bool hidden);	//code/objmgr.cpp
-void setObjectLift (GameObjectPtr obj, float height);		//code/objmgr.cpp
 extern bool 			enemyDestroyed;
 extern bool 			invulnerableON;		//Used for tutorials so mechs can take damage, but look like they are taking damage!  Otherwise, I'd just use NOPAIN!!
 void DEBUGWINS_setGameObject (long debugObj, GameObjectPtr obj);
