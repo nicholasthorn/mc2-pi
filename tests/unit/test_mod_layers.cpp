@@ -261,28 +261,25 @@ TEST_CASE("caches made in a run with mods go to the top layer's folder") {
     CHECK(mod_layers::cachePath("/abs/x.tgl", layers) == "/abs/x.tgl");
 }
 
-TEST_CASE("the files a mod adds to a folder, for the campaign list") {
+TEST_CASE("a game's layers, whichever game runs, for the picker's campaign list") {
     if (mc2::gate::isSet<"MC2_ACTIVE_MOD">() || mc2::gate::isSet<"MC2_MOD_DEPS">())
         return;   // the run's own mods would be read instead
     namespace fs = std::filesystem;
-    const fs::path campaigns = fs::path("mods") / "mltest" / "data" / "campaign";
-    fs::create_directories(campaigns);
-    fs::create_directories(campaigns / "sub.fit");   // a folder, not a file
-    for (const char* name : {"thor.fit", "second.FIT", "notes.txt"})
-        std::ofstream(campaigns / name) << "x";
-    std::ofstream(fs::path("mods") / "mltest" / "mod.json") << "{\"id\": \"mltest\"}";
+    for (const char* mod : {"mltest", "mlcore"})
+        fs::create_directories(fs::path("mods") / mod);
+    // mlgone is not there: it is left out
+    std::ofstream(fs::path("mods") / "mltest" / "mod.json") << "{\"id\": \"mltest\", \"dependencies\": [\"mlgone\", \"mlcore\"]}";
 
-    char prog[] = "mc2", flag[] = "-mod", id[] = "mltest";
-    char* argv[] = {prog, flag, id};
-    REQUIRE(gos_ModsInit(3, argv));
-    std::vector<std::string> names = gos_ModLayerFiles("data/campaign/", ".fit");
-    std::sort(names.begin(), names.end());
-    CHECK(names == std::vector<std::string>{"second", "thor"});
-    CHECK(gos_ModLayerFiles("data/savegame/", ".fit").empty());
-
+    char prog[] = "mc2";
     char* noMods[] = {prog};
     REQUIRE(gos_ModsInit(1, noMods));
-    CHECK(gos_ModLayerFiles("data/campaign/", ".fit").empty());
+    CHECK(gos_ModLayersOf("mltest") == std::vector<std::string>{"mltest", "mlcore"});
+    CHECK(gos_ModLayersOf("mlcore") == std::vector<std::string>{"mlcore"});
+    CHECK(gos_ModLayersOf("").empty());
+    CHECK(gos_ModLayersOf("../x").empty());
+    CHECK(std::string(gos_ActiveModId()).empty());   // asking changes nothing
+
+    fs::remove_all(fs::path("mods") / "mlcore");
     std::error_code ec;
     fs::remove_all(fs::path("mods") / "mltest", ec);
     fs::remove(fs::path("mods"), ec);   // only when empty

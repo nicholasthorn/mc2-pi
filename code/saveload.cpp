@@ -336,6 +336,7 @@ void Mission::save (const char *saveFileName)
 	tempFile.writeIdFloat("ActualTime"							, actualTime);
 	tempFile.writeIdFloat("RunningTime"							, runningTime);
 	tempFile.writeIdFloat("ScenarioTime"						, scenarioTime);
+	tempFile.writeIdFloat("HeldTime"							, heldTime);
 	tempFile.writeIdFloat("DropZoneX"							, dropZone.x);
 	tempFile.writeIdFloat("DropZoneY"							, dropZone.y);
 	tempFile.writeIdFloat("DropZoneZ"							, dropZone.z);
@@ -980,6 +981,11 @@ void Mission::load (const char *loadFileName)
 	result = missionFile.readIdFloat("ScenarioTime"						, scenarioTime);
 	if (result != NO_ERR)
 		STOP(("ScenarioTime missing from IN-Mission Save"));
+
+	//not in saves from before a cut could hold the battle
+	if (missionFile.readIdFloat("HeldTime", heldTime) != NO_ERR)
+		heldTime = 0.0f;
+	actionHeld = false;
 
 	result = missionFile.readIdFloat("DropZoneX"						, dropZone.x);
 	if (result != NO_ERR)

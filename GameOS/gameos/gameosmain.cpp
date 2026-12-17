@@ -749,7 +749,7 @@ static void restart_app()
 #else
     // this run's command line less what belongs to the run, -mod (which
     // would win over options.cfg) among it. A game chosen by the environment
-    // cannot be changed in the game (LogisticsSaveDialog::modPlayable), so it
+    // cannot be changed in the game (code/game_picker.h, Refuse), so it
     // is never here.
     std::vector<std::string> args = gos_RestartArgs();
     if(args.empty())

@@ -127,7 +127,6 @@ extern bool				GeneralAlarm;
 extern bool 			friendlyDestroyed;
 extern float			cameraLookHeight;		//mclib/camera.cpp
 extern bool				neverEndingStory;		//code/mission.cpp
-void setObjectHidden (GameObjectPtr obj, bool hidden);	//code/objmgr.cpp
 extern bool 			enemyDestroyed;
 extern bool 			invulnerableON;		//Used for tutorials so mechs can take damage, but look like they are taking damage!  Otherwise, I'd just use NOPAIN!!
 void DEBUGWINS_setGameObject (long debugObj, GameObjectPtr obj);
@@ -145,6 +144,8 @@ extern MoverPtr				moverList[256];
 // The bindings, defined in the ablmc2_<domain>.cpp pieces and registered in initABL.
 void execSetMovieMode (void);
 void execEndMovieMode (void);
+void execEndMovieNow (void);
+void execQuickFade (void);
 void execGetGeneralAlarm (void);
 void execSetGeneralAlarm (void);
 void execFadeToColor (void);
@@ -154,6 +155,7 @@ void execSetCameraPosition(void);
 void execSetCameraGoalPosition (void);
 void execGetCameraGoalPosition (void);
 void execGetCameraRotation (void);
+void execGetCameraYaw (void);
 void execSetCameraRotation (void);
 void execSetCameraGoalRotation (void);
 void execGetCameraGoalRotation (void);
@@ -211,6 +213,7 @@ void execDistanceToObject (void);
 void execDistanceToPosition (void);
 void execObjectSuicide (void);
 void execSetObjectHidden (void);
+void execSetObjectLift (void);
 void execObjectCreate (void);
 void execObjectExists (void);
 void execObjectStatus (void);
@@ -266,6 +269,7 @@ void execGetRelativePositionToPoint (void);
 void execGetRelativePositionToObject (void);
 void execGetId (void);
 void execGetTime (void);
+void execGetCutTime (void);
 void execGetTimeLeft (void);
 void execSelectObject (void);
 void execSelectWarrior (void);
@@ -363,6 +367,8 @@ void execSetMechGesture (void);
 void execGetCameraAltitude (void);
 void execIsVR (void);
 void execSetCinematicCamera (void);
+void execHoldAction (void);
+void execSetCutView (void);
 void execGetObjectivesStatus (void);
 void execSetObjectActive(void);
 void execObjectTypeID (void);

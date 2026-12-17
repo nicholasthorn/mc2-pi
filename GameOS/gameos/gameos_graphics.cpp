@@ -1953,11 +1953,7 @@ void gosRenderer::handleEvents()
         // shape (gos_xr quadHeight).
         // Android without VR (phones and tablets) is the same: the surface is the
         // whole screen, so the game's screen is scaled onto all of it.
-#ifdef __ANDROID__
-        const bool keepSurface = true;
-#else
-        const bool keepSurface = gos_VRHeadset();
-#endif
+        const bool keepSurface = !gos_HasDesktopWindow();
         if(keepSurface || graphics::resize_window(win_h_, width_, height_))
 		{
             if(!keepSurface)
@@ -3195,6 +3191,26 @@ bool __stdcall gos_VRHeadset()
     return gos_xr::active();
 }
 
+bool __stdcall gos_HasDesktopWindow()
+{
+#ifdef __ANDROID__
+    return false;
+#else
+    return !gos_VRHeadset();
+#endif
+}
+
+void __stdcall gos_SetVSync(bool on)
+{
+    // a headset paces the game itself
+    graphics::set_vsync(on || gos_VRHeadset());
+}
+
+bool __stdcall gos_VSyncForcedOff()
+{
+    return graphics::vsync_forced_off();
+}
+
 bool __stdcall gos_VRHudDue()
 {
     return gos_xr::hudDue();
@@ -3349,6 +3365,11 @@ bool __stdcall gos_VRTabletopAvailable()
 void __stdcall gos_SetVRTabletop(bool on)
 {
     gos_xr::setTabletop(on);
+}
+
+void __stdcall gos_SetVRCutView(bool on)
+{
+    gos_xr::setCutView(on);
 }
 
 bool __stdcall gos_VRTabletopByDefault()
@@ -3546,6 +3567,16 @@ int gos_GetWindowDisplayIndex()
     gosASSERT(g_gos_renderer);
     
     return graphics::get_window_display_index(g_gos_renderer->getRenderContextHandle());
+}
+
+int gos_GetNumDisplays()
+{
+    return graphics::get_num_displays();
+}
+
+const char* gos_GetDisplayName(int DisplayIndex)
+{
+    return graphics::get_display_name(DisplayIndex);
 }
 
 int gos_GetNumDisplayModes(int DisplayIndex)

@@ -45,6 +45,20 @@ void execGetTime (void) {
 
 //***************************************************************************
 
+void execGetCutTime (void) {
+
+	//-----------------------------------------------------
+	//	GET CUT TIME: getTime, and the time a cut has held the battle
+	//		still (holdAction), which the mission's clock does not count.
+	//		PARAMS:	none
+	//		RETURN: real
+	//-----------------------------------------------------
+
+	ABLi_pushReal(mission->actualTime + mission->heldTime);
+}
+
+//***************************************************************************
+
 void execGetTimeLeft (void) {
 
 	//-----------------------------------------------------
