@@ -275,9 +275,9 @@ decoded there.
 
 | PR | What | State |
 |---|---|---|
-| 1 | This spec; the KTX2 reader, BC decoding, unit tests, fuzz target | in review, #299 |
-| 2 | Lookup and upload on both renderers, with ETC2 and ASTC; how to cook (`MOD-TEXTURES.md`); hardware checks | in review, #302 |
-| 3 | glTF static props (`MOD-MODELS.md`) | in review |
+| 1 | This spec; the KTX2 reader, BC decoding, unit tests, fuzz target | landed, #299 |
+| 2 | Lookup and upload on both renderers, with ETC2 and ASTC; how to cook (`MOD-TEXTURES.md`); hardware checks | landed, #302 |
+| 3 | glTF static props (`MOD-MODELS.md`) | landed, #305 |
 
 ## Sources
 

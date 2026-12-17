@@ -526,7 +526,7 @@ std::optional<Mesh> readGlb(std::span<const uint8_t> bytes, UpAxis axis, std::st
 	}
 
 	std::string jsonError;
-	const std::optional<json::Value> doc = json::parse(text, jsonError, 1u << 20);
+	const std::optional<json::Value> doc = json::parse(text, jsonError);
 	if (!doc || !doc->isObject())
 		return error = "its JSON: " + (doc ? std::string("not an object") : jsonError), std::nullopt;
 	return Reader(*doc, bin, axis, error).read();

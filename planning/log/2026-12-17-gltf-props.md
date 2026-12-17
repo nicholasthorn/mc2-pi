@@ -17,7 +17,12 @@ chose to build it now, so our campaigns can add props made in Blender.
   stock shape is still transformed, and stays what the game selects, hits
   and paths around. `[STATEHASH]` with the model mod on is the stock one.
   The model takes the stock shape's highlight, fog, lights-out and shadow
-  state each frame (`TG_MultiShape::CopyDrawState`), and casts the shadow.
+  state each frame (`TG_MultiShape::CopyDrawState`, from the stock shape's
+  first node), and casts the shadow in place of the stock shapes, which then
+  skip theirs.
+- A mod's wreck is drawn whenever the object is wrecked, even where the stock
+  object has no wreck of its own; without one, the stock wreck is drawn, or
+  the model stays. Textures are found once per model, not per instance.
 - Animated buildings keep the stock model and say so in the log; gates,
   turrets and the other appearance types are not hooked.
 - `TG_TypeShape::CreateVertexDeclaration` was split out of
@@ -33,3 +38,17 @@ hashes, the models drawn upright and textured, the expected log lines. Not
 run: Windows MSVC and the Clang build (CI builds them), a model from Blender,
 a destroyed building's wreck model (no building fell in the runs), the Pi and
 the Quest: `HARDWARE-TESTS.md`.
+
+Review (`/simplify`, `/code-review high`) fixed: the wreck rule above, the
+stock shadow work under a model, texture lookups per instance, a cppcheck
+finding (a temporary bound to a reference), a stale comment and unused JSON
+accessors. Left, as larger changes for later:
+
+- attaching the model to the shape type (`TG_TypeMultiShape`) rather than to
+  each building and tree, so a new appearance type (mechs, vehicles) needs no
+  hooks of its own; it would also remove `CopyDrawState`;
+- a cache of models by file, for types that share a `.glb`;
+- one JSON reader: `mod_layers.cpp` has its own for `mod.json`, and
+  `model_overrides.cpp` could use `data_manifest::safePath` for its paths;
+- `model_override_shape.cpp` builds with the global flags, not the strict
+  set, because `tgl.h` and `msl.h` fail it.

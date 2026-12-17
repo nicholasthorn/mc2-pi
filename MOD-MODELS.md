@@ -38,7 +38,8 @@ it (mod folders: `planning/future-features/MOD-FORMAT.md`):
   record is skipped with a line in the log.
 - `source` is a `.glb` path inside `data/model_overrides/`, with `/` or `\`.
 - `destroyed` is optional: the model once the building or tree is destroyed.
-  Without it the stock wreck is drawn.
+  Without it the stock wreck is drawn, or the model stays if the stock
+  object has no wreck either.
 - `"upAxis": "y"` is for a model in glTF's own axes, as Blender exports it
   with "+Y Up" ticked; without it the model is read in the remaster's axes
   (below).

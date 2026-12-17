@@ -70,15 +70,16 @@ std::string_view folderOf (std::string_view path)
 	return slash == std::string_view::npos ? std::string_view() : path.substr(0, slash + 1);
 }
 
-// A model's texture (txmName, from its shape): beside the model first, then
-// where the game keeps object textures (objectTextureName)
-bool modelTexture (TG_TypeMultiShape& shape, int i, std::string_view dir, FullPathFileName& textureName)
+// The file of a model's texture: beside the model (in dir) first, then where
+// the game keeps object textures (objectTextureName)
+std::optional<std::string> texturePath (std::string_view dir, std::string_view txmName)
 {
-	char txmName[256];
-	if (shape.GetTextureName(i, txmName, sizeof(txmName)) != 0 || strcmp(txmName, "NULLTXM") == 0)
-		return false;
-	textureName.init(std::string(dir).c_str(), txmName, "");
-	return textureFileExists(std::string_view(textureName)) || objectTextureName(textureName, txmName);
+	const std::string name(txmName);
+	FullPathFileName textureName;
+	textureName.init(std::string(dir).c_str(), name.c_str(), "");
+	if (textureFileExists(std::string_view(textureName)) || objectTextureName(textureName, name.c_str()))
+		return std::string(textureName);
+	return std::nullopt;
 }
 
 }
@@ -97,8 +98,8 @@ bool TG_TypeMultiShape::LoadFromGltf (const gltf::Mesh& mesh)
 		for (int i = 0; i < numTextures; i++)
 		{
 			// "NULLTXM" is an ASE model's untextured material
-			const std::string& name = mesh.textures[i].empty() ? std::string("NULLTXM") : mesh.textures[i];
-			strncpy(listOfTextures[i].textureName, name.c_str(), sizeof(listOfTextures[i].textureName) - 1);
+			const char* name = mesh.textures[i].empty() ? "NULLTXM" : mesh.textures[i].c_str();
+			strncpy(listOfTextures[i].textureName, name, sizeof(listOfTextures[i].textureName) - 1);
 			listOfTextures[i].mcTextureNodeIndex = 0xffffffff;
 			listOfTextures[i].gosTextureHandle = 0xffffffff;
 		}
@@ -147,6 +148,8 @@ bool TG_TypeMultiShape::LoadFromGltf (const gltf::Mesh& mesh)
 				dst.position = glm::vec3(src.position[0], src.position[1], src.position[2]);
 				dst.normal = glm::vec3(src.normal[0], src.normal[1], src.normal[2]);
 				dst.aRGBLight = src.argb;
+				minBox = glm::min(minBox, dst.position);
+				maxBox = glm::max(maxBox, dst.position);
 			}
 
 			shape->numTypeTriangles = DWORD(count);
@@ -175,12 +178,6 @@ bool TG_TypeMultiShape::LoadFromGltf (const gltf::Mesh& mesh)
 				const float length = glm::length(n);
 				tri.faceNormal = length > 1e-6f ? n * (1.0f / length) : glm::vec3(0.0f, 1.0f, 0.0f);
 			}
-
-			for (size_t v = 0; v < used.size(); v++)
-			{
-				minBox = glm::min(minBox, shape->listOfTypeVertices[v].position);
-				maxBox = glm::max(maxBox, shape->listOfTypeVertices[v].position);
-			}
 			shape->CreateVertexDeclaration();
 			shape->CreateGPUBuffers();
 		}
@@ -192,7 +189,9 @@ bool TG_TypeMultiShape::LoadFromGltf (const gltf::Mesh& mesh)
 
 //-------------------------------------------------------------------------------
 // For a model drawn in another's place: its fog, highlight, lights, shadow
-// and fade settings, as the appearance last set them on the other.
+// and fade settings, as the appearance last set them on the other. The
+// model's parts are not the other's, so each takes the other's first node's:
+// a stock shape that sets these per node is followed as a whole.
 void TG_MultiShape::CopyDrawState (const TG_MultiShape& from)
 {
 	if (!from.numTG_Shapes)
@@ -246,21 +245,29 @@ void ModelOverrideShapes::load (std::string_view shapeName, bool isTree)
 			into.shape = new TG_TypeMultiShape;
 			if (into.shape->LoadFromGltf(*mesh))
 			{
-				into.dir = folderOf(path);
 				if (isTree)
 				{
 					// as the stock trees (TreeAppearanceType::init)
 					into.shape->SetAlphaTest(true);
 					into.shape->SetFilter(true);
 				}
+				// each texture's file, found once for every instance
 				for (int i = 0; i < into.shape->GetNumTextures(); i++)
 				{
+					Texture texture;
 					char txmName[256];
-					FullPathFileName textureName;
-					if (into.shape->GetTextureName(i, txmName, sizeof(txmName)) == 0 && strcmp(txmName, "NULLTXM") != 0
-						&& !modelTexture(*into.shape, i, into.dir, textureName))
-						MC2_LOG(Assets, Warn, "[MODEL] {}: texture {} is neither beside it nor with the game's; drawn untextured",
-							path, txmName);
+					if (into.shape->GetTextureName(i, txmName, sizeof(txmName)) == 0 && strcmp(txmName, "NULLTXM") != 0)
+					{
+						if (std::optional<std::string> file = texturePath(folderOf(path), txmName))
+						{
+							texture.path = std::move(*file);
+							texture.alpha = S_strnicmp(txmName, "a_", 2) == 0;
+						}
+						else
+							MC2_LOG(Assets, Warn, "[MODEL] {}: texture {} is neither beside it nor with the game's; drawn untextured",
+								path, txmName);
+					}
+					into.textures.push_back(std::move(texture));
 				}
 				return true;
 			}
@@ -305,22 +312,39 @@ TG_MultiShape* ModelOverrideShapes::create (bool destroyed) const
 	TG_MultiShape* shape = model.shape->CreateFrom();
 
 	// loaded for each instance, as the stock shapes' are (BldgAppearance::init)
-	for (int i = 0; i < shape->GetNumTextures(); i++)
+	for (size_t i = 0; i < model.textures.size(); i++)
 	{
-		FullPathFileName textureName;
+		const Texture& texture = model.textures[i];
 		DWORD handle = 0xffffffff;
-		if (modelTexture(*model.shape, i, model.dir, textureName))
+		if (!texture.path.empty())
 		{
-			char txmName[256];
-			model.shape->GetTextureName(i, txmName, sizeof(txmName));
-			const bool alpha = S_strnicmp(txmName, "a_", 2) == 0;
-			handle = mcTextureManager->loadTexture(textureName, alpha ? gos_Texture_Alpha : gos_Texture_Solid,
+			handle = mcTextureManager->loadTexture(texture.path.c_str(), texture.alpha ? gos_Texture_Alpha : gos_Texture_Solid,
 				gosHint_DisableMipmap | gosHint_DontShrink);
-			shape->SetTextureAlpha(i, alpha);
+			shape->SetTextureAlpha(static_cast<DWORD>(i), texture.alpha);
 		}
-		shape->SetTextureHandle(i, handle);
+		shape->SetTextureHandle(static_cast<DWORD>(i), handle);
 	}
 	return shape;
+}
+
+//-------------------------------------------------------------------------------
+void ModelOverrideShapes::restate (TG_MultiShape*& shape, bool wrecked, bool stockHasWreck) const
+{
+	// a wreck the stock object lacks and the mod gives none: the model stays
+	if (!present() || (wrecked && !stockHasWreck && !wreck.shape))
+		return;
+	delete shape;
+	shape = create(wrecked);
+}
+
+//-------------------------------------------------------------------------------
+void ModelOverrideShapes::follow (TG_MultiShape* model, const TG_MultiShape& stock, bool recalcShadows,
+	const glm::vec3& pos, const glm::quat& rot)
+{
+	model->CopyDrawState(stock);
+	model->SetUseShadow(true);
+	model->SetRecalcShadows(recalcShadows);
+	model->TransformMultiShape(pos, rot);
 }
 
 //-------------------------------------------------------------------------------
@@ -330,6 +354,6 @@ void ModelOverrideShapes::destroy (void)
 	{
 		delete model->shape;
 		model->shape = nullptr;
-		model->dir.clear();
+		model->textures.clear();
 	}
 }

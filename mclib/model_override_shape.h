@@ -4,6 +4,9 @@
 #include <cstdint>
 #include <string>
 #include <string_view>
+#include <vector>
+
+#include "math/glm_config.h"
 
 class TG_TypeMultiShape;
 class TG_MultiShape;
@@ -46,13 +49,30 @@ class ModelOverrideShapes
 		// state (the stock shape is drawn).
 		TG_MultiShape* create (bool destroyed) const;
 
+		// The instance shape after the object's status changed to wrecked
+		// (destroyed or disabled) or back to normal: the mod's wreck, none
+		// when only the stock object has one (its wreck is drawn), the
+		// model again once normal. Unchanged without a model.
+		void restate (TG_MultiShape*& shape, bool wrecked, bool stockHasWreck) const;
+
+		// Each frame, after the stock shape's transform: the model takes its
+		// draw state and place, and casts the shadow.
+		static void follow (TG_MultiShape* model, const TG_MultiShape& stock, bool recalcShadows,
+			const glm::vec3& pos, const glm::quat& rot);
+
 		void destroy (void);
 
 	private:
+		struct Texture
+		{
+			std::string			path;		// "" when it has none, or none was found
+			bool				alpha = false;
+		};
+
 		struct Model
 		{
 			TG_TypeMultiShape*	shape = nullptr;
-			std::string			dir;		// where its textures are looked for first, ending in '/'
+			std::vector<Texture> textures;	// one for each of the shape's
 		};
 
 		Model intact, wreck;

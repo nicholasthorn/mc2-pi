@@ -133,7 +133,7 @@ class TG_TypeMultiShape
 		long LoadTGMultiShapeFromASE (const char *fileName, bool forceMakeBinary = false, Microsoft::Xna::Arm::IProviderEngine * armProvider = NULL);
 
 		//The shape of a model from a mod's .glb, read by gltf::readGlb
-		//(model_override_shape.cpp). 0 if OK, -1 if it has no triangles.
+		//(model_override_shape.cpp). False if it has no triangles.
 		bool LoadFromGltf (const gltf::Mesh& mesh);
 
 		//Function returns 0 if OK.  -1 if textureName is longer then nameLength-1.

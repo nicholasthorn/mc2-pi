@@ -18,11 +18,9 @@ class Value {
 public:
 	enum class Type : uint8_t { null, boolean, number, string, array, object };
 
-	Type type() const { return type_; }
 	bool isNull() const { return type_ == Type::null; }
 	bool isBool() const { return type_ == Type::boolean; }
 	bool isNumber() const { return type_ == Type::number; }
-	bool isString() const { return type_ == Type::string; }
 	bool isArray() const { return type_ == Type::array; }
 	bool isObject() const { return type_ == Type::object; }
 
@@ -33,7 +31,6 @@ public:
 	// An array's items; an object's values, in the order of its keys.
 	const std::vector<Value>& items() const { return items_; }
 	// An object's keys.
-	const std::vector<std::string>& keys() const { return keys_; }
 	size_t size() const { return items_.size(); }
 
 	// An object's value for key (the last one if it comes twice), or a null

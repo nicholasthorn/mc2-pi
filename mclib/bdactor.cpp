@@ -839,14 +839,10 @@ void BldgAppearance::setObjStatus (long oStatus)
 			}
 		}
 
-		//A mod's model changes when the stock shape does: to the mod's wreck,
-		//or to none so that the stock wreck is drawn.
+		//A mod's model changes when the stock shape does (ModelOverrideShapes::restate)
 		const bool wrecked = (oStatus == OBJECT_STATUS_DESTROYED) || (oStatus == OBJECT_STATUS_DISABLED);
-		if (appearType->modelOverride.present() && ((wrecked && appearType->bldgDmgShape) || (oStatus == OBJECT_STATUS_NORMAL)))
-		{
-			delete modelShape;
-			modelShape = appearType->modelOverride.create(wrecked);
-		}
+		if (wrecked || (oStatus == OBJECT_STATUS_NORMAL))
+			appearType->modelOverride.restate(modelShape,wrecked,appearType->bldgDmgShape != NULL);
 		
 		if (bldgShape)
 		{
@@ -2127,7 +2123,8 @@ long BldgAppearance::update (bool animate)
 	if (inView)
 	{
 		bool checkShadows = ((!beenInView) || (appearType->spinMe) || (eye->forceShadowRecalc) || (currentFrame != oldFrame));
-		if (bldgShadowShape)
+		//a mod's model casts the shadow in place of the stock shapes
+		if (bldgShadowShape || modelShape)
 			bldgShape->SetUseShadow(false);
 		else
 			bldgShape->SetRecalcShadows(checkShadows);
@@ -2136,16 +2133,10 @@ long BldgAppearance::update (bool animate)
 		bldgShape->SetIsMarker(appearType->spinMe);
 		bldgShape->TransformMultiShape (xlatPosition,rot);
 
-		//the mod's model is drawn, so it casts the shadow: its own
 		if (modelShape)
-		{
-			modelShape->CopyDrawState(*bldgShape);
-			modelShape->SetUseShadow(true);
-			modelShape->SetRecalcShadows(checkShadows);
-			modelShape->TransformMultiShape (xlatPosition,rot);
-		}
+			ModelOverrideShapes::follow(modelShape,*bldgShape,checkShadows,xlatPosition,rot);
 		
-		if (bldgShadowShape && useShadows)
+		if (bldgShadowShape && useShadows && !modelShape)
 		{
 			bldgShadowShape->SetRecalcShadows(checkShadows);
 			bldgShadowShape->SetLightList(eye->getWorldLights(),eye->getNumLights());
@@ -3506,13 +3497,10 @@ void TreeAppearance::setObjStatus (long oStatus)
 			}
 		}
 
-		//A mod's model changes when the stock shape does (BldgAppearance::setObjStatus)
+		//A mod's model changes when the stock shape does (ModelOverrideShapes::restate)
 		const bool wrecked = (oStatus == OBJECT_STATUS_DESTROYED) || (oStatus == OBJECT_STATUS_DISABLED);
-		if (appearType->modelOverride.present() && ((wrecked && appearType->treeDmgShape) || (oStatus == OBJECT_STATUS_NORMAL)))
-		{
-			delete modelShape;
-			modelShape = appearType->modelOverride.create(wrecked);
-		}
+		if (wrecked || (oStatus == OBJECT_STATUS_NORMAL))
+			appearType->modelOverride.restate(modelShape,wrecked,appearType->treeDmgShape != NULL);
 		
 		//-------------------------------------------------
 		// Load the texture and store its handle.
@@ -4196,7 +4184,8 @@ long TreeAppearance::update (bool animate)
 	{
 		bool checkShadows = ((!beenInView) || (eye->forceShadowRecalc));
 		
-		if (treeShadowShape)
+		//a mod's model casts the shadow in place of the stock shapes
+		if (treeShadowShape || modelShape)
 			treeShape->SetUseShadow(false);
 		else
 			treeShape->SetRecalcShadows(checkShadows);
@@ -4207,18 +4196,12 @@ long TreeAppearance::update (bool animate)
 		treeShape->SetLightList(eye->getWorldLights(),eye->getNumLights());
 		treeShape->TransformMultiShape (xlatPosition,rot);
 
-		//the mod's model is drawn, so it casts the shadow: its own
 		if (modelShape)
-		{
-			modelShape->CopyDrawState(*treeShape);
-			modelShape->SetUseShadow(true);
-			modelShape->SetRecalcShadows(checkShadows);
-			modelShape->TransformMultiShape (xlatPosition,rot);
-		}
+			ModelOverrideShapes::follow(modelShape,*treeShape,checkShadows,xlatPosition,rot);
 		
 		light->active = true;
 
-		if (treeShadowShape && useShadows)
+		if (treeShadowShape && useShadows && !modelShape)
 		{
 			treeShadowShape->SetRecalcShadows(checkShadows);
 			treeShadowShape->SetLightList(eye->getWorldLights(),eye->getNumLights());
