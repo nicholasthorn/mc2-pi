@@ -215,7 +215,7 @@ class Includers(unittest.TestCase):
     def test_skipped_files_take_no_place(self):
         deps = {s: {"code/prefs.h"} for s in self.SOURCES}
         self.assertEqual(self.includers(deps, limit=1, skip=["code/prefs.cpp"]),
-                         (["code/b.cpp"], 3, "ninja deps"))
+                         (["code/b.cpp"], 4, "ninja deps"))
 
     def test_without_ninja_deps_the_include_lines(self):
         self.assertEqual(self.includers({}),

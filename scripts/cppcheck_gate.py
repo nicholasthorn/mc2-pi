@@ -122,7 +122,9 @@ def project_path(path):
     None when it lies outside (system headers etc.). Links are resolved, so a
     file reached through a build directory's src link is still inside. Only
     directories are resolved, each once: realpath costs ~10 ms a file on a
-    Windows drive under WSL, and ninja's deps name thousands of files."""
+    Windows drive under WSL, and ninja's deps name thousands of files. So a
+    file that is itself a link is not followed, and ".." is taken by name
+    before links are resolved; the tree has neither."""
     try:
         rel = os.path.relpath(os.path.join(real_dir(os.path.dirname(os.path.abspath(path))),
                                            os.path.basename(path)), ROOT)
@@ -209,8 +211,12 @@ def includers(build_dir, headers, limit, skip=()):
     (no ninja deps) every compiled file that names one in an #include. Those
     most likely to show a header's findings come first: the header's own .cpp
     (prefs.h, prefs.cpp), then files that include it by name, then the rest.
+    "By name" is by file name alone: without the compiler's include paths,
+    #include "prefs.h" could be any prefs.h, so the #include-line fallback
+    may also take files that include another header of the same name.
     Files in skip (checked anyway) are left out before the limit. Returns (at
-    most limit of them, how many there were, how they were found)."""
+    most limit of them, how many there were before the skip, how they were
+    found)."""
     compiled, _ = compiled_files(build_dir)
     sources = {r for r in (project_path(c) for c in compiled)
                if r is not None and r.split("/", 1)[0] not in EXCLUDE}
@@ -228,7 +234,9 @@ def includers(build_dir, headers, limit, skip=()):
     else:
         how = "#include lines"
         found = {s for s in sources if names_one(s)}
-    found -= headers | {f.replace("\\", "/").lstrip("./") for f in skip}
+    found -= headers
+    total = len(found)
+    found -= {f.replace("\\", "/").lstrip("./") for f in skip}
     own = sorted(s for s in found if os.path.splitext(s)[0] in stems)
     # read only as many sources as it takes to fill the limit
     direct, other = [], []
@@ -236,7 +244,7 @@ def includers(build_dir, headers, limit, skip=()):
         if len(own) + len(direct) >= limit:
             break
         (direct if names_one(s) else other).append(s)
-    return (own + direct + other)[:limit], len(found), how
+    return (own + direct + other)[:limit], total, how
 
 
 def in_project(compiled, files):

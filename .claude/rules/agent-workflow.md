@@ -66,7 +66,8 @@ scripts/check.sh --build-dir <build dir of the renderer you touched>
 
 Incremental build, unit tests, shader validation when `shaders/` changed,
 the legacy-idiom ratchet when C++ changed (`tools/cxx17_ratchet`, counts
-may only go down), cppcheck on the changed `.cpp` files, and checks on the changed lines: line
+may only go down), cppcheck on the changed `.cpp` files and on up to 4 files that
+include a changed header, and checks on the changed lines: line
 endings kept (legacy files are CRLF, new ones LF), no em dashes, trailing
 whitespace (warning only). Pass a second `--build-dir` to cover both renderers.
 

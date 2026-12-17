@@ -192,25 +192,30 @@ fi
 # a changed header (cppcheck reports a header's findings only through a .cpp
 # that includes it; a member left uninitialised in a header shows up at the
 # constructor, in the .cpp). Each costs a cppcheck run of up to a minute, so
-# only the gate's first 4 (the header's own .cpp first); CI sees the rest.
+# only the gate's first 4 (the header's own .cpp first). CI's gate checks only
+# changed .cpp files: the rest are seen by the nightly full run (static.yml).
 CPP=$(echo "$CHANGED" | grep -E '\.cpp$' | grep -vE '^(tests|thirdparty|3rdparty)/')
 HDR=$(echo "$CHANGED" | grep -E '\.(h|hpp)$' | grep -vE '^(tests|thirdparty|3rdparty)/')
 INCLUDERS=""
 if [ -n "$HDR" ] && command -v cppcheck >/dev/null; then
-    incl=$(python3 scripts/cppcheck_gate.py --build-dir "${BUILD_DIRS[0]}" --includers-of $HDR --skip $CPP 2>&1)
-    if [ $? -ne 0 ] || ! echo "$incl" | grep -q '^# '; then
-        warn "cppcheck: could not find what includes the changed headers: headers not checked (CI will)"
-        echo "$incl" | tail -n 5 | sed 's/^/      /'
+    incl_err=$(mktemp)
+    incl=$(python3 scripts/cppcheck_gate.py --build-dir "${BUILD_DIRS[0]}" --includers-of $HDR --skip $CPP 2>"$incl_err")
+    if [ $? -ne 0 ] || ! echo "$incl" | head -n 1 | grep -q '^# '; then
+        warn "cppcheck: could not find what includes the changed headers: headers not checked (the nightly full run will)"
+        cat "$incl_err" <(echo "$incl") | tail -n 5 | sed 's/^/      /'
     else
-        INCLUDERS=$(echo "$incl" | grep -v '^# ')
+        INCLUDERS=$(echo "$incl" | tail -n +2)
         note=$(echo "$incl" | sed -n '1s/^# //p')
-        if [ -z "$INCLUDERS" ]; then
+        if [ -z "$INCLUDERS" ] && [ "$(echo "$note" | awk '{print $3}')" != 0 ]; then
+            echo "info  cppcheck: changed headers checked through the changed .cpp files that include them"
+        elif [ -z "$INCLUDERS" ]; then
             warn "cppcheck: no compiled file includes the changed headers: headers not checked"
         else
             echo "info  cppcheck: changed headers checked through $note"
         fi
         CPP=$(printf '%s\n%s\n' "$CPP" "$INCLUDERS" | grep -v '^$')
     fi
+    rm -f "$incl_err"
 fi
 if [ -n "$CPP" ] && command -v cppcheck >/dev/null; then
     after=$(mktemp)
@@ -299,7 +304,7 @@ if [ -n "$CPP" ] && command -v cppcheck >/dev/null; then
     fi
     rm -f "$after"
 elif [ -n "$CPP$HDR" ]; then
-    warn "cppcheck not installed: changed .cpp and header files not checked (CI will)"
+    warn "cppcheck not installed: changed .cpp and header files not checked (CI will check the .cpp files)"
 fi
 
 #---------------------------------------------------------------------------
