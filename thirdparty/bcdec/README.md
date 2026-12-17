@@ -6,4 +6,4 @@ end of `bcdec.h`.
 
 This is the copy in the Vulkan remaster at `c5bc87466`
 (`3rdparty/bcdec/bcdec.h`): version 0.98, with casts and constants
-modernised there. Used by `GameOS/gameos/utils/ktx2_decode.cpp`.
+modernised there. Built in `GameOS/gameos/utils/bcdec_impl.cpp`.

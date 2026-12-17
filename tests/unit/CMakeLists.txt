@@ -54,6 +54,7 @@ set(_mc2_new_code
     ${MC2_SRC}/GameOS/gameos/utils/frame_stats.cpp
     ${MC2_SRC}/GameOS/gameos/utils/jpeg_decode.cpp
     ${MC2_SRC}/GameOS/gameos/utils/ktx2.cpp
+    ${MC2_SRC}/GameOS/gameos/utils/ktx2_decode.cpp
     ${MC2_SRC}/GameOS/gameos/utils/log_file.cpp
     ${MC2_SRC}/GameOS/gameos/utils/mod_layers.cpp
     ${MC2_SRC}/GameOS/gameos/utils/mod_picker.cpp
@@ -128,7 +129,7 @@ add_executable(mc2_tests
     ${MC2_SRC}/mclib/ablxstmt.cpp
 
     # GameOS and game files that keep the global flags
-    ${MC2_SRC}/GameOS/gameos/utils/ktx2_decode.cpp
+    ${MC2_SRC}/GameOS/gameos/utils/bcdec_impl.cpp
     ${MC2_SRC}/GameOS/gameos/utils/stb_image_impl.cpp
     ${MC2_SRC}/GameOS/gameos/utils/Image.cpp
     ${MC2_SRC}/GameOS/gameos/utils/vec.cpp

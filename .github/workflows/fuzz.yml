@@ -34,6 +34,7 @@ on:
       - "mclib/csvfile.*"
       - "mclib/tgainfo.*"
       - "mclib/abl*"
+      - "GameOS/gameos/utils/bcdec_impl.cpp"
       - "GameOS/gameos/utils/Image.*"
       - "GameOS/gameos/utils/ktx2*"
       - "GameOS/gameos/utils/str_bounded.*"

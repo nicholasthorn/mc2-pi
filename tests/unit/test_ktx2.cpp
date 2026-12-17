@@ -73,6 +73,15 @@ std::string reason(const Bytes& file)
 	return error;
 }
 
+// a file that must read; the levels point into it
+ktx2::Texture parsed(const Bytes& file)
+{
+	std::string error;
+	const std::optional<ktx2::Texture> texture = ktx2::parse(file, error);
+	REQUIRE_MESSAGE(texture.has_value(), error);
+	return *texture;
+}
+
 // a block decoded on its own, as 16 RGBA pixels
 Bytes decodeBlock(uint32_t vkFormat, const Bytes& block)
 {
@@ -81,10 +90,8 @@ Bytes decodeBlock(uint32_t vkFormat, const Bytes& block)
 	spec.width = spec.height = 4;
 	spec.levels = { block };
 	const Bytes file = build(spec);
-	std::string error;
-	const std::optional<ktx2::Texture> texture = ktx2::parse(file, error);
-	REQUIRE(texture);
-	const std::optional<Bytes> rgba = ktx2::decode(texture->format, texture->levels[0]);
+	const ktx2::Texture texture = parsed(file);
+	const std::optional<Bytes> rgba = ktx2::decode(texture.format, texture.levels[0]);
 	REQUIRE(rgba);
 	REQUIRE(rgba->size() == 64);
 	return *rgba;
@@ -128,13 +135,12 @@ TEST_CASE("a level's bytes, for each format")
 		spec.height = 7;
 		spec.levels = { Bytes(e.bytes, 0) };
 		const Bytes file = build(spec);
-		std::string error;
-		const std::optional<ktx2::Texture> texture = ktx2::parse(file, error);
-		REQUIRE_MESSAGE(texture.has_value(), error);
-		CHECK(texture->format.codec == e.codec);
-		CHECK(texture->format.hasAlpha() == e.alpha);
-		CHECK(ktx2::canDecode(texture->format) == e.decodes);
-		const std::optional<Bytes> rgba = ktx2::decode(texture->format, texture->levels[0]);
+		const ktx2::Texture texture = parsed(file);
+		CHECK(texture.format.codec == e.codec);
+		CHECK(texture.format.hasAlpha() == e.alpha);
+		CHECK(texture.format.astcSize == (e.codec == ktx2::Codec::Astc ? (e.vk - 157) / 2 : 0u));
+		CHECK(ktx2::canDecode(texture.format) == e.decodes);
+		const std::optional<Bytes> rgba = ktx2::decode(texture.format, texture.levels[0]);
 		CHECK(rgba.has_value() == e.decodes);
 		if (rgba)
 			CHECK(rgba->size() == 13u * 7u * 4u);
@@ -152,13 +158,11 @@ TEST_CASE("a mip chain, and a part of one")
 	spec.levelField = 3;
 	spec.levels = { Bytes(16, 1), Bytes(8, 2), Bytes(4, 3) };
 	const Bytes file = build(spec);
-	std::string error;
-	const std::optional<ktx2::Texture> texture = ktx2::parse(file, error);
-	REQUIRE(texture);
-	REQUIRE(texture->levels.size() == 3);
-	CHECK(texture->levels[1].width == 2);
-	CHECK(texture->levels[1].height == 1);
-	CHECK(texture->levels[2].data[0] == 3);
+	const ktx2::Texture texture = parsed(file);
+	REQUIRE(texture.levels.size() == 3);
+	CHECK(texture.levels[1].width == 2);
+	CHECK(texture.levels[1].height == 1);
+	CHECK(texture.levels[2].data[0] == 3);
 
 	spec.levelField = 2;
 	spec.levels.pop_back();
@@ -276,10 +280,8 @@ TEST_CASE("a level smaller than its blocks keeps the pixels in place")
 	spec.height = 3;
 	spec.levels = { { 0x00, 0xF8, 0, 0, 0, 0, 0, 0, 0x1F, 0x00, 0, 0, 0, 0, 0, 0 } };
 	const Bytes file = build(spec);
-	std::string error;
-	const std::optional<ktx2::Texture> texture = ktx2::parse(file, error);
-	REQUIRE(texture);
-	const std::optional<Bytes> rgba = ktx2::decode(texture->format, texture->levels[0]);
+	const ktx2::Texture texture = parsed(file);
+	const std::optional<Bytes> rgba = ktx2::decode(texture.format, texture.levels[0]);
 	REQUIRE(rgba);
 	REQUIRE(rgba->size() == 5 * 3 * 4);
 	for (size_t i = 0; i < 15; i++)

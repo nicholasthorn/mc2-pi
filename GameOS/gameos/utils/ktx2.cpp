@@ -41,8 +41,8 @@ std::optional<Format> formatOf(uint32_t vk)
     static constexpr uint8_t kAstc[14][2] = { { 4, 4 }, { 5, 4 }, { 5, 5 }, { 6, 5 }, { 6, 6 }, { 8, 5 }, { 8, 6 },
         { 8, 8 }, { 10, 5 }, { 10, 6 }, { 10, 8 }, { 10, 10 }, { 12, 10 }, { 12, 12 } };
     if (vk >= 157 && vk <= 184) {
-        const uint8_t* block = kAstc[(vk - 157) / 2];
-        return Format{ Codec::Astc, block[0], block[1], 16 };
+        const uint8_t size = uint8_t((vk - 157) / 2);
+        return Format{ Codec::Astc, kAstc[size][0], kAstc[size][1], 16, size };
     }
     return std::nullopt;
 }

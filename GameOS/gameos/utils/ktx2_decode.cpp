@@ -1,14 +1,11 @@
 // KTX2 levels to RGBA8, for a driver without the format and for code that
-// reads a texture's pixels. The one translation unit holding bcdec
-// (thirdparty/bcdec), so it keeps the legacy warning flags.
+// reads a texture's pixels.
 
 #include "ktx2.h"
 
 #include <algorithm>
 #include <cstring>
 
-#define BCDEC_STATIC
-#define BCDEC_IMPLEMENTATION
 #include "bcdec/bcdec.h"
 
 namespace ktx2 {

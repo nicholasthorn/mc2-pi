@@ -34,6 +34,7 @@ struct Format {
     uint8_t blockWidth = 1;
     uint8_t blockHeight = 1;
     uint8_t blockBytes = 4;
+    uint8_t astcSize = 0;       // ASTC: which of the 14 block sizes, in the order Vulkan and GL number them
 
     // a pixel of this format can be other than opaque
     bool hasAlpha() const { return codec != Codec::Bc1Rgb && codec != Codec::Etc2Rgb8; }
@@ -52,7 +53,8 @@ struct Texture {
     std::vector<Level> levels;          // the full size first; never empty
 };
 
-// The largest side read: the Raspberry Pi 4's limit.
+// The largest side read: a bound on what a bad file can ask for, at what the
+// smallest GPU (the Raspberry Pi 4's) takes, so that a mod works on all.
 inline constexpr uint32_t kMaxSide = 4096;
 
 // Whether the bytes start as a KTX2 file does.

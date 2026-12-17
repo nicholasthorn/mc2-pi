@@ -23,6 +23,7 @@ set(SOURCES ${SOURCES}
     utils/pixel_repack.cpp
     utils/audio_pan.cpp
     utils/jpeg_decode.cpp
+    utils/bcdec_impl.cpp
     utils/ktx2.cpp
     utils/ktx2_decode.cpp
     utils/stb_image_impl.cpp
@@ -115,6 +116,7 @@ set_source_files_properties(utils/pixel_repack.cpp utils/audio_pan.cpp utils/fra
     utils/jpeg_decode.cpp utils/pe_strings.cpp utils/str_bounded.cpp utils/stereo.cpp utils/vr_eye.cpp utils/vr_controls.cpp utils/table_anchor.cpp utils/ar_view.cpp utils/touch_gestures.cpp utils/touch_bar.cpp utils/args_file.cpp utils/data_manifest.cpp utils/screen_fit.cpp utils/mod_layers.cpp utils/mod_picker.cpp gos_mods.cpp
     utils/log_file.cpp android_data.cpp gos_logfile.cpp gos_net.cpp gos_net_lan.cpp gos_touch.cpp
     gos_screen_keyboard.cpp utils/screen_keyboard.cpp gos_overlay.cpp gos_overlay_test.cpp utils/overlay_layout.cpp
+    utils/ktx2.cpp utils/ktx2_decode.cpp
     PROPERTIES COMPILE_OPTIONS "${MC2_STRICT_WARNINGS}")
 if(MC2_NET)
     set_source_files_properties(gos_net_gns.cpp PROPERTIES COMPILE_OPTIONS "${MC2_GNS_CALLER_OPTIONS}")

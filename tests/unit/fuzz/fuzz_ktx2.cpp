@@ -6,8 +6,8 @@
 
 #include "utils/ktx2.h"
 
+#include <cstdlib>
 #include <string>
-#include <vector>
 
 int fuzzKtx2(const uint8_t* data, size_t size)
 {
@@ -20,12 +20,17 @@ int fuzzKtx2(const uint8_t* data, size_t size)
 			return;
 		for (const ktx2::Level& level : texture->levels)
 		{
-			if (ktx2::decode(texture->format, level).has_value() != ktx2::canDecode(texture->format))
-				return;
-			// read each level whole, as the upload does: ASan sees a bad span
-			const std::vector<uint8_t> copy(level.data.begin(), level.data.end());
-			if (copy.size() != level.data.size())
-				return;
+			// what parse accepted must decode, whole
+			const auto rgba = ktx2::decode(texture->format, level);
+			if (rgba.has_value() != ktx2::canDecode(texture->format))
+				abort();
+			if (rgba && rgba->size() != size_t(level.width) * level.height * 4)
+				abort();
+			// read each level to its end, as the upload does: ASan sees a bad span
+			volatile uint8_t sink = 0;
+			for (const uint8_t byte : level.data)
+				sink = byte;
+			(void)sink;
 		}
 		fuzzNoteLoaded();
 	});
