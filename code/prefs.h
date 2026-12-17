@@ -53,7 +53,7 @@ public:
 	//long resolution;
     int resolutionX;
     int resolutionY;
-    int displayNumber;
+    int displayNumber = 0;
 
 	bool fullScreen;
 	long gammaLevel;
