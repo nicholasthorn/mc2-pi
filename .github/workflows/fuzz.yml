@@ -34,6 +34,9 @@ on:
       - "mclib/csvfile.*"
       - "mclib/tgainfo.*"
       - "mclib/abl*"
+      - "mclib/gltf_mesh.*"
+      - "mclib/json_value.*"
+      - "mclib/model_overrides.*"
       - "GameOS/gameos/utils/bcdec_impl.cpp"
       - "GameOS/gameos/utils/Image.*"
       - "GameOS/gameos/utils/ktx2*"
@@ -87,7 +90,8 @@ jobs:
             -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
             -DMC2_FUZZ=ON -DMC2_SANITIZE=address,undefined -DMC2_NET=OFF
-          cmake --build build --target mc2_fuzz_fit mc2_fuzz_csv mc2_fuzz_ktx2 mc2_fuzz_tga mc2_fuzz_abl
+          cmake --build build --target mc2_fuzz_fit mc2_fuzz_csv mc2_fuzz_ktx2 mc2_fuzz_gltf mc2_fuzz_models \
+            mc2_fuzz_tga mc2_fuzz_abl
       # Each run saves a new cache entry; the newest one is restored. A pull
       # request reads the default branch's (the nightly) corpus.
       - name: Restore corpus

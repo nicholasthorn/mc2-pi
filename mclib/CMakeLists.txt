@@ -16,6 +16,9 @@ set(SOURCES ${SOURCES}
     msl.cpp
     paths.cpp
     cooked_texture.cpp
+    gltf_mesh.cpp
+    json_value.cpp
+    model_overrides.cpp
     pqueue.cpp
     routines.cpp
     scale.cpp
@@ -95,6 +98,7 @@ target_link_libraries(mclib PUBLIC mc2_gate)	# Gates/: the MC2_* switches
 # MSVC "#pragma warning" lines, as for the code/ files in the top-level list
 if(MC2_STRICT_WARNINGS)
     set_source_files_properties(cooked_texture.cpp mc2xart.cpp PROPERTIES COMPILE_OPTIONS "${MC2_STRICT_WARNINGS};-Wno-unknown-pragmas")
+    set_source_files_properties(gltf_mesh.cpp json_value.cpp model_overrides.cpp PROPERTIES COMPILE_OPTIONS "${MC2_STRICT_WARNINGS}")
 endif()
 
 # cat MCLib.vcproj | grep ".cpp" | perl -pe 's/.+\"(\w+\.cpp)\".+/\1/g' >> CMakeLists.txt

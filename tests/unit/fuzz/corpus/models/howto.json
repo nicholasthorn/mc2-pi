@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "overrides": [
+    {
+      "type": "model",
+      "replaces": "staticProp:LookoutTower",
+      "source": "howto_tower/howto_tower.glb",
+      "renderOnly": true,
+      "scale": 1.0,
+      "fallback": "stock"
+    }
+  ]
+}
