@@ -7,7 +7,7 @@
 #           validation if shaders/ changed, the scripts' Python tests if
 #           scripts/ changed, the legacy-idiom ratchet if C++ changed
 #           (tools/cxx17_ratchet), cppcheck on the changed .cpp files and on
-#           up to 8 compiled files that include a changed header (compile
+#           up to 4 compiled files that include a changed header (compile
 #           commands and ninja deps from the first --build-dir), and checks on the
 #           changed files: line endings kept, no em dashes, trailing
 #           whitespace (warning only).
@@ -191,7 +191,8 @@ fi
 # cppcheck on the changed .cpp files, and on a few compiled files that include
 # a changed header (cppcheck reports a header's findings only through a .cpp
 # that includes it; a member left uninitialised in a header shows up at the
-# constructor, in the .cpp)
+# constructor, in the .cpp). Each costs a cppcheck run of up to a minute, so
+# only the gate's first 4 (the header's own .cpp first); CI sees the rest.
 CPP=$(echo "$CHANGED" | grep -E '\.cpp$' | grep -vE '^(tests|thirdparty|3rdparty)/')
 HDR=$(echo "$CHANGED" | grep -E '\.(h|hpp)$' | grep -vE '^(tests|thirdparty|3rdparty)/')
 INCLUDERS=""

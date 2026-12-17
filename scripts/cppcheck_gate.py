@@ -340,7 +340,7 @@ def main():
     ap.add_argument("--includers-of", nargs="+", metavar="HEADER",
                     help="print the compiled files that include these headers "
                          "(after a '#' line saying how many), check nothing")
-    ap.add_argument("--limit", type=int, default=8,
+    ap.add_argument("--limit", type=int, default=4,
                     help="with --includers-of, print at most this many")
     ap.add_argument("-j", type=int, default=os.cpu_count() or 2)
     args = ap.parse_args()
