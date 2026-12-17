@@ -691,6 +691,7 @@ class TG_TypeShape : public TG_TypeNode
 		//draws from, made from the final vertex positions: by LoadBinaryCopy,
 		//and by TG_TypeMultiShape after parsing an ASE file
 		virtual void CreateGPUBuffers (void);
+		void CreateVertexDeclaration (void);
 
 		//the texture manager flags texture t is drawn with on that path
 		DWORD GPUTextureFlags (DWORD t, DWORD addFlags, BYTE alphaValue);

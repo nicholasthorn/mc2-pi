@@ -50,6 +50,7 @@ namespace Microsoft
 
 class TG_MultiShape;
 class TG_AnimateShape;
+namespace gltf { struct Mesh; }
 //-------------------------------------------------------------------------------
 // The meat and Potatoes part.
 // TG_TypeMultiShape
@@ -130,6 +131,10 @@ class TG_TypeMultiShape
 		//TG_Shape for each one.  First pass is count number of GEOMOBJECTS.
 		//Second pass is load each one.
 		long LoadTGMultiShapeFromASE (const char *fileName, bool forceMakeBinary = false, Microsoft::Xna::Arm::IProviderEngine * armProvider = NULL);
+
+		//The shape of a model from a mod's .glb, read by gltf::readGlb
+		//(model_override_shape.cpp). 0 if OK, -1 if it has no triangles.
+		bool LoadFromGltf (const gltf::Mesh& mesh);
 
 		//Function returns 0 if OK.  -1 if textureName is longer then nameLength-1.
 		//This function digs the texture name(s) out of the ASE file so that the
@@ -374,6 +379,10 @@ class TG_MultiShape
 		{
 			isMarker = value;
 		}
+
+		//Takes from's fog, highlight, lights, shadow and fade settings: for a
+		//model drawn in its place (model_override_shape.cpp)
+		void CopyDrawState (const TG_MultiShape& from);
 		
 		//Function returns 0 if OK.  -1 if textureName is longer then nameLength-1.
 		//This function digs the texture name(s) out of the ASE file so that the

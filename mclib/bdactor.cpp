@@ -152,6 +152,7 @@ void BldgAppearanceType::init (const char * fileName)
 	}
 	
 	char aseFileName[512];
+	char baseShapeName[512] = "";		//the name a mod's model replaces (modelOverride)
 	result = iniFile.readIdString("FileName",aseFileName,511);
 	if (result != NO_ERR)
 	{
@@ -166,6 +167,8 @@ void BldgAppearanceType::init (const char * fileName)
 			result = iniFile.readIdString(baseName,aseFileName,511);
 			if (result == NO_ERR)
 			{
+				if (!i)
+					strcpy(baseShapeName,aseFileName);
 				result = iniFile.readIdFloat(baseLODDist,lodDistance[i]);
 				if (result != NO_ERR)
 					STOP(("LOD %d has no distance value in file %s",i,fileName));
@@ -190,6 +193,7 @@ void BldgAppearanceType::init (const char * fileName)
 	{
 		//----------------------------------------------
 		// Base shape.  In stand Pose by default.
+		strcpy(baseShapeName,aseFileName);
 		bldgShape[0] = new TG_TypeMultiShape;
 		gosASSERT(bldgShape[0] != NULL);
 	
@@ -383,12 +387,28 @@ void BldgAppearanceType::init (const char * fileName)
 		if (bldgShape[i])
 			bldgShape[i]->SetLightRGBs(hotPinkRGB, hotGreenRGB, hotYellowRGB);
 	}
+
+	//-----------------------------------------------
+	// A mod's model in place of the stock one. Only for buildings that keep
+	// still: a model's parts are baked into one, so nothing could turn them.
+	bool animated = (S_stricmp(rotationalNodeId,"NONE") != 0);
+	for (long i=0;i<MAX_BD_ANIMATIONS;i++)
+		animated = animated || (bdAnimData[i] != NULL);
+	if (!animated)
+	{
+		modelOverride.load(baseShapeName,false);
+		modelOverride.setLightRGBs(hotPinkRGB,hotGreenRGB,hotYellowRGB);
+	}
+	else
+		modelOverride.refuse(baseShapeName,"it has moving parts");
 }
 
 //----------------------------------------------------------------------------
 void BldgAppearanceType::destroy (void)
 {
 	AppearanceType::destroy();
+
+	modelOverride.destroy();
 
 	for (long i=0;i<MAX_LODS;i++)
 	{
@@ -584,9 +604,11 @@ void BldgAppearance::init (AppearanceTypePtr tree, GameObjectPtr obj)
 	beenInView = false;
 
 	fogLightSet = false;
+	modelShape = NULL;
 	if (appearType)
 	{
 		bldgShape = appearType->bldgShape[0]->CreateFrom();
+		modelShape = appearType->modelOverride.create(false);
 
 		//-------------------------------------------------
 		// Load the texture and store its handle.
@@ -815,6 +837,15 @@ void BldgAppearance::setObjStatus (long oStatus)
 				
 				beenInView = false; 
 			}
+		}
+
+		//A mod's model changes when the stock shape does: to the mod's wreck,
+		//or to none so that the stock wreck is drawn.
+		const bool wrecked = (oStatus == OBJECT_STATUS_DESTROYED) || (oStatus == OBJECT_STATUS_DISABLED);
+		if (appearType->modelOverride.present() && ((wrecked && appearType->bldgDmgShape) || (oStatus == OBJECT_STATUS_NORMAL)))
+		{
+			delete modelShape;
+			modelShape = appearType->modelOverride.create(wrecked);
 		}
 		
 		if (bldgShape)
@@ -1524,17 +1555,24 @@ long BldgAppearance::render (long depthFixup)
 		{
 			bldgShape->SetARGBHighLight(flashColor);
 		}
+
+		TG_MultiShapePtr drawnShape = bldgShape;
+		if (modelShape)
+		{
+			modelShape->CopyDrawState(*bldgShape);
+			drawnShape = modelShape;
+		}
 		
 		//---------------------------------------------
 		// Call Multi-shape render stuff here.
 		if (appearType->spinMe)
-			bldgShape->Render(false,0.00001f);
+			drawnShape->Render(false,0.00001f);
 		else if (!depthFixup)
-			bldgShape->Render();
+			drawnShape->Render();
 		else if (depthFixup > 0)
-			bldgShape->Render(false,0.9999999f);
+			drawnShape->Render(false,0.9999999f);
 		else if (depthFixup < 0)
-			bldgShape->Render(false,0.00001f);
+			drawnShape->Render(false,0.00001f);
 
 		if (selected & DRAW_BARS)
 		{
@@ -1852,7 +1890,9 @@ long BldgAppearance::renderShadows (void)
 	{
 		//---------------------------------------------
 		// Call Multi-shape render stuff here.
-		if (bldgShadowShape)
+		if (modelShape)
+			modelShape->RenderShadows();
+		else if (bldgShadowShape)
 			bldgShadowShape->RenderShadows();
 		else
 			bldgShape->RenderShadows();
@@ -2095,6 +2135,15 @@ long BldgAppearance::update (bool animate)
 		bldgShape->SetLightList(eye->getWorldLights(),eye->getNumLights());
 		bldgShape->SetIsMarker(appearType->spinMe);
 		bldgShape->TransformMultiShape (xlatPosition,rot);
+
+		//the mod's model is drawn, so it casts the shadow: its own
+		if (modelShape)
+		{
+			modelShape->CopyDrawState(*bldgShape);
+			modelShape->SetUseShadow(true);
+			modelShape->SetRecalcShadows(checkShadows);
+			modelShape->TransformMultiShape (xlatPosition,rot);
+		}
 		
 		if (bldgShadowShape && useShadows)
 		{
@@ -2398,6 +2447,9 @@ void BldgAppearance::destroy (void)
 		delete bldgShape;
 		bldgShape = NULL;
 	}
+
+	delete modelShape;
+	modelShape = NULL;
 
 	if (bldgShadowShape)
 	{
@@ -3166,12 +3218,21 @@ void TreeAppearanceType::init (const char * fileName)
 	}
 
  	//No Animations at present.
+
+	//-----------------------------------------------
+	// A mod's model in place of the stock one.
+	char baseShapeName[512];
+	if (iniFile.seekBlock("TGLData") == NO_ERR &&
+		(iniFile.readIdString("FileName",baseShapeName,511) == NO_ERR || iniFile.readIdString("FileName0",baseShapeName,511) == NO_ERR))
+		modelOverride.load(baseShapeName,true);
 }
 
 //----------------------------------------------------------------------------
 void TreeAppearanceType::destroy (void)
 {
 	AppearanceType::destroy();
+
+	modelOverride.destroy();
 
 	for (long i=0;i<MAX_LODS;i++)
 	{
@@ -3240,10 +3301,12 @@ void TreeAppearance::init (AppearanceTypePtr tree, GameObjectPtr obj)
     forceLightsOut = false;
     treeShape = NULL;
     //
+	modelShape = NULL;
 
 	if (appearType)
 	{
 		treeShape = appearType->treeShape[0]->CreateFrom();
+		modelShape = appearType->modelOverride.create(false);
 
 		//-------------------------------------------------
 		// Load the texture and store its handle.
@@ -3441,6 +3504,14 @@ void TreeAppearance::setObjStatus (long oStatus)
 				
 				beenInView = false;
 			}
+		}
+
+		//A mod's model changes when the stock shape does (BldgAppearance::setObjStatus)
+		const bool wrecked = (oStatus == OBJECT_STATUS_DESTROYED) || (oStatus == OBJECT_STATUS_DISABLED);
+		if (appearType->modelOverride.present() && ((wrecked && appearType->treeDmgShape) || (oStatus == OBJECT_STATUS_NORMAL)))
+		{
+			delete modelShape;
+			modelShape = appearType->modelOverride.create(wrecked);
 		}
 		
 		//-------------------------------------------------
@@ -3880,7 +3951,13 @@ long TreeAppearance::render (long depthFixup)
 		}
 		//---------------------------------------------
 		// Call Multi-shape render stuff here.
-		treeShape->Render();
+		if (modelShape)
+		{
+			modelShape->CopyDrawState(*treeShape);
+			modelShape->Render();
+		}
+		else
+			treeShape->Render();
 
 		if (selected & DRAW_BARS)
 		{
@@ -4022,7 +4099,9 @@ long TreeAppearance::renderShadows (void)
 	{
 		//---------------------------------------------
 		// Call Multi-shape render stuff here.
-		if (treeShadowShape)
+		if (modelShape)
+			modelShape->RenderShadows();
+		else if (treeShadowShape)
 			treeShadowShape->RenderShadows();
 		else
 			treeShape->RenderShadows();
@@ -4127,6 +4206,15 @@ long TreeAppearance::update (bool animate)
 
 		treeShape->SetLightList(eye->getWorldLights(),eye->getNumLights());
 		treeShape->TransformMultiShape (xlatPosition,rot);
+
+		//the mod's model is drawn, so it casts the shadow: its own
+		if (modelShape)
+		{
+			modelShape->CopyDrawState(*treeShape);
+			modelShape->SetUseShadow(true);
+			modelShape->SetRecalcShadows(checkShadows);
+			modelShape->TransformMultiShape (xlatPosition,rot);
+		}
 		
 		light->active = true;
 
@@ -4276,6 +4364,9 @@ void TreeAppearance::destroy (void)
 		delete treeShape;
 		treeShape = NULL;
 	}
+
+	delete modelShape;
+	modelShape = NULL;
 
 	appearanceTypeList->removeAppearance(appearType);
 }
