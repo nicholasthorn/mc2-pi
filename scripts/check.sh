@@ -197,15 +197,14 @@ CPP=$(echo "$CHANGED" | grep -E '\.cpp$' | grep -vE '^(tests|thirdparty|3rdparty
 HDR=$(echo "$CHANGED" | grep -E '\.(h|hpp)$' | grep -vE '^(tests|thirdparty|3rdparty)/')
 INCLUDERS=""
 if [ -n "$HDR" ] && command -v cppcheck >/dev/null; then
-    incl=$(python3 scripts/cppcheck_gate.py --build-dir "${BUILD_DIRS[0]}" --includers-of $HDR 2>&1)
+    incl=$(python3 scripts/cppcheck_gate.py --build-dir "${BUILD_DIRS[0]}" --includers-of $HDR --skip $CPP 2>&1)
     if [ $? -ne 0 ] || ! echo "$incl" | grep -q '^# '; then
         warn "cppcheck: could not find what includes the changed headers: headers not checked (CI will)"
         echo "$incl" | tail -n 5 | sed 's/^/      /'
     else
-        # not already in CPP (a changed .cpp is checked anyway)
-        INCLUDERS=$(echo "$incl" | grep -v '^# ' | grep -vxF -f <(echo "$CPP"))
-        note=$(echo "$incl" | grep -m1 '^# ' | sed 's/^# //')
-        if [ -z "$(echo "$incl" | grep -v '^# ')" ]; then
+        INCLUDERS=$(echo "$incl" | grep -v '^# ')
+        note=$(echo "$incl" | sed -n '1s/^# //p')
+        if [ -z "$INCLUDERS" ]; then
             warn "cppcheck: no compiled file includes the changed headers: headers not checked"
         else
             echo "info  cppcheck: changed headers checked through $note"
@@ -252,7 +251,7 @@ if [ -n "$CPP" ] && command -v cppcheck >/dev/null; then
             fi
         done
         # unchanged, so as they are; the changed headers they read are swapped
-        BEFORE_CPP="$BEFORE_CPP $(echo $INCLUDERS)"
+        BEFORE_CPP=$(echo $BEFORE_CPP $INCLUDERS)
         before=$(mktemp)
         if [ -n "$BEFORE_CPP" ]; then
             python3 scripts/cppcheck_gate.py --build-dir "${BUILD_DIRS[0]}" --files $BEFORE_CPP > "$before" 2>&1

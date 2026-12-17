@@ -178,19 +178,18 @@ def ninja_deps(build_dir):
         return {}
     if r.returncode != 0:
         return {}
-    deps, source = {}, None
+    deps, record, first = {}, None, False
     for text in r.stdout.splitlines():
         if not text.strip() or not text[0].isspace():
-            source = None  # a blank line or the next object's record
+            record, first = None, True  # a blank line or the next object's record
             continue
         # a relative path is relative to the build directory
         rel = project_path(os.path.join(build_dir, text.strip()))
-        if source is None:
-            source = rel or ""
-            deps.setdefault(source, set())
-        elif rel is not None:
-            deps[source].add(rel)
-    deps.pop("", None)
+        if first:  # the source: a record of one outside the checkout is skipped
+            record = deps.setdefault(rel, set()) if rel is not None else None
+            first = False
+        elif record is not None and rel is not None:
+            record.add(rel)
     return deps
 
 
@@ -204,13 +203,14 @@ def included_names(src):
         return ()
 
 
-def includers(build_dir, headers, limit):
+def includers(build_dir, headers, limit, skip=()):
     """The compiled source files that include any of headers (paths relative
     to the checkout): every file that read one in the last ninja build, else
     (no ninja deps) every compiled file that names one in an #include. Those
     most likely to show a header's findings come first: the header's own .cpp
     (prefs.h, prefs.cpp), then files that include it by name, then the rest.
-    Returns (at most limit of them, how many there were, how they were found)."""
+    Files in skip (checked anyway) are left out before the limit. Returns (at
+    most limit of them, how many there were, how they were found)."""
     compiled, _ = compiled_files(build_dir)
     sources = {r for r in (project_path(c) for c in compiled)
                if r is not None and r.split("/", 1)[0] not in EXCLUDE}
@@ -228,10 +228,15 @@ def includers(build_dir, headers, limit):
     else:
         how = "#include lines"
         found = {s for s in sources if names_one(s)}
-    found -= headers
-    ranked = sorted(found, key=lambda s: (os.path.splitext(s)[0] not in stems,
-                                          not names_one(s), s))
-    return ranked[:limit], len(found), how
+    found -= headers | {f.replace("\\", "/").lstrip("./") for f in skip}
+    own = sorted(s for s in found if os.path.splitext(s)[0] in stems)
+    # read only as many sources as it takes to fill the limit
+    direct, other = [], []
+    for s in sorted(found - set(own)):
+        if len(own) + len(direct) >= limit:
+            break
+        (direct if names_one(s) else other).append(s)
+    return (own + direct + other)[:limit], len(found), how
 
 
 def in_project(compiled, files):
@@ -342,11 +347,14 @@ def main():
                          "(after a '#' line saying how many), check nothing")
     ap.add_argument("--limit", type=int, default=4,
                     help="with --includers-of, print at most this many")
+    ap.add_argument("--skip", nargs="*", default=[], metavar="FILE",
+                    help="with --includers-of, leave these out (checked anyway)")
     ap.add_argument("-j", type=int, default=os.cpu_count() or 2)
     args = ap.parse_args()
 
     if args.includers_of:
-        chosen, total, how = includers(args.build_dir, args.includers_of, args.limit)
+        chosen, total, how = includers(args.build_dir, args.includers_of,
+                                       args.limit, args.skip)
         print("# %d of %d file(s) that include them (%s)" % (len(chosen), total, how))
         for name in chosen:
             print(name)

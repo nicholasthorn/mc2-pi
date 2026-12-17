@@ -194,12 +194,12 @@ class Includers(unittest.TestCase):
             "code/b.cpp": ("../code/prefs.h",), "code/c.cpp": ("other.h",),
             "tests/unit/test_prefs.cpp": ("prefs.h",)}
 
-    def includers(self, deps, limit=8):
+    def includers(self, deps, limit=8, skip=()):
         compiled = [os.path.join(gate.ROOT, s) for s in self.SOURCES]
         with mock.patch.object(gate, "compiled_files", return_value=(compiled, [gate.ROOT])), \
              mock.patch.object(gate, "ninja_deps", return_value=deps), \
              mock.patch.object(gate, "included_names", side_effect=self.TEXT.get):
-            return gate.includers("build", ["code/prefs.h"], limit)
+            return gate.includers("build", ["code/prefs.h"], limit, skip)
 
     def test_from_ninja_deps_own_cpp_first_then_direct_includers(self):
         deps = {s: {"code/prefs.h"} for s in self.SOURCES}
@@ -211,6 +211,11 @@ class Includers(unittest.TestCase):
         deps = {s: {"code/prefs.h"} for s in self.SOURCES}
         self.assertEqual(self.includers(deps, limit=1),
                          (["code/prefs.cpp"], 4, "ninja deps"))
+
+    def test_skipped_files_take_no_place(self):
+        deps = {s: {"code/prefs.h"} for s in self.SOURCES}
+        self.assertEqual(self.includers(deps, limit=1, skip=["code/prefs.cpp"]),
+                         (["code/b.cpp"], 3, "ninja deps"))
 
     def test_without_ninja_deps_the_include_lines(self):
         self.assertEqual(self.includers({}),
