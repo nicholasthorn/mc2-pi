@@ -276,6 +276,27 @@ storyboard grammar as Spielberg (`grammar.py`, `direct.py solve`, then
   (`ControlGui::resultsDone`). To check an ending through to the results,
   walk it: `-uismoke "mainmenu,campaign+pick,mission+play,salvage,..."` with
   an autoplay mission; `mission+play` leaves the win to the mission's script.
+- **`action = "held"`** (asked for after the first run in the headset,
+  2026-12-16: a live contact cut took the player's hands off the fight for
+  10 s): the battle stands still under the cut, units, shots, sensors and
+  the mission's clock, while the camera, the script and the voices go on.
+  The default of a contact cut; every other cut is `"live"`, which suits a
+  bridge crossed or a gate passed. ABL `holdAction(on)`, over with movie
+  mode at the latest and off in multiplayer; cuts are timed with
+  `getCutTime`, which counts the held time too. Nothing lifts off in a
+  held cut: its dust would hang still. A held cut also blinks rather than
+  fades in the headset (`vr_fade`, 0.2 s; ABL `quickFade`, as `fadeToColor`
+  takes whole seconds), and `after` names a line for the radio once the
+  player has the battle back, so the cut itself can stay at about 3 s.
+- **The controls come back with the view** (ABL `endMovieNow`): every cut
+  used to end with `EndMovieMode`, which keeps movie mode, and so the
+  player's hands off the battle, until the bars have slid away: as long
+  again as the cut, up to 5 s, also in the headset, which draws no bars.
+- **Full size from the tabletop** (asked for in the same run): a cut on the
+  table is far too small, so in the first black the headset goes to the full
+  size view, ahead being where the player faces, and back to the table, where
+  it was, in the last (ABL `setCutView(on)`, `gos_SetVRCutView`). The
+  player's own setting is not touched. A phone's tabletop stays as it is.
 - **The cinematic camera** now draws every enemy unit, seen or not (a cut
   may show who is waiting; the script chooses what it looks at), does not
   drop a close subject whose feet are out of frame, and has the sky's ring

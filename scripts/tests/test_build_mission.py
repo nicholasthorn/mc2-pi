@@ -711,7 +711,7 @@ class Cutscenes(unittest.TestCase):
         self.assertIn('playWave("t1_intro", 0);', self.block(s, 'if (isVR) then').split('else')[1])
         # the end, by time or by the player's Escape, puts the view back
         end = self.block(s, 'if ((cutE >= 6.000) or (forceMovieEnd == 1)) then')
-        self.assertLess(end.index('setCameraPosition(cutView);'), end.index('EndMovieMode;'))
+        self.assertLess(end.index('setCameraPosition(cutView);'), end.index('endMovieNow;'))
         for line in ('setCameraRotation(cutRot);', 'setCameraZoom(cutFov);', 'cutPlaying = 0;', 'cutDone1 = 1;'):
             self.assertIn(line, end)
 
@@ -770,7 +770,7 @@ class Cutscenes(unittest.TestCase):
         back = self.block(vr, 'if (cutVR == 3) then')
         self.assertLess(back.index('setCameraPosition(cutView);'), back.index('fadeToColor(0, 1.0);'))
         done = back[back.index('cutVR = 4;'):]
-        self.assertLess(done.index('EndMovieMode;'), done.index('cutDone1 = 1;'))
+        self.assertLess(done.index('endMovieNow;'), done.index('cutDone1 = 1;'))
         self.assertIn('cutVR = 0;', done)
         self.assertNotIn(' and ', vr)
 
@@ -861,8 +861,8 @@ class Cutscenes(unittest.TestCase):
         self.assertIn('u = cutE / 6.000;', play)
         # straight lines, not eased, so a cut of several keys keeps its pace
         self.assertNotIn('3.0 - 2.0 * u', play)
-        # EndMovieMode turns the cinematic camera off, after the view is back
-        self.assertLess(play.index('setCameraZoom(cutFov);'), play.index('EndMovieMode;'))
+        # endMovieNow turns the cinematic camera off, after the view is back
+        self.assertLess(play.index('setCameraZoom(cutFov);'), play.index('endMovieNow;'))
 
     def test_a_staged_shot_goes_key_to_key_then_holds(self):
         play = self.block(self.script(self.STAGED), 'if (cutPlaying == 1) then')
@@ -1036,6 +1036,37 @@ class DirectedCuts(unittest.TestCase):
             self.assertIn(line, watch)
         self.assertLess(watch.index('distanceToPosition'), watch.index('objectVisible'))
 
+    def test_a_contact_holds_the_battle_and_others_run_live(self):
+        shot = 'look = { at = "hangar" }'
+        held, live = 'holdAction(true);', 'holdAction(false);'
+        for head, want in (('when = "contact"', held), ('when = "contact"\naction = "live"', live),
+                           ('when = "start"', live), ('when = "start"\naction = "held"', held)):
+            s = self.script('[[cutscene]]\n%s\n%s' % (head, shot))
+            self.assertEqual([w for w in (held, live) if w in s], [want], head)
+            self.assertLess(s.index('SetMovieMode;'), s.index(want))
+            self.assertNotIn('getTime', s)      # its clock stands still with the battle
+
+    def test_a_held_cut_blinks_and_speaks_after(self):
+        s = self.script('[[cutscene]]\nwhen = "contact"\nafter = "keep_moving"\nlook = { at = "hangar", seconds = 2.4 }')
+        self.assertIn('quickFade(4278190080, 0.2);', s)
+        self.assertIn('quickFade(0, 0.2);', s)
+        self.assertNotIn('fadeToColor', s)      # whole seconds only
+        self.assertIn('if (cutE >= 0.3) then', s)
+        # once on the screen's path, once in the headset's, with the battle back
+        self.assertEqual(s.count('playWave("keep_moving", 0);'), 2)
+        for part in s.split('playWave("keep_moving", 0);')[:2]:
+            self.assertIn('endMovieNow;', part[-200:])
+        s = self.script('[[cutscene]]\nwhen = "contact"\nvr_fade = 2\nlook = { at = "hangar" }')
+        self.assertIn('fadeToColor(0, 2.0);', s)
+
+    def test_the_headset_leaves_the_tabletop_in_the_black(self):
+        s = self.script('[[cutscene]]\nwhen = "start"\nlook = { at = "hangar" }')
+        for switch, fade in (('setCutView(true);', 'cutVR = 2;'), ('setCutView(false);', 'cutVR = 4;')):
+            self.assertEqual(s.count(switch), 1)
+            between = s[s.index(switch):s.index(fade)]
+            self.assertIn('setCameraPosition', between)
+            self.assertIn('fadeToColor(0, 1.0);', between)
+
     def test_a_followed_shot_tracks_its_subject(self):
         s = self.script('[[cutscene]]\nwhen = "start"\nstaged = { on = "boss", front = "field", %s }' % self.KEYS)
         pid = self.t.build(self.BASE)[1]['parts'][0]['part_id']
@@ -1078,7 +1109,7 @@ class DirectedCuts(unittest.TestCase):
         self.assertIn('if ((cutE >= 4.000) or (forceMovieEnd == 1)) then',
                       s.replace('((cutShot == 1) and (cutE >= 4.000))', '(cutE >= 4.000)'))
         self.assertIn('ScenarioResult = PLAYING;', s)
-        self.assertNotIn('EndMovieMode;', s)
+        self.assertNotIn('endMovieNow;', s)
 
     def test_aboard_hides_the_lance_and_gives_it_back(self):
         s = self.script('[[cutscene]]\nwhen = "start"\naboard = true\nlook = { at = "hangar" }')
@@ -1093,6 +1124,10 @@ class DirectedCuts(unittest.TestCase):
                 ('when = "start"\nstaged = { on = "lance", front = "lance", %s }' % self.KEYS, 'same'),
                 ('when = "start"\nend = "black"\n' + look, 'win or lose'),
                 ('when = "start"\nwithin = 100\n' + look, 'contact cut'),
+                ('when = "start"\nvr_fade = 0\n' + look, 'vr_fade'),
+                ('when = "win"\nend = "black"\nafter = "x"\n' + look, 'after'),
+                ('when = "start"\naction = "frozen"\n' + look, '"live" or "held"'),
+                ('when = "start"\naction = "held"\nlift = { building = "ship", to = 10 }\n' + look, 'held'),
                 ('when = "contact"\nunits = "nobody"\n' + look, 'nobody'),
                 ('when = "win"\nlift = { building = "boss", to = 10 }\n' + look, 'building'),
                 ('when = "win"\nlift = { building = "ship" }\n' + look, 'above 0')):

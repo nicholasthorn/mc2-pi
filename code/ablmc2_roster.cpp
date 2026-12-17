@@ -1341,6 +1341,38 @@ void execSetCinematicCamera (void) {
 
 //*****************************************************************************
 
+void execHoldAction (void) {
+
+	//-----------------------------------------------------
+	//	HOLD ACTION: the battle stands still under a cut: units, shots,
+	//		sensors and the mission's clock, not the camera, the script
+	//		or its voices. Time the cut with getCutTime. It lasts until
+	//		it is turned off or movie mode ends; not in multiplayer.
+	//		PARAMS:	boolean		on
+	//		RETURN: NONE
+	//-----------------------------------------------------
+
+	Mission::actionHeld = ABLi_popBoolean();
+}
+
+//*****************************************************************************
+
+void execSetCutView (void) {
+
+	//-----------------------------------------------------
+	//	SET CUT VIEW: in the headset, a cut seen at full size also by a
+	//		player who has the battle on the tabletop, where it would be
+	//		far away. Switch while the picture is black. EndMovieMode
+	//		turns it off.
+	//		PARAMS:	boolean		on
+	//		RETURN: NONE
+	//-----------------------------------------------------
+
+	gos_SetVRCutView(ABLi_popBoolean());
+}
+
+//*****************************************************************************
+
 void execGetCameraYaw (void) {
 
 	//-----------------------------------------------------

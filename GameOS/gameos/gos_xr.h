@@ -86,6 +86,9 @@ float tableScale();
 // head and the room round it, off brings back the battle all round.
 bool tabletopAvailable();
 void setTabletop(bool on);
+// A cut (gos_SetVRCutView): tabletop() is false and the battle all round, at
+// full size, until it is off; the table and the player's choice are kept.
+void setCutView(bool on);
 // Every frame, before the input is sampled: reads the controllers into
 // GameOS's virtual mouse and keys.
 void pollInput();
@@ -120,6 +123,7 @@ inline bool tabletop() { return false; }
 inline float tableScale() { return 1.0f; }
 inline bool tabletopAvailable() { return false; }
 inline void setTabletop(bool) {}
+inline void setCutView(bool) {}
 inline void pollInput() {}
 inline bool pointerActive() { return false; }
 inline void missionTakesOrders() {}

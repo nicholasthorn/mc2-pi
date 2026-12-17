@@ -77,7 +77,12 @@ campaigns/testbed/tb_01.toml):
               the shot, off the ground and gathering speed, effect
               (effects.csv, default the VTOL dust, -1 none) at its foot)
               and aboard = true (the player's units not drawn to the cut's
-              end). end = "black" on a win or lose cut: it fades out and
+              end). action = "held": the battle stands still for the cut
+              (the default of a contact cut, which would otherwise take the
+              player's hands off a fight), or "live" (every other cut's
+              default). vr_fade: the headset's fades to and from black, in
+              seconds (0.2 in a held cut, 1 otherwise). after: a wav played
+              as the player gets the battle back. end = "black" on a win or lose cut: it fades out and
               the mission ends there, the view not given back.
               One cut plays at a time; the view is given back exactly after
               it; Escape skips it; in VR each shot is a held pose, faded in
@@ -810,6 +815,17 @@ def _cutscenes(cuts, ids, actors):
         end = c.get('end', 'view')
         if end not in ('view', 'black') or (end == 'black' and when not in ENDINGS):
             raise SpecError('%s: end is "view", or "black" on a win or lose cut' % where)
+        action = c.get('action', 'held' if when == 'contact' else 'live')
+        if action not in ('live', 'held'):
+            raise SpecError('%s: action is "live" or "held"' % where)
+        vr_fade = float(_number(c, 'vr_fade', 0.2 if action == 'held' else VR_FADE, where))
+        if not 0.1 <= vr_fade <= 5.0:
+            raise SpecError('%s: vr_fade is 0.1 to 5 seconds' % where)
+        after = _wav(c.get('after'), where)
+        if after and end == 'black':
+            raise SpecError('%s: after is for a cut that gives the view back' % where)
+        if action == 'held' and any(s['lift'] for s in shots):
+            raise SpecError('%s: nothing lifts off while the action is held' % where)
         if set(c) & {'units', 'within'} and when != 'contact':
             raise SpecError('%s: units and within are for a contact cut' % where)
         foes = None
@@ -818,6 +834,7 @@ def _cutscenes(cuts, ids, actors):
             if not 0 < len(foes) <= MAX_CONTACTS:
                 raise SpecError('%s: a contact cut watches 1 to %d enemies, not %d' % (where, MAX_CONTACTS, len(foes)))
         out.append(dict(when=when, index=ids[when]['index'] if when in ids else None, voice=voice, end=end,
+                        held=action == 'held', vr_fade=vr_fade, after=after,
                         foes=foes, within=float(_number(c, 'within', CONTACT_WITHIN, where)),
                         lance=[p['part_id'] for p in actors['player']],
                         vr_join=join, shots=shots, seconds=sum(s['seconds'] for s in shots)))
@@ -1625,14 +1642,23 @@ FOLLOW_STATICS = [('integer', 'cutLead'), ('integer', 'cutFoe'), ('integer', 'cu
 
 
 # VR (INGAME-CUTSCENES.md, "VR"): a cut is the shot's first pose, held, with
-# fades to and from black between it and the player's view. Each step waits
-# VR_STEP for a fade of VR_FADE: a fade asked for while one runs is ignored.
-# Whole seconds: execFadeToColor reads the time as a whole number (a stock
-# fadeToColor(0, 0.1) does nothing).
+# fades to and from black (the cut's vr_fade, seconds) between it and the
+# player's view. Each step waits VR_WAIT longer than its fade: a fade asked
+# for while one runs is ignored.
 VR_FADE = 1.0
-VR_STEP = 1.1
+VR_WAIT = 0.1
 BLACK = 4278190080  # 0xFF000000, as the stock scripts write it
 FADE_OUT = 2.0      # an ending that stays black (end = "black"): its fade
+
+
+def _fade(color, seconds):
+    # execFadeToColor reads its time as a whole number (a stock
+    # fadeToColor(0, 0.1) does nothing)
+    return '%s(%d, %.1f);' % ('fadeToColor' if seconds == int(seconds) else 'quickFade', color, seconds)
+
+
+def _after(c):
+    return ['playWave("%s", 0);' % c['after']] if c['after'] else []
 
 
 def render_pose(c):
@@ -1683,17 +1709,19 @@ def render_vr_cut(c, restore, finish):
     cut. Shots are joined by a hard cut to the next pose, or (vr_join
     "fade") a fade to black (5) and in."""
     shots = c['shots']
-    step = lambda n: ['cutVR = %d;' % n, 'cutStart = getTime;']
-    fade_in = ['fadeToColor(0, %.1f);' % VR_FADE]
-    black = ['fadeToColor(%d, %.1f);' % (BLACK, VR_FADE)]
+    step = lambda n: ['cutVR = %d;' % n, 'cutStart = getCutTime;']
+    fade_in = [_fade(0, c['vr_fade'])]
+    black = [_fade(BLACK, c['vr_fade'])]
+    wait = c['vr_fade'] + VR_WAIT
     enter = [enter_shot(s, n, c['lance'], flat=False) + render_pose(s) for n, s in enumerate(shots, 1)]
-    show = enter[0] + _voice(c) + fade_in + step(2)
+    # full size, also from the tabletop: switched in the black
+    show = ['setCutView(true);'] + enter[0] + _voice(c) + fade_in + step(2)
     out = black + step(3)
-    ready = 'cutE >= %.1f' % VR_STEP
+    ready = 'cutE >= %.1f' % wait
     fade = c['vr_join'] == 'fade'
     holds = []
     for n, s in enumerate(shots, 1):
-        hold = max(s['seconds'], VR_STEP)
+        hold = max(s['seconds'], wait)
         if n == len(shots):
             done = out
         else:
@@ -1703,8 +1731,8 @@ def render_vr_cut(c, restore, finish):
         # the mission ends in the dark: the engine's countdown starts here
         back = finish + step(6)
     else:
-        back = restore + fade_in + step(4)
-    end = ['EndMovieMode;', 'cutPlaying = 0;', 'cutVR = 0;'] + finish
+        back = ['setCutView(false);'] + restore + fade_in + step(4)
+    end = ['endMovieNow;', 'cutPlaying = 0;', 'cutVR = 0;'] + _after(c) + finish
     tail = _if('cutVR == 3', _if(ready, back), _if('cutVR == 4', _if(ready, end)) if c['end'] == 'view' else None)
     if fade and len(shots) > 1:
         # black after shot n (cutShot): shot n + 1's pose, faded in
@@ -1743,7 +1771,7 @@ def render_flat_cut(c, restore, finish):
         # skipped, it fades on the shot it was in: no later shot, no later voice
         return (_if('cutFade == 0', _by_shot(cuts + [[]])) if cuts else []) + out + _by_shot(frames)
     return ((_by_shot(cuts + [[]]) if cuts else []) +
-            _if('(%s) or (forceMovieEnd == 1)' % over, restore + ['EndMovieMode;', 'cutPlaying = 0;'] + finish,
+            _if('(%s) or (forceMovieEnd == 1)' % over, restore + ['endMovieNow;', 'cutPlaying = 0;'] + _after(c) + finish,
                 _by_shot(frames)))
 
 
@@ -1792,8 +1820,9 @@ def render_cutscenes(cuts):
         flat = enter_shot(c['shots'][0], 1, c['lance']) + _voice(c)
         begin = (['getCameraPosition(cutView);', 'getCameraRotation(cutRot);', 'cutRot[2] = getCameraAltitude;',
                   'cutFov = getCameraZoom;', 'SetMovieMode;'] +
-                 _if('isVR', ['fadeToColor(%d, %.1f);' % (BLACK, VR_FADE), 'cutVR = 1;'], flat) +
-                 ['cutStart = getTime;', 'cutPlaying = %d;' % n] +
+                 _if('isVR', [_fade(BLACK, c['vr_fade']), 'cutVR = 1;'], flat) +
+                 ['holdAction(%s);' % ('true' if c['held'] else 'false')] +
+                 ['cutStart = getCutTime;', 'cutPlaying = %d;' % n] +
                  (['cutDone%d = 1;' % w for w in waiting] if ending else []))
         start = _if('cutPlaying == 0', begin)
         if ending:
@@ -1811,7 +1840,7 @@ def render_cutscenes(cuts):
         # back on the ground: it is still in play there
         restore += ['setObjectLift(%d, 0.0, -1);' % p
                     for p in sorted({s['lift']['part_id'] for s in c['shots'] if s['lift']})]
-        code += _if('cutPlaying == %d' % n, ['cutE = getTime - cutStart;'] +
+        code += _if('cutPlaying == %d' % n, ['cutE = getCutTime - cutStart;'] +
                     _if('cutVR == 0', render_flat_cut(c, restore, finish), render_vr_cut(c, restore, finish)))
     return decls, inits, ''.join('\t\t%s\n' % line for line in code)
 

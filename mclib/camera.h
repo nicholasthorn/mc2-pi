@@ -942,9 +942,23 @@ class Camera
 		{
 			if (inMovieMode)
 				startEnding = true;			//Start the letterbox shrinking.  When fully shrunk, inMovieMode goes false!
+			gos_SetVRCutView(false);
 			//the cut is over: the player's camera, whose view the script
 			//has given back, keeps its own limits
 			setCinematic(false);
+		}
+
+		//the end of a cut that has given the view back already: the bars go
+		//and the controls come back at once, where endMovieMode keeps both for
+		//as long again as the cut took to close them (up to MaxLetterBoxTime)
+		void endMovieNow (void)
+		{
+			endMovieMode();
+			inMovieMode = false;
+			startEnding = false;
+			letterBoxTime = 0.0f;
+			letterBoxPos = 0.0f;
+			letterBoxAlpha = 0x0;
 		}
 
 		void fadeToColor (DWORD color, float timeToFade)
