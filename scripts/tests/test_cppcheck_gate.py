@@ -96,6 +96,20 @@ class CompiledFiles(unittest.TestCase):
                 quietly(gate.compiled_files, build)
         self.assertEqual(e.exception.code, 2)
 
+    def test_no_compile_commands_is_a_failure_not_new_findings(self):
+        with tempfile.TemporaryDirectory() as build:
+            with self.assertRaises(SystemExit) as e:
+                quietly(gate.compiled_files, build)
+        self.assertEqual(e.exception.code, 2)
+
+    def test_a_relative_file_is_relative_to_its_directory(self):
+        with tempfile.TemporaryDirectory() as build:
+            with open(os.path.join(build, "compile_commands.json"), "w") as f:
+                json.dump([{"directory": os.path.join(gate.ROOT, "code"),
+                            "file": "prefs.cpp"}], f)
+            compiled, _ = gate.compiled_files(build)
+        self.assertEqual(gate.project_path(compiled[0]), "code/prefs.cpp")
+
     def test_paths_that_do_not_resolve_check_nothing(self):
         with build_dir(gate.ROOT, linked=False) as (_, build):
             with self.assertRaises(SystemExit) as e:

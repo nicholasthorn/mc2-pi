@@ -132,8 +132,16 @@ def compiled_files(build_dir):
     build of another checkout, or paths that do not resolve): every finding
     would be dropped as outside, and the gate would pass having checked
     nothing, as it once did for every configure_build.sh build."""
-    with open(os.path.join(build_dir, "compile_commands.json"), encoding="utf-8") as f:
-        compiled = [e["file"].replace("\\", "/") for e in json.load(f)]
+    project = os.path.join(build_dir, "compile_commands.json")
+    try:
+        with open(project, encoding="utf-8") as f:
+            # a relative file is relative to its entry's directory (CMake
+            # writes absolute paths; other generators may not)
+            compiled = [os.path.join(e.get("directory", ""), e["file"]).replace("\\", "/")
+                        for e in json.load(f)]
+    except (OSError, ValueError, KeyError, TypeError) as e:
+        print("cannot read %s: %s" % (project, e))
+        sys.exit(2)
     roots, inside = {ROOT}, False
     for name in compiled:
         rel = project_path(name)
@@ -142,8 +150,7 @@ def compiled_files(build_dir):
             if name.endswith("/" + rel):
                 roots.add(name[:-len(rel) - 1])
     if not inside:
-        print("no file in %s lies in %s: nothing could be checked"
-              % (os.path.join(build_dir, "compile_commands.json"), ROOT))
+        print("no file in %s lies in %s: nothing could be checked" % (project, ROOT))
         sys.exit(2)
     return compiled, sorted(roots)
 
