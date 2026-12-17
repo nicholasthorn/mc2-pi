@@ -29,8 +29,8 @@ struct DDSURFACEDESC2 {
 
 #include"prefs.h"
 #include"gos_mods.h"
-#include"campaigncatalog.h"
 #include"gamepickerscreen.h"
+#include"campaign_list.h"
 #include<utils/mc2log.h>
 #include<utils/str_bounded.h>
 #include<string>
@@ -157,6 +157,8 @@ int MainMenu::init( FitIniFile& file )
 	bModsOffered = gos_ModsOffered();
 
 	introMovie = 0;
+	if ( !bootCampaign.empty() )
+		return 0;	// straight into it
 
 	path.init( moviePath, "msft", ".bik" );
 
@@ -466,13 +468,7 @@ void MainMenu::skipIntro()
 // MODS: the games and their campaigns (gamepickerscreen.h)
 void MainMenu::openGamePicker()
 {
-	game_picker_screen::Setup setup;
-	setup.games = gos_ModEntries( "MechCommander 2" );
-	setup.running = gos_ActiveModId();
-	setup.fixedAtLaunch = gos_ModChosenAtLaunch();
-	setup.launchNote = gos_ModLaunchNote();
-	setup.campaignsOf = campaignsOfGame;
-	game_picker_screen::open( std::move( setup ), []( void* menu, const mc2::game_picker::Choice& choice )
+	game_picker_screen::open( []( void* menu, const mc2::game_picker::Choice& choice )
 		{ static_cast<MainMenu*>( menu )->picked = choice; }, this );
 }
 
@@ -516,11 +512,13 @@ void MainMenu::restartInto( const mc2::game_picker::Choice& choice )
 	gos_TerminateApplication();
 }
 
-// The campaign this run was started for, if any. Forgotten in options.cfg
-// before it starts, so one that crashes does not start again every time.
+std::string MainMenu::bootCampaign;
+
+// The campaign this run was started for, if any (StartOnBoot in options.cfg).
+// Forgotten there first, so one that crashes does not start again every time.
 void MainMenu::takeStartOnBoot()
 {
-	if ( !bDrawBackground || !prefs.startOnBoot[0] )
+	if ( !prefs.startOnBoot[0] )
 		return;
 	const std::string campaign = prefs.startOnBoot;
 	prefs.startOnBoot[0] = 0;
@@ -530,8 +528,7 @@ void MainMenu::takeStartOnBoot()
 		return;
 	}
 	MC2_EVENT_NOVER_OUT( Ui, "MODS", "starting campaign {}", campaign );
-	skipIntro();
-	picked = mc2::game_picker::Choice{ gos_ActiveModId(), campaign };
+	bootCampaign = campaign;
 }
 
 void MainMenu::update()
@@ -540,7 +537,8 @@ void MainMenu::update()
 	if ( aButton* modsButton = getButton( MM_MSG_RETURN_TO_GAME ) )
 		modsButton->setText( ( bDrawBackground && bModsOffered ) ? "MODS" : "" );
 
-	takeStartOnBoot();
+	if ( bDrawBackground && !bootCampaign.empty() )
+		picked = mc2::game_picker::Choice{ gos_ActiveModId(), std::exchange( bootCampaign, {} ) };
 	if ( picked )
 	{
 		const mc2::game_picker::Choice choice = *std::exchange( picked, std::nullopt );

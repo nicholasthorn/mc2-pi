@@ -29,6 +29,7 @@
 #include"logistics.h"
 #endif
 #include"missionbegin.h"
+#include"mainmenu.h"
 
 #ifndef GAMESOUND_H
 #include"gamesound.h"
@@ -1596,6 +1597,7 @@ void __stdcall InitializeGameEngine()
 	
 		/* load and apply options from "options.cfg" */
 		prefs.load();
+		MainMenu::takeStartOnBoot();
 		// nothing below can run with no window or renderer (no display, or GL too old)
 		if ( prefs.applyPrefs() < 0 )
 			gos_FatalExit( "Could not create the game window or its renderer" );
@@ -1750,7 +1752,9 @@ void __stdcall InitializeGameEngine()
 		// on to the campaign's results
 		char resumeLoad[1024];
 		// (not over a campaign picked for this start: the save stays for the next)
-		const bool resuming = !justStartMission && !prefs.startOnBoot[0]
+		if (justStartMission)
+			MainMenu::bootCampaign.clear();
+		const bool resuming = !justStartMission && MainMenu::bootCampaign.empty()
 			&& takeResumeSave(missionName, sizeof(missionName), resumeLoad, sizeof(resumeLoad));
 		if (justStartMission || resuming)
 		{

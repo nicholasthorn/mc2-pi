@@ -193,7 +193,7 @@ class LogisticsSaveDialog : public LogisticsDialog
 
 		EString		selectedName;
 
-		void	initDialog(const char* path, bool bCampaign);
+		void	initDialog(bool bCampaigns);
 		void	updateCampaignMissionInfo();
 		void	setMission( const char* path );
 		bool	isCorrectVersionSaveGame( char *fileName );

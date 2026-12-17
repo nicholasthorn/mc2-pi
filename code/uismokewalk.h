@@ -126,11 +126,11 @@ enum class UiAction {
 	MoreOptionsOk,		// more options "OK": back to the options, which keep them
 	MoreOptionsDefaults,	// moreoptions+defaults: "DEFAULTS"
 	PlayMod,			// mods+play: pick the first game other than the running one
+						// and PLAY; the walk ends there, as
+						// the game quits to start again
 	PickGameCampaign,	// mods+campaign: pick the campaign MC2_UISMOKE_CAMPAIGN names, of the running game
 	PlayCampaign,		// mods "PLAY", with a campaign picked
 	CloseMods			// mods "CANCEL"
-						// and PLAY; the walk ends there, as
-						// the game quits to start again
 };
 
 const char* uiScreenName(UiScreen s);

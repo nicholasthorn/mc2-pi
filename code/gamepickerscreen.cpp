@@ -1,12 +1,12 @@
 #include "gamepickerscreen.h"
 
+#include "campaigncatalog.h"
 #include "gos_overlay.h"
 #include "imgui.h"
 #include "overlay_widgets.h"
 
 #include <algorithm>
 #include <map>
-#include <utility>
 
 using mc2::campaigns::Campaign;
 using mc2::game_picker::Choice;
@@ -17,11 +17,13 @@ namespace game_picker_screen {
 namespace {
 
 struct State {
-    Setup setup;
+    std::vector<gosModEntry> games;
     Accept accept = nullptr;
     void* user = nullptr;
     Choice choice;
-    std::map<std::string, std::vector<Campaign>> campaigns;     // of the games picked so far
+    // of the games picked so far. Kept when the window closes, but for the
+    // running game's: another's means opening its archives
+    std::map<std::string, std::vector<Campaign>> campaigns;
 };
 State g_state;
 
@@ -31,18 +33,18 @@ const std::vector<Campaign>& campaignsOfPicked()
 {
     const auto [entry, isNew] = g_state.campaigns.try_emplace(g_state.choice.game);
     auto& [game, campaigns] = *entry;
-    if (isNew) campaigns = g_state.setup.campaignsOf(game);
+    if (isNew) campaigns = campaignsOfGame(game);
     return campaigns;
 }
 
 const gosModEntry* pickedGame()
 {
-    const auto& games = g_state.setup.games;
+    const auto& games = g_state.games;
     const auto found = std::find_if(games.begin(), games.end(), [](const gosModEntry& g) { return g.id == g_state.choice.game; });
     return found == games.end() ? nullptr : &*found;
 }
 
-Outcome outcomeNow() { return mc2::game_picker::outcome(g_state.choice, g_state.setup.running, g_state.setup.fixedAtLaunch); }
+Outcome outcomeNow() { return mc2::game_picker::outcome(g_state.choice, gos_ActiveModId(), gos_ModChosenAtLaunch()); }
 
 // A line of a list, tall enough for a finger; a name wider than the list is
 // cut, and whole in the tooltip.
@@ -59,7 +61,7 @@ bool line(std::string_view label, bool chosen)
 void gamesList()
 {
     ImGui::BeginChild("games", ImVec2(kListWidth, 0.0f), ImGuiChildFlags_Borders | ImGuiChildFlags_NavFlattened);
-    for (const gosModEntry& game : g_state.setup.games) {
+    for (const gosModEntry& game : g_state.games) {
         ImGui::PushID(game.id.c_str());
         if (line(game.label, game.id == g_state.choice.game))
             pickGame(game.id);
@@ -76,8 +78,8 @@ void gamePage()
     // text a mod wrote: never a format string
     if (!game->description.empty()) ImGui::TextUnformatted(game->description.c_str());
     if (!game->version.empty()) ImGui::TextUnformatted(("Version " + game->version).c_str());
-    if (game->id == g_state.setup.running) ImGui::TextUnformatted("This game is running.");
-    if (outcomeNow() == Outcome::Refuse) label(g_state.setup.launchNote, true);
+    if (game->id == gos_ActiveModId()) ImGui::TextUnformatted("This game is running.");
+    if (outcomeNow() == Outcome::Refuse) label(gos_ModLaunchNote(), true);
     ImGui::PopTextWrapPos();
     ImGui::Spacing();
     ImGui::TextUnformatted("Start with:");
@@ -106,12 +108,10 @@ void draw(void*)
     ImGui::EndChild();
 
     const ImVec2 size(kButtonWidth, kButtonHeight);
-    const float right = ImGui::GetWindowWidth() - ImGui::GetStyle().WindowPadding.x;
-    const bool cancel = ImGui::Button("CANCEL", size) || ImGui::IsKeyPressed(ImGuiKey_Escape, false);
+    const bool cancel = cancelButton();
     const Outcome outcome = outcomeNow();
-    ImGui::SameLine(right - size.x);
     ImGui::BeginDisabled(outcome == Outcome::Refuse);
-    const bool pressed = ImGui::Button("PLAY", size);
+    const bool pressed = rightButton("PLAY");
     ImGui::EndDisabled();
     if (outcome == Outcome::Restart) {
         // between the two, in the middle of their height
@@ -127,11 +127,11 @@ void draw(void*)
 
 }  // namespace
 
-void open(Setup setup, Accept accept, void* user)
+void open(Accept accept, void* user)
 {
-    g_state = State{};
-    g_state.choice.game = setup.running;
-    g_state.setup = std::move(setup);
+    g_state.games = gos_ModEntries("MechCommander 2");
+    g_state.choice = Choice{gos_ActiveModId(), {}};
+    g_state.campaigns.erase(gos_ActiveModId());
     g_state.accept = accept;
     g_state.user = user;
     gos_overlay::open(draw, nullptr);
@@ -146,7 +146,7 @@ bool isOpen() { return gos_overlay::isOpen(draw); }
 
 bool pickGame(std::string_view id)
 {
-    const auto& games = g_state.setup.games;
+    const auto& games = g_state.games;
     if (std::none_of(games.begin(), games.end(), [id](const gosModEntry& g) { return g.id == id; })) return false;
     if (id != g_state.choice.game) g_state.choice = Choice{std::string(id), {}};
     return true;
@@ -172,6 +172,6 @@ bool play()
     return true;
 }
 
-const Setup& shown() { return g_state.setup; }
+const std::vector<gosModEntry>& games() { return g_state.games; }
 
 }  // namespace game_picker_screen

@@ -87,6 +87,8 @@ std::vector<std::string> extraLayers()
 
 std::vector<std::string> gos_ModLayersOf(std::string_view id)
 {
+    if (!g_layers.empty() && id == g_active)
+        return g_layers;
     std::vector<std::string> layers = mod_layers::layerOrder(
         std::string(id), [](const auto& mod) { return manifestOf(mod).dependencies; }, extraLayers());
     std::erase_if(layers, [](const auto& mod) {

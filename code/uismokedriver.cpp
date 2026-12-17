@@ -192,9 +192,8 @@ const char* UiSmokeDriver::pickMod()
 {
 	if (!game_picker_screen::isOpen())
 		return "screen is gone";
-	const game_picker_screen::Setup& shown = game_picker_screen::shown();
-	for (const gosModEntry& game : shown.games) {
-		if (game.id == shown.running)
+	for (const gosModEntry& game : game_picker_screen::games()) {
+		if (game.id == gos_ActiveModId())
 			continue;
 		game_picker_screen::pickGame(game.id);
 		return game_picker_screen::play() ? NULL : "the game cannot be played from here";

@@ -485,14 +485,12 @@ void LogisticsSaveDialog::begin()
 {
 	beginFadeIn( 0 ); // turn off any fades...
 	edits[0].setFocus(true);
-	initDialog(savePath, 0);
+	initDialog(false);
 	status = RUNNING;
 	bPromptOverwrite = 0;
 	bDeletePrompt = 0;
 	bLoad = 0;
 	bCampaign = 0;
-	if ( getButton( DELETE_BUTTON ) )	// MODS turns it off
-		getButton( DELETE_BUTTON )->disable( false );
 
 	// need to change all the texts
 	textObjects[0].setText( IDS_DIALOG_SAVE_GAME );
@@ -541,8 +539,6 @@ void LogisticsSaveDialog::beginLoad(bool bSkipSaveScan)
 	bDeletePrompt = 0;
 	bLoad = 1;
 	bCampaign = 0;
-	if ( getButton( DELETE_BUTTON ) )	// MODS turns it off
-		getButton( DELETE_BUTTON )->disable( false );
 
 	// need to change all the texts...
 	textObjects[0].setText( IDS_DIALOG_LOAD_GAME );
@@ -558,7 +554,7 @@ void LogisticsSaveDialog::beginLoad(bool bSkipSaveScan)
 	// scan of every save game.
 	if (!bSkipSaveScan)
 	{
-		initDialog(savePath, 0);
+		initDialog(false);
 
 		aListItem* pItem = gameListBox.GetItem( 0 );
 		if ( pItem )
@@ -580,7 +576,7 @@ void LogisticsSaveDialog::beginCampaign()
 	beginLoad(true);
 	edits[0].limitEntry( 20 );
 	bCampaign= true;
-	initDialog(campaignPath, 1);
+	initDialog(true);
 	if ( !gameListBox.GetItemCount() )
 	{
 		selectedName = "campaign";
@@ -615,7 +611,7 @@ static void addGameEntry( aListBox& list, aLocalizedListItem* entry )
 	list.AddItem( entry );
 }
 
-void LogisticsSaveDialog::initDialog( const char* path, bool bCampaign )
+void LogisticsSaveDialog::initDialog( bool bCampaigns )
 {
 	gameListBox.removeAllItems( true );
 
@@ -630,7 +626,7 @@ void LogisticsSaveDialog::initDialog( const char* path, bool bCampaign )
 		addGameEntry( gameListBox, pEntry.release() );
 	};
 
-	if ( bCampaign )
+	if ( bCampaigns )
 	{
 		for ( const mc2::campaigns::Campaign& campaign : campaignsOfGame( gos_ActiveModId() ) )
 			addEntry( campaign.title.c_str(), campaign.file.c_str() );
@@ -639,7 +635,7 @@ void LogisticsSaveDialog::initDialog( const char* path, bool bCampaign )
 
 	// need to add items to the save game list
 	char findString[512];
-	sprintf(findString,"%s*.fit",path);
+	sprintf(findString,"%s*.fit",savePath);
 
 	WIN32_FIND_DATA	findResult;
 	HANDLE searchHandle = FindFirstFile(findString,&findResult); 
@@ -808,7 +804,7 @@ void LogisticsSaveDialog::update()
 				// delete the file
 				DeleteFile( name );
 
-				initDialog(bCampaign ? campaignPath : savePath, bCampaign ? 1 : 0 );
+				initDialog(bCampaign);
 				bDeletePrompt = 0;
 
 				edits[0].getEntry( selectedName );

@@ -14,9 +14,8 @@ using mc2::game_picker::outcome;
 
 TEST_SUITE_BEGIN("CampaignList");
 
-TEST_CASE("an archive's campaigns, however the entry is spelt") {
+TEST_CASE("an archive's campaigns") {
     CHECK(nameInArchive("data/campaign/reap3_campaign.fit", "data/campaign/") == "reap3_campaign");
-    CHECK(nameInArchive("data\\Campaign\\Reap3.FIT", "data/campaign/") == "reap3");
     CHECK(nameInArchive("data/campaign/old/reap3.fit", "data/campaign/").empty());
     CHECK(nameInArchive("data/campaign/reap3.tga", "data/campaign/").empty());
     CHECK(nameInArchive("data/campaign/.fit", "data/campaign/").empty());
@@ -53,6 +52,9 @@ TEST_CASE("a campaign file's title") {
     CHECK(titleIn("[Group0]\nst CampaignName = \"No\"\n[Campaign]\nl GroupCount = 1\n[Group1]\nst CampaignName = \"No\"\n").text.empty());
     CHECK(titleIn("[Campaign]\nst CampaignName = \"cut off").text == "cut off");
     CHECK(titleIn("[Campaign]\n// st CampaignName = \"Old\"\nst\tCampaignName=\"New\" // note\n").text == "New");
+    // the game reads keys in any case
+    CHECK(titleIn("[CAMPAIGN]\nst campaignname = \"Low\"\n").text == "Low");
+    CHECK(titleIn("[campaign]\nl NAMEID = 7\n").stringId == 7);
     CHECK(titleIn("").text.empty());
     CHECK(titleIn("[Campaign").text.empty());
     CHECK(titleIn("[Campaign]\nl NameID =").stringId == 0);

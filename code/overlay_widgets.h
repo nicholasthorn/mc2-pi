@@ -30,6 +30,11 @@ void endRows();
 enum class Footer { None, Ok, Cancel, Defaults, Extra };
 Footer footer(std::string_view help, std::string_view extra = {});
 
+// Its ends, for a window with a footer of its own: CANCEL (or Escape), and a
+// button on the same line at the right.
+bool cancelButton();
+bool rightButton(std::string_view text);
+
 constexpr float kLabelWidth = 190.0f;   // where a row's control starts
 constexpr float kSliderWidth = 350.0f;
 

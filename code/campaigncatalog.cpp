@@ -13,7 +13,6 @@
 #include <filesystem>
 #include <fstream>
 #include <iterator>
-#include <memory>
 #include <string>
 #include <string_view>
 #include <system_error>
@@ -23,7 +22,7 @@ using mc2::campaigns::Campaign;
 namespace {
 
 // far above any campaign file: one that is bigger is not read for its title
-constexpr long kMaxCampaignBytes = 4 << 20;
+constexpr unsigned long kMaxCampaignBytes = 4 << 20;
 
 // The names of the .fit files in a folder, sorted.
 std::vector<std::string> looseCampaigns(std::string_view dir)
@@ -46,6 +45,8 @@ std::vector<std::string> looseCampaigns(std::string_view dir)
 
 std::string readLoose(std::string_view path)
 {
+    std::error_code ec;
+    if (std::filesystem::file_size(std::filesystem::path(path), ec) >= kMaxCampaignBytes || ec) return {};
     std::ifstream in(std::filesystem::path(path), std::ios::binary);
     std::string text(std::istreambuf_iterator<char>(in), {});
     return text;
@@ -58,7 +59,7 @@ std::string readArchived(FastFile& archive, std::string_view entry)
     if (handle == -1) return {};
     std::string text;
     const long size = archive.sizeFast(handle);
-    if (size > 0 && size < kMaxCampaignBytes) {
+    if (size > 0 && static_cast<unsigned long>(size) < kMaxCampaignBytes) {
         text.resize(size);
         if (archive.readFast(handle, text.data(), size) != size) text.clear();
     }
@@ -71,11 +72,22 @@ std::string titleOf(std::string_view name, std::string_view fit)
     const mc2::campaigns::Title title = mc2::campaigns::titleIn(fit);
     if (title.stringId) {
         char text[256] = "";
-        cLoadString(title.stringId, text, sizeof(text) - 1);
-        // a mod that is not running may have it in a table of its own
-        if (text[0] && std::string_view(text) != "missing string res") return text;
+        // a mod that is not running may have it in a table of its own: here it
+        // is then another text, or gos_GetResourceString's word for none
+        if (cLoadStringIfFits(title.stringId, text, sizeof(text)) && text[0] && std::string_view(text) != "missing string res") return text;
     }
     return title.text.empty() ? std::string(name) : title.text;
+}
+
+// Absolute, so that the running game's layers do not answer for it; "" for one
+// the narrow encoding cannot hold (Windows).
+std::string absolutePath(std::string_view path)
+{
+    try {
+        return std::filesystem::absolute(std::filesystem::path(path)).string();
+    } catch (const std::exception&) {
+        return {};
+    }
 }
 
 bool isFile(std::string_view path)
@@ -102,37 +114,29 @@ std::vector<Campaign> campaignsOfGame(std::string_view game)
 
     // then the archives: the running game's are open, and serve where the
     // other game reads the same file
-    // only: one campaign, or every one when empty
-    const auto addFrom = [&](FastFile& archive, std::string_view only) {
+    const auto loose = std::ssize(out);
+    const auto addFrom = [&](FastFile& archive) {
         const FILE_HANDLE* entries = archive.getFilesInfo();
         for (long i = 0; entries && i < archive.getNumFiles(); ++i) {
             if (!entries[i].pfe) continue;
             const std::string_view entry = entries[i].pfe->name;
             const std::string name = mc2::campaigns::nameInArchive(entry, campaignPath);
-            if (!name.empty() && (only.empty() || name == only) && listed.add(name)) out.push_back({name, titleOf(name, readArchived(archive, entry))});
+            if (!name.empty() && listed.add(name)) out.push_back({name, titleOf(name, readArchived(archive, entry))});
         }
     };
-    std::vector<std::unique_ptr<FastFile>> opened;
-    std::vector<FastFile*> archives;
     for (long f = 0; fastFiles && f < numFastFiles; ++f) {
         if (!fastFiles[f]) continue;
         const std::string path = mod_layers::resolve(fastFiles[f]->getFileName(), layers, isFile);
         if (path == gos_ResolveReadPath(fastFiles[f]->getFileName())) {
-            archives.push_back(fastFiles[f]);
+            addFrom(*fastFiles[f]);
             continue;
         }
-        // absolute, so that the running game's layers do not answer for it
-        std::error_code ec;
-        const std::string absolute = std::filesystem::absolute(path, ec).string();
-        if (ec || !isFile(absolute)) continue;
-        auto archive = std::make_unique<FastFile>();
-        if (archive->open(absolute.c_str()) != NO_ERR) continue;
-        archives.push_back(archive.get());
-        opened.push_back(std::move(archive));
+        const std::string absolute = absolutePath(path);
+        FastFile archive;
+        if (isFile(absolute) && archive.open(absolute.c_str()) == NO_ERR) addFrom(archive);
     }
     // stock's two first, in their order
-    for (const char* stock : {"campaign", "tutorial"})
-        for (FastFile* archive : archives) addFrom(*archive, stock);
-    for (FastFile* archive : archives) addFrom(*archive, {});
+    const auto rank = [](const Campaign& c) { return c.file == "campaign" ? 0 : c.file == "tutorial" ? 1 : 2; };
+    std::stable_sort(out.begin() + loose, out.end(), [&](const Campaign& a, const Campaign& b) { return rank(a) < rank(b); });
     return out;
 }

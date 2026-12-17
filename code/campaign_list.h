@@ -6,7 +6,8 @@
 // planning/future-features/OPTIONS-AND-PICKER.md).
 #pragma once
 
-#include <cctype>
+#include "utils/mod_layers.h"
+
 #include <charconv>
 #include <set>
 #include <string>
@@ -20,11 +21,7 @@ struct Campaign {
 };
 
 // A name as the list compares them: case ignored.
-inline std::string lowerName(std::string_view name) {
-    std::string key(name);
-    for (char& c : key) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-    return key;
-}
+inline std::string lowerName(std::string_view name) { return mod_layers::lower(std::string(name)); }
 
 // A campaign file's name that is safe to put in a path: one name, no folder.
 // options.cfg and the mods are files anyone can edit.
@@ -34,15 +31,11 @@ inline bool validName(std::string_view name) {
 }
 
 // The campaign an archive's entry is, "" for any other file:
-// "data/campaign/reap3.fit" is "reap3". folder ends in '/'; the entry may be
-// spelt with '\' and in any case.
+// "data/campaign/reap3.fit" is "reap3". folder ends in '/'; both are lower case
+// with '/', as FastFile::open makes its entries.
 inline std::string nameInArchive(std::string_view entry, std::string_view folder) {
-    constexpr std::string_view ext = ".fit";
-    std::string path = lowerName(entry);
-    for (char& c : path)
-        if (c == '\\') c = '/';
-    if (path.size() <= folder.size() + ext.size() || !path.starts_with(lowerName(folder)) || !path.ends_with(ext)) return {};
-    const std::string name = path.substr(folder.size(), path.size() - folder.size() - ext.size());
+    if (!entry.starts_with(folder)) return {};
+    const std::string name = mod_layers::stemWithExtension(entry.substr(folder.size()), ".fit");
     return validName(name) ? name : std::string();
 }
 
@@ -80,12 +73,12 @@ inline Title titleIn(std::string_view fit) {
         const auto equals = line.find('=');
         if (!inBlock || equals == std::string_view::npos || line.starts_with("//")) continue;
         // "st CampaignName": the type, then the key
-        std::string_view key = trim(line.substr(0, equals));
-        key = key.substr(key.find_last_of(" \t") + 1);
+        const std::string_view key = trim(line.substr(0, equals));
+        const std::string name = lowerName(key.substr(key.find_last_of(" \t") + 1));
         std::string_view value = trim(line.substr(equals + 1));
-        if (key == "NameID") {
+        if (name == "nameid") {
             std::from_chars(value.data(), value.data() + value.size(), title.stringId);
-        } else if (key == "CampaignName" && value.starts_with('"')) {
+        } else if (name == "campaignname" && value.starts_with('"')) {
             value.remove_prefix(1);
             title.text = value.substr(0, value.find('"'));
         }

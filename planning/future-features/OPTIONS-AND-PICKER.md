@@ -109,15 +109,16 @@ the restart and the saves per mod are #224's and stay. The old list
 ### Starting a campaign after the restart
 
 `StartOnBoot` in `options.cfg` (the remaster's key name, from when it too
-restarted) holds the campaign's file name. The next run's main menu takes it
-once: clears it, saves, skips the intro and starts the campaign. It is cleared
+restarted) holds the campaign's file name. The next run takes it once, as it
+starts: clears it and saves. Its main menu then skips the intro and starts the
+campaign. It is cleared
 **before** the campaign starts, so one that crashes does not start again every
 time. A name with a path in it is ignored. A campaign that is gone or broken
 leaves the player at the main menu, with the reason in the log.
 
 On the Quest that start does not resume a mission the system closed (the
 resume save): the player has just asked for something else. The save stays for
-the next start.
+the next start, unless a campaign mission is put in the background before that.
 
 ### Which campaigns a game has
 
