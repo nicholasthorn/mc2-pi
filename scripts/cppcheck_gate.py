@@ -111,13 +111,21 @@ def ignored(path, line, check, message):
 LOCATIONS = collections.defaultdict(list)
 
 
+@functools.lru_cache(maxsize=None)
+def real_dir(path):
+    return os.path.realpath(path)
+
+
 @functools.lru_cache(maxsize=None)  # findings repeat a few hundred paths
 def project_path(path):
     """path, as cppcheck printed it, relative to the checkout with "/", or
     None when it lies outside (system headers etc.). Links are resolved, so a
-    file reached through a build directory's src link is still inside."""
+    file reached through a build directory's src link is still inside. Only
+    directories are resolved, each once: realpath costs ~10 ms a file on a
+    Windows drive under WSL, and ninja's deps name thousands of files."""
     try:
-        rel = os.path.relpath(os.path.realpath(path), ROOT)
+        rel = os.path.relpath(os.path.join(real_dir(os.path.dirname(os.path.abspath(path))),
+                                           os.path.basename(path)), ROOT)
     except ValueError:  # Windows: another drive
         return None
     rel = rel.replace("\\", "/")
