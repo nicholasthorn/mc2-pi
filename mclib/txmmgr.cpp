@@ -841,24 +841,15 @@ void MC_TextureManager::addRenderShape(DWORD nodeId, TG_RenderShape* render_shap
 	}
 }
 
-mat4 gos2my(Stuff::Matrix4D& m)
+// the same layout as Stuff's entries
+mat4 gos2my(const glm::mat4& m)
 {
-	mat4 m2(
-		m.entries[0], m.entries[1], m.entries[2], m.entries[3],
-		m.entries[4], m.entries[5], m.entries[6], m.entries[7],
-		m.entries[8], m.entries[9], m.entries[10], m.entries[11],
-		m.entries[12], m.entries[13], m.entries[14], m.entries[15]);
-	return m2;
-}
-
-mat4 gos2my(Stuff::LinearMatrix4D& m)
-{
-	mat4 m2(
-		m.entries[0], m.entries[1], m.entries[2], m.entries[3],
-		m.entries[4], m.entries[5], m.entries[6], m.entries[7],
-		m.entries[8], m.entries[9], m.entries[10], m.entries[11],
-		0.0f, 0.0f, 0.0f, 1.0f);
-	return m2;
+	const float* e = &m[0][0];
+	return mat4(
+		e[0], e[1], e[2], e[3],
+		e[4], e[5], e[6], e[7],
+		e[8], e[9], e[10], e[11],
+		e[12], e[13], e[14], e[15]);
 }
 
 
@@ -980,8 +971,7 @@ void GatherLightsParameters(TG_HWLightsData* lights)
 
 			if (slot == HW_LIGHT_SUN)
 			{
-				Stuff::UnitVector3D uVec;
-				listOfLights[iLight]->lightToWorld.GetLocalForwardInWorld(&uVec);
+				const glm::vec3 uVec = mc2::math::localForwardInWorld(listOfLights[iLight]->lightToWorld);
 				lights->sunDir[0] = uVec.x;
 				lights->sunDir[1] = uVec.y;
 				lights->sunDir[2] = uVec.z;
@@ -1061,7 +1051,7 @@ void MC_TextureManager::renderHardwareNodes (DWORD mustHave, DWORD mustNotHave)
 
 					//gos_SetRenderViewport(0, 0, Environment.drawableWidth, Environment.drawableHeight);
 					// TODO: set mvp_ in a separate function, like gos_set_render_camera(mvp_)...
-					gos_RenderIndexedArray(rs->ib_, rs->vb_, rs->vdecl_, (const float*)rs->mvp_);
+					gos_RenderIndexedArray(rs->ib_, rs->vb_, rs->vdecl_, &rs->mvp_[0][0]);
 				}
 				else
 				{
@@ -1162,7 +1152,7 @@ void MC_TextureManager::renderLists (void)
     sceneData_->fog_end = eye->fogFull;
     sceneData_->min_haze_dist = Camera::MinHazeDistance;
     sceneData_->dist_factor = Camera::DistanceFactor;
-    Stuff::Vector3D cp = eye->getCameraOrigin();
+    glm::vec3 cp = eye->getCameraOrigin();
     sceneData_->cam_pos[0] = cp.x;
     sceneData_->cam_pos[1] = cp.y;
     sceneData_->cam_pos[2] = cp.z;
@@ -1176,7 +1166,7 @@ void MC_TextureManager::renderLists (void)
     if (gos_IsVR() && land && !gos_GetVRTabletop())     // the tabletop: no fade (Terrain::geometry)
     {
         const vr_edge_fade::Range edgeRange = vr_edge_fade::rangeFor(Terrain::visibleVerticesPerSide, Terrain::worldUnitsPerVertex);
-        const Stuff::Vector3D edgeCentre = eye->getPosition();
+        const glm::vec3 edgeCentre = eye->getPosition();
         // the shaders' world is the camera origin's: x is -x, z is y
         sceneData_->vr_edge[0] = -edgeCentre.x;
         sceneData_->vr_edge[1] = edgeCentre.y;

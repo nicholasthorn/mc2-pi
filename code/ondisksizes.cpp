@@ -88,13 +88,16 @@ MC2_PIN_SIZE(TG_TypeVertex, 28);
 MC2_PIN_SIZE(TG_TypeTriangle, 56);
 MC2_PIN_SIZE(TG_Texture, 268);
 MC2_PIN_SIZE(TG_TinyTexture, 12);
+// Animation files hold quaternions as x, y, z, w, read straight into glm::quat.
+static_assert(offsetof(glm::quat, x) == 0 && offsetof(glm::quat, y) == 4 && offsetof(glm::quat, z) == 8 &&
+	offsetof(glm::quat, w) == 12, "glm::quat changed member order: see _TG_Animation::LoadBinaryCopy");
 MC2_PIN_SIZE(TGAFileHeader, 18);
 MC2_PIN_SIZE(MapCell, 4);
 MC2_PIN_SIZE(PostcompVertex, 32);	// terrain (MapData::newInit, MapData::save)
 MC2_PIN_SIZE(FILEENTRY, 266);		// FST archive table (mclib/ffile.cpp)
 // animation frames (mclib/msl.cpp); aliased because the macro pastes the name
-typedef Stuff::Point3D AnimPosition;
-typedef Stuff::UnitQuaternion AnimRotation;
+typedef glm::vec3 AnimPosition;
+typedef glm::quat AnimRotation;
 MC2_PIN_SIZE(AnimPosition, 12);
 MC2_PIN_SIZE(AnimRotation, 16);
 

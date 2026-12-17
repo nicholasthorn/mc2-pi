@@ -226,44 +226,44 @@ bool gNoDialogs = false;
 TG_MultiShape 	testShape[36];
 TG_AnimateShape	testAnim[36];
 
-Stuff::Vector3D pos[36] = 
+glm::vec3 pos[36] = 
 {
-	Stuff::Vector3D(-3400.0f,3000.0f,-1.0f),
-	Stuff::Vector3D(-3300.0f,2700.0f,-1.0f),
-	Stuff::Vector3D(-3300.0f,2800.0f,-1.0f),
-	Stuff::Vector3D(-3300.0f,2900.0f,-1.0f),
-	Stuff::Vector3D(-3300.0f,3000.0f,-1.0f),
-	Stuff::Vector3D(-3200.0f,2700.0f,-1.0f),
-	Stuff::Vector3D(-3200.0f,2800.0f,-1.0f),
-	Stuff::Vector3D(-3200.0f,2900.0f,-1.0f),
-	Stuff::Vector3D(-3200.0f,3000.0f,-1.0f),
-	Stuff::Vector3D(-3100.0f,2700.0f,-1.0f),
-	Stuff::Vector3D(-3100.0f,2800.0f,-1.0f),
-	Stuff::Vector3D(-3100.0f,2900.0f,-1.0f),
-	Stuff::Vector3D(-3100.0f,3000.0f,-1.0f),
-	Stuff::Vector3D(-3000.0f,2700.0f,-1.0f),
-	Stuff::Vector3D(-3000.0f,2800.0f,-1.0f),
-	Stuff::Vector3D(-3000.0f,2900.0f,-1.0f),
-	Stuff::Vector3D(-3000.0f,3000.0f,-1.0f),
-	Stuff::Vector3D(-2900.0f,2700.0f,-1.0f),
-	Stuff::Vector3D(-2900.0f,2800.0f,-1.0f),
-	Stuff::Vector3D(-2900.0f,2900.0f,-1.0f),
-	Stuff::Vector3D(-2900.0f,3000.0f,-1.0f),
-	Stuff::Vector3D(-2800.0f,2700.0f,-1.0f),
-	Stuff::Vector3D(-2800.0f,2800.0f,-1.0f),
-	Stuff::Vector3D(-2800.0f,2900.0f,-1.0f),
-	Stuff::Vector3D(-2800.0f,3000.0f,-1.0f),
-	Stuff::Vector3D(-2700.0f,2700.0f,-1.0f),
-	Stuff::Vector3D(-2700.0f,2800.0f,-1.0f),
-	Stuff::Vector3D(-2700.0f,2900.0f,-1.0f),
-	Stuff::Vector3D(-2700.0f,3000.0f,-1.0f),
-	Stuff::Vector3D(-2600.0f,2700.0f,-1.0f),
-	Stuff::Vector3D(-2600.0f,2800.0f,-1.0f),
-	Stuff::Vector3D(-2600.0f,2900.0f,-1.0f),
-	Stuff::Vector3D(-2600.0f,3000.0f,-1.0f),
-	Stuff::Vector3D(-2500.0f,2700.0f,-1.0f),
-	Stuff::Vector3D(-2500.0f,2800.0f,-1.0f),
-	Stuff::Vector3D(-2500.0f,2900.0f,-1.0f)
+	glm::vec3(-3400.0f,3000.0f,-1.0f),
+	glm::vec3(-3300.0f,2700.0f,-1.0f),
+	glm::vec3(-3300.0f,2800.0f,-1.0f),
+	glm::vec3(-3300.0f,2900.0f,-1.0f),
+	glm::vec3(-3300.0f,3000.0f,-1.0f),
+	glm::vec3(-3200.0f,2700.0f,-1.0f),
+	glm::vec3(-3200.0f,2800.0f,-1.0f),
+	glm::vec3(-3200.0f,2900.0f,-1.0f),
+	glm::vec3(-3200.0f,3000.0f,-1.0f),
+	glm::vec3(-3100.0f,2700.0f,-1.0f),
+	glm::vec3(-3100.0f,2800.0f,-1.0f),
+	glm::vec3(-3100.0f,2900.0f,-1.0f),
+	glm::vec3(-3100.0f,3000.0f,-1.0f),
+	glm::vec3(-3000.0f,2700.0f,-1.0f),
+	glm::vec3(-3000.0f,2800.0f,-1.0f),
+	glm::vec3(-3000.0f,2900.0f,-1.0f),
+	glm::vec3(-3000.0f,3000.0f,-1.0f),
+	glm::vec3(-2900.0f,2700.0f,-1.0f),
+	glm::vec3(-2900.0f,2800.0f,-1.0f),
+	glm::vec3(-2900.0f,2900.0f,-1.0f),
+	glm::vec3(-2900.0f,3000.0f,-1.0f),
+	glm::vec3(-2800.0f,2700.0f,-1.0f),
+	glm::vec3(-2800.0f,2800.0f,-1.0f),
+	glm::vec3(-2800.0f,2900.0f,-1.0f),
+	glm::vec3(-2800.0f,3000.0f,-1.0f),
+	glm::vec3(-2700.0f,2700.0f,-1.0f),
+	glm::vec3(-2700.0f,2800.0f,-1.0f),
+	glm::vec3(-2700.0f,2900.0f,-1.0f),
+	glm::vec3(-2700.0f,3000.0f,-1.0f),
+	glm::vec3(-2600.0f,2700.0f,-1.0f),
+	glm::vec3(-2600.0f,2800.0f,-1.0f),
+	glm::vec3(-2600.0f,2900.0f,-1.0f),
+	glm::vec3(-2600.0f,3000.0f,-1.0f),
+	glm::vec3(-2500.0f,2700.0f,-1.0f),
+	glm::vec3(-2500.0f,2800.0f,-1.0f),
+	glm::vec3(-2500.0f,2900.0f,-1.0f)
 };
 
 #ifdef LAB_ONLY
@@ -504,7 +504,7 @@ void DEBUGWINS_setGameObject (long debugObj, GameObjectPtr obj) {
 void DEBUGWINS_viewGameObject (long debugObj) {
 
 	if (DebugGameObject[debugObj]) {
-		Stuff::Vector3D newPos = DebugGameObject[debugObj]->getPosition();
+		glm::vec3 newPos = DebugGameObject[debugObj]->getPosition();
 		eye->setPosition(newPos,false);
 	}
 }
@@ -2029,6 +2029,11 @@ void __stdcall AppSuspending()
 void __stdcall AppResumed()
 {
 	removeResumeSave();
+	// the pause AppSuspending made: under a cut its menu is not drawn and no
+	// key ends it, so the cut plays on
+	if (Camera::inMovieMode && !MPlayer && mission && mission->isActive() && mission->missionInterface
+		&& mission->missionInterface->isPaused())
+		mission->missionInterface->togglePause();
 }
 
 //---------------------------------------------------------------------------

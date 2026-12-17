@@ -635,9 +635,9 @@ long Building::updateAnimations (void)
 						{
 							GameObjectPtr refitMech = ObjectManager->getByWatchID(refitBuddyWID);
 							if (refitMech) {
-								Stuff::Vector3D distance;
-								distance.Subtract(refitMech->getPosition(),getPosition());
-								float dist = distance.GetApproximateLength();
+								glm::vec3 distance;
+								distance = refitMech->getPosition() - getPosition();
+								float dist = glm::length(distance);
 								if (dist <= 128.0f)
 								{
 									if (refitMech && (refitMech->getTonnage() <= 40.0f))
@@ -785,7 +785,7 @@ long Building::update (void)
 			}
 	
 			
-			Stuff::Vector3D drawnAt = position;
+			glm::vec3 drawnAt = position;
 			drawnAt.z += objectLift(this);		// ABL setObjectLift
 			appearance->setObjectParameters(drawnAt,((ObjectAppearance*)appearance)->rotation, drawFlags,getTeamId(),Team::getRelation(getTeamId(), Team::home->getId()));
 			bool inView = appearance->recalcBounds();
@@ -1506,7 +1506,7 @@ long Building::handleWeaponHit (WeaponShotInfoPtr shotInfo, bool addMultiplayChu
 				//-----------------------------------------------------
 				// Now, blow the building up using its type->explosion
 				// ONLY if the building has no special MAGIC gos FX version!
-				Stuff::Vector3D hitNodePos = appearance->getHitNode();
+				glm::vec3 hitNodePos = appearance->getHitNode();
 				if (!appearance->playDestruction())
 					ObjectManager->createExplosion(BUILDING_EXPLOSION_ID,NULL,hitNodePos,explDamage,explRadius);
 				else	//Play the sound effect and do splash damage but don't draw any effect.  We are playing a magical GosFX one!!

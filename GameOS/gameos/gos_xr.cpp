@@ -788,7 +788,8 @@ void recentreHud()
     memcpy(g.hudOrigin, head.position, sizeof(g.hudOrigin));
     g.hudYaw = vr_controls::yawOf(head.orientation);
     placeHud();
-    if(!g.tabletop)
+    // under a cut the table is out of sight and stays where it is
+    if(!onTable())
         return;
     // the battle's centre where the right controller is (set it on the real
     // table), facing the way the head does; without it, ahead of the head

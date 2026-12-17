@@ -41,7 +41,7 @@
 #include<gameos.hpp>
 
 #include"missaim.h"
-#include "math/stuff_glm_bridge.h"
+#include "math/mc2_xform.h"
 
 //---------------------------------------------------------------------------
 extern bool hasGuardBand;
@@ -378,7 +378,7 @@ bool WeaponBolt::isVisible (void)
 //---------------------------------------------------------------------------
 // A missed shot whose end point is well above the ground or the water (one
 // fired up past a copter) struck nothing there (missaim.h).
-static bool missEndsInAir (const Stuff::Vector3D& point)
+static bool missEndsInAir (const glm::vec3& point)
 {
 	int cellR, cellC;
 	land->worldToCell(point, cellR, cellC);
@@ -389,7 +389,7 @@ static bool missEndsInAir (const Stuff::Vector3D& point)
 //---------------------------------------------------------------------------
 long WeaponBolt::update (void)
 {
-	Stuff::Vector3D laserDirection;
+	glm::vec3 laserDirection;
 	
 	bool moveThisFrame = true;
 	if (getFlag(OBJECT_FLAG_JUSTCREATED)) 
@@ -414,16 +414,16 @@ long WeaponBolt::update (void)
 			
 		laserPosition = position;
 		
-		Stuff::Vector3D ownerPosition = laserPosition;
-		Stuff::Point3D actualPosition;
+		glm::vec3 ownerPosition = laserPosition;
+		glm::vec3 actualPosition;
 		actualPosition.x = -laserPosition.x;
 		actualPosition.y = laserPosition.z;
 		actualPosition.z = laserPosition.y;
 
 		GameObjectPtr target = ObjectManager->getByWatchID(targetWID);
 			
-		Stuff::Vector3D targetPos;
-		targetPos.Zero();
+		glm::vec3 targetPos;
+		targetPos = glm::vec3(0.0f);
 		if (target)
 		{
 			if (!target->isMech())
@@ -450,10 +450,10 @@ long WeaponBolt::update (void)
 			return false;
 		}
 					
-		laserDirection.Subtract(targetPos,ownerPosition);
+		laserDirection = targetPos - ownerPosition;
 
-		if (laserDirection.GetLength() != 0.0)
-			laserDirection.Normalize(laserDirection);
+		if (glm::length(laserDirection) != 0.0)
+			laserDirection = glm::normalize(laserDirection);
 
 		laserDirection *= ((WeaponBoltTypePtr)getObjectType())->projLength;
 		//laserPosition.Add(laserPosition,laserDirection);
@@ -475,7 +475,7 @@ long WeaponBolt::update (void)
 			glm::mat4	localResult;
 			
 			mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
-			mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(actualPosition));
+			mc2::math::buildTranslation(shapeOrigin, actualPosition);
 			
 			rotation = -world_angle_between(position, *targetPosition);
 
@@ -490,7 +490,7 @@ long WeaponBolt::update (void)
 		
 		if (muzzleEffect && muzzleEffect->IsExecuted())
 		{
-			Stuff::Point3D			mPosition;
+			glm::vec3			mPosition;
 			glm::mat4 	shapeOrigin;
 			glm::mat4	localToWorld;
 			glm::mat4	localResult;
@@ -500,7 +500,7 @@ long WeaponBolt::update (void)
 			mPosition.z = position.y;
 			
  			mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
-			mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(mPosition));
+			mc2::math::buildTranslation(shapeOrigin, mPosition);
 			
 			glm::quat effectRot;
 			if (myOwner)
@@ -515,8 +515,8 @@ long WeaponBolt::update (void)
 			muzzleEffect->Start(&info);
 		}
 		
-		Stuff::Vector3D laserVelocity;
-		laserVelocity.Subtract(targetPos,ownerPosition);
+		glm::vec3 laserVelocity;
+		laserVelocity = targetPos - ownerPosition;
 		float distance = laserVelocity.x * laserVelocity.x + laserVelocity.y * laserVelocity.y;
 		distanceToTarget = distance;
 		halfDistanceToTarget = distance / 2.0f;
@@ -559,11 +559,11 @@ long WeaponBolt::update (void)
 		
 	//---------------------------------------------------------------
 	// Keep projectile flying toward target.  Even if Target Moves!!
-	Stuff::Vector3D ownerPosition = laserPosition;
+	glm::vec3 ownerPosition = laserPosition;
 	GameObjectPtr target = ObjectManager->getByWatchID(targetWID);
 		
-	Stuff::Vector3D targetPos;
-	targetPos.Zero();
+	glm::vec3 targetPos;
+	targetPos = glm::vec3(0.0f);
 	if (target && (!hitTarget || ((WeaponBoltTypePtr)getObjectType())->isBeam))
 	{
 		if (!target->isMech())
@@ -584,11 +584,11 @@ long WeaponBolt::update (void)
 		targetPos = *targetPosition;
 	}
 				
-	Stuff::Vector3D laserVelocity;
+	glm::vec3 laserVelocity;
 	float velMag = ((WeaponBoltTypePtr)getObjectType())->velocity;
 	velMag *= frameLength;
 		
-	laserVelocity.Subtract(targetPos,ownerPosition);
+	laserVelocity = targetPos - ownerPosition;
 	float distance = laserVelocity.x * laserVelocity.x + laserVelocity.y * laserVelocity.y;
 	
 	//----------------------------------------------------------------------
@@ -627,7 +627,7 @@ long WeaponBolt::update (void)
 			
 				if (target)
 				{
-					Stuff::Vector3D hotSpot = target->getPositionFromHS(targetHotSpot);
+					glm::vec3 hotSpot = target->getPositionFromHS(targetHotSpot);
 
 					if (target->isMech())
 					{
@@ -640,7 +640,7 @@ long WeaponBolt::update (void)
 
 					if (hitEffect && hitEffect->IsExecuted())
 					{
-						Stuff::Point3D			tPosition;
+						glm::vec3			tPosition;
 						glm::mat4 	shapeOrigin;
 						glm::mat4	localToWorld;
 						
@@ -649,7 +649,7 @@ long WeaponBolt::update (void)
 						tPosition.z = hotSpot.y;
 						
 						mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
-						mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(tPosition));
+						mc2::math::buildTranslation(shapeOrigin, tPosition);
 						
 						gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&shapeOrigin,NULL);
 						hitEffect->Start(&info);
@@ -674,7 +674,7 @@ long WeaponBolt::update (void)
 				}
 				else
 				{
-					Stuff::Vector3D hotSpot = *targetPosition;
+					glm::vec3 hotSpot = *targetPosition;
 					int cellR, cellC;
 					land->worldToCell(hotSpot,cellR, cellC);
 					if (missEndsInAir(hotSpot))
@@ -698,7 +698,7 @@ long WeaponBolt::update (void)
 					{
 						if (waterMissEffect && waterMissEffect->IsExecuted())
 						{
-							Stuff::Point3D			tPosition;
+							glm::vec3			tPosition;
 							glm::mat4 	shapeOrigin;
 							glm::mat4	localToWorld;
 							
@@ -707,7 +707,7 @@ long WeaponBolt::update (void)
 							tPosition.z = hotSpot.y;
 							
 							mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
-							mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(tPosition));
+							mc2::math::buildTranslation(shapeOrigin, tPosition);
 							
 							gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&shapeOrigin,NULL);
 							waterMissEffect->Start(&info);
@@ -724,7 +724,7 @@ long WeaponBolt::update (void)
 					{
 						if (missEffect && missEffect->IsExecuted())
 						{
-							Stuff::Point3D			tPosition;
+							glm::vec3			tPosition;
 							glm::mat4 	shapeOrigin;
 							glm::mat4	localToWorld;
 							
@@ -733,7 +733,7 @@ long WeaponBolt::update (void)
 							tPosition.z = hotSpot.y;
 							
 							mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
-							mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(tPosition));
+							mc2::math::buildTranslation(shapeOrigin, tPosition);
 							
 							gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&shapeOrigin,NULL);
 							missEffect->Start(&info);
@@ -769,16 +769,16 @@ long WeaponBolt::update (void)
 					{
 						if (target->getPosition().z < owner->getPosition().z)
 						{
-							Stuff::Vector3D targetPos = target->getPosition();
-							Stuff::Vector3D ownerPos = owner->getPosition();
+							glm::vec3 targetPos = target->getPosition();
+							glm::vec3 ownerPos = owner->getPosition();
 							
 							float zDistance = ownerPos.z - targetPos.z;
 							targetPos.z = ownerPos.z = 0.0f;
 							
-							Stuff::Vector3D distance;
-							distance.Subtract(ownerPos,targetPos);
+							glm::vec3 distance;
+							distance = ownerPos - targetPos;
 							
-							float yDistance = distance.GetApproximateLength();
+							float yDistance = glm::length(distance);
 							
 							float angle = mc2_atan2(zDistance,yDistance) * RADS_TO_DEGREES;
 							
@@ -905,7 +905,7 @@ long WeaponBolt::update (void)
 				
 				if (target)
 				{
-					Stuff::Vector3D hotSpot = target->getPositionFromHS(targetHotSpot);
+					glm::vec3 hotSpot = target->getPositionFromHS(targetHotSpot);
 					if (target->isMech())
 					{
 						if (targetHotSpot)
@@ -916,7 +916,7 @@ long WeaponBolt::update (void)
 
 					if (hitEffect && hitEffect->IsExecuted())
 					{
-						Stuff::Point3D			tPosition;
+						glm::vec3			tPosition;
 						glm::mat4 	shapeOrigin;
 						glm::mat4	localToWorld;
 						
@@ -925,7 +925,7 @@ long WeaponBolt::update (void)
 						tPosition.z = hotSpot.y;
 						
 						mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
-						mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(tPosition));
+						mc2::math::buildTranslation(shapeOrigin, tPosition);
 						
 						gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&shapeOrigin,NULL);
 						hitEffect->Start(&info);
@@ -947,7 +947,7 @@ long WeaponBolt::update (void)
 				}
 				else
 				{
-					Stuff::Vector3D hotSpot = *targetPosition;
+					glm::vec3 hotSpot = *targetPosition;
 					int cellR, cellC;
 					land->worldToCell(hotSpot,cellR, cellC);
 					if (missEndsInAir(hotSpot))
@@ -971,7 +971,7 @@ long WeaponBolt::update (void)
 					{
 						if (waterMissEffect && waterMissEffect->IsExecuted())
 						{
-							Stuff::Point3D			tPosition;
+							glm::vec3			tPosition;
 							glm::mat4 	shapeOrigin;
 							glm::mat4	localToWorld;
 							
@@ -980,7 +980,7 @@ long WeaponBolt::update (void)
 							tPosition.z = hotSpot.y;
 							
 							mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
-							mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(tPosition));
+							mc2::math::buildTranslation(shapeOrigin, tPosition);
 							
 							gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&shapeOrigin,NULL);
 							waterMissEffect->Start(&info);
@@ -997,7 +997,7 @@ long WeaponBolt::update (void)
 					{
 						if (missEffect && missEffect->IsExecuted())
 						{
-							Stuff::Point3D			tPosition;
+							glm::vec3			tPosition;
 							glm::mat4 	shapeOrigin;
 							glm::mat4	localToWorld;
 							
@@ -1006,7 +1006,7 @@ long WeaponBolt::update (void)
 							tPosition.z = hotSpot.y;
 							
 							mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
-							mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(tPosition));
+							mc2::math::buildTranslation(shapeOrigin, tPosition);
 							
 							gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&shapeOrigin,NULL);
 							missEffect->Start(&info);
@@ -1039,16 +1039,16 @@ long WeaponBolt::update (void)
 					{
 						if (target->getPosition().z < owner->getPosition().z)
 						{
-							Stuff::Vector3D targetPos = target->getPosition();
-							Stuff::Vector3D ownerPos = owner->getPosition();
+							glm::vec3 targetPos = target->getPosition();
+							glm::vec3 ownerPos = owner->getPosition();
 
 							float zDistance = ownerPos.z - targetPos.z;
 							targetPos.z = ownerPos.z = 0.0f;
 
-							Stuff::Vector3D distance;
-							distance.Subtract(ownerPos,targetPos);
+							glm::vec3 distance;
+							distance = ownerPos - targetPos;
 
-							float yDistance = distance.GetApproximateLength();
+							float yDistance = glm::length(distance);
 
 							float angle = mc2_atan2(zDistance,yDistance) * RADS_TO_DEGREES;
 
@@ -1180,8 +1180,8 @@ long WeaponBolt::update (void)
 			tmpZ *= frameLength;
 		}
 		
-		if (laserVelocity.GetLength() != 0.0)
-			laserVelocity.Normalize(laserVelocity);
+		if (glm::length(laserVelocity) != 0.0)
+			laserVelocity = glm::normalize(laserVelocity);
 	
 		if (moveThisFrame)
 		{
@@ -1192,16 +1192,16 @@ long WeaponBolt::update (void)
 		
 		laserPosition += laserVelocity;
 	
-		laserDirection.Negate(laserVelocity);
-		if (laserDirection.GetLength() != 0.0)
-			laserDirection.Normalize(laserDirection);
+		laserDirection = -laserVelocity;
+		if (glm::length(laserDirection) != 0.0)
+			laserDirection = glm::normalize(laserDirection);
 	}
 
 	//------------------------------------------------
 	// Update GOSFX
    	if (gosEffect && gosEffect->IsExecuted())
    	{
-		Stuff::Point3D actualPosition;
+		glm::vec3 actualPosition;
 		if (((WeaponBoltTypePtr)getObjectType())->isBeam)
 		{
 			actualPosition.x = -(*targetPosition).x;	//Play the beam hitting effect at the hit location
@@ -1220,7 +1220,7 @@ long WeaponBolt::update (void)
 		glm::mat4 	localResult;
 			
 		mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
-		mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(actualPosition));
+		mc2::math::buildTranslation(shapeOrigin, actualPosition);
 		
 		rotation = -world_angle_between(laserPosition, *targetPosition);
 		
@@ -1243,7 +1243,7 @@ long WeaponBolt::update (void)
 	
    	if (muzzleEffect && muzzleEffect->IsExecuted())
    	{
-		Stuff::Point3D mPosition;
+		glm::vec3 mPosition;
 		mPosition.x = -position.x;
 		mPosition.y = position.z;
 		mPosition.z = position.y;
@@ -1253,7 +1253,7 @@ long WeaponBolt::update (void)
 		glm::mat4 	localResult;
 			
 		mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
-		mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(mPosition));
+		mc2::math::buildTranslation(shapeOrigin, mPosition);
 
 		glm::quat effectRot;
 		if (myOwner)
@@ -1283,9 +1283,9 @@ long WeaponBolt::update (void)
 		// LaserPosition is front of projectile, laserVertices[0] is top vertex of bulge.
 		// LaserVertices[1] is bottom vertex of bulge, laservertices[2] is back of projectile,
 		// and laservertices[3] is the middle of the bulge.	
-		Stuff::Vector3D lDir(laserDirection);
+		glm::vec3 lDir(laserDirection);
 		lDir *= ((WeaponBoltTypePtr)getObjectType())->bulgeLength;
-		laserVertices[0].Add(laserPosition,lDir);
+		laserVertices[0] = laserPosition + lDir;
 		laserVertices[1] = laserVertices[0];
 		laserVertices[3] = laserVertices[0];
 		
@@ -1296,7 +1296,7 @@ long WeaponBolt::update (void)
 		laserVertices[0].y += laserDirection.x * ((WeaponBoltTypePtr)getObjectType())->bulgeWidth;
 	
 		laserDirection *= ((WeaponBoltTypePtr)getObjectType())->projLength;
-		laserVertices[2].Add(laserPosition,laserDirection);
+		laserVertices[2] = laserPosition + laserDirection;
 	
 		if (((WeaponBoltTypePtr)getObjectType())->lightSource && !pointLight && (lightId != -1))
 		{
@@ -1348,7 +1348,7 @@ long WeaponBolt::update (void)
 		//-------------------------------------------
 		// Wiggle the hotspot.
 		float beamWiggle = ((WeaponBoltTypePtr)getObjectType())->beamWiggle;
-		Stuff::Vector3D offset(beamWiggle,beamWiggle,beamWiggle);
+		glm::vec3 offset(beamWiggle,beamWiggle,beamWiggle);
 		offset.x = RandomNumber(offset.x * 2) - offset.x;
 		offset.y = RandomNumber(offset.y * 2) - offset.y;
 		offset.z = RandomNumber(offset.z * 2) - offset.z;
@@ -1372,18 +1372,18 @@ long WeaponBolt::update (void)
 
 	if (pointLight)
 	{
-		Stuff::Point3D ourPosition;
+		glm::vec3 ourPosition;
 		ourPosition.x = -laserPosition.x;
 		ourPosition.y = laserPosition.z;
 		ourPosition.z = laserPosition.y;
 
 		pointLight->direction = ourPosition;
 
-		Stuff::LinearMatrix4D lightToWorldMatrix;
-		lightToWorldMatrix.BuildTranslation(ourPosition);
-		lightToWorldMatrix.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-		pointLight->SetLightToWorld(&lightToWorldMatrix);
-		pointLight->SetPosition(&laserPosition);
+		glm::mat4 lightToWorldMatrix;
+		mc2::math::buildTranslation(lightToWorldMatrix, ourPosition);
+		mc2::math::buildRotation(lightToWorldMatrix, mc2::math::Euler(0.0f,0.0f,0.0f));
+		pointLight->SetLightToWorld(lightToWorldMatrix);
+		pointLight->SetPosition(laserPosition);
 	}
 		
  	if (hitTarget)
@@ -1407,7 +1407,7 @@ long WeaponBolt::update (void)
 		
 		if (hitEffect && hitEffect->IsExecuted())
 		{
-			Stuff::Vector3D hotSpot = *targetPosition;
+			glm::vec3 hotSpot = *targetPosition;
 			if (target)
 			{
 				if (!target->isMech())
@@ -1423,7 +1423,7 @@ long WeaponBolt::update (void)
 				}
 			}
 				
-			Stuff::Point3D tPosition;
+			glm::vec3 tPosition;
 			tPosition.x = -hotSpot.x;
 			tPosition.y = hotSpot.z;
 			tPosition.z = hotSpot.y;
@@ -1432,7 +1432,7 @@ long WeaponBolt::update (void)
 			glm::mat4 	localToWorld;
 				
 			mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
-			mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(tPosition));
+			mc2::math::buildTranslation(shapeOrigin, tPosition);
 	
 			mc2::math::Obb boundingBox;
 			gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&shapeOrigin,&boundingBox);
@@ -1484,7 +1484,7 @@ long WeaponBolt::update (void)
 		
 		if (missEffect && missEffect->IsExecuted())
 		{
-			Stuff::Vector3D hotSpot = *targetPosition;
+			glm::vec3 hotSpot = *targetPosition;
 			if (target)
 			{
 				if (!target->isMech())
@@ -1500,7 +1500,7 @@ long WeaponBolt::update (void)
 				}
 			}
 				
-			Stuff::Point3D tPosition;
+			glm::vec3 tPosition;
 			tPosition.x = -hotSpot.x;
 			tPosition.y = hotSpot.z;
 			tPosition.z = hotSpot.y;
@@ -1509,7 +1509,7 @@ long WeaponBolt::update (void)
 			glm::mat4 	localToWorld;
 				
 			mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
-			mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(tPosition));
+			mc2::math::buildTranslation(shapeOrigin, tPosition);
 	
 			mc2::math::Obb boundingBox;
 			gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&shapeOrigin,&boundingBox);
@@ -1561,7 +1561,7 @@ long WeaponBolt::update (void)
 		
 		if (waterMissEffect && waterMissEffect->IsExecuted())
 		{
-			Stuff::Vector3D hotSpot = *targetPosition;
+			glm::vec3 hotSpot = *targetPosition;
 			if (target)
 			{
 				if (!target->isMech())
@@ -1577,7 +1577,7 @@ long WeaponBolt::update (void)
 				}
 			}
 				
-			Stuff::Point3D tPosition;
+			glm::vec3 tPosition;
 			tPosition.x = -hotSpot.x;
 			tPosition.y = Terrain::waterElevation; 
 			tPosition.z = hotSpot.y;
@@ -1586,7 +1586,7 @@ long WeaponBolt::update (void)
 			glm::mat4 	localToWorld;
 				
 			mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
-			mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(tPosition));
+			mc2::math::buildTranslation(shapeOrigin, tPosition);
 	
 			mc2::math::Obb boundingBox;
 			gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&shapeOrigin,&boundingBox);
@@ -1932,8 +1932,8 @@ void WeaponBolt::render (void)
 			DWORD edgeMode = ((WeaponBoltTypePtr)getObjectType())->edgeAlpha;
 			edgeMode <<= 24;
 			
-			Stuff::Point3D actualPosition;
-			Stuff::Vector3D hotSpot = *targetPosition;
+			glm::vec3 actualPosition;
+			glm::vec3 hotSpot = *targetPosition;
 			GameObjectPtr target = ObjectManager->getByWatchID(targetWID);
 			if (target)
 			{
@@ -1950,9 +1950,9 @@ void WeaponBolt::render (void)
 				}
 			}
 				
-			Stuff::Vector3D length;
-			length.Subtract(hotSpot,position);
-			float dist = length.GetApproximateLength();
+			glm::vec3 length;
+			length = hotSpot - position;
+			float dist = glm::length(length);
 			
  			float realUVRepeat = ((WeaponBoltTypePtr)getObjectType())->uvRepeat * dist / ((WeaponBoltTypePtr)getObjectType())->unitLength;
 			
@@ -2159,8 +2159,8 @@ void WeaponBolt::render (void)
 				
 			if (gosEffect)
 			{
-				Stuff::Point3D actualPosition;
-				Stuff::Vector3D hotSpot = *targetPosition;
+				glm::vec3 actualPosition;
+				glm::vec3 hotSpot = *targetPosition;
 				GameObjectPtr target = ObjectManager->getByWatchID(targetWID);
 				if (target)
 				{
@@ -2186,7 +2186,7 @@ void WeaponBolt::render (void)
 				glm::mat4	localResult;
 				
 				mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
-				mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(actualPosition));
+				mc2::math::buildTranslation(shapeOrigin, actualPosition);
 				
 				glm::quat effectRot;
 				effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,rotation * DEGREES_TO_RADS,0.0f));
@@ -2201,7 +2201,7 @@ void WeaponBolt::render (void)
 		}
 		else if (gosEffect)
 		{
-			Stuff::Point3D actualPosition;
+			glm::vec3 actualPosition;
 			actualPosition.x = -laserPosition.x;
 			actualPosition.y = laserPosition.z;
 			actualPosition.z = laserPosition.y;
@@ -2211,7 +2211,7 @@ void WeaponBolt::render (void)
 			glm::mat4	localResult;
 			
 			mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
-			mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(actualPosition));
+			mc2::math::buildTranslation(shapeOrigin, actualPosition);
 			
 			glm::quat effectRot;
 			effectRot = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,rotation * DEGREES_TO_RADS,0.0f));
@@ -2226,7 +2226,7 @@ void WeaponBolt::render (void)
 		
 		if (muzzleEffect)
 		{
-			Stuff::Point3D mPosition;
+			glm::vec3 mPosition;
 			mPosition.x = -position.x;
 			mPosition.y = position.z;
 			mPosition.z = position.y;
@@ -2236,7 +2236,7 @@ void WeaponBolt::render (void)
 			glm::mat4	localResult;
 			
 			mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
-			mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(mPosition));
+			mc2::math::buildTranslation(shapeOrigin, mPosition);
 			
 			GameObjectPtr myOwner = ObjectManager->getByWatchID(ownerWID);
 			glm::quat effectRot;
@@ -2258,7 +2258,7 @@ void WeaponBolt::render (void)
 		
 		if (hitEffect && hitTarget && hitEffect->IsExecuted())
 		{
-			Stuff::Vector3D hotSpot = *targetPosition;
+			glm::vec3 hotSpot = *targetPosition;
 			GameObjectPtr target = ObjectManager->getByWatchID(targetWID);
 			if (target)
 			{
@@ -2275,7 +2275,7 @@ void WeaponBolt::render (void)
 				}
 			}
 
-			Stuff::Point3D tPosition;
+			glm::vec3 tPosition;
 			tPosition.x = -hotSpot.x;
 			tPosition.y = hotSpot.z;
 			tPosition.z = hotSpot.y;
@@ -2284,7 +2284,7 @@ void WeaponBolt::render (void)
 			glm::mat4	localToWorld;
 			
 			mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
-			mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(tPosition));
+			mc2::math::buildTranslation(shapeOrigin, tPosition);
 			
 			// cppcheck-suppress invalidLifetime ; drawInfo is re-pointed at this block's own matrix before Draw(), which copies it
 			drawInfo.m_parentToWorld = &shapeOrigin;
@@ -2295,9 +2295,9 @@ void WeaponBolt::render (void)
 		
 		if (missEffect && hitTarget && missEffect->IsExecuted())
 		{
-			Stuff::Vector3D hotSpot = *targetPosition;
+			glm::vec3 hotSpot = *targetPosition;
 			
-			Stuff::Point3D tPosition;
+			glm::vec3 tPosition;
 			tPosition.x = -hotSpot.x;
 			tPosition.y = hotSpot.z;
 			tPosition.z = hotSpot.y;
@@ -2306,7 +2306,7 @@ void WeaponBolt::render (void)
 			glm::mat4	localToWorld;
 			
 			mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
-			mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(tPosition));
+			mc2::math::buildTranslation(shapeOrigin, tPosition);
 			
 			// cppcheck-suppress invalidLifetime ; drawInfo is re-pointed at this block's own matrix before Draw(), which copies it
 			drawInfo.m_parentToWorld = &shapeOrigin;
@@ -2317,9 +2317,9 @@ void WeaponBolt::render (void)
 		
 		if (waterMissEffect && hitTarget && waterMissEffect->IsExecuted())
 		{
-			Stuff::Vector3D hotSpot = *targetPosition;
+			glm::vec3 hotSpot = *targetPosition;
 			
-			Stuff::Point3D tPosition;
+			glm::vec3 tPosition;
 			tPosition.x = -hotSpot.x;
 			tPosition.y = Terrain::waterElevation; 
 			tPosition.z = hotSpot.y;
@@ -2328,7 +2328,7 @@ void WeaponBolt::render (void)
 			glm::mat4	localToWorld;
 			
 			mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
-			mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(tPosition));
+			mc2::math::buildTranslation(shapeOrigin, tPosition);
 			
 			// cppcheck-suppress invalidLifetime ; drawInfo is re-pointed at this block's own matrix before Draw(), which copies it
 			drawInfo.m_parentToWorld = &shapeOrigin;
@@ -2566,10 +2566,10 @@ void WeaponBolt::setTarget (GameObjectPtr who)
 }
 
 //---------------------------------------------------------------------------
-void WeaponBolt::setTargetPosition (Stuff::Vector3D pos)
+void WeaponBolt::setTargetPosition (glm::vec3 pos)
 {
 	if (!targetPosition)
-		targetPosition = new Stuff::Vector3D;
+		targetPosition = new glm::vec3;
 		
 	*targetPosition = pos;
 }
@@ -2593,8 +2593,8 @@ void WeaponBolt::CopyTo (WeaponBoltData *data)
 	data->targetWID = targetWID;
 	data->targetHotSpot = targetHotSpot;
 
-	Stuff::Vector3D dmy;
-	dmy.Zero();
+	glm::vec3 dmy;
+	dmy = glm::vec3(0.0f);
 
 	if (targetPosition)
 		data->targetPosition = *targetPosition;
@@ -2607,8 +2607,8 @@ void WeaponBolt::CopyTo (WeaponBoltData *data)
 	data->weaponShot = weaponShot;
 
 	data->laserPosition = laserPosition;
-	memcpy(data->laserVertices,laserVertices,sizeof(Stuff::Vector3D) * 4);
-	memcpy(data->laserSide,laserSide,sizeof(Stuff::Vector3D) * 4);
+	memcpy(data->laserVertices,laserVertices,sizeof(glm::vec3) * 4);
+	memcpy(data->laserSide,laserSide,sizeof(glm::vec3) * 4);
 
 	data->effectId = effectId;
 	data->hitTarget = hitTarget;
@@ -2641,7 +2641,7 @@ void WeaponBolt::Load (WeaponBoltData *data)
 		targetPosition = NULL;
 	else
 	{
-		targetPosition = new Stuff::Vector3D;
+		targetPosition = new glm::vec3;
 		*targetPosition = data->targetPosition;
 	}
 
@@ -2651,8 +2651,8 @@ void WeaponBolt::Load (WeaponBoltData *data)
 	weaponShot = data->weaponShot;
 
 	laserPosition = data->laserPosition;
-	memcpy(laserVertices,data->laserVertices,sizeof(Stuff::Vector3D) * 4);
-	memcpy(laserSide,data->laserSide,sizeof(Stuff::Vector3D) * 4);
+	memcpy(laserVertices,data->laserVertices,sizeof(glm::vec3) * 4);
+	memcpy(laserSide,data->laserSide,sizeof(glm::vec3) * 4);
 
 	effectId = data->effectId;
 	hitTarget = data->hitTarget;

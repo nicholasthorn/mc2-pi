@@ -83,6 +83,8 @@ private:
 	mc2::rules::GameRules modRuleDefaults;
 
 public:
+	// the rules with none of the player's: what DEFAULTS goes back to
+	const mc2::rules::GameRules& defaultRules() const { return modRuleDefaults; }
 #if 0
 	long FilterState;
 	long TERRAIN_TXM_SIZE;

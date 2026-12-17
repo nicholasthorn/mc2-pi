@@ -24,7 +24,7 @@ namespace mc2::math {
 // Stuff::Axes: the row / column numbers of the engine matrices.
 inline constexpr int X_Axis = 0, Y_Axis = 1, Z_Axis = 2, W_Axis = 3;
 
-// The engine's base coordinate system (Stuff vector3d.hpp macros): forward +Z, right -X, up +Y.
+// The engine's base coordinate system (the axis names are in stuff/axes.hpp): forward +Z, right -X, up +Y.
 inline constexpr glm::vec3 Forward{0.0f, 0.0f, 1.0f};
 inline constexpr glm::vec3 Backward{0.0f, 0.0f, -1.0f};
 inline constexpr glm::vec3 Right{-1.0f, 0.0f, 0.0f};

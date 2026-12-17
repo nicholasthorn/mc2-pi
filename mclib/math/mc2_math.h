@@ -2,7 +2,7 @@
 // Exact math on glm types (planning/future-features/STUFF-TO-GLM.md; from the Vulkan remaster's mclib/math/mc2_math.h).
 // Each function reproduces the bits of the Stuff:: operation it replaces where plain glm does not;
 // tests/unit/test_stuff_glm_identity.cpp checks every one against the Stuff original over a seeded corpus. A plain glm
-// call would change these results by 1 ULP (divide, normalize) or by a different branch interval (angle wrap), and
+// call would change these results by 1 ULP (divide, lerp) or by a different branch interval (angle wrap), and
 // stock behaviour is kept. Every other operation uses plain glm once the corpus shows it identical.
 #include "glm_config.h"
 
@@ -38,7 +38,7 @@ inline glm::vec3 lerp(const glm::vec3& a, const glm::vec3& b, float t)
 }
 
 // Stuff::Vector3D::Normalize / UnitVector3D = Vector3D: one float reciprocal of the length, then three multiplies
-// (glm::normalize multiplies by inversesqrt).
+// (the corpus pins glm::normalize, which multiplies by inversesqrt, to the same bits: new code can use it).
 inline glm::vec3 normalizeExact(const glm::vec3& v)
 {
 	const float len = 1.0f / std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
@@ -118,7 +118,7 @@ struct Plane {
 };
 static_assert(sizeof(Plane) == 16, "Stuff::Plane was a UnitVector3D and a Scalar");
 
-// Stuff::Vector3D = YawPitchRange (vector3d.cpp), verbatim: the float CRT sinf/cosf (== glm::sin/cos, corpus rows), y from
+// The former Stuff::Vector3D = YawPitchRange, verbatim: the float CRT sinf/cosf (== glm::sin/cos, corpus rows), y from
 // the pitch, x and z from the horizontal length. glm::euclidean uses another axis convention.
 inline glm::vec3 polarToVector(const YawPitchRange& polar)
 {

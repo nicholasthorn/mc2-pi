@@ -40,6 +40,7 @@ enum class UiScreen {
 	MpParams,			// multiplayer: a lobby, its map and players (MPParameterScreen)
 	MpPrefs,			// multiplayer: this player's name and colours (MPPrefs)
 	Mods,				// the start menu's MODS list (LogisticsSaveDialog::beginMods)
+	GameRules,			// the options' GAME RULES screen, an overlay (gamerulesscreen.h)
 	Count
 };
 
@@ -116,6 +117,11 @@ enum class UiAction {
 	LabAccept,			// mechlab+accept: leave by Accept, not Cancel, at the next step
 	PlayOut,			// mission+play: its own script ends it, the driver does not win it
 	OpenMods,			// start menu "MODS" (Return to Game's place, QUEST-ONE-APP.md)
+	OpenRules,			// options, gameplay tab: "GAME RULES"
+	RulesOk,			// game rules "OK": back to the options, which keep them
+	RulesPreset,		// gamerules+preset: the BattleTech preset
+	RulesAdvanced,		// gamerules+advanced: the Advanced tab
+	RulesRanges,		// gamerules+ranges: the Weapon ranges tab
 	PlayMod				// mods+play: pick the first game other than the running one
 						// and PLAY; the walk ends there, as
 						// the game quits to start again

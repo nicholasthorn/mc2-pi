@@ -166,7 +166,7 @@ void execSetMoveArea (void) {
 	float radius = ABLi_popReal();
 
 	if (CurObject->isMover()) {
-		Stuff::Vector3D loc;
+		glm::vec3 loc;
 		loc.x = center[0];
 		loc.y = center[1];
 		loc.z =  land->getTerrainElevation(loc);
@@ -235,7 +235,7 @@ void execIsOffMap (void) {
 
 	float* worldPos = ABLi_popRealPtr();
 
-	Stuff::Vector3D pos;
+	glm::vec3 pos;
 	pos.x = worldPos[0];
 	pos.y = worldPos[1];
 	if (pos.x > 999000) {
@@ -308,7 +308,7 @@ void execSetKeepMoving (void) {
 static long countEnemiesWithin (GameObjectPtr obj, float radiusMeters) {
 
 	long count = 0;
-	Stuff::Vector3D pos = obj->getPosition();
+	glm::vec3 pos = obj->getPosition();
 	for (long i = 0; i < ObjectManager->getNumMovers(); i++) {
 		MoverPtr mover = ObjectManager->getMover(i);
 		if (!mover || (mover == obj) || !mover->getExistsAndAwake() || mover->isDisabled() || mover->isDestroyed())
@@ -375,10 +375,10 @@ void execGetRelativePositionToTarget (void) {
 
 	GameObjectPtr target = getObject(targetId);
 	if (target && CurObject && CurObject->isMover()) {
-		Stuff::Vector3D targetPos = target->getPosition();
+		glm::vec3 targetPos = target->getPosition();
 		float range = CurObject->distanceFrom(targetPos);
 		float angle = CurObject->relFacingTo(targetPos);
-		Stuff::Vector3D pos = ((MoverPtr)CurObject)->relativePosition(angle, range - distance, flags);
+		glm::vec3 pos = ((MoverPtr)CurObject)->relativePosition(angle, range - distance, flags);
 		newPoint[0] = pos.x;
 		newPoint[1] = pos.y;
 		newPoint[2] = pos.z;
@@ -405,15 +405,15 @@ void execNewDistanceToPosition (void) {
 	float result = -1.0;
 	GameObjectPtr obj = getObject(objectId);
 	if (obj) {
-		Stuff::Vector3D position1 = obj->getPosition();
-		Stuff::Vector3D position2(position1);
+		glm::vec3 position1 = obj->getPosition();
+		glm::vec3 position2(position1);
 		if (!isnan(coordList[0]))
 			position2.x = coordList[0];
 		if (!isnan(coordList[1]))
 			position2.y = coordList[1];
-		Stuff::Vector3D resultVector;
-		resultVector.Subtract(position2, position1);
-		result = resultVector.GetLength() * metersPerWorldUnit;
+		glm::vec3 resultVector;
+		resultVector = position2 - position1;
+		result = glm::length(resultVector) * metersPerWorldUnit;
 	}
 	ABLi_pushReal(result);
 }
@@ -636,7 +636,7 @@ void execTeleportToPoint (void) {
 	GameObjectPtr obj = getObject(partId);
 	if (!obj || !obj->isMover() || !point || !land)
 		return;
-	Stuff::Vector3D position;
+	glm::vec3 position;
 	position.x = point[0];
 	position.y = point[1];
 	position.z = 0.0f;

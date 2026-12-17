@@ -55,7 +55,7 @@
 #include "../ARM/Microsoft.Xna.Arm.h"
 #include<utils/str_bounded.h>
 #include"gos_mods.h"
-#include "math/stuff_glm_bridge.h"
+#include "math/mc2_xform.h"
 using namespace Microsoft::Xna::Arm;
 
 //-------------------------------------------------------------------------------
@@ -136,8 +136,8 @@ TG_MultiShapePtr TG_TypeMultiShape::CreateFrom (void)
 	{
 		newShape->listOfShapes[i].parentNode = NULL;
 		newShape->listOfShapes[i].currentAnimation = NULL;
-		newShape->listOfShapes[i].shapeToWorld = Stuff::LinearMatrix4D::Identity;
-		newShape->listOfShapes[i].worldToShape = Stuff::LinearMatrix4D::Identity;
+		newShape->listOfShapes[i].shapeToWorld = glm::mat4(1.0f);
+		newShape->listOfShapes[i].worldToShape = glm::mat4(1.0f);
 		newShape->listOfShapes[i].calcedThisFrame = -1;
 		newShape->listOfShapes[i].processMe = true;
 		newShape->listOfShapes[i].baseRotation.w = 1.0f;
@@ -250,7 +250,7 @@ long TG_TypeMultiShape::LoadBinaryCopy (const char *fileName)
 				// Scan list of vertices and create minBox, maxBox and extentRadius
 				for (long j=0;j<listOfTypeShapes[i]->GetNumTypeVertices();j++)
 				{
-					Stuff::Vector3D relNodeCenter;
+					glm::vec3 relNodeCenter;
 					relNodeCenter = listOfTypeShapes[i]->GetRelativeNodeCenter();
 					
 					TG_TypeShapePtr typeShape = (TG_TypeShapePtr)listOfTypeShapes[i];
@@ -276,8 +276,8 @@ long TG_TypeMultiShape::LoadBinaryCopy (const char *fileName)
 			}
 		}
 	
-		float minBoxLength = minBox.GetLength();
-		float maxBoxLength = maxBox.GetLength();
+		float minBoxLength = glm::length(minBox);
+		float maxBoxLength = glm::length(maxBox);
 		if (minBoxLength > extentRadius)
 			extentRadius = minBoxLength;
 			
@@ -846,7 +846,7 @@ long TG_TypeMultiShape::LoadTGMultiShapeFromASE (const char *fileName, bool forc
 					// Scan list of vertices and create minBox, maxBox and extentRadius
 					for (int j=0;j<listOfTypeShapes[i]->GetNumTypeVertices();j++)
 					{
-						Stuff::Vector3D relNodeCenter;
+						glm::vec3 relNodeCenter;
 						relNodeCenter = listOfTypeShapes[i]->GetRelativeNodeCenter();
 						
 						TG_TypeShapePtr typeShape = (TG_TypeShapePtr)listOfTypeShapes[i];
@@ -871,8 +871,8 @@ long TG_TypeMultiShape::LoadTGMultiShapeFromASE (const char *fileName, bool forc
 				}
 			}
 		
-			float minBoxLength = minBox.GetLength();
-			float maxBoxLength = maxBox.GetLength();
+			float minBoxLength = glm::length(minBox);
+			float maxBoxLength = glm::length(maxBox);
 			if (minBoxLength > extentRadius)
 				extentRadius = minBoxLength;
 				
@@ -957,7 +957,7 @@ long TG_TypeMultiShape::SetTextureAlpha (DWORD textureNum, bool alphaFlag)
 
 //-------------------------------------------------------------------------------
 //This function rotates the heirarchy from this node down.  Used for torso twists, arms, etc.
-long TG_MultiShape::SetNodeRotation (const char *nodeName, Stuff::UnitQuaternion *rot)
+long TG_MultiShape::SetNodeRotation (const char *nodeName, const glm::quat &rot)
 {
 	for (long i=0;i<numTG_Shapes;i++)
 	{
@@ -965,7 +965,7 @@ long TG_MultiShape::SetNodeRotation (const char *nodeName, Stuff::UnitQuaternion
 		{
 			//-------------------------------
 			// Found it!
-			listOfShapes[i].baseRotation = *rot;
+			listOfShapes[i].baseRotation = rot;
 			return i;
 		}
 	}
@@ -975,9 +975,9 @@ long TG_MultiShape::SetNodeRotation (const char *nodeName, Stuff::UnitQuaternion
 
 //----------------------------------------------------------------------------------------------------
 //This function returns the world translated position of the vertex asked for with rotation applied.
-Stuff::Vector3D TG_MultiShape::GetShapeVertexInEditor(long shapeNum, long vertexNum, float rotation)
+glm::vec3 TG_MultiShape::GetShapeVertexInEditor(long shapeNum, long vertexNum, float rotation)
 {
-	Stuff::Vector3D result;
+	glm::vec3 result;
 	result.x = result.y = result.z = 0.0f;
 	
 	if ((shapeNum >= 0) && (shapeNum < numTG_Shapes) && 
@@ -985,7 +985,7 @@ Stuff::Vector3D TG_MultiShape::GetShapeVertexInEditor(long shapeNum, long vertex
 	{
 		//-------------------------------
 		// Get the vertex in question.
-		Stuff::Vector3D vertexPos;
+		glm::vec3 vertexPos;
 		TG_TypeShapePtr typeShape = (TG_TypeShapePtr)myMultiType->listOfTypeShapes[shapeNum];
 		vertexPos.x = -(typeShape->listOfTypeVertices[vertexNum].position.x + typeShape->GetRelativeNodeCenter().x + GetRootNodeCenter().x);
 		vertexPos.z = typeShape->listOfTypeVertices[vertexNum].position.y + typeShape->GetRelativeNodeCenter().y + GetRootNodeCenter().y; 
@@ -1008,9 +1008,9 @@ Stuff::Vector3D TG_MultiShape::GetShapeVertexInEditor(long shapeNum, long vertex
 
 //----------------------------------------------------------------------------------------------------
 //This function returns the world translated position of the vertex asked for with rotation applied.
-Stuff::Vector3D TG_MultiShape::GetShapeVertexInWorld(long shapeNum, long vertexNum, float rotation)
+glm::vec3 TG_MultiShape::GetShapeVertexInWorld(long shapeNum, long vertexNum, float rotation)
 {
-	Stuff::Vector3D result;
+	glm::vec3 result;
 	result.x = result.y = result.z = 0.0f;
 
 	if ((shapeNum >= 0) && (shapeNum < numTG_Shapes) && 
@@ -1018,10 +1018,10 @@ Stuff::Vector3D TG_MultiShape::GetShapeVertexInWorld(long shapeNum, long vertexN
 	{
 		//-------------------------------
 		// Get the vertex in question.
-		Stuff::Point3D vertexPos;
+		glm::vec3 vertexPos;
 		TG_TypeShapePtr typeShape = (TG_TypeShapePtr)myMultiType->listOfTypeShapes[shapeNum];
 		
-		vertexPos.Multiply(typeShape->listOfTypeVertices[vertexNum].position,listOfShapes[shapeNum].shapeToWorld);
+		vertexPos = mc2::math::transformPoint(typeShape->listOfTypeVertices[vertexNum].position, listOfShapes[shapeNum].shapeToWorld);
 		
 		result.x = -vertexPos.x;
 		result.y = vertexPos.z;
@@ -1063,21 +1063,19 @@ long TG_MultiShape::SetLightList (TG_LightPtr *lightList, DWORD nLights)
 }	
 
 //-------------------------------------------------------------------------------
-Stuff::Vector3D TG_MultiShape::GetTransformedNodePosition (Stuff::Point3D *pos, Stuff::UnitQuaternion *rot, const char *nodeId)
+//Where a node is, in the game's axes (z up; the engine's are y up, with x the other way), as of the last TransformMultiShape.
+static glm::vec3 nodePosition (const glm::mat4 &shapeToWorld)
 {
-	Stuff::LinearMatrix4D 	shapeOrigin;
-	Stuff::LinearMatrix4D 	localShapeOrigin;
-//	Stuff::LinearMatrix4D 	invShapeOrigin;
-	
-	shapeOrigin.BuildRotation(*rot);
-	shapeOrigin.BuildTranslation(*pos);
-//	invShapeOrigin.Invert(shapeOrigin);
-	
-	Stuff::EulerAngles angles(*rot);
+	const glm::vec3 translation = mc2::math::getTranslation(shapeToWorld);
+	return glm::vec3(-translation.x,translation.z,translation.y);
+}
 
+//-------------------------------------------------------------------------------
+glm::vec3 TG_MultiShape::GetTransformedNodePosition (const char *nodeId)
+{
 	long i=0;
 
-	Stuff::Vector3D result;
+	glm::vec3 result;
 	result.x = result.y = result.z = 0.0f;
 	
 	for (i=0;i<numTG_Shapes;i++)
@@ -1088,11 +1086,7 @@ Stuff::Vector3D TG_MultiShape::GetTransformedNodePosition (Stuff::Point3D *pos, 
 		// This thing may not have updated itself this turn yet!!!
 		if (S_stricmp(listOfShapes[i].node->myType->getNodeId(),nodeId) == 0)
 		{
-			result.x = -listOfShapes[i].shapeToWorld.entries[3];
-			result.z = listOfShapes[i].shapeToWorld.entries[7];
-			result.y = listOfShapes[i].shapeToWorld.entries[11];
-			
-			return result;
+			return nodePosition(listOfShapes[i].shapeToWorld);
 		}
 	}
 	
@@ -1100,28 +1094,14 @@ Stuff::Vector3D TG_MultiShape::GetTransformedNodePosition (Stuff::Point3D *pos, 
 }
 
 //-------------------------------------------------------------------------------
-Stuff::Vector3D TG_MultiShape::GetTransformedNodePosition (Stuff::Point3D *pos, Stuff::UnitQuaternion *rot, long nodeId)
+glm::vec3 TG_MultiShape::GetTransformedNodePosition (long nodeId)
 {
-	Stuff::LinearMatrix4D 	shapeOrigin;
-	Stuff::LinearMatrix4D 	localShapeOrigin;
-//	Stuff::LinearMatrix4D 	invShapeOrigin;
-	
-	shapeOrigin.BuildRotation(*rot);
-	shapeOrigin.BuildTranslation(*pos);
-//	invShapeOrigin.Invert(shapeOrigin);
-	
-	Stuff::EulerAngles angles(*rot);
-
-	Stuff::Vector3D result;
+	glm::vec3 result;
 	result.x = result.y = result.z = 0.0f;
 	
 	if ((nodeId >= 0) && (nodeId < numTG_Shapes))
 	{
-		result.x = -listOfShapes[nodeId].shapeToWorld.entries[3];
-		result.z = listOfShapes[nodeId].shapeToWorld.entries[7];
-		result.y = listOfShapes[nodeId].shapeToWorld.entries[11];
-			
-		return result;
+		return nodePosition(listOfShapes[nodeId].shapeToWorld);
 	}
 	
 	return result;
@@ -1141,9 +1121,9 @@ void TG_MultiShape::GatherLightsForShape(const int shape_index, TG_HWLights& lig
 		if ((TG_Shape::s_listOfLights[iLight] != NULL) && (TG_Shape::s_listOfLights[iLight]->active))
 		{
 
-            Stuff::LinearMatrix4D light2shape;
-            light2shape.Multiply(TG_Shape::s_listOfLights[iLight]->lightToWorld, sh->worldToShape);
-            memcpy(lights.lightToShape[num_lights], (const float*)light2shape, sizeof(light2shape.entries));
+            glm::mat4 light2shape;
+            light2shape = mc2::math::multiplyAffine(TG_Shape::s_listOfLights[iLight]->lightToWorld, sh->worldToShape);
+            memcpy(lights.lightToShape[num_lights], &light2shape[0][0], 12 * sizeof(float));
 
             const DWORD type = TG_Shape::s_listOfLights[iLight]->lightType;
             lights.lightDir[num_lights][3] = (float)type;
@@ -1157,8 +1137,8 @@ void TG_MultiShape::GatherLightsForShape(const int shape_index, TG_HWLights& lig
                 case TG_LIGHT_INFINITEWITHFALLOFF:
                     {
                         // TODO: just do in shader
-                        Stuff::UnitVector3D uVec;
-                        light2shape.GetLocalForwardInWorld(&uVec);
+                        glm::vec3 uVec;
+                        uVec = mc2::math::localForwardInWorld(light2shape);
                         lights.lightDir[num_lights][0] = uVec.x;
                         lights.lightDir[num_lights][1] = uVec.y;
                         lights.lightDir[num_lights][2] = uVec.z;
@@ -1173,11 +1153,11 @@ void TG_MultiShape::GatherLightsForShape(const int shape_index, TG_HWLights& lig
                 case TG_LIGHT_POINT:
                     {
                         {
-                            Stuff::Point3D lightPos;
+                            glm::vec3 lightPos;
                             lightPos = TG_Shape::s_listOfLights[iLight]->direction;
 
-                            Stuff::Point3D shapePosition;
-                            shapePosition = sh->shapeToWorld;
+                            glm::vec3 shapePosition;
+                            shapePosition = mc2::math::getTranslation(sh->shapeToWorld);
 
                             shapePosition -= lightPos;
                             shapePosition.y = 0.0f;
@@ -1198,11 +1178,11 @@ void TG_MultiShape::GatherLightsForShape(const int shape_index, TG_HWLights& lig
                     {
                         if (TG_Shape::s_listOfLights[iLight] != NULL)
                         {
-                            Stuff::Point3D lightPos;
+                            glm::vec3 lightPos;
                             lightPos = TG_Shape::s_listOfLights[iLight]->direction;
 
-                            Stuff::Point3D shapePosition;
-                            shapePosition = sh->shapeToWorld;
+                            glm::vec3 shapePosition;
+                            shapePosition = mc2::math::getTranslation(sh->shapeToWorld);
 
                             shapePosition -= lightPos;
                             shapePosition.y = 0.0f;
@@ -1221,11 +1201,11 @@ void TG_MultiShape::GatherLightsForShape(const int shape_index, TG_HWLights& lig
 
                 case TG_LIGHT_SPOT:
                     {
-                        Stuff::Point3D lightPos;
+                        glm::vec3 lightPos;
                         lightPos = TG_Shape::s_listOfLights[iLight]->direction;
 
-                        Stuff::Point3D shapePosition;
-                        shapePosition = sh->shapeToWorld;
+                        glm::vec3 shapePosition;
+                        shapePosition = mc2::math::getTranslation(sh->shapeToWorld);
 
                         shapePosition -= lightPos;
                         shapePosition.y = 0.0f;
@@ -1235,7 +1215,7 @@ void TG_MultiShape::GatherLightsForShape(const int shape_index, TG_HWLights& lig
                         lights.lightDir[num_lights][2] = shapePosition.z;
 
                         lightPos = TG_Shape::s_listOfLights[iLight]->spotDir;
-                        shapePosition = sh->shapeToWorld;
+                        shapePosition = mc2::math::getTranslation(sh->shapeToWorld);
 
                         shapePosition -= lightPos;
                         shapePosition.y = 0.0f;
@@ -1261,7 +1241,6 @@ void TG_MultiShape::GatherLightsForShape(const int shape_index, TG_HWLights& lig
 }
 #endif
 
-Stuff::UnitQuaternion moveem;
 //-------------------------------------------------------------------------------
 //This function does the actual transform math, clip checks and lighting math.
 //The matrices passed in are the translation/rotation matrix for the shape and
@@ -1279,7 +1258,7 @@ __int64 MCTimeAnimationandMatrix	= 0;
 __int64 MCTimePerShapeTransform		= 0;
 #endif
 
-long TG_MultiShape::TransformMultiShape (Stuff::Point3D *pos, Stuff::UnitQuaternion *rot)
+long TG_MultiShape::TransformMultiShape (const glm::vec3 &pos, const glm::quat &rot)
 {
     //Profile T&L so I can break out GameLogic from T&L
 #ifdef LAB_ONLY
@@ -1290,18 +1269,13 @@ long TG_MultiShape::TransformMultiShape (Stuff::Point3D *pos, Stuff::UnitQuatern
     static const int benchId = gos_BenchStageId("shape_xform");
     gos_BenchStageStart(benchId);
 
-    Stuff::LinearMatrix4D 	shapeOrigin;
-    Stuff::LinearMatrix4D	shadowOrigin;
-    Stuff::LinearMatrix4D 	localShapeOrigin;
+    glm::mat4 	shapeOrigin;
+    glm::mat4 	localShapeOrigin;
 
-    shapeOrigin.BuildRotation(*rot);
-    shapeOrigin.BuildTranslation(*pos);
+    mc2::math::buildRotation(shapeOrigin, rot);
+    mc2::math::buildTranslation(shapeOrigin, pos);
 
-    Stuff::EulerAngles angles(*rot);
-    yawRotation = angles.yaw;
-
-    shadowOrigin.BuildRotation(Stuff::EulerAngles(-angles.pitch,0.0f,0.0f));
-    shadowOrigin.BuildTranslation(*pos);
+    yawRotation = mc2::math::eulerFromQuat(rot).yaw;
 
     //-----------------------------------------------------------------
     // Callers pass every light in the world, and lighting and shadows
@@ -1323,8 +1297,8 @@ long TG_MultiShape::TransformMultiShape (Stuff::Point3D *pos, Stuff::UnitQuatern
             if (light && light->active &&
                 ((light->lightType == TG_LIGHT_POINT) || (light->lightType == TG_LIGHT_SPOT)))
             {
-                const float dx = pos->x - light->direction.x;
-                const float dz = pos->z - light->direction.z;
+                const float dx = pos.x - light->direction.x;
+                const float dz = pos.z - light->direction.z;
                 const float maxDist = light->farDistance + reach;
                 if ((dx * dx + dz * dz) >= (maxDist * maxDist))
                     continue;
@@ -1336,11 +1310,11 @@ long TG_MultiShape::TransformMultiShape (Stuff::Point3D *pos, Stuff::UnitQuatern
     }
 
     long i=0;
-    Stuff::Point3D camPosition;
-    camPosition = *TG_Shape::s_cameraOrigin;
+    glm::vec3 camPosition;
+    camPosition = mc2::math::getTranslation(*TG_Shape::s_cameraOrigin);
 
-    Stuff::Matrix4D  shapeToClip, rootShapeToClip;
-    Stuff::Point3D backFacePoint;
+    glm::mat4  shapeToClip;
+    glm::vec3 backFacePoint;
 
     TG_ShapeRecPtr childChain[MAX_NODES];
 
@@ -1376,8 +1350,6 @@ long TG_MultiShape::TransformMultiShape (Stuff::Point3D *pos, Stuff::UnitQuatern
 
         long fNum = float2long(frameNum);
 
-        Stuff::Point3D zero;
-        zero.x = zero.y = zero.z = 0.0f;
         for (int j=curChild;j>=0;j--)
         {
             if (childChain[j]->calcedThisFrame != turn)
@@ -1391,7 +1363,7 @@ long TG_MultiShape::TransformMultiShape (Stuff::Point3D *pos, Stuff::UnitQuatern
                     {
                         //--------------------------------------
                         // Slerp between current and next frame
-                        Stuff::UnitQuaternion slerpQuat;
+                        glm::quat slerpQuat;
                         slerpQuat.x = slerpQuat.y = slerpQuat.z = 0.0f;
                         slerpQuat.w = 1.0f;
 
@@ -1401,7 +1373,7 @@ long TG_MultiShape::TransformMultiShape (Stuff::Point3D *pos, Stuff::UnitQuatern
                         //--------------------------------------
                         //First Apply Animation to this local piece of heirarchy.
                         // If piece had base rotation, apply it.  Otherwise, no.
-                        Stuff::UnitQuaternion totalRotation = slerpQuat;
+                        glm::quat totalRotation = slerpQuat;
                         if ((childChain[j]->baseRotation.w == 1.0f) && 
                                 (childChain[j]->baseRotation.x == 0.0f) &&
                                 (childChain[j]->baseRotation.y == 0.0f) && 
@@ -1410,36 +1382,36 @@ long TG_MultiShape::TransformMultiShape (Stuff::Point3D *pos, Stuff::UnitQuatern
                         }
                         else
                         {
-                            totalRotation.Multiply(slerpQuat,childChain[j]->baseRotation);
-                            totalRotation.Normalize();
+                            totalRotation = mc2::math::composeQuat(slerpQuat,childChain[j]->baseRotation);
+                            mc2::math::normalizeQuat(totalRotation);
                         }
 
-                        localShapeOrigin.BuildRotation(totalRotation);
+                        mc2::math::buildRotation(localShapeOrigin, totalRotation);
 
                         if (childChain[j]->currentAnimation->pos)
-                            localShapeOrigin.BuildTranslation(childChain[j]->currentAnimation->pos[fNum]);		//SPECIAL.  ROOT HAS ITS OWN OFFSETS!
+                            mc2::math::buildTranslation(localShapeOrigin, childChain[j]->currentAnimation->pos[fNum]);		//SPECIAL.  ROOT HAS ITS OWN OFFSETS!
                         else
-                            localShapeOrigin.BuildTranslation(childChain[j]->node->myType->GetNodeCenter());
+                            mc2::math::buildTranslation(localShapeOrigin, childChain[j]->node->myType->GetNodeCenter());
 
                         childChain[j]->localShapeToWorld = localShapeOrigin;
 
                         //------------------------------------------------------------------
                         //Then move the piece of the heirarchy into the frame of the parent
-                        childChain[j]->shapeToWorld.Multiply(childChain[j]->localShapeToWorld,shapeOrigin);
+                        childChain[j]->shapeToWorld = mc2::math::multiplyAffine(childChain[j]->localShapeToWorld, shapeOrigin);
 
-                        mc2::math::invert(childChain[j]->worldToShape, childChain[j]->shapeToWorld);
+                        childChain[j]->worldToShape = glm::inverse(childChain[j]->shapeToWorld);
                         childChain[j]->calcedThisFrame = turn;
                     }
                     else
                     {
-                        localShapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-                        localShapeOrigin.BuildTranslation(childChain[j]->node->myType->GetNodeCenter());
+                        mc2::math::buildRotation(localShapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+                        mc2::math::buildTranslation(localShapeOrigin, childChain[j]->node->myType->GetNodeCenter());
 
                         childChain[j]->localShapeToWorld = localShapeOrigin;
 
-                        childChain[j]->shapeToWorld.Multiply(childChain[j]->localShapeToWorld,shapeOrigin);
+                        childChain[j]->shapeToWorld = mc2::math::multiplyAffine(childChain[j]->localShapeToWorld, shapeOrigin);
 
-                        mc2::math::invert(childChain[j]->worldToShape, childChain[j]->shapeToWorld);
+                        childChain[j]->worldToShape = glm::inverse(childChain[j]->shapeToWorld);
                         childChain[j]->calcedThisFrame = turn;
                     }
                 }
@@ -1451,7 +1423,7 @@ long TG_MultiShape::TransformMultiShape (Stuff::Point3D *pos, Stuff::UnitQuatern
                     {
                         //--------------------------------------
                         // Slerp between current and next frame
-                        Stuff::UnitQuaternion slerpQuat;
+                        glm::quat slerpQuat;
                         slerpQuat.x = slerpQuat.y = slerpQuat.z = 0.0f;
                         slerpQuat.w = 1.0f;
 
@@ -1461,7 +1433,7 @@ long TG_MultiShape::TransformMultiShape (Stuff::Point3D *pos, Stuff::UnitQuatern
                         //--------------------------------------
                         //First Apply Animation to this local piece of heirarchy.
                         // If piece had base rotation, apply it.  Otherwise, no.
-                        Stuff::UnitQuaternion totalRotation = slerpQuat;
+                        glm::quat totalRotation = slerpQuat;
                         if ((childChain[j]->baseRotation.w == 1.0f) && 
                                 (childChain[j]->baseRotation.x == 0.0f) &&
                                 (childChain[j]->baseRotation.y == 0.0f) && 
@@ -1470,28 +1442,28 @@ long TG_MultiShape::TransformMultiShape (Stuff::Point3D *pos, Stuff::UnitQuatern
                         }
                         else
                         {
-                            totalRotation.Multiply(slerpQuat,childChain[j]->baseRotation);
-                            totalRotation.Normalize();
+                            totalRotation = mc2::math::composeQuat(slerpQuat,childChain[j]->baseRotation);
+                            mc2::math::normalizeQuat(totalRotation);
                         }
 
-                        localShapeOrigin.BuildRotation(totalRotation);
+                        mc2::math::buildRotation(localShapeOrigin, totalRotation);
 
                         if (childChain[j]->currentAnimation->pos)
-                            localShapeOrigin.BuildTranslation(childChain[j]->currentAnimation->pos[fNum]);
+                            mc2::math::buildTranslation(localShapeOrigin, childChain[j]->currentAnimation->pos[fNum]);
                         else
-                            localShapeOrigin.BuildTranslation(childChain[j]->node->myType->GetRelativeNodeCenter());
+                            mc2::math::buildTranslation(localShapeOrigin, childChain[j]->node->myType->GetRelativeNodeCenter());
 
                         childChain[j]->localShapeToWorld = localShapeOrigin;
 
                         //------------------------------------------------------------------
                         //Then move the piece of the heirarchy into the frame of the parent
-                        childChain[j]->localShapeToWorld.Multiply(localShapeOrigin,childChain[j+1]->localShapeToWorld);
+                        childChain[j]->localShapeToWorld = mc2::math::multiplyAffine(localShapeOrigin, childChain[j+1]->localShapeToWorld);
 
                         //------------------------------------------------------------------
                         // Then deal with global translation.
-                        childChain[j]->shapeToWorld.Multiply(childChain[j]->localShapeToWorld,shapeOrigin);
+                        childChain[j]->shapeToWorld = mc2::math::multiplyAffine(childChain[j]->localShapeToWorld, shapeOrigin);
 
-                        mc2::math::invert(childChain[j]->worldToShape, childChain[j]->shapeToWorld);
+                        childChain[j]->worldToShape = glm::inverse(childChain[j]->shapeToWorld);
                         childChain[j]->calcedThisFrame = turn;
                     }
                     else
@@ -1500,22 +1472,22 @@ long TG_MultiShape::TransformMultiShape (Stuff::Point3D *pos, Stuff::UnitQuatern
                         // NO Animation if we are here.
                         //
                         // Apply Base Rotation.  If it is Zero, no problem!
-                        Stuff::UnitQuaternion totalRotation = childChain[j]->baseRotation;
-                        localShapeOrigin.BuildRotation(totalRotation);
-                        localShapeOrigin.BuildTranslation(childChain[j]->node->myType->GetRelativeNodeCenter());
+                        glm::quat totalRotation = childChain[j]->baseRotation;
+                        mc2::math::buildRotation(localShapeOrigin, totalRotation);
+                        mc2::math::buildTranslation(localShapeOrigin, childChain[j]->node->myType->GetRelativeNodeCenter());
 
                         childChain[j]->localShapeToWorld = localShapeOrigin;
 
                         //------------------------------------------------------------------
                         //Then move the piece of the heirarchy into the frame of the parent
                         localShapeOrigin = childChain[j]->localShapeToWorld;
-                        childChain[j]->localShapeToWorld.Multiply(localShapeOrigin,childChain[j+1]->localShapeToWorld);
+                        childChain[j]->localShapeToWorld = mc2::math::multiplyAffine(localShapeOrigin, childChain[j+1]->localShapeToWorld);
 
                         //------------------------------------------------------------------
                         // Then deal with global translation.
-                        childChain[j]->shapeToWorld.Multiply(childChain[j]->localShapeToWorld,shapeOrigin);
+                        childChain[j]->shapeToWorld = mc2::math::multiplyAffine(childChain[j]->localShapeToWorld, shapeOrigin);
 
-                        mc2::math::invert(childChain[j]->worldToShape, childChain[j]->shapeToWorld);
+                        childChain[j]->worldToShape = glm::inverse(childChain[j]->shapeToWorld);
                         childChain[j]->calcedThisFrame = turn;
                     }
                 }
@@ -1544,9 +1516,9 @@ long TG_MultiShape::TransformMultiShape (Stuff::Point3D *pos, Stuff::UnitQuatern
                                 {
                                     if (TG_Shape::s_listOfLights[iLight] != NULL)
                                     {
-                                        TG_Shape::s_lightToShape[iLight].Multiply(TG_Shape::s_listOfLights[iLight]->lightToWorld,listOfShapes[i].worldToShape);
-                                        Stuff::UnitVector3D uVec;
-                                        TG_Shape::s_lightToShape[iLight].GetLocalForwardInWorld(&uVec);
+                                        TG_Shape::s_lightToShape[iLight] = mc2::math::multiplyAffine(TG_Shape::s_listOfLights[iLight]->lightToWorld, listOfShapes[i].worldToShape);
+                                        glm::vec3 uVec;
+                                        uVec = mc2::math::localForwardInWorld(TG_Shape::s_lightToShape[iLight]);
                                         TG_Shape::s_lightDir[iLight] = uVec;
 
                                         if (listOfShapes[i].parentNode == NULL)
@@ -1563,9 +1535,9 @@ long TG_MultiShape::TransformMultiShape (Stuff::Point3D *pos, Stuff::UnitQuatern
                                 {
                                     if (TG_Shape::s_listOfLights[iLight] != NULL)
                                     {
-                                        TG_Shape::s_lightToShape[iLight].Multiply(TG_Shape::s_listOfLights[iLight]->lightToWorld,listOfShapes[i].worldToShape);
-                                        Stuff::UnitVector3D uVec;
-                                        TG_Shape::s_lightToShape[iLight].GetLocalForwardInWorld(&uVec);
+                                        TG_Shape::s_lightToShape[iLight] = mc2::math::multiplyAffine(TG_Shape::s_listOfLights[iLight]->lightToWorld, listOfShapes[i].worldToShape);
+                                        glm::vec3 uVec;
+                                        uVec = mc2::math::localForwardInWorld(TG_Shape::s_lightToShape[iLight]);
                                         TG_Shape::s_lightDir[iLight] = uVec;
 
                                         if (listOfShapes[i].parentNode == NULL)
@@ -1580,11 +1552,11 @@ long TG_MultiShape::TransformMultiShape (Stuff::Point3D *pos, Stuff::UnitQuatern
                                 {
                                     if (TG_Shape::s_listOfLights[iLight] != NULL)
                                     {
-                                        Stuff::Point3D lightPos;
+                                        glm::vec3 lightPos;
                                         lightPos = TG_Shape::s_listOfLights[iLight]->direction;
 
-                                        Stuff::Point3D shapePosition;
-                                        shapePosition = listOfShapes[i].shapeToWorld;
+                                        glm::vec3 shapePosition;
+                                        shapePosition = mc2::math::getTranslation(listOfShapes[i].shapeToWorld);
 
                                         shapePosition -= lightPos;
                                         shapePosition.y = 0.0f;
@@ -1604,11 +1576,11 @@ long TG_MultiShape::TransformMultiShape (Stuff::Point3D *pos, Stuff::UnitQuatern
                                 {
                                     if (TG_Shape::s_listOfLights[iLight] != NULL)
                                     {
-                                        Stuff::Point3D lightPos;
+                                        glm::vec3 lightPos;
                                         lightPos = TG_Shape::s_listOfLights[iLight]->direction;
 
-                                        Stuff::Point3D shapePosition;
-                                        shapePosition = listOfShapes[i].shapeToWorld;
+                                        glm::vec3 shapePosition;
+                                        shapePosition = mc2::math::getTranslation(listOfShapes[i].shapeToWorld);
 
                                         shapePosition -= lightPos;
                                         shapePosition.y = 0.0f;
@@ -1626,11 +1598,11 @@ long TG_MultiShape::TransformMultiShape (Stuff::Point3D *pos, Stuff::UnitQuatern
                                 {
                                     if (TG_Shape::s_listOfLights[iLight] != NULL)
                                     {
-                                        Stuff::Point3D lightPos;
+                                        glm::vec3 lightPos;
                                         lightPos = TG_Shape::s_listOfLights[iLight]->direction;
 
-                                        Stuff::Point3D shapePosition;
-                                        shapePosition = listOfShapes[i].shapeToWorld;
+                                        glm::vec3 shapePosition;
+                                        shapePosition = mc2::math::getTranslation(listOfShapes[i].shapeToWorld);
 
                                         shapePosition -= lightPos;
                                         shapePosition.y = 0.0f;
@@ -1639,7 +1611,7 @@ long TG_MultiShape::TransformMultiShape (Stuff::Point3D *pos, Stuff::UnitQuatern
                                         //	RotateLight(TG_Shape::s_lightDir[iLight],-angles.yaw);
 
                                         lightPos = TG_Shape::s_listOfLights[iLight]->spotDir;
-                                        shapePosition = listOfShapes[i].shapeToWorld;
+                                        shapePosition = mc2::math::getTranslation(listOfShapes[i].shapeToWorld);
 
                                         shapePosition -= lightPos;
                                         shapePosition.y = 0.0f;
@@ -1660,8 +1632,8 @@ long TG_MultiShape::TransformMultiShape (Stuff::Point3D *pos, Stuff::UnitQuatern
             }
         }
 
-        shapeToClip.Multiply(listOfShapes[i].shapeToWorld,TG_Shape::s_worldToClip);
-        backFacePoint.Multiply(camPosition,listOfShapes[i].worldToShape);
+        shapeToClip = mc2::math::multiplyAffineFull(listOfShapes[i].shapeToWorld, TG_Shape::s_worldToClip);
+        backFacePoint = mc2::math::transformPoint(camPosition, listOfShapes[i].worldToShape);
 
 #ifdef LAB_ONLY
         x=GetCycles()-x;
@@ -1673,7 +1645,7 @@ long TG_MultiShape::TransformMultiShape (Stuff::Point3D *pos, Stuff::UnitQuatern
 
         if (useShadows && d_useShadows)
         {
-            listOfShapes[i].node->MultiTransformShadows(pos, &(listOfShapes[i].shapeToWorld),yawRotation);
+            listOfShapes[i].node->MultiTransformShadows(&pos, &(listOfShapes[i].shapeToWorld),yawRotation);
         }
 
 #ifdef LAB_ONLY
@@ -1717,11 +1689,10 @@ void TG_MultiShape::Render (bool refreshTextures, float forceZ)
 				}
 			}
 
-			Stuff::Matrix4D  shapeToClip;
-			shapeToClip.Multiply(listOfShapes[i].shapeToWorld, TG_Shape::s_worldToClip);
+			glm::mat4  shapeToClip;
+			shapeToClip = mc2::math::multiplyAffineFull(listOfShapes[i].shapeToWorld, TG_Shape::s_worldToClip);
 		
-            Stuff::Matrix4D shape2world(listOfShapes[i].shapeToWorld);
-			listOfShapes[i].node->Render(forceZ,isHudElement,alphaValue,isClamped, &shapeToClip, &shape2world, isMarker);
+			listOfShapes[i].node->Render(forceZ,isHudElement,alphaValue,isClamped, &shapeToClip, &listOfShapes[i].shapeToWorld, isMarker);
 		}
 	}
 }	
@@ -1778,8 +1749,6 @@ void TG_MultiShape::StopUsing (const char *nodeName)
 			childChain[curChild] = childChain[curChild-1]->parentNode;
 		}
 
-		Stuff::Point3D zero;
-		zero.x = zero.y = zero.z = 0.0f;
 		for (long j=curChild;j>=0;j--)
 		{
 			if (S_stricmp(childChain[j]->node->getNodeName(),nodeName) == 0)
@@ -1826,8 +1795,6 @@ TG_MultiShapePtr TG_MultiShape::Detach (const char *nodeName)
 			childChain[curChild] = childChain[curChild-1]->parentNode;
 		}
 
-		Stuff::Point3D zero;
-		zero.x = zero.y = zero.z = 0.0f;
 		for (long j=curChild;j>=0;j--)
 		{
 			if (S_stricmp(childChain[j]->node->getNodeName(),nodeName) == 0)
@@ -1961,8 +1928,6 @@ bool TG_MultiShape::isChildOf (const char *nodeName, const char* parentName)
 			childChain[curChild] = childChain[curChild-1]->parentNode;
 		}
 
-		Stuff::Point3D zero;
-		zero.x = zero.y = zero.z = 0.0f;
 		for (long j=curChild;j>=0;j--)
 		{
 			if (S_stricmp(childChain[j]->node->getNodeName(),parentName) == 0)
@@ -2003,20 +1968,20 @@ void _TG_Animation::SaveBinaryCopy (File *binFile)
 		binFile->writeFloat(tickRate);
 		
 		if (quat)
-			binFile->writeInt(sizeof(Stuff::UnitQuaternion) * numFrames);
+			binFile->writeInt(sizeof(glm::quat) * numFrames);
 		else
 			binFile->writeInt(0);
 			
 		if (pos)
-			binFile->writeInt(sizeof(Stuff::Point3D) * numFrames);
+			binFile->writeInt(sizeof(glm::vec3) * numFrames);
 		else
 			binFile->writeInt(0);
 		
 		if (quat)
-			binFile->write((MemoryPtr)quat,sizeof(Stuff::UnitQuaternion) * numFrames);
+			binFile->write((MemoryPtr)quat,sizeof(glm::quat) * numFrames);
 			
 		if (pos)
-			binFile->write((MemoryPtr)pos,sizeof(Stuff::Point3D) * numFrames);
+			binFile->write((MemoryPtr)pos,sizeof(glm::vec3) * numFrames);
 	}
 }
 
@@ -2036,10 +2001,10 @@ void _TG_Animation::LoadBinaryCopy (File *binFile)
 	{
 		// The byte count and the frame count are separate fields of the .agl:
 		// allocate for the larger, so the read cannot pass the end.
-		size_t quatSize = sizeof(Stuff::UnitQuaternion) * numFrames;
+		size_t quatSize = sizeof(glm::quat) * numFrames;
 		if ((size_t)quatRAM > quatSize)
 			quatSize = (size_t)quatRAM;
-		quat = (Stuff::UnitQuaternion *)malloc(quatSize); 
+		quat = (glm::quat *)malloc(quatSize);
 		binFile->read((MemoryPtr)quat,quatRAM);	
 	}
 	else
@@ -2049,10 +2014,10 @@ void _TG_Animation::LoadBinaryCopy (File *binFile)
 	{
 		// The byte count and the frame count are separate fields of the .agl:
 		// allocate for the larger, so the read cannot pass the end.
-		size_t posSize = sizeof(Stuff::Point3D) * numFrames;
+		size_t posSize = sizeof(glm::vec3) * numFrames;
 		if ((size_t)posRAM > posSize)
 			posSize = (size_t)posRAM;
-		pos = (Stuff::Point3D *)malloc(posSize); 
+		pos = (glm::vec3 *)malloc(posSize);
 		binFile->read((MemoryPtr)pos,posRAM);	
 	}
 	else
@@ -2375,7 +2340,7 @@ long TG_AnimateShape::LoadTGMultiShapeAnimationFromASE (const char *fileName, TG
 		
 						//-----------------------------------------------------------
 						// We have positional data at least.  Store everything off.
-						listOfAnimation[i].pos = (Stuff::Point3D *)malloc(sizeof(Stuff::Point3D) * numFrames);
+						listOfAnimation[i].pos = (glm::vec3 *)malloc(sizeof(glm::vec3) * numFrames);
 		
 						strcpy(listOfAnimation[i].nodeId,nodeId);
 						listOfAnimation[i].numFrames = numFrames;
@@ -2383,7 +2348,7 @@ long TG_AnimateShape::LoadTGMultiShapeAnimationFromASE (const char *fileName, TG
 						listOfAnimation[i].tickRate = tickRate;
 						listOfAnimation[i].shapeId = 0xffffffff;
 		
-						Stuff::Point3D thisOffset = shape->GetNodeCenter(i);
+						glm::vec3 thisOffset = shape->GetNodeCenter(i);
 		
 						char LineData[1024];
 						GetNextLine(animScan,LineData);
@@ -2447,7 +2412,7 @@ long TG_AnimateShape::LoadTGMultiShapeAnimationFromASE (const char *fileName, TG
 		
 						//-----------------------------------------------------------
 						// We have rotational data at least.  Store everything off.
-						listOfAnimation[i].quat = (Stuff::UnitQuaternion *)malloc(sizeof(Stuff::UnitQuaternion) * numFrames);
+						listOfAnimation[i].quat = (glm::quat *)malloc(sizeof(glm::quat) * numFrames);
 						gosASSERT(listOfAnimation[i].quat != NULL);
 		
 						//-------------------------------------------
@@ -2467,7 +2432,7 @@ long TG_AnimateShape::LoadTGMultiShapeAnimationFromASE (const char *fileName, TG
 							sprintf(nodeName,"%s %d",ASE_ANIM_ROT_SAMPLE,(int)timeStamp);
 							scanData = strstr(LineData,nodeName);
 		
-							Stuff::UnitQuaternion thisFrame;
+							glm::quat thisFrame;
 	
 							float b=0.0f,c=0.0f,d=0.0f,phi=0.0f;
 		
@@ -2512,14 +2477,14 @@ long TG_AnimateShape::LoadTGMultiShapeAnimationFromASE (const char *fileName, TG
 		
 							if (!j)
 							{
-								thisFrame.Normalize();
+								mc2::math::normalizeQuat(thisFrame);
 								listOfAnimation[i].quat[j] = thisFrame;
 							}
 							else
 							{
-								thisFrame.Normalize();
-								listOfAnimation[i].quat[j].Multiply(listOfAnimation[i].quat[j-1],thisFrame);
-								listOfAnimation[i].quat[j].Normalize();
+								mc2::math::normalizeQuat(thisFrame);
+								listOfAnimation[i].quat[j] = mc2::math::composeQuat(listOfAnimation[i].quat[j-1],thisFrame);
+								mc2::math::normalizeQuat(listOfAnimation[i].quat[j]);
 							}
 		
 							timeStamp += tickRate;

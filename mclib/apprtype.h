@@ -27,6 +27,7 @@
 #endif
 
 #include<stuff/stuffheaders.hpp>
+#include"math/mc2_xform.h"
 
 //---------------------------------------------------------------------------
 // Macro definitions
@@ -49,8 +50,8 @@ class AppearanceType
 
 		char 				*name;				//Appearance Base FileName.
 	
-		Stuff::Vector3D		typeUpperLeft;		//For Designer defined extents of objects
-		Stuff::Vector3D		typeLowerRight;		//For Designer defined extents of objects
+		glm::vec3		typeUpperLeft;		//For Designer defined extents of objects
+		glm::vec3		typeLowerRight;		//For Designer defined extents of objects
 
 		float				boundsUpperLeftX;
 		float				boundsUpperLeftY;
@@ -72,8 +73,8 @@ class AppearanceType
 
 			name = NULL;
 
-			typeUpperLeft.Zero();
-			typeLowerRight.Zero();
+			typeUpperLeft = glm::vec3(0.0f);
+			typeLowerRight = glm::vec3(0.0f);
 			designerTypeBounds = false;
 			boundsUpperLeftX = boundsUpperLeftY = 0.0f;
 			boundsLowerRightX = boundsLowerRightY = 0.0f;

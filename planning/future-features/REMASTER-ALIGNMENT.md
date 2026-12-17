@@ -16,14 +16,14 @@ Status: in progress; the table below is the summary (updated 2026-12-14). Writte
 | 7 Settings | landed (docs) | #215 | |
 | 8 C++ standard | C++20 landed; C++23 not started | #212, #217 | |
 | 9 SDL3 | landed; hardware checks not run | #219, #234 | |
-| 10 Stuff to glm | G1 to G4 and fused multiply-add off (#247) landed; G5a (MLR and gosFX) in review | | #241, #242, #247, #252, #274, #283 |
+| 10 Stuff to glm | G1 to G4, fused multiply-add off (#247), G5a (MLR and gosFX), G5b (the model layer, `tgl` and `msl`), G5c (the actors), G5d (the rest of `mclib` and `code/`) and G6 (the Stuff types deleted) landed | #241, #242, #247, #252, #274, #283, #289, #293, #295, #297 | optional cleanups only (`STUFF-TO-GLM.md`, "Left after G6") |
 | 11 Modernisations | ratchet, gates, logging and all six heap slices landed | #218, #221, #222, #223, #228, #229, #238, #239, #240, #243, #244, #245 | |
 | 12 Tests | landed: five batches, the MC2X map limit fix, the gameplay fixes (seven fixed, difficulty kept) and the capture-or-destroy failure conditions; no bugs left open (`REMASTER-TESTS.md`) | #220, #225, #233, #237, #248, #249, #266 | |
 | 13 File splits | all five splits in review as stacked PRs (`FILE-SPLITS.md`) | | #272, #273, #275, #276, #277 |
 | 14 Pure-logic headers | landed (taken as MIT under their `LICENSES.md`) | #232 | |
 | 15 30 Hz tick | not started | | |
-| 16 Battle Value, rules, Magic AI | Magic AI, spec, mech-bay Battle Value, the rules core, the live AI / C-Bill / salvage rules, the saved brain library, pilot skill weight, called shots, damage and weapon ranges landed; the heat knobs need alpha-strike heat (not ported); the rules screen with item 17 | #230, #231, #235, #250, #264, #269, #282, #286 | |
-| 17 ImGui | the overlay (`gos_overlay`) in review; then the GAME RULES screen on it | | #288 |
+| 16 Battle Value, rules, Magic AI | Magic AI, spec, mech-bay Battle Value, the rules core, the live AI / C-Bill / salvage rules, the saved brain library, pilot skill weight, called shots, damage and weapon ranges landed; the heat knobs need alpha-strike heat (not ported); the GAME RULES screen in review | #230, #231, #235, #250, #264, #269, #282, #286 | |
+| 17 ImGui | the overlay (`gos_overlay`) in review, and the GAME RULES screen on it | | #288, #291 |
 | 18 KTX2 and glTF | not started | | |
 | 19 Movies, crash reporter, editors | not started | | |
 
@@ -174,10 +174,14 @@ or layout around it move towards theirs.
     `Normal3D`, `YawPitchRange`, `ExtentBox`, `Sphere` and `Plane` gone
     (S5.6, S5.7, S5.9 to S5.16), with the 25 legacy self-checks; the
     survivors are `mc2::math` types with the Stuff bodies verbatim;
-    checksums unchanged. G5a (#283, in review): MLR and gosFX on glm,
+    checksums unchanged. G5a (#283, landed): MLR and gosFX on glm,
     from the remaster's patches with exact helpers wherever plain glm
-    rounds differently; checksums and screenshots unchanged. Next: G5b,
-    the rest of `mclib`.
+    rounds differently; checksums and screenshots unchanged. G5b (#289,
+    landed): the model layer (`tgl`, `msl`) on glm. G5c (#293, landed):
+    the actors' own math (mechs, vehicles, buildings, trees). G5d (#295,
+    landed): the last vectors and matrices, in `mclib` and `code/`. G6
+    (#297, landed): the Stuff math types leave the engine and stay only
+    as the identity test's reference.
 11. **Smaller modernisations** (M each): the engine heap replaced by the C
     runtime allocator and standard containers; one `std::format` logging
     facade; `MC2_*` environment switches as their typed gate table

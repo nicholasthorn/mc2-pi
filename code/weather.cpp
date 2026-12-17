@@ -256,7 +256,7 @@ void Weather::update (void)
 	
 	if (rainLevel > 0.0f)
 	{
-   		Stuff::Vector3D startPos = eye->getPosition();
+   		glm::vec3 startPos = eye->getPosition();
 		startPos.z += BASE_RAIN_HEIGHT;
    		float currentElevation = land->getTerrainElevation(startPos);
 		
@@ -400,12 +400,12 @@ void Weather::update (void)
 				// Must put the new raindrops into service.
 				for (long i=currentRainDrops;i<newRainDrops;i++)
 				{
-					Stuff::Vector3D positionOffset;
+					glm::vec3 positionOffset;
 					positionOffset.x = RandomNumber(BASE_RAIN_RANDOM_POS_FACTOR * 2) - BASE_RAIN_RANDOM_POS_FACTOR;
 					positionOffset.y = RandomNumber(BASE_RAIN_RANDOM_POS_FACTOR * 2) - BASE_RAIN_RANDOM_POS_FACTOR;
 					positionOffset.z = RandomNumber(BASE_RAIN_RANDOM_HGT_FACTOR * 2) - BASE_RAIN_RANDOM_HGT_FACTOR;
 				
-					rainDrops[i].position.Add(startPos,positionOffset);
+					rainDrops[i].position = startPos + positionOffset;
 					
 					rainDrops[i].length = BASE_RAIN_LENGTH + RandomNumber(BASE_RAIN_RANDOM_LEN_FACTOR * 2) - BASE_RAIN_RANDOM_LEN_FACTOR; 
 				}
@@ -422,13 +422,13 @@ void Weather::update (void)
 			
 			if (rainDrops[i].position.z <= currentElevation)
 			{
-				Stuff::Vector3D positionOffset;
+				glm::vec3 positionOffset;
 				//This raindrop has hit the ground.  Recycle him.
 				positionOffset.x = RandomNumber(BASE_RAIN_RANDOM_POS_FACTOR * 2) - BASE_RAIN_RANDOM_POS_FACTOR;
 				positionOffset.y = RandomNumber(BASE_RAIN_RANDOM_POS_FACTOR * 2) - BASE_RAIN_RANDOM_POS_FACTOR;
 				positionOffset.z = RandomNumber(BASE_RAIN_RANDOM_HGT_FACTOR * 2) - BASE_RAIN_RANDOM_HGT_FACTOR;
 			
-				rainDrops[i].position.Add(startPos,positionOffset);
+				rainDrops[i].position = startPos + positionOffset;
 				
 				rainDrops[i].length = BASE_RAIN_LENGTH + RandomNumber(BASE_RAIN_RANDOM_LEN_FACTOR * 2) - BASE_RAIN_RANDOM_LEN_FACTOR; 
 			}
@@ -487,7 +487,7 @@ void Weather::render (void)
 			bool onScreen = eye->projectZ(rainDrops[i].position,screen1);
 			if (onScreen)
 			{
-				Stuff::Point3D  botPos = rainDrops[i].position;
+				glm::vec3  botPos = rainDrops[i].position;
 				botPos.z -= rainDrops[i].length;
 				
 				onScreen = eye->projectZ(botPos,screen2);

@@ -7,7 +7,7 @@
 
 #pragma once
 
-#include"stuff.hpp"
+#include<stuff/stuff.hpp>
 #include"point3d.hpp"
 
 namespace Stuff {class AffineMatrix4D;}

@@ -293,16 +293,18 @@ if(MC2_FUZZ)
 endif()
 
 # For the Stuff/glm identity corpus (planning/future-features/STUFF-TO-GLM.md):
-# the Stuff math sources it compares against. After the fuzz targets, which
-# copy this target's sources and do not need these.
+# the 2001 Stuff math it compares glm against, which the game no longer has.
+# After the fuzz targets, which copy this target's sources and do not need
+# these. SYSTEM: legacy headers, no strict warnings.
+target_include_directories(mc2_tests SYSTEM PRIVATE stuff_reference)
 target_sources(mc2_tests PRIVATE
-    ${MC2_SRC}/mclib/stuff/vector3d.cpp
+    stuff_reference/vector3d.cpp
     ${MC2_SRC}/mclib/stuff/vector4d.cpp
-    ${MC2_SRC}/mclib/stuff/point3d.cpp
-    ${MC2_SRC}/mclib/stuff/unitvector.cpp
-    ${MC2_SRC}/mclib/stuff/matrix.cpp
-    ${MC2_SRC}/mclib/stuff/affinematrix.cpp
-    ${MC2_SRC}/mclib/stuff/linearmatrix.cpp
-    ${MC2_SRC}/mclib/stuff/rotation.cpp
-    ${MC2_SRC}/mclib/stuff/obb.cpp
+    stuff_reference/point3d.cpp
+    stuff_reference/unitvector.cpp
+    stuff_reference/matrix.cpp
+    stuff_reference/affinematrix.cpp
+    stuff_reference/linearmatrix.cpp
+    stuff_reference/rotation.cpp
+    stuff_reference/obb.cpp
 )

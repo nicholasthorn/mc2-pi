@@ -926,7 +926,7 @@ bool BattleMechType::handleCollision (GameObjectPtr collidee, GameObjectPtr coll
 						hitLocation = collider->calcHitLocation(collidee, -1, ATTACKSOURCE_DFA, 0);
 						shotInfo.init(collidee->getWatchID(), -1, collider->getTonnage() / 10.0 + 0.5, hitLocation, collider->relFacingTo(collidee->getPosition()));
 						collider->handleWeaponHit(&shotInfo, (MPlayer != NULL));
-						Stuff::Vector3D tmpPosition = collider->getPosition();
+						glm::vec3 tmpPosition = collider->getPosition();
 						ObjectManager->createExplosion(DFA_BOOM_EFFECT, NULL, tmpPosition);
 					}
 				}
@@ -1189,7 +1189,7 @@ void BattleMech::init (bool create) {
 	numJumpJets = 0;
 	lastJumpTime = -100.0;
 	inJump = false;
-	jumpGoal.Zero();
+	jumpGoal = glm::vec3(0.0f);
 	centerTorsoBlowTime = -1.0;
 	hitFromBehindThisFrame = false;
 	hitFromFrontThisFrame = false;
@@ -3838,7 +3838,7 @@ void BattleMech::mineCheck (void)
 			
 			//---------------------------
 			// Mine here, deal with it...
-			Stuff::Vector3D explosionPosition;
+			glm::vec3 explosionPosition;
 			explosionPosition = getPosition();
 			ObjectManager->createExplosion(MINE_EXPLOSION_ID, NULL, explosionPosition, MineSplashDamage, MineSplashRange * worldUnitsPerMeter);
 			
@@ -3967,7 +3967,7 @@ bool BattleMech::pivotTo (void) {
 		isRunning = (pilot->getMovePath()->numStepsWhenNotPaused > 0) && pilot->getMoveRun();
 
 	bool hasTarget = false;
-	Stuff::Vector3D targetPosition;
+	glm::vec3 targetPosition;
 	GameObjectPtr target = pilot->getCurrentTarget();
 	float relFacingToTarget = 0.0;
 	if (target) 
@@ -3991,7 +3991,7 @@ bool BattleMech::pivotTo (void) {
 			// We want to pivot forward (if we have a path to follow)...
 			if ((path->numStepsWhenNotPaused > 0) && (path->curStep < path->numStepsWhenNotPaused)) 
 			{
-				Stuff::Vector3D wayPt = path->stepList[path->curStep].destination;
+				glm::vec3 wayPt = path->stepList[path->curStep].destination;
 
 				appearance->setGestureGoal(MECH_STATE_STANDING);
 				control.settings.mech.throttle = 100;
@@ -4034,7 +4034,7 @@ bool BattleMech::pivotTo (void) {
 			// We want to pivot forward (if we have a path to follow)...
 			if ((path->numStepsWhenNotPaused > 0) && (path->curStep < path->numStepsWhenNotPaused)) 
 			{
-				Stuff::Vector3D wayPt = path->stepList[path->curStep].destination;
+				glm::vec3 wayPt = path->stepList[path->curStep].destination;
 
 				appearance->setGestureGoal(MECH_STATE_STANDING);
 				control.settings.mech.throttle = 100;
@@ -4160,7 +4160,7 @@ void BattleMech::updateMoveStateGoal (void) {
 
 #if 0
 	if (path->numSteps > 0) {
-		Stuff::Vector3D wayPt = path->stepList[path->curStep].destination;
+		glm::vec3 wayPt = path->stepList[path->curStep].destination;
 		float distanceFromWayPt = distanceFrom(wayPt);
 
 		float cushion = Mover::marginOfError[0];
@@ -4185,8 +4185,8 @@ void BattleMech::updateMoveStateGoal (void) {
 	}
 #endif
 
-	Stuff::Vector3D targetPosition;
-	targetPosition.Zero();
+	glm::vec3 targetPosition;
+	targetPosition = glm::vec3(0.0f);
 	GameObjectPtr target = pilot->getLastTarget();
 	bool hasTarget = false;
 	if (target) {
@@ -4218,7 +4218,7 @@ void BattleMech::updateMoveStateGoal (void) {
 			//------------------------------------------------
 			// Check if we want to go forward or in reverse...
 			if ((path->numStepsWhenNotPaused > 0) && (path->curStep < path->numStepsWhenNotPaused)) {
-				Stuff::Vector3D wayPt = path->stepList[path->curStep].destination;
+				glm::vec3 wayPt = path->stepList[path->curStep].destination;
 
 				float facingDelta = relFacingDelta(wayPt, targetPosition);
 				float totalFireArc = getFireArc() + dynamics.max.mech.torsoYaw;
@@ -4338,7 +4338,7 @@ bool BattleMech::updateMovePath (float& newRotate, char& newThrottleSetting, lon
 			if (path->curStep == path->numSteps)
 				goalReached = true;
 			else {
-				Stuff::Vector3D wayPt = path->stepList[path->curStep].destination;
+				glm::vec3 wayPt = path->stepList[path->curStep].destination;
 				
 				//---------------------------------------------------------
 				// Let's record our last valid position, in case we need to
@@ -4627,7 +4627,7 @@ void BattleMech::setNextMovePath (char& newThrottleSetting, long& newGestureStat
 	// let's check where we need to go next...
 	//pilot->clearMovePath(ORDER_CURRENT);
 
-	Stuff::Vector3D nextWayPoint;
+	glm::vec3 nextWayPoint;
 	bool haveWayPoint = pilot->getNextWayPoint(nextWayPoint, true);
 	if (haveWayPoint) {
 		pilot->setMoveGoal(MOVEGOAL_LOCATION, &nextWayPoint);
@@ -4956,7 +4956,7 @@ bool BattleMech::netUpdateMovePath (float& newRotate, char& newThrottleSetting, 
 			if (path->curStep == path->numSteps)
 				goalReached = true;
 			else {
-				Stuff::Vector3D wayPt = path->stepList[path->curStep].destination;
+				glm::vec3 wayPt = path->stepList[path->curStep].destination;
 				
 				//---------------------------------------------------------
 				// Let's record our last valid position, in case we need to
@@ -5214,7 +5214,7 @@ void BattleMech::netUpdateMovement (void) {
 	MovePathPtr path = pilot->getMovePath();
 	bool atEndOfPath = (path->curStep == (path->numSteps - 1)); //was >=
 
-	Stuff::Vector3D wayPt;
+	glm::vec3 wayPt;
 	float distanceFromWayPt = 1000000.0;
 	if ((path->curStep > -1) && (path->curStep < path->numSteps)) {
 		wayPt = path->stepList[path->curStep].destination;
@@ -5367,7 +5367,7 @@ void BattleMech::netUpdateMovement (void) {
 // END OF MOVEMENT UPDATE ROUTINES
 //----------------------------------------------------------------------------------
 
-Stuff::Vector3D BattleMech::getPositionFromHS (long nodeId)
+glm::vec3 BattleMech::getPositionFromHS (long nodeId)
 {
 	//-----------------------------------------------
 	return(appearance->getWeaponNodePosition(nodeId));
@@ -5423,9 +5423,9 @@ void BattleMech::endJumpFX (void) {
 
 //---------------------------------------------------------------------------
 
-Stuff::Vector3D BattleMech::getJumpPosition (void) 
+glm::vec3 BattleMech::getJumpPosition (void) 
 {
-	Stuff::Vector3D result;
+	glm::vec3 result;
 	result.x = result.y = result.z = 0.0f;
 
 	return result;
@@ -5447,15 +5447,15 @@ bool BattleMech::crashAvoidanceSystem (void) {
 		return(false);
 
 	//float velMag = getSpeed(); //((MechActor*)appearance)->getVelocityMagnitude();
-	Stuff::Vector3D velocity = getVelocity();
+	glm::vec3 velocity = getVelocity();
 	velocity.z = 0.0;
 
-	Stuff::Vector3D relVelocity = velocity;
+	glm::vec3 relVelocity = velocity;
 	relVelocity *= frameLength;
 	relVelocity *= worldUnitsPerMeter;
 
-	Stuff::Vector3D newPosition;
-	newPosition.Add(position, relVelocity);
+	glm::vec3 newPosition;
+	newPosition = position + relVelocity;
 
 	//---------------------------------------------------------------------
 	// Is this new position in a pathlocked area? If so, put on the brakes!
@@ -5666,7 +5666,7 @@ void BattleMech::updatePlayerControl (void) {
 
 	if (userInput->getKeyDown(KEY_J)) 
 	{
-		Stuff::Vector3D jumpDest = getRotationVector();
+		glm::vec3 jumpDest = getRotationVector();
 		jumpDest *= 150.0;
 		jumpDest += position;
 		appearance->setJumpParameters(jumpDest);
@@ -5984,8 +5984,8 @@ long BattleMech::update (void)
 		//-----------------------------------------------------------
 		// Find magnitude of current velocity. Store this in dynamics
 		// Adjust position based on mech Velocity which is based on gesture
-		Stuff::Vector3D newPosition;
-		Stuff::Vector3D vel = getRotationVector();
+		glm::vec3 newPosition;
+		glm::vec3 vel = getRotationVector();
 
 		if (!appearance->isJumpAirborne())
 		{
@@ -6009,7 +6009,7 @@ long BattleMech::update (void)
 			vel *= velMult * worldUnitsPerMeter;
 			setVelocity(vel);
 	
-			newPosition.Add(position, vel);
+			newPosition = position + vel;
 			newPosition.z = land->getTerrainElevation(newPosition);
 			if ((getMoveType() == MOVETYPE_AIR) &&
 				(newPosition.z < MapData::waterDepth))
@@ -6022,7 +6022,7 @@ long BattleMech::update (void)
 			vel *= frameLength;
 			setVelocity(vel);
 			
-			newPosition.Add(position, vel);
+			newPosition = position + vel;
 			newPosition.z = land->getTerrainElevation(newPosition);
 		}
 
@@ -6031,13 +6031,13 @@ long BattleMech::update (void)
 				//------------------------------------------------------------
 				// If we're too far from where we should be, perhaps we should
 				// just warp to it...
-				Stuff::Vector3D correctPos;
+				glm::vec3 correctPos;
 				land->cellToWorld(moveChunk.stepPos[0][0], moveChunk.stepPos[0][1], correctPos);
 				correctPos.z = 0.0;
-				Stuff::Vector3D curPos = position;
+				glm::vec3 curPos = position;
 				curPos.z = 0.0;
-				curPos.Subtract(curPos, correctPos);
-				float posDelta = curPos.GetLength();
+				curPos = curPos - correctPos;
+				float posDelta = glm::length(curPos);
 				// MoveChunk::unpack has refused a cell off the map
 				if (posDelta > MPlayer->warpFactor)
 					newPosition = correctPos;
@@ -6052,7 +6052,7 @@ long BattleMech::update (void)
 		if (status != OBJECT_STATUS_SHUTDOWN)
 			updateDynamics();
 
-		markDistanceMoved += vel.GetLength();
+		markDistanceMoved += glm::length(vel);
 
 		if (!isDisabled())
 			updatePathLock(true);
@@ -6135,13 +6135,13 @@ long BattleMech::update (void)
 
 		//---------------------------
 		// Create vector for velocity
-		Stuff::Vector3D vel = getRotationVector();
+		glm::vec3 vel = getRotationVector();
 		vel *= velMag * worldUnitsPerMeter;
 		vel *= frameLength;
 		setVelocity(vel);
 
-		Stuff::Vector3D newPosition;
-		newPosition.Add(position, vel);
+		glm::vec3 newPosition;
+		newPosition = position + vel;
 		newPosition.z = land->getTerrainElevation(newPosition);
 
 		setPosition(newPosition);
@@ -6170,7 +6170,7 @@ long BattleMech::update (void)
 				// DO NOT play disable effect if pilot is dead!!
 				if (getPilot()->alive())
 				{
-					Stuff::Vector3D cockpitPos = appearance->getNodeNamePosition("cockpit");
+					glm::vec3 cockpitPos = appearance->getNodeNamePosition("cockpit");
 					ObjectManager->createExplosion(MECH_DISABLE_EXPLOSION_ID,NULL,cockpitPos,0.0f,0.0f);
 				}
 
@@ -6203,13 +6203,13 @@ long BattleMech::update (void)
 
 		//---------------------------
 		// Create vector for velocity
-		Stuff::Vector3D vel = getRotationVector();
+		glm::vec3 vel = getRotationVector();
 		vel *= velMag * worldUnitsPerMeter;
 		vel *= frameLength;
 		setVelocity(vel);
 
-		Stuff::Vector3D newPosition;
-		newPosition.Add(position, vel);
+		glm::vec3 newPosition;
+		newPosition = position + vel;
 		newPosition.z = land->getTerrainElevation(newPosition);
 
 		setPosition(newPosition);
@@ -6243,7 +6243,7 @@ long BattleMech::update (void)
 			{
 				//-------------------------------------------------------
 				// Blow the Mech and leave a crater.
-				Stuff::Vector3D cockpitPos = appearance->getNodeNamePosition("cockpit");
+				glm::vec3 cockpitPos = appearance->getNodeNamePosition("cockpit");
 				if (getMoveType() != MOVETYPE_AIR)
 					ObjectManager->createExplosion(MECH_EXPLOSION_ID,NULL,cockpitPos,((BattleMechTypePtr)getObjectType())->explDmg,((BattleMechTypePtr)getObjectType())->explRad);
 				else
@@ -6557,8 +6557,8 @@ void BattleMech::render (void)
 			{
 				if (i != (path->numSteps-1))
 				{
-					Stuff::Vector3D startPos = path->stepList[i].destination;
-					Stuff::Vector3D endPos = path->stepList[i+1].destination;
+					glm::vec3 startPos = path->stepList[i].destination;
+					glm::vec3 endPos = path->stepList[i+1].destination;
 					startPos.z = land->getTerrainElevation(startPos);
 					endPos.z = land->getTerrainElevation(endPos);
 					
@@ -6613,7 +6613,7 @@ void BattleMech::renderShadows (void)
 
 //----------------------------------------------------------------------------------
 
-float BattleMech::relFacingTo (Stuff::Vector3D goal, long bodyLocation) {
+float BattleMech::relFacingTo (glm::vec3 goal, long bodyLocation) {
 
 	float relFacing = Mover::relFacingTo(goal);
 
@@ -6682,7 +6682,7 @@ bool BattleMech::isWeaponReady (long weaponIndex) {
 
 //---------------------------------------------------------------------------
 
-float BattleMech::calcAttackChance (GameObjectPtr target, long aimLocation, float targetTime, long weaponIndex, float modifiers, long* range, Stuff::Vector3D* targetPoint) {
+float BattleMech::calcAttackChance (GameObjectPtr target, long aimLocation, float targetTime, long weaponIndex, float modifiers, long* range, glm::vec3* targetPoint) {
 
 	if ((weaponIndex < numOther) || (weaponIndex >= numOther + numWeapons))
 		return(-1000.0);
@@ -6763,7 +6763,7 @@ long BattleMech::transferHitLocation (long hitLocation) {
 
 //---------------------------------------------------------------------------
 
-bool BattleMech::isJumping (Stuff::Vector3D* goal) {
+bool BattleMech::isJumping (glm::vec3* goal) {
 
 	if (goal)
 		*goal = jumpGoal;
@@ -7034,7 +7034,7 @@ bool BattleMech::hitInventoryItem (long itemIndex, bool setupOnly) {
 		{
 			//----------------------------------------------
 			// Play critical Hit effect here.
-			Stuff::Vector3D smokePos = appearance->getNodePosition(0);
+			glm::vec3 smokePos = appearance->getNodePosition(0);
 			ObjectManager->createExplosion(MECH_CRITICAL_HIT_ID,NULL,smokePos);
 
 			appearance->startSmoking(1);
@@ -7434,7 +7434,7 @@ bool BattleMech::injureBodyLocation (long bodyLocation, float damage) {
 
 //---------------------------------------------------------------------------
 
-float BattleMech::weaponLocked (long weaponIndex, Stuff::Vector3D targetPosition) {
+float BattleMech::weaponLocked (long weaponIndex, glm::vec3 targetPosition) {
 
 	return(relFacingTo(targetPosition, inventory[weaponIndex].bodyLocation));
 }
@@ -7954,7 +7954,7 @@ long BattleMech::handleWeaponHit (WeaponShotInfoPtr shotInfo, bool addMultiplayC
 
 //---------------------------------------------------------------------------
 
-long BattleMech::fireWeapon (GameObjectPtr target, float targetTime, long weaponIndex, long attackType, long aimLocation, Stuff::Vector3D* targetPoint, float &dmgDone) {
+long BattleMech::fireWeapon (GameObjectPtr target, float targetTime, long weaponIndex, long attackType, long aimLocation, glm::vec3* targetPoint, float &dmgDone) {
 
 	// GameRules CalledShots (read per call): Off drops the aim for both sides.
 	aimLocation = called_shot::aim(aimLocation, mc2::rules::current().calledShots);
@@ -8388,7 +8388,7 @@ long BattleMech::fireWeapon (GameObjectPtr target, float targetTime, long weapon
 						//-------------------------------------------------------------------------------------------
 						// If we missed, pick sights away from the target and check LOS to each one.  If all are
 						// invisible, just hit the target with zero points of damage.
-						Stuff::Vector3D positionOffset;
+						glm::vec3 positionOffset;
 						bool canSeeHit = pickMissPoint(target, targetPoint, positionOffset);
 						if (!canSeeHit)
 						{
@@ -8462,7 +8462,7 @@ long BattleMech::fireWeapon (GameObjectPtr target, float targetTime, long weapon
 				//-------------------------------------------------------------------------------------------
 				// If we missed, pick sights away from the target and check LOS to each one.  If all are
 				// invisible, just hit the target with zero points of damage.
-				Stuff::Vector3D positionOffset;
+				glm::vec3 positionOffset;
 				bool canSeeHit = pickMissPoint(target, targetPoint, positionOffset);
 				if (!canSeeHit)
 				{
@@ -8541,7 +8541,7 @@ long BattleMech::fireWeapon (GameObjectPtr target, float targetTime, long weapon
 
 long BattleMech::handleWeaponFire (long weaponIndex,
 								   GameObjectPtr target,
-								   Stuff::Vector3D* targetPoint,
+								   glm::vec3* targetPoint,
 								   bool hit,
 								   float entryAngle,
 								   long numMissiles,

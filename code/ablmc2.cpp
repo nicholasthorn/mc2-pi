@@ -316,7 +316,7 @@ void ablEndlessStateCallback (UserFile* log) {
 	if (LastCoreAttackTarget) {
 		snprintf(s,sizeof(s), "Target = %s (%ld)", LastCoreAttackTarget->getName(), LastCoreAttackTarget->getPartId());
 		log->write(s);
-		Stuff::Vector3D pos;
+		glm::vec3 pos;
 		pos = LastCoreAttackTarget->getPosition();
 		sprintf(s, "Target Position = (%.3f, %.3f, %.3f) [%d, %d]",
 			pos.x, pos.y, pos.z,

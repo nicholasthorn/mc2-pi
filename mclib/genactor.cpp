@@ -60,6 +60,8 @@
 #include"move.h"
 #endif
 
+#include "math/mc2_xform.h"
+
 //******************************************************************************************
 extern float	worldUnitsPerMeter;
 extern bool 	drawTerrainGrid;
@@ -264,7 +266,7 @@ void GenericAppearance::init (AppearanceTypePtr tree, GameObjectPtr obj)
 	skyNumber = 0;
 
 	screenPos.x = screenPos.y = screenPos.z = screenPos.w = -999.0f;
-	position.Zero();
+	position = glm::vec3(0.0f);
 	rotation = 0.0f;
 	pitch = 0.0f;
 	selected = 0;
@@ -313,8 +315,8 @@ void GenericAppearance::init (AppearanceTypePtr tree, GameObjectPtr obj)
 			}
 		}
 
-		Stuff::Vector3D boxCoords[8];
-		Stuff::Vector3D nodeCenter = genShape->GetRootNodeCenter();
+		glm::vec3 boxCoords[8];
+		const glm::vec3 nodeCenter = genShape->GetRootNodeCenter();
 
 		boxCoords[0].x = position.x + genShape->GetMinBox().x + nodeCenter.x;
 		boxCoords[0].y = position.y + genShape->GetMinBox().z + nodeCenter.z;
@@ -352,7 +354,7 @@ void GenericAppearance::init (AppearanceTypePtr tree, GameObjectPtr obj)
 		
 		for (int i=0;i<8;i++)
 		{
-			testRadius = boxCoords[i].GetLength();
+			testRadius = glm::length(boxCoords[i]);
 			if (OBBRadius < testRadius)
 				OBBRadius = testRadius;
 		}
@@ -462,7 +464,13 @@ void GenericAppearance::setMoverParameters (float turretRot, float lArmRot, floa
 }
 
 //-----------------------------------------------------------------------------
-void GenericAppearance::setObjectParameters (const Stuff::Vector3D &pos, float Rot, long sel, long team, long homeRelations)
+glm::vec3 GenericAppearance::getRootNodeCenter (void)
+{
+	return genShape->GetRootNodeCenter();
+}
+
+//-----------------------------------------------------------------------------
+void GenericAppearance::setObjectParameters (const glm::vec3 &pos, float Rot, long sel, long team, long homeRelations)
 {
 	rotation = Rot;
 
@@ -571,12 +579,12 @@ bool GenericAppearance::recalcBounds (void)
 		// if object too far from camera.  Far Clip Plane.
 		if (eye->usePerspective)
 		{
-			Stuff::Point3D Distance;
-			Stuff::Point3D eyePosition(eye->getPosition());
-			Stuff::Point3D objPosition(position);
+			glm::vec3 Distance;
+			glm::vec3 eyePosition(eye->getPosition());
+			glm::vec3 objPosition(position);
 	
-			Distance.Subtract(objPosition,eyePosition);
-			float eyeDistance = Distance.GetApproximateLength();
+			Distance = objPosition - eyePosition;
+			float eyeDistance = glm::length(Distance);
 			if (eyeDistance > Camera::MaxClipDistance)
 			{
 				hazeFactor = 1.0f;
@@ -599,17 +607,17 @@ bool GenericAppearance::recalcBounds (void)
 			// to Target.  If angle is less then halfFOV, object is visible.
 			if (inView)
 			{
-				Stuff::Vector3D Distance;
-				Stuff::Point3D objPosition;
-				Stuff::Point3D eyePosition(eye->getCameraOrigin());
+				glm::vec3 Distance;
+				glm::vec3 objPosition;
+				glm::vec3 eyePosition(eye->getCameraOrigin());
 				objPosition.x = -position.x;
 				objPosition.y = position.z;
 				objPosition.z = position.y;
 		
-				Distance.Subtract(objPosition,eyePosition);
-				Distance.Normalize(Distance);
+				Distance = objPosition - eyePosition;
+				Distance = glm::normalize(Distance);
 				
-				float cosine = Distance * eye->getLookVector();
+				float cosine = glm::dot(Distance, eye->getLookVector());
  				if ((cosine > eye->cosHalfFOV) || eye->drawsAll(position))
 					inView = true;
 				else
@@ -653,7 +661,7 @@ bool GenericAppearance::recalcBounds (void)
 				(upperLeft.y <= eye->getScreenResY())))
 			{
 				//We are on screen.  Figure out selection box.
-				Stuff::Vector3D boxCoords[8];
+				glm::vec3 boxCoords[8];
 				Stuff::Vector4D bcsp[8];
 	
 				boxCoords[0].x = position.x + appearType->typeUpperLeft.x;
@@ -828,9 +836,9 @@ long GenericAppearance::render (long depthFixup)
 #ifdef DRAW_BOX
 		//---------------------------------------------------------
 		// Render the Bounding Box to see if it is OK.
-		Stuff::Vector3D nodeCenter = bldgShape->GetRootNodeCenter();
-		Stuff::Vector3D boxStart;
-		Stuff::Vector3D boxEnd;
+		const glm::vec3 nodeCenter = bldgShape->GetRootNodeCenter();
+		glm::vec3 boxStart;
+		glm::vec3 boxEnd;
 		boxStart.x = -(bldgShape->GetMinBox().x + nodeCenter.x);
 		boxStart.z = bldgShape->GetMinBox().y + nodeCenter.y;
 		boxStart.y = bldgShape->GetMinBox().z + nodeCenter.z;
@@ -839,8 +847,8 @@ long GenericAppearance::render (long depthFixup)
 		boxEnd.z = bldgShape->GetMaxBox().y + nodeCenter.y;
 		boxEnd.y = bldgShape->GetMaxBox().z + nodeCenter.z;
 		
- 		Stuff::Vector3D boxCoords[8];
-		Stuff::Vector3D addCoords;
+ 		glm::vec3 boxCoords[8];
+		glm::vec3 addCoords;
 		
 		addCoords.x = boxStart.x;
 		addCoords.y = boxStart.y;
@@ -848,7 +856,7 @@ long GenericAppearance::render (long depthFixup)
 		if (rotation != 0.0f)
 			Rotate(addCoords,-rotation);
  		
-		boxCoords[0].Add(position,addCoords);
+		boxCoords[0] = position + addCoords;
 
 		addCoords.x = boxStart.x;
 		addCoords.y = boxEnd.y;  
@@ -856,7 +864,7 @@ long GenericAppearance::render (long depthFixup)
 		if (rotation != 0.0f)
 			Rotate(addCoords,-rotation);
  		
-		boxCoords[1].Add(position,addCoords);
+		boxCoords[1] = position + addCoords;
 
  		addCoords.x = boxEnd.x; 
 		addCoords.y = boxEnd.y; 
@@ -864,7 +872,7 @@ long GenericAppearance::render (long depthFixup)
 		if (rotation != 0.0f)
 			Rotate(addCoords,-rotation);
  		
-		boxCoords[2].Add(position,addCoords);
+		boxCoords[2] = position + addCoords;
 		
  		addCoords.x = boxEnd.x;   
 		addCoords.y = boxStart.y; 
@@ -872,7 +880,7 @@ long GenericAppearance::render (long depthFixup)
 		if (rotation != 0.0f)
 			Rotate(addCoords,-rotation);
  		
-		boxCoords[3].Add(position,addCoords);
+		boxCoords[3] = position + addCoords;
 		
  		addCoords.x = boxStart.x;
 		addCoords.y = boxStart.y; 
@@ -880,7 +888,7 @@ long GenericAppearance::render (long depthFixup)
 		if (rotation != 0.0f)
 			Rotate(addCoords,-rotation);
  		
-		boxCoords[4].Add(position,addCoords);
+		boxCoords[4] = position + addCoords;
  					  
  		addCoords.x = boxEnd.x;   
 		addCoords.y = boxStart.y;   
@@ -888,7 +896,7 @@ long GenericAppearance::render (long depthFixup)
 		if (rotation != 0.0f)
 			Rotate(addCoords,-rotation);
  		
-		boxCoords[5].Add(position,addCoords);
+		boxCoords[5] = position + addCoords;
 		
  		addCoords.x = boxEnd.x;   
 		addCoords.y = boxEnd.y;   
@@ -896,7 +904,7 @@ long GenericAppearance::render (long depthFixup)
 		if (rotation != 0.0f)
 			Rotate(addCoords,-rotation);
  		
-		boxCoords[6].Add(position,addCoords);
+		boxCoords[6] = position + addCoords;
 		
  		addCoords.x = boxStart.x; 
 		addCoords.y = boxEnd.y;   
@@ -904,7 +912,7 @@ long GenericAppearance::render (long depthFixup)
 		if (rotation != 0.0f)
 			Rotate(addCoords,-rotation);
  		
-		boxCoords[7].Add(position,addCoords);
+		boxCoords[7] = position + addCoords;
 		
 		Stuff::Vector4D screenPos[8];
 		for (long i=0;i<8;i++)
@@ -992,10 +1000,8 @@ long GenericAppearance::renderShadows (void)
 //-----------------------------------------------------------------------------
 long GenericAppearance::update (bool animate) 
 {
-	Stuff::Point3D xlatPosition;
-	Stuff::UnitQuaternion rot;
-	Stuff::UnitQuaternion yawAngle;
-	Stuff::UnitQuaternion pitchAngle;
+	glm::vec3 xlatPosition;
+	glm::quat rot;
 
 	if (inView)
 	{
@@ -1009,10 +1015,9 @@ long GenericAppearance::update (bool animate)
 		// Does math necessary to draw Tree
 		float yaw = rotation * DEGREES_TO_RADS;
 		float p = pitch * DEGREES_TO_RADS;
-		pitchAngle = Stuff::EulerAngles(p, 0.0f, 0.0f);
-		yawAngle = Stuff::EulerAngles(0.0f,yaw,0.0f); 
-		rot = pitchAngle;
-		rot.Multiply(pitchAngle,yawAngle);
+		const glm::quat pitchAngle = mc2::math::quatFromEuler(mc2::math::Euler(p, 0.0f, 0.0f));
+		const glm::quat yawAngle = mc2::math::quatFromEuler(mc2::math::Euler(0.0f,yaw,0.0f));
+		rot = mc2::math::composeQuat(pitchAngle,yawAngle);
 	
 		unsigned char lightr,lightg,lightb;
 		float lightIntensity = 1.0f;
@@ -1125,7 +1130,7 @@ long GenericAppearance::update (bool animate)
 	{
 		genShape->SetIsClamped(true);
 		genShape->SetLightList(NULL,0);
-		genShape->TransformMultiShape (&xlatPosition,&rot);
+		genShape->TransformMultiShape (xlatPosition,rot);
 	}
 	
 	return TRUE;

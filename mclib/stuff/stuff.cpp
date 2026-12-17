@@ -99,15 +99,6 @@ void
 
 
 	//
-	//------------------------------------
-	// Build the quatenion fast lerp table
-	//------------------------------------
-	//
-	
-
-	UnitQuaternion::InitializeClass();
-
-	//
 	//-------------------
 	// Add the armor menu
 	//-------------------
@@ -135,8 +126,6 @@ void
 	//
 	if ( !FileStream::DefaultData ) // yet again, nobody every checks for NULL pointers
 		return;
-
-	UnitQuaternion::TerminateClass();
 
 	#if defined(TRACE_ENABLED)
 		TraceManager::TerminateClass();

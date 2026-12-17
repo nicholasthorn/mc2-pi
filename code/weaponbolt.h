@@ -31,6 +31,7 @@
 #endif
 
 #include<stuff/stuff.hpp>
+#include"math/mc2_xform.h"
 #include<gosfx/gosfxheaders.hpp>
 //---------------------------------------------------------------------------
 // Macro Definitions
@@ -155,21 +156,21 @@ typedef struct _WeaponBoltData : public GameObjectData
 
 	GameObjectWatchID	targetWID;
 	int32_t				targetHotSpot;
-	Stuff::Vector3D		targetPosition;
+	glm::vec3		targetPosition;
 	float				distanceToTarget;
 	float				halfDistanceToTarget;
 
 	WeaponShotInfo		weaponShot;
 
-	Stuff::Vector3D		laserPosition;
-	Stuff::Vector3D		laserVertices[4];
-	Stuff::Vector3D		laserSide[4];
+	glm::vec3		laserPosition;
+	glm::vec3		laserVertices[4];
+	glm::vec3		laserSide[4];
 
 	int32_t				effectId;
 	bool 				hitTarget;
 
 	float				timeLeft;
-	Stuff::Vector3D		hsPos;
+	glm::vec3		hsPos;
 
 	float				hitLeft;
 	DWORD				mcTextureHandle;
@@ -189,15 +190,15 @@ class WeaponBolt : public GameObject
 		
 			GameObjectWatchID	targetWID;
 			int32_t				targetHotSpot;
-			Stuff::Vector3D		*targetPosition;
+			glm::vec3		*targetPosition;
 			float				distanceToTarget;
 			float				halfDistanceToTarget;
 			
 			WeaponShotInfo		weaponShot;
 			
-			Stuff::Vector3D		laserPosition;
-			Stuff::Vector3D		laserVertices[4];
-			Stuff::Vector3D		laserSide[4];
+			glm::vec3		laserPosition;
+			glm::vec3		laserVertices[4];
+			glm::vec3		laserSide[4];
 
 			TG_LightPtr			pointLight;
 			DWORD				lightId;
@@ -213,7 +214,7 @@ class WeaponBolt : public GameObject
 			gosFX::Effect		*waterMissEffect;
 			
 			float				timeLeft;
-			Stuff::Vector3D		hsPos;
+			glm::vec3		hsPos;
 			
 			float				hitLeft;
 			DWORD				mcTextureHandle;
@@ -255,7 +256,7 @@ class WeaponBolt : public GameObject
 			hitTarget = false;
 			
 			timeLeft = 0.0;
-			hsPos.Zero();
+			hsPos = glm::vec3(0.0f);
 			
 			hitLeft = 0.0f;
 			
@@ -300,7 +301,7 @@ class WeaponBolt : public GameObject
 		
 		void setOwner (GameObjectPtr who);
 		void setTarget (GameObjectPtr who);
-		void setTargetPosition (Stuff::Vector3D pos);
+		void setTargetPosition (glm::vec3 pos);
 
 		void connect (GameObjectPtr source, GameObjectPtr dest, WeaponShotInfo* shotInfo = NULL, long sourceHS = 0, long targetHS = 0)
 		{
@@ -329,7 +330,7 @@ class WeaponBolt : public GameObject
 				(((WeaponBoltTypePtr)getObjectType())->areaEffectDmg > 0.0f) &&
 				(((WeaponBoltTypePtr)getObjectType())->areaEffectRad > 0.0f))
 			{
-				Stuff::Vector3D targetLoc;
+				glm::vec3 targetLoc;
 				targetLoc = ObjectManager->getByWatchID(targetWID)->getPosition();
 				setTargetPosition(targetLoc);
 				targetWID = 0;
@@ -343,7 +344,7 @@ class WeaponBolt : public GameObject
 				myOwner->appearance->setWeaponNodeRecycle(sourceHS,BASE_NODE_RECYCLE_TIME);
 		}
 		
-		void connect (GameObjectPtr source, Stuff::Vector3D targetLoc, WeaponShotInfo* shotInfo = NULL, long sourceHS = 0)
+		void connect (GameObjectPtr source, glm::vec3 targetLoc, WeaponShotInfo* shotInfo = NULL, long sourceHS = 0)
 		{
 			ownerWID = source->getWatchID();
 			targetWID = 0;

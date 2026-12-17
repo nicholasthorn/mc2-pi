@@ -705,7 +705,7 @@ int _stdcall Logistics::beginMission(void*, int, void*[])
 	long numPlayers = 1;
 	if ( MPlayer )
 		MPlayer->getPlayers(numPlayers);
-	Stuff::Vector3D dropZoneList[255]; // ubsurdly large, but sometimes we overrun this.
+	glm::vec3 dropZoneList[255]; // ubsurdly large, but sometimes we overrun this.
 	long dropZoneID = 0;
 	if (MPlayer) {
 		//dropZoneID = MPlayer->commanderID;
@@ -866,7 +866,7 @@ int _stdcall Logistics::beginMission(void*, int, void*[])
 		data.rosterIndex = 255;
 		data.controlType = 2;
 		data.controlDataType = 1;
-		data.position.Zero(); // need to get the drop zone location
+		data.position = glm::vec3(0.0f); // need to get the drop zone location
 		data.rotation = 0;
 		data.teamID = Team::home->getId();
 		data.commanderID = Team::home->getId();
@@ -881,15 +881,15 @@ int _stdcall Logistics::beginMission(void*, int, void*[])
 		strcpy( data.pilotFileName, "pmw00031" );
 		strcpy( data.brainFileName, "pbrain" );
 	
-		Stuff::Vector3D vector;
+		glm::vec3 vector;
 		vector.x = 0.f;
 		vector.y = 1.f;
 		vector.z = 0.f;
-		Stuff::Vector3D scaled;
+		glm::vec3 scaled;
 		for ( EList< LogisticsMech*, LogisticsMech* >::EIterator iter = list.Begin(); !iter.IsDone(); iter++) {
 			scaled = vector;
 			scaled *= 128.;
-			data.position.Add(dropZoneList[0], scaled);
+			data.position = dropZoneList[0] + scaled;
 			//data.position = dropZoneList[dropZoneIndex++];
 			data.objNumber = (*iter)->getFitID();
 			copyBounded( data.csvFileName, (*iter)->getFileName() );

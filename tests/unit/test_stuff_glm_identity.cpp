@@ -9,7 +9,7 @@
 // wraps on glm::mod, every inverse, the quaternion normalize, the 4-term vector transform; and the double C sin/cos
 // (Stuff::Sin binds sinf with GCC).
 #include <stuff/stuff.hpp>
-#include "math/stuff_glm_bridge.h"
+#include <stuff_glm_bridge.h>
 #include "math/mc2_xform.h"
 #include "doctest.h"
 
@@ -190,7 +190,7 @@ void vectors(Corpus& corpus, const Stuff::Vector3D& a, const Stuff::Vector3D& b,
 	corpus.scalar("vector.length", a.GetLength(), glm::length(ga), true);
 	corpus.scalar("vector.approximate-length", a.GetApproximateLength(), glm::length(ga), true);
 	if (!Stuff::Small_Enough(t)) {
-		corpus.vector("vector.scalar-divide", out.Divide(a, t), ga / t);
+		corpus.vector("vector.scalar-divide", out.Divide(a, t), glm::operator/ <float, glm::defaultp>(ga, t));	// deleted in glm_config.h
 		corpus.vector("exact.divide", out.Divide(a, t), mc2::math::divide(ga, t), true);
 	}
 	if (!Stuff::Small_Enough(b.x) && !Stuff::Small_Enough(b.y) && !Stuff::Small_Enough(b.z))
@@ -440,6 +440,20 @@ void xforms(Corpus& corpus, std::mt19937& rng, unsigned index)
 		const glm::mat4 gfull = toGlm(full);
 		corpus.matrix("exact.affine-full-multiply", product, mm::multiplyAffineFull(gra, gfull), 4, true);
 		corpus.matrix("glm.affine-full-multiply", product, gra * gfull, 4);
+		// Vector4D::Multiply through a full matrix, from a point (Camera::projectZ) and from a Vector4D
+		// (Camera::inverseProjectZ, overlayToEye).
+		const Stuff::Point3D point(smallRand(), smallRand(), smallRand());
+		const Stuff::Vector4D clip(smallRand(), smallRand(), smallRand(), smallRand());
+		Stuff::Vector4D byStuff, byGlm;
+		const auto sameClip = [&] {
+			return same(byStuff.x, byGlm.x) && same(byStuff.y, byGlm.y) && same(byStuff.z, byGlm.z) && same(byStuff.w, byGlm.w);
+		};
+		byStuff = Stuff::multiply(point, full);
+		byGlm.MultiplyPoint(toGlm(point), gfull);
+		corpus.record("exact.point-to-clip", true, sameClip());
+		byStuff = Stuff::multiply(clip, full);
+		byGlm.Multiply(clip, gfull);
+		corpus.record("exact.vector4-full-multiply", true, sameClip());
 	}
 	{
 		// The fuzzy == of Vector3D and UnitQuaternion, near the threshold.
@@ -531,6 +545,8 @@ void xforms(Corpus& corpus, std::mt19937& rng, unsigned index)
 		const Stuff::AffineMatrix4D& affine = ra;	// LinearMatrix4D hides the Vector3D getters
 		affine.GetLocalForwardInWorld(&axis);
 		corpus.vector("exact.local-forward", axis, mm::localForwardInWorld(gra), true);
+		affine.GetLocalRightInWorld(&axis);
+		corpus.vector("exact.local-right", axis, mm::localRightInWorld(gra), true);
 		affine.GetWorldRightInLocal(&axis);
 		corpus.vector("exact.world-right", axis, mm::worldRightInLocal(gra), true);
 	}
@@ -633,7 +649,7 @@ float relative(const Stuff::Point3D& a, const glm::vec3& b, float size)
 	return std::max({relative(a.x, b.x, size), relative(a.y, b.y, size), relative(a.z, b.z, size)});
 }
 
-glm::vec3 dehomogenise(const Stuff::Vector4D& v) { return glm::vec3(v.x, v.y, v.z) / v.w; }
+glm::vec3 dehomogenise(const Stuff::Vector4D& v) { return glm::vec3(v.x / v.w, v.y / v.w, v.z / v.w); }
 } // namespace
 
 // G3 (STUFF-TO-GLM.md) moves the render-side inverses (camera, shapes, gosFX,
@@ -674,10 +690,9 @@ TEST_CASE("Stuff/glm render inverses agree with Stuff to rounding")
 		const float d = depth(rng);
 		Stuff::Point3D inCamera(lateral(rng) * d * 0.5f, lateral(rng) * d * 0.5f, d), world;
 		world.Multiply(inCamera, m);
-		Stuff::Vector4D clip, oldBack, newBack;
-		clip.Multiply(world, worldToClip);
-		oldBack.Multiply(clip, oldClipToWorld);
-		newBack.Multiply(clip, newClipToWorld);
+		const Stuff::Vector4D clip = Stuff::multiply(world, worldToClip);
+		const Stuff::Vector4D oldBack = Stuff::multiply(clip, oldClipToWorld);
+		const Stuff::Vector4D newBack = Stuff::multiply(clip, newClipToWorld);
 		const float reach = size + d;
 		worstStuffUnproject = std::max(worstStuffUnproject, relative(world, dehomogenise(oldBack), reach));
 		worstUnproject = std::max(worstUnproject, relative(world, dehomogenise(newBack), reach));

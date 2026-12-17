@@ -21,6 +21,8 @@ case "$1 $2" in
     "issue create"|"issue comment"|"issue close")
         echo "$1 $2 $3" >> "$d/log"
         while [ $# -gt 0 ]; do [ "$1" = --body-file ] && cat "$2" >> "$d/log"; shift; done ;;
+    "issue list")       # GitHub finds a bot's issues by this name only, not by the "app/" one gh prints
+        case " $* " in *" --author github-actions[bot] "*) cat "$d/issue-list" 2>/dev/null ;; esac ;;
     *) cat "$d/$1-$2" 2>/dev/null ;;
 esac
 exit 0

@@ -5,7 +5,9 @@
 // Copyright (C) Microsoft Corporation. All rights reserved.                 //
 //===========================================================================//
 
-#include"stuffheaders.hpp"
+#include"stuff_math.hpp"
+
+using namespace Stuff;
 
 const UnitVector3D
 	UnitVector3D::Forward(FORWARD_X, FORWARD_Y, FORWARD_Z);

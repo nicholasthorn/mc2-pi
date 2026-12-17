@@ -36,6 +36,12 @@ CPrefs prefs;
 CPrefs originalSettings;
 
 #include"mission.h"
+#include"multplyr.h"
+#include"logisticsdata.h"
+#include"brain_library.h"
+#include"gamerulesscreen.h"
+#include"gos_overlay.h"
+#include"weapon_ranges.h"
 
 extern SoundSystem *sndSystem;
 
@@ -68,6 +74,7 @@ extern SoundSystem *sndSystem;
 #define MSG_LEFT_CLICK		407
 #define MSG_SAVE_TRANSCRIPT	408
 #define MSG_TUTORIALS		409
+#define MSG_GAME_RULES		420	// not in the layout
 
 #define CTRL	0x10000000
 #define SHIFT	0x01000000
@@ -112,7 +119,7 @@ int OptionsXScreen::indexOfButtonWithID(int id)
 	return -1;
 }
 
-void OptionsXScreen::init(FitIniFile* file)
+void OptionsXScreen::init(FitIniFile* file, bool campaign)
 {
 
 	LogisticsScreen::init( *file, "Static", "Text", "Rect", "Button", "Edit" );	
@@ -192,7 +199,7 @@ void OptionsXScreen::init(FitIniFile* file)
 
 	pGraphics->init(xOffset, yOffset);
 	pAudio->init(xOffset, yOffset);
-	pPlay->init(xOffset, yOffset);
+	pPlay->init(xOffset, yOffset, campaign);
 	pKeys->init(xOffset, yOffset);
 
 	//Needs to be 8.3 or it won't go on the CD!!
@@ -314,6 +321,9 @@ bool OptionsXScreen::isDone()
 
 void OptionsXScreen::update()
 {
+	// its buttons would light up and sound as the cursor passes over them
+	if ( gos_overlay::isOpen() )
+		return;
 
 	if ( bShowWarning )
 	{
@@ -850,6 +860,36 @@ void OptionsAudio::reset(const CPrefs& newPrefs)
 }
 
 //////////////////////////////////////////////
+OptionsGamePlay::OptionsGamePlay()
+{
+	bRulesOffered = false;
+	bCampaignRules = false;
+}
+
+OptionsGamePlay::~OptionsGamePlay()
+{
+	// it would give its answer to this
+	game_rules_screen::close();
+}
+
+bool OptionsGamePlay::openRules()
+{
+	if ( !bRulesOffered )
+		return false;
+
+	using game_rules_screen::Scope;
+	game_rules_screen::Setup setup;
+	setup.rules = rules;
+	setup.defaults = prefs.defaultRules();
+	setup.scope = !bCampaignRules ? Scope::NewGames
+		: LogisticsData::instance->isSingleMission() ? Scope::SoloMission : Scope::Campaign;
+	setup.bands = readStockWeaponRanges();
+	setup.magicUnavailable = ABL_BrainLibraryUnavailable( mc2::brainpolicy::Library::Magic );
+	game_rules_screen::open( setup, []( void* user, const mc2::rules::GameRules& chosen )
+		{ static_cast<OptionsGamePlay*>( user )->rules = chosen; }, this );
+	return true;
+}
+
 void OptionsGamePlay::resetCamera()
 {
 	//Do NOT setup a camera in mission.
@@ -866,7 +906,7 @@ void OptionsGamePlay::resetCamera()
 	}
 }
 
-void OptionsGamePlay::init(long xOffset, long yOffset)
+void OptionsGamePlay::init(long xOffset, long yOffset, bool campaign)
 {
 
 	camera.init(rects[1].globalX() + xOffset, rects[1].globalY() + yOffset, 
@@ -888,7 +928,20 @@ void OptionsGamePlay::init(long xOffset, long yOffset)
 	move( xOffset, yOffset );
 
 	helpTextArrayID = 2;
-	
+
+	// GAME RULES: a copy of the Default button, above it
+	bCampaignRules = campaign && LogisticsData::instance;
+	const aAnimButton* pDefault = static_cast<aAnimButton*>( getButton( MSG_RESET ) );
+	bRulesOffered = pDefault && !MPlayer && !( mission && strlen( mission->getMissionFileName() ) );
+	if ( bRulesOffered )
+	{
+		rulesButton = *pDefault;
+		rulesButton.setParent( this );
+		rulesButton.setID( MSG_GAME_RULES );
+		rulesButton.setText( "GAME RULES" );
+		rulesButton.setHelpID( (int)addRuntimeString( "The AI, the to-hit rules, pay, damage and weapon ranges.", "options:game-rules-help" ) );
+		rulesButton.move( 0, -( pDefault->height() + 8 ) );
+	}
 }
 
 int		OptionsGamePlay::handleMessage( unsigned long message, unsigned long fromWho )
@@ -909,6 +962,10 @@ int		OptionsGamePlay::handleMessage( unsigned long message, unsigned long fromWh
 			reset(originalSettings);
 			break;
 
+		case MSG_GAME_RULES:
+			openRules();
+			break;
+
 		case MSG_BASE:
 		case MSG_ACCENT:
 			getButton( MSG_BASE )->press( 0 );
@@ -925,6 +982,9 @@ void OptionsGamePlay::render()
 {
 
 	LogisticsScreen::render();
+
+	if ( bRulesOffered )
+		rulesButton.render();
 
 
 	long colorToMatch = getButton( MSG_BASE )->isPressed() ? 
@@ -956,6 +1016,9 @@ void OptionsGamePlay::update()
 	camera.update();
 
 	LogisticsScreen::update();
+
+	if ( bRulesOffered )
+		rulesButton.update();
 	
 	aRect* pRect = getButton( MSG_BASE )->isPressed() ? 
 		&rects[36] : &rects[37];
@@ -983,6 +1046,7 @@ void OptionsGamePlay::begin()
 {
 	helpTextArrayID = 2;
 	reset(prefs);
+	rules = bCampaignRules ? LogisticsData::instance->getRules() : prefs.gameRules;
 
 	//Do NOT setup a camera in mission.
 	// A.  We don't need it cause the option is greyed out.
@@ -1013,6 +1077,14 @@ void OptionsGamePlay::end()
 	prefs.useUnlimitedAmmo = getButton( MSG_UNLIMITED_AMMO )->isPressed();
 	prefs.useLeftRightMouseProfile = getButton( MSG_LEFT_CLICK )->isPressed();
 	//prefs.tutorials = getButton( MSG_TUTORIALS )->isPressed();
+
+	if ( bRulesOffered )
+	{
+		if ( bCampaignRules )
+			LogisticsData::instance->setRules( rules );
+		else
+			prefs.gameRules = rules;
+	}
 
 	//Do NOT setup a camera in mission.
 	// A.  We don't need it cause the option is greyed out.

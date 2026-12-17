@@ -49,7 +49,7 @@
 #endif
 
 #include<gameos.hpp>
-#include "math/stuff_glm_bridge.h"
+#include "math/mc2_xform.h"
 
 //---------------------------------------------------------------------------
 
@@ -375,9 +375,9 @@ bool ExplosionType::handleCollision (GameObjectPtr collidee, GameObjectPtr colli
 					//---------------------------------------------------
 					// An explosion may NOT damage a gate or turret unless
 					// is is within the "little" extent radius.
-					Stuff::Vector3D distance = collider->getPosition();
+					glm::vec3 distance = collider->getPosition();
 					distance -= collidee->getPosition();
-					float range = distance.GetLength();
+					float range = glm::length(distance);
 
 					// was cast to TurretPtr: read the turret type's field from a gate type
 			 		float littleExtent = ((GatePtr)collider)->getLittleExtent();
@@ -403,9 +403,9 @@ bool ExplosionType::handleCollision (GameObjectPtr collidee, GameObjectPtr colli
 					//---------------------------------------------------
 					// An explosion may NOT damage a gate or turret unless
 					// is is within the "little" extent radius.
-					Stuff::Vector3D distance = collider->getPosition();
+					glm::vec3 distance = collider->getPosition();
 					distance -= collidee->getPosition();
-					float range = distance.GetLength();
+					float range = glm::length(distance);
 
 					float littleExtent = ((TurretPtr)collider)->getLittleExtent();
 					if (littleExtent < range) 
@@ -569,12 +569,12 @@ void Carnage::handleStaticCollision (void)
 						// a client's are the host's to set off: it hears by a mine event
 						if ((mineResult == 1) && (!MPlayer || MPlayer->isServer()))
 						{
-							Stuff::Vector3D minePosition;
+							glm::vec3 minePosition;
 							land->cellToWorld(i,j,minePosition);
-							Stuff::Vector3D distance;
-							distance.Subtract(getPosition(),minePosition);
+							glm::vec3 distance;
+							distance = getPosition() - minePosition;
 							distance.z = 0.0f;
-							float dist = distance.GetApproximateLength();
+							float dist = glm::length(distance);
 							if (dist < info.explosion.radius)
 							{
 								GameMap->setMine(i,j,2);
@@ -659,13 +659,13 @@ long Carnage::update (void)
 			glm::mat4 	shapeOrigin;
 			glm::mat4	localToWorld;
 				
-			Stuff::Point3D actualPosition;
+			glm::vec3 actualPosition;
 			actualPosition.x = -position.x;
 			actualPosition.y = position.z;
 			actualPosition.z = position.y;
 	
 			mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
-			mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(actualPosition));
+			mc2::math::buildTranslation(shapeOrigin, actualPosition);
 			
 			if (gosEffect && gosEffect->IsExecuted())
 			{
@@ -734,18 +734,18 @@ long Carnage::update (void)
 
 				duration -= frameLength;
 				
-				Stuff::Point3D ourPosition;
+				glm::vec3 ourPosition;
 				ourPosition.x = -position.x;
 				ourPosition.y = position.z;
 				ourPosition.z = position.y;
 			
 				pointLight->direction = ourPosition;
 			
-				Stuff::LinearMatrix4D lightToWorldMatrix;
-				lightToWorldMatrix.BuildTranslation(ourPosition);
-				lightToWorldMatrix.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-				pointLight->SetLightToWorld(&lightToWorldMatrix);
-				pointLight->SetPosition(&position);
+				glm::mat4 lightToWorldMatrix;
+				mc2::math::buildTranslation(lightToWorldMatrix, ourPosition);
+				mc2::math::buildRotation(lightToWorldMatrix, mc2::math::Euler(0.0f,0.0f,0.0f));
+				pointLight->SetLightToWorld(lightToWorldMatrix);
+				pointLight->SetPosition(position);
 			}
 			else
 			{
@@ -770,7 +770,7 @@ long Carnage::update (void)
 		// Update GOSFX
 		if (gosEffect && gosEffect->IsExecuted())
 		{
-			Stuff::Point3D actualPosition;
+			glm::vec3 actualPosition;
 			actualPosition.x = -position.x;
 			actualPosition.y = position.z;
 			actualPosition.z = position.y;
@@ -779,7 +779,7 @@ long Carnage::update (void)
 			glm::mat4 	localToWorld;
 			   
 			mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
-			mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(actualPosition));
+			mc2::math::buildTranslation(shapeOrigin, actualPosition);
 			localToWorld = mc2::math::multiplyAffine(shapeOrigin, gosFX::Effect_Into_Motion);
 		
  			mc2::math::Obb boundingBox;
@@ -841,7 +841,7 @@ void Carnage::render (void)
 			drawInfo.m_state = mlrState;
 			drawInfo.m_clippingFlags = 0x0;
 	
-			Stuff::Point3D actualPosition;
+			glm::vec3 actualPosition;
 			actualPosition.x = -position.x;
 			actualPosition.y = position.z;
 			actualPosition.z = position.y;
@@ -850,7 +850,7 @@ void Carnage::render (void)
 			glm::mat4	localToWorld;
 			
 			mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
-			mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(actualPosition));
+			mc2::math::buildTranslation(shapeOrigin, actualPosition);
 			
 			drawInfo.m_parentToWorld = &shapeOrigin;
 	 

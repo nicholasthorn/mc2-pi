@@ -52,7 +52,7 @@ bool off = false;					// no scenario, or it failed to load
 long frame = 0;						// gameplay frames since the mission started
 long segment = -1;
 long strikes = 0;
-Stuff::Vector3D arena;
+glm::vec3 arena;
 float viewX = 0.0f, viewY = 0.0f;	// what the camera keys are relative to
 float aimX = 0.0f, aimY = 0.0f;		// framing offset of the aim point from it
 std::vector<MoverPtr> fighters;		// both sides, in the arena
@@ -64,9 +64,9 @@ bool canFight (MoverPtr m) {
 	return m && m->getExists() && m->getTeam() && !m->isDisabled() && !m->isDestroyed();
 }
 
-Stuff::Vector3D onGround (float x, float y) {
+glm::vec3 onGround (float x, float y) {
 
-	Stuff::Vector3D p;
+	glm::vec3 p;
 	p.x = x;
 	p.y = y;
 	p.z = 0.0f;
@@ -143,7 +143,7 @@ void gather (void) {
 		for (size_t i = 0; i < units.size(); i++) {
 			const float y = arena.y + ((float)i - 0.5f * (float)(units.size() - 1)) * scenario.spacing;
 			units[i]->setAwake(true);
-			Stuff::Vector3D to = onGround(x, y);
+			glm::vec3 to = onGround(x, y);
 			// a client hears where they went from the host
 			if (!MPlayer || MPlayer->isServer())
 				units[i]->setTeleportPosition(to);
@@ -169,7 +169,7 @@ void orderAttacks (void) {
 			MoverPtr t = fighters[j];
 			if (!canFight(t) || !m->isEnemy(t->getTeam()))
 				continue;
-			Stuff::Vector3D at = t->getPosition();
+			glm::vec3 at = t->getPosition();
 			const float d = m->distanceFrom(at);
 			if (!best || d < bestDistance) {
 				best = t;
@@ -213,7 +213,7 @@ unsigned int stateHash (void) {
 		MoverPtr m = ObjectManager->getMover(i);
 		if (!m)
 			continue;
-		const Stuff::Vector3D p = m->getPosition();
+		const glm::vec3 p = m->getPosition();
 		const float r = m->getRotation();
 		const long status = m->getStatus();
 		mix(&p.x, sizeof(p.x));
@@ -245,7 +245,7 @@ void dumpState (void) {
 		MoverPtr m = ObjectManager->getMover(i);
 		if (!m)
 			continue;
-		const Stuff::Vector3D p = m->getPosition();
+		const glm::vec3 p = m->getPosition();
 		MechWarriorPtr pilot = m->getPilot();
 		printf("[STATE] %ld %ld %s team %ld pos %a %a %a rot %a status %d awake %d order %d\n",
 			frame, i, m->getName() ? m->getName() : "?", m->getTeamId(), p.x, p.y, p.z,
@@ -294,9 +294,9 @@ void logFight (void) {
 		}
 	MC2_EVENT_NOVER_OUT(Perf, "BENCH", "frame {}: {} of {} fighting, centre {:.0f}, {:.0f}, mean spread {:.0f}, farthest {:.0f}",
 		frame, n, (int)fighters.size(), x, y, spread / (float)n, farthest);
-	const Stuff::Vector3D at = eye->getPosition();
-	const Stuff::Vector3D rot = eye->getRotation();
-	const Stuff::Vector3D look = eye->getLookVector();
+	const glm::vec3 at = eye->getPosition();
+	const glm::vec3 rot = eye->getRotation();
+	const glm::vec3 look = eye->getLookVector();
 	MC2_EVENT_NOVER_OUT(Perf, "BENCH", "frame {}: camera at {:.0f}, {:.0f}, tilt {:.0f}, yaw {:.0f}, look {:.2f} {:.2f} {:.2f}",
 		frame, at.x, at.y, rot.x, rot.y, look.x, look.y, look.z);
 }
@@ -323,7 +323,7 @@ void orderCapture (void) {
 		printf("[NET] no HQ to order a capture of\n");
 		return;
 	}
-	Stuff::Vector3D at = hq->getPosition();
+	glm::vec3 at = hq->getPosition();
 	MoverPtr nearest = NULL;
 	for (size_t i = 0; i < fighters.size(); i++) {
 		MoverPtr m = fighters[i];
@@ -450,7 +450,7 @@ void netSupport (void) {
 			MoverPtr m = fighters[(i + step) % fighters.size()];
 			if (!canFight(m) || (m->getCommander() != Commander::home))
 				continue;
-			Stuff::Vector3D at = m->getPosition();
+			glm::vec3 at = m->getPosition();
 			at.x += scenario.spacing;
 			if (!GameMap->getPassable(at) || land->getWater(at))
 				continue;
@@ -498,7 +498,7 @@ void netLayMines (void) {
 		MoverPtr m = Team::home->getMover(i);
 		if (!m || (m->getCommander() != Commander::home) || !m->getExists() || m->isDisabled() || (m->getObjectType()->getObjTypeNum() != 120))
 			continue;
-		Stuff::Vector3D to = m->getPosition();
+		glm::vec3 to = m->getPosition();
 		to.x += scenario.spacing * 2.0f;
 		to.z = land->getTerrainElevation(to);
 		TacticalOrder order;
@@ -527,7 +527,7 @@ void netEveryOrder (void) {
 	if (mine.empty() || theirs.empty())
 		return;
 	MoverPtr unit = mine[step % mine.size()];
-	Stuff::Vector3D beside = unit->getPosition();
+	glm::vec3 beside = unit->getPosition();
 	beside.x += scenario.spacing;
 	beside.z = land->getTerrainElevation(beside);
 	TacticalOrder order;
@@ -625,8 +625,8 @@ void moveCamera (void) {
 		// would chase the fight across the map, miles from it
 		eye->dropVRHead();
 		const float d = 100.0f;
-		Stuff::Vector3D p = onGround(viewX + key.dx, viewY + key.dy);
-		Stuff::Vector3D px = p, py = p;
+		glm::vec3 p = onGround(viewX + key.dx, viewY + key.dy);
+		glm::vec3 px = p, py = p;
 		px.x += d;
 		py.y += d;
 		Stuff::Vector4D s0, sx, sy;
@@ -650,7 +650,7 @@ void moveCamera (void) {
 		}
 	}
 	eye->setPosition(onGround(viewX + key.dx + aimX, viewY + key.dy + aimY), false);
-	Stuff::Vector3D rot;
+	glm::vec3 rot;
 	rot.x = key.tilt;
 	rot.y = key.yaw;
 	rot.z = key.altitude;

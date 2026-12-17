@@ -39,7 +39,7 @@
 #endif
 
 #include<mlr/mlr.hpp>
-#include "math/stuff_glm_bridge.h"
+#include "math/mc2_xform.h"
 #include<utils/str_bounded.h>
 #include "Gates/gate.h"
 
@@ -140,8 +140,8 @@ void GameCamera::render (void)
 	eye->setLightIntensity(1,1.0);
 
 	MidLevelRenderer::PerspectiveMode = usePerspective;
-	theClipper->StartDraw(mc2::math::toGlm(cameraOrigin), mc2::math::toGlm(cameraToClip), fColor, &fColor, default_state, &z);
-	MidLevelRenderer::GOSVertex::farClipReciprocal = (1.0f-cameraToClip(2, 2))/cameraToClip(3, 2);
+	theClipper->StartDraw(cameraOrigin, cameraToClip, fColor, &fColor, default_state, &z);
+	MidLevelRenderer::GOSVertex::farClipReciprocal = (1.0f-mc2::math::at(cameraToClip, 2, 2))/mc2::math::at(cameraToClip, 3, 2);
 
 	if (active && turn > 1)
 	{
@@ -400,7 +400,7 @@ long GameCamera::activate (void)
 	
 	if (firstMover)
 	{
-		Stuff::Vector3D newPosition(firstMover->getPosition());
+		glm::vec3 newPosition(firstMover->getPosition());
 		setPosition(newPosition);
 	}
 
@@ -618,7 +618,7 @@ long GameCamera::update (void)
 
 	if (theSky)
 	{
-		Stuff::Vector3D pos = getPosition();
+		glm::vec3 pos = getPosition();
 
 		// VR: the ring is centred on the ground, and the camera is above its top,
 		// so all of it is below the horizon. A flat screen looks down and never
@@ -626,7 +626,7 @@ long GameCamera::update (void)
 		// camera, the horizon is in the ring.
 		if (gos_IsVR() || Camera::isCinematic())
 		{
-			const Stuff::Vector3D origin = getCameraOrigin();
+			const glm::vec3 origin = getCameraOrigin();
 			pos.x = -origin.x;
 			pos.y = origin.z;
 			pos.z = origin.y;
@@ -634,7 +634,7 @@ long GameCamera::update (void)
 			{
 				// flat, what is behind the camera is culled (Camera::drawsAll):
 				// the centre goes a little ahead of it
-				const Stuff::Vector3D look = getLookVector();
+				const glm::vec3 look = getLookVector();
 				pos.x -= look.x * 50.0f;
 				pos.y += look.z * 50.0f;
 				pos.z += look.y * 50.0f;

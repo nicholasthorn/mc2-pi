@@ -57,7 +57,7 @@
 
 #include"objectappearance.h"
 #include<utils/str_bounded.h>
-#include "math/stuff_glm_bridge.h"
+#include "math/mc2_xform.h"
 
 extern unsigned long NextIdNumber;
 extern float worldUnitsPerMeter;
@@ -521,7 +521,7 @@ long TerrainObject::update (void) {
 
 			if (bldgDustPoofEffect && bldgDustPoofEffect->IsExecuted())
 			{
-				Stuff::Point3D			actualPosition;
+				glm::vec3			actualPosition;
 				glm::mat4 	shapeOrigin;
 				glm::mat4 	localToWorld;
 					
@@ -530,7 +530,7 @@ long TerrainObject::update (void) {
 				actualPosition.z = position.y;
 			
  				mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
-				mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(actualPosition));
+				mc2::math::buildTranslation(shapeOrigin, actualPosition);
 		
 				mc2::math::Obb boundingBox;
 				gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&shapeOrigin,&boundingBox);
@@ -599,7 +599,7 @@ void TerrainObject::render (void) {
 		
 		if (bldgDustPoofEffect && bldgDustPoofEffect->IsExecuted())
 		{
-			Stuff::Point3D			actualPosition;
+			glm::vec3			actualPosition;
 			glm::mat4 	shapeOrigin;
 			glm::mat4	localToWorld;
 
@@ -608,7 +608,7 @@ void TerrainObject::render (void) {
 			actualPosition.z = position.y;
 							
  			mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
-			mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(actualPosition));
+			mc2::math::buildTranslation(shapeOrigin, actualPosition);
 				
 			drawInfo.m_parentToWorld = &shapeOrigin;
 	 
@@ -862,7 +862,7 @@ long TerrainObject::handleWeaponHit (WeaponShotInfoPtr shotInfo, bool addMultipl
 						
 						if (bldgDustPoofEffect)
 						{
-							Stuff::Point3D			actualPosition;
+							glm::vec3			actualPosition;
 							glm::mat4 	shapeOrigin;
 							glm::mat4	localToWorld;
 							
@@ -871,7 +871,7 @@ long TerrainObject::handleWeaponHit (WeaponShotInfoPtr shotInfo, bool addMultipl
 							actualPosition.z = position.y;
 							
 							mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
-							mc2::math::buildTranslation(shapeOrigin, mc2::math::toGlm(actualPosition));
+							mc2::math::buildTranslation(shapeOrigin, actualPosition);
 							
 							gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&shapeOrigin,NULL);
 							bldgDustPoofEffect->Start(&info);
@@ -932,7 +932,7 @@ long TerrainObject::handleWeaponHit (WeaponShotInfoPtr shotInfo, bool addMultipl
 
 //---------------------------------------------------------------------------
 
-void TerrainObject::setTerrainPosition (const Stuff::Vector3D& position, const Stuff::Vector2DOf<long>& numbers)
+void TerrainObject::setTerrainPosition (const glm::vec3& position, const Stuff::Vector2DOf<long>& numbers)
 {
 	setPosition( position );
 				
@@ -948,7 +948,7 @@ void TerrainObject::setRotation( float rot )
 
 //---------------------------------------------------------------------------
 
-void TerrainObject::calcCellFootprint (Stuff::Vector3D& pos) {
+void TerrainObject::calcCellFootprint (glm::vec3& pos) {
 
 	short cellList[MAX_CELL_COORDS];
 	cellList[0] = MAX_CELL_COORDS;
@@ -989,10 +989,10 @@ void TerrainObject::calcCellFootprint (Stuff::Vector3D& pos) {
 		cellFootprint[2] = 0;
 		cellFootprint[3] = 0;
 
-		vectorFootprint[0].Zero();
-		vectorFootprint[1].Zero();
-		vectorFootprint[2].Zero();
-		vectorFootprint[3].Zero();
+		vectorFootprint[0] = glm::vec3(0.0f);
+		vectorFootprint[1] = glm::vec3(0.0f);
+		vectorFootprint[2] = glm::vec3(0.0f);
+		vectorFootprint[3] = glm::vec3(0.0f);
 	}
 }
 
@@ -1023,7 +1023,7 @@ long TerrainObject::getLineOfSightNodes (long eyeCellRow, long eyeCellCol, long*
 // those cells. The long-route map has no wall area to open, so only moves
 // the cell map plans alone (SimpleMovePathRange) go through the gap. At most
 // what a save keeps.
-void TerrainObject::setCellsCoveredOnly (Stuff::Vector3D& pos) {
+void TerrainObject::setCellsCoveredOnly (glm::vec3& pos) {
 
 	static short cellList[MAX_CELL_COORDS];
 	cellList[0] = MAX_CELL_COORDS;
@@ -1270,7 +1270,7 @@ void TerrainObject::CopyTo (TerrainObjectData *data)
 	data->fallRate = fallRate;
 	data->powerSupply = powerSupply;
 	memcpy(data->cellFootprint,cellFootprint,sizeof(short) * 4);
-	memcpy(data->vectorFootprint,vectorFootprint,sizeof(Stuff::Vector3D) * 4);
+	memcpy(data->vectorFootprint,vectorFootprint,sizeof(glm::vec3) * 4);
 	data->numSubAreas0 = numSubAreas0;
 	data->numSubAreas1 = numSubAreas1;
 
@@ -1316,7 +1316,7 @@ void TerrainObject::Load (TerrainObjectData *data)
 	fallRate = data->fallRate;
 	powerSupply = data->powerSupply;
 	memcpy(cellFootprint,data->cellFootprint,sizeof(short) * 4);
-	memcpy(vectorFootprint,data->vectorFootprint,sizeof(Stuff::Vector3D) * 4);
+	memcpy(vectorFootprint,data->vectorFootprint,sizeof(glm::vec3) * 4);
 	numSubAreas0 = data->numSubAreas0;
 	numSubAreas1 = data->numSubAreas1;
 

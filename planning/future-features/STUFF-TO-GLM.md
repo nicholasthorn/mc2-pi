@@ -1,8 +1,7 @@
 # Stuff math to glm
 
-Status: G1 (#241, glm in the tree, the bridge, the identity corpus), G2
-(#242) and FP (#247, fusing off for the whole build) landed 2026-12-14; G3
-(#252, render inverses) in review. Step 10 of `REMASTER-ALIGNMENT.md`.
+Status: done. G1 (#241) to G6 (#297) landed; "Left after G6" lists optional
+cleanups. Step 10 of `REMASTER-ALIGNMENT.md`.
 
 ## Problem
 
@@ -97,7 +96,7 @@ simulation side is exact or is the user's decision (see "Decisions").
   **`mclib/math/mc2_xform.h`**: the convention adapters for the matrices,
   quaternions, Euler angles and OBBs, each the Stuff body verbatim on glm
   types. **`mclib/math/stuff_glm_bridge.h`**: Stuff to glm conversions,
-  deleted with the last Stuff math type.
+  moved to the unit tests with the Stuff math types (G6).
 - Their later `sim_math.h` (OpenLibm kernels for `sin`, `cos`, `pow` in the
   simulation) **changes results on purpose** and is not part of this step.
 
@@ -186,8 +185,8 @@ and GLES backends mostly see no game matrix. The places that do:
 **Where conversions sit during the transition**: one header,
 `mclib/math/stuff_glm_bridge.h` (`toGlm`, `toVector3D`, `toPoint3D`,
 `fromGlm`), called at the boundary of each converted module, and removed by
-the module that converts the other side. The bridge goes when the last Stuff
-math type goes.
+the module that converts the other side. G6 moved the bridge to
+`tests/unit/stuff_reference/`, with the types.
 
 ## Known float differences between Stuff and glm
 
@@ -198,8 +197,9 @@ From the remaster's corpus, confirmed by ours in G1:
 - `Vector3D::Lerp`: `a + t * (b - a)`; `glm::mix` is `a * (1 - t) + b * t`.
   Exact: `mc2::math::lerp`.
 - `Normalize`: Stuff multiplies by one reciprocal of the length; glm
-  `normalize` multiplies by `inversesqrt`. Exact helper needed where a sim
-  path normalizes.
+  `normalize` multiplies by `inversesqrt`. The corpus pins a vector's
+  `glm::normalize` identical, so it is used as is; a quaternion's is not
+  (`normalizeQuat`).
 - `Radian::Normalize`: double `fmod`, two intervals ((-Pi, Pi] static,
   [-Pi, Pi] member). Exact: `wrapAngleStatic` / `wrapAngleMember`.
 - `Stuff::Sin`, `Cos`, `Arccos`, `Arctan`: bound to the float or the double
@@ -261,7 +261,7 @@ Smallest blast radius first, following the remaster's order where it fits.
 | G3 | Render-side matrix inverses and inverse transforms on glm (camera, txmmgr, VR overlay maths). | S5.2 | checksum, screenshots |
 | G4 | The small types: `SinCosPair`, `Radian`, `Line3D`, `Normal3D`, `YawPitchRange`, `ExtentBox`, `Sphere`, `Plane` to `mc2::math::` types (mostly gosFX and MLR). G2 had left `Ray3D` and `YawPitchRoll` and the `*_test.cpp` self-checks; G4 took them. | S5.6, S5.7, S5.9, S5.10 to S5.16 | corpus rows, checksum, screenshots |
 | G5 | The tail, by layer bottom-up: `mclib/mlr`, `mclib/gosfx`, `mclib` (camera, terrain, movers' engine side), GameOS shims and tools, `code/` (several PRs), `Viewer` and tests. `Vector3D`/`Point3D`/`UnitVector3D` to `glm::vec3`, matrices to `glm::mat4`, `UnitQuaternion` to `glm::quat`, `EulerAngles` to `mc2::math::Euler`, `OBB` to `mc2::math::Obb`, with `mc2_xform.h` and the convention lint. Each layer PR converts its own headers and leaves bridge calls in the layers above. | S5.17 | corpus, checksum, screenshots, Quest build |
-| G6 | Delete the Stuff math types and the bridge; `Vector4D`, `Vector2DOf`, `RGBColor`, streams and containers stay, as in the remaster. | S5.17 end | build, checksum |
+| G6 | Take the Stuff math types and the bridge out of the engine (they stay as the identity test's reference); `Vector4D`, `Vector2DOf`, `RGBColor`, streams and containers stay, as in the remaster. | S5.17 end | build, checksum |
 
 The remaster did G5 as one change set because a type change ripples through
 every header that names it. Our layer-by-layer split needs the bridge at each
@@ -333,6 +333,19 @@ identical. Inverses stay `glm::inverse` (G3). The MLR terrain classes,
 never registered, are deleted (remaster 118c53413).
 The Quest APK builds (2026-12-15, `scripts/android/build.sh`); not run on a headset.
 
+G5b (the model layer: `tgl`, `msl`, `tglpp`): `[STATEHASH]` unchanged on
+desktop GL and GLES, twice each, and the same four screenshots (desktop GL,
+two runs each) byte-identical against G5a (74ac9052). Model and animation
+files keep their bytes (`vec3` 12, `quat` 16, x, y, z, w). Every product is
+`multiplyAffine` / `multiplyAffineFull`, or plain `*` for two full matrices
+(a required row); the animation quaternions use `normalizeQuat`.
+The Quest APK builds (2026-12-16); not run on a headset.
+
+G5c (the actors): `[STATEHASH]` unchanged on desktop GL and GLES, twice
+each, and the four screenshots (desktop GL, two runs each) byte-identical
+against `pi-port` b9943185. The Quest APK builds (2026-12-16); not run on a
+headset.
+
 G4: `[STATEHASH]` unchanged on desktop GL and GLES, twice each, at the
 end and after S5.6 and S5.10. Every replaced body is the Stuff one
 verbatim, with a required corpus row against a copy of the deleted code
@@ -394,3 +407,37 @@ improvements".
   includes `mclib/math` (the glm stream records, declared before its
   templates): a bridge in the wrong direction, Stuff depending on the
   layer that replaces it. Move the records out of Stuff with G6.
+- **G5d took the rest in one step.** After G5c only `Vector3D`, `Point3D` and
+  the cameras' matrices were left outside Stuff: 1,576 type names but about
+  530 operations, of a dozen kinds, each with a corpus row. Splitting it by
+  header would have added bridges at most calls between `mclib` and `code/`
+  to take them out again, so the two layers converted together (decision of
+  G5a: fall back to one change when the bridges cost more than the change).
+  What compiles either way but means something else was found by the
+  compiler, not by eye: a temporary build marked glm's vector `==`, `!=` and
+  division by a float as deprecated. It found 11 sites, now `closeEnough`
+  (Stuff's comparison is tolerant) and `divide` (one reciprocal). A dot
+  product (`a * b` in Stuff) does not compile as one, so it cannot slip by.
+  `glm_config.h` now deletes those operators for good.
+- **Left after G6.** `TG_Shape` still keeps a
+  pointer to the camera's matrix, only for its position (a copy could go
+  stale when a camera moves after `SetCameraMatrices`). The swap from game
+  to model axes, `(-x, z, y)`, is written out at about 70 places: name it
+  before the placement helper of follow-up (2), which takes its result; the
+  5 point-light placements belong with that helper.
+
+**G6: the types leave the engine**
+
+- The Stuff vectors, matrices, rotations and OBB, with the bridge, moved to
+  `tests/unit/stuff_reference/`. No game target compiles them. They stay as
+  the reference the identity corpus compares glm against, so a new compiler
+  or glm version cannot change results unseen. (The remaster keeps short
+  copies of the old bodies in its test for the same purpose.)
+- `mclib/stuff` keeps `Vector4D` (screen positions), `Vector2DOf`, the
+  colours, streams and containers. The axis names and signs moved to
+  `mclib/stuff/axes.hpp`.
+- Deleted: `extentpoly` and eleven MLR files that were in no build, all gone
+  from the remaster too.
+- The slerp and sine tables `UnitQuaternion` built at startup are gone with
+  it; nothing read them since G5. Startup no longer prints the statistic
+  "Quat Slerp Count".

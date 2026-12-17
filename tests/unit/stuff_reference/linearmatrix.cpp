@@ -5,7 +5,9 @@
 // Copyright (C) Microsoft Corporation. All rights reserved.                 //
 //===========================================================================//
 
-#include"stuffheaders.hpp"
+#include"stuff_math.hpp"
+
+using namespace Stuff;
 
 const LinearMatrix4D
 	LinearMatrix4D::Identity(true);

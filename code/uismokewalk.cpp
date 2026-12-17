@@ -36,6 +36,7 @@ const char* const SCREEN_NAMES[(int)UiScreen::Count] = {
 	"mp-params",
 	"mp-prefs",
 	"mods",
+	"gamerules",
 };
 
 bool isOptions(UiScreen s)
@@ -77,6 +78,11 @@ UiAction uiRoute(UiScreen from, UiScreen to)
 {
 	if (from == to)
 		return UiAction::None;
+
+	if (from == UiScreen::OptionsGameplay && to == UiScreen::GameRules)
+		return UiAction::OpenRules;
+	if (from == UiScreen::GameRules)
+		return to == UiScreen::OptionsGameplay ? UiAction::RulesOk : UiAction::None;
 
 	if (isOptions(from) && isOptions(to))
 		return (UiAction)((int)UiAction::OptionsTab0 + (int)to - (int)UiScreen::OptionsGraphics);
@@ -280,6 +286,9 @@ const ScreenAction SCREEN_ACTIONS[] = {
 	{ UiScreen::MpParams, "alone", UiAction::MpAlone },
 	{ UiScreen::MpParams, "mechs", UiAction::MpChooseMechs },
 	{ UiScreen::Mods, "play", UiAction::PlayMod },
+	{ UiScreen::GameRules, "preset", UiAction::RulesPreset },
+	{ UiScreen::GameRules, "advanced", UiAction::RulesAdvanced },
+	{ UiScreen::GameRules, "ranges", UiAction::RulesRanges },
 };
 
 } // namespace

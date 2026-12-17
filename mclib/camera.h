@@ -82,30 +82,30 @@ class Camera
 	protected:
 		float						projectionAngle;				//Angle of orthogonal projection
 
-		Stuff::Vector3D				screenResolution;				//Resolution of screen in pixels
-		Stuff::Vector3D				screenCenter;					//Center coordinate of screen
-		Stuff::Vector3D				lookVector;						//Direction camera is looking.
-		Stuff::Vector3D				physicalPos;					//Actual Physical Position of camera in world.
+		glm::vec3				screenResolution;				//Resolution of screen in pixels
+		glm::vec3				screenCenter;					//Center coordinate of screen
+		glm::vec3				lookVector;						//Direction camera is looking.
+		glm::vec3				physicalPos;					//Actual Physical Position of camera in world.
 		
 		CameraClass					cameraClass;					//Type of camera.w
 
 		// data for Camera Movement
-		Stuff::Vector3D				position;						//Position of camera in 3Space.
+		glm::vec3				position;						//Position of camera in 3Space.
 		float						cameraRotation;					//Current Direction camera is looking.
 		float						worldCameraRotation;			//Current Direction camera is facing in World Frame of reference.
 
 		float						zoomLevelLODScale[MAX_LODS];	//Data to help calc which LOD at which zoom.
 		
-		Stuff::LinearMatrix4D		cameraOrigin;					//Translation and rotation of Camera
-		Stuff::LinearMatrix4D		worldToCameraMatrix;			//Inverse of the above.
+		glm::mat4		cameraOrigin;					//Translation and rotation of Camera
+		glm::mat4		worldToCameraMatrix;			//Inverse of the above.
 
 		mc2::math::YawPitchRange	cameraDirection;				//Direction camera is looking.
 		
 		Stuff::Vector2DOf<float>	cameraShift;					//Position camera is looking At.
 		
-		Stuff::Matrix4D				cameraToClip;					//Camera Clip Matrix--Used for projection and zoom.
-		Stuff::Matrix4D				worldToClip;					//Matrix used to bring a point from world space to camera/clip space
-		Stuff::Matrix4D				clipToWorld;					//Matrix used to bring a point from camera/clip space to world space
+		glm::mat4				cameraToClip;					//Camera Clip Matrix--Used for projection and zoom.
+		glm::mat4				worldToClip;					//Matrix used to bring a point from world space to camera/clip space
+		glm::mat4				clipToWorld;					//Matrix used to bring a point from camera/clip space to world space
 		
 		float						startZInverse;					//Used to help interpolate the Screen Coords in InverseProjectZ
 		float						startWInverse;
@@ -127,18 +127,18 @@ class Camera
 		gosBuffer*					lights_shader_data_;
 		
  		//Camera Scripting stuff
-		Stuff::Vector3D				goalPosition;
-		Stuff::Vector3D				lookPosition;
+		glm::vec3				goalPosition;
+		glm::vec3				lookPosition;
 		float						goalPosTime;
 		
-		Stuff::Vector3D				goalRotation;
+		glm::vec3				goalRotation;
 		float						goalRotTime;
 		
 		float						goalFOV;
 		float						goalFOVTime;
 		
-		Stuff::Vector3D				velocity;
-		Stuff::Vector3D				goalVelocity;
+		glm::vec3				velocity;
+		glm::vec3				goalVelocity;
 		float						goalVelTime;
 		
 		long						lookTargetObject;
@@ -163,7 +163,7 @@ class Camera
 		bool					ready;					//Is camera ready to be activated?
 		bool					usePerspective;			//Switch camera from Parallel to perspective view
 												
-		Stuff::Vector3D			lightDirection;			//Direction of Spot Light
+		glm::vec3			lightDirection;			//Direction of Spot Light
 
 		float					lightYaw;				//Direction of Light in Azimuth, elevation
 		float					lightPitch;
@@ -242,13 +242,13 @@ class Camera
 		float					eyeParallax;			//-stereo: overlay x shift per unit of screen w for this eye (renderWorld)
 		const gosVREyeView*		vrEye;					//VR: the head-tracked eye being drawn (renderWorld), or NULL
 		bool					toInterface;			//see drawsToInterface
-		Stuff::Matrix4D			gameClipToWorld;		//VR: the game camera's clipToWorld, kept for the eyes (overlayToEye)
-		Stuff::Matrix4D			gameToEyeClip;			//VR: game camera clip space to the eye's (overlayToEye)
+		glm::mat4			gameClipToWorld;		//VR: the game camera's clipToWorld, kept for the eyes (overlayToEye)
+		glm::mat4			gameToEyeClip;			//VR: game camera clip space to the eye's (overlayToEye)
 		float					gameClipX, gameClipY;	//VR: the game camera's cameraToClip scale on x and y (overlayToEye)
 		bool					vrFollowsHead;			//VR: the game camera looks where the head does (setVRHead)
 		bool					vrTable;				//VR: the camera the tabletop places over the table (GameCamera), not a model view
 		float					vrHead[4];				//VR: the head's orientation it follows, one game step's worth
-		Stuff::LinearMatrix4D	vrGameOrigin;			//VR: cameraOrigin before following the head, what the eyes and rays start from
+		glm::mat4	vrGameOrigin;			//VR: cameraOrigin before following the head, what the eyes and rays start from
 
 		float					fogStart;				//Altitude at which fog starts
 		float					fogFull;				//Altitude at which fog is Full;
@@ -326,7 +326,7 @@ class Camera
 			screenResolution.x = 400.0;
 			screenResolution.y = 400.0;
 
-			position.Zero();
+			position = glm::vec3(0.0f);
 
 			ready = active = FALSE;
 
@@ -344,7 +344,7 @@ class Camera
 			vrHead[0] = vrHead[1] = vrHead[2] = 0.0f;
 			vrHead[3] = 1.0f;
 	
-			lightDirection.Zero();
+			lightDirection = glm::vec3(0.0f);
 			
 			newScaleFactor = 0.5;
 
@@ -366,8 +366,8 @@ class Camera
 			isNight = false;
 			forceShadowRecalc = false;
 			
-			goalPosition.Zero();
-			lookPosition.Zero();
+			goalPosition = glm::vec3(0.0f);
+			lookPosition = glm::vec3(0.0f);
 			goalPosTime = 0.0;
 			
 			goalRotation.x = goalRotation.y = goalRotation.z = 0.0;
@@ -376,8 +376,8 @@ class Camera
 			goalFOV = 0.0;
 			goalFOVTime = 0.0;
 			
-			velocity.Zero();
-			goalVelocity.Zero();
+			velocity = glm::vec3(0.0f);
+			goalVelocity = glm::vec3(0.0f);
 			goalVelTime = 0.0;
 			
 			lookTargetObject = -1;
@@ -456,7 +456,7 @@ class Camera
 		float getCameraRotation (void);
 
 		//---------------------------------------------------------------------------
-		bool projectZ (Stuff::Vector3D &point, Stuff::Vector4D &screen)
+		bool projectZ (const glm::vec3 &point, Stuff::Vector4D &screen)
 		{
 			return projectZWith(point, screen, false);
 		}
@@ -466,22 +466,22 @@ class Camera
 		//projectZ's fabs hides.) VR: the eyes' terrain goes to the GPU so,
 		//and it clips a triangle that crosses an eye's near plane
 		//(TerrainQuad::draw).
-		bool projectZSigned (Stuff::Vector3D &point, Stuff::Vector4D &screen)
+		bool projectZSigned (glm::vec3 &point, Stuff::Vector4D &screen)
 		{
 			return projectZWith(point, screen, true);
 		}
 
-		bool projectZWith (Stuff::Vector3D &point, Stuff::Vector4D &screen, bool keepSign)
+		bool projectZWith (const glm::vec3 &point, Stuff::Vector4D &screen, bool keepSign)
 		{
 			//--------------------------------------------------------------------
 			// Now run the NEW project code 
 			Stuff::Vector4D xformCoords;
-			Stuff::Point3D coords;
+			glm::vec3 coords;
 			coords.x = -point.x;
 			coords.y = point.z;
 			coords.z = point.y;
 		
-			xformCoords.Multiply(coords,worldToClip);
+			xformCoords.MultiplyPoint(coords,worldToClip);
 		
 			if (usePerspective)
 			{
@@ -514,14 +514,14 @@ class Camera
 			return TRUE;
 		}
 				
-		void inverseProjectZ (Stuff::Vector4D &screen, Stuff::Vector3D &point);
+		void inverseProjectZ (Stuff::Vector4D &screen, glm::vec3 &point);
 
 		bool vrRayToWorld (const float xrPosition[3], const float xrOrientation[4],
-			Stuff::Vector3D &origin, Stuff::Vector3D &direction, float &unitsPerMetre);
+			glm::vec3 &origin, glm::vec3 &direction, float &unitsPerMetre);
 
 		//VR: the basis the head is put on (the game camera's; on the tabletop,
 		//moved to the point it looks at)
-		vr_eye::Basis vrBaseFor (const Stuff::LinearMatrix4D &origin);
+		vr_eye::Basis vrBaseFor (const glm::mat4 &origin);
 
 		//VR: the orientation the game camera follows from its next update on
 		//(gos_GetVRHead), or NULL for the game's own view. It holds for the
@@ -540,9 +540,9 @@ class Camera
 			}
 		}
 
-		void projectCamera (Stuff::Vector3D &point);
+		void projectCamera (glm::vec3 &point);
 
-		unsigned long inverseProject (Stuff::Vector2DOf<long> &screenPos, Stuff::Vector3D &point);
+		unsigned long inverseProject (Stuff::Vector2DOf<long> &screenPos, glm::vec3 &point);
 
 		void getClosestVertex (Stuff::Vector2DOf<long> &screenPos, long &row, long &col);
 		
@@ -551,7 +551,7 @@ class Camera
 		void calculateProjectionConstants (void);
 		void calculateTopViewConstants (void);
 
-		void changeResolution (Stuff::Vector3D newRes)
+		void changeResolution (glm::vec3 newRes)
 		{
 			screenResolution = newRes;
 			calculateProjectionConstants();
@@ -566,7 +566,7 @@ class Camera
 
 		void setClass(CameraClass newClass) {cameraClass = newClass;}
 		
-		Stuff::Vector3D getPosition (void)
+		glm::vec3 getPosition (void)
 		{
 			return position;
 		}
@@ -616,18 +616,18 @@ class Camera
 		//check that it changes nothing in the game itself: there the CPU path
 		//draws objects behind the camera mirrored, so do not look at it.
 		//The cinematic camera has the same for what is in front of it.
-		bool drawsAll (const Stuff::Vector3D& at);
+		bool drawsAll (const glm::vec3& at);
 
 		//Whether a point is in front of the camera; projectZ mirrors those behind
 		//onto the screen. The engine's w is negative in front.
-		bool isInFront (Stuff::Vector3D point)
+		bool isInFront (glm::vec3 point)
 		{
-			Stuff::Point3D coords;
+			glm::vec3 coords;
 			coords.x = -point.x;
 			coords.y = point.z;
 			coords.z = point.y;
 			Stuff::Vector4D xformCoords;
-			xformCoords.Multiply(coords,worldToClip);
+			xformCoords.MultiplyPoint(coords,worldToClip);
 			return xformCoords.w < 0.0f;
 		}
 
@@ -635,7 +635,7 @@ class Camera
 		//screen. Picking asks this in VR, where objects the eyes may see count
 		//as in view (drawsAll) and carry game-camera screen bounds, mirrored
 		//for those behind the camera.
-		bool seesForGame (Stuff::Vector3D point)
+		bool seesForGame (glm::vec3 point)
 		{
 			Stuff::Vector4D screen;
 			return isInFront(point) && projectZ(point,screen);
@@ -722,7 +722,7 @@ class Camera
 			return numNearTerrainLights;
 		}
 
-		void cullTerrainLights (const Stuff::Vector3D &boxMin, const Stuff::Vector3D &boxMax);
+		void cullTerrainLights (const glm::vec3 &boxMin, const glm::vec3 &boxMax);
 
 		long addWorldLight (TG_LightPtr light)
 		{
@@ -766,7 +766,7 @@ class Camera
 		}
 
 
-		Stuff::Vector3D getScreenRes (void)
+		glm::vec3 getScreenRes (void)
 		{
 			return screenResolution;
 		}
@@ -820,12 +820,12 @@ class Camera
 		//-----------------------------------------
 		// Returns Vector in Direction of Camera.
 		// For BackFacing Object Checks
-		Stuff::Vector3D getLookVector (void)
+		glm::vec3 getLookVector (void)
 		{
 			return lookVector;
 		}
 
-		Stuff::Vector3D getCameraOrigin (void)
+		glm::vec3 getCameraOrigin (void)
 		{
 			return physicalPos;
 		}
@@ -881,10 +881,10 @@ class Camera
 		void tiltDown (float amount);
 		void tiltNormal (void);
 		
-		void movePosLeft(float amount, Stuff::Vector3D &pos);
-		void movePosRight(float amount, Stuff::Vector3D &pos);
-		void movePosUp(float amount, Stuff::Vector3D &pos);
-		void movePosDown(float amount, Stuff::Vector3D &pos);
+		void movePosLeft(float amount, glm::vec3 &pos);
+		void movePosRight(float amount, glm::vec3 &pos);
+		void movePosUp(float amount, glm::vec3 &pos);
+		void movePosDown(float amount, glm::vec3 &pos);
 		
 		virtual void moveLeft(float amount);
 		virtual void moveRight(float amount);
@@ -905,7 +905,7 @@ class Camera
 		unsigned char getLightGreen (float intensity);
 		unsigned char getLightBlue (float intensity);
 
-		void setPosition(Stuff::Vector3D newPosition, bool swoopy = true);
+		void setPosition(glm::vec3 newPosition, bool swoopy = true);
 
 		bool save( FitIniFile* fileName );
 
@@ -959,6 +959,11 @@ class Camera
 			letterBoxTime = 0.0f;
 			letterBoxPos = 0.0f;
 			letterBoxAlpha = 0x0;
+			//fades run only in movie mode: one a slow frame left unfinished
+			//would refuse the next cut's first
+			inFadeMode = false;
+			fadeColor = 0x0;
+			fadeAlpha = 0x0;
 		}
 
 		void fadeToColor (DWORD color, float timeToFade)
@@ -1010,22 +1015,22 @@ class Camera
 			return goalFOV;
 		}
 				
-		void setGoalPosition (Stuff::Vector3D goalPos)
+		void setGoalPosition (glm::vec3 goalPos)
 		{
 			goalPosition = goalPos;
 		}
 
-		void setLookPosition (Stuff::Vector3D goalPos)
+		void setLookPosition (glm::vec3 goalPos)
 		{
 			lookPosition = goalPos;
 		}
 
-		Stuff::Vector3D getGoalPosition (void)
+		glm::vec3 getGoalPosition (void)
 		{
 			return goalPosition;
 		}
 		
-		Stuff::Vector3D getLookPosition (void)
+		glm::vec3 getLookPosition (void)
 		{
 			return lookPosition;
 		}
@@ -1035,16 +1040,16 @@ class Camera
 			goalPosTime = time;
 		}
 
-		Stuff::Vector3D getRotation (void)
+		glm::vec3 getRotation (void)
 		{
-			Stuff::Vector3D rot(0.0,0.0,0.0);
+			glm::vec3 rot(0.0,0.0,0.0);
 			rot.x = projectionAngle;
 			rot.y = cameraRotation;
 			
 			return rot;
 		}
 		
-		void setRotation (Stuff::Vector3D rot)
+		void setRotation (glm::vec3 rot)
 		{
 			projectionAngle = rot.x;
 			setCameraRotation(rot.y,rot.y);
@@ -1059,12 +1064,12 @@ class Camera
 			newScaleFactor = 1.0f - ((cameraAltitude - AltitudeMinimum) / testMax);
 		}
 		
-		void setGoalRotation (Stuff::Vector3D goalRot)
+		void setGoalRotation (glm::vec3 goalRot)
 		{
 			goalRotation = goalRot;
 		}
 		
-		Stuff::Vector3D getGoalRotation (void)
+		glm::vec3 getGoalRotation (void)
 		{
 			return goalRotation;
 		}
@@ -1074,22 +1079,22 @@ class Camera
 			goalRotTime = time;
 		}
 
-		Stuff::Vector3D getVelocity (void)
+		glm::vec3 getVelocity (void)
 		{
 			return velocity;
 		}
 		
- 		void setVelocity (Stuff::Vector3D vel)
+ 		void setVelocity (glm::vec3 vel)
 		{
 			velocity = vel;
 		}
 		
-		Stuff::Vector3D getGoalVelocity (void)
+		glm::vec3 getGoalVelocity (void)
 		{
 			return goalVelocity;
 		}
 		
-  		void setGoalVelocity (Stuff::Vector3D goalVel)
+  		void setGoalVelocity (glm::vec3 goalVel)
 		{
 			goalVelocity = goalVel;
 		}
@@ -1100,7 +1105,7 @@ class Camera
 		}
 		
 		void updateGoalVelocity(void);
-		void updateGoalPosition (Stuff::Vector3D &pos);
+		void updateGoalPosition (glm::vec3 &pos);
 		void updateGoalRotation (void);
 		void updateGoalFOV (void);
 		

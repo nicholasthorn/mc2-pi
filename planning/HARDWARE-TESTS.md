@@ -836,6 +836,10 @@ its test screen at the start: a button, a box, a slider, a list and Close.
 - [ ] **Phone:** a finger presses and drags the same; the screen sits inside
       the menus' 4:3 picture, not over its bars.
 - [ ] **Pi 4:** it draws, and the menu under it is undamaged.
+- [ ] **GAME RULES, on each of them:** Options, Gameplay, GAME RULES. Press a
+      value, drag a slider on each tab (the weapon ranges are the narrowest),
+      read a rule's help by pointing at it, then OK and ACCEPT; opened again,
+      it shows what was set.
 
 ## Directed cuts in the headset (PR #290)
 
@@ -844,6 +848,12 @@ its test screen at the start: a button, a box, a slider, a list and Close.
       play: the intro, the first sight of the enemy (walk at the Falcons: the usual route meets nobody)
       and the Kwaidan's lift-off at the landing area. Is each held picture comfortable, is the sky whole,
       does the ship rise smoothly with dust under her, and does the debrief follow the black ending?
+      (2026-12-16: comfortable to watch; the live contact cut took the hands off the fight, and the
+      tabletop's cuts were far too small. Both changed, below.)
+- [ ] **sm_03 again, from the tabletop too** (GLES, Quest; build of 2026-12-17). On the table: does a
+      cut come up full size, straight ahead, and the table come back where it was? Passthrough too.
+      At first contact: does everything stand still for about 3 s, are the quick fades comfortable,
+      and do the controls answer as soon as the battle is back?
 
 ## Done
 

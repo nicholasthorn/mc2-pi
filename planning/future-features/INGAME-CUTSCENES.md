@@ -292,6 +292,9 @@ storyboard grammar as Spielberg (`grammar.py`, `direct.py solve`, then
   used to end with `EndMovieMode`, which keeps movie mode, and so the
   player's hands off the battle, until the bars have slid away: as long
   again as the cut, up to 5 s, also in the headset, which draws no bars.
+- **Open:** a save made during a cut (the Quest app sent to the background,
+  then closed) loads without movie mode, the hold or the full-size view,
+  while the script plays the cut on: the battle runs under it.
 - **Full size from the tabletop** (asked for in the same run): a cut on the
   table is far too small, so in the first black the headset goes to the full
   size view, ahead being where the player faces, and back to the table, where

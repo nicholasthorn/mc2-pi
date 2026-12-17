@@ -39,6 +39,7 @@
 #endif
 
 #include"vr_edge_fade.h"
+#include "math/mc2_xform.h"
 
 #define SELECTION_COLOR 0xffff7fff
 #define HIGHLIGHT_COLOR	0xff00ff00
@@ -74,7 +75,7 @@ static inline bool gpuClipsQuad (VertexPtr const* v, DWORD projected)
 
 // A point projected for the current pass as its quad's corners are (drawMine,
 // the water corners): true when on screen
-static inline bool projectForPass (Stuff::Vector3D &point, Stuff::Vector4D &screen)
+static inline bool projectForPass (glm::vec3 &point, Stuff::Vector4D &screen)
 {
 	return eye->projectZWith(point,screen,Terrain::eyeSignedW);
 }
@@ -504,7 +505,7 @@ void TerrainQuad::setupTextures (void)
 		(vertices[2]->pVertex->water & 1) ||
 		(vertices[3]->pVertex->water & 1))
 	{
-		Stuff::Vector3D vertex3D(vertices[0]->vx,vertices[0]->vy,Terrain::waterElevation);
+		glm::vec3 vertex3D(vertices[0]->vx,vertices[0]->vy,Terrain::waterElevation);
 		Stuff::Vector4D screenPos;
 
 		long clipped1 = vertices[0]->clipInfo + vertices[1]->clipInfo + vertices[2]->clipInfo;
@@ -835,7 +836,7 @@ void TerrainQuad::setupTextures (void)
 			if (Environment.Renderer != 3)
 			{
 				//------------------------------------------------------------
-				float lightIntensity = vertices[0]->pVertex->vertexNormal * eye->lightDirection;
+				float lightIntensity = glm::dot(vertices[0]->pVertex->vertexNormal, eye->lightDirection);
 
 				unsigned char shadow = vertices[0]->pVertex->shadow;
 				if (shadow && lightIntensity > 0.2f)
@@ -888,7 +889,7 @@ void TerrainQuad::setupTextures (void)
 								(thisLight->lightType == TG_LIGHT_SPOT) ||
 								(thisLight->lightType == TG_LIGHT_TERRAIN))
 							{
-								Stuff::Point3D vertexToLight;
+								glm::vec3 vertexToLight;
 
 								vertexToLight.x = vertices[0]->vx;
 								vertexToLight.y = vertices[0]->vy;
@@ -896,7 +897,7 @@ void TerrainQuad::setupTextures (void)
 
 								vertexToLight -= thisLight->position;
 
-								float length = vertexToLight.GetApproximateLength();
+								float length = glm::length(vertexToLight);
 								float falloff = 1.0f;
 
 								if (thisLight->GetFalloff(length, falloff))
@@ -991,7 +992,7 @@ void TerrainQuad::setupTextures (void)
 			DWORD lightr=0xff,lightg=0xff,lightb=0xff;
 			if (Environment.Renderer != 3)
 			{
-				float lightIntensity = vertices[1]->pVertex->vertexNormal * eye->lightDirection;
+				float lightIntensity = glm::dot(vertices[1]->pVertex->vertexNormal, eye->lightDirection);
 
 				unsigned char shadow = vertices[1]->pVertex->shadow;
 				if (shadow && lightIntensity > 0.2f)
@@ -1042,14 +1043,14 @@ void TerrainQuad::setupTextures (void)
 								(thisLight->lightType == TG_LIGHT_SPOT) ||
 								(thisLight->lightType == TG_LIGHT_TERRAIN))
 							{
-								Stuff::Point3D vertexToLight;
+								glm::vec3 vertexToLight;
 								vertexToLight.x = vertices[1]->vx;
 								vertexToLight.y = vertices[1]->vy;
 								vertexToLight.z = vertices[1]->pVertex->elevation;
 
 								vertexToLight -= thisLight->position;
 
-								float length = vertexToLight.GetApproximateLength();
+								float length = glm::length(vertexToLight);
 								float falloff = 1.0f;
 
 								if (thisLight->GetFalloff(length, falloff))
@@ -1145,7 +1146,7 @@ void TerrainQuad::setupTextures (void)
 			DWORD lightr=0xff,lightg=0xff,lightb=0xff;
 			if (Environment.Renderer != 3)
 			{
-				float lightIntensity = vertices[2]->pVertex->vertexNormal * eye->lightDirection;
+				float lightIntensity = glm::dot(vertices[2]->pVertex->vertexNormal, eye->lightDirection);
 	
 				unsigned char shadow = vertices[2]->pVertex->shadow;
 				if (shadow && lightIntensity > 0.2f)
@@ -1196,14 +1197,14 @@ void TerrainQuad::setupTextures (void)
 								(thisLight->lightType == TG_LIGHT_SPOT) ||
 								(thisLight->lightType == TG_LIGHT_TERRAIN))
 							{
-								Stuff::Point3D vertexToLight;
+								glm::vec3 vertexToLight;
 								vertexToLight.x = vertices[2]->vx;
 								vertexToLight.y = vertices[2]->vy;
 								vertexToLight.z = vertices[2]->pVertex->elevation;
 
 								vertexToLight -= thisLight->position;
 
-								float length = vertexToLight.GetApproximateLength();
+								float length = glm::length(vertexToLight);
 								float falloff = 1.0f;
 
 								if (thisLight->GetFalloff(length, falloff))
@@ -1299,7 +1300,7 @@ void TerrainQuad::setupTextures (void)
 			DWORD lightr=0xff,lightg=0xff,lightb=0xff;
 			if (Environment.Renderer != 3)
 			{
-				float lightIntensity = vertices[3]->pVertex->vertexNormal * eye->lightDirection;
+				float lightIntensity = glm::dot(vertices[3]->pVertex->vertexNormal, eye->lightDirection);
 	
 				unsigned char shadow = vertices[3]->pVertex->shadow;
 				if (shadow && lightIntensity > 0.2f)
@@ -1350,14 +1351,14 @@ void TerrainQuad::setupTextures (void)
 								(thisLight->lightType == TG_LIGHT_SPOT) ||
 								(thisLight->lightType == TG_LIGHT_TERRAIN))
 							{
-								Stuff::Point3D vertexToLight;
+								glm::vec3 vertexToLight;
 								vertexToLight.x = vertices[3]->vx;
 								vertexToLight.y = vertices[3]->vy;
 								vertexToLight.z = vertices[3]->pVertex->elevation;
 
 								vertexToLight -= thisLight->position;
 
-								float length = vertexToLight.GetApproximateLength();
+								float length = glm::length(vertexToLight);
 								float falloff = 1.0f;
 
 								if (thisLight->GetFalloff(length, falloff))
@@ -1479,9 +1480,6 @@ void TerrainQuad::draw (void)
 			maxU = uvData.maxU;
 			maxV = uvData.maxV;
 		}
-
-		Stuff::Point3D camPosition;
-		camPosition = *TG_Shape::s_cameraOrigin;
 
 		if (uvMode == BOTTOMRIGHT)
 		{
@@ -2825,7 +2823,7 @@ void TerrainQuad::drawLine (void)
 						Stuff::Vector4D pos3;
 						Stuff::Vector4D pos4;
 						
-						Stuff::Vector3D thePoint(vertices[0]->vx,vertices[0]->vy,vertices[0]->pVertex->elevation);
+						glm::vec3 thePoint(vertices[0]->vx,vertices[0]->vy,vertices[0]->pVertex->elevation);
 						
 						thePoint.x += (cellC) * cellWidth;
 						thePoint.y -= (cellR) * cellWidth;
@@ -2945,7 +2943,7 @@ void TerrainQuad::drawLine (void)
 					xLength = GlobalMoveMap[0]->doors[currentDoor].length;
 				}
 
-				Stuff::Vector3D thePoint(vertices[0]->vx,vertices[0]->vy,vertices[0]->pVertex->elevation);
+				glm::vec3 thePoint(vertices[0]->vx,vertices[0]->vy,vertices[0]->pVertex->elevation);
 				
 				thePoint.x += (GlobalMoveMap[0]->doors[currentDoor].col - cellC) * cellWidth;
 				thePoint.y -= (GlobalMoveMap[0]->doors[currentDoor].row - cellR) * cellWidth;
@@ -3039,7 +3037,7 @@ void TerrainQuad::drawLOSLine (void)
 						Stuff::Vector4D pos3;
 						Stuff::Vector4D pos4;
 						
-						Stuff::Vector3D thePoint(vertices[0]->vx,vertices[0]->vy,vertices[0]->pVertex->elevation);
+						glm::vec3 thePoint(vertices[0]->vx,vertices[0]->vy,vertices[0]->pVertex->elevation);
 						
 						thePoint.x += (cellC) * cellWidth;
 						thePoint.y -= (cellR) * cellWidth;
@@ -3312,7 +3310,7 @@ void TerrainQuad::drawDebugCellLine (void)
 						Stuff::Vector4D pos3;
 						Stuff::Vector4D pos4;
 						
-						Stuff::Vector3D thePoint(vertices[0]->vx,vertices[0]->vy,vertices[0]->pVertex->elevation);
+						glm::vec3 thePoint(vertices[0]->vx,vertices[0]->vy,vertices[0]->pVertex->elevation);
 						
 						thePoint.x += (cellC) * cellWidth;
 						thePoint.y -= (cellR) * cellWidth;
@@ -3430,7 +3428,7 @@ void TerrainQuad::drawMine (void)
 					//------------------------------------------------------------------------------------
 					// Dig the actual Vertex information out of the projected vertices already done.
 					// In this way, the draw requires only interpolation and not Giant Matrix multiplies.
-					Stuff::Vector3D thePoint(vertices[0]->vx,vertices[0]->vy,vertices[0]->pVertex->elevation);
+					glm::vec3 thePoint(vertices[0]->vx,vertices[0]->vy,vertices[0]->pVertex->elevation);
 					
 					thePoint.x += (cellC) * cellWidth;
 					thePoint.y -= (cellR) * cellWidth;
