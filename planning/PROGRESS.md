@@ -559,9 +559,9 @@ Candidates:
 - [ ] **Later game data: upscaled textures and art.** The remaster ships
       AI-upscaled (4x) terrain, building, mech and UI art. This port's
       `File::open` already loads a loose file in preference to the FST archive,
-      so TGA versions can be dropped in without code changes. Not usable as-is:
-      the remaster's KTX2/BC7 cooks (no KTX2 loader here, and BC7 is a desktop
-      format), its 5120x5120 terrain burn-ins (above common GLES texture size
+      so TGA versions can be dropped in without code changes. Its KTX2/BC7
+      cooks load since item 18 (`KTX2-GLTF.md`; decoded where the GPU has no
+      BC7). Not usable as-is: its 5120x5120 terrain burn-ins (above common GLES texture size
       limits; check `GL_MAX_TEXTURE_SIZE`), and GLB model imports (need Assimp).
       **Check performance and memory on the Pi first**: 4x textures are 16x the
       pixels, the Pi's GPU shares the 4 GB (or less) of system RAM, and upload

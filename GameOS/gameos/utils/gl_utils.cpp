@@ -228,15 +228,7 @@ static GLenum compressedInternalFormat(const ktx2::Format& format)
         case ktx2::Codec::Etc2Rgb8:   return 0x9274;    // COMPRESSED_RGB8_ETC2
         case ktx2::Codec::Etc2Rgb8A1: return 0x9276;    // COMPRESSED_RGB8_PUNCHTHROUGH_ALPHA1_ETC2
         case ktx2::Codec::Etc2Rgba8:  return 0x9278;    // COMPRESSED_RGBA8_ETC2_EAC
-        case ktx2::Codec::Astc: {
-            // COMPRESSED_RGBA_ASTC_4x4_KHR and on, a number per block size
-            static const int sizes[14] = { 44, 54, 55, 65, 66, 85, 86, 88, 105, 106, 108, 110, 130, 132 };
-            const int size = format.blockWidth * 10 + format.blockHeight;
-            for(int i = 0; i < 14; ++i)
-                if(sizes[i] == size)
-                    return 0x93B0 + i;
-            return 0;
-        }
+        case ktx2::Codec::Astc:       return 0x93B0 + format.astcSize;  // COMPRESSED_RGBA_ASTC_4x4_KHR and on
         case ktx2::Codec::Rgba8: break;
     }
     return 0;
@@ -305,16 +297,29 @@ bool ktx2FormatSupported(const ktx2::Format& format)
     return false;
 }
 
-Texture createKtx2Texture(const ktx2::Texture& file, bool opaque)
+std::span<const uint8_t> ktx2Pixels(const ktx2::Format& format, const ktx2::Level& level, std::vector<uint8_t>& scratch)
+{
+    if(format.codec == ktx2::Codec::Rgba8)
+        return level.data;
+    auto rgba = ktx2::decode(format, level);
+    if(!rgba)
+        return {};
+    scratch = std::move(*rgba);
+    return scratch;
+}
+
+Texture createKtx2Texture(const ktx2::Texture& file, bool opaque, std::span<const uint8_t> basePixels)
 {
     const bool compressed = file.format.codec != ktx2::Codec::Rgba8 && ktx2FormatSupported(file.format);
     const ktx2::Level& base = file.levels[0];
+    std::vector<uint8_t> scratch;
     Texture t;
     if(!compressed) {
-        const auto rgba = ktx2::decode(file.format, base);
-        if(!rgba)
+        if(basePixels.empty())
+            basePixels = ktx2Pixels(file.format, base, scratch);
+        if(basePixels.empty())
             return t;
-        t = create2DTexture(base.width, base.height, TF_RGBA8, rgba->data());
+        t = create2DTexture(base.width, base.height, TF_RGBA8, basePixels.data());
     } else {
         glGenTextures(1, &t.id);
         glBindTexture(GL_TEXTURE_2D, t.id);
@@ -332,9 +337,9 @@ Texture createKtx2Texture(const ktx2::Texture& file, bool opaque)
         if(compressed) {
             glCompressedTexImage2D(GL_TEXTURE_2D, (GLint)i, compressedInternalFormat(file.format), level.width,
                                    level.height, 0, (GLsizei)level.data.size(), level.data.data());
-        } else if(const auto rgba = ktx2::decode(file.format, level)) {
+        } else {
             glTexImage2D(GL_TEXTURE_2D, (GLint)i, GL_RGBA8, level.width, level.height, 0, GL_RGBA, GL_UNSIGNED_BYTE,
-                         rgba->data());
+                         ktx2Pixels(file.format, level, scratch).data());
         }
     }
     if(file.levels.size() > 1 || compressed) {

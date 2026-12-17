@@ -91,7 +91,13 @@ bool ktx2FormatSupported(const ktx2::Format& format);
 // A texture from a KTX2 file, with the mip levels the file has: compressed if
 // the driver takes the format, else decoded (it must be one ktx2::decode
 // reads). opaque: sampled with alpha 1 whatever the file holds.
-Texture createKtx2Texture(const ktx2::Texture& file, bool opaque);
+// basePixels: the first level as RGBA8, when the caller has decoded it already.
+Texture createKtx2Texture(const ktx2::Texture& file, bool opaque, std::span<const uint8_t> basePixels = {});
+
+// A level as RGBA8, without a copy when it is stored so; else decoded into
+// scratch. Empty for a format that cannot be decoded.
+std::span<const uint8_t> ktx2Pixels(const ktx2::Format& format, const ktx2::Level& level,
+                                    std::vector<uint8_t>& scratch);
 Texture createDynamicTexture(int w, int h, TexFormat fmt);
 Texture create3DTextureF(int w, int h, int depth);
 

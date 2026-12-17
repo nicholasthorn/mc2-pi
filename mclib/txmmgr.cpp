@@ -2025,7 +2025,7 @@ DWORD MC_TextureManager::textureInstanceExists (const char *textureFullPathName,
 // Opens the cooked KTX2 that stands in for a texture (cooked_texture.h). False
 // when there is none, or it cannot be used here: then the texture itself is
 // loaded, and the log says why.
-static bool openCookedTexture (File& file, std::string_view textureFullPathName, bool editable)
+static bool openCookedTexture (File& file, std::string_view textureFullPathName, bool painted)
 {
 	const std::string cooked = cookedTextureFor(textureFullPathName);
 	if (cooked.empty())
@@ -2043,7 +2043,15 @@ static bool openCookedTexture (File& file, std::string_view textureFullPathName,
 			if (file.read(bytes.data(),size) != size)
 				why = "cut short";
 			else
-				why = gos_Ktx2Problem(bytes,editable);
+			{
+				why = gos_Ktx2Problem(bytes,painted);
+				// wrong paint is better than no texture
+				if (!why.empty() && painted && (fileRank(textureFullPathName) == 0) && gos_Ktx2Problem(bytes,false).empty())
+				{
+					fprintf(stderr, "[KTX2] %s: %s; used, as there is no TGA\n", cooked.c_str(), why.c_str());
+					why.clear();
+				}
+			}
 			if (why.empty())
 			{
 				// from the start again, whatever kind of file it is in

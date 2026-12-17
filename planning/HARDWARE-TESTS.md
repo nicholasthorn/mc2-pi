@@ -841,6 +841,21 @@ its test screen at the start: a button, a box, a slider, a list and Close.
       read a rule's help by pointing at it, then OK and ACCEPT; opened again,
       it shows what was set.
 
+## KTX2 textures (`future-features/KTX2-GLTF.md`, item 18)
+
+Run on Mesa's software renderer only, GL and GLES, with files made by a
+script. The formats the Pi and the Quest take come from other people's dumps.
+
+- [ ] **Pi 4 and Quest, GLES:** put any `.ktx2` in a mod, start a mission and
+      read the `[KTX2] the driver takes ...` line in `mc2.log`. Expected:
+      ETC2 and ASTC on both, no BC7. Correct the table in the spec.
+- [ ] **An ASTC file on each:** a building or tree cooked with the command in
+      `MOD-TEXTURES.md`. It draws as the TGA does, without shimmer at a
+      distance, also in VR. This is the first test of that command.
+- [ ] **A BC7 file on each:** it is decoded; loading is not noticeably longer.
+- [ ] **Windows, a real GPU, GL:** a mission with a BC7 mod against the same
+      with `MC2_KTX2_DECODE=1`. They should look the same.
+
 ## Done
 
 Move items here with the date, the machine and the result.
