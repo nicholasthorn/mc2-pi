@@ -140,6 +140,18 @@ TEST_CASE("the start menu's MODS list: opened from the main menu, Cancel goes ba
 	CHECK(uiScreenAction(UiScreen::Load, "name", 4) == UiAction::None);
 }
 
+TEST_CASE("more options: from the options' graphics tab and back to it") {
+	CHECK(uiScreenFromName("moreoptions", 11) == UiScreen::MoreOptions);
+	CHECK(uiRoute(UiScreen::OptionsGraphics, UiScreen::MoreOptions) == UiAction::OpenMoreOptions);
+	CHECK(uiRoute(UiScreen::MoreOptions, UiScreen::OptionsGraphics) == UiAction::MoreOptionsOk);
+	CHECK(uiRoute(UiScreen::OptionsAudio, UiScreen::MoreOptions) == UiAction::None);
+	CHECK(uiRoute(UiScreen::MoreOptions, UiScreen::OptionsAudio) == UiAction::None);
+	CHECK(uiScreenAction(UiScreen::MoreOptions, "defaults", 8) == UiAction::MoreOptionsDefaults);
+	UiSmokeWalk walk;
+	char err[128];
+	CHECK(walk.parse("mainmenu,options-graphics,moreoptions+defaults,options-graphics,options-audio,mainmenu", err, sizeof(err)));
+}
+
 TEST_CASE("the game rules: from the options' gameplay tab and back to it") {
 	CHECK(uiScreenFromName("gamerules", 9) == UiScreen::GameRules);
 	CHECK(uiRoute(UiScreen::OptionsGameplay, UiScreen::GameRules) == UiAction::OpenRules);

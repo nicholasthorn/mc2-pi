@@ -2051,6 +2051,13 @@ bool __stdcall gos_GetVRKeepGamePitch();
 bool __stdcall gos_IsVR();
 // A real OpenXR session, unlike gos_IsVR(), which MC2_VR_PATHS also turns on.
 bool __stdcall gos_VRHeadset();
+// A window of its own, which can be full screen or not: neither a phone's
+// screen nor a headset's.
+bool __stdcall gos_HasDesktopWindow();
+// Waiting for the display between frames. MC2_VSYNC=0 keeps it off whatever is
+// asked (gos_VSyncForcedOff); a headset leaves it on. May be set before the window exists.
+void __stdcall gos_SetVSync( bool on );
+bool __stdcall gos_VSyncForcedOff();
 // Phones and tablets: the game resolution of the screen's shape, which a
 // mission should run at; false elsewhere (and before the window exists).
 bool __stdcall gos_PhoneResolution( int* width, int* height );
@@ -3455,6 +3462,9 @@ enum MachineInfo
 size_t __stdcall gos_GetMachineInformation( MachineInfo mi, int Param1=0, int Param2=0, int Param3=0, int Param4=0 );
 
 int gos_GetWindowDisplayIndex();
+// The monitors, counted as options.cfg's DisplayNumber does.
+int gos_GetNumDisplays();
+const char* gos_GetDisplayName(int DisplayIndex);	// "" when unknown
 int gos_GetNumDisplayModes(int DisplayIndex);
 bool gos_GetDisplayModeByIndex(int DisplayIndex, int ModeIndex, int* XRes, int* YRes, int* BitDepth);
 

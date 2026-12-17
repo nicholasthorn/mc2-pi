@@ -37,6 +37,7 @@ const char* const SCREEN_NAMES[(int)UiScreen::Count] = {
 	"mp-prefs",
 	"mods",
 	"gamerules",
+	"moreoptions",
 };
 
 bool isOptions(UiScreen s)
@@ -83,6 +84,11 @@ UiAction uiRoute(UiScreen from, UiScreen to)
 		return UiAction::OpenRules;
 	if (from == UiScreen::GameRules)
 		return to == UiScreen::OptionsGameplay ? UiAction::RulesOk : UiAction::None;
+
+	if (from == UiScreen::OptionsGraphics && to == UiScreen::MoreOptions)
+		return UiAction::OpenMoreOptions;
+	if (from == UiScreen::MoreOptions)
+		return to == UiScreen::OptionsGraphics ? UiAction::MoreOptionsOk : UiAction::None;
 
 	if (isOptions(from) && isOptions(to))
 		return (UiAction)((int)UiAction::OptionsTab0 + (int)to - (int)UiScreen::OptionsGraphics);
@@ -288,6 +294,7 @@ const ScreenAction SCREEN_ACTIONS[] = {
 	{ UiScreen::GameRules, "preset", UiAction::RulesPreset },
 	{ UiScreen::GameRules, "advanced", UiAction::RulesAdvanced },
 	{ UiScreen::GameRules, "ranges", UiAction::RulesRanges },
+	{ UiScreen::MoreOptions, "defaults", UiAction::MoreOptionsDefaults },
 };
 
 } // namespace

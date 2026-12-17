@@ -840,6 +840,19 @@ its test screen at the start: a button, a box, a slider, a list and Close.
       value, drag a slider on each tab (the weapon ranges are the narrowest),
       read a rule's help by pointing at it, then OK and ACCEPT; opened again,
       it shows what was set.
+- [ ] **MORE OPTIONS, on each of them:** Options, Graphics, MORE OPTIONS (left
+      of DEFAULT, its text inside the button). In a mission, the two camera
+      speeds at 50% and 300% are felt after ACCEPT, and the view distance is
+      seen. A phone shows vertical sync too; the Quest those three and
+      Tabletop view, which switches at ACCEPT as its old check box did.
+- [ ] **Omnitech's Graphics tab on the Quest:** nothing drawn over FORCE
+      RESOLUTION any more (Tabletop view was), or over its two-line warning.
+- [ ] **MORE OPTIONS, a desktop with a display** (Windows, Linux, Pi): Full
+      screen and back, at once on ACCEPT, the pointer still landing where it
+      points and the window fully drawn; vertical sync off and on without a
+      restart (the frame rate passes the display's when off). With two
+      monitors: Monitor is listed with both names, and after a restart the
+      game opens on the one chosen.
 
 ## Done
 
