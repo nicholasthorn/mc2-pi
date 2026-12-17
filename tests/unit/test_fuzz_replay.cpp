@@ -234,6 +234,14 @@ TEST_CASE("TGA readers: corpus and mutations")
 		0x3456789u);
 }
 
+TEST_CASE("KTX2 reader: corpus and mutations")
+{
+	// format numbers, a level count and an offset, as the header holds them
+	replay("ktx2", fuzzKtx2, { std::string("\x25\0\0\0", 4), std::string("\x91\0\0\0", 4),
+		std::string("\x9d\0\0\0", 4), std::string("\x01\0\0\0", 4), std::string("\x50\0\0\0\0\0\0\0", 8) },
+		0x56789abu);
+}
+
 TEST_CASE("ABL compiler: corpus and mutations")
 {
 	replay("abl", fuzzAblScript,

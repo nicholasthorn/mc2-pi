@@ -1,11 +1,11 @@
 name: Fuzz
 
-# libFuzzer over the readers a mod feeds (tests/unit/fuzz: FIT, CSV, TGA, the
-# ABL compiler), under ASan + UBSan, through scripts/fuzz.sh. Every unit-test
+# libFuzzer over the readers a mod feeds (tests/unit/fuzz: FIT, CSV, KTX2, TGA,
+# the ABL compiler), under ASan + UBSan, through scripts/fuzz.sh. Every unit-test
 # run already replays fixed mutations of the seeds (test_fuzz_replay.cpp);
 # this lets coverage-guided fuzzing keep finding new paths.
 #
-# - Nightly: 5 minutes per target, the four side by side. The corpus each
+# - Nightly: 5 minutes per target, all side by side. The corpus each
 #   target builds up is kept in the Actions cache from night to night (cut
 #   down to what still adds coverage), never written back to the repository.
 # - Pull requests that change the fuzzed readers, the targets or this
@@ -34,8 +34,11 @@ on:
       - "mclib/csvfile.*"
       - "mclib/tgainfo.*"
       - "mclib/abl*"
+      - "GameOS/gameos/utils/bcdec_impl.cpp"
       - "GameOS/gameos/utils/Image.*"
+      - "GameOS/gameos/utils/ktx2*"
       - "GameOS/gameos/utils/str_bounded.*"
+      - "thirdparty/bcdec/**"
       - "scripts/fuzz.sh"
       - ".github/workflows/fuzz.yml"
   workflow_dispatch:
@@ -56,7 +59,7 @@ concurrency:
 
 jobs:
   fuzz:
-    name: libFuzzer (FIT, CSV, TGA, ABL)
+    name: libFuzzer (FIT, CSV, KTX2, TGA, ABL)
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
@@ -84,7 +87,7 @@ jobs:
             -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
             -DMC2_FUZZ=ON -DMC2_SANITIZE=address,undefined -DMC2_NET=OFF
-          cmake --build build --target mc2_fuzz_fit mc2_fuzz_csv mc2_fuzz_tga mc2_fuzz_abl
+          cmake --build build --target mc2_fuzz_fit mc2_fuzz_csv mc2_fuzz_ktx2 mc2_fuzz_tga mc2_fuzz_abl
       # Each run saves a new cache entry; the newest one is restored. A pull
       # request reads the default branch's (the nightly) corpus.
       - name: Restore corpus
