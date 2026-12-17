@@ -112,13 +112,14 @@ done
 ```
 
 In the game, **MODS** on the start menu (where Return to Game is in a
-mission) lists stock and every mod; PLAY saves the choice (`ActiveMod` in
+mission) lists stock and every mod, and the campaigns of the one picked, which
+PLAY can start directly. For another game PLAY saves the choice (`ActiveMod` in
 `options.cfg`) and the app starts again with it, so every start after that
 goes straight to the game played last. Each game keeps its own saves:
 stock in `.mechcommander2/savegame/`, a mod in
 `.mechcommander2/mods/<id>/savegame/`, so Load and the resume save only ever
 see the running game's. `-mod <id>` in `mc2args.txt` still wins over the
-choice; while it is there, MODS shows the list but cannot start another game.
+choice; while it is there, MODS shows the games but cannot start another one.
 A mod folder that is deleted later starts stock, not an error.
 
 Updating the APK never touches `mods/`: the data manifest refuses a path

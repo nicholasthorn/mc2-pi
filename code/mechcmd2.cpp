@@ -1749,7 +1749,8 @@ void __stdcall InitializeGameEngine()
 		// started as -mission does, but not marked so, so that its end goes
 		// on to the campaign's results
 		char resumeLoad[1024];
-		const bool resuming = !justStartMission
+		// (not over a campaign picked for this start: the save stays for the next)
+		const bool resuming = !justStartMission && !prefs.startOnBoot[0]
 			&& takeResumeSave(missionName, sizeof(missionName), resumeLoad, sizeof(resumeLoad));
 		if (justStartMission || resuming)
 		{

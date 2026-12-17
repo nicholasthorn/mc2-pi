@@ -86,7 +86,7 @@ static std::vector<std::string> stockWarriorBrains () {
 				add(files[j].pfe->name);
 	}
 	// the error_code forms throughout: a folder that cannot be read ends the
-	// list; a name Windows cannot convert is skipped (as gos_ModLayerFiles)
+	// list; a name Windows cannot convert is skipped
 	std::error_code error;
 	for (std::filesystem::directory_iterator it("data/missions/warriors", error), end; !error && it != end; it.increment(error)) {
 		if (!it->is_regular_file(error))

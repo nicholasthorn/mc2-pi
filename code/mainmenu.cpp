@@ -29,8 +29,12 @@ struct DDSURFACEDESC2 {
 
 #include"prefs.h"
 #include"gos_mods.h"
+#include"campaigncatalog.h"
+#include"gamepickerscreen.h"
 #include<utils/mc2log.h>
+#include<utils/str_bounded.h>
 #include<string>
+#include<utility>
 extern CPrefs prefs;
 
 
@@ -80,7 +84,7 @@ MainMenu::MainMenu(  )
 	tuneId = -1;
 	bLoadSingle = 0; 
 	bLoadCampaign = 0;
-	bMods = bModsOffered = 0;
+	bModsOffered = 0;
 	introOver = 0;
 	bHostLeftDlg = 0;
 
@@ -97,6 +101,7 @@ MainMenu::MainMenu(  )
 
 MainMenu::~MainMenu()
 {
+	game_picker_screen::close();
 	if ( optionsScreenWrapper )
 		delete optionsScreenWrapper;
 }
@@ -179,7 +184,6 @@ void MainMenu::begin()
 	musicStarted = false;
 	bLoadSingle = 0;
 	bLoadCampaign = 0;
-	bMods = 0;
 	promptToDisconnect = 0; 
 	bLegal = 0;
 
@@ -251,7 +255,7 @@ void MainMenu::setDrawBackground( bool bNewDrawBackground )
 void MainMenu::closeSaveDialog()
 {
 	LogisticsSaveDialog::instance()->end();
-	bSave = bLoad = bLoadCampaign = bMods = 0 ;
+	bSave = bLoad = bLoadCampaign = 0 ;
 	if ( !bDrawBackground )
 		status = NEXT;
 	else
@@ -348,10 +352,7 @@ int	MainMenu::handleMessage( unsigned long what, unsigned long who )
 			if ( bDrawBackground && bModsOffered )
 			{
 				// the start menu has no game to return to: this is MODS
-				endAnim.begin();
-				beginAnim.end();
-				bMods = true;
-				LogisticsSaveDialog::instance()->beginMods();
+				openGamePicker();
 			}
 			else if ( !bDrawBackground )
 			{
@@ -462,31 +463,75 @@ void MainMenu::skipIntro()
 	}
 }
 
-// The MODS list's pick: the running game closes the list; another is saved
-// in options.cfg and the app starts again with it, as mods bind at start
-// (QUEST-ONE-APP.md). An automated run says so and ends instead.
-void MainMenu::chooseGame( std::string_view id )
+// MODS: the games and their campaigns (gamepickerscreen.h)
+void MainMenu::openGamePicker()
 {
-	const std::string pick( id == "-" ? std::string_view() : id );
-	if ( pick == gos_ActiveModId() )
+	game_picker_screen::Setup setup;
+	setup.games = gos_ModEntries( "MechCommander 2" );
+	setup.running = gos_ActiveModId();
+	setup.fixedAtLaunch = gos_ModChosenAtLaunch();
+	setup.launchNote = gos_ModLaunchNote();
+	setup.campaignsOf = campaignsOfGame;
+	game_picker_screen::open( std::move( setup ), []( void* menu, const mc2::game_picker::Choice& choice )
+		{ static_cast<MainMenu*>( menu )->picked = choice; }, this );
+}
+
+// What the picker's PLAY chose
+void MainMenu::play( const mc2::game_picker::Choice& choice )
+{
+	switch ( mc2::game_picker::outcome( choice, gos_ActiveModId(), gos_ModChosenAtLaunch() ) )
 	{
-		closeSaveDialog();
-		return;
+		case mc2::game_picker::Outcome::Start:
+			// as New Campaign's OK; if not, it logged why
+			if ( LogisticsData::instance->startNewCampaign( choice.campaign.c_str() ) )
+				status = endResult = RESTART;
+			break;
+		case mc2::game_picker::Outcome::Restart:
+			restartInto( choice );
+			break;
+		case mc2::game_picker::Outcome::Close:
+		case mc2::game_picker::Outcome::Refuse:
+			break;
 	}
-	prefs.activeMod[pick.copy( prefs.activeMod, sizeof( prefs.activeMod ) - 1 )] = 0;
+}
+
+// Saves the choice in options.cfg and starts the app again with it, as mods
+// bind at start (QUEST-ONE-APP.md). An automated run says so and ends instead.
+void MainMenu::restartInto( const mc2::game_picker::Choice& choice )
+{
+	const std::string oldMod = prefs.activeMod;
+	copyBounded( prefs.activeMod, choice.game.c_str() );
+	copyBounded( prefs.startOnBoot, choice.campaign.c_str() );
 	if ( prefs.save() != NO_ERR )
 	{
 		// the restart would only come back to this game
 		MC2_EVENT_NOVER( Ui, "MODS", "cannot write options.cfg: staying in this game" );
-		closeSaveDialog();
+		copyBounded( prefs.activeMod, oldMod.c_str() );
+		prefs.startOnBoot[0] = 0;
 		return;
 	}
-	MC2_EVENT_NOVER_OUT( Ui, "MODS", "restart into {}", pick.size() ? pick.c_str() : "stock" );
+	MC2_EVENT_NOVER_OUT( Ui, "MODS", "restart into {}", choice.game.empty() ? "stock" : choice.game.c_str() );
 	fflush( stdout );
-	LogisticsSaveDialog::instance()->end();
-	bMods = 0;
 	gos_RequestRestart();
 	gos_TerminateApplication();
+}
+
+// The campaign this run was started for, if any. Forgotten in options.cfg
+// before it starts, so one that crashes does not start again every time.
+void MainMenu::takeStartOnBoot()
+{
+	if ( !bDrawBackground || !prefs.startOnBoot[0] )
+		return;
+	const std::string campaign = prefs.startOnBoot;
+	prefs.startOnBoot[0] = 0;
+	if ( prefs.save() != NO_ERR || !mc2::campaigns::validName( campaign ) )
+	{
+		MC2_EVENT_NOVER( Ui, "MODS", "StartOnBoot in options.cfg is not a campaign, or stays there: not started" );
+		return;
+	}
+	MC2_EVENT_NOVER_OUT( Ui, "MODS", "starting campaign {}", campaign );
+	skipIntro();
+	picked = mc2::game_picker::Choice{ gos_ActiveModId(), campaign };
 }
 
 void MainMenu::update()
@@ -495,6 +540,15 @@ void MainMenu::update()
 	if ( aButton* modsButton = getButton( MM_MSG_RETURN_TO_GAME ) )
 		modsButton->setText( ( bDrawBackground && bModsOffered ) ? "MODS" : "" );
 
+	takeStartOnBoot();
+	if ( picked )
+	{
+		const mc2::game_picker::Choice choice = *std::exchange( picked, std::nullopt );
+		play( choice );
+		return;
+	}
+	if ( game_picker_screen::isOpen() )
+		return;
 
 	if ( bDrawBackground || MPlayer || LogisticsData::instance->isSingleMission() )
 	{
@@ -569,16 +623,11 @@ void MainMenu::update()
 		return;
 	}
 
-	if ( (bSave || bLoad || bLoadCampaign || bMods) && endAnim.isDone() )
+	if ( (bSave || bLoad || bLoadCampaign) && endAnim.isDone() )
 	{
 		LogisticsSaveDialog::instance()->update();
 
-		if ( bMods && LogisticsSaveDialog::instance()->getStatus() == LogisticsScreen::YES
-			&& LogisticsSaveDialog::instance()->isDone() )
-		{
-			chooseGame( LogisticsSaveDialog::instance()->getFileName().Data() );
-		}
-		else if ( LogisticsSaveDialog::instance()->getStatus() == LogisticsScreen::YES
+		if ( LogisticsSaveDialog::instance()->getStatus() == LogisticsScreen::YES
 			&& LogisticsSaveDialog::instance()->isDone() )
 		{
 			
@@ -853,7 +902,7 @@ void MainMenu::render()
 				drawRect( wholeScreen, 0xff000000 );
 			}
 			// and Omnitech's menu, at rest, is on black: the art would show beside it
-			const bool bMenuAtRest = !xDelta && !yDelta && !bSave && !bLoad && !bLoadSingle && !bLoadCampaign && !bMods;
+			const bool bMenuAtRest = !xDelta && !yDelta && !bSave && !bLoad && !bLoadSingle && !bLoadCampaign;
 			if ( frontEndWidth() != 800 && ( bIntroPlaying || !bMenuAtRest ) )
 			{
 				const int xSplash = (Environment.screenWidth - 800) / 2;
@@ -898,7 +947,7 @@ void MainMenu::render()
 	textObjects[1].showGUIWindow( false );
 
 	
-	if ( (!bSave && !bLoad && !bLoadSingle && !bLoadCampaign && !bMods) || (!endAnim.isDone() && endResult != RESTART ) )
+	if ( (!bSave && !bLoad && !bLoadSingle && !bLoadCampaign) || (!endAnim.isDone() && endResult != RESTART ) )
 		LogisticsScreen::render( xDelta, yDelta );
 	else if ( bLoadSingle )
 		singleLoadDlg.render();

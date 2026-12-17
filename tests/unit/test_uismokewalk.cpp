@@ -125,14 +125,18 @@ TEST_CASE("Mechlopedia, main menu from logistics, save and load") {
 	CHECK(uiScreenAction(UiScreen::Load, "pick", 4) == UiAction::PickSave);
 }
 
-TEST_CASE("the start menu's MODS list: opened from the main menu, Cancel goes back, play picks a game") {
+TEST_CASE("the start menu's MODS window: opened from the main menu, Cancel goes back, play picks a game") {
 	CHECK(std::strcmp(uiScreenName(UiScreen::Mods), "mods") == 0);
 	CHECK(uiScreenFromName("mods", 4) == UiScreen::Mods);
 	CHECK(uiRoute(UiScreen::MainMenu, UiScreen::Mods) == UiAction::OpenMods);
-	CHECK(uiRoute(UiScreen::Mods, UiScreen::MainMenu) == UiAction::DialogCancel);
-	// PLAY restarts the game: no screen follows it in this run
+	CHECK(uiRoute(UiScreen::Mods, UiScreen::MainMenu) == UiAction::CloseMods);
+	// PLAY for another game restarts the app: no screen follows it in this run
 	CHECK(uiRoute(UiScreen::Mods, UiScreen::CampaignSelect) == UiAction::None);
 	CHECK(uiScreenAction(UiScreen::Mods, "play", 4) == UiAction::PlayMod);
+	// a campaign of the running game starts at once
+	CHECK(uiScreenAction(UiScreen::Mods, "campaign", 8) == UiAction::PickGameCampaign);
+	CHECK(uiRoute(UiScreen::Mods, UiScreen::Mission) == UiAction::PlayCampaign);
+	CHECK(uiRoute(UiScreen::Mods, UiScreen::MissionSelection) == UiAction::PlayCampaign);
 	CHECK(uiScreenAction(UiScreen::CampaignSelect, "play", 4) == UiAction::None);
 	UiSmokeWalk walk;
 	char err[128];

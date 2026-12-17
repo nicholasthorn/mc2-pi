@@ -76,6 +76,26 @@ mod_layers::Manifest manifestOf(const std::string& id)
     return m;
 }
 
+// MC2_MOD_DEPS: the layers the player adds by hand
+std::vector<std::string> extraLayers()
+{
+    const char* envDeps = mc2::gate::raw<"MC2_MOD_DEPS">();
+    return mod_layers::splitList(envDeps ? envDeps : "");
+}
+
+}
+
+std::vector<std::string> gos_ModLayersOf(std::string_view id)
+{
+    std::vector<std::string> layers = mod_layers::layerOrder(
+        std::string(id), [](const auto& mod) { return manifestOf(mod).dependencies; }, extraLayers());
+    std::erase_if(layers, [](const auto& mod) {
+        if (isDir("mods/" + mod))
+            return false;
+        MC2_EVENT_NOVER(Assets, "mod", "dependency '{}' not found in mods/, skipped", mod);
+        return true;
+    });
+    return layers;
 }
 
 bool gos_ModsInit(int argc, char** argv)
@@ -102,9 +122,7 @@ bool gos_ModsInit(int argc, char** argv)
             MC2_EVENT_NOVER(Assets, "mod", "options.cfg chooses \"{}\", which is not a folder in mods/: playing the base game",
                         saved.c_str());
     }
-    const char* envDeps = mc2::gate::raw<"MC2_MOD_DEPS">();
-    const std::vector<std::string> extra = mod_layers::splitList(envDeps ? envDeps : "");
-    if (active.empty() && extra.empty())
+    if (active.empty() && extraLayers().empty())
         return true;   // the base game, as without mods
 
     if (!active.empty()) {
@@ -118,15 +136,7 @@ bool gos_ModsInit(int argc, char** argv)
         }
     }
 
-    const std::vector<std::string> order = mod_layers::layerOrder(
-        active, [](const std::string& id) { return manifestOf(id).dependencies; }, extra);
-    for (const std::string& id : order) {
-        if (!isDir("mods/" + id)) {
-            MC2_EVENT_NOVER(Assets, "mod", "dependency '{}' not found in mods/, skipped", id);
-            continue;
-        }
-        g_layers.push_back(id);
-    }
+    g_layers = gos_ModLayersOf(active);
     g_active = active;
 
     std::string line = "base";
@@ -215,27 +225,6 @@ std::string gos_ResolveReadPath(const char* path)
     if (!path)
         return std::string();
     return mod_layers::resolve(path, g_layers, isFile);
-}
-
-std::vector<std::string> gos_ModLayerFiles(std::string_view dir, std::string_view ext)
-{
-    std::vector<std::string> out;
-    for (const std::string& layerDir : mod_layers::layerDirs(dir, g_layers)) {
-        std::error_code ec;
-        for (std::filesystem::directory_iterator it(layerDir, ec), end; !ec && it != end; it.increment(ec)) {
-            try {
-                std::error_code entryError;   // one bad entry does not end the listing
-                if (!it->is_regular_file(entryError))
-                    continue;
-                const std::string stem = mod_layers::stemWithExtension(it->path().filename().string(), ext);
-                if (!stem.empty())
-                    out.push_back(stem);
-            } catch (const std::exception&) {
-                // a name the narrow encoding cannot hold (Windows): not one of ours
-            }
-        }
-    }
-    return out;
 }
 
 std::vector<std::pair<std::string, std::string>> gos_ModLayerTexts(std::string_view path)
