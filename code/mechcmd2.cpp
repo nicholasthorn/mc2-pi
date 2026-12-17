@@ -2034,6 +2034,11 @@ void __stdcall AppSuspending()
 void __stdcall AppResumed()
 {
 	removeResumeSave();
+	// the pause AppSuspending made: under a cut its menu is not drawn and no
+	// key ends it, so the cut plays on
+	if (Camera::inMovieMode && !MPlayer && mission && mission->isActive() && mission->missionInterface
+		&& mission->missionInterface->isPaused())
+		mission->missionInterface->togglePause();
 }
 
 //---------------------------------------------------------------------------

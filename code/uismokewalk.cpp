@@ -288,6 +288,7 @@ const ScreenAction SCREEN_ACTIONS[] = {
 	{ UiScreen::MpBrowser, "pause", UiAction::MpPause },
 	{ UiScreen::MpParams, "pause", UiAction::MpPause },
 	{ UiScreen::Mission, "pause", UiAction::MpPause },
+	{ UiScreen::Mission, "play", UiAction::PlayOut },
 	{ UiScreen::MpPrefs, "name", UiAction::MpPrefsName },
 	{ UiScreen::MpPrefs, "colour", UiAction::MpPrefsColour },
 	{ UiScreen::MpParams, "others", UiAction::MpOthers },

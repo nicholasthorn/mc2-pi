@@ -2047,6 +2047,10 @@ bool __stdcall gos_GetVRTabletop();
 bool __stdcall gos_VRTabletopAvailable();
 void __stdcall gos_SetVRTabletop( bool on );
 bool __stdcall gos_VRTabletopByDefault();
+// A cut in the headset (INGAME-CUTSCENES.md): on, it is seen at full size,
+// gos_GetVRTabletop() false, also by a player who has the tabletop; off, the
+// battle is back on the table where it was. Switch while the picture is black.
+void __stdcall gos_SetVRCutView( bool on );
 bool __stdcall gos_GetVRKeepGamePitch();
 bool __stdcall gos_IsVR();
 // A real OpenXR session, unlike gos_IsVR(), which MC2_VR_PATHS also turns on.

@@ -8,6 +8,7 @@ long objective text overran a 2001 buffer on the Quest
 |---|---|---|
 | `fit` | FIT files: every block, the usual keys, every reader, small and roomy buffers | `fuzzFitFile` (`fuzz_fit.cpp`) |
 | `csv` | CSV files: every cell (up to 64 x 32), every reader | `fuzzCsvFile` (`fuzz_csv.cpp`) |
+| `ktx2` | `ktx2::parse`, and `ktx2::decode` on every level it accepts; the seeds are written by `make_ktx2_seeds.py` | `fuzzKtx2` (`fuzz_ktx2.cpp`) |
 | `tga` | `Image::loadTGA`, and the terrain readers in `mclib/tgainfo.cpp` at 4x4 and 32x32 | `fuzzTga` (`fuzz_tga.cpp`) |
 | `abl` | the ABL compiler (`ABLi_preProcess`) on a brain script, read through `File::readLineEx` | `fuzzAblScript` (`fuzz_abl.cpp`) |
 
@@ -28,7 +29,7 @@ matching `mc2_fuzz_*`, or turn it into a `bad-*` seed).
 
 ## In CI (`.github/workflows/fuzz.yml`)
 
-libFuzzer runs nightly, 5 minutes per target with the four side by side, and
+libFuzzer runs nightly, 5 minutes per target side by side, and
 for 1 minute per target on pull requests that change the fuzzed readers, the
 targets or the workflow; on demand with the time as an input. Each target's
 corpus is kept in the Actions cache from night to night (cut down to what
@@ -42,10 +43,10 @@ artifact holds the input and the logs.
 cmake -S . -B build-fuzz -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo \
   -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ \
   -DMC2_FUZZ=ON -DMC2_SANITIZE=address,undefined -DMC2_NET=OFF
-cmake --build build-fuzz --target mc2_fuzz_fit mc2_fuzz_csv mc2_fuzz_tga mc2_fuzz_abl
+cmake --build build-fuzz --target mc2_fuzz_fit mc2_fuzz_csv mc2_fuzz_ktx2 mc2_fuzz_tga mc2_fuzz_abl
 ```
 
-`scripts/fuzz.sh` runs them as CI does (all four side by side, a corpus kept
+`scripts/fuzz.sh` runs them as CI does (all side by side, a corpus kept
 between runs, a summary at the end):
 
 ```bash

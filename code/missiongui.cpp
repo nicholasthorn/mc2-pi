@@ -1078,7 +1078,7 @@ void MissionInterfaceManager::updateVTol()
 	for (long vtolNum = 0;vtolNum < MAX_TEAMS; vtolNum++)
 	{
 		// update the vtol, if it needs it
-		if ( paintingVtol[vtolNum] && (!bPaused || MPlayer))
+		if ( paintingVtol[vtolNum] && !mission->actionStopped())
 		{
 			if (vehicleID[vtolNum] != 147)		//We are the standard vtol.
 			{
@@ -1302,7 +1302,7 @@ void MissionInterfaceManager::updateVTol()
 				vTol[vtolNum]->update();			//Must update even if not on screen!
 			}
 		}
-		else if (paintingVtol[vtolNum] && bPaused)
+		else if (paintingVtol[vtolNum])
 		{
 			if (vTol[vtolNum])	//Might have been deleted above!!
 			{

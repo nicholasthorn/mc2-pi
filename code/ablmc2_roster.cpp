@@ -1341,6 +1341,57 @@ void execSetCinematicCamera (void) {
 
 //*****************************************************************************
 
+void execHoldAction (void) {
+
+	//-----------------------------------------------------
+	//	HOLD ACTION: the battle stands still under a cut: units, shots,
+	//		sensors and the mission's clock, not the camera, the script
+	//		or its voices. Time the cut with getCutTime. It lasts until
+	//		it is turned off or movie mode ends; not in multiplayer.
+	//		PARAMS:	boolean		on
+	//		RETURN: NONE
+	//-----------------------------------------------------
+
+	Mission::actionHeld = ABLi_popBoolean();
+}
+
+//*****************************************************************************
+
+void execSetCutView (void) {
+
+	//-----------------------------------------------------
+	//	SET CUT VIEW: in the headset, a cut seen at full size also by a
+	//		player who has the battle on the tabletop, where it would be
+	//		far away. Switch while the picture is black. EndMovieMode
+	//		turns it off.
+	//		PARAMS:	boolean		on
+	//		RETURN: NONE
+	//-----------------------------------------------------
+
+	gos_SetVRCutView(ABLi_popBoolean());
+}
+
+//*****************************************************************************
+
+void execGetCameraYaw (void) {
+
+	//-----------------------------------------------------
+	//	GET CAMERA YAW: the yaw (setCameraRotation) that puts the
+	//		camera, looking at one point, on the side of it another
+	//		point is: a shot of a unit from its enemy's side.
+	//		PARAMS:	real[3]		the point looked at
+	//				real[3]		the point on the camera's side
+	//		RETURN: real		degrees, 0 to 360 (0 north, 90 west)
+	//-----------------------------------------------------
+
+	float* at = ABLi_popRealPtr();
+	float* side = ABLi_popRealPtr();
+	float yaw = atan2f(at[0] - side[0], side[1] - at[1]) * RADS_TO_DEGREES;
+	ABLi_pushReal((yaw < 0.0f) ? (yaw + 360.0f) : yaw);
+}
+
+//*****************************************************************************
+
 void execGetObjectivesStatus (void) {
 
 	//-----------------------------------------------------

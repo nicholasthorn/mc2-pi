@@ -15,6 +15,7 @@ game. No other package contains it.
 |---|---|---|---|
 | pl_mpeg | Movie playback | MIT | `pl_mpeg.txt` |
 | stb_image | Image loading | MIT or public domain | `stb.txt` |
+| bcdec 0.98 | Decoding compressed textures | MIT or public domain | `bcdec.txt` |
 | Dear ImGui 1.91.8 | Overlay screens | MIT | `imgui.txt` |
 | Karla Regular | The overlay's font | SIL Open Font License 1.1 | `imgui.txt` |
 
