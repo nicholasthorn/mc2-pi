@@ -6,6 +6,7 @@
 #include "gameos.hpp"
 #include "font3d.hpp"
 #include "gos_font.h"
+#include "gos_ktx2.h"
 
 #ifdef LINUX_BUILD
 #include <cstdarg>
@@ -932,7 +933,7 @@ class gosTexture {
             lock_type_read_only_ = is_read_only;
             const uint32_t ts = tex_.w*tex_.h * getTexFormatPixelSize(TF_RGBA8);
             plocked_area_ = new BYTE[ts];
-            getTextureData(tex_, 0, plocked_area_, TF_RGBA8);
+            readPixels(plocked_area_, ts);
             for(int y=0;y<tex_.h;++y) {
                 for(int x=0;x<tex_.w;++x) {
                     DWORD rgba = ((DWORD*)plocked_area_)[tex_.w*y + x];
@@ -962,7 +963,7 @@ class gosTexture {
                         ((DWORD*)plocked_area_)[tex_.w*y + x] = argb;
                     }
                 }
-                updateTexture(tex_, plocked_area_, TF_RGBA8);
+                writePixels(plocked_area_);
             }
 
             delete[] plocked_area_;
@@ -980,6 +981,8 @@ class gosTexture {
 
         void Update(unsigned char* data, DWORD size) {
             gosASSERT(tex_.w*tex_.h * getTexFormatPixelSize(tex_.fmt_) >= size);
+            if(tex_.compressed)     // never asked of a texture from a file
+                return;
             updateTexture(tex_, data, TF_COUNT/*tex_.fmt_*/);
         }
 
@@ -994,6 +997,43 @@ class gosTexture {
         }
 
     private:
+        bool createFromKtx2();
+
+        // the base level as RGBA8
+        void readPixels(BYTE* rgba, uint32_t size) {
+            if(tex_.compressed) {
+                // not readable through GL on ES: from the file
+                std::string error;
+                const auto file = ktx2::parse({ pcompdata_, size_ }, error);
+                const auto pixels = file ? ktx2::decode(file->format, file->levels[0]) : std::nullopt;
+                if(pixels)
+                    memcpy(rgba, pixels->data(), std::min<size_t>(size, pixels->size()));
+                else
+                    memset(rgba, 0, size);      // ETC2 or ASTC: its size is all there is
+            } else {
+                getTextureData(tex_, 0, rgba, TF_RGBA8);
+            }
+            if(opaque_swizzle_)     // as a solid TGA, whose alpha is overwritten
+                for(uint32_t i = 3; i < size; i += 4)
+                    rgba[i] = 255;
+        }
+
+        void writePixels(BYTE* rgba) {
+            if(!tex_.compressed) {
+                updateTexture(tex_, rgba, TF_RGBA8);
+                return;
+            }
+            // its pixels were not read, so there is nothing to write back
+            std::string error;
+            const auto file = ktx2::parse({ pcompdata_, size_ }, error);
+            if(!file || !ktx2::canDecode(file->format))
+                return;
+            Texture plain = create2DTexture(tex_.w, tex_.h, TF_RGBA8, rgba);
+            destroyTexture(&tex_);
+            setTexture(plain);
+            opaque_swizzle_ = false;        // readPixels made the alpha opaque
+        }
+
         void setTexture(const Texture& t) {
             tex_ = t;
             // a new GL texture object starts with its own sampler state
@@ -1007,6 +1047,7 @@ class gosTexture {
         Texture tex_;
         int sampler_address_ = -1;
         int sampler_filter_ = -1;
+        bool opaque_swizzle_ = false;       // a solid KTX2: sampled with alpha 1
 
         gos_TextureFormat format_;
         char* filename_;
@@ -1071,6 +1112,28 @@ static gos_TextureFormat convertIfNecessary(Image& img, gos_TextureFormat gos_fo
     return gos_format;
 }
 
+bool gosTexture::createFromKtx2() {
+    std::string error;
+    const auto file = ktx2::parse({ pcompdata_, size_ }, error);
+    if(!file) {
+        fprintf(stderr, "[KTX2] %s: %s\n", filename_ ? filename_ : "(unnamed)", error.c_str());
+        return false;
+    }
+    if(format_ == gos_Texture_Detect) {
+        bool alpha = file->format.hasAlpha();
+        const auto pixels = alpha ? ktx2::decode(file->format, file->levels[0]) : std::nullopt;
+        if(pixels) {
+            alpha = false;
+            for(size_t i = 3; i < pixels->size() && !alpha; i += 4)
+                alpha = (*pixels)[i] != 255;
+        }
+        format_ = alpha ? gos_Texture_Alpha : gos_Texture_Solid;
+    }
+    opaque_swizzle_ = format_ == gos_Texture_Solid;
+    setTexture(createKtx2Texture(*file, opaque_swizzle_));
+    return tex_.isValid();
+}
+
 bool gosTexture::createHardwareTexture() {
 
     if(!is_from_memory_) {
@@ -1097,6 +1160,9 @@ bool gosTexture::createHardwareTexture() {
         return tex_.isValid();
 
     } else if(pcompdata_ && size_ > 0) {
+
+        if(ktx2::isKtx2({ pcompdata_, size_ }))
+            return createFromKtx2();
 
         // TODO: this is texture from memory, so maybe do not load it from file eh?
 
@@ -2940,6 +3006,21 @@ DWORD __stdcall gos_NewTextureFromMemory( gos_TextureFormat Format, const char* 
     }
 
     return g_gos_renderer->addTexture(ptex);
+}
+
+std::string gos_Ktx2Problem(std::span<const uint8_t> bytes, bool editable)
+{
+    std::string error;
+    const auto file = ktx2::parse(bytes, error);
+    if(!file)
+        return error;
+    if(ktx2::canDecode(file->format))
+        return std::string();
+    if(editable)
+        return "a texture the game paints cannot be ETC2 or ASTC";
+    if(!ktx2FormatSupported(file->format))
+        return "this graphics driver does not have its format, and the game cannot decode it";
+    return std::string();
 }
 
 DWORD __stdcall gos_NewTextureFromFile( gos_TextureFormat Format, const char* FileName, DWORD Hints/*=0*/, gos_RebuildFunction pFunc/*=0*/, void *pInstance/*=0*/)

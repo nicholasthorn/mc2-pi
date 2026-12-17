@@ -10,6 +10,7 @@
 
 #ifndef GVACTOR_H
 #include"gvactor.h"
+#include"cooked_texture.h"
 #endif
 
 #ifndef CAMERA_H
@@ -1236,7 +1237,7 @@ void GVAppearance::resetPaintScheme (DWORD red, DWORD green, DWORD blue)
 	DWORD cchighlight2 = ((blue >> 5) & 7) + (((blue >> 13) & 7) << 3) + (((blue >> 21) & 7) << 6);
 	DWORD paintInstance = (ccbase << 18) + (cchighlight1 << 9) + (cchighlight2);
 	
-	if (fileExists(textureName))
+	if (textureFileExists(std::string_view(textureName)))
 	{
 		if (S_strnicmp(txmName,"a_",2) == 0)
 		{

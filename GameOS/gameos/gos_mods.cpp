@@ -217,6 +217,11 @@ std::string gos_ResolveReadPath(const char* path)
     return mod_layers::resolve(path, g_layers, isFile);
 }
 
+int gos_ReadLayer(std::string_view path)
+{
+    return mod_layers::layerOf(path, g_layers, isFile);
+}
+
 std::vector<std::string> gos_ModLayerFiles(std::string_view dir, std::string_view ext)
 {
     std::vector<std::string> out;

@@ -47,6 +47,8 @@
 #endif
 
 #include<gameos.hpp>
+#include<gos_ktx2.h>
+#include"cooked_texture.h"
 #include<mlr/mlr.hpp>
 #include<gosfx/gosfxheaders.hpp>
 #include <utils/gl_utils.h>
@@ -132,7 +134,7 @@ bool objectTextureName (FullPathFileName& textureName, const char* txmName)
 	char texturePath[1024];
 	sprintf(texturePath,"%s%d" PATH_SEPARATOR,tglPath,ObjectTextureSize);
 	textureName.init(texturePath,txmName,"");
-	if (fileExists(textureName))
+	if (textureFileExists(std::string_view(textureName)))
 		return true;
 
 	static const int sizes[] = { 512, 256, 128, 64, 32, 16 };
@@ -143,7 +145,7 @@ bool objectTextureName (FullPathFileName& textureName, const char* txmName)
 		char otherPath[1024];
 		sprintf(otherPath,"%s%d" PATH_SEPARATOR,tglPath,sizes[i]);
 		textureName.init(otherPath,txmName,"");
-		if (fileExists(textureName))
+		if (textureFileExists(std::string_view(textureName)))
 			return true;
 	}
 
@@ -2020,6 +2022,42 @@ DWORD MC_TextureManager::textureInstanceExists (const char *textureFullPathName,
 }
 
 //----------------------------------------------------------------------
+// Opens the cooked KTX2 that stands in for a texture (cooked_texture.h). False
+// when there is none, or it cannot be used here: then the texture itself is
+// loaded, and the log says why.
+static bool openCookedTexture (File& file, std::string_view textureFullPathName, bool editable)
+{
+	const std::string cooked = cookedTextureFor(textureFullPathName);
+	if (cooked.empty())
+		return false;
+
+	std::string why = "cannot be opened";
+	if (file.open(cooked.c_str()) == NO_ERR)
+	{
+		const long size = file.fileSize();
+		if (!fitsLzBuffers(size))
+			why = "too large or empty (" + std::to_string(size) + " bytes)";
+		else
+		{
+			std::vector<BYTE> bytes(size);
+			if (file.read(bytes.data(),size) != size)
+				why = "cut short";
+			else
+				why = gos_Ktx2Problem(bytes,editable);
+			if (why.empty())
+			{
+				// from the start again, whatever kind of file it is in
+				file.close();
+				return file.open(cooked.c_str()) == NO_ERR;
+			}
+		}
+		file.close();
+	}
+	fprintf(stderr, "[KTX2] %s not used: %s\n", cooked.c_str(), why.c_str());
+	return false;
+}
+
+//----------------------------------------------------------------------
 DWORD MC_TextureManager::loadTexture (const char *textureFullPathName, gos_TextureFormat key, DWORD hints, DWORD uniqueInstance, DWORD nFlush)
 {
 	long i=0;
@@ -2086,7 +2124,9 @@ DWORD MC_TextureManager::loadTexture (const char *textureFullPathName, gos_Textu
 	// This way, we never need to know anything about the texture AND we can store PMGs
 	// in memory instead of TGAs which use WAY less RAM!
 	File textureFile;
-	long textureFileOpenResult = textureFile.open(textureFullPathName);
+	long textureFileOpenResult = NO_ERR;
+	if (!openCookedTexture(textureFile,textureFullPathName,uniqueInstance != 0))
+		textureFileOpenResult = textureFile.open(textureFullPathName);
 	if (textureFileOpenResult != NO_ERR)
 	{
 		// Named by the data but not on disk (e.g. a mod's terrain set read at

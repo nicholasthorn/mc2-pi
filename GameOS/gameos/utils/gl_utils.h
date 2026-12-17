@@ -7,6 +7,7 @@
 #include "utils/camera.h"
 #include "utils/shader_builder.h"
 #include "utils/render_constants.h"
+#include "utils/ktx2.h"
 
 // GL buffer offset as a pointer (arithmetic on a NULL pointer is undefined)
 #define BUFFER_OFFSET(bytes) ((void*)(uintptr_t)(bytes))
@@ -24,6 +25,7 @@ struct Texture {
     TexFormat fmt_;
     TexType type_;
     bool mipmapped;     // has mipmaps, kept up to date on every upload
+    bool compressed = false;    // its pixels cannot be read back or replaced
 
 };
 
@@ -83,6 +85,13 @@ static int ogl_check_val(T input, T reference, const char* message)
 }
 
 Texture create2DTexture(int w, int h, TexFormat fmt, const uint8_t* texdata);
+// Whether the driver samples a KTX2 file's format as it is stored. Asked of
+// the driver once, and logged then.
+bool ktx2FormatSupported(const ktx2::Format& format);
+// A texture from a KTX2 file, with the mip levels the file has: compressed if
+// the driver takes the format, else decoded (it must be one ktx2::decode
+// reads). opaque: sampled with alpha 1 whatever the file holds.
+Texture createKtx2Texture(const ktx2::Texture& file, bool opaque);
 Texture createDynamicTexture(int w, int h, TexFormat fmt);
 Texture create3DTextureF(int w, int h, int depth);
 

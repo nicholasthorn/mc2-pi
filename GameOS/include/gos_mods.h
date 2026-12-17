@@ -61,6 +61,10 @@ std::vector<std::string> gos_RestartArgs();
 // has it, else path unchanged. With no layers it touches nothing.
 std::string gos_ResolveReadPath(const char* path);
 
+// The mod layer path would be read from: 1 for the lowest, up to the number of
+// layers for the active mod; 0 when no layer has it (the game folder's then).
+int gos_ReadLayer(std::string_view path);
+
 // Where to write a cache derived from game files (binary shapes, terrain
 // transition textures): with mods, mods/<top layer>/<path>, its folders made;
 // without, path unchanged. Keeps a cache built from a mod's data out of the

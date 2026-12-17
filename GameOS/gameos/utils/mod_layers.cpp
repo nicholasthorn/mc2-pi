@@ -334,20 +334,26 @@ bool layerable(const std::string& path, std::string& norm)
     return true;
 }
 
+int layerOf(std::string_view path, const std::vector<std::string>& layers,
+            const std::function<bool(const std::string&)>& exists)
+{
+    std::string norm;
+    if (layers.empty() || !layerable(std::string(path), norm))
+        return 0;
+    for (size_t i = 0; i < layers.size(); ++i)
+        if (exists(layerPath(layers[i], norm)))
+            return int(layers.size() - i);
+    return 0;
+}
+
 std::string resolve(const std::string& path, const std::vector<std::string>& layers,
                     const std::function<bool(const std::string&)>& exists)
 {
-    if (layers.empty())
-        return path;
+    const int layer = layerOf(path, layers, exists);
     std::string norm;
-    if (!layerable(path, norm))
+    if (layer == 0 || !layerable(path, norm))
         return path;
-    for (const std::string& id : layers) {
-        std::string candidate = layerPath(id, norm);
-        if (exists(candidate))
-            return candidate;
-    }
-    return path;
+    return layerPath(layers[layers.size() - size_t(layer)], norm);
 }
 
 std::string cachePath(const std::string& path, const std::vector<std::string>& layers)

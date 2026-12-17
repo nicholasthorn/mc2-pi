@@ -36,6 +36,7 @@
 #include<stdlib.h>
 #include<stdio.h>
 #include<fcntl.h>
+#include<string_view>
 
 //---------------------------------------------------------------------------
 // Enums
@@ -65,6 +66,9 @@ enum FileClass
 
 // Function Declarations
 long fileExists(const char *fName, long destination_mask = FILE_ON_DISK|FILE_ON_FST);
+// Where File::open would read it from, higher for what hides the rest: 0
+// nowhere, 1 an archive, 2 the game folder, 3 and up a mod's folder.
+long fileRank(std::string_view fName);
 long fileExistsOnCD(const char *fName);
 bool file1OlderThan2(const char *file1, const char* file2);
 
