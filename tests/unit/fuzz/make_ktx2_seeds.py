@@ -65,6 +65,8 @@ SEEDS = {
     "etc2-rgba": ktx2(151, 8, 8, [(bytes([255, 0x10]) + b"\0" * 6 + ETC2) * 4]),
     "astc-4x4": ktx2(157, 8, 8, chain(8, 8, 4, 4, ASTC)),
     "astc-12x12": ktx2(184, 16, 16, chain(16, 16, 12, 12, ASTC)),
+    # a level at an odd offset, which the decoder read as words
+    "bc1-odd-offset": ktx2(131, 4, 4, [b"\0" + BC1])[:80] + struct.pack("<3Q", 105, 8, 8) + b"\0" + BC1,
     # turned down: an offset that wraps when the length is added
     "bad-offset-wraps": ktx2(37, 1, 1, [b"\0" * 4])[:80] + struct.pack("<3Q", 2**64 - 4, 4, 4),
 }

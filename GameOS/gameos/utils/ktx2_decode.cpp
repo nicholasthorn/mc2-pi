@@ -40,11 +40,14 @@ bool decode(const Format& format, const Level& level, std::vector<uint8_t>& rgba
     const uint8_t* block = level.data.data();
     for (uint32_t y = 0; y < level.height; y += 4) {
         for (uint32_t x = 0; x < level.width; x += 4, block += format.blockBytes) {
-            uint8_t pixels[4 * 4 * 4];
+            // bcdec reads and writes whole words; a file may hold a block anywhere
+            alignas(16) uint8_t packed[16] = {};
+            alignas(16) uint8_t pixels[4 * 4 * 4];
+            std::memcpy(packed, block, format.blockBytes);
             switch (format.codec) {
-            case Codec::Bc3: bcdec_bc3(block, pixels, 16); break;
-            case Codec::Bc7: bcdec_bc7(block, pixels, 16); break;
-            default:         bcdec_bc1(block, pixels, 16); break;
+            case Codec::Bc3: bcdec_bc3(packed, pixels, 16); break;
+            case Codec::Bc7: bcdec_bc7(packed, pixels, 16); break;
+            default:         bcdec_bc1(packed, pixels, 16); break;
             }
             if (format.codec == Codec::Bc1Rgb)      // its "transparent" black is opaque in this variant
                 for (size_t i = 3; i < sizeof(pixels); i += 4)
