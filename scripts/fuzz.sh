@@ -16,7 +16,7 @@
 # usage: scripts/fuzz.sh --build-dir DIR [--seconds N] [--corpus-dir DIR]
 #                        [--out-dir DIR] [--minimize] [target...]
 #   --corpus-dir, --out-dir default to fuzz-corpus/ and fuzz-out/ in the build dir
-#   targets: fit csv ktx2 tga abl (default: all)
+#   targets: fit csv ktx2 gltf models tga abl (default: all)
 
 set -u
 
@@ -40,7 +40,7 @@ while [ $# -gt 0 ]; do
 		*)            targets+=("$1"); shift ;;
 	esac
 done
-[ ${#targets[@]} -eq 0 ] && targets=(fit csv ktx2 tga abl)
+[ ${#targets[@]} -eq 0 ] && targets=(fit csv ktx2 gltf models tga abl)
 if [ -z "$build_dir" ]; then
 	echo "fuzz.sh: --build-dir is required" >&2
 	exit 2

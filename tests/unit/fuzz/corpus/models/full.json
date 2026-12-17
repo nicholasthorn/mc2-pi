@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "overrides": [
+    {
+      "type": "model",
+      "replaces": "staticProp:Barracks",
+      "source": "props/barracks.glb",
+      "renderOnly": true,
+      "scale": 1.0,
+      "fallback": "stock",
+      "class": "staticProp",
+      "destroyed": {
+        "source": "props/barracks_dead.glb"
+      }
+    },
+    {
+      "type": "model",
+      "replaces": "tree:Pine1",
+      "source": "trees\\pine.glb",
+      "renderOnly": true,
+      "scale": 1.0,
+      "fallback": "stock",
+      "upAxis": "y",
+      "lods": [
+        {
+          "lod": 1,
+          "source": "trees/pine_lod1.glb"
+        }
+      ]
+    },
+    {
+      "type": "model",
+      "replaces": "vehicle:Truck",
+      "source": "vehicles/truck.glb",
+      "renderOnly": true,
+      "scale": 1.0,
+      "fallback": "stock"
+    },
+    {
+      "type": "model",
+      "replaces": "staticProp:Wall",
+      "source": "../walls/wall.glb",
+      "renderOnly": true,
+      "scale": 1.0,
+      "fallback": "stock"
+    },
+    {
+      "type": "model",
+      "replaces": "staticProp:Tank",
+      "source": "props/tank.glb",
+      "renderOnly": true,
+      "scale": 2.0,
+      "fallback": "stock"
+    },
+    {
+      "type": "texture",
+      "replaces": "x"
+    }
+  ]
+}

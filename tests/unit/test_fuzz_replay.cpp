@@ -242,6 +242,21 @@ TEST_CASE("KTX2 reader: corpus and mutations")
 		0x56789abu);
 }
 
+TEST_CASE(".glb reader: corpus and mutations")
+{
+	// chunk types and lengths, and the JSON a model needs
+	replay("gltf", fuzzGltf, { std::string("glTF\x02\0\0\0", 8), std::string("JSON", 4), std::string("BIN\0", 4),
+		std::string("\xff\xff\xff\x7f", 4), "\"accessors\":", "\"bufferViews\":", "\"byteOffset\":", "\"byteStride\":",
+		"\"count\":", "\"indices\":", "\"children\":", "\"matrix\":", "\"componentType\":5123", "4294967295", "1e39", "-0" },
+		0x6789abcu);
+}
+
+TEST_CASE("models.json reader: corpus and mutations")
+{
+	replay("models", fuzzModelsJson, { "\"replaces\":", "\"source\":", "\"staticProp:", "\"tree:", "\"../", ".glb\"",
+		"\"destroyed\":{", "\"upAxis\":\"y\"", "true", "1.0", "[", "]", "{", "}", ",", "\\u0000" }, 0x789abcdu);
+}
+
 TEST_CASE("ABL compiler: corpus and mutations")
 {
 	replay("abl", fuzzAblScript,

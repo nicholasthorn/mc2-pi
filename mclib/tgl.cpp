@@ -472,7 +472,8 @@ TG_ShapePtr TG_TypeShape::CreateFrom (void)
 }
 
 //-------------------------------------------------------------------------------
-void TG_TypeShape::LoadBinaryCopy (File &binFile)
+//The layout of the vertex buffer CreateGPUBuffers makes
+void TG_TypeShape::CreateVertexDeclaration (void)
 {
 	gosVERTEX_FORMAT_RECORD vdecl[] =
 	{ 
@@ -483,6 +484,12 @@ void TG_TypeShape::LoadBinaryCopy (File &binFile)
 	};
 
 	vdecl_ = gos_CreateVertexDeclaration(vdecl, sizeof(vdecl) / sizeof(gosVERTEX_FORMAT_RECORD));
+}
+
+//-------------------------------------------------------------------------------
+void TG_TypeShape::LoadBinaryCopy (File &binFile)
+{
+	CreateVertexDeclaration();
 
 	//listOfTypeVertices
 	numTypeVertices = binFile.readInt();

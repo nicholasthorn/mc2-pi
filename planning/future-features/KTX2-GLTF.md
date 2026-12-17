@@ -200,8 +200,9 @@ destroyed model. Left out, with the reason:
 | `vehicle:` | no content |
 | `.gltf` with side files, embedded images, sparse accessors, Draco, meshopt | `.glb` and textures by name are their documented route for mods |
 
-**Reader** (`mclib/glb_reader.h/.cpp`): GL-free, unit tested, fuzzed. A small
-JSON tree plus the subset of glTF a static mesh needs. cgltf (MIT, one 200 KB
+**Reader** (`mclib/json_value.*`, `mclib/gltf_mesh.*`, `mclib/model_overrides.*`):
+GL-free, unit tested, fuzzed. A small JSON tree plus the subset of glTF a
+static mesh needs. cgltf (MIT, one 200 KB
 header) would do it too, but `models.json` needs a JSON reader anyway and the
 subset is small.
 
@@ -212,23 +213,28 @@ matrix applied:
   `"upAxis": "y"`: their two conventions, both keeping the winding;
 - texture v: `1 - v`; normals by the inverse transpose; a mirroring node
   reverses the winding;
-- vertex colour white unless the mesh has `COLOR_0`;
+- vertex colour black unless the mesh has `COLOR_0`: an ASE vertex with no
+  colour is black too, and is lit the same way;
 - texture: the base colour image's name with `.tga`, prefixed `a_` when the
   material is `MASK` or `BLEND`; looked for beside the model, then
   `data/tgl/<size>/`;
 - at most 21,845 triangles a shape (our index buffers are 16-bit), so a larger
-  primitive is split, and a limit on the whole model: the flat renderer
-  transforms vertices on the CPU from fixed pools.
+  primitive is split, and a limit on the whole model (32,768 triangles, 65,536
+  vertices): the flat renderer transforms vertices on the CPU from fixed pools.
 
 **Drawing.** The stock shape stays what the game measures, selects, marks
 passable and hits. The override is a second shape, moved and drawn in its
-place. A model that fails to load is logged and the stock one drawn.
+place (`mclib/model_override_shape.*`, hooks in `bdactor.cpp`): it takes the
+stock shape's highlight, fog, lights-out and shadow settings each frame, and
+casts the shadow. A model that fails to load is logged and the stock one
+drawn. Animated buildings (a rotating node or animation data) keep the stock
+model, with a log line; gates, turrets and the other appearance types are not
+hooked. The modders' guide is `MOD-MODELS.md`.
 
 **The decision.** This is a reader for untrusted files, changes to
 `bdactor.cpp`, and a fuzz target, for which no finished content exists yet.
-Recommendation: **leave it as this spec until a mod or one of our campaigns
-has a model to load.** The case for building it now is that it would let
-our own campaigns add props made in Blender, as ASE is the only way today.
+The user chose to build it now (2026-12-17), so our own campaigns can add
+props made in Blender, where ASE was the only way.
 
 ## Untrusted files
 
@@ -269,9 +275,9 @@ decoded there.
 
 | PR | What | State |
 |---|---|---|
-| 1 | This spec; the KTX2 reader, BC decoding, unit tests, fuzz target | in review, #299 |
-| 2 | Lookup and upload on both renderers, with ETC2 and ASTC; how to cook (`MOD-TEXTURES.md`); hardware checks | in review, #302 |
-| 3 | glTF static props | waits for the decision above |
+| 1 | This spec; the KTX2 reader, BC decoding, unit tests, fuzz target | landed, #299 |
+| 2 | Lookup and upload on both renderers, with ETC2 and ASTC; how to cook (`MOD-TEXTURES.md`); hardware checks | landed, #302 |
+| 3 | glTF static props (`MOD-MODELS.md`) | landed, #305 |
 
 ## Sources
 

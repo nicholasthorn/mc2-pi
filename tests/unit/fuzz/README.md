@@ -9,6 +9,8 @@ long objective text overran a 2001 buffer on the Quest
 | `fit` | FIT files: every block, the usual keys, every reader, small and roomy buffers | `fuzzFitFile` (`fuzz_fit.cpp`) |
 | `csv` | CSV files: every cell (up to 64 x 32), every reader | `fuzzCsvFile` (`fuzz_csv.cpp`) |
 | `ktx2` | `ktx2::parse`, and `ktx2::decode` on every level it accepts; the seeds are written by `make_ktx2_seeds.py` | `fuzzKtx2` (`fuzz_ktx2.cpp`) |
+| `gltf` | `gltf::readGlb` in both axis conventions, checking what it gives the engine's shapes; seeds by `make_gltf_seeds.py` | `fuzzGltf` (`fuzz_gltf.cpp`) |
+| `models` | `model_overrides::parse` (a mod's `data/model_overrides/models.json`); seeds by `make_gltf_seeds.py` | `fuzzModelsJson` (`fuzz_gltf.cpp`) |
 | `tga` | `Image::loadTGA`, and the terrain readers in `mclib/tgainfo.cpp` at 4x4 and 32x32 | `fuzzTga` (`fuzz_tga.cpp`) |
 | `abl` | the ABL compiler (`ABLi_preProcess`) on a brain script, read through `File::readLineEx` | `fuzzAblScript` (`fuzz_abl.cpp`) |
 
@@ -43,7 +45,8 @@ artifact holds the input and the logs.
 cmake -S . -B build-fuzz -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo \
   -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ \
   -DMC2_FUZZ=ON -DMC2_SANITIZE=address,undefined -DMC2_NET=OFF
-cmake --build build-fuzz --target mc2_fuzz_fit mc2_fuzz_csv mc2_fuzz_ktx2 mc2_fuzz_tga mc2_fuzz_abl
+cmake --build build-fuzz --target mc2_fuzz_fit mc2_fuzz_csv mc2_fuzz_ktx2 mc2_fuzz_gltf mc2_fuzz_models \
+  mc2_fuzz_tga mc2_fuzz_abl
 ```
 
 `scripts/fuzz.sh` runs them as CI does (all side by side, a corpus kept

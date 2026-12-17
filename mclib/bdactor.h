@@ -33,6 +33,8 @@
 #endif
 
 #include<gosfx/gosfxheaders.hpp>
+
+#include"model_override_shape.h"
 //**************************************************************************************
 #ifndef NO_ERR
 #define NO_ERR						0
@@ -76,6 +78,8 @@ class BldgAppearanceType : public AppearanceType
 		
 		long						numWeaponNodes;
 		NodeData					*nodeData;
+
+		ModelOverrideShapes			modelOverride;			//a mod's model drawn in place of bldgShape
 		
 	public:
 	
@@ -195,6 +199,7 @@ class BldgAppearance : public ObjectAppearance
 		BldgAppearanceType*							appearType;
 		TG_MultiShapePtr							bldgShape;
 		TG_MultiShapePtr							bldgShadowShape;
+		TG_MultiShapePtr							modelShape;		//drawn in place of bldgShape when not NULL (appearType->modelOverride)
 		
 		long										bdAnimationState;
 		float										currentFrame;
@@ -420,6 +425,8 @@ class TreeAppearanceType : public AppearanceType
 		
 		TG_AnimateShapePtr			treeAnimData[MAX_BD_ANIMATIONS];
 		bool						isForestClump;
+
+		ModelOverrideShapes			modelOverride;			//a mod's model drawn in place of treeShape
 		
 	public:
 	
@@ -470,6 +477,7 @@ class TreeAppearance : public ObjectAppearance
 		TreeAppearanceType*							appearType;
 		TG_MultiShapePtr							treeShape;
 		TG_MultiShapePtr							treeShadowShape;
+		TG_MultiShapePtr							modelShape;		//drawn in place of treeShape when not NULL (appearType->modelOverride)
 												
 		float										hazeFactor;
 		float										pitch;
