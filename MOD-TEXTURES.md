@@ -12,8 +12,9 @@ becomes `mods/<id>/data/tgl/128/a_tree.ktx2` (mod folders:
 
 - A mod's `.ktx2` replaces the TGA of the base game and of mods below it.
 - With both in one folder, the TGA is read. Remove it, or the cook is unused.
-- It works for textures the game names in its data: models, effects, interface
-  art. Terrain colour maps stay TGA or JPG.
+- It works for models, effects, water and most interface art. Read as TGA only,
+  with no line in the log: terrain colour maps, the mech and vehicle icon
+  sheets, and the pilots' still pictures.
 
 ## Which format
 

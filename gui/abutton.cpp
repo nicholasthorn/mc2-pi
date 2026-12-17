@@ -385,7 +385,7 @@ void aButton::init( FitIniFile& buttonFile, const char* str, HGOSFONT3D font )
 		int ID = mcTextureManager->loadTexture( file, gos_Texture_Alpha, 0, 0, 0x2 );
 		int gosID = mcTextureManager->get_gosTextureHandle( ID );
 		TEXTUREPTR textureData;
-		gos_LockTexture( gosID, 0, 0, 	&textureData );
+		gos_LockTexture( gosID, 0, true, 	&textureData );
 		gos_UnLockTexture( gosID );
 
 		textureHandle = ID;

@@ -47,6 +47,7 @@
 #include"resizeimage.h"
 
 #include"platform_io.h"
+#include"cooked_texture.h"
 #include<sys/stat.h>
 #include<utils/str_bounded.h>
 
@@ -965,6 +966,8 @@ void saveTGAFile(MemoryPtr ColorMap, const char * fileName, long pixelWidth)
 //---------------------------------------------------------------------------
 inline bool textureIsOKFormat (const char *fileName)
 {
+	if (!usableCookedTexture(fileName,false).empty())
+		return true;
 	File tgaFile;
 	long result = tgaFile.open(fileName);
 	if (result == NO_ERR)
@@ -1009,7 +1012,7 @@ void TerrainColorMap::resetDetailTexture (const char *fileName)
 	FullPathFileName detailFile;
 	detailFile.init(texturePath,dName,".tga");
 
-	if (fileExists(detailFile))		//Otherwise, its already 0xffffffff!!
+	if (textureFileExists(std::string_view(detailFile)))		//Otherwise, its already 0xffffffff!!
 		detailTextureNodeIndex = mcTextureManager->loadTexture(detailFile,gos_Texture_Alpha,gosHint_DontShrink);
 #else
 	detailTextureNodeIndex = mcTextureManager->loadTexture(fileName,gos_Texture_Alpha,gosHint_DontShrink);
@@ -1040,7 +1043,7 @@ void TerrainColorMap::resetWaterTexture (const char *fileName)
 	FullPathFileName waterFile;
 	waterFile.init(texturePath,dName,".tga");
 	
-	if (fileExists(waterFile))    //Otherwise, its already 0xffffffff!! 
+	if (textureFileExists(std::string_view(waterFile)))    //Otherwise, its already 0xffffffff!! 
 		waterTextureNodeIndex = mcTextureManager->loadTexture(waterFile,gos_Texture_Solid,0);
 #else
 	waterTextureNodeIndex = mcTextureManager->loadTexture(fileName,gos_Texture_Solid,0);
@@ -1077,7 +1080,7 @@ void TerrainColorMap::resetWaterDetailTextures (const char *fileName)
 			textureIsOK = false;
 		}
 
-		if (textureIsOK && fileExists(waterFile))
+		if (textureIsOK && textureFileExists(std::string_view(waterFile)))
 		{
 			if (!i)		//If we found the first one OK, erase the current ones!!
 			{
@@ -1557,14 +1560,14 @@ long TerrainColorMap::init (char *fileName)
 		FullPathFileName detailFile;
 		detailFile.init(texturePath,dName,".tga");
 
-		if (!fileExists(detailFile))
+		if (!textureFileExists(std::string_view(detailFile)))
 		{
 			/* If a detail texture doesn't exist for this mission, use the default detail texture.*/
 			detailFile.destroy();
 			sprintf(dName,"defaults" PATH_SEPARATOR "default_detail");
 			detailFile.init(texturePath,dName,".tga");
 		}
-		if (fileExists(detailFile))		//Otherwise, its already 0xffffffff!!
+		if (textureFileExists(std::string_view(detailFile)))		//Otherwise, its already 0xffffffff!!
 			detailTextureNodeIndex = mcTextureManager->loadTexture(detailFile,gos_Texture_Alpha,gosHint_DontShrink);
 		else
 			gosASSERT(false);
@@ -1577,14 +1580,14 @@ long TerrainColorMap::init (char *fileName)
 		FullPathFileName waterFile;
 		waterFile.init(texturePath,dName,".tga");
 		
-		if (!fileExists(waterFile))
+		if (!textureFileExists(std::string_view(waterFile)))
 		{
 			/* If a water texture doesn't exist for this mission, use the default water texture.*/
 			waterFile.destroy();
 			sprintf(dName,"defaults" PATH_SEPARATOR "default_water");
 			waterFile.init(texturePath,dName,".tga");
 		}
-		if (fileExists(waterFile))
+		if (textureFileExists(std::string_view(waterFile)))
 			waterTextureNodeIndex = mcTextureManager->loadTexture(waterFile,gos_Texture_Solid,0);
 		else
 			gosASSERT(false);
@@ -1601,7 +1604,7 @@ long TerrainColorMap::init (char *fileName)
 			FullPathFileName waterFile;
 			waterFile.init(texturePath,dName,".tga");
 			
-			if (!fileExists(waterFile))
+			if (!textureFileExists(std::string_view(waterFile)))
 			{
 				sprintf(waterDetailBaseName,"defaults" PATH_SEPARATOR "default_water");
 			}

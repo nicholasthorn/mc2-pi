@@ -6,6 +6,7 @@
 #include <vector>
 #include "Gates/gate.h"
 #include "utils/graphics.h"
+#include "utils/mc2log.h"
 #include "utils/pixel_repack.h"
 #include "utils/shader_builder.h"
 #include "utils/gl_utils.h"
@@ -217,23 +218,6 @@ Texture create2DTexture(int w, int h, TexFormat fmt, const uint8_t* texdata)
 	return t;
 }
 
-// Names from GL's extensions: not every GL header has them all.
-static GLenum compressedInternalFormat(const ktx2::Format& format)
-{
-    switch(format.codec) {
-        case ktx2::Codec::Bc1Rgb:     return 0x83F0;    // COMPRESSED_RGB_S3TC_DXT1_EXT
-        case ktx2::Codec::Bc1Rgba:    return 0x83F1;    // COMPRESSED_RGBA_S3TC_DXT1_EXT
-        case ktx2::Codec::Bc3:        return 0x83F3;    // COMPRESSED_RGBA_S3TC_DXT5_EXT
-        case ktx2::Codec::Bc7:        return 0x8E8C;    // COMPRESSED_RGBA_BPTC_UNORM
-        case ktx2::Codec::Etc2Rgb8:   return 0x9274;    // COMPRESSED_RGB8_ETC2
-        case ktx2::Codec::Etc2Rgb8A1: return 0x9276;    // COMPRESSED_RGB8_PUNCHTHROUGH_ALPHA1_ETC2
-        case ktx2::Codec::Etc2Rgba8:  return 0x9278;    // COMPRESSED_RGBA8_ETC2_EAC
-        case ktx2::Codec::Astc:       return 0x93B0 + format.astcSize;  // COMPRESSED_RGBA_ASTC_4x4_KHR and on
-        case ktx2::Codec::Rgba8: break;
-    }
-    return 0;
-}
-
 namespace {
 // the compressed formats the driver has, one flag per kind
 struct CompressedFormats {
@@ -269,10 +253,10 @@ static const CompressedFormats& compressedFormats()
             f.astc = f.astc || !strcmp(name, "GL_KHR_texture_compression_astc_ldr");
         }
         CHECK_GL_ERROR
-        printf("[KTX2] the driver takes%s%s%s%s\n", f.s3tc ? " BC1-BC3" : "", f.bptc ? " BC7" : "",
+        MC2_LOG_OUT(Gl, Info, "[KTX2] the driver takes{}{}{}{}", f.s3tc ? " BC1-BC3" : "", f.bptc ? " BC7" : "",
                f.etc2 ? " ETC2" : "", f.astc ? " ASTC" : "");
         if(mc2::gate::get<"MC2_KTX2_DECODE">()) {
-            printf("[KTX2] MC2_KTX2_DECODE: BC files are decoded all the same\n");
+            MC2_LOG_OUT(Gl, Info, "[KTX2] MC2_KTX2_DECODE: BC files are decoded all the same");
             f.s3tc = f.bptc = false;
         }
         return f;
@@ -280,21 +264,28 @@ static const CompressedFormats& compressedFormats()
     return found;
 }
 
-bool ktx2FormatSupported(const ktx2::Format& format)
+// GL's name for the format if the driver takes it, else 0. Numbers from GL's
+// extensions: not every GL header has them all.
+static GLenum compressedInternalFormat(const ktx2::Format& format)
 {
     const CompressedFormats& has = compressedFormats();
     switch(format.codec) {
-        case ktx2::Codec::Rgba8:      return true;
-        case ktx2::Codec::Bc1Rgb:
-        case ktx2::Codec::Bc1Rgba:
-        case ktx2::Codec::Bc3:        return has.s3tc;
-        case ktx2::Codec::Bc7:        return has.bptc;
-        case ktx2::Codec::Etc2Rgb8:
-        case ktx2::Codec::Etc2Rgb8A1:
-        case ktx2::Codec::Etc2Rgba8:  return has.etc2;
-        case ktx2::Codec::Astc:       return has.astc;
+        case ktx2::Codec::Bc1Rgb:     return has.s3tc ? 0x83F0 : 0;     // COMPRESSED_RGB_S3TC_DXT1_EXT
+        case ktx2::Codec::Bc1Rgba:    return has.s3tc ? 0x83F1 : 0;     // COMPRESSED_RGBA_S3TC_DXT1_EXT
+        case ktx2::Codec::Bc3:        return has.s3tc ? 0x83F3 : 0;     // COMPRESSED_RGBA_S3TC_DXT5_EXT
+        case ktx2::Codec::Bc7:        return has.bptc ? 0x8E8C : 0;     // COMPRESSED_RGBA_BPTC_UNORM
+        case ktx2::Codec::Etc2Rgb8:   return has.etc2 ? 0x9274 : 0;     // COMPRESSED_RGB8_ETC2
+        case ktx2::Codec::Etc2Rgb8A1: return has.etc2 ? 0x9276 : 0;     // COMPRESSED_RGB8_PUNCHTHROUGH_ALPHA1_ETC2
+        case ktx2::Codec::Etc2Rgba8:  return has.etc2 ? 0x9278 : 0;     // COMPRESSED_RGBA8_ETC2_EAC
+        case ktx2::Codec::Astc:       return has.astc ? 0x93B0 + format.astcSize : 0;   // COMPRESSED_RGBA_ASTC_4x4_KHR and on
+        case ktx2::Codec::Rgba8:      break;
     }
-    return false;
+    return 0;
+}
+
+bool ktx2FormatSupported(const ktx2::Format& format)
+{
+    return format.codec == ktx2::Codec::Rgba8 || compressedInternalFormat(format) != 0;
 }
 
 std::span<const uint8_t> ktx2Pixels(const ktx2::Format& format, const ktx2::Level& level, std::vector<uint8_t>& scratch)
@@ -310,7 +301,8 @@ std::span<const uint8_t> ktx2Pixels(const ktx2::Format& format, const ktx2::Leve
 
 Texture createKtx2Texture(const ktx2::Texture& file, bool opaque, std::span<const uint8_t> basePixels)
 {
-    const bool compressed = file.format.codec != ktx2::Codec::Rgba8 && ktx2FormatSupported(file.format);
+    const GLenum glFormat = compressedInternalFormat(file.format);
+    const bool compressed = glFormat != 0;
     const ktx2::Level& base = file.levels[0];
     std::vector<uint8_t> scratch;
     Texture t;
@@ -329,13 +321,13 @@ Texture createKtx2Texture(const ktx2::Texture& file, bool opaque, std::span<cons
         t.type_ = TT_2D;
         t.format = (GLenum)-1;
         t.compressed = true;
-        glCompressedTexImage2D(GL_TEXTURE_2D, 0, compressedInternalFormat(file.format), base.width, base.height, 0,
+        glCompressedTexImage2D(GL_TEXTURE_2D, 0, glFormat, base.width, base.height, 0,
                                (GLsizei)base.data.size(), base.data.data());
     }
     for(size_t i = 1; i < file.levels.size(); ++i) {
         const ktx2::Level& level = file.levels[i];
         if(compressed) {
-            glCompressedTexImage2D(GL_TEXTURE_2D, (GLint)i, compressedInternalFormat(file.format), level.width,
+            glCompressedTexImage2D(GL_TEXTURE_2D, (GLint)i, glFormat, level.width,
                                    level.height, 0, (GLsizei)level.data.size(), level.data.data());
         } else {
             glTexImage2D(GL_TEXTURE_2D, (GLint)i, GL_RGBA8, level.width, level.height, 0, GL_RGBA, GL_UNSIGNED_BYTE,

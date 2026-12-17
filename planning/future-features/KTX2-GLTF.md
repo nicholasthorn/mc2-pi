@@ -146,7 +146,9 @@ texture-size folder, accepts either file.
 The rule is applied in one place, `MC_TextureManager::loadTexture`, so it
 covers every texture named by a data file. Not covered: terrain colour maps
 and their burn-ins, which are cut into tiles from raw pixels, and images read
-straight by `TGAInfo` or `Image`.
+straight by `TGAInfo` or `Image` (the mech and vehicle icon sheets, pilot
+stills). Code that asks whether a texture is there uses `textureFileExists()`,
+not `fileExists()`.
 
 The file is checked when it is loaded, with the driver's answer to "can you
 take this". **Any file that fails, is too large for the texture cache (4 MB)
@@ -268,7 +270,7 @@ decoded there.
 | PR | What | State |
 |---|---|---|
 | 1 | This spec; the KTX2 reader, BC decoding, unit tests, fuzz target | in review, #299 |
-| 2 | Lookup and upload on both renderers, with ETC2 and ASTC; how to cook (`MOD-TEXTURES.md`); hardware checks | in review |
+| 2 | Lookup and upload on both renderers, with ETC2 and ASTC; how to cook (`MOD-TEXTURES.md`); hardware checks | in review, #302 |
 | 3 | glTF static props | waits for the decision above |
 
 ## Sources

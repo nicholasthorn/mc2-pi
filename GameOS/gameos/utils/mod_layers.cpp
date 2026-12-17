@@ -334,32 +334,39 @@ bool layerable(const std::string& path, std::string& norm)
     return true;
 }
 
-int layerOf(std::string_view path, const std::vector<std::string>& layers,
-            const std::function<bool(const std::string&)>& exists)
+// the first layer that has path, and its file there; layers.size() for none
+static size_t firstLayer(std::string_view path, const std::vector<std::string>& layers,
+                         const std::function<bool(const std::string&)>& exists, std::string& found)
 {
     std::string norm;
     if (layers.empty() || !layerable(std::string(path), norm))
-        return 0;
-    for (size_t i = 0; i < layers.size(); ++i)
-        if (exists(layerPath(layers[i], norm)))
-            return int(layers.size() - i);
-    return 0;
+        return layers.size();
+    for (size_t i = 0; i < layers.size(); ++i) {
+        found = layerPath(layers[i], norm);
+        if (exists(found))
+            return i;
+    }
+    return layers.size();
+}
+
+int layerOf(std::string_view path, const std::vector<std::string>& layers,
+            const std::function<bool(const std::string&)>& exists)
+{
+    std::string found;
+    return int(layers.size() - firstLayer(path, layers, exists, found));
 }
 
 std::string resolve(const std::string& path, const std::vector<std::string>& layers,
                     const std::function<bool(const std::string&)>& exists)
 {
-    const int layer = layerOf(path, layers, exists);
-    std::string norm;
-    if (layer == 0 || !layerable(path, norm))
-        return path;
-    return layerPath(layers[layers.size() - size_t(layer)], norm);
+    std::string found;
+    return firstLayer(path, layers, exists, found) < layers.size() ? found : path;
 }
 
 std::string cachePath(const std::string& path, const std::vector<std::string>& layers)
 {
     std::string norm;
-    if (layers.empty() || !layerable(path, norm))
+    if (layers.empty() || !layerable(std::string(path), norm))
         return path;
     return layerPath(layers.front(), norm);
 }

@@ -7,6 +7,7 @@
 #include "font3d.hpp"
 #include "gos_font.h"
 #include "gos_ktx2.h"
+#include "utils/mc2log.h"
 
 #ifdef LINUX_BUILD
 #include <cstdarg>
@@ -1085,18 +1086,17 @@ static void makeKindaSolid(Image& img) {
     }
 }
 
+// whether any pixel of RGBA8 data is not opaque
+static bool doesLookLikeAlpha(std::span<const uint8_t> rgba) {
+    for(size_t i = 3; i < rgba.size(); i += 4)
+        if(rgba[i] != 255)
+            return true;
+    return false;
+}
+
 static bool doesLookLikeAlpha(const Image& img) {
     gosASSERT(img.getFormat() == FORMAT_RGBA8);
-
-    DWORD* pixels = (DWORD*)img.getPixels();
-    for(int y=0;y<img.getHeight(); ++y) {
-        for(int x=0;x<img.getWidth(); ++x) {
-            DWORD pix = pixels[y*img.getWidth() + x];
-            if((0xFF000000 & pix) != 0xFF000000)
-                return true;
-        }
-    }
-    return false;
+    return doesLookLikeAlpha({ img.getPixels(), size_t(img.getWidth()) * img.getHeight() * 4 });
 }
 
 static gos_TextureFormat convertIfNecessary(Image& img, gos_TextureFormat gos_format) {
@@ -1118,7 +1118,7 @@ bool gosTexture::createFromKtx2() {
     std::string error;
     const auto file = ktx2::parse({ pcompdata_, size_ }, error);
     if(!file) {
-        fprintf(stderr, "[KTX2] %s: %s\n", filename_ ? filename_ : "(unnamed)", error.c_str());
+        MC2_LOG(Assets, Warn, "[KTX2] {}: {}", filename_ ? filename_ : "(unnamed)", error);
         return false;
     }
     std::vector<uint8_t> scratch;
@@ -1127,11 +1127,8 @@ bool gosTexture::createFromKtx2() {
         bool alpha = file->format.hasAlpha();
         if(alpha)
             pixels = ktx2Pixels(file->format, file->levels[0], scratch);
-        if(!pixels.empty()) {
-            alpha = false;
-            for(size_t i = 3; i < pixels.size() && !alpha; i += 4)
-                alpha = pixels[i] != 255;
-        }
+        if(!pixels.empty())
+            alpha = doesLookLikeAlpha(pixels);
         format_ = alpha ? gos_Texture_Alpha : gos_Texture_Solid;
     }
     opaque_swizzle_ = format_ == gos_Texture_Solid;

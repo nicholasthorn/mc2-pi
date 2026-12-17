@@ -52,6 +52,7 @@
 #include<mlr/mlr.hpp>
 #include<gosfx/gosfxheaders.hpp>
 #include <utils/gl_utils.h>
+#include <utils/mc2log.h>
 #include "render_heuristics.h"
 #include "vr_edge_fade.h"
 #include "terrain.h"
@@ -2022,47 +2023,39 @@ DWORD MC_TextureManager::textureInstanceExists (const char *textureFullPathName,
 }
 
 //----------------------------------------------------------------------
-// Opens the cooked KTX2 that stands in for a texture (cooked_texture.h). False
-// when there is none, or it cannot be used here: then the texture itself is
-// loaded, and the log says why.
-static bool openCookedTexture (File& file, std::string_view textureFullPathName, bool painted)
+// Why a cooked KTX2 (cooked_texture.h) cannot stand in for a texture, "" when it can
+static std::string cookedTextureProblem (const std::string& cooked, std::string_view textureFullPathName, bool painted)
+{
+	File file;
+	if (file.open(cooked.c_str()) != NO_ERR)
+		return "cannot be opened";
+	const long size = file.fileSize();
+	if (!fitsLzBuffers(size))
+		return "too large or empty (" + std::to_string(size) + " bytes)";
+	std::vector<BYTE> bytes(size);
+	if (file.read(bytes.data(),size) != size)
+		return "cut short";
+
+	const std::string why = gos_Ktx2Problem(bytes,painted);
+	if (why.empty() || !painted || (fileRank(textureFullPathName) != 0) || !gos_Ktx2Problem(bytes,false).empty())
+		return why;
+	// wrong paint is better than no texture
+	MC2_LOG(Assets, Warn, "[KTX2] {} used all the same, as there is no TGA: {}", cooked, why);
+	return "";
+}
+
+//----------------------------------------------------------------------
+std::string usableCookedTexture (std::string_view textureFullPathName, bool painted)
 {
 	const std::string cooked = cookedTextureFor(textureFullPathName);
 	if (cooked.empty())
-		return false;
+		return cooked;
 
-	std::string why = "cannot be opened";
-	if (file.open(cooked.c_str()) == NO_ERR)
-	{
-		const long size = file.fileSize();
-		if (!fitsLzBuffers(size))
-			why = "too large or empty (" + std::to_string(size) + " bytes)";
-		else
-		{
-			std::vector<BYTE> bytes(size);
-			if (file.read(bytes.data(),size) != size)
-				why = "cut short";
-			else
-			{
-				why = gos_Ktx2Problem(bytes,painted);
-				// wrong paint is better than no texture
-				if (!why.empty() && painted && (fileRank(textureFullPathName) == 0) && gos_Ktx2Problem(bytes,false).empty())
-				{
-					fprintf(stderr, "[KTX2] %s: %s; used, as there is no TGA\n", cooked.c_str(), why.c_str());
-					why.clear();
-				}
-			}
-			if (why.empty())
-			{
-				// from the start again, whatever kind of file it is in
-				file.close();
-				return file.open(cooked.c_str()) == NO_ERR;
-			}
-		}
-		file.close();
-	}
-	fprintf(stderr, "[KTX2] %s not used: %s\n", cooked.c_str(), why.c_str());
-	return false;
+	const std::string why = cookedTextureProblem(cooked,textureFullPathName,painted);
+	if (why.empty())
+		return cooked;
+	MC2_LOG(Assets, Warn, "[KTX2] {} not used: {}", cooked, why);
+	return "";
 }
 
 //----------------------------------------------------------------------
@@ -2132,9 +2125,8 @@ DWORD MC_TextureManager::loadTexture (const char *textureFullPathName, gos_Textu
 	// This way, we never need to know anything about the texture AND we can store PMGs
 	// in memory instead of TGAs which use WAY less RAM!
 	File textureFile;
-	long textureFileOpenResult = NO_ERR;
-	if (!openCookedTexture(textureFile,textureFullPathName,uniqueInstance != 0))
-		textureFileOpenResult = textureFile.open(textureFullPathName);
+	const std::string cooked = usableCookedTexture(textureFullPathName,uniqueInstance != 0);
+	long textureFileOpenResult = textureFile.open(cooked.empty() ? textureFullPathName : cooked.c_str());
 	if (textureFileOpenResult != NO_ERR)
 	{
 		// Named by the data but not on disk (e.g. a mod's terrain set read at

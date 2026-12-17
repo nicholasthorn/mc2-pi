@@ -12,8 +12,8 @@
 
 #ifndef MECH3D_H
 #include"mech3d.h"
-#include"cooked_texture.h"
 #endif
+#include"cooked_texture.h"
 
 #ifndef CAMERA_H
 #include"camera.h"
@@ -1735,7 +1735,8 @@ void Mech3DAppearance::resetPaintScheme (DWORD red, DWORD green, DWORD blue)
 	DWORD ccbase = ((red >> 5) & 7) + (((red >> 13) & 7) << 3) + (((red >> 21) & 7) << 6);
 	DWORD cchighlight1 = ((green >> 5) & 7) + (((green >> 13) & 7) << 3) + (((green >> 21) & 7) << 6);
 	DWORD cchighlight2 = ((blue >> 5) & 7) + (((blue >> 13) & 7) << 3) + (((blue >> 21) & 7) << 6);
-	DWORD paintInstance = (ccbase << 18) + (cchighlight1 << 9) + (cchighlight2);
+	// never 0, which says the texture is not a painted one
+	DWORD paintInstance = (1u << 27) + (ccbase << 18) + (cchighlight1 << 9) + (cchighlight2);
 	
 	if (textureFileExists(std::string_view(textureName)))
 	{

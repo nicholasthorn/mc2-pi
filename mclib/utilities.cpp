@@ -217,7 +217,7 @@ void StaticInfo::getData(unsigned char * buffer)
 	if (gosID)
 	{
 		TEXTUREPTR textureData;
-		gos_LockTexture( gosID, 0, 0, &textureData );
+		gos_LockTexture( gosID, 0, true, &textureData );
 	
 		DWORD *bufMem = (DWORD *)buffer;
 		DWORD localU = location[0].u * textureData.Width;
@@ -286,7 +286,7 @@ void StaticInfo::init( FitIniFile& file, const char* blockName, long hiResOffset
 		textureHandle = ID;
 		unsigned long gosID = mcTextureManager->get_gosTextureHandle( ID );
 		TEXTUREPTR textureData;
-		gos_LockTexture( gosID, 0, 0, 	&textureData );
+		gos_LockTexture( gosID, 0, true, 	&textureData );
 		textureWidth = textureData.Width;
 		gos_UnLockTexture( gosID );
 	}

@@ -20,6 +20,7 @@ MechLabScreen.cpp			: Implementation of the MechLabScreen component.
 #include"multplyr.h"
 extern bool useUnlimitedAmmo;
 #include"prefs.h"
+#include"cooked_texture.h"
 #include<utils/str_bounded.h>
 
 MechLabScreen* MechLabScreen::s_instance = 0;
@@ -232,7 +233,7 @@ int MechLabScreen::init( FitIniFile& file )
 			sprintf( fileName, "mcl_mc_%dby%d_selection.tga", j+1, i+1 );
 			path.init( artPath, fileName, ".tga" );
 
-			if ( fileExists( path ) )
+			if ( textureFileExists( std::string_view(path) ) )
 			{
 				selRects[j][i].setTexture( path );
 				selRects[j][i].resize( (j+1) * LogisticsComponent::XICON_FACTOR, (i+1) * LogisticsComponent::YICON_FACTOR );

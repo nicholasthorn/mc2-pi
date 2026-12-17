@@ -31,6 +31,8 @@
 #endif
 
 #include<string.h>
+#include<string>
+#include<string_view>
 #include<gameos.hpp>
 //----------------------------------------------------------------------
 enum MC_TextureKey
@@ -398,6 +400,8 @@ class MC_TextureManager
 		//-----------------------------------------------------------------------------
 		// Returns the TextureNode Id based on what you asked for.
 		//
+		// Reads a cooked .ktx2 in its place if there is one: test for a texture with
+		// textureFileExists (cooked_texture.h), not fileExists.
 		// uniqueInstance is an ID for the instance of the texture. If its value matches that of
 		// an already existing instance of the texture, the handle of the existing instance will
 		// be returned. Used for Mech Coloration possibly, damage states, etc.
@@ -1097,6 +1101,10 @@ extern MC_TextureManager *mcTextureManager;
 // loads from and says whether it exists there: see txmmgr.cpp.
 class FullPathFileName;
 bool objectTextureName (FullPathFileName& textureName, const char* txmName);
+
+// The cooked KTX2 loadTexture reads in place of this texture; "" when there is
+// none or it cannot be used here, and then the log says why.
+std::string usableCookedTexture (std::string_view textureFullPathName, bool painted);
 
 //----------------------------------------------------------------------
 #endif

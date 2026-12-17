@@ -24,6 +24,7 @@ MechIcon.cpp			: Implementation of the MechIcon component.
 #ifndef MULTPLYR_H
 #include"multplyr.h"
 #endif
+#include"cooked_texture.h"
 
 TGAFileHeader *MechIcon::s_MechTextures = NULL;
 TGAFileHeader *VehicleIcon::s_VehicleTextures = NULL;
@@ -1635,9 +1636,9 @@ static void addPilotSheetName( char* path, const char* stockName, const char* om
 	sprintf( highPath, "%s%s", path, highName );
 	s_highCellsAtThisWidth = false;
 	s_omnitechPilotSheet = true;
-	if ( fileExists( omnitechPath ) )
+	if ( textureFileExists( omnitechPath ) )
 		strcat( path, omnitechName );
-	else if ( fileExists( highPath ) )
+	else if ( textureFileExists( highPath ) )
 	{
 		strcat( path, highName );
 		s_highCellsAtThisWidth = true;
@@ -1681,7 +1682,7 @@ PilotIcon::PilotIcon()
 		// find its width and store it for future reference.
 		int gosID = mcTextureManager->get_gosTextureHandle( s_pilotTextureHandle );
 		TEXTUREPTR textureData;
-		gos_LockTexture( gosID, 0, 0, 	&textureData );
+		gos_LockTexture( gosID, 0, true, 	&textureData );
 		s_pilotTextureWidth = textureData.Width;
 		gos_UnLockTexture( gosID );
 	}
@@ -1765,7 +1766,7 @@ void PilotIcon::swapResolutions( bool bForce)
 		// find its width and store it for future reference.
 		int gosID = mcTextureManager->get_gosTextureHandle( s_pilotTextureHandle );
 		TEXTUREPTR textureData;
-		gos_LockTexture( gosID, 0, 0, 	&textureData );
+		gos_LockTexture( gosID, 0, true, 	&textureData );
 		s_pilotTextureWidth = textureData.Width;
 		gos_UnLockTexture( gosID );
 	}
