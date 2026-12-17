@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <bit>
 #include <cstring>
+#include <iterator>
 
 namespace ktx2 {
 
@@ -105,6 +106,19 @@ std::optional<Texture> parse(std::span<const uint8_t> file, std::string& error)
     if (width == 0 || height == 0 || width > kMaxSide || height > kMaxSide)
         return fail("size " + std::to_string(width) + "x" + std::to_string(height) + ", where 1 to " +
                     std::to_string(kMaxSide) + " a side is accepted");
+
+    const uint64_t keysAt = read32(file, 56), keysLength = read32(file, 60);
+    if (keysLength != 0) {
+        if (keysAt + keysLength > file.size())
+            return fail("the key/value data is outside the file");
+        // "rd" is right, then down; a file without the key is stored so
+        static constexpr uint8_t kOrientation[] = "KTXorientation";
+        const std::span<const uint8_t> keys = file.subspan(size_t(keysAt), size_t(keysLength));
+        const auto found = std::search(keys.begin(), keys.end(), std::begin(kOrientation), std::end(kOrientation));
+        const size_t value = size_t(found - keys.begin()) + sizeof(kOrientation);
+        if (found != keys.end() && (value + 2 > keys.size() || keys[value] != 'r' || keys[value + 1] != 'd'))
+            return fail("the bottom row is first: cook it with the top row first");
+    }
 
     // 0 asks the reader to make the mip levels; the file holds one
     const uint32_t count = std::max(levelField, 1u);

@@ -127,6 +127,8 @@ KTX 2.0 specification, not copied.
 - Checks: every offset and length with 64-bit arithmetic against the file;
   each level's length equals what its size and format need; levels do not
   overlap the header or each other.
+- The top row must come first: a file whose `KTXorientation` says otherwise is
+  rejected, not drawn upside down.
 - sRGB variants read as their UNORM twin: our renderer works in gamma space,
   and their colour cook is already stored that way.
 - Rejected by name in the log: BC5, BC6H (no use without PBR or HDR), Basis,
@@ -240,9 +242,9 @@ decoder is fuzzed through the reader.
 
 ## Effect on each build
 
-No new package, download or CMake option anywhere. Two C++ files and a
-header-only decoder in GameOS, small hooks in the engine. Android: the same files, tens of
-KB in the APK. macOS: its GL 4.1 has no BC7, so files are
+No new package, download or CMake option anywhere. Three C++ files in GameOS,
+one of them the vendored decoder, and small hooks in the engine. Android: the
+same files, tens of KB in the APK. macOS: its GL 4.1 has no BC7, so files are
 decoded there.
 
 ## Verification
@@ -260,9 +262,9 @@ decoded there.
 
 | PR | What | State |
 |---|---|---|
-| 1 | This spec; the KTX2 reader, BC decoding, unit tests, fuzz target | |
-| 2 | Lookup and upload on both renderers, with ETC2 and ASTC | |
-| 3 | How to cook (`docs` for modders), hardware checks | |
+| 1 | This spec; the KTX2 reader, BC decoding, unit tests, fuzz target | in review, #299 |
+| 2 | Lookup and upload on both renderers, with ETC2 and ASTC | next |
+| 3 | How to cook (`docs` for modders), hardware checks | to do |
 | 4 | glTF static props | waits for the decision above |
 
 ## Sources

@@ -5,6 +5,7 @@
 
 #include "utils/ktx2.h"
 
+#include <algorithm>
 #include <array>
 #include <cstdint>
 #include <optional>
@@ -34,6 +35,7 @@ struct FileSpec
 	uint32_t levelField = 1;
 	uint32_t supercompression = 0;
 	std::vector<Bytes> levels = { Bytes(16, 7) };
+	std::string keyValues;      // the key/value data, after the levels
 };
 
 Bytes build(const FileSpec& spec)
@@ -53,6 +55,14 @@ Bytes build(const FileSpec& spec)
 	}
 	for (const Bytes& level : spec.levels)
 		out.insert(out.end(), level.begin(), level.end());
+	if (!spec.keyValues.empty())
+	{
+		Bytes place;
+		put(place, out.size(), 4);
+		put(place, spec.keyValues.size(), 4);
+		std::copy(place.begin(), place.end(), out.begin() + 56);
+		out.insert(out.end(), spec.keyValues.begin(), spec.keyValues.end());
+	}
 	return out;
 }
 
@@ -201,6 +211,28 @@ TEST_CASE("files of a kind the game has no use for say so")
 	CHECK(with([](FileSpec& s) { s.width = 0; }) != "");
 	CHECK(with([](FileSpec& s) { s.height = 0xffffffffu; }) != "");
 	CHECK(with([](FileSpec& s) { s.width = ktx2::kMaxSide + 1; }) != "");
+}
+
+TEST_CASE("a file stored bottom row first is turned down")
+{
+	const auto with = [](const std::string& keyValues) {
+		FileSpec spec;
+		spec.keyValues = keyValues;
+		return build(spec);
+	};
+	const std::string writer("\x0c\0\0\0KTXwriter\0me\0\0\0\0", 20);
+	CHECK(reason(with(writer)) == "");
+	CHECK(reason(with(writer + std::string("\x12\0\0\0KTXorientation\0rd\0\0\0", 24))) == "");
+	const std::string up = "the bottom row is first: cook it with the top row first";
+	CHECK(reason(with(writer + std::string("\x12\0\0\0KTXorientation\0ru\0\0\0", 24))) == up);
+	CHECK(reason(with(std::string("KTXorientation\0", 15))) == up);        // cut before its value
+
+	Bytes file = with(writer);
+	file[60] = 21;                                  // one byte past the end
+	CHECK(reason(file) == "the key/value data is outside the file");
+	file = with(writer);
+	file[59] = 0xff;
+	CHECK(reason(file) == "the key/value data is outside the file");
 }
 
 TEST_CASE("a damaged file is turned down, not read past")

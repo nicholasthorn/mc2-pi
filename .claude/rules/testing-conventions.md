@@ -99,8 +99,8 @@ Coverage is still to come (`planning/QUALITY-ROADMAP.md`).
 
 ## Fuzzing (`tests/unit/fuzz/`)
 
-- Fuzz targets cover the readers a mod feeds: FIT, CSV, TGA (GameOS's `Image`
-  and mclib's terrain readers) and the ABL compiler (`fuzz_targets.h`). A
+- Fuzz targets cover the readers a mod feeds: FIT, CSV, KTX2, TGA (GameOS's
+  `Image` and mclib's terrain readers) and the ABL compiler (`fuzz_targets.h`). A
   `STOP`, `Fatal` or ABL syntax error is a rejected input (the shim's stop hook
   throws); anything else must not crash or touch memory outside its buffers.
 - `test_fuzz_replay.cpp` runs every target on its seeds (`corpus/<target>/`)
@@ -110,7 +110,7 @@ Coverage is still to come (`planning/QUALITY-ROADMAP.md`).
 - `-DMC2_FUZZ=ON` (Clang, its own build directory, with
   `MC2_SANITIZE=address,undefined`) builds libFuzzer executables,
   `mc2_fuzz_<target>`. How to run them: `tests/unit/fuzz/README.md`.
-  `scripts/fuzz.sh` runs all four side by side with a kept corpus.
+  `scripts/fuzz.sh` runs them all side by side with a kept corpus.
 - `fuzz.yml` runs them nightly (5 minutes each, the corpus kept in the
   Actions cache) and for a minute each on PRs that change the fuzzed readers
   or the targets. A finding fails the run and leaves its input in the
