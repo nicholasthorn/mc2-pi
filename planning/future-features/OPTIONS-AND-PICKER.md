@@ -1,6 +1,6 @@
 # More options, and the mod and campaign picker
 
-Status: built: MORE OPTIONS in #300, the picker in #NNN. The rest of item 17 of `REMASTER-ALIGNMENT.md`, on the
+Status: built: MORE OPTIONS in #300, the picker in #301. The rest of item 17 of `REMASTER-ALIGNMENT.md`, on the
 ImGui overlay (`GameOS/gameos/gos_overlay.h`, #288), after the GAME RULES
 screen (#291). Two pull requests: the options window, then the picker.
 

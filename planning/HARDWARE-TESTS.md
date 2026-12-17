@@ -823,7 +823,7 @@ again, so these need a person in the headset:
 - [ ] **A launch choice locks the list:** with `-mod omnitech` in
       `mc2args.txt`, MODS shows the note once another game is picked, and PLAY
       is off; Omnitech's own campaigns still start.
-- [ ] **MODS with campaigns** (`OPTIONS-AND-PICKER.md`, PR #NNN): on the Quest
+- [ ] **MODS with campaigns** (`OPTIONS-AND-PICKER.md`, PR #301): on the Quest
       with a controller, on a phone with a finger and on Windows with a mouse,
       from stock pick Omnitech, then one of its campaigns, PLAY. The app comes
       back by itself in that campaign, without the intro or the menu, and after

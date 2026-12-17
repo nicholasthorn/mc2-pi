@@ -23,7 +23,7 @@ Status: in progress; the table below is the summary (updated 2026-12-14). Writte
 | 14 Pure-logic headers | landed (taken as MIT under their `LICENSES.md`) | #232 | |
 | 15 30 Hz tick | not started | | |
 | 16 Battle Value, rules, Magic AI | Magic AI, spec, mech-bay Battle Value, the rules core, the live AI / C-Bill / salvage rules, the saved brain library, pilot skill weight, called shots, damage and weapon ranges landed; the GAME RULES screen landed; the heat knobs need alpha-strike heat (not ported) | #230, #231, #235, #250, #264, #269, #282, #286, #291 | |
-| 17 ImGui | the overlay (`gos_overlay`) and the GAME RULES screen on it landed; the MORE OPTIONS window, then the mod and campaign picker, in review (`OPTIONS-AND-PICKER.md`) | #288, #291 | #300, #NNN |
+| 17 ImGui | the overlay (`gos_overlay`) and the GAME RULES screen on it landed; the MORE OPTIONS window, then the mod and campaign picker, in review (`OPTIONS-AND-PICKER.md`) | #288, #291 | #300, #301 |
 | 18 KTX2 and glTF | not started | | |
 | 19 Movies, crash reporter, editors | not started | | |
 
