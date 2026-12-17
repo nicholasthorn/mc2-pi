@@ -24,17 +24,17 @@ uint64_t read64(std::span<const uint8_t> file, size_t at)
 }
 
 // the Vulkan format numbers a KTX2 file names its format by
-bool formatOf(uint32_t vk, Format& out)
+std::optional<Format> formatOf(uint32_t vk)
 {
     switch (vk) {
-    case 37: case 43:   out = { Codec::Rgba8, 1, 1, 4 }; return true;
-    case 131: case 132: out = { Codec::Bc1Rgb, 4, 4, 8 }; return true;
-    case 133: case 134: out = { Codec::Bc1Rgba, 4, 4, 8 }; return true;
-    case 137: case 138: out = { Codec::Bc3, 4, 4, 16 }; return true;
-    case 145: case 146: out = { Codec::Bc7, 4, 4, 16 }; return true;
-    case 147: case 148: out = { Codec::Etc2Rgb8, 4, 4, 8 }; return true;
-    case 149: case 150: out = { Codec::Etc2Rgb8A1, 4, 4, 8 }; return true;
-    case 151: case 152: out = { Codec::Etc2Rgba8, 4, 4, 16 }; return true;
+    case 37: case 43:   return Format{ Codec::Rgba8, 1, 1, 4 };
+    case 131: case 132: return Format{ Codec::Bc1Rgb, 4, 4, 8 };
+    case 133: case 134: return Format{ Codec::Bc1Rgba, 4, 4, 8 };
+    case 137: case 138: return Format{ Codec::Bc3, 4, 4, 16 };
+    case 145: case 146: return Format{ Codec::Bc7, 4, 4, 16 };
+    case 147: case 148: return Format{ Codec::Etc2Rgb8, 4, 4, 8 };
+    case 149: case 150: return Format{ Codec::Etc2Rgb8A1, 4, 4, 8 };
+    case 151: case 152: return Format{ Codec::Etc2Rgba8, 4, 4, 16 };
     default: break;
     }
     // ASTC: UNORM and sRGB in turn, for each block size
@@ -42,10 +42,9 @@ bool formatOf(uint32_t vk, Format& out)
         { 8, 8 }, { 10, 5 }, { 10, 6 }, { 10, 8 }, { 10, 10 }, { 12, 10 }, { 12, 12 } };
     if (vk >= 157 && vk <= 184) {
         const uint8_t* block = kAstc[(vk - 157) / 2];
-        out = { Codec::Astc, block[0], block[1], 16 };
-        return true;
+        return Format{ Codec::Astc, block[0], block[1], 16 };
     }
-    return false;
+    return std::nullopt;
 }
 
 std::string unusableFormat(uint32_t vk)
@@ -72,13 +71,11 @@ bool isKtx2(std::span<const uint8_t> file)
     return file.size() >= sizeof(kMagic) && std::memcmp(file.data(), kMagic, sizeof(kMagic)) == 0;
 }
 
-bool parse(std::span<const uint8_t> file, Texture& out, std::string& error)
+std::optional<Texture> parse(std::span<const uint8_t> file, std::string& error)
 {
-    out = Texture();
     const auto fail = [&](std::string why) {
-        out = Texture();
         error = std::move(why);
-        return false;
+        return std::nullopt;
     };
 
     if (!isKtx2(file))
@@ -96,7 +93,8 @@ bool parse(std::span<const uint8_t> file, Texture& out, std::string& error)
     const uint32_t levelField = read32(file, 40);
     const uint32_t supercompression = read32(file, 44);
 
-    if (!formatOf(vkFormat, out.format))
+    const std::optional<Format> format = formatOf(vkFormat);
+    if (!format)
         return fail(unusableFormat(vkFormat));
     if (supercompression != 0)
         return fail("supercompression " + std::to_string(supercompression) + " is not supported: store the levels plain");
@@ -116,6 +114,8 @@ bool parse(std::span<const uint8_t> file, Texture& out, std::string& error)
     if (file.size() < dataStart)
         return fail("the level index is cut short");
 
+    Texture out;
+    out.format = *format;
     out.levels.reserve(count);
     for (uint32_t i = 0; i < count; ++i) {
         const size_t entry = kLevelIndex + i * kLevelEntry;
@@ -136,7 +136,7 @@ bool parse(std::span<const uint8_t> file, Texture& out, std::string& error)
                 return fail(name + " overlaps another level");
         out.levels.push_back({ w, h, data });
     }
-    return true;
+    return out;
 }
 
 }

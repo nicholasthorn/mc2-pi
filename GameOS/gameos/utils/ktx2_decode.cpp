@@ -27,16 +27,14 @@ bool canDecode(const Format& format)
     }
 }
 
-bool decode(const Format& format, const Level& level, std::vector<uint8_t>& rgba)
+std::optional<std::vector<uint8_t>> decode(const Format& format, const Level& level)
 {
     if (!canDecode(format) || level.data.size() != format.levelBytes(level.width, level.height))
-        return false;
-    if (format.codec == Codec::Rgba8) {
-        rgba.assign(level.data.begin(), level.data.end());
-        return true;
-    }
+        return std::nullopt;
+    if (format.codec == Codec::Rgba8)
+        return std::vector<uint8_t>(level.data.begin(), level.data.end());
 
-    rgba.resize(size_t(level.width) * level.height * 4);
+    std::vector<uint8_t> rgba(size_t(level.width) * level.height * 4);
     const uint8_t* block = level.data.data();
     for (uint32_t y = 0; y < level.height; y += 4) {
         for (uint32_t x = 0; x < level.width; x += 4, block += format.blockBytes) {
@@ -58,7 +56,7 @@ bool decode(const Format& format, const Level& level, std::vector<uint8_t>& rgba
                 std::memcpy(&rgba[(size_t(y + row) * level.width + x) * 4], &pixels[row * 16], w * 4);
         }
     }
-    return true;
+    return rgba;
 }
 
 }

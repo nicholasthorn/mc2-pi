@@ -14,17 +14,18 @@ int fuzzKtx2(const uint8_t* data, size_t size)
 	if (size > (1 << 20))
 		return 0;
 	fuzzGuarded([&] {
-		ktx2::Texture texture;
 		std::string error;
-		if (!ktx2::parse({ data, size }, texture, error))
+		const std::optional<ktx2::Texture> texture = ktx2::parse({ data, size }, error);
+		if (!texture)
 			return;
-		for (const ktx2::Level& level : texture.levels)
+		for (const ktx2::Level& level : texture->levels)
 		{
-			std::vector<uint8_t> rgba;
-			if (ktx2::decode(texture.format, level, rgba) != ktx2::canDecode(texture.format))
+			if (ktx2::decode(texture->format, level).has_value() != ktx2::canDecode(texture->format))
 				return;
 			// read each level whole, as the upload does: ASan sees a bad span
-			rgba.assign(level.data.begin(), level.data.end());
+			const std::vector<uint8_t> copy(level.data.begin(), level.data.end());
+			if (copy.size() != level.data.size())
+				return;
 		}
 		fuzzNoteLoaded();
 	});

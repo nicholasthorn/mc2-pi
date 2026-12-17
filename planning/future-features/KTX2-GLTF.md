@@ -242,7 +242,7 @@ decoder is fuzzed through the reader.
 
 No new package, download or CMake option anywhere. Two C++ files and a
 header-only decoder in GameOS, small hooks in the engine. Android: the same files, tens of
-KB in the APK. macOS is not built in CI; its GL 4.1 has no BC7, so files are
+KB in the APK. macOS: its GL 4.1 has no BC7, so files are
 decoded there.
 
 ## Verification

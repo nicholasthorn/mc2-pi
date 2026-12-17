@@ -2,6 +2,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <span>
 #include <string>
 #include <vector>
@@ -48,7 +49,7 @@ struct Level {
 
 struct Texture {
     Format format;
-    std::vector<Level> levels;          // the full size first; never empty once parsed
+    std::vector<Level> levels;          // the full size first; never empty
 };
 
 // The largest side read: the Raspberry Pi 4's limit.
@@ -57,14 +58,14 @@ inline constexpr uint32_t kMaxSide = 4096;
 // Whether the bytes start as a KTX2 file does.
 bool isKtx2(std::span<const uint8_t> file);
 
-// Reads a file. False, with the reason in error, for one that is damaged or
+// Reads a file. Nothing, with the reason in error, for one that is damaged or
 // of a kind the game has no use for. The levels point into file.
-bool parse(std::span<const uint8_t> file, Texture& out, std::string& error);
+std::optional<Texture> parse(std::span<const uint8_t> file, std::string& error);
 
 // Whether decode can read the format (ETC2 and ASTC it cannot).
 bool canDecode(const Format& format);
 
-// A level as RGBA8, top row first. False if canDecode is.
-bool decode(const Format& format, const Level& level, std::vector<uint8_t>& rgba);
+// A level as RGBA8, top row first. Nothing if canDecode is false.
+std::optional<std::vector<uint8_t>> decode(const Format& format, const Level& level);
 
 }

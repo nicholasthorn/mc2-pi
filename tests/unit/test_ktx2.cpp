@@ -7,6 +7,7 @@
 
 #include <array>
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -64,11 +65,11 @@ void set64(Bytes& file, size_t at, uint64_t value)
 // "" when the file reads, else why not
 std::string reason(const Bytes& file)
 {
-	ktx2::Texture texture;
 	std::string error;
-	const bool read = ktx2::parse(file, texture, error);
-	CHECK(read == !texture.levels.empty());
-	CHECK(read == error.empty());
+	const std::optional<ktx2::Texture> texture = ktx2::parse(file, error);
+	CHECK(texture.has_value() == error.empty());
+	if (texture)
+		CHECK_FALSE(texture->levels.empty());
 	return error;
 }
 
@@ -80,13 +81,13 @@ Bytes decodeBlock(uint32_t vkFormat, const Bytes& block)
 	spec.width = spec.height = 4;
 	spec.levels = { block };
 	const Bytes file = build(spec);
-	ktx2::Texture texture;
 	std::string error;
-	REQUIRE(ktx2::parse(file, texture, error));
-	Bytes rgba;
-	REQUIRE(ktx2::decode(texture.format, texture.levels[0], rgba));
-	REQUIRE(rgba.size() == 64);
-	return rgba;
+	const std::optional<ktx2::Texture> texture = ktx2::parse(file, error);
+	REQUIRE(texture);
+	const std::optional<Bytes> rgba = ktx2::decode(texture->format, texture->levels[0]);
+	REQUIRE(rgba);
+	REQUIRE(rgba->size() == 64);
+	return *rgba;
 }
 
 std::array<int, 4> pixel(const Bytes& rgba, size_t index)
@@ -127,15 +128,16 @@ TEST_CASE("a level's bytes, for each format")
 		spec.height = 7;
 		spec.levels = { Bytes(e.bytes, 0) };
 		const Bytes file = build(spec);
-		ktx2::Texture texture;
 		std::string error;
-		REQUIRE_MESSAGE(ktx2::parse(file, texture, error), error);
-		CHECK(texture.format.codec == e.codec);
-		CHECK(texture.format.hasAlpha() == e.alpha);
-		CHECK(ktx2::canDecode(texture.format) == e.decodes);
-		Bytes rgba;
-		CHECK(ktx2::decode(texture.format, texture.levels[0], rgba) == e.decodes);
-		CHECK(rgba.size() == (e.decodes ? 13u * 7u * 4u : 0u));
+		const std::optional<ktx2::Texture> texture = ktx2::parse(file, error);
+		REQUIRE_MESSAGE(texture.has_value(), error);
+		CHECK(texture->format.codec == e.codec);
+		CHECK(texture->format.hasAlpha() == e.alpha);
+		CHECK(ktx2::canDecode(texture->format) == e.decodes);
+		const std::optional<Bytes> rgba = ktx2::decode(texture->format, texture->levels[0]);
+		CHECK(rgba.has_value() == e.decodes);
+		if (rgba)
+			CHECK(rgba->size() == 13u * 7u * 4u);
 
 		spec.levels[0].push_back(0);
 		CHECK(reason(build(spec)) == "level 0 has the wrong length");
@@ -150,13 +152,13 @@ TEST_CASE("a mip chain, and a part of one")
 	spec.levelField = 3;
 	spec.levels = { Bytes(16, 1), Bytes(8, 2), Bytes(4, 3) };
 	const Bytes file = build(spec);
-	ktx2::Texture texture;
 	std::string error;
-	REQUIRE(ktx2::parse(file, texture, error));
-	REQUIRE(texture.levels.size() == 3);
-	CHECK(texture.levels[1].width == 2);
-	CHECK(texture.levels[1].height == 1);
-	CHECK(texture.levels[2].data[0] == 3);
+	const std::optional<ktx2::Texture> texture = ktx2::parse(file, error);
+	REQUIRE(texture);
+	REQUIRE(texture->levels.size() == 3);
+	CHECK(texture->levels[1].width == 2);
+	CHECK(texture->levels[1].height == 1);
+	CHECK(texture->levels[2].data[0] == 3);
 
 	spec.levelField = 2;
 	spec.levels.pop_back();
@@ -274,16 +276,16 @@ TEST_CASE("a level smaller than its blocks keeps the pixels in place")
 	spec.height = 3;
 	spec.levels = { { 0x00, 0xF8, 0, 0, 0, 0, 0, 0, 0x1F, 0x00, 0, 0, 0, 0, 0, 0 } };
 	const Bytes file = build(spec);
-	ktx2::Texture texture;
 	std::string error;
-	REQUIRE(ktx2::parse(file, texture, error));
-	Bytes rgba;
-	REQUIRE(ktx2::decode(texture.format, texture.levels[0], rgba));
-	REQUIRE(rgba.size() == 5 * 3 * 4);
+	const std::optional<ktx2::Texture> texture = ktx2::parse(file, error);
+	REQUIRE(texture);
+	const std::optional<Bytes> rgba = ktx2::decode(texture->format, texture->levels[0]);
+	REQUIRE(rgba);
+	REQUIRE(rgba->size() == 5 * 3 * 4);
 	for (size_t i = 0; i < 15; i++)
 	{
 		CAPTURE(i);
-		CHECK(pixel(rgba, i) == (i % 5 == 4 ? std::array<int, 4>{ 0, 0, 255, 255 }
+		CHECK(pixel(*rgba, i) == (i % 5 == 4 ? std::array<int, 4>{ 0, 0, 255, 255 }
 			: std::array<int, 4>{ 255, 0, 0, 255 }));
 	}
 }
