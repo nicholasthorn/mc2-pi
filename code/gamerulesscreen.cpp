@@ -27,8 +27,6 @@ State g_state;
 
 const char* const kNoHelp = "Point at a rule to read what it does.";
 
-constexpr float kLabelWidth = 190.0f;
-
 const char* scopeText(Scope scope)
 {
     switch (scope) {
@@ -92,7 +90,7 @@ void ruleRow(const Rule& r, bool advanced)
         const long step = pageStep(r, advanced);
         const int notch = notchOf(value, r.lo, r.hi, step);
         // only a move writes: a hand-written 112% stays 112%
-        if (const auto moved = notchSlider(notch, notchCount(r.lo, r.hi, step), ruleValueText(r, value), 350.0f))
+        if (const auto moved = notchSlider(notch, notchCount(r.lo, r.hi, step), ruleValueText(r, value), kSliderWidth))
             value = valueAtNotch(*moved, r.lo, step);
         touched |= onLastItem();
     } else {
@@ -174,10 +172,9 @@ void rangesTab()
 void tab(std::string_view name, Button id, void (*content)())
 {
     if (!ImGui::BeginTabItem(name.data(), nullptr, g_state.showTab == id ? ImGuiTabItemFlags_SetSelected : ImGuiTabItemFlags_None)) return;
-    // the help line and the buttons keep their place under it
-    ImGui::BeginChild("rows", ImVec2(0.0f, -112.0f), ImGuiChildFlags_NavFlattened);
+    beginRows();
     content();
-    ImGui::EndChild();
+    endRows();
     ImGui::EndTabItem();
 }
 
@@ -193,23 +190,16 @@ void draw(void*)
     }
     g_state.showTab.reset();
 
-    helpBox(g_state.help, 58.0f);
-
-    const ImVec2 size(kButtonWidth, kButtonHeight);
-    const float right = ImGui::GetWindowWidth() - ImGui::GetStyle().WindowPadding.x;
-    const bool cancel = ImGui::Button("CANCEL", size) || ImGui::IsKeyPressed(ImGuiKey_Escape, false);
-    ImGui::SameLine();
-    const bool defaults = ImGui::Button("DEFAULTS", size);
-    ImGui::SameLine();
-    const bool preset = ImGui::Button("BATTLETECH PRESET", ImVec2(190.0f, size.y));
-    ImGui::SameLine(right - size.x);
-    const bool ok = ImGui::Button("OK", size);
+    const Footer pressed = footer(g_state.help, "BATTLETECH PRESET");
     endWindow();
 
-    if (ok) press(Button::Ok);
-    else if (cancel) press(Button::Cancel);
-    else if (defaults) press(Button::Defaults);
-    else if (preset) press(Button::Preset);
+    switch (pressed) {
+    case Footer::Ok: press(Button::Ok); break;
+    case Footer::Cancel: press(Button::Cancel); break;
+    case Footer::Defaults: press(Button::Defaults); break;
+    case Footer::Extra: press(Button::Preset); break;
+    case Footer::None: break;
+    }
 }
 
 }  // namespace

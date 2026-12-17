@@ -26,7 +26,7 @@ namespace graphics {
 static bool VERBOSE_VIDEO = true;
 static bool VERBOSE_RENDER = true;
 static bool VERBOSE_MODES = true;
-static bool ENABLE_VSYNC = true;
+static bool s_vsync_wanted = true;
 
 struct RenderWindow {
     SDL_Window* window_;
@@ -108,16 +108,16 @@ bool vsync_forced_off()
 static void apply_vsync()
 {
     const bool forced_off = vsync_forced_off();
-    const bool on = ENABLE_VSYNC && !forced_off;
+    const bool on = s_vsync_wanted && !forced_off;
     fprintf(stderr, "vsync: %s\n", on ? "on" : forced_off ? "off (MC2_VSYNC=0)" : "off");
     SDL_GL_SetSwapInterval(on ? 1 : 0);
 }
 
 void set_vsync(bool on)
 {
-    if (on == ENABLE_VSYNC)
+    if (on == s_vsync_wanted)
         return;
-    ENABLE_VSYNC = on;
+    s_vsync_wanted = on;
     if (SDL_GL_GetCurrentContext())
         apply_vsync();
 }

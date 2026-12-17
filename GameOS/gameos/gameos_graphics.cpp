@@ -3202,7 +3202,8 @@ bool __stdcall gos_HasDesktopWindow()
 
 void __stdcall gos_SetVSync(bool on)
 {
-    graphics::set_vsync(on);
+    // a headset paces the game itself
+    graphics::set_vsync(on || gos_VRHeadset());
 }
 
 bool __stdcall gos_VSyncForcedOff()

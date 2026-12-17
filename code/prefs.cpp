@@ -65,9 +65,7 @@ CPrefs::CPrefs() {
     this->resolutionX = 800;
     this->resolutionY = 600;
     bitDepth = 32;
-    this->displayNumber = 0;
 
-	fullScreen = false;
 	this->gammaLevel = 0;
 	this->useLeftRightMouseProfile = true; // if false, use old style commands
 	for ( int i = 0; i < 10; i++ )
@@ -90,7 +88,6 @@ CPrefs::CPrefs() {
 	this->useLocalShadows = true;
 	this->useNonWeaponEffects = false;
 	asyncMouse = false;
-	vrTabletop = false;
 	setMoreOptions( mc2::more_options::Settings() );
 	saveTranscripts = false;
 	tutorials = true;
@@ -345,12 +342,12 @@ int CPrefs::load( const char* pFileName ) {
 				fogPos = 50;
 			}
 			const mc2::more_options::Settings standard;
-			if ( prefsFile->readIdFloat( "ScrollSpeedMult", scrollSpeedMult ) != NO_ERR )
-				scrollSpeedMult = standard.scrollSpeed;
-			scrollSpeedMult = mc2::more_options::speedFromFile( scrollSpeedMult );
-			if ( prefsFile->readIdFloat( "ZoomSpeedMult", zoomSpeedMult ) != NO_ERR )
-				zoomSpeedMult = standard.zoomSpeed;
-			zoomSpeedMult = mc2::more_options::speedFromFile( zoomSpeedMult );
+			const auto readSpeed = [&prefsFile]( const char* key, float& speed, float missing )
+			{
+				speed = prefsFile->readIdFloat( key, speed ) == NO_ERR ? mc2::more_options::speedFromFile( speed ) : missing;
+			};
+			readSpeed( "ScrollSpeedMult", scrollSpeedMult, standard.scrollSpeed );
+			readSpeed( "ZoomSpeedMult", zoomSpeedMult, standard.zoomSpeed );
 			if ( prefsFile->readIdLong( "VSync", vsync ) != NO_ERR )
 				vsync = standard.vsync;
 			result = prefsFile->readIdChar( "BitDepth",	bitDepth );
@@ -548,9 +545,7 @@ int CPrefs::applyPrefs(bool applyRes) {
 	::useNonWeaponEffects = this->useNonWeaponEffects;
 	::useHighObjectDetail = this->useHighObjectDetail;
 
-	// a headset paces the game itself
-	if ( !gos_VRHeadset() )
-		gos_SetVSync( vsync != 0 );
+	gos_SetVSync( vsync != 0 );
 
 	int bitDepth = this->bitDepth;
 
@@ -601,9 +596,10 @@ int CPrefs::applyPrefs(bool applyRes) {
             ::resolutionX = this->resolutionX;
             ::resolutionY = this->resolutionY;
         }
-        // ...and the saved tabletop view, which the call above could not
-        // switch before the session
+        // ...and the saved tabletop view and vertical sync, which the calls
+        // above made before the session
         gos_SetVRTabletop( this->vrTabletop );
+        gos_SetVSync( vsync != 0 );
 
         if (renderer == 3)
             gos_SetScreenMode(this->resolutionX, this->resolutionY, bitDepth,0,0,0,true,localFullScreen,0,localWindow,0,localRenderer);
@@ -676,7 +672,8 @@ int CPrefs::applyPrefs(bool applyRes) {
 
 mc2::more_options::Settings CPrefs::moreOptions() const
 {
-	return { fogPos, scrollSpeedMult, zoomSpeedMult, fullScreen, vsync, displayNumber, vrTabletop };
+	return { .viewDistance = fogPos, .scrollSpeed = scrollSpeedMult, .zoomSpeed = zoomSpeedMult, .fullScreen = fullScreen,
+		.vsync = vsync, .monitor = displayNumber, .tabletop = vrTabletop };
 }
 
 void CPrefs::setMoreOptions( const mc2::more_options::Settings& settings )

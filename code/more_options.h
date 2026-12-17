@@ -106,19 +106,29 @@ inline std::vector<std::string> choices(Row r, const Device& d) {
     return {};
 }
 
-// Which choice is chosen; nothing for none, as with a monitor that is not there.
+// The choice as saved, whatever this device makes of it.
+constexpr int savedChoice(const Settings& s, Row r) {
+    switch (r) {
+    case Row::FullScreen: return s.fullScreen ? 1 : 0;
+    case Row::VSync: return s.vsync != 0 ? 1 : 0;
+    case Row::Monitor: return s.monitor;
+    case Row::Tabletop: return s.tabletop ? 1 : 0;
+    default: return 0;  // a slider
+    }
+}
+
+// Which choice is chosen here; nothing for none, as with a monitor that is not there.
 inline std::optional<int> choice(const Settings& s, Row r, const Device& d) {
-    if (r == Row::FullScreen) return s.fullScreen ? 1 : 0;
-    if (r == Row::Tabletop) return s.tabletop ? 1 : 0;
-    if (r == Row::VSync) return s.vsync != 0 && !d.vsyncForcedOff ? 1 : 0;
-    if (r == Row::Monitor && s.monitor >= 0 && s.monitor < static_cast<int>(d.monitors.size())) return s.monitor;
-    return std::nullopt;
+    const int saved = savedChoice(s, r);
+    if (r == Row::VSync && d.vsyncForcedOff) return 0;
+    if (r == Row::Monitor && (saved < 0 || saved >= static_cast<int>(d.monitors.size()))) return std::nullopt;
+    return saved;
 }
 inline void choose(Settings& s, Row r, int pick) {
     if (r == Row::FullScreen) s.fullScreen = pick == 1;
     if (r == Row::Tabletop) s.tabletop = pick == 1;
     // a 2 is "on" already: it stays, for the remaster
-    if (r == Row::VSync && (s.vsync != 0) != (pick == 1)) s.vsync = pick;
+    if (r == Row::VSync && savedChoice(s, r) != pick) s.vsync = pick;
     if (r == Row::Monitor) s.monitor = pick;
 }
 
@@ -126,11 +136,7 @@ constexpr bool usable(Row r, const Device& d) { return r != Row::VSync || !d.vsy
 
 // Whether the row is not at its default: its label is lit then.
 inline bool changed(const Settings& s, const Settings& defaults, Row r) {
-    if (isSlider(r)) return percent(s, r) != percent(defaults, r);
-    if (r == Row::FullScreen) return s.fullScreen != defaults.fullScreen;
-    if (r == Row::VSync) return (s.vsync != 0) != (defaults.vsync != 0);
-    if (r == Row::Tabletop) return s.tabletop != defaults.tabletop;
-    return s.monitor != defaults.monitor;
+    return isSlider(r) ? percent(s, r) != percent(defaults, r) : savedChoice(s, r) != savedChoice(defaults, r);
 }
 
 // A camera speed from options.cfg, in the window's range; the original speed

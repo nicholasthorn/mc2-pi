@@ -21,6 +21,18 @@ constexpr float kButtonWidth = 150.0f;
 void beginWindow(std::string_view title, float maxWidth, float maxHeight = 600.0f);
 void endWindow();
 
+// A settings window's rows, which scroll, with room under them for its footer.
+void beginRows();
+void endRows();
+
+// The footer: a help line (a few words on the row pointed at), then CANCEL
+// (or Escape), DEFAULTS and, if named, one more on the left, OK on the right.
+enum class Footer { None, Ok, Cancel, Defaults, Extra };
+Footer footer(std::string_view help, std::string_view extra = {});
+
+constexpr float kLabelWidth = 190.0f;   // where a row's control starts
+constexpr float kSliderWidth = 350.0f;
+
 // The last control drawn: is the pointer, or the keyboard's frame, on it? A
 // slider being dragged keeps the pointer, whatever it passes over.
 bool onLastItem();
@@ -34,8 +46,5 @@ std::optional<int> notchSlider(int notch, int last, std::string_view text, float
 
 // A button that is lit when chosen, one of a group.
 bool choiceButton(std::string_view text, bool chosen, float width);
-
-// A framed box of text under the rest, with room for lines of it.
-void helpBox(std::string_view text, float height);
 
 }  // namespace overlay_widgets

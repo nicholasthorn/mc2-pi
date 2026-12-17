@@ -101,6 +101,25 @@ OptionsXScreen::OptionsXScreen()
 	bShowWarning = 0;
 }
 
+// A button the 2001 layouts do not have: a copy of the tab's Default button,
+// moved by so many of its widths and heights, a little apart. The stock,
+// Omnitech and MC2X layouts leave the places beside it free. false when
+// the tab has no Default button.
+static bool addButton( LogisticsScreen& tab, aAnimButton& button, int id, int across, int down,
+	std::string_view text, std::string_view help, std::string_view helpKey )
+{
+	const aAnimButton* pDefault = static_cast<aAnimButton*>( tab.getButton( MSG_RESET ) );
+	if ( !pDefault )
+		return false;
+	button = *pDefault;
+	button.setParent( &tab );
+	button.setID( id );
+	button.setText( std::string( text ).c_str() );
+	button.setHelpID( static_cast<int>( addRuntimeString( std::string( help ).c_str(), std::string( helpKey ).c_str() ) ) );
+	button.move( across * ( pDefault->width() + 8 ), down * ( pDefault->height() + 8 ) );
+	return true;
+}
+
 OptionsXScreen::~OptionsXScreen()
 {
 	for ( int i = 0; i < 4; i++ )
@@ -559,18 +578,9 @@ void OptionsGraphics::init(long xOffset, long yOffset)
 
 	helpTextArrayID = 1;
 
-	// MORE OPTIONS: a copy of the Default button, left of it
-	const aAnimButton* pDefault = static_cast<aAnimButton*>( getButton( MSG_RESET ) );
-	hasMoreButton = pDefault != NULL;
-	if ( hasMoreButton )
-	{
-		moreButton = *pDefault;
-		moreButton.setParent( this );
-		moreButton.setID( MSG_MORE_OPTIONS );
-		moreButton.setText( "MORE OPTIONS" );
-		moreButton.setHelpID( (int)addRuntimeString( "View distance, camera speed, full screen and vertical sync.", "options:more-options-help" ) );
-		moreButton.move( -( pDefault->width() + 8 ), 0 );
-	}
+	// left of the Default button
+	hasMoreButton = addButton( *this, moreButton, MSG_MORE_OPTIONS, -1, 0, "MORE OPTIONS",
+		"View distance, camera speed, full screen and vertical sync.", "options:more-options-help" );
 
 
 
@@ -952,19 +962,11 @@ void OptionsGamePlay::init(long xOffset, long yOffset, bool campaign)
 
 	helpTextArrayID = 2;
 
-	// GAME RULES: a copy of the Default button, above it
+	// above the Default button
 	bCampaignRules = campaign && LogisticsData::instance;
-	const aAnimButton* pDefault = static_cast<aAnimButton*>( getButton( MSG_RESET ) );
-	bRulesOffered = pDefault && !MPlayer && !( mission && strlen( mission->getMissionFileName() ) );
-	if ( bRulesOffered )
-	{
-		rulesButton = *pDefault;
-		rulesButton.setParent( this );
-		rulesButton.setID( MSG_GAME_RULES );
-		rulesButton.setText( "GAME RULES" );
-		rulesButton.setHelpID( (int)addRuntimeString( "The AI, the to-hit rules, pay, damage and weapon ranges.", "options:game-rules-help" ) );
-		rulesButton.move( 0, -( pDefault->height() + 8 ) );
-	}
+	bRulesOffered = !MPlayer && !( mission && strlen( mission->getMissionFileName() ) )
+		&& addButton( *this, rulesButton, MSG_GAME_RULES, 0, -1, "GAME RULES",
+			"The AI, the to-hit rules, pay, damage and weapon ranges.", "options:game-rules-help" );
 }
 
 int		OptionsGamePlay::handleMessage( unsigned long message, unsigned long fromWho )

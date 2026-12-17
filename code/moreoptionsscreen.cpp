@@ -24,8 +24,6 @@ State g_state;
 
 const char* const kNoHelp = "Point at a setting to read what it does.";
 
-constexpr float kLabelWidth = 190.0f;
-
 void sliderRow(Row r, bool& touched)
 {
     Settings& s = g_state.setup.settings;
@@ -33,7 +31,7 @@ void sliderRow(Row r, bool& touched)
     const long value = percent(s, r);
     // only a move writes: a hand-written 112% stays 112%
     if (const auto moved = notchSlider(mc2::ui::notchOf(value, range.lo, range.hi, range.step),
-                mc2::ui::notchCount(range.lo, range.hi, range.step), std::to_string(value) + "%", 350.0f))
+                mc2::ui::notchCount(range.lo, range.hi, range.step), std::to_string(value) + "%", kSliderWidth))
         setPercent(s, r, mc2::ui::valueAtNotch(*moved, range.lo, range.step));
     touched |= onLastItem();
 }
@@ -47,7 +45,7 @@ void choiceRow(Row r, bool& touched)
         if (i > 0 && stacked) ImGui::SetCursorPosX(kLabelWidth);
         else if (i > 0) ImGui::SameLine();
         ImGui::PushID(i);
-        if (choiceButton(names[i], i == chosen, stacked ? 350.0f : 170.0f)) choose(g_state.setup.settings, r, i);
+        if (choiceButton(names[i], i == chosen, stacked ? kSliderWidth : 170.0f)) choose(g_state.setup.settings, r, i);
         ImGui::PopID();
         touched |= onLastItem();
     }
@@ -73,25 +71,20 @@ void draw(void*)
     beginWindow("MORE OPTIONS", 620.0f, 420.0f);
     ImGui::TextUnformatted("OK keeps these with the other options. ACCEPT there applies them.");
     ImGui::Separator();
-    // the help line and the buttons keep their place under it
-    ImGui::BeginChild("rows", ImVec2(0.0f, -112.0f), ImGuiChildFlags_NavFlattened);
+    beginRows();
     for (const Row r : rows(g_state.setup.device)) settingRow(r);
-    ImGui::EndChild();
+    endRows();
 
-    helpBox(g_state.help, 58.0f);
-
-    const ImVec2 size(kButtonWidth, kButtonHeight);
-    const float right = ImGui::GetWindowWidth() - ImGui::GetStyle().WindowPadding.x;
-    const bool cancel = ImGui::Button("CANCEL", size) || ImGui::IsKeyPressed(ImGuiKey_Escape, false);
-    ImGui::SameLine();
-    const bool defaults = ImGui::Button("DEFAULTS", size);
-    ImGui::SameLine(right - size.x);
-    const bool ok = ImGui::Button("OK", size);
+    const Footer pressed = footer(g_state.help);
     endWindow();
 
-    if (ok) press(Button::Ok);
-    else if (cancel) press(Button::Cancel);
-    else if (defaults) press(Button::Defaults);
+    switch (pressed) {
+    case Footer::Ok: press(Button::Ok); break;
+    case Footer::Cancel: press(Button::Cancel); break;
+    case Footer::Defaults: press(Button::Defaults); break;
+    case Footer::Extra: break;
+    case Footer::None: break;
+    }
 }
 
 }  // namespace

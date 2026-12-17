@@ -10,6 +10,9 @@ const ImVec4 kOrange(0.93f, 0.55f, 0.10f, 1.0f);
 const ImVec4 kChosen(0.72f, 0.37f, 0.02f, 1.0f);
 const ImVec4 kChosenHot(0.85f, 0.46f, 0.06f, 1.0f);
 
+constexpr float kHelpHeight = 58.0f;
+constexpr float kFooterHeight = 112.0f; // the help line, the buttons and the space round them
+
 }  // namespace
 
 void beginWindow(std::string_view title, float maxWidth, float maxHeight)
@@ -67,13 +70,30 @@ bool choiceButton(std::string_view text, bool chosen, float width)
     return pressed;
 }
 
-void helpBox(std::string_view text, float height)
+void beginRows() { ImGui::BeginChild("rows", ImVec2(0.0f, -kFooterHeight), ImGuiChildFlags_NavFlattened); }
+void endRows() { ImGui::EndChild(); }
+
+Footer footer(std::string_view help, std::string_view extra)
 {
-    ImGui::BeginChild("help", ImVec2(0.0f, height), ImGuiChildFlags_Borders);
+    ImGui::BeginChild("help", ImVec2(0.0f, kHelpHeight), ImGuiChildFlags_Borders);
     ImGui::PushTextWrapPos(0.0f);
-    ImGui::TextUnformatted(text.data(), text.data() + text.size());
+    ImGui::TextUnformatted(help.data(), help.data() + help.size());
     ImGui::PopTextWrapPos();
     ImGui::EndChild();
+
+    const ImVec2 size(kButtonWidth, kButtonHeight);
+    const float right = ImGui::GetWindowWidth() - ImGui::GetStyle().WindowPadding.x;
+    Footer pressed = Footer::None;
+    if (ImGui::Button("CANCEL", size) || ImGui::IsKeyPressed(ImGuiKey_Escape, false)) pressed = Footer::Cancel;
+    ImGui::SameLine();
+    if (ImGui::Button("DEFAULTS", size)) pressed = Footer::Defaults;
+    if (!extra.empty()) {
+        ImGui::SameLine();
+        if (ImGui::Button(std::string(extra).c_str(), ImVec2(190.0f, size.y))) pressed = Footer::Extra;
+    }
+    ImGui::SameLine(right - size.x);
+    if (ImGui::Button("OK", size)) pressed = Footer::Ok;
+    return pressed;
 }
 
 }  // namespace overlay_widgets
