@@ -140,6 +140,32 @@ TEST_CASE("monitors are numbered from 1; one that is gone is none of them") {
     CHECK(choice(s, Row::Monitor, d) == 1);
 }
 
+TEST_CASE("DEFAULTS leaves what the window does not show")
+{
+    Settings s;
+    s.scrollSpeed = 2.0f;
+    s.fullScreen = true;
+    s.vsync = 0;
+    s.monitor = 1;
+    Device quest;
+    quest.headset = quest.tabletop = true;
+    Settings onQuest = s;
+    onQuest.tabletop = true;
+    resetToDefaults(onQuest, Settings{}, quest);
+    CHECK(onQuest.scrollSpeed == 1.0f);
+    CHECK_FALSE(onQuest.tabletop);
+    CHECK(onQuest.fullScreen);
+    CHECK(onQuest.vsync == 0);
+    CHECK(onQuest.monitor == 1);
+
+    Device pc = desktop(2);
+    pc.vsyncForcedOff = true;
+    resetToDefaults(s, Settings{}, pc);
+    CHECK_FALSE(s.fullScreen);
+    CHECK(s.monitor == 0);
+    CHECK(s.vsync == 0);
+}
+
 TEST_CASE("camera speeds from options.cfg are brought into range") {
     CHECK(speedFromFile(2.0f) == 2.0f);
     CHECK(speedFromFile(1.1f) == 1.1f);

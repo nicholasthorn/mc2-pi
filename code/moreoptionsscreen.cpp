@@ -117,7 +117,7 @@ void press(Button button)
         close();
         break;
     case Button::Defaults:
-        g_state.setup.settings = g_state.setup.defaults;
+        resetToDefaults(g_state.setup.settings, g_state.setup.defaults, g_state.setup.device);
         g_state.help = kNoHelp;
         break;
     }
