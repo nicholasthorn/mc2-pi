@@ -163,5 +163,59 @@ class Run(unittest.TestCase):
         self.assertEqual(out, "")
 
 
+class NinjaDeps(unittest.TestCase):
+    def deps_from(self, stdout, returncode=0):
+        result = subprocess.CompletedProcess([], returncode, stdout=stdout, stderr="")
+        with mock.patch.object(gate.subprocess, "run", return_value=result):
+            return gate.ninja_deps(gate.ROOT)
+
+    def test_each_record_maps_its_source_to_what_it_read(self):
+        root = gate.ROOT.replace("\\", "/")
+        deps = self.deps_from(
+            "CMakeFiles/mc2.dir/code/prefs.cpp.o: #deps 3, deps mtime 1 (VALID)\n"
+            "    %s/code/prefs.cpp\n"
+            "    code/prefs.h\n"          # relative to the build directory
+            "    /usr/include/stdio.h\n"  # outside: dropped
+            "\n"
+            "gui/CMakeFiles/gui.dir/asystem.cpp.o: #deps 2, deps mtime 1 (VALID)\n"
+            "    %s/gui/asystem.cpp\n"
+            "    %s/gui/asystem.h\n" % (root, root, root))
+        self.assertEqual(deps, {"code/prefs.cpp": {"code/prefs.h"},
+                                "gui/asystem.cpp": {"gui/asystem.h"}})
+
+    def test_not_a_ninja_build_has_none(self):
+        self.assertEqual(self.deps_from("ninja: error: loading 'build.ninja'", 1), {})
+
+
+class Includers(unittest.TestCase):
+    SOURCES = ["code/a.cpp", "code/prefs.cpp", "code/b.cpp", "code/c.cpp",
+               "tests/unit/test_prefs.cpp"]
+    TEXT = {"code/a.cpp": ("mclib.h",), "code/prefs.cpp": ("prefs.h",),
+            "code/b.cpp": ("../code/prefs.h",), "code/c.cpp": ("other.h",),
+            "tests/unit/test_prefs.cpp": ("prefs.h",)}
+
+    def includers(self, deps, limit=8):
+        compiled = [os.path.join(gate.ROOT, s) for s in self.SOURCES]
+        with mock.patch.object(gate, "compiled_files", return_value=(compiled, [gate.ROOT])), \
+             mock.patch.object(gate, "ninja_deps", return_value=deps), \
+             mock.patch.object(gate, "included_names", side_effect=self.TEXT.get):
+            return gate.includers("build", ["code/prefs.h"], limit)
+
+    def test_from_ninja_deps_own_cpp_first_then_direct_includers(self):
+        deps = {s: {"code/prefs.h"} for s in self.SOURCES}
+        deps["code/c.cpp"] = {"code/other.h"}
+        self.assertEqual(self.includers(deps),
+                         (["code/prefs.cpp", "code/b.cpp", "code/a.cpp"], 3, "ninja deps"))
+
+    def test_limited_but_counted(self):
+        deps = {s: {"code/prefs.h"} for s in self.SOURCES}
+        self.assertEqual(self.includers(deps, limit=1),
+                         (["code/prefs.cpp"], 4, "ninja deps"))
+
+    def test_without_ninja_deps_the_include_lines(self):
+        self.assertEqual(self.includers({}),
+                         (["code/prefs.cpp", "code/b.cpp"], 2, "#include lines"))
+
+
 if __name__ == "__main__":
     unittest.main()

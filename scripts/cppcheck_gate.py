@@ -10,6 +10,7 @@ usage:
   scripts/cppcheck_gate.py --build-dir build                 # full check
   scripts/cppcheck_gate.py --build-dir build --files a.cpp b.cpp   # only these
   scripts/cppcheck_gate.py --build-dir build --update        # rewrite baseline
+  scripts/cppcheck_gate.py --build-dir build --includers-of code/prefs.h  # list only
 
 --build-dir must hold compile_commands.json (a CMake configure is enough; no
 build needed). The baseline depends on the cppcheck version: CI generates it
@@ -155,6 +156,76 @@ def compiled_files(build_dir):
     return compiled, sorted(roots)
 
 
+INCLUDE = re.compile(r'^[ \t]*#[ \t]*include[ \t]*[<"]([^">]+)[">]', re.M)
+
+
+def ninja_deps(build_dir):
+    """{source: set of files it read}, both relative to the checkout, from
+    ninja's record of the last build (the first file of each object's record
+    is its source). {} when the build is not ninja's or has not run."""
+    try:
+        r = subprocess.run(["ninja", "-C", build_dir, "-t", "deps"],
+                           capture_output=True, text=True)
+    except OSError:
+        return {}
+    if r.returncode != 0:
+        return {}
+    deps, source = {}, None
+    for text in r.stdout.splitlines():
+        if not text.strip() or not text[0].isspace():
+            source = None  # a blank line or the next object's record
+            continue
+        # a relative path is relative to the build directory
+        rel = project_path(os.path.join(build_dir, text.strip()))
+        if source is None:
+            source = rel or ""
+            deps.setdefault(source, set())
+        elif rel is not None:
+            deps[source].add(rel)
+    deps.pop("", None)
+    return deps
+
+
+@functools.lru_cache(maxsize=None)
+def included_names(src):
+    """What src (relative to the checkout) names in its #include lines."""
+    try:
+        with open(os.path.join(ROOT, src), encoding="latin-1") as f:
+            return tuple(INCLUDE.findall(f.read()))
+    except OSError:
+        return ()
+
+
+def includers(build_dir, headers, limit):
+    """The compiled source files that include any of headers (paths relative
+    to the checkout): every file that read one in the last ninja build, else
+    (no ninja deps) every compiled file that names one in an #include. Those
+    most likely to show a header's findings come first: the header's own .cpp
+    (prefs.h, prefs.cpp), then files that include it by name, then the rest.
+    Returns (at most limit of them, how many there were, how they were found)."""
+    compiled, _ = compiled_files(build_dir)
+    sources = {r for r in (project_path(c) for c in compiled)
+               if r is not None and r.split("/", 1)[0] not in EXCLUDE}
+    headers = {h.replace("\\", "/").lstrip("./") for h in headers}
+    names = {os.path.basename(h) for h in headers}
+    stems = {os.path.splitext(h)[0] for h in headers}
+
+    def names_one(src):
+        return any(os.path.basename(i) in names for i in included_names(src))
+
+    deps = ninja_deps(build_dir)
+    if deps:
+        how = "ninja deps"
+        found = {s for s, d in deps.items() if s in sources and d & headers}
+    else:
+        how = "#include lines"
+        found = {s for s in sources if names_one(s)}
+    found -= headers
+    ranked = sorted(found, key=lambda s: (os.path.splitext(s)[0] not in stems,
+                                          not names_one(s), s))
+    return ranked[:limit], len(found), how
+
+
 def in_project(compiled, files):
     """The files this build compiles. Others cannot be checked: cppcheck stops
     with an error if a filter matches nothing, as when the only .cpp a change
@@ -258,8 +329,20 @@ def main():
     ap.add_argument("--build-dir", required=True)
     ap.add_argument("--files", nargs="*", default=[])
     ap.add_argument("--update", action="store_true")
+    ap.add_argument("--includers-of", nargs="+", metavar="HEADER",
+                    help="print the compiled files that include these headers "
+                         "(after a '#' line saying how many), check nothing")
+    ap.add_argument("--limit", type=int, default=8,
+                    help="with --includers-of, print at most this many")
     ap.add_argument("-j", type=int, default=os.cpu_count() or 2)
     args = ap.parse_args()
+
+    if args.includers_of:
+        chosen, total, how = includers(args.build_dir, args.includers_of, args.limit)
+        print("# %d of %d file(s) that include them (%s)" % (len(chosen), total, how))
+        for name in chosen:
+            print(name)
+        return 0
 
     version = subprocess.run(["cppcheck", "--version"], capture_output=True,
                              text=True).stdout.strip()

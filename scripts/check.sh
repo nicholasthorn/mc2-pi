@@ -6,8 +6,9 @@
 #   commit  In each --build-dir: incremental build and unit tests. Then shader
 #           validation if shaders/ changed, the scripts' Python tests if
 #           scripts/ changed, the legacy-idiom ratchet if C++ changed
-#           (tools/cxx17_ratchet), cppcheck on the changed .cpp files
-#           (compile commands from the first --build-dir), and checks on the
+#           (tools/cxx17_ratchet), cppcheck on the changed .cpp files and on
+#           up to 8 compiled files that include a changed header (compile
+#           commands and ninja deps from the first --build-dir), and checks on the
 #           changed files: line endings kept, no em dashes, trailing
 #           whitespace (warning only).
 #   batch   The commit checks, plus a short smoke run (scripts/smoke.sh) with
@@ -187,8 +188,30 @@ if echo "$CHANGED" | grep -qE '\.(cpp|cc|cxx|h|hpp|hxx|inl|inc)$|^tools/cxx17_ra
 fi
 
 #---------------------------------------------------------------------------
-# cppcheck on the changed .cpp files
+# cppcheck on the changed .cpp files, and on a few compiled files that include
+# a changed header (cppcheck reports a header's findings only through a .cpp
+# that includes it; a member left uninitialised in a header shows up at the
+# constructor, in the .cpp)
 CPP=$(echo "$CHANGED" | grep -E '\.cpp$' | grep -vE '^(tests|thirdparty|3rdparty)/')
+HDR=$(echo "$CHANGED" | grep -E '\.(h|hpp)$' | grep -vE '^(tests|thirdparty|3rdparty)/')
+INCLUDERS=""
+if [ -n "$HDR" ] && command -v cppcheck >/dev/null; then
+    incl=$(python3 scripts/cppcheck_gate.py --build-dir "${BUILD_DIRS[0]}" --includers-of $HDR 2>&1)
+    if [ $? -ne 0 ] || ! echo "$incl" | grep -q '^# '; then
+        warn "cppcheck: could not find what includes the changed headers: headers not checked (CI will)"
+        echo "$incl" | tail -n 5 | sed 's/^/      /'
+    else
+        # not already in CPP (a changed .cpp is checked anyway)
+        INCLUDERS=$(echo "$incl" | grep -v '^# ' | grep -vxF -f <(echo "$CPP"))
+        note=$(echo "$incl" | grep -m1 '^# ' | sed 's/^# //')
+        if [ -z "$(echo "$incl" | grep -v '^# ')" ]; then
+            warn "cppcheck: no compiled file includes the changed headers: headers not checked"
+        else
+            echo "info  cppcheck: changed headers checked through $note"
+        fi
+        CPP=$(printf '%s\n%s\n' "$CPP" "$INCLUDERS" | grep -v '^$')
+    fi
+fi
 if [ -n "$CPP" ] && command -v cppcheck >/dev/null; then
     after=$(mktemp)
     python3 scripts/cppcheck_gate.py --build-dir "${BUILD_DIRS[0]}" --files $CPP > "$after" 2>&1
@@ -227,6 +250,8 @@ if [ -n "$CPP" ] && command -v cppcheck >/dev/null; then
                 case "$f" in *.cpp) echo "$CPP" | grep -qx "$f" && BEFORE_CPP="$BEFORE_CPP $f" ;; esac
             fi
         done
+        # unchanged, so as they are; the changed headers they read are swapped
+        BEFORE_CPP="$BEFORE_CPP $(echo $INCLUDERS)"
         before=$(mktemp)
         if [ -n "$BEFORE_CPP" ]; then
             python3 scripts/cppcheck_gate.py --build-dir "${BUILD_DIRS[0]}" --files $BEFORE_CPP > "$before" 2>&1
@@ -251,11 +276,13 @@ if [ -n "$CPP" ] && command -v cppcheck >/dev/null; then
             # then, fail on findings in changed files alone and list the others
             # (CI's gate, on the baseline's own version, still sees them). With
             # a "before" run for every file, an increase anywhere came from the
-            # change, so it still fails.
+            # change, so it still fails. The includers of changed headers had a
+            # "before" run, so findings in them count as in changed files.
             if [ "$(echo $BEFORE_CPP | wc -w)" -lt "$(echo $CPP | wc -w)" ]; then
                 added_all=$added
-                added=$(echo "$CHANGED" | awk 'NR == FNR { changed[$0] = 1; next } { p = $2; sub(/:$/, "", p); if (p in changed) print }' - <(echo "$added_all"))
-                elsewhere=$(echo "$CHANGED" | awk 'NR == FNR { changed[$0] = 1; next } /^NEW/ { p = $2; sub(/:$/, "", p); if (!(p in changed)) print }' - <(echo "$added_all"))
+                OURS=$(printf '%s\n%s\n' "$CHANGED" "$INCLUDERS")
+                added=$(echo "$OURS" | awk 'NR == FNR { changed[$0] = 1; next } { p = $2; sub(/:$/, "", p); if (p in changed) print }' - <(echo "$added_all"))
+                elsewhere=$(echo "$OURS" | awk 'NR == FNR { changed[$0] = 1; next } /^NEW/ { p = $2; sub(/:$/, "", p); if (!(p in changed)) print }' - <(echo "$added_all"))
                 if [ -n "$elsewhere" ]; then
                     warn "cppcheck: new file, $(echo "$elsewhere" | wc -l) finding line(s) in files this branch did not change (local cppcheck $local_ver, baseline $base_ver): left to CI"
                     echo "$elsewhere" | head -n 10 | sed 's/^/      /'
@@ -271,8 +298,8 @@ if [ -n "$CPP" ] && command -v cppcheck >/dev/null; then
         rm -f "$before"
     fi
     rm -f "$after"
-elif [ -n "$CPP" ]; then
-    warn "cppcheck not installed: changed .cpp files not checked (CI will)"
+elif [ -n "$CPP$HDR" ]; then
+    warn "cppcheck not installed: changed .cpp and header files not checked (CI will)"
 fi
 
 #---------------------------------------------------------------------------
