@@ -856,6 +856,24 @@ script. The formats the Pi and the Quest take come from other people's dumps.
 - [ ] **Windows, a real GPU, GL:** a mission with a BC7 mod against the same
       with `MC2_KTX2_DECODE=1`. They should look the same.
 
+## glTF static props (`MOD-MODELS.md`, item 18)
+
+Run on Mesa's software renderer only, GL and GLES, with a model made by a
+script (a box), never a real one exported from Blender.
+
+- [ ] **A model from Blender:** export a building as `.glb` with "+Y Up" and
+      list it with `"upAxis": "y"`: it stands upright, faces the way the
+      stock one does, and is not inside out. Then a box from the remaster's
+      how-to script, without `upAxis`: upright as well.
+- [ ] **Quest, tabletop and full-size VR:** the model in both eyes, in its
+      place, its shadow on the ground, highlighted when the cursor is on the
+      stock building's spot, fogged at a distance; destroyed, it changes to
+      the wreck (or the stock wreck).
+- [ ] **Pi 4:** a mission with a few hundred props replaced by models of
+      2,000 triangles: the frame time against the same mission without.
+- [ ] **Night mission:** a model with the stock marker colours in `COLOR_0`
+      lights them at night as the stock building does.
+
 ## Done
 
 Move items here with the date, the machine and the result.
