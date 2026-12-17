@@ -91,7 +91,11 @@ void ControlGui::playMovie( const char* fileName )
 
 bool ControlGui::resultsDone()
 {
-	if( ( renderStatusInfo && objectiveTime > Team::home->objectives.Count() + 4 ) )
+	// an ending that stays black (INGAME-CUTSCENES.md): the objectives' panel
+	// is not drawn under a cut, so its clock would never run out
+	const bool endedInBlack = eye && eye->heldInFade();
+
+	if( endedInBlack || ( renderStatusInfo && objectiveTime > Team::home->objectives.Count() + 4 ) )
 	{
 		// need to empty out force group bar now...
 		forceGroupBar.removeAll();

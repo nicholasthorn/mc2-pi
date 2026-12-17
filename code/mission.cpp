@@ -229,6 +229,7 @@ bool showFrameRate = false;
 
 bool Mission::terminationCounterStarted = false;
 double Mission::missionTerminationTime = -1.0;
+bool Mission::actionHeld = false;
 unsigned long Mission::terminationResult = mis_PLAYING;
 
 extern float OneOverProcessorSpeed;
@@ -608,9 +609,12 @@ long Mission::update (void)
 			saveInMissionSave = false;
 		}
 
+		if (!Camera::inMovieMode)
+			actionHeld = false;		//the cut that held it is over
+
 		//--------------------------------------------------
 		// Update length of time scenario has been running.
-		if (!missionInterface->isPaused() || MPlayer )
+		if (!actionStopped())
 		{
 			// wolfman-MC2X's airlift and supply carriers
 			mc2xunits::update(frameLength);
@@ -638,9 +642,18 @@ long Mission::update (void)
 		{
 			//Keep track of system time.  Just don't add it to scenarioTime!!
 			DWORD currentTimeGetTime = timeGetTime();
+			if (!missionInterface->isPaused())
+			{
+				//held by a cut: its own clock (ABL getCutTime) and voices go on
+				if (gos_GetFixedFrameLength() > 0.0f)
+					heldTime += frameLength;
+				else if (LastTimeGetTime != 0xffffffff)
+					heldTime += (currentTimeGetTime - LastTimeGetTime) / 1000.0f;
+				soundSystem->clearIsPaused();
+			}
+			else
+				soundSystem->setIsPaused();
 			LastTimeGetTime = currentTimeGetTime;
-
-			soundSystem->setIsPaused();
 		}
 
 		//--------------------------------------------------
@@ -740,7 +753,7 @@ long Mission::update (void)
 
 		static const int benchObjects = gos_BenchStageId("objects");
 		gos_BenchStageStart(benchObjects);
-		if ( missionInterface->isPaused() && !MPlayer )
+		if (actionStopped())
 			ObjectManager->updateAppearancesOnly( true, true, true );
 		else
 			ObjectManager->update(true, true, true);
@@ -754,15 +767,15 @@ long Mission::update (void)
 		
 		//Do not UPDATE the textures during a pause.  
 		//This uncaches things which only objectManager->update can cache back in!!!!!
-		if ( !missionInterface->isPaused() || MPlayer )
+		if (!actionStopped())
 			BenchStage("txm_update",ProfileTime(MCTimeTXMManagerUpdate,mcTextureManager->update()));
 
 		//--------------------------------------
 		// update sensor and contact managers...
-		if (useSensors && ( !missionInterface->isPaused() || MPlayer ) )
+		if (useSensors && !actionStopped())
 			BenchStage("sensors",ProfileTime(MCTimeSensorUpdate, SensorManager->update()));
 
-		if (useCollisions && ( !missionInterface->isPaused() || MPlayer ) )
+		if (useCollisions && !actionStopped())
 			BenchStage("collisions",ProfileTime(MCTimeCollisionUpdate,ObjectManager->updateCollisions()));
 
 		if (missionBrain)
@@ -993,6 +1006,20 @@ long Mission::update (void)
 	}
 
 	return scenarioResult;
+}
+
+//----------------------------------------------------------------------------------
+
+bool Mission::actionHeldByCut (void)
+{
+	//not in a multiplayer game, which no machine may stop on its own, nor
+	//once the mission is ending: its countdown is on the clock held here
+	return actionHeld && Camera::inMovieMode && !MPlayer && !terminationCounterStarted;
+}
+
+bool Mission::actionStopped (void)
+{
+	return !MPlayer && (missionInterface->isPaused() || actionHeldByCut());
 }
 
 //----------------------------------------------------------------------------------
@@ -3362,6 +3389,8 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, glm
 	MissionStartTime = 0;
 	runningTime = 0.0;
 	actualTime = 0.0;
+	heldTime = 0.0f;
+	actionHeld = false;
 
 	gameSystemFile->close();
 	delete gameSystemFile;
@@ -3552,7 +3581,10 @@ void Mission::destroy (bool initLogistics)
 
 	//a mission left in a cut gives the player's camera limits back, for
 	//whatever loads next (Mission::load as well as Mission::init)
+	Camera::inMovieMode = false;
 	Camera::setCinematic(false);
+	gos_SetVRCutView(false);
+	actionHeld = false;
 
 	//Team::home->objectives.Clear();
 

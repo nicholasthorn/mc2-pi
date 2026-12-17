@@ -615,7 +615,8 @@ class Camera
 		//wherever it looks. MC2_DRAW_ALL=1 does the same in a flat game only to
 		//check that it changes nothing in the game itself: there the CPU path
 		//draws objects behind the camera mirrored, so do not look at it.
-		bool drawsAll (void);
+		//The cinematic camera has the same for what is in front of it.
+		bool drawsAll (const glm::vec3& at);
 
 		//Whether a point is in front of the camera; projectZ mirrors those behind
 		//onto the screen. The engine's w is negative in front.
@@ -941,9 +942,28 @@ class Camera
 		{
 			if (inMovieMode)
 				startEnding = true;			//Start the letterbox shrinking.  When fully shrunk, inMovieMode goes false!
+			gos_SetVRCutView(false);
 			//the cut is over: the player's camera, whose view the script
 			//has given back, keeps its own limits
 			setCinematic(false);
+		}
+
+		//the end of a cut that has given the view back already: the bars go
+		//and the controls come back at once, where endMovieMode keeps both for
+		//as long again as the cut took to close them (up to MaxLetterBoxTime)
+		void endMovieNow (void)
+		{
+			endMovieMode();
+			inMovieMode = false;
+			startEnding = false;
+			letterBoxTime = 0.0f;
+			letterBoxPos = 0.0f;
+			letterBoxAlpha = 0x0;
+			//fades run only in movie mode: one a slow frame left unfinished
+			//would refuse the next cut's first
+			inFadeMode = false;
+			fadeColor = 0x0;
+			fadeAlpha = 0x0;
 		}
 
 		void fadeToColor (DWORD color, float timeToFade)
@@ -958,6 +978,13 @@ class Camera
 			}
 		}
 		
+		//a cut that has faded out and holds that colour: nothing else is seen
+		//until its script fades back or ends it
+		bool heldInFade (void) const
+		{
+			return inMovieMode && !startEnding && !inFadeMode && (fadeAlpha >= 0xff);
+		}
+
 		void forceMovieToEnd (void)	//ABL Script must handle this going true!!!!
 		{
 			forceMovieEnd = true;

@@ -232,6 +232,10 @@ struct State {
     // room, the eyes and the pointer handed to the game in the table's frame,
     // the room shown round it by passthrough where the headset has it
     bool tabletop = false;
+    // a cut shown full size (setCutView) though the player has the tabletop:
+    // the head as it was when the cut came up, ahead being where it faced
+    bool cutView = false;
+    table_anchor::Table cutFrame = {{0.0f, 0.0f, 0.0f}, 0.0f};
     table_anchor::Settings tableSettings = {table_anchor::kDefaultScale,
             table_anchor::kDefaultDistance, table_anchor::kDefaultDrop};
     table_anchor::Table table = {{0.0f, -table_anchor::kDefaultDrop, -table_anchor::kDefaultDistance}, 0.0f};
@@ -411,9 +415,15 @@ void destroyPassthrough()
     g.passthrough = XR_NULL_HANDLE;
 }
 
+// the battle is on the table now: the player's choice, but for a cut
+bool onTable()
+{
+    return g.tabletop && !g.cutView;
+}
+
 bool passthroughOn()
 {
-    return g.tabletop && g.passthroughLayer != XR_NULL_HANDLE;
+    return onTable() && g.passthroughLayer != XR_NULL_HANDLE;
 }
 
 GLuint compileShader(GLenum type, const char* source)
@@ -534,7 +544,7 @@ void placeTable(const float position[3], float yaw)
 void forGame(const float position[3], const float orientation[4], float outPosition[3], float outOrientation[4])
 {
     if(g.tabletop) {
-        table_anchor::toTable(g.table, position, orientation, outPosition, outOrientation);
+        table_anchor::toTable(g.cutView ? g.cutFrame : g.table, position, orientation, outPosition, outOrientation);
         return;
     }
     memcpy(outPosition, position, 3 * sizeof(float));
@@ -761,6 +771,7 @@ void alignToHead()
     if(g.tabletop) {
         const float origin[3] = {0.0f, 0.0f, 0.0f};
         placeTable(origin, 0.0f);
+        g.cutFrame = {{0.0f, 0.0f, 0.0f}, 0.0f};
     }
     printf("[XR] straight ahead is where the head faces: %.0f degrees from LOCAL, %.2f m away\n",
             vr_controls::yawOf(head.orientation) * 180.0f / 3.14159265f,
@@ -777,7 +788,8 @@ void recentreHud()
     memcpy(g.hudOrigin, head.position, sizeof(g.hudOrigin));
     g.hudYaw = vr_controls::yawOf(head.orientation);
     placeHud();
-    if(!g.tabletop)
+    // under a cut the table is out of sight and stays where it is
+    if(!onTable())
         return;
     // the battle's centre where the right controller is (set it on the real
     // table), facing the way the head does; without it, ahead of the head
@@ -1703,7 +1715,7 @@ bool exitRequested()
 
 bool tabletop()
 {
-    return g.session != XR_NULL_HANDLE && g.tabletop;
+    return g.session != XR_NULL_HANDLE && onTable();
 }
 
 bool tabletopAvailable()
@@ -1736,6 +1748,22 @@ void setTabletop(bool on)
     printf("[XR] tabletop %s%s\n", on ? "on" : "off",
             on ? (room ? ": the room through passthrough; A puts the battle at your right controller"
                        : ": no passthrough, the table in the fog") : "");
+}
+
+void setCutView(bool on)
+{
+    if(on == g.cutView)
+        return;
+    g.cutView = on;
+    g.tableZooming = false;
+    if(!g.tabletop || g.session == XR_NULL_HANDLE)
+        return;
+    vr_controls::Pose head;
+    if(on && locate(g.viewSpace, head)) {
+        memcpy(g.cutFrame.position, head.position, sizeof(g.cutFrame.position));
+        g.cutFrame.yaw = vr_controls::yawOf(head.orientation);
+    }
+    printf("[XR] %s\n", on ? "a cut: full size, off the table" : "the cut is over: back on the table");
 }
 
 float tableScale()
@@ -1854,7 +1882,7 @@ void pollInput()
                 g.stickActions);
         // the tabletop: zooming makes the battle larger or smaller on the
         // table, as the game camera's height means nothing there
-        if(g.tabletop) {
+        if(onTable()) {
             const uint32_t zoom = vr_controls::ZOOM_IN | vr_controls::ZOOM_OUT;
             const bool zooming = (g.stickActions & zoom) != 0;
             if(zooming)

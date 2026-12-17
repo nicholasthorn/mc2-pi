@@ -3367,6 +3367,11 @@ void __stdcall gos_SetVRTabletop(bool on)
     gos_xr::setTabletop(on);
 }
 
+void __stdcall gos_SetVRCutView(bool on)
+{
+    gos_xr::setCutView(on);
+}
+
 bool __stdcall gos_VRTabletopByDefault()
 {
     return mc2::gate::get<"MC2_XR_TABLE">();

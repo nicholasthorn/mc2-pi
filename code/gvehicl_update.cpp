@@ -594,7 +594,7 @@ long GroundVehicle::update (void)
 					//---------------------------------------------------------------
 					conStat = getContactStatus(Team::home->getId(), true);
 			
-					if ((conStat == CONTACT_VISUAL) || isDestroyed() || isDisabled() || ShowMovers || (MPlayer && MPlayer->allUnitsDestroyed[MPlayer->commanderID]))
+					if ((conStat == CONTACT_VISUAL) || isDestroyed() || isDisabled() || allMoversShown() || (MPlayer && MPlayer->allUnitsDestroyed[MPlayer->commanderID]))
 					{
 						if (alphaValue != 0xff)
 						{
@@ -737,7 +737,7 @@ void GroundVehicle::render (void)
 		{
 			long cStat = conStat;
 	
-			if ((cStat == CONTACT_VISUAL) || isDestroyed() || isDisabled() || ShowMovers || (MPlayer && MPlayer->allUnitsDestroyed[MPlayer->commanderID]))
+			if ((cStat == CONTACT_VISUAL) || isDestroyed() || isDisabled() || allMoversShown() || (MPlayer && MPlayer->allUnitsDestroyed[MPlayer->commanderID]))
 			{
 				float barStatus = getTotalEffectiveness();
 				

@@ -120,6 +120,8 @@ TEST_CASE("Mechlopedia, main menu from logistics, save and load") {
 	CHECK(uiScreenAction(UiScreen::MechLab, "own", 3) == UiAction::OwnVariant);
 	CHECK(uiScreenAction(UiScreen::MechLab, "accept", 6) == UiAction::LabAccept);
 	CHECK(uiScreenAction(UiScreen::MechBay, "accept", 6) == UiAction::None);
+	CHECK(uiScreenAction(UiScreen::Mission, "play", 4) == UiAction::PlayOut);
+	CHECK(uiScreenAction(UiScreen::Mods, "play", 4) == UiAction::PlayMod);
 	// the tutorials launch from mission selection
 	CHECK(uiRoute(UiScreen::MissionSelection, UiScreen::Mission) == UiAction::Next);
 	CHECK(uiScreenAction(UiScreen::Load, "pick", 4) == UiAction::PickSave);

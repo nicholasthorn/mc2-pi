@@ -112,6 +112,12 @@
 // manager, not saved
 static std::vector<GameObjectPtr> hiddenObjects;
 
+struct LiftedObject {
+	GameObjectPtr	object;
+	float			height;
+};
+static std::vector<LiftedObject> liftedObjects;
+
 #define BRIDGE_OBJTYPE				448
 #define MINE1						60
 #define MINE2						251
@@ -1324,6 +1330,7 @@ void GameObjectManager::addObject (ObjDataLoader *objData, long& curTerrainObjec
 void GameObjectManager::destroy (void) 
 {
 	hiddenObjects.clear();
+	liftedObjects.clear();
 	//--------------------------------------------------------------
 	// Free 'em all up!!
 	long i=0;
@@ -1466,6 +1473,49 @@ static bool objectHidden (GameObjectPtr obj) {
 	return std::find(hiddenObjects.begin(), hiddenObjects.end(), obj) != hiddenObjects.end();
 }
 
+// A unit hides only while a cut plays, so no script can leave the player with
+// an invisible one.
+static bool moverHidden (GameObjectPtr obj) {
+
+	return Camera::inMovieMode && objectHidden(obj);
+}
+
+//---------------------------------------------------------------------------
+// Enemy units drawn whether or not the player has contact with them: the
+// cheat, and a cut's own camera, which may show who is waiting.
+extern bool ShowMovers;
+
+bool allMoversShown (void) {
+
+	return ShowMovers || (Camera::inMovieMode && Camera::isCinematic());
+}
+
+//---------------------------------------------------------------------------
+// ABL setObjectLift (code/ablmc2_objects.cpp): a building drawn above its
+// place. Only the drawing: the object, its cells and its saves stay on the
+// ground.
+void setObjectLift (GameObjectPtr obj, float height) {
+
+	auto it = std::find_if(liftedObjects.begin(), liftedObjects.end(),
+		[obj](const LiftedObject& lifted) { return lifted.object == obj; });
+	if (height <= 0.0f) {
+		if (it != liftedObjects.end())
+			liftedObjects.erase(it);
+	}
+	else if (it != liftedObjects.end())
+		it->height = height;
+	else
+		liftedObjects.push_back({obj, height});
+}
+
+float objectLift (GameObjectPtr obj) {
+
+	for (const LiftedObject& lifted : liftedObjects)
+		if (lifted.object == obj)
+			return lifted.height;
+	return 0.0f;
+}
+
 void GameObjectManager::render (bool terrain, bool movers, bool other) {
 
 	//-----------------------------------------------------
@@ -1522,6 +1572,8 @@ void GameObjectManager::render (bool terrain, bool movers, bool other) {
 					if (objList[objIndex] && !objectHidden(objList[objIndex]) &&
 						(gos_IsVR() ? Terrain::objVertexDrawn[objList[objIndex]->getVertexNum()] : Terrain::objVertexActive[objList[objIndex]->getVertexNum()]))
 					{
+						if (objectLift(objList[objIndex]) > 0.0f)
+							continue;		// drawn below, wherever its ground is
 						objList[objIndex]->render();
 						if (MaxObjectsDrawn) 
 						{
@@ -1535,19 +1587,24 @@ void GameObjectManager::render (bool terrain, bool movers, bool other) {
 		}
 	}
 
+	if (terrain && renderObjects)
+		for (const LiftedObject& lifted : liftedObjects)
+			if (!objectHidden(lifted.object) && lifted.object->getExists())
+				lifted.object->render();
+
 	if (movers) {
 		if (mechs && (numMechs < maxMechs)) 
 		{
 			for (long i = 0; i < numMechs; i++)
 			{
-				if (mechs[i] && mechs[i]->getExists())
+				if (mechs[i] && mechs[i]->getExists() && !moverHidden(mechs[i]))
 					mechs[i]->render();
 			}
 		}
 
 		if (vehicles) {
 			for (long i = 0; i < maxVehicles; i++)
-				if (vehicles[i] && vehicles[i]->getExists())
+				if (vehicles[i] && vehicles[i]->getExists() && !moverHidden(vehicles[i]))
 					vehicles[i]->render();
 		}
 
@@ -1653,6 +1710,8 @@ void GameObjectManager::renderShadows (bool terrain, bool movers, bool other) {
 					if (objList[objIndex] && !objectHidden(objList[objIndex]) &&
 						(gos_IsVR() ? Terrain::objVertexDrawn[objList[objIndex]->getVertexNum()] : Terrain::objVertexActive[objList[objIndex]->getVertexNum()])) 
 					{
+						if (objectLift(objList[objIndex]) > 0.0f)
+							continue;		// its shadow was laid where it stood
 						objList[objIndex]->renderShadows();
 						if (MaxObjectsDrawn) {
 							//-----------------------------------------
@@ -1668,13 +1727,13 @@ void GameObjectManager::renderShadows (bool terrain, bool movers, bool other) {
 	if (movers) {
 		if (mechs) {
 			for (long i = 0; i < numMechs; i++)
-				if (mechs[i] && mechs[i]->getExists())
+				if (mechs[i] && mechs[i]->getExists() && !moverHidden(mechs[i]))
 					mechs[i]->renderShadows();
 		}
 
 		if (vehicles) {
 			for (long i = 0; i < numVehicles; i++)
-				if (vehicles[i] && vehicles[i]->getExists())
+				if (vehicles[i] && vehicles[i]->getExists() && !moverHidden(vehicles[i]))
 					vehicles[i]->renderShadows();
 		}
 #ifdef USE_ELEMENTALS
@@ -1792,6 +1851,12 @@ void GameObjectManager::update (bool terrain, bool movers, bool other)
 			}
 		}
 		
+		// A lifted building is drawn wherever its ground is, so it updates
+		// there too (a building updates once a turn: the loop below skips it).
+		for (const LiftedObject& lifted : liftedObjects)
+			if (lifted.object->getExists() && !lifted.object->update())
+				lifted.object->setExists(false);
+
 		// A multiplayer host's view must not change the game: buildings update
 		// wherever the camera is (trees are only for show).
 		const bool hostGame = isNetHost();
@@ -2892,6 +2957,22 @@ void GameObjectManager::updateDrawnAppearances (void)
 	}
 }
 
+// An enemy the player has just met fades in as its unit updates, and one not
+// yet seen is a sensor marker: while units stand still under a cut, those in
+// sight, and all of them in one that shows them all, are there in full. Their
+// next update puts both back.
+static void showHeldMover (MoverPtr obj)
+{
+	if (obj->getTeamId() == Team::home->getId())
+		return;
+
+	if (allMoversShown() || (mission->actionHeldByCut() && (obj->getContactStatus(Team::home->getId(), true) == CONTACT_VISUAL)))
+	{
+		obj->getAppearance()->setAlphaValue(0xff);
+		obj->getAppearance()->setSensorLevel(0);
+	}
+}
+
 void GameObjectManager::updateAppearancesOnly( bool terrain, bool movers, bool other)
 {
 
@@ -2935,6 +3016,7 @@ void GameObjectManager::updateAppearancesOnly( bool terrain, bool movers, bool o
 					int teamID = mechs[i]->getTeamId();
 					mechs[i]->getAppearance()->setObjectParameters(pos,rot,mechs[i]->drawFlags,teamID,Team::getRelation(teamID, Team::home->getId()));
 
+					showHeldMover(mechs[i]);
 					mechs[i]->getAppearance()->update( false );
 					mechs[i]->getAppearance()->setVisibility(inView,true);
 				}
@@ -2957,6 +3039,7 @@ void GameObjectManager::updateAppearancesOnly( bool terrain, bool movers, bool o
 					bool selected = vehicles[i]->isSelected();
 					int teamID = vehicles[i]->getTeamId();
 					vehicles[i]->getAppearance()->setObjectParameters(pos, rot, vehicles[i]->drawFlags, teamID, Team::getRelation(teamID, Team::home->getId()));
+					showHeldMover(vehicles[i]);
 					vehicles[i]->getAppearance()->update( false );
 					vehicles[i]->getAppearance()->setInView( inView );
 				}

@@ -178,6 +178,10 @@ class Mission
 	public:								
 
 		static bool						terminationCounterStarted;
+		//a cut holds the battle still (ABL holdAction, INGAME-CUTSCENES.md):
+		//for as long as movie mode lasts, at most
+		static bool						actionHeld;
+		float							heldTime;			//seconds held so far, which scenarioTime does not count
 		static unsigned long			terminationResult;
 
 		unsigned long					numObjectives;
@@ -250,6 +254,7 @@ class Mission
 			missionFileName[0] = 0;
 			missionScriptName[0] = 0;
 			gameplayMarked = false;
+			heldTime = 0.0f;
 
 			missionBrainParams = NULL;
 
@@ -282,6 +287,10 @@ class Mission
 		long render (void);
 		
 		void destroy (bool initLogistics = true);
+
+		//paused, or held by a cut: units, shots and the mission's clock stand still
+		bool actionStopped (void);
+		bool actionHeldByCut (void);
 		
 		~Mission (void)
 		{
