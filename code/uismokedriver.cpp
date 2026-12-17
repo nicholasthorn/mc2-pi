@@ -16,6 +16,7 @@
 #include <optionsscreenwrapper.h>
 #include <optionsarea.h>
 #include <gamerulesscreen.h>
+#include <moreoptionsscreen.h>
 #include <logisticsdialog.h>
 #include <missionselectionscreen.h>
 #include <missionbriefingscreen.h>
@@ -143,6 +144,8 @@ UiScreen UiSmokeDriver::optionsTab(OptionsXScreen* options)
 		return UiScreen::Unknown;
 	if (game_rules_screen::isOpen())
 		return UiScreen::GameRules;	// over its Gameplay tab
+	if (more_options_screen::isOpen())
+		return UiScreen::MoreOptions;	// over its Graphics tab
 	return (UiScreen)((int)UiScreen::OptionsGraphics + options->curTab);
 }
 
@@ -563,6 +566,18 @@ const char* UiSmokeDriver::press(UiAction action)
 		return NULL;
 	case UiAction::RulesRanges:
 		game_rules_screen::press(game_rules_screen::Button::TabRanges);
+		return NULL;
+	case UiAction::OpenMoreOptions: {
+		OptionsGraphics* tab = options ? dynamic_cast<OptionsGraphics*>(options->tabAreas[0]) : NULL;
+		if (!tab)
+			return "screen is gone";
+		return tab->openMoreOptions() ? NULL : "this Graphics tab has no MORE OPTIONS button";
+	}
+	case UiAction::MoreOptionsOk:
+		more_options_screen::press(more_options_screen::Button::Ok);
+		return NULL;
+	case UiAction::MoreOptionsDefaults:
+		more_options_screen::press(more_options_screen::Button::Defaults);
 		return NULL;
 	case UiAction::OpenSave:
 		// savePath is the player's config unless smoke.sh made a throwaway one

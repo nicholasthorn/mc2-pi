@@ -3,6 +3,7 @@
 #include "game_rules_page.h"
 #include "gos_overlay.h"
 #include "imgui.h"
+#include "overlay_widgets.h"
 
 #include <algorithm>
 #include <optional>
@@ -10,6 +11,7 @@
 #include <string_view>
 
 using namespace mc2::rules;
+using namespace overlay_widgets;
 
 namespace game_rules_screen {
 namespace {
@@ -26,10 +28,6 @@ State g_state;
 const char* const kNoHelp = "Point at a rule to read what it does.";
 
 constexpr float kLabelWidth = 190.0f;
-constexpr float kRowHeight = 30.0f;
-const ImVec4 kOrange(0.93f, 0.55f, 0.10f, 1.0f);
-const ImVec4 kChosen(0.72f, 0.37f, 0.02f, 1.0f);
-const ImVec4 kChosenHot(0.85f, 0.46f, 0.06f, 1.0f);
 
 const char* scopeText(Scope scope)
 {
@@ -44,28 +42,6 @@ const char* scopeText(Scope scope)
     return "For new campaigns and solo missions. A campaign under way keeps its own.";
 }
 
-// The last control drawn: is the pointer, or the keyboard's frame, on it? A
-// slider being dragged keeps the pointer, whatever it passes over.
-bool onLastItem()
-{
-    if (ImGui::IsAnyItemActive()) return ImGui::IsItemActive();
-    return ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled | ImGuiHoveredFlags_AllowWhenBlockedByActiveItem)
-        || (ImGui::IsItemFocused() && ImGui::GetIO().NavVisible);
-}
-
-// A slider on notches, showing text: one to an ImGui ID. The notch it was
-// moved to, if it was.
-std::optional<int> notchSlider(int notch, int last, std::string_view text, float width)
-{
-    // text is the slider's format string
-    std::string format;
-    for (const char c : text) format.append(c == '%' ? 2 : 1, c);
-    ImGui::SetNextItemWidth(width);
-    if (!ImGui::SliderInt("##slider", &notch, 0, last, format.c_str(), ImGuiSliderFlags_NoInput | ImGuiSliderFlags_AlwaysClamp))
-        return std::nullopt;
-    return notch;
-}
-
 // One button per value, the chosen one lit: one press whatever it was before.
 // The value chosen now; touched is set when onLastItem is true of any of them.
 long choiceButtons(const Rule& r, const long value, bool& touched)
@@ -76,15 +52,9 @@ long choiceButtons(const Rule& r, const long value, bool& touched)
     const float width = std::min(170.0f, (ImGui::GetContentRegionAvail().x - gap * (float)(count - 1)) / (float)count);
     for (long v = r.lo; v < r.lo + count; ++v) {
         if (v > r.lo) ImGui::SameLine();
-        const bool chosen = v == value;
-        if (chosen) {
-            ImGui::PushStyleColor(ImGuiCol_Button, kChosen);
-            ImGui::PushStyleColor(ImGuiCol_ButtonHovered, kChosenHot);
-        }
         ImGui::PushID((int)v);
-        if (ImGui::Button(ruleValueText(r, v).c_str(), ImVec2(width, kRowHeight - 4.0f))) result = v;
+        if (choiceButton(ruleValueText(r, v), v == value, width)) result = v;
         ImGui::PopID();
-        if (chosen) ImGui::PopStyleColor(2);
         touched |= onLastItem();
     }
     return result;
@@ -101,15 +71,6 @@ std::string helpFor(const Rule& r, long v, bool advanced)
     if (v == 1 && !g_state.setup.magicUnavailable.empty())
         return "MAGIC cannot run here: " + g_state.setup.magicUnavailable + ". It plays ORIGINAL.";
     return std::string(aiBehaviourHelp(v, true));
-}
-
-// A label, lit when the value is not the stock one.
-void label(std::string_view text, bool changed)
-{
-    ImGui::AlignTextToFramePadding();
-    if (changed) ImGui::PushStyleColor(ImGuiCol_Text, kOrange);
-    ImGui::TextUnformatted(text.data(), text.data() + text.size());
-    if (changed) ImGui::PopStyleColor();
 }
 
 void ruleRow(const Rule& r, bool advanced)
@@ -222,13 +183,7 @@ void tab(std::string_view name, Button id, void (*content)())
 
 void draw(void*)
 {
-    const ImVec2 screen = ImGui::GetIO().DisplaySize;
-    ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.03f, 0.04f, 0.06f, 0.97f));
-    ImGui::PushStyleVar(ImGuiStyleVar_ScrollbarSize, 22.0f);    // a finger's, or a VR pointer's
-    ImGui::SetNextWindowPos(ImVec2(0.5f * screen.x, 0.5f * screen.y), ImGuiCond_Always, ImVec2(0.5f, 0.5f));
-    ImGui::SetNextWindowSize(ImVec2(std::min(760.0f, screen.x - 16.0f), screen.y - 24.0f));
-    ImGui::Begin("GAME RULES", nullptr,
-            ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoScrollbar);
+    beginWindow("GAME RULES", 760.0f);
     ImGui::TextUnformatted(scopeText(g_state.setup.scope));
     if (ImGui::BeginTabBar("pages")) {
         tab("Rules", Button::TabRules, rulesTab);
@@ -238,13 +193,9 @@ void draw(void*)
     }
     g_state.showTab.reset();
 
-    ImGui::BeginChild("help", ImVec2(0.0f, 58.0f), ImGuiChildFlags_Borders);
-    ImGui::PushTextWrapPos(0.0f);
-    ImGui::TextUnformatted(g_state.help.c_str());
-    ImGui::PopTextWrapPos();
-    ImGui::EndChild();
+    helpBox(g_state.help, 58.0f);
 
-    const ImVec2 size(150.0f, 34.0f);
+    const ImVec2 size(kButtonWidth, kButtonHeight);
     const float right = ImGui::GetWindowWidth() - ImGui::GetStyle().WindowPadding.x;
     const bool cancel = ImGui::Button("CANCEL", size) || ImGui::IsKeyPressed(ImGuiKey_Escape, false);
     ImGui::SameLine();
@@ -253,9 +204,7 @@ void draw(void*)
     const bool preset = ImGui::Button("BATTLETECH PRESET", ImVec2(190.0f, size.y));
     ImGui::SameLine(right - size.x);
     const bool ok = ImGui::Button("OK", size);
-    ImGui::End();
-    ImGui::PopStyleVar();
-    ImGui::PopStyleColor();
+    endWindow();
 
     if (ok) press(Button::Ok);
     else if (cancel) press(Button::Cancel);

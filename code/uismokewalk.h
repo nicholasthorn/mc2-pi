@@ -41,6 +41,7 @@ enum class UiScreen {
 	MpPrefs,			// multiplayer: this player's name and colours (MPPrefs)
 	Mods,				// the start menu's MODS list (LogisticsSaveDialog::beginMods)
 	GameRules,			// the options' GAME RULES screen, an overlay (gamerulesscreen.h)
+	MoreOptions,		// the options' MORE OPTIONS window, an overlay (moreoptionsscreen.h)
 	Count
 };
 
@@ -121,6 +122,9 @@ enum class UiAction {
 	RulesPreset,		// gamerules+preset: the BattleTech preset
 	RulesAdvanced,		// gamerules+advanced: the Advanced tab
 	RulesRanges,		// gamerules+ranges: the Weapon ranges tab
+	OpenMoreOptions,	// options, graphics tab: "MORE OPTIONS"
+	MoreOptionsOk,		// more options "OK": back to the options, which keep them
+	MoreOptionsDefaults,	// moreoptions+defaults: "DEFAULTS"
 	PlayMod				// mods+play: pick the first game other than the running one
 						// and PLAY; the walk ends there, as
 						// the game quits to start again

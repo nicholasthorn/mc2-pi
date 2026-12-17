@@ -91,7 +91,7 @@ CPrefs::CPrefs() {
 	this->useNonWeaponEffects = false;
 	asyncMouse = false;
 	vrTabletop = false;
-	fogPos = 50;
+	setMoreOptions( mc2::more_options::Settings() );
 	saveTranscripts = false;
 	tutorials = true;
 
@@ -344,6 +344,15 @@ int CPrefs::load( const char* pFileName ) {
 			{
 				fogPos = 50;
 			}
+			const mc2::more_options::Settings standard;
+			if ( prefsFile->readIdFloat( "ScrollSpeedMult", scrollSpeedMult ) != NO_ERR )
+				scrollSpeedMult = standard.scrollSpeed;
+			scrollSpeedMult = mc2::more_options::speedFromFile( scrollSpeedMult );
+			if ( prefsFile->readIdFloat( "ZoomSpeedMult", zoomSpeedMult ) != NO_ERR )
+				zoomSpeedMult = standard.zoomSpeed;
+			zoomSpeedMult = mc2::more_options::speedFromFile( zoomSpeedMult );
+			if ( prefsFile->readIdLong( "VSync", vsync ) != NO_ERR )
+				vsync = standard.vsync;
 			result = prefsFile->readIdChar( "BitDepth",	bitDepth );
 			if ( result != NO_ERR )
 				bitDepth = 32;
@@ -464,6 +473,9 @@ int CPrefs::save() {
 			result = prefsFile->writeIdBoolean( "AsyncMouse",	asyncMouse );
 			result = prefsFile->writeIdBoolean( "VRTabletop",	vrTabletop );
 			result = prefsFile->writeIdLong( "FogPos",	fogPos );
+			prefsFile->writeIdFloat( "ScrollSpeedMult", scrollSpeedMult );
+			prefsFile->writeIdFloat( "ZoomSpeedMult", zoomSpeedMult );
+			prefsFile->writeIdLong( "VSync", vsync );
 			result = prefsFile->writeIdChar( "BitDepth",	bitDepth );
 
 			result = prefsFile->writeIdBoolean( "SaveTranscripts", saveTranscripts );
@@ -535,6 +547,10 @@ int CPrefs::applyPrefs(bool applyRes) {
 	::useLeftRightMouseProfile = this->useLeftRightMouseProfile;
 	::useNonWeaponEffects = this->useNonWeaponEffects;
 	::useHighObjectDetail = this->useHighObjectDetail;
+
+	// a headset paces the game itself
+	if ( !gos_VRHeadset() )
+		gos_SetVSync( vsync != 0 );
 
 	int bitDepth = this->bitDepth;
 
@@ -656,6 +672,22 @@ int CPrefs::applyPrefs(bool applyRes) {
 	}
 
 	return 0;
+}
+
+mc2::more_options::Settings CPrefs::moreOptions() const
+{
+	return { fogPos, scrollSpeedMult, zoomSpeedMult, fullScreen, vsync, displayNumber, vrTabletop };
+}
+
+void CPrefs::setMoreOptions( const mc2::more_options::Settings& settings )
+{
+	fogPos = settings.viewDistance;
+	scrollSpeedMult = settings.scrollSpeed;
+	zoomSpeedMult = settings.zoomSpeed;
+	fullScreen = settings.fullScreen;
+	vsync = settings.vsync;
+	displayNumber = settings.monitor;
+	vrTabletop = settings.tabletop;
 }
 
 void CPrefs::setNewName( const char* pNewName )

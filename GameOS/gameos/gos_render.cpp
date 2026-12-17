@@ -53,6 +53,19 @@ static SDL_DisplayID display_id(int display_index)
     return id;
 }
 
+int get_num_displays()
+{
+    int n = 0;
+    SDL_free(SDL_GetDisplays(&n));
+    return n;
+}
+
+const char* get_display_name(int display_index)
+{
+    const char* name = SDL_GetDisplayName(display_id(display_index));
+    return name ? name : "";
+}
+
 // the position of a display in SDL_GetDisplays(), 0 when it is not there
 static int display_index_of(SDL_DisplayID id)
 {
@@ -82,6 +95,31 @@ static void print_masks(int indent, SDL_PixelFormat format)
         if (Amask)
             fprintf(stderr, "%*sAlpha Mask = 0x%.8x\n", indent, "", Amask);
     }
+}
+
+//==============================================================================
+// MC2_VSYNC=0 turns vsync off, e.g. to measure frame rate past the display
+// refresh rate: exactly "0" (the remaster's MC2_VSYNC is an opt-in instead)
+bool vsync_forced_off()
+{
+    return mc2::gate::state<"MC2_VSYNC">() == mc2::gate::Tri::Off;
+}
+
+static void apply_vsync()
+{
+    const bool forced_off = vsync_forced_off();
+    const bool on = ENABLE_VSYNC && !forced_off;
+    fprintf(stderr, "vsync: %s\n", on ? "on" : forced_off ? "off (MC2_VSYNC=0)" : "off");
+    SDL_GL_SetSwapInterval(on ? 1 : 0);
+}
+
+void set_vsync(bool on)
+{
+    if (on == ENABLE_VSYNC)
+        return;
+    ENABLE_VSYNC = on;
+    if (SDL_GL_GetCurrentContext())
+        apply_vsync();
 }
 
 //==============================================================================
@@ -352,19 +390,7 @@ RenderContextHandle init_render_context(RenderWindowHandle render_window)
         fprintf(stderr, "window: %dx%d points, %dx%d pixels drawn\n", ww, wh, dw, dh);
     }
 
-    // MC2_VSYNC=0 turns vsync off, e.g. to measure frame rate past the
-    // display refresh rate
-    // exactly "0" turns it off (the remaster's MC2_VSYNC is an opt-in instead)
-    if (mc2::gate::state<"MC2_VSYNC">() == mc2::gate::Tri::Off) {
-        ENABLE_VSYNC = false;
-    }
-    fprintf(stderr, "vsync: %s\n", ENABLE_VSYNC ? "on" : "off (MC2_VSYNC=0)");
-
-    if (ENABLE_VSYNC) {
-        SDL_GL_SetSwapInterval(1);
-    } else {
-        SDL_GL_SetSwapInterval(0);
-    }
+    apply_vsync();
 
     if(VERBOSE_RENDER) {
         const SDL_DisplayMode* mode = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(rw->window_));
