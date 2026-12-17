@@ -134,6 +134,16 @@ inline void choose(Settings& s, Row r, int pick) {
 
 constexpr bool usable(Row r, const Device& d) { return r != Row::VSync || !d.vsyncForcedOff; }
 
+// DEFAULTS: the rows shown here that can be changed. A setting this device has
+// no row for keeps what options.cfg says.
+inline void resetToDefaults(Settings& s, const Settings& defaults, const Device& d) {
+    for (const Row r : rows(d)) {
+        if (!usable(r, d)) continue;
+        if (isSlider(r)) setPercent(s, r, percent(defaults, r));
+        else choose(s, r, savedChoice(defaults, r));
+    }
+}
+
 // Whether the row is not at its default: its label is lit then.
 inline bool changed(const Settings& s, const Settings& defaults, Row r) {
     return isSlider(r) ? percent(s, r) != percent(defaults, r) : savedChoice(s, r) != savedChoice(defaults, r);
