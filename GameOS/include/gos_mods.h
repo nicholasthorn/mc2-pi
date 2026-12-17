@@ -71,11 +71,10 @@ int gos_ReadLayer(std::string_view path);
 // shared game folder.
 std::string gos_CachePath(const char* path);
 
-// The files ending in ext (any case) that the mod layers hold in the game
-// folder's dir (mods/<id>/<dir>/), as names without ext, highest layer first;
-// a name two layers hold comes twice. None without mods. For listings that
-// should show what mods add; the files themselves read through the layers.
-std::vector<std::string> gos_ModLayerFiles(std::string_view dir, std::string_view ext);
+// The mod layers, highest priority first, as they would be in a run of the
+// game id ("" is the base game): the picker looks into games that are not
+// running (code/campaigncatalog.h).
+std::vector<std::string> gos_ModLayersOf(std::string_view id);
 
 // The text of path in each mod layer that holds it, as (mod id, text),
 // lowest priority first: for a file every mod adds to rather than replaces,

@@ -86,7 +86,7 @@ static std::vector<std::string> stockWarriorBrains () {
 				add(files[j].pfe->name);
 	}
 	// the error_code forms throughout: a folder that cannot be read ends the
-	// list; a name Windows cannot convert is skipped (as gos_ModLayerFiles)
+	// list; a name Windows cannot convert is skipped
 	std::error_code error;
 	for (std::filesystem::directory_iterator it("data/missions/warriors", error), end; !error && it != end; it.increment(error)) {
 		if (!it->is_regular_file(error))
@@ -441,6 +441,7 @@ void initABL (void) {
 	ABLi_addFunction("distancetoposition", false, "iR", "r", execDistanceToPosition);
 	ABLi_addFunction("objectsuicide", false, "i", NULL, execObjectSuicide);
 	ABLi_addFunction("setobjecthidden", false, "ib", NULL, execSetObjectHidden);
+	ABLi_addFunction("setobjectlift", false, "iri", nullptr, execSetObjectLift);
 	ABLi_addFunction("objectcreate", false, "i", "i", execObjectCreate);
 	ABLi_addFunction("objectexists", false, "i", "i", execObjectExists);
 	ABLi_addFunction("objectstatus", false, "i", "i", execObjectStatus);
@@ -679,6 +680,12 @@ void initABL (void) {
 	ABLi_addFunction("getcameraaltitude", false, nullptr, "r", execGetCameraAltitude);
 	ABLi_addFunction("isvr", false, nullptr, "b", execIsVR);
 	ABLi_addFunction("setcinematiccamera", false, "b", nullptr, execSetCinematicCamera);
+	ABLi_addFunction("getcamerayaw", false, "RR", "r", execGetCameraYaw);
+	ABLi_addFunction("holdaction", false, "b", nullptr, execHoldAction);
+	ABLi_addFunction("endmovienow", false, nullptr, nullptr, execEndMovieNow);
+	ABLi_addFunction("quickfade", false, "ir", nullptr, execQuickFade);
+	ABLi_addFunction("getcuttime", false, nullptr, "r", execGetCutTime);
+	ABLi_addFunction("setcutview", false, "b", nullptr, execSetCutView);
 	ABLi_addFunction("getobjectivesstatus", false, nullptr, "i", execGetObjectivesStatus);
 
 	//static long Godzilla = 120;

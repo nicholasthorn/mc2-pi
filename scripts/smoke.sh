@@ -21,8 +21,9 @@
 #   --ui "..."        front-end walks to run, space separated; each is a
 #                     comma-separated list of screens for -uismoke, each
 #                     optionally "<screen>+<action>" (names in
-#                     code/uismokewalk.cpp; "campaign+pick" picks the campaign
-#                     named in MC2_UISMOKE_CAMPAIGN, see walk_campaigns.sh).
+#                     code/uismokewalk.cpp; "campaign+pick" and, in MODS,
+#                     "mods+campaign" pick the campaign named in
+#                     MC2_UISMOKE_CAMPAIGN, see walk_campaigns.sh).
 #                     "" skips them. Default: the three
 #                     walks below (walk 1 for MechCommander Omnitech data
 #                     when the game dir has it)
@@ -47,8 +48,9 @@
 
 set -u
 
-# 1: the four options tabs and the six Mechlopedia tabs, then a new campaign
-#    (its first mission, mc2_01, skips logistics and loads at once). The
+# 1: the four options tabs, with the windows they open, and the six
+#    Mechlopedia tabs, then a new campaign (its first mission, mc2_01, skips
+#    logistics and loads at once). The
 #    mission's options (Ctrl+O, two tabs, Cancel), then the walk wins it
 #    (the driver's win, not a fight): pilot review (mc2_01 skips salvage),
 #    mission selection. The main menu from there: save the campaign (as
@@ -63,14 +65,14 @@ set -u
 #    from mission selection (no logistics, no results); win the first four,
 #    launch the fifth (winning it would end the campaign: the final video,
 #    no results; the driver refuses that win).
-UI_OPTIONS="mainmenu,options-graphics,options-audio,options-gameplay"
+UI_OPTIONS="mainmenu,options-graphics,moreoptions,options-graphics,options-audio,options-gameplay"
 UI_OPTIONS="$UI_OPTIONS,gamerules+preset,gamerules+advanced,gamerules+ranges,options-gameplay"
 UI_OPTIONS="$UI_OPTIONS,options-hotkeys,mainmenu"
 UI_OPTIONS="$UI_OPTIONS,mechlopedia-mechs,mechlopedia-buildings,mechlopedia-vehicles"
 UI_OPTIONS="$UI_OPTIONS,mechlopedia-weapons,mechlopedia-pilots,mechlopedia-history,mainmenu"
 UI_OPTIONS_MCO="$UI_OPTIONS"
 UI_SAVE_LOAD="mainmenu,save+name,missionselection,mainmenu,load+pick,missionselection"
-UI_OPTIONS="$UI_OPTIONS,campaign,mission,options-graphics,options-hotkeys,mission"
+UI_OPTIONS="$UI_OPTIONS,campaign,mission,options-graphics,moreoptions+defaults,options-graphics,options-hotkeys,mission"
 UI_OPTIONS="$UI_OPTIONS,pilotreview,missionselection,$UI_SAVE_LOAD"
 UI_OPTIONS="$UI_OPTIONS,briefing,mechbay,pilotready,mission"
 UI_OPTIONS="$UI_OPTIONS,salvage,promotion+skill,pilotreview,missionselection"

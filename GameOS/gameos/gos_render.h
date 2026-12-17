@@ -27,11 +27,17 @@ bool                is_window_fullscreen    (RenderWindowHandle rw_handle);
 bool                is_mode_supported       (int width, int height, int bpp);
 int                 get_window_display_index(RenderContextHandle ctx_h);
 bool                get_desktop_display_mode(int display_index, int* width, int* height, int* bpp);
+int                 get_num_displays        ();
+const char*         get_display_name        (int display_index);    // "" if unknown
 int                 get_num_display_modes   (int display_index);
 bool                get_display_mode_by_index(int display_index, int mode_index, int* width, int* height, int* bpp);
 
 RenderContextHandle init_render_context     (RenderWindowHandle render_window);
 void                make_current_context    (RenderContextHandle ctx_h);
+// Waits for the display between frames; before the context exists, what it
+// will start with. MC2_VSYNC=0 keeps it off.
+void                set_vsync               (bool on);
+bool                vsync_forced_off        ();
 void                destroy_render_context  (RenderContextHandle rc_handle);
 
 };

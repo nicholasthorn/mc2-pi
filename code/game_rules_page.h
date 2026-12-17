@@ -7,6 +7,7 @@
 #pragma once
 
 #include "game_rules.h"
+#include "slider_notches.h"
 
 #include <algorithm>
 #include <cstddef>
@@ -53,15 +54,12 @@ inline std::string ruleValueText(const Rule& r, long v) {
 // TechBrain levels (2 to 5) are the remaster's own AI, which is not ported.
 constexpr long offeredValues(const Rule& r) { return r.key == "AI" ? kTechBrainFirst : r.hi - r.lo + 1; }
 
-// The sliders stand on notches, so that the arrow keys and a shaky VR pointer
-// land on round values: 25% on the rules page (sliderStep), 5% for the
-// Advanced knobs, whose ranges 25% steps would not take through 100%.
+// The sliders' notches (slider_notches.h): 25% on the rules page (sliderStep),
+// 5% for the Advanced knobs, whose ranges 25% steps would not take through 100%.
 constexpr long pageStep(const Rule& r, bool advanced) { return advanced ? 5 : sliderStep(r); }
-constexpr int notchCount(long lo, long hi, long step) { return static_cast<int>((hi - lo) / step); }
-constexpr int notchOf(long v, long lo, long hi, long step) {
-    return static_cast<int>(std::clamp((v - lo + step / 2) / step, 0L, (hi - lo) / step));
-}
-constexpr long valueAtNotch(int notch, long lo, long step) { return lo + notch * step; }
+using ui::notchCount;
+using ui::notchOf;
+using ui::valueAtNotch;
 
 // BATTLETECH PRESET: the preset's values for the rules on the page that play.
 // The AI, the Advanced knobs and the weapon ranges are the player's, and a

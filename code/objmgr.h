@@ -582,6 +582,12 @@ class GameObjectManager {
 
 extern GameObjectManagerPtr ObjectManager;
 
+// What a cut does to the drawing (ABL setObjectHidden, setObjectLift).
+void setObjectHidden (GameObjectPtr obj, bool hidden);
+void setObjectLift (GameObjectPtr obj, float height);
+float objectLift (GameObjectPtr obj);		// how far above its place it is drawn; 0 for most
+bool allMoversShown (void);					// enemy units drawn without contact
+
 //***************************************************************************
 
 #endif

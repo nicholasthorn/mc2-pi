@@ -112,13 +112,14 @@ done
 ```
 
 In the game, **MODS** on the start menu (where Return to Game is in a
-mission) lists stock and every mod; PLAY saves the choice (`ActiveMod` in
+mission) lists stock and every mod, and the campaigns of the one picked, which
+PLAY can start directly. For another game PLAY saves the choice (`ActiveMod` in
 `options.cfg`) and the app starts again with it, so every start after that
 goes straight to the game played last. Each game keeps its own saves:
 stock in `.mechcommander2/savegame/`, a mod in
 `.mechcommander2/mods/<id>/savegame/`, so Load and the resume save only ever
 see the running game's. `-mod <id>` in `mc2args.txt` still wins over the
-choice; while it is there, MODS shows the list but cannot start another game.
+choice; while it is there, MODS shows the games but cannot start another one.
 A mod folder that is deleted later starts stock, not an error.
 
 Updating the APK never touches `mods/`: the data manifest refuses a path
@@ -188,9 +189,9 @@ What to expect so far:
 
 `MC2_AR_TABLE=1` in `mc2args.txt` puts the battle on a real table, seen
 through the phone's camera (`planning/future-features/AR-TABLETOP.md`; on the
-Quest it is "Tabletop view" in the graphics options, or `MC2_XR_TABLE=1` until
-that is saved). The app asks for the camera at start and needs
-Google Play Services for AR (ARCore), which most recent phones have; without
+Quest it is "Tabletop view" in the options (Graphics, MORE OPTIONS), or
+`MC2_XR_TABLE=1` until that is saved). The app asks for the camera at start
+and needs Google Play Services for AR (ARCore), which most recent phones have; without
 either it plays flat, and `[AR]` lines in `mc2.log` say why.
 
 - Point the phone at a table and move it a little: the battle stands on the

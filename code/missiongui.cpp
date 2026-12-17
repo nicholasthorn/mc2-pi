@@ -1078,7 +1078,7 @@ void MissionInterfaceManager::updateVTol()
 	for (long vtolNum = 0;vtolNum < MAX_TEAMS; vtolNum++)
 	{
 		// update the vtol, if it needs it
-		if ( paintingVtol[vtolNum] && (!bPaused || MPlayer))
+		if ( paintingVtol[vtolNum] && !mission->actionStopped())
 		{
 			if (vehicleID[vtolNum] != 147)		//We are the standard vtol.
 			{
@@ -1302,7 +1302,7 @@ void MissionInterfaceManager::updateVTol()
 				vTol[vtolNum]->update();			//Must update even if not on screen!
 			}
 		}
-		else if (paintingVtol[vtolNum] && bPaused)
+		else if (paintingVtol[vtolNum])
 		{
 			if (vTol[vtolNum])	//Might have been deleted above!!
 			{
@@ -2760,7 +2760,7 @@ int MissionInterfaceManager::handleOrders( TacticalOrder& order)
 int MissionInterfaceManager::scrollUp()
 {
 	float frameFactor = frameLength / baseFrameLength;
-	float scrollFactor = scrollInc / eye->getScaleFactor() * frameFactor;
+	float scrollFactor = scrollInc * prefs.scrollSpeedMult / eye->getScaleFactor() * frameFactor;
 	eye->moveUp(scrollFactor);
 	return 1;
 }
@@ -2768,47 +2768,47 @@ int MissionInterfaceManager::scrollUp()
 int MissionInterfaceManager::scrollDown()
 {
 	float frameFactor = frameLength / baseFrameLength;
-	float scrollFactor = scrollInc / eye->getScaleFactor() * frameFactor;
+	float scrollFactor = scrollInc * prefs.scrollSpeedMult / eye->getScaleFactor() * frameFactor;
 	eye->moveDown(scrollFactor);
 	return 1;
 }
 int MissionInterfaceManager::scrollLeft()
 {
 	float frameFactor = frameLength / baseFrameLength;
-	float scrollFactor = scrollInc / eye->getScaleFactor() * frameFactor;
+	float scrollFactor = scrollInc * prefs.scrollSpeedMult / eye->getScaleFactor() * frameFactor;
 	eye->moveLeft(scrollFactor);
 	return 1;
 }
 int MissionInterfaceManager::scrollRight()
 {
 	float frameFactor = frameLength / baseFrameLength;
-	float scrollFactor = scrollInc / eye->getScaleFactor() * frameFactor;
+	float scrollFactor = scrollInc * prefs.scrollSpeedMult / eye->getScaleFactor() * frameFactor;
 	eye->moveRight(scrollFactor);
 	return 1;
 }
 int MissionInterfaceManager::zoomOut()
 {
 	float frameFactor = frameLength / baseFrameLength;
-	eye->ZoomOut(zoomInc * frameFactor * eye->getScaleFactor());
+	eye->ZoomOut(zoomInc * prefs.zoomSpeedMult * frameFactor * eye->getScaleFactor());
 	return 1;
 }
 int MissionInterfaceManager::zoomIn()
 {
 	float frameFactor = frameLength / baseFrameLength;
-	eye->ZoomIn(zoomInc * frameFactor * eye->getScaleFactor());
+	eye->ZoomIn(zoomInc * prefs.zoomSpeedMult * frameFactor * eye->getScaleFactor());
 	return 1;
 }
 int MissionInterfaceManager::zoomChoiceOut()
 {
 	float frameFactor = frameLength / baseFrameLength;
-	eye->ZoomOut(zoomInc * frameFactor * 5.0f * eye->getScaleFactor());
+	eye->ZoomOut(zoomInc * prefs.zoomSpeedMult * frameFactor * 5.0f * eye->getScaleFactor());
 
 	return 1;
 }
 int MissionInterfaceManager::zoomChoiceIn()
 {
 	float frameFactor = frameLength / baseFrameLength;
-	eye->ZoomIn(zoomInc * frameFactor * 5.0f * eye->getScaleFactor());
+	eye->ZoomIn(zoomInc * prefs.zoomSpeedMult * frameFactor * 5.0f * eye->getScaleFactor());
  	return 1;
 }
 int MissionInterfaceManager::rotateLeft()

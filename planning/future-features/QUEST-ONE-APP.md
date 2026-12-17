@@ -65,6 +65,10 @@ options) stays one file for all games; `transcripts/` stays shared.
 
 ## The picker
 
+(Since 2026-12-17 this list is an ImGui window that also lists each game's
+campaigns: `OPTIONS-AND-PICKER.md`, part 2. The button, the games listed, the
+saved choice and the restart are as below.)
+
 **Where:** the main menu's "Return to Game" button. At the start menu (no
 game to return to: `bDrawBackground`) it does nothing today; there it becomes
 **MODS**, when `mods/` holds at least one game to pick. Opened from a mission

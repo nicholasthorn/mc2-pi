@@ -120,24 +120,42 @@ TEST_CASE("Mechlopedia, main menu from logistics, save and load") {
 	CHECK(uiScreenAction(UiScreen::MechLab, "own", 3) == UiAction::OwnVariant);
 	CHECK(uiScreenAction(UiScreen::MechLab, "accept", 6) == UiAction::LabAccept);
 	CHECK(uiScreenAction(UiScreen::MechBay, "accept", 6) == UiAction::None);
+	CHECK(uiScreenAction(UiScreen::Mission, "play", 4) == UiAction::PlayOut);
+	CHECK(uiScreenAction(UiScreen::Mods, "play", 4) == UiAction::PlayMod);
 	// the tutorials launch from mission selection
 	CHECK(uiRoute(UiScreen::MissionSelection, UiScreen::Mission) == UiAction::Next);
 	CHECK(uiScreenAction(UiScreen::Load, "pick", 4) == UiAction::PickSave);
 }
 
-TEST_CASE("the start menu's MODS list: opened from the main menu, Cancel goes back, play picks a game") {
+TEST_CASE("the start menu's MODS window: opened from the main menu, Cancel goes back, play picks a game") {
 	CHECK(std::strcmp(uiScreenName(UiScreen::Mods), "mods") == 0);
 	CHECK(uiScreenFromName("mods", 4) == UiScreen::Mods);
 	CHECK(uiRoute(UiScreen::MainMenu, UiScreen::Mods) == UiAction::OpenMods);
-	CHECK(uiRoute(UiScreen::Mods, UiScreen::MainMenu) == UiAction::DialogCancel);
-	// PLAY restarts the game: no screen follows it in this run
+	CHECK(uiRoute(UiScreen::Mods, UiScreen::MainMenu) == UiAction::CloseMods);
+	// PLAY for another game restarts the app: no screen follows it in this run
 	CHECK(uiRoute(UiScreen::Mods, UiScreen::CampaignSelect) == UiAction::None);
 	CHECK(uiScreenAction(UiScreen::Mods, "play", 4) == UiAction::PlayMod);
+	// a campaign of the running game starts at once
+	CHECK(uiScreenAction(UiScreen::Mods, "campaign", 8) == UiAction::PickGameCampaign);
+	CHECK(uiRoute(UiScreen::Mods, UiScreen::Mission) == UiAction::PlayCampaign);
+	CHECK(uiRoute(UiScreen::Mods, UiScreen::MissionSelection) == UiAction::PlayCampaign);
 	CHECK(uiScreenAction(UiScreen::CampaignSelect, "play", 4) == UiAction::None);
 	UiSmokeWalk walk;
 	char err[128];
 	CHECK(walk.parse("mainmenu,mods,mainmenu,mods+play", err, sizeof(err)));
 	CHECK(uiScreenAction(UiScreen::Load, "name", 4) == UiAction::None);
+}
+
+TEST_CASE("more options: from the options' graphics tab and back to it") {
+	CHECK(uiScreenFromName("moreoptions", 11) == UiScreen::MoreOptions);
+	CHECK(uiRoute(UiScreen::OptionsGraphics, UiScreen::MoreOptions) == UiAction::OpenMoreOptions);
+	CHECK(uiRoute(UiScreen::MoreOptions, UiScreen::OptionsGraphics) == UiAction::MoreOptionsOk);
+	CHECK(uiRoute(UiScreen::OptionsAudio, UiScreen::MoreOptions) == UiAction::None);
+	CHECK(uiRoute(UiScreen::MoreOptions, UiScreen::OptionsAudio) == UiAction::None);
+	CHECK(uiScreenAction(UiScreen::MoreOptions, "defaults", 8) == UiAction::MoreOptionsDefaults);
+	UiSmokeWalk walk;
+	char err[128];
+	CHECK(walk.parse("mainmenu,options-graphics,moreoptions+defaults,options-graphics,options-audio,mainmenu", err, sizeof(err)));
 }
 
 TEST_CASE("the game rules: from the options' gameplay tab and back to it") {
