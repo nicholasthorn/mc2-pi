@@ -21,8 +21,9 @@
 #   --ui "..."        front-end walks to run, space separated; each is a
 #                     comma-separated list of screens for -uismoke, each
 #                     optionally "<screen>+<action>" (names in
-#                     code/uismokewalk.cpp; "campaign+pick" picks the campaign
-#                     named in MC2_UISMOKE_CAMPAIGN, see walk_campaigns.sh).
+#                     code/uismokewalk.cpp; "campaign+pick" and, in MODS,
+#                     "mods+campaign" pick the campaign named in
+#                     MC2_UISMOKE_CAMPAIGN, see walk_campaigns.sh).
 #                     "" skips them. Default: the three
 #                     walks below (walk 1 for MechCommander Omnitech data
 #                     when the game dir has it)

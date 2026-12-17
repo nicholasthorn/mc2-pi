@@ -821,7 +821,19 @@ again, so these need a person in the headset:
       the old `.mco` app, and one loads. Saving under a new name works;
       saving over a copied one fails until PR #209 is in (adb owns them).
 - [ ] **A launch choice locks the list:** with `-mod omnitech` in
-      `mc2args.txt`, MODS shows the note and PLAY is off.
+      `mc2args.txt`, MODS shows the note once another game is picked, and PLAY
+      is off; Omnitech's own campaigns still start.
+- [ ] **MODS with campaigns** (`OPTIONS-AND-PICKER.md`, PR #301): on the Quest
+      with a controller, on a phone with a finger and on Windows with a mouse,
+      from stock pick Omnitech, then one of its campaigns, PLAY. The app comes
+      back by itself in that campaign, without the intro or the menu, and after
+      it is closed and opened again it starts at Omnitech's menu. The list
+      opens without a long wait, and its lines are easy to hit. Cancel, and a
+      campaign of the running game, which starts at once, work too.
+- [ ] **MODS and the resume save, Quest:** leave Omnitech in a campaign mission
+      with the Meta button and close it, start stock from `options.cfg` (or
+      pick it, if the mission resumes first), then pick an Omnitech campaign:
+      that campaign starts, not the old mission.
 
 ## The ImGui overlay (`REMASTER-ALIGNMENT.md` item 17)
 

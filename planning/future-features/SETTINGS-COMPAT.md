@@ -39,6 +39,7 @@ Taken from theirs, with the MORE OPTIONS window (`OPTIONS-AND-PICKER.md`):
 | `VSync` | 0 off, else on (their 2, "fast", is on here and is kept) | 1 | 2 |
 | `ScrollSpeedMult` | times the mission camera's scroll speed, 0.5 to 3 | 1 | 2 |
 | `ZoomSpeedMult` | times its zoom speed, 0.5 to 3 | 1 | 2 |
+| `StartOnBoot` | the campaign the next start menu starts, once: written by the picker before a restart, then removed | not there | not there |
 
 Theirs only, for features we do not have: `UseUpscaledVideos`,
 `CareerPreview`, `GeneratedDefinitions`,

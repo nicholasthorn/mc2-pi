@@ -174,7 +174,10 @@ UiAction uiRoute(UiScreen from, UiScreen to)
 		break;
 	case UiScreen::Mods:
 		if (to == UiScreen::MainMenu)
-			return UiAction::DialogCancel;
+			return UiAction::CloseMods;
+		// where PLAY leads for a campaign of the running game, as from New Campaign
+		if (to == UiScreen::MissionSelection || to == UiScreen::Mission)
+			return UiAction::PlayCampaign;
 		break;
 	case UiScreen::CampaignSelect:
 		// where OK leads depends on the campaign's first mission: the stock
@@ -291,6 +294,7 @@ const ScreenAction SCREEN_ACTIONS[] = {
 	{ UiScreen::MpParams, "alone", UiAction::MpAlone },
 	{ UiScreen::MpParams, "mechs", UiAction::MpChooseMechs },
 	{ UiScreen::Mods, "play", UiAction::PlayMod },
+	{ UiScreen::Mods, "campaign", UiAction::PickGameCampaign },
 	{ UiScreen::GameRules, "preset", UiAction::RulesPreset },
 	{ UiScreen::GameRules, "advanced", UiAction::RulesAdvanced },
 	{ UiScreen::GameRules, "ranges", UiAction::RulesRanges },

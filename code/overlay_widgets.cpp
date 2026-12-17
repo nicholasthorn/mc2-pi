@@ -73,6 +73,17 @@ bool choiceButton(std::string_view text, bool chosen, float width)
 void beginRows() { ImGui::BeginChild("rows", ImVec2(0.0f, -kFooterHeight), ImGuiChildFlags_NavFlattened); }
 void endRows() { ImGui::EndChild(); }
 
+bool cancelButton()
+{
+    return ImGui::Button("CANCEL", ImVec2(kButtonWidth, kButtonHeight)) || ImGui::IsKeyPressed(ImGuiKey_Escape, false);
+}
+
+bool rightButton(std::string_view text)
+{
+    ImGui::SameLine(ImGui::GetWindowWidth() - ImGui::GetStyle().WindowPadding.x - kButtonWidth);
+    return ImGui::Button(std::string(text).c_str(), ImVec2(kButtonWidth, kButtonHeight));
+}
+
 Footer footer(std::string_view help, std::string_view extra)
 {
     ImGui::BeginChild("help", ImVec2(0.0f, kHelpHeight), ImGuiChildFlags_Borders);
@@ -82,17 +93,15 @@ Footer footer(std::string_view help, std::string_view extra)
     ImGui::EndChild();
 
     const ImVec2 size(kButtonWidth, kButtonHeight);
-    const float right = ImGui::GetWindowWidth() - ImGui::GetStyle().WindowPadding.x;
     Footer pressed = Footer::None;
-    if (ImGui::Button("CANCEL", size) || ImGui::IsKeyPressed(ImGuiKey_Escape, false)) pressed = Footer::Cancel;
+    if (cancelButton()) pressed = Footer::Cancel;
     ImGui::SameLine();
     if (ImGui::Button("DEFAULTS", size)) pressed = Footer::Defaults;
     if (!extra.empty()) {
         ImGui::SameLine();
         if (ImGui::Button(std::string(extra).c_str(), ImVec2(190.0f, size.y))) pressed = Footer::Extra;
     }
-    ImGui::SameLine(right - size.x);
-    if (ImGui::Button("OK", size)) pressed = Footer::Ok;
+    if (rightButton("OK")) pressed = Footer::Ok;
     return pressed;
 }
 

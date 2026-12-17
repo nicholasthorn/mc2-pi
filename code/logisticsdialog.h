@@ -19,8 +19,6 @@ LogisticsDialog.h			: Interface for the LogisticsDialog component.
 #include"alistbox.h"
 #endif
 
-#include"gos_mods.h"
-#include<vector>
 
 //*************************************************************************************************
 
@@ -171,9 +169,6 @@ class LogisticsSaveDialog : public LogisticsDialog
 		virtual void begin();
 		virtual void beginLoad(bool bSkipSaveScan = false);
 		void		 beginCampaign();
-		// the main menu's MODS: the games in mods/ and stock, one picked to
-		// play (getFileName(): its id, "-" for stock; QUEST-ONE-APP.md)
-		void		 beginMods();
 
 		virtual void end();
 		virtual void update();
@@ -198,10 +193,9 @@ class LogisticsSaveDialog : public LogisticsDialog
 
 		EString		selectedName;
 
-		void	initDialog(const char* path, bool bCampaign);
+		void	initDialog(bool bCampaigns);
 		void	updateCampaignMissionInfo();
 		void	setMission( const char* path );
-		void	readCampaignNameFromFile(const char* fileName, char* resultName, long len );
 		bool	isCorrectVersionSaveGame( char *fileName );
 
 
@@ -210,11 +204,6 @@ class LogisticsSaveDialog : public LogisticsDialog
 		bool	bDeletePrompt;
 		bool	bLoad;
 		bool	bCampaign;
-		bool	bMods;
-		std::vector<gosModEntry> modEntries;
-		bool	modPlayable();
-		void	selectGame( int item );
-		void	updateModInfo();
 
 		void updateMissionInfo();
 		aLocalizedListItem templateItem;

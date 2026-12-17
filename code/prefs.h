@@ -65,6 +65,9 @@ public:
 	// the game the main menu's MODS list chose: mods/<id>/, "" for the base
 	// game; read again at start by gos_ModsInit (QUEST-ONE-APP.md)
 	char activeMod[64];
+	// the campaign the next run's start menu is to start, once: the picker's
+	// choice for a game that needed a restart (OPTIONS-AND-PICKER.md)
+	char startOnBoot[128];
 	char unitName[10][256];
 	char playerName[10][256];
 	char ipAddresses[10][24];

@@ -22,7 +22,9 @@ MainMenu.h			: Interface for the MainMenu component.
 #ifndef MC2movie_H
 #include"mc2movie.h"
 #endif
-#include<string_view>
+#include"game_picker.h"
+#include<optional>
+#include<string>
 
 
 class OptionsScreenWrapper;
@@ -82,6 +84,11 @@ class MainMenu: public LogisticsScreen
 
 		static	bool	bDrawMechlopedia;
 
+		// the campaign the next start menu starts, in place of its intro;
+		// takeStartOnBoot, once at startup, gets it from options.cfg
+		static	std::string	bootCampaign;
+		static	void	takeStartOnBoot();
+
 	private:
 		void	closeSaveDialog();
 		friend class UiSmokeDriver;	// -uismoke reads which screen is up
@@ -101,9 +108,11 @@ class MainMenu: public LogisticsScreen
 		bool	bLoad;
 		bool	bLoadSingle;
 		bool	bLoadCampaign;
-		bool	bMods;			// the MODS list is up
 		bool	bModsOffered;	// mods/ holds a game: Return to Game is MODS at the start menu
-		void	chooseGame( std::string_view id );
+		void	openGamePicker();
+		void	play( const mc2::game_picker::Choice& choice );
+		void	restartInto( const mc2::game_picker::Choice& choice );
+		std::optional<mc2::game_picker::Choice>	picked;	// for the next update()
 		bool	promptToDisconnect;
 		bool	bLegal;
 

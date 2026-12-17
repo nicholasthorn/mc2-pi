@@ -1,6 +1,6 @@
 # More options, and the mod and campaign picker
 
-Status: being built. The rest of item 17 of `REMASTER-ALIGNMENT.md`, on the
+Status: built: MORE OPTIONS in #300, the picker in #301. The rest of item 17 of `REMASTER-ALIGNMENT.md`, on the
 ImGui overlay (`GameOS/gameos/gos_overlay.h`, #288), after the GAME RULES
 screen (#291). Two pull requests: the options window, then the picker.
 
@@ -89,7 +89,7 @@ the same picker, extended: the button, `gos_ModEntries`, the saved `ActiveMod`,
 the restart and the saves per mod are #224's and stay. The old list
 (`LogisticsSaveDialog::beginMods`) goes, so there is one picker.
 
-- **Left:** the games: MechCommander 2, then the mods, the running one marked.
+- **Left:** the games: MechCommander 2, then the mods, the running one picked at first.
 - **Right:** the chosen game's description and version, then what to start:
   "Main menu" (chosen at first), or one of that game's campaigns.
 - **PLAY:**
@@ -109,11 +109,16 @@ the restart and the saves per mod are #224's and stay. The old list
 ### Starting a campaign after the restart
 
 `StartOnBoot` in `options.cfg` (the remaster's key name, from when it too
-restarted) holds the campaign's file name. The next run's main menu takes it
-once: clears it, saves, skips the intro and starts the campaign. It is cleared
+restarted) holds the campaign's file name. The next run takes it once, as it
+starts: clears it and saves. Its main menu then skips the intro and starts the
+campaign. It is cleared
 **before** the campaign starts, so one that crashes does not start again every
 time. A name with a path in it is ignored. A campaign that is gone or broken
 leaves the player at the main menu, with the reason in the log.
+
+On the Quest that start does not resume a mission the system closed (the
+resume save): the player has just asked for something else. The save stays for
+the next start, unless a campaign mission is put in the background before that.
 
 ### Which campaigns a game has
 
@@ -122,7 +127,9 @@ The files New Campaign would list if that game were running: the loose
 its dependencies), then those inside the fast files, reading a mod's own copy
 of an archive in place of the stock one. The first layer that has a file names
 it. The title is `CampaignName`, or the string `NameID` (stock's two), or else
-the file name. New Campaign and the picker use one function for this.
+the file name. New Campaign and the picker use one function for this (so New
+Campaign now lists loose files by name, and a campaign file with no title under
+its file name, where it stopped the game).
 
 ### Desktop and Quest
 
