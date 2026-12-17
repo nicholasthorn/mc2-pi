@@ -282,6 +282,41 @@ void execFadeToColor (void)
 
 //*****************************************************************************
 
+void execEndMovieNow (void)
+{
+	//-----------------------------------------------------
+	//	END MOVIE NOW: EndMovieMode without the bars sliding away, which
+	//		holds the player's controls for as long again as they took
+	//		to close: for a cut that gives the view back in one frame.
+	//		PARAMS:	none
+	//		RETURN: NONE
+	//-----------------------------------------------------
+
+	if (eye)
+		eye->endMovieNow();
+}
+
+//*****************************************************************************
+
+void execQuickFade (void)
+{
+	//-----------------------------------------------------
+	//	QUICK FADE: FadeToColor, whose time is whole seconds (the stock
+	//		scripts' shorter ones do nothing, and stay so), in real ones.
+	//		PARAMS:	integer		color
+	//				real		seconds
+	//		RETURN: NONE
+	//-----------------------------------------------------
+
+	const DWORD color = ABLi_popInteger();
+	const float seconds = ABLi_popReal();
+
+	if (eye)
+		eye->fadeToColor(color, seconds);
+}
+
+//*****************************************************************************
+
 void execForceMovieEnd (void)
 {
 	//-----------------------------------------------------

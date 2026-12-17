@@ -126,8 +126,8 @@ are written, in a run with mods, under the top layer's folder
 before.
 
 Directory listings (`FindFirstFile`) are not layered, with one exception:
-the campaign list (`logisticsdialog.cpp`) also lists `data/campaign/` in each
-mod layer (`gos_ModLayerFiles`), so a campaign mod shows up under New Campaign.
+the campaign list (`campaigncatalog.cpp`) also lists `data/campaign/` in each
+mod layer (`gos_ModLayersOf`), so a campaign mod shows up under New Campaign.
 The multiplayer map list, insignia and multiplayer variants show the game
 folder's files only, so a mod cannot add to those lists yet. Files read by
 name are layered.

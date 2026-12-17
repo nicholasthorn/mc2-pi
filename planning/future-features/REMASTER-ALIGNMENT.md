@@ -4,7 +4,7 @@ Status: in progress; the table below is the summary (updated 2026-12-14). Writte
 `ThranduilsRing/mc2-vulkan-remastered` at `c5bc87466` (checked out as
 `../mc2-vulkan-remastered`) against `pi-port`.
 
-## Where it stands (2026-12-14)
+## Where it stands (2026-12-16)
 
 | Item | State | Landed | Open |
 |---|---|---|---|
@@ -19,16 +19,16 @@ Status: in progress; the table below is the summary (updated 2026-12-14). Writte
 | 10 Stuff to glm | G1 to G4, fused multiply-add off (#247), G5a (MLR and gosFX), G5b (the model layer, `tgl` and `msl`), G5c (the actors), G5d (the rest of `mclib` and `code/`) and G6 (the Stuff types deleted) landed | #241, #242, #247, #252, #274, #283, #289, #293, #295, #297 | optional cleanups only (`STUFF-TO-GLM.md`, "Left after G6") |
 | 11 Modernisations | ratchet, gates, logging and all six heap slices landed | #218, #221, #222, #223, #228, #229, #238, #239, #240, #243, #244, #245 | |
 | 12 Tests | landed: five batches, the MC2X map limit fix, the gameplay fixes (seven fixed, difficulty kept) and the capture-or-destroy failure conditions; no bugs left open (`REMASTER-TESTS.md`) | #220, #225, #233, #237, #248, #249, #266 | |
-| 13 File splits | all five splits in review as stacked PRs (`FILE-SPLITS.md`) | | #272, #273, #275, #276, #277 |
+| 13 File splits | landed: all five splits (`FILE-SPLITS.md`) | #272, #273, #275, #276, #277 | |
 | 14 Pure-logic headers | landed (taken as MIT under their `LICENSES.md`) | #232 | |
 | 15 30 Hz tick | not started | | |
-| 16 Battle Value, rules, Magic AI | Magic AI, spec, mech-bay Battle Value, the rules core, the live AI / C-Bill / salvage rules, the saved brain library, pilot skill weight, called shots, damage and weapon ranges landed; the heat knobs need alpha-strike heat (not ported); the GAME RULES screen in review | #230, #231, #235, #250, #264, #269, #282, #286 | |
-| 17 ImGui | the overlay (`gos_overlay`) in review, and the GAME RULES screen on it | | #288, #291 |
+| 16 Battle Value, rules, Magic AI | Magic AI, spec, mech-bay Battle Value, the rules core, the live AI / C-Bill / salvage rules, the saved brain library, pilot skill weight, called shots, damage and weapon ranges landed; the GAME RULES screen landed; the heat knobs need alpha-strike heat (not ported) | #230, #231, #235, #250, #264, #269, #282, #286, #291 | |
+| 17 ImGui | landed: the overlay (`gos_overlay`), GAME RULES, MORE OPTIONS and the MODS window with each game's campaigns (`OPTIONS-AND-PICKER.md`); hardware checks not run | #288, #291, #300, #301 | |
 | 18 KTX2 and glTF | landed: spec (`KTX2-GLTF.md`), the KTX2 reader, cooked KTX2 textures on both renderers (`MOD-TEXTURES.md`) and glTF static props (`MOD-MODELS.md`); hardware checks not run | #299, #302, #305 | |
 | 19 Movies, crash reporter, editors | not started | | |
 
 Related, not a numbered item: one Quest app for stock, Omnitech and MC2X,
-with a MODS picker and saves per mod (#224, open). SDL3 has run on the
+with a MODS picker and saves per mod (#224, landed). SDL3 has run on the
 headset from its branch: four runs passed at the same frame rate as SDL2.
 
 ## Problem
@@ -229,7 +229,7 @@ or layout around it move towards theirs.
     snapshot (`ablmc2`, `controlgui`, `gvehicl`, `group`, `mover`), so their
     fixes apply file for file (M). Our additions (multiplayer, VR, MC2X and
     Omnitech support) move with the code they sit in.
-    *Status: all five split, in review as stacked PRs (merge in order):
+    *Status: all five split and landed:
     `group` #272, `gvehicl` #273, `controlgui` #275, `mover` #276, then
     `ablmc2` #277. Map and rules in `FILE-SPLITS.md`. `[STATEHASH]` unchanged on
     desktop GL and GLES after each.*
@@ -264,9 +264,9 @@ or layout around it move towards theirs.
     first. #235 was its part 1; part 2, the rules core (`options.cfg`
     keys, mod rule files, the save block, the published snapshot), landed
     (#250). Part 3's live rules (AI Magic Enhanced, C-Bill multiplier,
-    salvage) are open (#264), with the brain library recorded in saves
-    after it; the GAME RULES screen is built with item 17's ImGui
-    overlays (decided 2026-12-14).*
+    salvage) landed (#264), then the brain library recorded in saves (#269),
+    pilot skill weight and called shots (#282), damage and weapon ranges
+    (#286), and the GAME RULES screen on item 17's overlay (#291).*
 17. **ImGui overlays** (M): options window, mod and campaign picker, and
     the GAME RULES dialog of item 16; ImGui has a GL3/GLES3 backend.
     *Status: the overlay itself (`GameOS/gameos/gos_overlay.h`): ImGui
@@ -274,7 +274,9 @@ or layout around it move towards theirs.
     last into the interface's frame, which VR shows on its panel, and fed
     from the pointer GameOS already gives the game (mouse, finger or VR
     controller) instead of ImGui's SDL backend. Modal: the game sees no
-    buttons or keys meanwhile. `MC2_OVERLAY_TEST=1` opens a test screen.*
+    buttons or keys meanwhile. `MC2_OVERLAY_TEST=1` opens a test screen.
+    Landed (#288), and the GAME RULES screen on it (#291). The options
+    window and the picker are specced in `OPTIONS-AND-PICKER.md`.*
 18. **KTX2 textures and glTF models** from their content cooker (M to L).
     Their textures are BC-compressed: desktop GL can use them, GLES on the
     Pi and Quest cannot, so mobile needs ASTC or ETC2 cooked separately.

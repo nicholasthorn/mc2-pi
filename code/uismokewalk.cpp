@@ -37,6 +37,7 @@ const char* const SCREEN_NAMES[(int)UiScreen::Count] = {
 	"mp-prefs",
 	"mods",
 	"gamerules",
+	"moreoptions",
 };
 
 bool isOptions(UiScreen s)
@@ -83,6 +84,11 @@ UiAction uiRoute(UiScreen from, UiScreen to)
 		return UiAction::OpenRules;
 	if (from == UiScreen::GameRules)
 		return to == UiScreen::OptionsGameplay ? UiAction::RulesOk : UiAction::None;
+
+	if (from == UiScreen::OptionsGraphics && to == UiScreen::MoreOptions)
+		return UiAction::OpenMoreOptions;
+	if (from == UiScreen::MoreOptions)
+		return to == UiScreen::OptionsGraphics ? UiAction::MoreOptionsOk : UiAction::None;
 
 	if (isOptions(from) && isOptions(to))
 		return (UiAction)((int)UiAction::OptionsTab0 + (int)to - (int)UiScreen::OptionsGraphics);
@@ -168,7 +174,10 @@ UiAction uiRoute(UiScreen from, UiScreen to)
 		break;
 	case UiScreen::Mods:
 		if (to == UiScreen::MainMenu)
-			return UiAction::DialogCancel;
+			return UiAction::CloseMods;
+		// where PLAY leads for a campaign of the running game, as from New Campaign
+		if (to == UiScreen::MissionSelection || to == UiScreen::Mission)
+			return UiAction::PlayCampaign;
 		break;
 	case UiScreen::CampaignSelect:
 		// where OK leads depends on the campaign's first mission: the stock
@@ -279,15 +288,18 @@ const ScreenAction SCREEN_ACTIONS[] = {
 	{ UiScreen::MpBrowser, "pause", UiAction::MpPause },
 	{ UiScreen::MpParams, "pause", UiAction::MpPause },
 	{ UiScreen::Mission, "pause", UiAction::MpPause },
+	{ UiScreen::Mission, "play", UiAction::PlayOut },
 	{ UiScreen::MpPrefs, "name", UiAction::MpPrefsName },
 	{ UiScreen::MpPrefs, "colour", UiAction::MpPrefsColour },
 	{ UiScreen::MpParams, "others", UiAction::MpOthers },
 	{ UiScreen::MpParams, "alone", UiAction::MpAlone },
 	{ UiScreen::MpParams, "mechs", UiAction::MpChooseMechs },
 	{ UiScreen::Mods, "play", UiAction::PlayMod },
+	{ UiScreen::Mods, "campaign", UiAction::PickGameCampaign },
 	{ UiScreen::GameRules, "preset", UiAction::RulesPreset },
 	{ UiScreen::GameRules, "advanced", UiAction::RulesAdvanced },
 	{ UiScreen::GameRules, "ranges", UiAction::RulesRanges },
+	{ UiScreen::MoreOptions, "defaults", UiAction::MoreOptionsDefaults },
 };
 
 } // namespace

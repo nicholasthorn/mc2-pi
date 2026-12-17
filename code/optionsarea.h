@@ -19,6 +19,7 @@ OptionsArea.h			: Interface for the OptionsArea component.
 #include"alistbox.h"
 #include"attributemeter.h"
 #include"game_rules.h"
+#include"more_options.h"
 
 class aButton;
 
@@ -112,6 +113,7 @@ public:
     } ResModes;
 
     OptionsGraphics();
+	virtual ~OptionsGraphics();
 
 	void init(long xOffset, long yOffset);
 	virtual void render();
@@ -122,6 +124,9 @@ public:
 
 	virtual int		handleMessage( unsigned long message, unsigned long fromWho );
 
+	// MORE OPTIONS (moreoptionsscreen.h); false without its button
+	bool openMoreOptions();
+
 private:
 	aDropList		resolutionList;
 	aDropList		cardList;
@@ -131,9 +136,11 @@ private:
     char            **resolutionModesStr;
     int             numResolutionModes;
 
-	//the Quest: "Tabletop view", a check box the layout has no place for
-	aAnimButton		tabletopButton;
-	bool			hasTabletopButton;
+	// MORE OPTIONS, a button the layout does not have, and what its window
+	// edits: kept with the other settings here when the options are accepted
+	aAnimButton		moreButton;
+	bool			hasMoreButton;
+	mc2::more_options::Settings	moreOptions;
 
 };
 

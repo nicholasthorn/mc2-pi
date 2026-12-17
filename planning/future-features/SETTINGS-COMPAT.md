@@ -32,10 +32,19 @@ Ours only, no counterpart in theirs (kept):
 | `DisplayNumber` | the monitor a full-screen game opens on |
 | `VRTabletop` | the VR table-top view on the Quest |
 
+Taken from theirs, with the MORE OPTIONS window (`OPTIONS-AND-PICKER.md`):
+
+| Key | What | Default here | Theirs |
+|---|---|---|---|
+| `VSync` | 0 off, else on (their 2, "fast", is on here and is kept) | 1 | 2 |
+| `ScrollSpeedMult` | times the mission camera's scroll speed, 0.5 to 3 | 1 | 2 |
+| `ZoomSpeedMult` | times its zoom speed, 0.5 to 3 | 1 | 2 |
+| `StartOnBoot` | the campaign the next start menu starts, once: written by the picker before a restart, then removed | not there | not there |
+
 Theirs only, for features we do not have: `UseUpscaledVideos`,
-`CareerPreview`, `ScrollSpeedMult`, `ZoomSpeedMult`, `GeneratedDefinitions`,
+`CareerPreview`, `GeneratedDefinitions`,
 `ModDeps`, every render option in `Gates/render_options.h` (`FrameRateLimit`,
-`VSync`, `BackgroundMode`, `ShadowQuality`, `SpatialAA`, ... 71 keys) and
+`BackgroundMode`, `ShadowQuality`, `SpatialAA`, ... 70 keys) and
 the game rules as `GameRules<Key>`. They are for when the feature comes over;
 each should then keep their key.
 
@@ -52,11 +61,9 @@ rules come with item 14 (their pure-logic headers) and item 16 (the dialog).
 
 ## Same setting, not yet the same place
 
-- **Vertical sync.** Ours is the environment switch `MC2_VSYNC=0` (off; on by
-  default). Theirs is the `options.cfg` key `VSync` (0 off, 1 on, 2 fast,
-  the default) and the same `MC2_VSYNC` switch. Taking their key would be a
-  new setting rather than a rename; if wanted: read `VSync` (0 off, 1 or 2
-  on), with `MC2_VSYNC=0` still forcing it off.
+- **Vertical sync.** Both read the `options.cfg` key `VSync` (above). Ours
+  also has the environment switch `MC2_VSYNC=0`, which forces it off whatever
+  the key says; theirs has the same switch.
 - **Environment switches.** Of our `MC2_*` switches, only `MC2_VSYNC` and
   `MC2_SHADER_HOT_RELOAD` are in their gate table (`Gates/gate_table.json`,
   501 names), with the same meaning. The rest are ours alone (VR and XR,

@@ -2073,7 +2073,7 @@ bool Mech3DAppearance::recalcBounds (void)
 				Distance = glm::normalize(Distance);
 				
 				float cosine = glm::dot(Distance, eye->getLookVector());
- 				if ((cosine > eye->cosHalfFOV) || eye->drawsAll())
+ 				if ((cosine > eye->cosHalfFOV) || eye->drawsAll(position))
 					inView = true;
 				else
 					inView = false;
@@ -2109,7 +2109,7 @@ bool Mech3DAppearance::recalcBounds (void)
 			lowerRight.x += (mechType->boundsLowerRightX * eye->getScaleFactor());
 			lowerRight.y += (mechType->boundsLowerRightY * eye->getScaleFactor());
 
-			if (eye->drawsAll() || ((lowerRight.x >= 0) && (lowerRight.y >= 0) &&
+			if (eye->drawsAll(position) || ((lowerRight.x >= 0) && (lowerRight.y >= 0) &&
 				(upperLeft.x <= eye->getScreenResX()) &&
 				(upperLeft.y <= eye->getScreenResY())))
 			{
@@ -2205,7 +2205,7 @@ bool Mech3DAppearance::recalcBounds (void)
 				lowerRight.x = maxX;
 				lowerRight.y = maxY;
 				
-				if (eye->drawsAll() || ((lowerRight.x >= 0) && (lowerRight.y >= 0) &&
+				if (eye->drawsAll(position) || ((lowerRight.x >= 0) && (lowerRight.y >= 0) &&
 					(upperLeft.x <= eye->getScreenResX()) &&
 					(upperLeft.y <= eye->getScreenResY())))
 				{

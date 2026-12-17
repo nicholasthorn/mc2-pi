@@ -352,6 +352,10 @@ set(SOURCES
     "code/mpparameterscreen.cpp"
     "code/mpsetuparea.cpp"
     "code/gamerulesscreen.cpp"
+    "code/moreoptionsscreen.cpp"
+    "code/campaigncatalog.cpp"
+    "code/gamepickerscreen.cpp"
+    "code/overlay_widgets.cpp"
     "code/optionsarea.cpp"
     "code/optionsscreenwrapper.cpp"
     "code/pausewindow.cpp"
@@ -434,7 +438,7 @@ endif()
 if(MC2_STRICT_WARNINGS)
     set_source_files_properties(code/benchscenario.cpp code/typename.cpp code/campaignglobals.cpp code/campaignstart.cpp
         PROPERTIES COMPILE_OPTIONS "${MC2_STRICT_WARNINGS};-Wno-unknown-pragmas")
-    set_source_files_properties(code/uismokewalk.cpp code/gamerulesscreen.cpp code/netwire.cpp code/netsession.cpp code/netlan.cpp code/netlobby.cpp code/netrules.cpp code/netforce.cpp code/iconsheet.cpp code/forcegroupcycle.cpp code/briefingpanes.cpp code/msglines.cpp code/formation.cpp code/mc2xsupport.cpp code/missaim.cpp code/battle_value.cpp
+    set_source_files_properties(code/uismokewalk.cpp code/gamerulesscreen.cpp code/moreoptionsscreen.cpp code/gamepickerscreen.cpp code/overlay_widgets.cpp code/netwire.cpp code/netsession.cpp code/netlan.cpp code/netlobby.cpp code/netrules.cpp code/netforce.cpp code/iconsheet.cpp code/forcegroupcycle.cpp code/briefingpanes.cpp code/msglines.cpp code/formation.cpp code/mc2xsupport.cpp code/missaim.cpp code/battle_value.cpp
         PROPERTIES COMPILE_OPTIONS "${MC2_STRICT_WARNINGS}")
     # uismokedriver.cpp is game glue (like benchdirector.cpp) but new code, as is
     # ondisksizes.cpp (compile-time size checks over the game's structs):
@@ -445,7 +449,7 @@ if(MC2_STRICT_WARNINGS)
     foreach(_dir GameOS/include GameOS/gameos mclib gui code netlib thirdparty)
         list(APPEND _mc2_legacy_isystem "-isystem" "${CMAKE_CURRENT_SOURCE_DIR}/${_dir}")
     endforeach()
-    set_source_files_properties(code/uismokedriver.cpp code/ondisksizes.cpp code/mechtypefit.cpp code/pilotname.cpp code/mc2xunits.cpp
+    set_source_files_properties(code/uismokedriver.cpp code/campaigncatalog.cpp code/ondisksizes.cpp code/mechtypefit.cpp code/pilotname.cpp code/mc2xunits.cpp
         PROPERTIES COMPILE_OPTIONS
         "${MC2_STRICT_WARNINGS};-Wno-unknown-pragmas;${_mc2_legacy_isystem}")
 endif()

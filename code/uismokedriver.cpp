@@ -16,6 +16,8 @@
 #include <optionsscreenwrapper.h>
 #include <optionsarea.h>
 #include <gamerulesscreen.h>
+#include <moreoptionsscreen.h>
+#include <gamepickerscreen.h>
 #include <logisticsdialog.h>
 #include <missionselectionscreen.h>
 #include <missionbriefingscreen.h>
@@ -59,6 +61,7 @@ long g_frames = 0;
 std::chrono::steady_clock::time_point g_last;	// previous update()
 UiScreen g_from = UiScreen::Unknown;	// the screen the last action left
 bool g_labAccept = false;	// mechlab+accept: leave the mech lab by Accept
+bool g_playOut = false;		// mission+play: the mission's own script ends it
 UiAction g_retry = UiAction::None;	// a step that waits on another player: tried each frame, with the walk held
 float g_retryWaited = 0.0f;
 bool g_sawHostGone = false;
@@ -143,6 +146,8 @@ UiScreen UiSmokeDriver::optionsTab(OptionsXScreen* options)
 		return UiScreen::Unknown;
 	if (game_rules_screen::isOpen())
 		return UiScreen::GameRules;	// over its Gameplay tab
+	if (more_options_screen::isOpen())
+		return UiScreen::MoreOptions;	// over its Graphics tab
 	return (UiScreen)((int)UiScreen::OptionsGraphics + options->curTab);
 }
 
@@ -172,29 +177,29 @@ const char* UiSmokeDriver::pickCampaign(const char* fileName)
 	return NULL;
 }
 
-// Picks a game in the MODS list, as a click would, and presses PLAY: the
-// first game that is not the running one ("-" is stock). The
-// game then saves the choice (not in a walk: CPrefs::save writes nothing)
-// and quits to start again, which update() reports as the walk's end.
+// The campaign smoke runs name in the environment: a walk cannot carry its
+// file name ("mercenarys star"). Empty when they do not.
+static std::string campaignOfRun()
+{
+	const char* name = mc2::gate::raw<"MC2_UISMOKE_CAMPAIGN">();
+	return name ? name : "";
+}
+
+// Picks the first game in the MODS window that is not the running one, and
+// presses PLAY. The game then saves the choice (not in a walk: CPrefs::save
+// writes nothing) and quits to start again, which update() reports as the
+// walk's end.
 const char* UiSmokeDriver::pickMod()
 {
-	LogisticsSaveDialog* dialog = LogisticsSaveDialog::instance();
-	if (!dialog || !dialog->bMods)
+	if (!game_picker_screen::isOpen())
 		return "screen is gone";
-	const char* running = *gos_ActiveModId() ? gos_ActiveModId() : "-";
-	aListBox& list = dialog->gameListBox;
-	long found = -1;
-	for (long i = 0; i < list.GetItemCount() && found < 0; i++) {
-		const char* hidden = static_cast<aLocalizedListItem*>(list.GetItem(i))->getHiddenText();
-		if (0 != S_stricmp(hidden, running))
-			found = i;
+	for (const gosModEntry& game : game_picker_screen::games()) {
+		if (game.id == gos_ActiveModId())
+			continue;
+		game_picker_screen::pickGame(game.id);
+		return game_picker_screen::play() ? NULL : "the game cannot be played from here";
 	}
-	if (found < 0)
-		return "no such game in the list";
-	dialog->selectGame(static_cast<int>(found));
-	if (!dialog->modPlayable())
-		return "the game cannot be played from here";
-	return pressButton(dialog, LogisticsScreen::YES);
+	return "no such game in the list";
 }
 
 // Picks a variant in the mech lab's list, as a click would: its update() swaps
@@ -269,6 +274,8 @@ UiScreen UiSmokeDriver::currentScreen()
 		if (menu->bDrawBackground && !menu->introOver)
 			return UiScreen::Unknown;	// the intro animation still plays
 
+		if (game_picker_screen::isOpen())
+			return UiScreen::Mods;
 		if (menu->bOptions)
 			return optionsTab(optionsScreen(menu));
 		if (MainMenu::bDrawMechlopedia) {
@@ -280,7 +287,7 @@ UiScreen UiSmokeDriver::currentScreen()
 				return UiScreen::Unknown;
 			return (UiScreen)((int)UiScreen::MechlopediaMechs + pedia->currentScreen);
 		}
-		if (menu->bLoadCampaign || menu->bSave || menu->bLoad || menu->bMods) {
+		if (menu->bLoadCampaign || menu->bSave || menu->bLoad) {
 			// one dialog, three uses
 			LogisticsSaveDialog* dialog = LogisticsSaveDialog::instance();
 			if (!menu->endAnim.isDone() || !dialog || dialog->isDone()
@@ -288,8 +295,7 @@ UiScreen UiSmokeDriver::currentScreen()
 					|| dialog->bPromptOverwrite || dialog->bDeletePrompt)
 				return UiScreen::Unknown;
 			return menu->bSave ? UiScreen::Save
-					: menu->bLoad ? UiScreen::Load
-					: menu->bMods ? UiScreen::Mods : UiScreen::CampaignSelect;
+					: menu->bLoad ? UiScreen::Load : UiScreen::CampaignSelect;
 		}
 		if (menu->bLoadSingle) {
 			if (!menu->endAnim.isDone() || menu->singleLoadDlg.isDone()
@@ -546,6 +552,14 @@ const char* UiSmokeDriver::press(UiAction action)
 		return pressButton(menu, MM_MSG_RETURN_TO_GAME);
 	case UiAction::PlayMod:
 		return pickMod();
+	case UiAction::PickGameCampaign:
+		return game_picker_screen::pickCampaign(campaignOfRun()) ? NULL
+				: "the running game has no campaign MC2_UISMOKE_CAMPAIGN names";
+	case UiAction::PlayCampaign:
+		return game_picker_screen::play() ? NULL : "PLAY is off";
+	case UiAction::CloseMods:
+		game_picker_screen::close();
+		return NULL;
 	case UiAction::OpenRules: {
 		OptionsGamePlay* tab = options ? dynamic_cast<OptionsGamePlay*>(options->tabAreas[2]) : NULL;
 		if (!tab)
@@ -563,6 +577,18 @@ const char* UiSmokeDriver::press(UiAction action)
 		return NULL;
 	case UiAction::RulesRanges:
 		game_rules_screen::press(game_rules_screen::Button::TabRanges);
+		return NULL;
+	case UiAction::OpenMoreOptions: {
+		OptionsGraphics* tab = options ? dynamic_cast<OptionsGraphics*>(options->tabAreas[0]) : NULL;
+		if (!tab)
+			return "screen is gone";
+		return tab->openMoreOptions() ? NULL : "this Graphics tab has no MORE OPTIONS button";
+	}
+	case UiAction::MoreOptionsOk:
+		more_options_screen::press(more_options_screen::Button::Ok);
+		return NULL;
+	case UiAction::MoreOptionsDefaults:
+		more_options_screen::press(more_options_screen::Button::Defaults);
 		return NULL;
 	case UiAction::OpenSave:
 		// savePath is the player's config unless smoke.sh made a throwaway one
@@ -582,6 +608,12 @@ const char* UiSmokeDriver::press(UiAction action)
 		// (campaignOver() only turns true once the win is counted)
 		if (LogisticsData::instance->isLastMission())
 			return "the campaign's last mission shows no results";
+		// mission+play: its script ends it, the last cut and all
+		// (MC2_UISMOKE_TIMEOUT is how long that may take)
+		if (g_playOut) {
+			g_playOut = false;
+			return NULL;
+		}
 		scenarioResult = mis_PLAYER_WIN_BIG;	// what Mission::update's win cheat sets
 		return NULL;
 	case UiAction::SalvageDone:
@@ -695,12 +727,10 @@ const char* UiSmokeDriver::press(UiAction action)
 	case UiAction::PickTutorial:
 		return pickCampaign("tutorial");
 	case UiAction::PickCampaign: {
-		// a walk cannot carry a campaign's file name ("mercenarys star"):
-		// smoke runs name it in the environment
-		const char* name = mc2::gate::raw<"MC2_UISMOKE_CAMPAIGN">();
-		if (!name || !*name)
+		const std::string name = campaignOfRun();
+		if (name.empty())
 			return "campaign+pick needs MC2_UISMOKE_CAMPAIGN (a campaign's file name)";
-		return pickCampaign(name);
+		return pickCampaign(name.c_str());
 	}
 	case UiAction::SwapVariant:
 		return pickVariant(screen, true);
@@ -708,6 +738,9 @@ const char* UiSmokeDriver::press(UiAction action)
 		return pickVariant(screen, false);
 	case UiAction::LabAccept:
 		g_labAccept = true;
+		return NULL;
+	case UiAction::PlayOut:
+		g_playOut = true;
 		return NULL;
 	case UiAction::None:
 		break;
@@ -722,7 +755,7 @@ void UiSmokeDriver::update()
 		return;
 
 	char line[256];
-	// the MODS list's PLAY: the list closes, then the game quits to start
+	// the MODS window's PLAY: it closes, then the game quits to start
 	// again (QUEST-ONE-APP.md); that ends the walk
 	if (gos_RestartRequested()) {
 		const std::string done = "done: " + std::to_string(g_walk.numSteps()) + " screens in " +
@@ -759,7 +792,7 @@ void UiSmokeDriver::update()
 	if (g_playWaited >= 0.0f) {
 		g_playWaited += dt;
 		if (g_playWaited > g_walk.timeoutSeconds)
-			finish("FAIL: PLAY in the MODS list did not restart the game", true);
+			finish("FAIL: PLAY in the MODS window did not restart the game", true);
 		return;
 	}
 	if (g_retry != UiAction::None) {
@@ -805,7 +838,7 @@ void UiSmokeDriver::update()
 				printf("[ACTION] %s+%s\n", uiScreenName(r.screen), uiActionName(r.action));
 				fflush(stdout);
 				if (r.action == UiAction::PlayMod)
-					g_playWaited = 0.0f;	// the list goes: wait for the restart, not the walk
+					g_playWaited = 0.0f;	// the window goes: wait for the restart, not the walk
 			}
 		} else if (const char* why = (g_retryWaited = 0.0f, press(r.action))) {
 			if (why == NOT_YET) {

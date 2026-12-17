@@ -40,6 +40,7 @@ CPrefs originalSettings;
 #include"logisticsdata.h"
 #include"brain_library.h"
 #include"gamerulesscreen.h"
+#include"moreoptionsscreen.h"
 #include"gos_overlay.h"
 #include"weapon_ranges.h"
 
@@ -59,7 +60,7 @@ extern SoundSystem *sndSystem;
 #define MSG_LOCAL_SHADOWS	306
 #define MSG_ASYNC_MOUSE		307
 #define MSG_HARDWARE_RASTERIZER 308
-#define MSG_VR_TABLETOP 320	// not in the layout: past MSG_TAB
+#define MSG_MORE_OPTIONS 321	// not in the layout
 #define MSG_RESET	309
 
 #define MSG_GREEN	400
@@ -98,6 +99,25 @@ OptionsXScreen::OptionsXScreen()
 	for ( int i = 0; i < 4; i++ )
 		tabAreas[i] = NULL;
 	bShowWarning = 0;
+}
+
+// A button the 2001 layouts do not have: a copy of the tab's Default button,
+// moved by so many of its widths and heights, a little apart. The stock,
+// Omnitech and MC2X layouts leave the places beside it free. false when
+// the tab has no Default button.
+static bool addButton( LogisticsScreen& tab, aAnimButton& button, int id, int across, int down,
+	std::string_view text, std::string_view help, std::string_view helpKey )
+{
+	const aAnimButton* pDefault = static_cast<aAnimButton*>( tab.getButton( MSG_RESET ) );
+	if ( !pDefault )
+		return false;
+	button = *pDefault;
+	button.setParent( &tab );
+	button.setID( id );
+	button.setText( std::string( text ).c_str() );
+	button.setHelpID( static_cast<int>( addRuntimeString( std::string( help ).c_str(), std::string( helpKey ).c_str() ) ) );
+	button.move( across * ( pDefault->width() + 8 ), down * ( pDefault->height() + 8 ) );
+	return true;
 }
 
 OptionsXScreen::~OptionsXScreen()
@@ -274,12 +294,17 @@ int	OptionsXScreen::handleMessage( unsigned long message, unsigned long who)
 				int oldResX = prefs.resolutionX;
 				int oldResY = prefs.resolutionY;
 				int oldDepth = prefs.bitDepth;
+				const bool oldFullScreen = prefs.fullScreen;
 				for ( int i = 0; i < 4; i++ )
 					tabAreas[i]->end();
 
 				prefs.save();
 				prefs.applyPrefs(0);
 				LoadScreenWrapper::changeRes();
+				// at once, not at the next screen that sets the mode
+				if ( prefs.fullScreen != oldFullScreen )
+					gos_SetScreenMode( Environment.screenWidth, Environment.screenHeight, 32, 0, false, false, false,
+						prefs.fullScreen, 0, !prefs.fullScreen );
 
 				int newResX = prefs.resolutionX;
 				int newResY = prefs.resolutionY;
@@ -378,7 +403,33 @@ OptionsGraphics::OptionsGraphics()
     resolutionModesStr = NULL;
     numResolutionModes = 0;
     bExpanded = 0;
-    hasTabletopButton = false;
+    hasMoreButton = false;
+}
+
+OptionsGraphics::~OptionsGraphics()
+{
+	// it would give its answer to this
+	more_options_screen::close();
+}
+
+bool OptionsGraphics::openMoreOptions()
+{
+	if ( !hasMoreButton )
+		return false;
+
+	more_options_screen::Setup setup;
+	setup.settings = moreOptions;
+	setup.defaults = originalSettings.moreOptions();
+	setup.device.desktopWindow = gos_HasDesktopWindow();
+	setup.device.headset = gos_VRHeadset();
+	setup.device.tabletop = gos_VRTabletopAvailable();
+	setup.device.vsyncForcedOff = gos_VSyncForcedOff();
+	const int monitors = gos_GetNumDisplays();
+	for ( int i = 0; i < monitors; i++ )
+		setup.device.monitors.emplace_back( gos_GetDisplayName( i ) );
+	more_options_screen::open( setup, []( void* user, const mc2::more_options::Settings& chosen )
+		{ static_cast<OptionsGraphics*>( user )->moreOptions = chosen; }, this );
+	return true;
 }
 
 void OptionsGraphics::init(long xOffset, long yOffset)
@@ -527,27 +578,9 @@ void OptionsGraphics::init(long xOffset, long yOffset)
 
 	helpTextArrayID = 1;
 
-	//the Quest: "Tabletop view", a copy of the hardware rasterizer's check
-	//box in the free row under it, with its own text (the string table has
-	//none for it)
-	hasTabletopButton = false;
-	if ( gos_VRTabletopAvailable() )
-	{
-		for ( int i = 0; i < buttonCount; i++ )
-		{
-			if ( buttons[i].getID() != MSG_HARDWARE_RASTERIZER )
-				continue;
-			tabletopButton = buttons[i];
-			tabletopButton.setID( MSG_VR_TABLETOP );
-			tabletopButton.setText( (int)addRuntimeString( "Tabletop view (the battle on a table in the room)", "options:vr-tabletop" ) );
-			//its own help, not the rasterizer's it was copied with
-			tabletopButton.setHelpID( (int)addRuntimeString( "Shows the battle on a real table in the room, "
-				"seen through the headset's cameras, instead of all round you.", "options:vr-tabletop-help" ) );
-			tabletopButton.move( 0, 30 );
-			hasTabletopButton = true;
-			break;
-		}
-	}
+	// left of the Default button
+	hasMoreButton = addButton( *this, moreButton, MSG_MORE_OPTIONS, -1, 0, "MORE OPTIONS",
+		"View distance, camera speed, full screen and vertical sync.", "options:more-options-help" );
 
 
 
@@ -558,6 +591,8 @@ int		OptionsGraphics::handleMessage( unsigned long message, unsigned long fromWh
 {
 	if ( fromWho == MSG_RESET )
 		reset(originalSettings);
+	else if ( fromWho == MSG_MORE_OPTIONS )
+		openMoreOptions();
 
 	return 1;
 }
@@ -567,8 +602,8 @@ void OptionsGraphics::render()
 
 	LogisticsScreen::render();
 
-	if ( hasTabletopButton )
-		tabletopButton.render();
+	if ( hasMoreButton )
+		moreButton.render();
 
 	resolutionList.render();
 	
@@ -593,8 +628,8 @@ void OptionsGraphics::update()
 		if ( !bExpanded )
 		{
 			LogisticsScreen::update();
-			if ( hasTabletopButton )
-				tabletopButton.update();
+			if ( hasMoreButton )
+				moreButton.update();
 		}
 
 		if ( userInput->leftMouseReleased() )
@@ -624,10 +659,12 @@ void OptionsGraphics::begin()
 {
 	helpTextArrayID = 1;
 	reset(prefs);
+	moreOptions = prefs.moreOptions();
 
 }
 void OptionsGraphics::end()
 {
+	prefs.setMoreOptions( moreOptions );
 	prefs.useWaterInterestTexture = getButton( MSG_TERRAIN_DETAIL )->isPressed(  );
 
 	prefs.pilotVideos = getButton( MSG_PILOT_VIDS )->isPressed();
@@ -637,8 +674,6 @@ void OptionsGraphics::end()
 	prefs.useLocalShadows = getButton( MSG_LOCAL_SHADOWS )->isPressed();
 	prefs.asyncMouse = getButton( MSG_ASYNC_MOUSE )->isPressed();
 	prefs.renderer = getButton( MSG_HARDWARE_RASTERIZER )->isPressed() ? 0 : 3;
-	if ( hasTabletopButton )
-		prefs.vrTabletop = tabletopButton.isPressed();
 
 	int sel = resolutionList.GetSelectedItem();
 	if ( sel > -1 && sel < numResolutionModes )	// an empty list still reports item 0
@@ -724,8 +759,6 @@ void OptionsGraphics::reset(const CPrefs& newPrefs)
 	getButton( MSG_LOCAL_SHADOWS )->press( newPrefs.useLocalShadows );
 	getButton( MSG_ASYNC_MOUSE )->press( newPrefs.asyncMouse );
 	getButton( MSG_HARDWARE_RASTERIZER )->press( (newPrefs.renderer != 3) );
-	if ( hasTabletopButton )
-		tabletopButton.press( newPrefs.vrTabletop );
 
     // find index of mode
     int index = -1;
@@ -929,19 +962,11 @@ void OptionsGamePlay::init(long xOffset, long yOffset, bool campaign)
 
 	helpTextArrayID = 2;
 
-	// GAME RULES: a copy of the Default button, above it
+	// above the Default button
 	bCampaignRules = campaign && LogisticsData::instance;
-	const aAnimButton* pDefault = static_cast<aAnimButton*>( getButton( MSG_RESET ) );
-	bRulesOffered = pDefault && !MPlayer && !( mission && strlen( mission->getMissionFileName() ) );
-	if ( bRulesOffered )
-	{
-		rulesButton = *pDefault;
-		rulesButton.setParent( this );
-		rulesButton.setID( MSG_GAME_RULES );
-		rulesButton.setText( "GAME RULES" );
-		rulesButton.setHelpID( (int)addRuntimeString( "The AI, the to-hit rules, pay, damage and weapon ranges.", "options:game-rules-help" ) );
-		rulesButton.move( 0, -( pDefault->height() + 8 ) );
-	}
+	bRulesOffered = !MPlayer && !( mission && strlen( mission->getMissionFileName() ) )
+		&& addButton( *this, rulesButton, MSG_GAME_RULES, 0, -1, "GAME RULES",
+			"The AI, the to-hit rules, pay, damage and weapon ranges.", "options:game-rules-help" );
 }
 
 int		OptionsGamePlay::handleMessage( unsigned long message, unsigned long fromWho )

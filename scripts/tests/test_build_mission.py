@@ -711,7 +711,7 @@ class Cutscenes(unittest.TestCase):
         self.assertIn('playWave("t1_intro", 0);', self.block(s, 'if (isVR) then').split('else')[1])
         # the end, by time or by the player's Escape, puts the view back
         end = self.block(s, 'if ((cutE >= 6.000) or (forceMovieEnd == 1)) then')
-        self.assertLess(end.index('setCameraPosition(cutView);'), end.index('EndMovieMode;'))
+        self.assertLess(end.index('setCameraPosition(cutView);'), end.index('endMovieNow;'))
         for line in ('setCameraRotation(cutRot);', 'setCameraZoom(cutFov);', 'cutPlaying = 0;', 'cutDone1 = 1;'):
             self.assertIn(line, end)
 
@@ -770,7 +770,7 @@ class Cutscenes(unittest.TestCase):
         back = self.block(vr, 'if (cutVR == 3) then')
         self.assertLess(back.index('setCameraPosition(cutView);'), back.index('fadeToColor(0, 1.0);'))
         done = back[back.index('cutVR = 4;'):]
-        self.assertLess(done.index('EndMovieMode;'), done.index('cutDone1 = 1;'))
+        self.assertLess(done.index('endMovieNow;'), done.index('cutDone1 = 1;'))
         self.assertIn('cutVR = 0;', done)
         self.assertNotIn(' and ', vr)
 
@@ -861,8 +861,8 @@ class Cutscenes(unittest.TestCase):
         self.assertIn('u = cutE / 6.000;', play)
         # straight lines, not eased, so a cut of several keys keeps its pace
         self.assertNotIn('3.0 - 2.0 * u', play)
-        # EndMovieMode turns the cinematic camera off, after the view is back
-        self.assertLess(play.index('setCameraZoom(cutFov);'), play.index('EndMovieMode;'))
+        # endMovieNow turns the cinematic camera off, after the view is back
+        self.assertLess(play.index('setCameraZoom(cutFov);'), play.index('endMovieNow;'))
 
     def test_a_staged_shot_goes_key_to_key_then_holds(self):
         play = self.block(self.script(self.STAGED), 'if (cutPlaying == 1) then')
@@ -977,7 +977,8 @@ class Cutscenes(unittest.TestCase):
         cases = [('shots = []', 'shots'),
                  ('look = { at = [0, 0] }\nshots = [%s]' % look, 'shots'),
                  ('shots = [%s, { voice = "x" }]' % look, 'shot 2'),
-                 ('shots = [%s, { look = { at = [0, 0] }, voice = "x" }]' % look, 'not voice'),
+                 ('shots = [%s, { look = { at = [0, 0] }, voice = "x y" }]' % look, 'wav name'),
+                 ('shots = [%s, { look = { at = [0, 0] }, music = 1 }]' % look, 'not music'),
                  ('shots = [{ fly_in = { over = [0, 0] } }, %s]' % look, 'last'),
                  ('shots = [%s, { look = { at = "nowhere" } }]' % look, 'shot 2'),
                  ('vr_join = "wipe"\nshots = [%s]' % look, 'vr_join')]
@@ -992,6 +993,150 @@ class Cutscenes(unittest.TestCase):
             self.t.build(SPEC.replace('id = "hangar"', 'id = "win"', 1))
         self.assertIn('moment', str(cm.exception))
 
+
+class DirectedCuts(unittest.TestCase):
+    """Cuts whose shots follow a unit, meet an enemy or lift a ship off
+    (planning/future-features/INGAME-CUTSCENES.md, "Directed cuts")."""
+
+    BASE = SPEC.replace('side = "player"\nunit', 'side = "player"\nid = "boss"\nunit', 1)
+    KEYS = 'seconds = 3, keys = [{ t = 0, h = 20, tilt = -5, yaw = 30, dist = 90 }]'
+    SHIP = '[[building]]\nid = "ship"\ntype = 627\nat = [-1024, -800]\n\n'
+    LIFT = '{ staged = { seconds = 4, keys = [{ t = 0, at = [0, 0], tilt = 2, yaw = 0, dist = 900 }] }, lift = %s }'
+
+    def setUp(self):
+        self.t = Tree(self)
+        types = [(pakfile.NUL, b'')] * 627 + [(pakfile.RAW, (Buildings.FIT % (1, 'KuritaDropship')).encode())]
+        path = os.path.join(self.t.root, 'objects', 'object2.pak')
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, 'wb') as f:
+            f.write(make_pak(types))
+        self.t.data = vc.DataTree([self.t.root])
+        self.t.catalogue['stock']['side'] = 12800
+
+    def script(self, cut):
+        files, _ = self.t.build(self.BASE.replace('[purchase]', self.SHIP + cut + '\n\n[purchase]'))
+        return files['data/missions/t1.abl']
+
+    def fails(self, cut, words):
+        with self.assertRaises(bm.SpecError, msg=cut) as cm:
+            self.script(cut)
+        self.assertIn(words, str(cm.exception))
+
+    def test_a_building_has_its_cells_id(self):
+        # the catalogue's Hangar: the engine's dump gave 122301 for 500.5, 600.25
+        self.assertEqual(bm._terrain_part_id(-1024, -800, 6400), 4096 + 168 * 720 + 126)
+        self.assertIsNone(self.t.build()[1]['buildings'] or None)
+
+    def test_a_contact_waits_for_an_enemy_near_and_seen(self):
+        s = self.script('[[cutscene]]\nwhen = "contact"\nwithin = 200\nunits = "guards"\n'
+                        'staged = { on = "contact", front = "lance", %s }' % self.KEYS)
+        self.assertIn('if (cutScan > 1) then', s)      # the group's one unit
+        watch = Cutscenes.block(s, 'if (objectStatus(cutFoe) == 0) then')
+        for line in ('distanceToPosition(500, cutSide) < 200.0', 'objectVisible(500, cutFoe) == 1', 'SetMovieMode;'):
+            self.assertIn(line, watch)
+        self.assertLess(watch.index('distanceToPosition'), watch.index('objectVisible'))
+
+    def test_a_contact_holds_the_battle_and_others_run_live(self):
+        shot = 'look = { at = "hangar" }'
+        held, live = 'holdAction(true);', 'holdAction(false);'
+        for head, want in (('when = "contact"', held), ('when = "contact"\naction = "live"', live),
+                           ('when = "start"', live), ('when = "start"\naction = "held"', held)):
+            s = self.script('[[cutscene]]\n%s\n%s' % (head, shot))
+            self.assertEqual([w for w in (held, live) if w in s], [want], head)
+            self.assertLess(s.index('SetMovieMode;'), s.index(want))
+            self.assertNotIn('getTime', s)      # its clock stands still with the battle
+
+    def test_a_held_cut_blinks_and_speaks_after(self):
+        s = self.script('[[cutscene]]\nwhen = "contact"\nafter = "keep_moving"\nlook = { at = "hangar", seconds = 2.4 }')
+        self.assertIn('quickFade(4278190080, 0.2);', s)
+        self.assertIn('quickFade(0, 0.2);', s)
+        self.assertNotIn('fadeToColor', s)      # whole seconds only
+        self.assertIn('if (cutE >= 0.3) then', s)
+        # once on the screen's path, once in the headset's, with the battle back
+        self.assertEqual(s.count('playWave("keep_moving", 0);'), 2)
+        for part in s.split('playWave("keep_moving", 0);')[:2]:
+            self.assertIn('endMovieNow;', part[-200:])
+        s = self.script('[[cutscene]]\nwhen = "contact"\nvr_fade = 2\nlook = { at = "hangar" }')
+        self.assertIn('fadeToColor(0, 2.0);', s)
+
+    def test_the_headset_leaves_the_tabletop_in_the_black(self):
+        s = self.script('[[cutscene]]\nwhen = "start"\nlook = { at = "hangar" }')
+        for switch, fade in (('setCutView(true);', 'cutVR = 2;'), ('setCutView(false);', 'cutVR = 4;')):
+            self.assertEqual(s.count(switch), 1)
+            between = s[s.index(switch):s.index(fade)]
+            self.assertIn('setCameraPosition', between)
+            self.assertIn('fadeToColor(0, 1.0);', between)
+
+    def test_a_followed_shot_tracks_its_subject(self):
+        s = self.script('[[cutscene]]\nwhen = "start"\nstaged = { on = "boss", front = "field", %s }' % self.KEYS)
+        pid = self.t.build(self.BASE)[1]['parts'][0]['part_id']
+        self.assertIn('getObjectPosition(%d, cutSubj);' % pid, s)
+        self.assertIn('cutSide[0] = 300.000;', s)
+        self.assertIn('cutAxis = getCameraYaw(cutSubj, cutSide);', s)
+        self.assertIn('cutCam[1] = cutCam[1] + cutAxis;', s)
+        self.assertNotIn('- -', s)
+
+    def test_the_lance_is_found_nearest_the_other(self):
+        s = self.script('[[cutscene]]\nwhen = "start"\nstaged = { on = "lance", front = "field", %s }' % self.KEYS)
+        self.assertLess(s.index('cutSide[0] = '), s.index(', cutSide);'))
+        self.assertIn('cutLead = ', s)
+
+    def test_a_lift_gathers_speed_and_meets_the_next(self):
+        s = self.script('[[cutscene]]\nwhen = "win"\nend = "black"\nshots = [%s, %s]' % (
+            self.LIFT % '{ building = "ship", to = 50 }', self.LIFT % '{ building = "ship", from = 50, to = 800 }'))
+        pid = bm._terrain_part_id(-1024, -800, 6400)
+        self.assertIn('setObjectLift(%d, cutLift, 56);' % pid, s)
+        climbs = re.findall(r'(u = [^;]*;)\n\t*cutLift = ([0-9.]+) \* u \* u;', s)
+        self.assertEqual([top for _, top in climbs][:2], ['50.000', '800.000'])
+        # the second starts where the first ended: 800 * 0.25 * 0.25
+        self.assertIn('0.250', climbs[1][0])
+
+    def test_a_lifted_building_is_set_down_when_the_view_comes_back(self):
+        cut = '[[cutscene]]\nwhen = "%s"\nshots = [' + self.LIFT % '{ building = "ship", to = 200 }' + ']'
+        self.assertIn('setObjectLift(125182, 0.0, -1);', self.script(cut % 'start'))
+        dark = (cut % 'win').replace('"win"', '"win"\nend = "black"')
+        self.assertNotIn('setObjectLift(125182, 0.0, -1);', self.script(dark))
+
+    def test_a_skipped_black_ending_stays_on_its_shot(self):
+        s = self.script('[[cutscene]]\nwhen = "win"\nend = "black"\nshots = [{ look = { at = "hangar" } }, '
+                        '{ voice = "late", look = { at = "hangar" } }]')
+        flat = s[s.index('if (cutVR == 0) then'):]
+        self.assertIn('cutShot = 2;', Cutscenes.block(flat, 'if (cutFade == 0) then'))
+        self.assertIn('if (u > 1.0) then', flat)
+
+    def test_a_black_ending_lets_the_engine_end_it_in_the_dark(self):
+        s = self.script('[[cutscene]]\nwhen = "win"\nend = "black"\nlook = { at = "hangar", seconds = 6 }')
+        self.assertIn('if ((cutE >= 4.000) or (forceMovieEnd == 1)) then',
+                      s.replace('((cutShot == 1) and (cutE >= 4.000))', '(cutE >= 4.000)'))
+        self.assertIn('ScenarioResult = PLAYING;', s)
+        self.assertNotIn('endMovieNow;', s)
+
+    def test_aboard_hides_the_lance_and_gives_it_back(self):
+        s = self.script('[[cutscene]]\nwhen = "start"\naboard = true\nlook = { at = "hangar" }')
+        self.assertIn('setObjectHidden(512, true);', s)
+        self.assertIn('setObjectHidden(512, false);', s)
+
+    def test_errors(self):
+        look = 'look = { at = [0, 0] }'
+        for cut, words in (
+                ('when = "start"\nstaged = { on = "contact", front = "lance", %s }' % self.KEYS, 'contact cut'),
+                ('when = "start"\nstaged = { on = "lance", %s }' % self.KEYS, 'go together'),
+                ('when = "start"\nstaged = { on = "lance", front = "lance", %s }' % self.KEYS, 'same'),
+                ('when = "start"\nend = "black"\n' + look, 'win or lose'),
+                ('when = "start"\nwithin = 100\n' + look, 'contact cut'),
+                ('when = "start"\nvr_fade = 0\n' + look, 'vr_fade'),
+                ('when = "win"\nend = "black"\nafter = "x"\n' + look, 'after'),
+                ('when = "start"\naction = "frozen"\n' + look, '"live" or "held"'),
+                ('when = "start"\naction = "held"\nlift = { building = "ship", to = 10 }\n' + look, 'held'),
+                ('when = "contact"\nunits = "nobody"\n' + look, 'nobody'),
+                ('when = "win"\nlift = { building = "boss", to = 10 }\n' + look, 'building'),
+                ('when = "win"\nlift = { building = "ship" }\n' + look, 'above 0')):
+            self.fails('[[cutscene]]\n' + cut, words)
+
+    def test_ids_are_one_name_each(self):
+        with self.assertRaises(bm.SpecError) as cm:
+            self.t.build(self.BASE.replace('id = "boss"', 'id = "field"'))
+        self.assertIn('taken', str(cm.exception))
 
 
 class Buildings(unittest.TestCase):
@@ -1022,7 +1167,8 @@ class Buildings(unittest.TestCase):
 
     def test_a_type_by_name_neutral_by_default(self):
         self.assertEqual(self.placed(self.SHIP),
-                         [{'type': 627, 'x': -1024.0, 'y': -800.0, 'rotation': 180.0, 'team': -1}])
+                         [{'type': 627, 'x': -1024.0, 'y': -800.0, 'rotation': 180.0, 'team': -1,
+                           'id': None, 'part_id': None}])
 
     def test_a_type_by_number_on_a_side(self):
         b = self.placed('\n[[building]]\ntype = 627\nat = [0, 0]\nside = "player"\n')[0]

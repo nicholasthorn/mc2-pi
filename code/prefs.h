@@ -10,6 +10,7 @@
 #endif
 
 #include"game_rules.h"
+#include"more_options.h"
 
 #include<string>
 
@@ -24,6 +25,10 @@ public:
 	void setNewName( const char* pNewName );
 	void setNewUnit( const char* pNewUnit );
 	void setNewIP( const char* pNewIP );
+
+	// the settings the MORE OPTIONS window edits
+	mc2::more_options::Settings moreOptions() const;
+	void setMoreOptions( const mc2::more_options::Settings& settings );
 
 	// The rules a new campaign or a single mission starts from: stock, then
 	// each mod's data/config/game_rules.cfg, then the player's own GameRules
@@ -48,7 +53,7 @@ public:
 	//long resolution;
     int resolutionX;
     int resolutionY;
-    int displayNumber;
+    int displayNumber = 0;
 
 	bool fullScreen;
 	long gammaLevel;
@@ -60,6 +65,9 @@ public:
 	// the game the main menu's MODS list chose: mods/<id>/, "" for the base
 	// game; read again at start by gos_ModsInit (QUEST-ONE-APP.md)
 	char activeMod[64];
+	// the campaign the next run's start menu is to start, once: the picker's
+	// choice for a game that needed a restart (OPTIONS-AND-PICKER.md)
+	char startOnBoot[128];
 	char unitName[10][256];
 	char playerName[10][256];
 	char ipAddresses[10][24];
@@ -69,7 +77,11 @@ public:
 	bool	useLocalShadows;
 	bool	asyncMouse;
 	bool	vrTabletop;	// the Quest's tabletop view (gos_SetVRTabletop)
-	long	fogPos;
+	long	fogPos;		// view distance, percent
+	// The MORE OPTIONS window's (more_options.h), under the remaster's keys.
+	float	scrollSpeedMult;	// times the mission camera's own speed
+	float	zoomSpeedMult;
+	long	vsync;		// 0 off, else on
 	char	bitDepth; // 0 == 16, 1 == 32
 
 	bool	saveTranscripts;

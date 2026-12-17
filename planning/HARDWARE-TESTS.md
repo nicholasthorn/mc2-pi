@@ -821,7 +821,19 @@ again, so these need a person in the headset:
       the old `.mco` app, and one loads. Saving under a new name works;
       saving over a copied one fails until PR #209 is in (adb owns them).
 - [ ] **A launch choice locks the list:** with `-mod omnitech` in
-      `mc2args.txt`, MODS shows the note and PLAY is off.
+      `mc2args.txt`, MODS shows the note once another game is picked, and PLAY
+      is off; Omnitech's own campaigns still start.
+- [ ] **MODS with campaigns** (`OPTIONS-AND-PICKER.md`, PR #301): on the Quest
+      with a controller, on a phone with a finger and on Windows with a mouse,
+      from stock pick Omnitech, then one of its campaigns, PLAY. The app comes
+      back by itself in that campaign, without the intro or the menu, and after
+      it is closed and opened again it starts at Omnitech's menu. The list
+      opens without a long wait, and its lines are easy to hit. Cancel, and a
+      campaign of the running game, which starts at once, work too.
+- [ ] **MODS and the resume save, Quest:** leave Omnitech in a campaign mission
+      with the Meta button and close it, start stock from `options.cfg` (or
+      pick it, if the mission resumes first), then pick an Omnitech campaign:
+      that campaign starts, not the old mission.
 
 ## The ImGui overlay (`REMASTER-ALIGNMENT.md` item 17)
 
@@ -840,6 +852,33 @@ its test screen at the start: a button, a box, a slider, a list and Close.
       value, drag a slider on each tab (the weapon ranges are the narrowest),
       read a rule's help by pointing at it, then OK and ACCEPT; opened again,
       it shows what was set.
+- [ ] **MORE OPTIONS, on each of them:** Options, Graphics, MORE OPTIONS (left
+      of DEFAULT, its text inside the button). In a mission, the two camera
+      speeds at 50% and 300% are felt after ACCEPT, and the view distance is
+      seen. A phone shows vertical sync too; the Quest those three and
+      Tabletop view, which switches at ACCEPT as its old check box did.
+- [ ] **Omnitech's Graphics tab on the Quest:** nothing drawn over FORCE
+      RESOLUTION any more (Tabletop view was), or over its two-line warning.
+- [ ] **MORE OPTIONS, a desktop with a display** (Windows, Linux, Pi): Full
+      screen and back, at once on ACCEPT, the pointer still landing where it
+      points and the window fully drawn; vertical sync off and on without a
+      restart (the frame rate passes the display's when off). With two
+      monitors: Monitor is listed with both names, and after a restart the
+      game opens on the one chosen.
+
+## Directed cuts in the headset (PR #290)
+
+- [ ] **sm_03 with its four cuts** (GLES, Quest 3; installed 2026-12-16 in `com.nicholasthorn.mc2`,
+      Omnitech mod). Load the save made after sm_02. The briefing film on the mission screen, then in
+      play: the intro, the first sight of the enemy (walk at the Falcons: the usual route meets nobody)
+      and the Kwaidan's lift-off at the landing area. Is each held picture comfortable, is the sky whole,
+      does the ship rise smoothly with dust under her, and does the debrief follow the black ending?
+      (2026-12-16: comfortable to watch; the live contact cut took the hands off the fight, and the
+      tabletop's cuts were far too small. Both changed, below.)
+- [ ] **sm_03 again, from the tabletop too** (GLES, Quest; build of 2026-12-17). On the table: does a
+      cut come up full size, straight ahead, and the table come back where it was? Passthrough too.
+      At first contact: does everything stand still for about 3 s, are the quick fades comfortable,
+      and do the controls answer as soon as the battle is back?
 
 ## KTX2 textures (`future-features/KTX2-GLTF.md`, item 18)
 
