@@ -254,6 +254,7 @@ class Mission
 			missionFileName[0] = 0;
 			missionScriptName[0] = 0;
 			gameplayMarked = false;
+			heldTime = 0.0f;
 
 			missionBrainParams = NULL;
 
