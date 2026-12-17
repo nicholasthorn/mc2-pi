@@ -42,6 +42,7 @@
 
 #include"missaim.h"
 #include "math/mc2_xform.h"
+#include"cooked_texture.h"
 
 //---------------------------------------------------------------------------
 extern bool hasGuardBand;
@@ -2529,7 +2530,7 @@ void WeaponBolt::init (bool create, ObjectTypePtr _type)
 		textureName.init(tPath,((WeaponBoltTypePtr)_type)->textureName,".tga");
 		// Bolt textures are always the 128 ones; MechCommander Omnitech
 		// ships some only at 512 (fx_clan_*): then any size that has it
-		if (!fileExists(textureName)) {
+		if (!textureFileExists(std::string_view(textureName))) {
 			char tgaName[256];
 			snprintf(tgaName, sizeof(tgaName), "%s.tga", ((WeaponBoltTypePtr)_type)->textureName);
 			objectTextureName(textureName, tgaName);

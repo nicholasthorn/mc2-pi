@@ -83,7 +83,7 @@ void ControlButton::initButtons( FitIniFile& buttonFile, long buttonCount, Contr
 			int ID = mcTextureManager->loadTexture( file, gos_Texture_Alpha, 0, 0, 0x2 );
 			int gosID = mcTextureManager->get_gosTextureHandle( ID );
 			TEXTUREPTR textureData;
-			gos_LockTexture( gosID, 0, 0, 	&textureData );
+			gos_LockTexture( gosID, 0, true, 	&textureData );
 			gos_UnLockTexture( gosID );
 
 			Buttons[i].data->textureHandle = ID;

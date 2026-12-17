@@ -115,7 +115,8 @@ Linux and the Pi install a few libraries first (same file). Engine-only
 packages, without the game data, are there too.
 
 **From source:** full instructions in [BUILD-LINUX.md](BUILD-LINUX.md),
-[BUILD-PI.md](BUILD-PI.md), [BUILD-WIN.md](BUILD-WIN.md).
+[BUILD-PI.md](BUILD-PI.md), [BUILD-WIN.md](BUILD-WIN.md). Compressed textures
+for mods: [MOD-TEXTURES.md](MOD-TEXTURES.md).
 
 **1. Build the game** (Linux; on the Pi add `-DMC2_GLES=ON`):
 

@@ -24,7 +24,7 @@ Status: in progress; the table below is the summary (updated 2026-12-14). Writte
 | 15 30 Hz tick | not started | | |
 | 16 Battle Value, rules, Magic AI | Magic AI, spec, mech-bay Battle Value, the rules core, the live AI / C-Bill / salvage rules, the saved brain library, pilot skill weight, called shots, damage and weapon ranges landed; the GAME RULES screen landed; the heat knobs need alpha-strike heat (not ported) | #230, #231, #235, #250, #264, #269, #282, #286, #291 | |
 | 17 ImGui | landed: the overlay (`gos_overlay`), GAME RULES, MORE OPTIONS and the MODS window with each game's campaigns (`OPTIONS-AND-PICKER.md`); hardware checks not run | #288, #291, #300, #301 | |
-| 18 KTX2 and glTF | spec (`KTX2-GLTF.md`) and the KTX2 reader in review | | |
+| 18 KTX2 and glTF | spec (`KTX2-GLTF.md`) and the KTX2 reader landed; cooked KTX2 textures on both renderers in review; glTF static props in review | #299 | #302, #305 |
 | 19 Movies, crash reporter, editors | not started | | |
 
 Related, not a numbered item: one Quest app for stock, Omnitech and MC2X,

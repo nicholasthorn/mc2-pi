@@ -146,7 +146,9 @@ texture-size folder, accepts either file.
 The rule is applied in one place, `MC_TextureManager::loadTexture`, so it
 covers every texture named by a data file. Not covered: terrain colour maps
 and their burn-ins, which are cut into tiles from raw pixels, and images read
-straight by `TGAInfo` or `Image`.
+straight by `TGAInfo` or `Image` (the mech and vehicle icon sheets, pilot
+stills). Code that asks whether a texture is there uses `textureFileExists()`,
+not `fileExists()`.
 
 The file is checked when it is loaded, with the driver's answer to "can you
 take this". **Any file that fails, is too large for the texture cache (4 MB)
@@ -170,9 +172,14 @@ upload later therefore sees only files that passed.
 - **Locked textures.** Mech and vehicle paint, pilot pictures and parts of the
   interface lock a texture, read it, and often write it back. `Lock` decodes
   the stored file; `Unlock` of a write replaces the texture by a plain RGBA8
-  one. ETC2 and ASTC cannot be decoded, so a paintable texture
-  (`uniqueInstance`) never uses them, and elsewhere a lock of one gives its
-  size and black pixels and writes nothing back.
+  one. ETC2 and ASTC cannot be decoded: a lock of one gives its size and black
+  pixels and writes nothing back.
+- **Painted textures** (mechs and vehicles, `uniqueInstance`) must be RGBA8.
+  Paint replaces the pixels whose other two channels are exactly 0, and lossy
+  compression makes those 1 or 2: a BC7 cook of a stock mech came out blue
+  and red in place of its colours. Any other format is turned down and the
+  TGA read; only when a mod has no TGA is the cooked file used, with a log
+  line.
 
 ### Cost with no cooked files
 
@@ -263,9 +270,8 @@ decoded there.
 | PR | What | State |
 |---|---|---|
 | 1 | This spec; the KTX2 reader, BC decoding, unit tests, fuzz target | in review, #299 |
-| 2 | Lookup and upload on both renderers, with ETC2 and ASTC | next |
-| 3 | How to cook (`docs` for modders), hardware checks | to do |
-| 4 | glTF static props | waits for the decision above |
+| 2 | Lookup and upload on both renderers, with ETC2 and ASTC; how to cook (`MOD-TEXTURES.md`); hardware checks | in review, #302 |
+| 3 | glTF static props | waits for the decision above |
 
 ## Sources
 

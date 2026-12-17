@@ -89,6 +89,35 @@ void createTrafficLog (void)
 
 //---------------------------------------------------------------------------
 // Global Functions
+
+// File::open folds '\\' to '/' and lowercases the name
+static std::string foldedName (std::string_view fName)
+{
+	std::string folded(fName);
+	for (size_t i = 0; i < folded.size(); i++)
+	{
+		if (folded[i] == '\\')
+			folded[i] = '/';
+		else if ((folded[i] >= 'A') && (folded[i] <= 'Z'))
+			folded[i] = static_cast<char>(folded[i] - 'A' + 'a');
+	}
+	return folded;
+}
+
+long fileRank (std::string_view fName)
+{
+	const std::string folded = foldedName(fName);
+	const int layer = gos_ReadLayer(folded);
+	if (layer > 0)
+		return 2 + layer;
+	struct _stat st;
+	if (_stat(folded.c_str(),&st) != -1)
+		return 2;
+	long fastFileHandle = -1;
+	return FastFileFind(folded.c_str(),fastFileHandle) ? 1 : 0;
+}
+
+//---------------------------------------------------------------------------
 long fileExists (const char* fName, long destination_mask)
 {
 	struct _stat st;
@@ -98,17 +127,10 @@ long fileExists (const char* fName, long destination_mask)
 		return 1 & destination_mask;
 	}
 
-	// File::open folds '\\' to '/' and lowercases the name, so a data file's
-	// own spelling of a loose file it can open is found here too (on Linux
-	// the raw spelling misses it; remaster 261297676).
-	std::string folded(fName);
-	for (size_t i = 0; i < folded.size(); i++)
-	{
-		if (folded[i] == '\\')
-			folded[i] = '/';
-		else if ((folded[i] >= 'A') && (folded[i] <= 'Z'))
-			folded[i] = static_cast<char>(folded[i] - 'A' + 'a');
-	}
+	// File::open folds the name, so a data file's own spelling of a loose file
+	// it can open is found here too (on Linux the raw spelling misses it;
+	// remaster 261297676).
+	const std::string folded = foldedName(fName);
 	if ((folded != fName) && (_stat(gos_ResolveReadPath(folded.c_str()).c_str(),&st) != -1))
 	{
 		return 1 & destination_mask;

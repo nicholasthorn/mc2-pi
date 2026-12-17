@@ -128,7 +128,7 @@ void aObject::init(FitIniFile* file, const char* blockName, DWORD neverFlush)
 			textureHandle = ID;
 			unsigned long gosID = mcTextureManager->get_gosTextureHandle( ID );
 			TEXTUREPTR textureData;
-			gos_LockTexture( gosID, 0, 0, 	&textureData );
+			gos_LockTexture( gosID, 0, true, 	&textureData );
 			fileWidth = textureData.Width;
 			gos_UnLockTexture( gosID );
 		}
@@ -456,7 +456,7 @@ void	aObject::setTexture( const char* fileName )
 	if ( gosID )
 	{
 		TEXTUREPTR textureData;
-		gos_LockTexture( gosID, 0, 0, 	&textureData );
+		gos_LockTexture( gosID, 0, true, 	&textureData );
 		fileWidth = textureData.Width;
 		gos_UnLockTexture( gosID );
 	}
@@ -482,7 +482,7 @@ void	aObject::setTexture(unsigned long newHandle )
 	{
 		int gosID = mcTextureManager->get_gosTextureHandle( newHandle );
 		TEXTUREPTR textureData;
-		gos_LockTexture( gosID, 0, 0, 	&textureData );
+		gos_LockTexture( gosID, 0, true, 	&textureData );
 		fileWidth = textureData.Width;
 		gos_UnLockTexture( gosID );
 	}

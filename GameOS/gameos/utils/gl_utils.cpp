@@ -4,7 +4,9 @@
 #include <cassert>
 #include <cstring>
 #include <vector>
+#include "Gates/gate.h"
 #include "utils/graphics.h"
+#include "utils/mc2log.h"
 #include "utils/pixel_repack.h"
 #include "utils/shader_builder.h"
 #include "utils/gl_utils.h"
@@ -214,6 +216,133 @@ Texture create2DTexture(int w, int h, TexFormat fmt, const uint8_t* texdata)
     addMipmaps(t);
 
 	return t;
+}
+
+namespace {
+// the compressed formats the driver has, one flag per kind
+struct CompressedFormats {
+    bool s3tc = false;
+    bool bptc = false;
+    bool etc2 = false;
+    bool astc = false;
+};
+}
+
+static const CompressedFormats& compressedFormats()
+{
+    static const CompressedFormats found = [] {
+        CompressedFormats f;
+        GLint major = 0, minor = 0, count = 0;
+        glGetIntegerv(GL_MAJOR_VERSION, &major);
+        glGetIntegerv(GL_MINOR_VERSION, &minor);
+        glGetIntegerv(GL_NUM_EXTENSIONS, &count);
+#ifdef MC2_GLES
+        f.etc2 = true;      // part of ES 3.0
+#else
+        f.bptc = major * 10 + minor >= 42;
+        f.etc2 = major * 10 + minor >= 43;
+#endif
+        for(GLint i = 0; i < count; ++i) {
+            const char* name = (const char*)glGetStringi(GL_EXTENSIONS, i);
+            if(!name)
+                continue;
+            f.s3tc = f.s3tc || !strcmp(name, "GL_EXT_texture_compression_s3tc");
+            f.bptc = f.bptc || !strcmp(name, "GL_ARB_texture_compression_bptc") ||
+                     !strcmp(name, "GL_EXT_texture_compression_bptc");
+            f.etc2 = f.etc2 || !strcmp(name, "GL_ARB_ES3_compatibility");
+            f.astc = f.astc || !strcmp(name, "GL_KHR_texture_compression_astc_ldr");
+        }
+        CHECK_GL_ERROR
+        MC2_LOG_OUT(Gl, Info, "[KTX2] the driver takes{}{}{}{}", f.s3tc ? " BC1-BC3" : "", f.bptc ? " BC7" : "",
+               f.etc2 ? " ETC2" : "", f.astc ? " ASTC" : "");
+        if(mc2::gate::get<"MC2_KTX2_DECODE">()) {
+            MC2_LOG_OUT(Gl, Info, "[KTX2] MC2_KTX2_DECODE: BC files are decoded all the same");
+            f.s3tc = f.bptc = false;
+        }
+        return f;
+    }();
+    return found;
+}
+
+// GL's name for the format if the driver takes it, else 0. Numbers from GL's
+// extensions: not every GL header has them all.
+static GLenum compressedInternalFormat(const ktx2::Format& format)
+{
+    const CompressedFormats& has = compressedFormats();
+    switch(format.codec) {
+        case ktx2::Codec::Bc1Rgb:     return has.s3tc ? 0x83F0 : 0;     // COMPRESSED_RGB_S3TC_DXT1_EXT
+        case ktx2::Codec::Bc1Rgba:    return has.s3tc ? 0x83F1 : 0;     // COMPRESSED_RGBA_S3TC_DXT1_EXT
+        case ktx2::Codec::Bc3:        return has.s3tc ? 0x83F3 : 0;     // COMPRESSED_RGBA_S3TC_DXT5_EXT
+        case ktx2::Codec::Bc7:        return has.bptc ? 0x8E8C : 0;     // COMPRESSED_RGBA_BPTC_UNORM
+        case ktx2::Codec::Etc2Rgb8:   return has.etc2 ? 0x9274 : 0;     // COMPRESSED_RGB8_ETC2
+        case ktx2::Codec::Etc2Rgb8A1: return has.etc2 ? 0x9276 : 0;     // COMPRESSED_RGB8_PUNCHTHROUGH_ALPHA1_ETC2
+        case ktx2::Codec::Etc2Rgba8:  return has.etc2 ? 0x9278 : 0;     // COMPRESSED_RGBA8_ETC2_EAC
+        case ktx2::Codec::Astc:       return has.astc ? 0x93B0 + format.astcSize : 0;   // COMPRESSED_RGBA_ASTC_4x4_KHR and on
+        case ktx2::Codec::Rgba8:      break;
+    }
+    return 0;
+}
+
+bool ktx2FormatSupported(const ktx2::Format& format)
+{
+    return format.codec == ktx2::Codec::Rgba8 || compressedInternalFormat(format) != 0;
+}
+
+std::span<const uint8_t> ktx2Pixels(const ktx2::Format& format, const ktx2::Level& level, std::vector<uint8_t>& scratch)
+{
+    if(format.codec == ktx2::Codec::Rgba8)
+        return level.data;
+    auto rgba = ktx2::decode(format, level);
+    if(!rgba)
+        return {};
+    scratch = std::move(*rgba);
+    return scratch;
+}
+
+Texture createKtx2Texture(const ktx2::Texture& file, bool opaque, std::span<const uint8_t> basePixels)
+{
+    const GLenum glFormat = compressedInternalFormat(file.format);
+    const bool compressed = glFormat != 0;
+    const ktx2::Level& base = file.levels[0];
+    std::vector<uint8_t> scratch;
+    Texture t;
+    if(!compressed) {
+        if(basePixels.empty())
+            basePixels = ktx2Pixels(file.format, base, scratch);
+        if(basePixels.empty())
+            return t;
+        t = create2DTexture(base.width, base.height, TF_RGBA8, basePixels.data());
+    } else {
+        glGenTextures(1, &t.id);
+        glBindTexture(GL_TEXTURE_2D, t.id);
+        t.w = base.width;
+        t.h = base.height;
+        t.fmt_ = TF_RGBA8;      // what its pixels are to the shaders
+        t.type_ = TT_2D;
+        t.format = (GLenum)-1;
+        t.compressed = true;
+        glCompressedTexImage2D(GL_TEXTURE_2D, 0, glFormat, base.width, base.height, 0,
+                               (GLsizei)base.data.size(), base.data.data());
+    }
+    for(size_t i = 1; i < file.levels.size(); ++i) {
+        const ktx2::Level& level = file.levels[i];
+        if(compressed) {
+            glCompressedTexImage2D(GL_TEXTURE_2D, (GLint)i, glFormat, level.width,
+                                   level.height, 0, (GLsizei)level.data.size(), level.data.data());
+        } else {
+            glTexImage2D(GL_TEXTURE_2D, (GLint)i, GL_RGBA8, level.width, level.height, 0, GL_RGBA, GL_UNSIGNED_BYTE,
+                         ktx2Pixels(file.format, level, scratch).data());
+        }
+    }
+    if(file.levels.size() > 1 || compressed) {
+        // a file may hold part of a chain: no level past it is sampled
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, (GLint)file.levels.size() - 1);
+        t.mipmapped = file.levels.size() > 1;
+    }
+    if(opaque)
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_SWIZZLE_A, GL_ONE);
+    CHECK_GL_ERROR
+    return t;
 }
 
 Texture createDynamicTexture(int w, int h, TexFormat fmt)

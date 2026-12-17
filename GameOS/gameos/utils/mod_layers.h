@@ -56,6 +56,11 @@ std::vector<std::string> layerOrder(const std::string& active, const DepsOf& dep
 // data/savegame/.
 bool layerable(const std::string& path, std::string& norm);
 
+// The layer a read of path goes to: the number of layers for the first one,
+// down to 1 for the last; 0 when exists() finds it in none.
+int layerOf(std::string_view path, const std::vector<std::string>& layers,
+            const std::function<bool(const std::string&)>& exists);
+
 // The path to open for a read of path: mods/<id>/<path> for the first layer
 // where exists() finds it, else path unchanged. With no layers exists() is
 // never called.
