@@ -7,6 +7,9 @@ gate passed whatever the code held.
 Run: python3 -m unittest discover -s scripts/tests
 """
 
+import contextlib
+import io
+import json
 import os
 import subprocess
 import sys
@@ -17,11 +20,11 @@ from unittest import mock
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 import cppcheck_gate as gate  # noqa: E402
 
+MESSAGE = "Member variable 'CPrefs::displayNumber' is not initialized in the constructor."
 
-def line(path, check="uninitMemberVar", severity="warning", line_no="12"):
-    return gate.SEP.join([path, line_no, severity, check,
-                          "Member variable 'Prefs::displayNumber' is not "
-                          "initialized in the constructor."])
+
+def line(path, severity="warning", check="uninitMemberVar", line_no="12"):
+    return gate.SEP.join([path, line_no, severity, check, MESSAGE])
 
 
 def can_link():
@@ -33,23 +36,29 @@ def can_link():
             return False
 
 
-class BuildDir:
+CAN_LINK = can_link()
+
+
+@contextlib.contextmanager
+def build_dir(src, linked=True):
     """A scratch build directory laid out as configure_build.sh makes it:
-    TREE/src, a link to the checkout, and TREE/gl, configured from TREE/src."""
+    TREE/src (a link to src, or nothing there when linked is False) and
+    TREE/gl, whose compile_commands.json names two files under TREE/src."""
+    with tempfile.TemporaryDirectory() as tree:
+        link = os.path.join(tree, "src")
+        if linked:
+            os.symlink(src, link)
+        build = os.path.join(tree, "gl")
+        os.mkdir(build)
+        with open(os.path.join(build, "compile_commands.json"), "w") as f:
+            json.dump([{"directory": build, "file": link + "/code/prefs.cpp"},
+                       {"directory": build, "file": link + "/tests/unit/a.cpp"}], f)
+        yield link, build
 
-    def __enter__(self):
-        self.tmp = tempfile.TemporaryDirectory()
-        tree = self.tmp.name
-        self.src = os.path.join(tree, "src")
-        os.symlink(gate.ROOT, self.src)
-        self.build = os.path.join(tree, "gl")
-        os.mkdir(self.build)
-        with open(os.path.join(self.build, "CMakeCache.txt"), "w") as f:
-            f.write("CMAKE_HOME_DIRECTORY:INTERNAL=%s\n" % self.src)
-        return self
 
-    def __exit__(self, *exc):
-        self.tmp.cleanup()
+def quietly(fn, *args):
+    with contextlib.redirect_stdout(io.StringIO()) as out:
+        return fn(*args), out.getvalue()
 
 
 class ProjectPath(unittest.TestCase):
@@ -62,91 +71,82 @@ class ProjectPath(unittest.TestCase):
         self.assertIsNone(gate.project_path(os.path.join(outside, "other", "x.h")))
         self.assertIsNone(gate.project_path(outside))
 
-    def test_a_sibling_whose_name_starts_with_dots_is_inside(self):
+    def test_a_directory_whose_name_starts_with_dots_is_inside(self):
         self.assertEqual(gate.project_path(os.path.join(gate.ROOT, "..x", "a.h")), "..x/a.h")
 
-    @unittest.skipUnless(can_link(), "no symlinks here")
+    @unittest.skipUnless(CAN_LINK, "no symlinks here")
     def test_through_the_build_directory_link(self):
-        with BuildDir() as b:
-            self.assertEqual(gate.project_path(os.path.join(b.src, "code", "prefs.h")),
+        with build_dir(gate.ROOT) as (link, _):
+            self.assertEqual(gate.project_path(os.path.join(link, "code", "prefs.h")),
                              "code/prefs.h")
 
-    @unittest.skipUnless(can_link(), "no symlinks here")
-    def test_root_given_through_a_link(self):
-        with BuildDir() as b:
-            self.assertEqual(gate.project_path(os.path.join(gate.ROOT, "code", "a.cpp"),
-                                               root=b.src), "code/a.cpp")
 
+class CompiledFiles(unittest.TestCase):
+    @unittest.skipUnless(CAN_LINK, "no symlinks here")
+    def test_the_link_is_named_for_the_excludes(self):
+        with build_dir(gate.ROOT) as (link, build):
+            compiled, roots = gate.compiled_files(build)
+        self.assertEqual(len(compiled), 2)
+        self.assertEqual(roots, sorted([gate.ROOT, link]))
 
-class SourceDirs(unittest.TestCase):
-    @unittest.skipUnless(can_link(), "no symlinks here")
-    def test_the_link_is_added_for_the_excludes(self):
-        with BuildDir() as b:
-            self.assertEqual(gate.source_dirs(b.build), [gate.ROOT, b.src])
+    @unittest.skipUnless(CAN_LINK, "no symlinks here")
+    def test_a_build_of_another_checkout_checks_nothing(self):
+        with tempfile.TemporaryDirectory() as other, build_dir(other) as (_, build):
+            with self.assertRaises(SystemExit) as e:
+                quietly(gate.compiled_files, build)
+        self.assertEqual(e.exception.code, 2)
 
-    def test_a_build_directory_inside_the_checkout(self):
-        with tempfile.TemporaryDirectory() as build:
-            with open(os.path.join(build, "CMakeCache.txt"), "w") as f:
-                f.write("CMAKE_HOME_DIRECTORY:INTERNAL=%s\n" % gate.ROOT)
-            self.assertEqual(gate.source_dirs(build), [gate.ROOT])
-
-    def test_another_checkout_is_not_added(self):
-        with tempfile.TemporaryDirectory() as build:
-            with open(os.path.join(build, "CMakeCache.txt"), "w") as f:
-                f.write("CMAKE_HOME_DIRECTORY:INTERNAL=%s\n" % build)
-            self.assertEqual(gate.source_dirs(build), [gate.ROOT])
-
-    def test_no_cache(self):
-        with tempfile.TemporaryDirectory() as build:
-            self.assertEqual(gate.source_dirs(build), [gate.ROOT])
+    def test_paths_that_do_not_resolve_check_nothing(self):
+        with build_dir(gate.ROOT, linked=False) as (_, build):
+            with self.assertRaises(SystemExit) as e:
+                quietly(gate.compiled_files, build)
+        self.assertEqual(e.exception.code, 2)
 
 
 class ParseFindings(unittest.TestCase):
-    @unittest.skipUnless(can_link(), "no symlinks here")
+    @unittest.skipUnless(CAN_LINK, "no symlinks here")
     def test_findings_through_the_link_are_kept(self):
-        with BuildDir() as b:
-            path = os.path.join(b.src, "code", "prefs.h")
-            findings, inside, outside = gate.parse_findings(line(path) + "\n")
-        self.assertEqual(inside, 1)
+        with build_dir(gate.ROOT) as (link, _):
+            findings, outside = gate.parse_findings(line(os.path.join(link, "code", "prefs.h")))
         self.assertEqual(outside, [])
-        self.assertEqual(list(findings), [gate.key("code/prefs.h", "warning", "uninitMemberVar",
-                                                   line("x").split(gate.SEP)[4])])
+        self.assertEqual(list(findings),
+                         [gate.key("code/prefs.h", "warning", "uninitMemberVar", MESSAGE)])
 
-    def test_system_headers_and_notes(self):
+    def test_system_headers_notes_and_excluded_dirs(self):
         stderr = "\n".join([
             line("/usr/include/stdio.h"),
             line("nofile", severity="information", check="checkersReport", line_no="0"),
             line(os.path.join(gate.ROOT, "tests", "unit", "a.cpp")),
             "a line that is not a finding",
         ])
-        findings, inside, outside = gate.parse_findings(stderr)
+        findings, outside = gate.parse_findings(stderr)
         self.assertEqual(outside, ["/usr/include/stdio.h"])
-        self.assertEqual(inside, 1)   # in the checkout, then excluded
         self.assertEqual(len(findings), 0)
 
 
+@unittest.skipUnless(CAN_LINK, "no symlinks here")
 class Run(unittest.TestCase):
-    def run_with(self, stderr, returncode=0):
-        result = subprocess.CompletedProcess([], returncode, stdout="", stderr=stderr)
-        with tempfile.TemporaryDirectory() as build, \
-                mock.patch.object(gate.subprocess, "run", return_value=result) as run:
-            findings = gate.run_cppcheck(build, [], 1)
-        return findings, run.call_args[0][0]
+    def run_with(self, stderr_for):
+        """run_cppcheck on a linked build directory, cppcheck replaced by one
+        that prints stderr_for(link)."""
+        with build_dir(gate.ROOT) as (link, build):
+            result = subprocess.CompletedProcess([], 0, stdout="", stderr=stderr_for(link))
+            with mock.patch.object(gate.subprocess, "run", return_value=result) as run:
+                findings, out = quietly(gate.run_cppcheck, build, [], 1)
+        return findings, run.call_args[0][0], link, out
 
-    def test_every_finding_outside_is_not_a_pass(self):
-        with self.assertRaises(SystemExit) as e:
-            self.run_with(line("/elsewhere/mc2/code/prefs.h"))
-        self.assertEqual(e.exception.code, 2)
+    def test_findings_through_the_link_are_counted(self):
+        findings, cmd, link, out = self.run_with(
+            lambda link: line("/usr/include/stdio.h") + "\n" + line(link + "/code/prefs.h"))
+        self.assertEqual(sum(findings.values()), 1)
+        self.assertIn("1 finding(s) outside", out)
+        self.assertIn("-i" + os.path.join(gate.ROOT, "tests"), cmd)
+        self.assertIn("-i" + os.path.join(link, "tests"), cmd)
 
     def test_no_findings_is_a_pass(self):
-        findings, _ = self.run_with("")
+        findings, _, _, out = self.run_with(lambda link: "")
         self.assertEqual(len(findings), 0)
-
-    def test_findings_inside_and_outside(self):
-        findings, cmd = self.run_with(line("/usr/include/stdio.h") + "\n"
-                                      + line(os.path.join(gate.ROOT, "code", "prefs.h")))
-        self.assertEqual(sum(findings.values()), 1)
-        self.assertIn("-i" + os.path.join(gate.ROOT, "tests"), cmd)
+        self.assertEqual(out, "")
 
 
 if __name__ == "__main__":

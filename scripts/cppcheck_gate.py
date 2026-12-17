@@ -16,10 +16,11 @@ build needed). The baseline depends on the cppcheck version: CI generates it
 (see .github/workflows/static.yml), so update it from CI, not locally.
 
 Exit status: 0 nothing new, 1 new findings, 2 cppcheck itself failed or
-none of its findings could be placed in this checkout.
+the build directory compiles nothing in this checkout.
 """
 import argparse
 import collections
+import functools
 import linecache
 import json
 import os
@@ -109,14 +110,13 @@ def ignored(path, line, check, message):
 LOCATIONS = collections.defaultdict(list)
 
 
-def project_path(path, root=None):
+@functools.lru_cache(maxsize=None)  # findings repeat a few hundred paths
+def project_path(path):
     """path, as cppcheck printed it, relative to the checkout with "/", or
-    None when it lies outside (system headers etc.). Links are resolved on
-    both sides, so a file reached through a build directory's src link is
-    still inside."""
-    root = os.path.realpath(root or ROOT)
+    None when it lies outside (system headers etc.). Links are resolved, so a
+    file reached through a build directory's src link is still inside."""
     try:
-        rel = os.path.relpath(os.path.realpath(path), root)
+        rel = os.path.relpath(os.path.realpath(path), ROOT)
     except ValueError:  # Windows: another drive
         return None
     rel = rel.replace("\\", "/")
@@ -125,31 +125,33 @@ def project_path(path, root=None):
     return rel
 
 
-def source_dirs(build_dir):
-    """The checkout as the build directory names it: ROOT, plus the source
-    directory CMake was configured with when that is another path to it (the
-    src link), so that -i excludes match the paths in compile_commands.json."""
-    dirs = [ROOT]
-    try:
-        with open(os.path.join(build_dir, "CMakeCache.txt"), encoding="utf-8",
-                  errors="replace") as f:
-            for line in f:
-                if line.startswith("CMAKE_HOME_DIRECTORY:"):
-                    src = line.split("=", 1)[1].strip()
-                    if src != ROOT and os.path.realpath(src) == ROOT:
-                        dirs.append(src)
-                    break
-    except OSError:
-        pass
-    return dirs
+def compiled_files(build_dir):
+    """compile_commands.json's files, and the paths it names this checkout by:
+    ROOT, plus the src link of a configure_build.sh build, so that -i excludes
+    match. Stops with exit 2 when none of its files lies in the checkout (a
+    build of another checkout, or paths that do not resolve): every finding
+    would be dropped as outside, and the gate would pass having checked
+    nothing, as it once did for every configure_build.sh build."""
+    with open(os.path.join(build_dir, "compile_commands.json"), encoding="utf-8") as f:
+        compiled = [e["file"].replace("\\", "/") for e in json.load(f)]
+    roots, inside = {ROOT}, False
+    for name in compiled:
+        rel = project_path(name)
+        if rel is not None:
+            inside = True
+            if name.endswith("/" + rel):
+                roots.add(name[:-len(rel) - 1])
+    if not inside:
+        print("no file in %s lies in %s: nothing could be checked"
+              % (os.path.join(build_dir, "compile_commands.json"), ROOT))
+        sys.exit(2)
+    return compiled, sorted(roots)
 
 
-def in_project(build_dir, files):
+def in_project(compiled, files):
     """The files this build compiles. Others cannot be checked: cppcheck stops
     with an error if a filter matches nothing, as when the only .cpp a change
     touches is GameOS/gameos/gos_xr.cpp, which only the Quest build compiles."""
-    with open(os.path.join(build_dir, "compile_commands.json"), encoding="utf-8") as f:
-        compiled = [e["file"].replace("\\", "/") for e in json.load(f)]
     kept = []
     for name in files:
         wanted = "/" + name.replace("\\", "/").lstrip("./")
@@ -170,19 +172,19 @@ ADOPTED_SUPPRESS = [
 
 
 def run_cppcheck(build_dir, files, jobs):
+    compiled, roots = compiled_files(build_dir)
     if files:
-        files = in_project(build_dir, files)
+        files = in_project(compiled, files)
         if not files:
             return collections.Counter()
     cmd = ["cppcheck", "--project=" + os.path.join(build_dir, "compile_commands.json"),
            "--enable=warning,portability", "--inline-suppr", "--quiet",
            "-j", str(jobs), "--template=" + TEMPLATE]
-    cmd += ["-i" + os.path.join(src, d) for src in source_dirs(build_dir)
-            for d in EXCLUDE]
+    cmd += ["-i" + os.path.join(src, d) for src in roots for d in EXCLUDE]
     cmd += ["--suppress=" + s for s in ADOPTED_SUPPRESS]
     cmd += ["--file-filter=*" + f.replace("\\", "/").lstrip("./") for f in files]
     r = subprocess.run(cmd, capture_output=True, text=True)
-    findings, inside, outside = parse_findings(r.stderr)
+    findings, outside = parse_findings(r.stderr)
     # Without --error-exitcode cppcheck exits non-zero only when it failed
     # itself (no file matched the filter, bad project file, crash). Its
     # findings would then be missing, not zero. Exit 2 (1 means new findings).
@@ -191,21 +193,17 @@ def run_cppcheck(build_dir, files, jobs):
         tail = "\n".join((r.stdout + "\n" + r.stderr).strip().splitlines()[-5:])
         print("cppcheck failed (exit %d):\n%s" % (r.returncode, tail))
         sys.exit(2)
-    # Findings, every one outside the checkout: the paths did not resolve into
-    # it (the gate once dropped them all this way and passed whatever the code
-    # held). Nothing was checked, so this is not a pass.
-    if outside and not inside:
-        print("cppcheck gave %d finding(s), none in %s, e.g. %s: paths not "
-              "resolved, nothing checked" % (len(outside), ROOT, outside[0]))
-        sys.exit(2)
+    if outside:  # said, not failed: a header outside (SDL3's) can be the cause
+        print("not counted, %d finding(s) outside %s, e.g. %s"
+              % (len(outside), ROOT, outside[0]))
     return findings
 
 
 def parse_findings(stderr):
-    """cppcheck's template lines -> (Counter of keys, how many lay inside the
-    checkout before any filter, the paths that lay outside)."""
+    """cppcheck's template lines -> (Counter of keys, the paths of findings
+    that lay outside the checkout)."""
     findings = collections.Counter()
-    inside, outside = 0, []
+    outside = []
     for line in stderr.splitlines():
         parts = line.split(SEP)
         if len(parts) != 5:
@@ -217,15 +215,14 @@ def parse_findings(stderr):
         if rel is None:
             outside.append(path)
             continue  # system headers etc.
-        inside += 1
-        path = rel
-        if path.split("/", 1)[0] in EXCLUDE:
+        if rel.split("/", 1)[0] in EXCLUDE:
             continue  # -i is not honoured in --project mode by every version
-        if ignored(path, int(line_no) if line_no.isdigit() else 0, check, message):
+        if ignored(rel, int(line_no) if line_no.isdigit() else 0, check, message):
             continue
-        findings[key(path, severity, check, message)] += 1
-        LOCATIONS[key(path, severity, check, message)].append("%s:%s" % (path, line_no))
-    return findings, inside, outside
+        k = key(rel, severity, check, message)
+        findings[k] += 1
+        LOCATIONS[k].append("%s:%s" % (rel, line_no))
+    return findings, outside
 
 
 def load_baseline():
