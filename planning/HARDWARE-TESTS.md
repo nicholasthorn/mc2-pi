@@ -1000,6 +1000,26 @@ Run under Xvfb on Linux only: a clean end, `kill -9` and `kill -SEGV`.
 - [ ] Unlimited (the default): the mech lab works as before, and a stock
       campaign save has no `[WeaponSupply]` block.
 
+## Stall dump (`future-features/STALL-DUMP.md`)
+
+Run under Xvfb on Linux only (GL and GLES): `MC2_STALL_TEST` stalling the
+main loop, recovered and killed.
+
+- [ ] **Windows, a stall:** `MC2_STALL_SECONDS=3 MC2_STALL_TEST=10` and
+      `mc2.exe -mission mc2_01` (no `-autoexit`): the log has the STALL
+      line, then `STALL: minidump ...`, then `STALL: over after ...`, and
+      `crashes/<start>-stall.dmp` opens in Visual Studio or WinDbg with the
+      main thread in `SDL_Delay` under `gameosmain.cpp`.
+- [ ] **Quest:** `MC2_STALL_SECONDS=3 MC2_STALL_TEST=10` in `mc2args.txt`:
+      `mc2.log` has the STALL line, `STALL:   #n` frames naming
+      `libmain.so` (or the game's library) and `STALL: over after ...`.
+      With `MC2_STALL_TEST=120`, close the app from the system menu during
+      the stall: the next start keeps `crashes/<start>-hung.log`, or nothing
+      if the system's close is taken as a background end (note which).
+- [ ] **Desktop, a debugger:** the same run under gdb or Visual Studio,
+      stopped at a breakpoint for longer than the limit, writes no STALL
+      line.
+
 ## Done
 
 Move items here with the date, the machine and the result.

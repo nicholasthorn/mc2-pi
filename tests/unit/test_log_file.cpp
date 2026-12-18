@@ -128,6 +128,34 @@ TEST_CASE("closed by the system in the background, as Android does, is no failur
 		RunEnd::crash);
 }
 
+TEST_CASE("a stall that never ended, in a run that never closed, is a hang")
+{
+	using log_file::RunEnd;
+	const std::string header = log_file::closingPromise() + "[MISSION] mc2_01 started\n";
+	const std::string stall = log_file::stallLine(20);
+	CHECK(stall == "STALL: the main thread has not finished a frame in 20 s\n");
+	CHECK(log_file::stallOverLine(34) == "STALL: over after 34 s\n");
+	char line[64];
+	const size_t len = log_file::formatFrame(line, sizeof(line), 0, "/opt/mc2/mc2", 0x10, "STALL");
+	CHECK(std::string(line, len) == "STALL:   #0 mc2+0x10\n");
+	CHECK(log_file::classifyEnd(header + stall + "STALL:   #0 mc2+0x10\n") == RunEnd::hung);
+	// it ended: whatever killed the run later was something else
+	CHECK(log_file::classifyEnd(header + stall + log_file::stallOverLine(3) + "[TXM] x\n") == RunEnd::killed);
+	CHECK(log_file::classifyEnd(header + stall + log_file::stallOverLine(3) + stall) == RunEnd::hung);
+	// a slow load in a run that closed is no failure; a crash still is one
+	CHECK(log_file::classifyEnd(header + stall + "[LOG] closed, exit code 0\n") == RunEnd::clean);
+	CHECK(log_file::classifyEnd(header + stall + "CRASH: signal 11 at 0x0\n") == RunEnd::crash);
+	CHECK(log_file::classifyEnd(header + stall + "STOP: exiting (stop)\n") == RunEnd::stop);
+	// stalled after going into the background: the system's doing
+	CHECK(log_file::classifyEnd(header + "[APP] going into the background\n" + stall) == RunEnd::background);
+	CHECK(log_file::keepsLog(RunEnd::hung));
+	CHECK(std::string(log_file::runEndName(RunEnd::hung)) == "hung");
+	CHECK(log_file::keptName("2026-12-18_012345", RunEnd::hung) == "2026-12-18_012345-hung.log");
+	CHECK(log_file::stallDumpName("2026-12-18_012345") == "2026-12-18_012345-stall.dmp");
+	CHECK(log_file::toRemove({ "2026-12-01_100000-stall.dmp", "2026-12-02_100000-hung.log" }, 1) ==
+		std::vector<std::string>{ "2026-12-01_100000-stall.dmp" });
+}
+
 TEST_CASE("which ends keep their log, and what they are called")
 {
 	using log_file::RunEnd;

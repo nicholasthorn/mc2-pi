@@ -1,9 +1,13 @@
 #include "gos_logfile.h"
 
 #include "utils/log_file.h"
+#include "utils/stall_watch.h"
 
 #include <SDL3/SDL.h>
 
+#include <atomic>
+#include <chrono>
+#include <condition_variable>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -12,6 +16,8 @@
 #include <filesystem>
 #include <string>
 #include <system_error>
+#include <mutex>
+#include <thread>
 #include <vector>
 
 #ifdef PLATFORM_WINDOWS
@@ -21,7 +27,9 @@
 #include <sys/stat.h>
 #include <windows.h>
 #else
+#include <cerrno>
 #include <dlfcn.h>
+#include <pthread.h>
 #include <fcntl.h>
 #include <signal.h>
 #include <sys/stat.h>
@@ -30,6 +38,7 @@
 #include <unwind.h>
 #endif
 #include "Gates/gate.h"
+#include "Gates/gate_cold.h"
 #include "platform_crashdump.h"
 
 #if defined(__SANITIZE_ADDRESS__)
@@ -41,6 +50,7 @@
 #endif
 
 void gos_SetLogFlush(void (*flush)());    // gameos_debugging.cpp
+bool gos_IsInBackground();     // gameos.cpp (__stdcall there, which x64 and Linux ignore)
 
 #ifndef MC2_VERSION
 #define MC2_VERSION "dev"
@@ -424,33 +434,80 @@ void gos_LogFileCatchCrashes()
     SetUnhandledExceptionFilter(on_exception);
 }
 
-#elif defined(MC2_LOG_ASAN)
+// The stall watchdog's report, from its own thread: a dump of every thread,
+// the main thread's stack among them. A player's run only, and its first
+// stall only: a slow load must not fill the crashes folder.
+static void report_stall_stack()
+{
+    static bool dumped = false;
+    if(dumped || g_crashes_folder.empty() || g_start_time.empty())
+        return;
+    dumped = true;
+    const std::string path = (g_crashes_folder / log_file::stallDumpName(g_start_time)).string();
+    const std::string line = std::string(platform_crashdump_stall(path) ? "STALL: minidump " : "STALL: no minidump ") +
+            path + "\n";
+    fd_write(g_error_fd, line.data(), static_cast<unsigned>(line.size()));
+}
+
+static void prepare_stall_report() {}
+
+// a breakpoint stops the main thread: no stall
+static bool under_debugger()
+{
+    return IsDebuggerPresent() != FALSE;
+}
+
+#else
+
+static const int MAX_CRASH_FRAMES = 32;
+
+// for the unwinder's callback: where it is, and the lines' tag
+struct FrameWalk {
+    int index;
+    std::string_view tag;
+};
+
+static _Unwind_Reason_Code on_frame(struct _Unwind_Context* context, void* arg)
+{
+    FrameWalk* walk = static_cast<FrameWalk*>(arg);
+    const uintptr_t ip = _Unwind_GetIP(context);
+    if(walk->index >= MAX_CRASH_FRAMES || !ip)
+        return _URC_END_OF_STACK;
+    Dl_info info = {};
+    const bool found = dladdr(reinterpret_cast<void*>(ip), &info) != 0 && info.dli_fname;
+    char line[512];
+    const size_t len = log_file::formatFrame(line, sizeof(line), walk->index, found ? info.dli_fname : nullptr,
+            found ? ip - reinterpret_cast<uintptr_t>(info.dli_fbase) : ip, walk->tag);
+    fd_write(g_error_fd, line, static_cast<unsigned>(len));
+    ++walk->index;
+    return _URC_NO_REASON;
+}
+
+// the calling thread's stack, in the log
+static void write_stack(std::string_view tag)
+{
+    FrameWalk walk = { 0, tag };
+    _Unwind_Backtrace(on_frame, &walk);
+}
+
+// once before any handler: the first call can load libgcc, which is no job
+// for a handler
+static void prime_unwinder()
+{
+    FrameWalk walk = { MAX_CRASH_FRAMES, "" };
+    _Unwind_Backtrace(on_frame, &walk);
+}
+
+#if defined(MC2_LOG_ASAN)
 
 // AddressSanitizer's own report is the better one: leave its handlers in place
 void gos_LogFileCatchCrashes() {}
 
 #else
 
-static const int MAX_CRASH_FRAMES = 32;
 static const int CRASH_SIGNALS[] = { SIGSEGV, SIGBUS, SIGFPE, SIGILL, SIGABRT };
 static const int NUM_CRASH_SIGNALS = sizeof(CRASH_SIGNALS) / sizeof(CRASH_SIGNALS[0]);
 static struct sigaction g_old_actions[NUM_CRASH_SIGNALS];
-
-static _Unwind_Reason_Code on_frame(struct _Unwind_Context* context, void* arg)
-{
-    int* index = (int*)arg;
-    const uintptr_t ip = _Unwind_GetIP(context);
-    if(*index >= MAX_CRASH_FRAMES || !ip)
-        return _URC_END_OF_STACK;
-    Dl_info info = {};
-    const bool found = dladdr((void*)ip, &info) != 0 && info.dli_fname;
-    char line[512];
-    const size_t len = log_file::formatFrame(line, sizeof(line), *index, found ? info.dli_fname : nullptr,
-            found ? ip - (uintptr_t)info.dli_fbase : ip);
-    fd_write(g_error_fd, line, (unsigned)len);
-    ++*index;
-    return _URC_NO_REASON;
-}
 
 static void on_signal(int sig, siginfo_t* info, void*)
 {
@@ -460,8 +517,7 @@ static void on_signal(int sig, siginfo_t* info, void*)
     const size_t len = log_file::formatCrash(line, sizeof(line), "signal", (uint32_t)sig,
             info->si_code > 0 ? (uint64_t)(uintptr_t)info->si_addr : 0);  // sent: no address, the union holds the sender
     fd_write(g_error_fd, line, (unsigned)len);
-    int index = 0;
-    _Unwind_Backtrace(on_frame, &index);
+    write_stack("CRASH");
 
     const struct timespec wait = { 0, 200 * 1000 * 1000 };   // the copy thread's turn, for the terminal
     nanosleep(&wait, nullptr);
@@ -484,9 +540,7 @@ void gos_LogFileCatchCrashes()
     alt.ss_size = sizeof(stack);
     sigaltstack(&alt, nullptr);
 
-    // once now: the first call can load libgcc, which is no job for a handler
-    int ignored = MAX_CRASH_FRAMES;
-    _Unwind_Backtrace(on_frame, &ignored);
+    prime_unwinder();
 
     struct sigaction action = {};
     action.sa_sigaction = on_signal;
@@ -497,3 +551,104 @@ void gos_LogFileCatchCrashes()
 }
 
 #endif
+
+// The stall watchdog's report: the main thread, signalled, writes its own
+// stack and carries on.
+static pthread_t g_main_thread;
+
+static void on_stall_signal(int)
+{
+    const int saved = errno;
+    write_stack("STALL");
+    errno = saved;
+}
+
+static void report_stall_stack()
+{
+    pthread_kill(g_main_thread, SIGUSR2);
+}
+
+static void prepare_stall_report()
+{
+    g_main_thread = pthread_self();
+    prime_unwinder();
+    struct sigaction action = {};
+    action.sa_handler = on_stall_signal;
+    action.sa_flags = SA_RESTART;   // a read or a wait it lands in carries on
+    sigemptyset(&action.sa_mask);
+    sigaction(SIGUSR2, &action, nullptr);
+}
+
+// "TracerPid:\t<pid>" is not 0 under gdb, lldb or strace, where a
+// breakpoint stops the main thread: no stall
+static bool under_debugger()
+{
+    FILE* status = fopen("/proc/self/status", "r");
+    if(!status)
+        return false;
+    char line[256];
+    bool traced = false;
+    while(fgets(line, sizeof(line), status))
+        if(strncmp(line, "TracerPid:", 10) == 0) {
+            traced = strtol(line + 10, nullptr, 10) != 0;
+            break;
+        }
+    fclose(status);
+    return traced;
+}
+
+#endif
+
+// The stall watchdog (STALL-DUMP.md): the main loop beats, a thread looks
+// once a second.
+static std::atomic<uint64_t> g_beats{0};
+static std::mutex g_stall_mutex;
+static std::condition_variable g_stall_wake;
+static bool g_stall_stop = false;
+static std::thread g_stall_thread;
+
+void gos_StallWatchBeat()
+{
+    g_beats.fetch_add(1, std::memory_order_relaxed);
+}
+
+static void stall_loop(double limit)
+{
+    stall_watch::Watch watch(limit);
+    const auto start = std::chrono::steady_clock::now();
+    std::unique_lock<std::mutex> lock(g_stall_mutex);
+    while(!g_stall_wake.wait_for(lock, std::chrono::seconds(1), [] { return g_stall_stop; })) {
+        const double now = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
+        const stall_watch::Event event = watch.check(g_beats.load(std::memory_order_relaxed), now,
+                gos_IsInBackground());
+        if(event == stall_watch::Event::stalled) {
+            const std::string line = log_file::stallLine(static_cast<long>(limit));
+            fd_write(g_error_fd, line.data(), static_cast<unsigned>(line.size()));
+            report_stall_stack();
+        } else if(event == stall_watch::Event::over) {
+            const std::string line = log_file::stallOverLine(watch.stalledSeconds());
+            fd_write(g_error_fd, line.data(), static_cast<unsigned>(line.size()));
+        }
+    }
+}
+
+static void stop_stall_watch()
+{
+    {
+        std::lock_guard<std::mutex> lock(g_stall_mutex);
+        g_stall_stop = true;
+    }
+    g_stall_wake.notify_all();
+    if(g_stall_thread.joinable())
+        g_stall_thread.join();
+}
+
+void gos_StallWatchStart()
+{
+    const double limit = stall_watch::limitFrom(mc2::gate::str<"MC2_STALL_SECONDS">());
+    if(limit <= 0.0 || g_stall_thread.joinable() || under_debugger())
+        return;
+    prepare_stall_report();
+    g_stall_thread = std::thread(stall_loop, limit);
+    atexit(stop_stall_watch);
+}
