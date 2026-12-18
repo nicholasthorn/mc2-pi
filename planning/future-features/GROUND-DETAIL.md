@@ -335,6 +335,36 @@ stock (2001 prints), full.
   toys next to them for a different reason. A measurement pass belongs to
   the first build step.
 
+## Interface with gfx-tier2 (agreed 2026-12-18)
+
+`gfx-tier2` owns `GRAPHICS-TERRAIN.md` (PR #320) and the ground bake
+(PR #328). Agreed with that session:
+
+- **Passes.** Tier 2 owns the colour-map pass (material `gos_terrain`,
+  `gos_Multitexture_GroundTerm`). This work owns the second pass (detail or
+  splat, `gos_ground_detail` / `gos_terrain_splat`). The splat material
+  keeps priority. Tier 2 drops its stub `ground_detail()` hook, since the
+  detail lives in this pass.
+- **Sun.** A uniform `sun_dir` (world space: x east, y north, z up, pointing
+  to the sun), computed as tier 2's bake does (`code/groundbake.cpp`
+  `sunDirection()`: the first active infinite light, mapped to world and
+  flipped to z > 0; none at night, when the relief term is off). The
+  prototype's `eye->lightDirection` is replaced by it.
+- **Shadow damping.** The detail normal's relief term is multiplied by
+  `mix(1, R, ground_params.z)`, where R is the red channel of tier 2's
+  ground term (RGBA8 in map UV: R object-shadow light 1 to 0.4, G AO,
+  B relief, A water depth) and z the Shadows option. The texture and its
+  `ground_map` numbers come from `mclib/ground_term.h`
+  (`mc2::ground_term::state()`), bound as a second sampler in this pass.
+  This pass already has map UV, so it needs no unprojection.
+- **Decals.** Tier 2's decal PR (its step 4) takes world x, y, a yaw, a size
+  in world units, an atlas cell and a lifetime or fade, with a cap that
+  recycles the oldest; render-only, no shared random numbers. One atlas,
+  with a row reserved for footprints (mech foot, tracked, wheel). Layer (c)
+  waits for it.
+- **Noise.** `shaders/include/noise.hglsl` (integer hashes, value noise) is
+  shared; tier 2's fog and shoreline use it too.
+
 ## Order of work, if all are chosen
 
 1. `ground_scatter.h` with unit tests (hash stability, exclusions, counts,
