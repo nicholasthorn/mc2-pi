@@ -137,6 +137,7 @@
 #include"mc2xunits.h"
 #include "Gates/gate.h"
 #include "sim_tick_loop.h"
+#include "groundbake.h"
 #include <algorithm>
 #include <chrono>
 
@@ -525,6 +526,8 @@ bool Mission::updatePass (bool tickMode, bool runFrame, bool runSim)
 		// and scripts/smoke.sh checks for the marker it prints.
 		if (!gameplayMarked)
 		{
+			// everything is on the map now: bake its ground term (render only)
+			groundbake::bake(missionFileName);
 			gos_MarkGameplayStarted(missionFileName);
 			gameplayMarked = true;
 			// For the map catalogue (scripts/map_catalogue.py): every building
@@ -3712,6 +3715,8 @@ void Mission::initTGLForMission()
 //----------------------------------------------------------------------------------
 void Mission::destroy (bool initLogistics)
 {
+	groundbake::release();
+
 	// before anything goes: the worker reads it, and its radio messages need it
 	if (PathManager)
 		PathManager->finishWorker();

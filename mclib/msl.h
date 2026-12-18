@@ -233,6 +233,35 @@ class TG_TypeMultiShape
 				listOfTypeShapes[i]->SetLightRGBs(hPink,hGreen,hYellow);
 		}
 
+		// Every triangle of the shape in its rest pose, in shape space (node
+		// centre added back), for the ground bake: f(a, b, c). Skips the
+		// helper nodes the bounds skip (_PAB, LOS_, SpotLight).
+		template <class F> void forEachRestTriangle (F &&f) const
+		{
+			for (long i=0;i<numTG_TypeShapes;i++)
+			{
+				TG_TypeNodePtr node = listOfTypeShapes[i];
+				if (!node || (node->GetNodeType() != SHAPE_NODE))
+					continue;
+				const char *id = node->getNodeId();
+				if ((S_strnicmp(id,"_PAB",4) == 0) || (S_strnicmp(id,"LOS_",4) == 0) ||
+					(S_strnicmp(id,"SpotLight",9) == 0))
+					continue;
+				const TG_TypeShape *shape = static_cast<const TG_TypeShape *>(node);
+				const glm::vec3 centre = node->GetNodeCenter();
+				for (DWORD t=0;t<shape->numTypeTriangles;t++)
+				{
+					const DWORD *v = shape->listOfTypeTriangles[t].Vertices;
+					if ((v[0] >= shape->numTypeVertices) || (v[1] >= shape->numTypeVertices) ||
+						(v[2] >= shape->numTypeVertices))
+						continue;
+					f(shape->listOfTypeVertices[v[0]].position + centre,
+						shape->listOfTypeVertices[v[1]].position + centre,
+						shape->listOfTypeVertices[v[2]].position + centre);
+				}
+			}
+		}
+
 		long LoadBinaryCopy (const char *fileName);
 		void SaveBinaryCopy (const char *fileName);
 };

@@ -42,6 +42,7 @@
 #include "math/mc2_xform.h"
 #include<utils/str_bounded.h>
 #include "Gates/gate.h"
+#include "groundbake.h"
 
 //---------------------------------------------------------------------------
 CameraPtr eye = NULL;
@@ -160,6 +161,8 @@ void GameCamera::render (void)
 		BenchStage("world_objects",ObjectManager->render(true, true, true));	//render all other objects
 
 		BenchStage("world_water",land->renderWater());						//Draw Water Last!
+
+		groundbake::frame();		// casters that fell since the bake
 
 		if (useShadows && Environment.Renderer != 3)
 			BenchStage("world_shadows",ObjectManager->renderShadows(true, true, true));
