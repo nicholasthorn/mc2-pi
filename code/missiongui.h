@@ -52,7 +52,7 @@ enum COMMAND_KEY_INDEX
 	
 };
 //--------------------------------------------------------------------------------------
-#define MAX_COMMAND 112
+#define MAX_COMMAND 114
 //--------------------------------------------------------------------------------------
 class MissionInterfaceManager
 {
@@ -352,6 +352,8 @@ public:
 		int aimHead();
 		int aimLeftArm();
 		int aimRightArm();
+		int gameSpeedUp();
+		int gameSpeedDown();
 		int aimOneArm( long location );
 		// the aim keys' label over the mech aimed at (Appearance::setCalledShot)
 		static void showCalledShot( GameObject* aimedAt, int textId );

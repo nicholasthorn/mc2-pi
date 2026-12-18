@@ -137,6 +137,8 @@
 #include"mc2xunits.h"
 #include "Gates/gate.h"
 #include "sim_tick_loop.h"
+#include "sim_speed.h"
+#include "utils/mc2log.h"
 #include <algorithm>
 #include <chrono>
 
@@ -1102,18 +1104,64 @@ void Mission::resetSimTick (void)
 	simTickFresh = 2;
 }
 
+//----------------------------------------------------------------------------------
+// Game speed (SIM-TICK.md step 2): the tick clock runs this many ticks of game
+// time per second. A mission starts at MC2_SIM_SPEED (1x unset), and it is
+// not saved; multiplayer is always 1x (code/sim_speed.h).
+static float simSpeedSet = 1.0f;
+
+void Mission::resetSimSpeed (void)
+{
+	simSpeedSet = mc2::sim::speedClamp(mc2::gate::get<"MC2_SIM_SPEED">());
+	if (simSpeed() != 1.0f)
+		MC2_LOG(Sim, Info, "[SIM-SPEED] the mission starts at {}x", static_cast<double>(simSpeed()));
+}
+
+float Mission::simSpeed (void)
+{
+	return mc2::sim::speedEffective(simSpeedSet, MPlayer != NULL);
+}
+
+void Mission::setSimSpeed (float speed)
+{
+	const float was = simSpeed();
+	simSpeedSet = mc2::sim::speedSet(simSpeedSet, speed, MPlayer != NULL);
+	if (simSpeed() != was)
+		MC2_LOG(Sim, Info, "[SIM-SPEED] {}x (was {}x)", static_cast<double>(simSpeed()), static_cast<double>(was));
+}
+
+bool Mission::simTickOn (void)
+{
+	// flat play at 1x keeps the single pass until step 3 draws units
+	// between ticks
+	return gos_SimTickOn() || (simSpeed() != 1.0f);
+}
+
 long Mission::update (void)
 {
 	if (!active)
 		return scenarioResult;
 
-	// Flat play: one pass a frame, as before the tick (SIM-TICK.md: step 3
-	// switches it once units are drawn between ticks)
-	if (!gos_SimTickOn())
+	// Flat play at 1x: one pass a frame, as before the tick (SIM-TICK.md:
+	// step 3 switches it once units are drawn between ticks)
+	static bool simTickWasOn = false;
+	if (!simTickOn())
+	{
+		simTickWasOn = false;
 		return updatePass(false, true, true) ? terminationResult : scenarioResult;
+	}
 
-	// VR, -bench and -deterministic: the frame part once, the sim part once
-	// per 1/30 s tick due
+	// VR, -bench, -deterministic and other speeds than 1x: the frame part
+	// once, the sim part once per 1/30 s tick due. Coming from the single
+	// pass (a new speed, or a headset session back), the clock banks nothing
+	// from before, and at most a tick from the frame that switched.
+	if (!simTickWasOn && (simTickFresh == 0))
+	{
+		simTickClock.reset();
+		simTickFresh = 1;
+	}
+	simTickWasOn = true;
+
 	int due;
 	if (simTickFresh == 2)
 	{
@@ -1130,7 +1178,9 @@ long Mission::update (void)
 			simTickFresh = 0;
 		}
 		// the dev slow motion key (Ctrl+Alt+Shift+R) divides game speed
-		const double speed = (forcedFrameRate != -1.0f) ? 1.0 / forcedFrameRate : 1.0;
+		double speed = simSpeed();
+		if (forcedFrameRate != -1.0f)
+			speed /= forcedFrameRate;
 		due = simTickClock.advance(seconds, speed);
 	}
 
@@ -3538,6 +3588,7 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, glm
 	// This tracks time since scenario started in seconds.
 	LastTimeGetTime = 0xffffffff;
 	resetSimTick();
+	resetSimSpeed();
 	scenarioTime = 0.0;
 	MissionStartTime = 0;
 	runningTime = 0.0;

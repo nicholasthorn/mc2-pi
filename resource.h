@@ -3463,6 +3463,12 @@
 #define IDS_GROUP_MADE                  43256
 #define IDS_HOTKEY_AIM_LEFT_ARM         43257
 #define IDS_HOTKEY_AIM_RIGHT_ARM        43258
+#define IDS_HOTKEY_SPEED_UP             43259
+#define IDS_HOTKEY_SPEED_DOWN           43260
+#define IDS_GAME_SPEED                  43261
+#define IDS_GAME_SPEED_DESC             43262
+#define IDS_GAME_SPEED_MP               43263
+#define IDS_GAME_SPEED_SET              43264
 #define IDS_MISSION_FAILED              44000
 #define IDS_MISSION_SUCCESS             44001
 #define IDS_STRINGNEXT                  45000

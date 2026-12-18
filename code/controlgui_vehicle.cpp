@@ -2,6 +2,8 @@
 // and the formation buttons.
 // Declared in the class headers; shared names in controlgui_internal.h.
 #include "controlgui_internal.h"
+#include "game_speed.h"
+#include "sim_speed.h"
 
 // a unit of the player's that is selected
 static bool mc2xSelected( Mover* pMover )
@@ -697,6 +699,118 @@ void ControlGui::updateFormationButtons( bool bShow, float mouseX, float mouseY 
 			}
 		}
 	}
+}
+
+// Game speed's button takes the minelayer's square and frame, on the art's
+// row below it: the stock atlases the layouts from 800 up use have an empty
+// frame there (normal, pressed, disabled); the 640 layout's has another
+// button, so that layout has no speed button (its keys still work).
+void ControlGui::initSpeedButton()
+{
+	const ControlButton& mines = buttons[LAYMINES];
+	const ButtonData& art = *mines.data;
+	speedButtonArt = !S_stricmp( art.fileName, "MCUI_High3" ) || !S_stricmp( art.fileName, "MCUI_Med2" );
+
+	speedButtonData.ID = -1;
+	speedButtonData.helpTextHeader = IDS_GAME_SPEED;
+	speedButtonData.helpTextID = IDS_GAME_SPEED_DESC;
+	speedButtonData.textID = 0;
+	snprintf( speedButtonData.fileName, sizeof( speedButtonData.fileName ), "%s", art.fileName );
+	for ( int s = 0; s < 4; s++ )
+	{
+		speedButtonData.stateCoords[s][0] = art.stateCoords[s][0];
+		speedButtonData.stateCoords[s][1] = art.stateCoords[s][1] + art.textureHeight;
+	}
+	speedButtonData.textureWidth = art.textureWidth;
+	speedButtonData.textureHeight = art.textureHeight;
+	speedButtonData.fileWidth = art.fileWidth;
+	speedButtonData.fileHeight = art.fileHeight;
+	speedButtonData.textureHandle = art.textureHandle;
+	speedButtonData.textureRotated = art.textureRotated;
+
+	speedButton.ID = -1;
+	speedButton.data = &speedButtonData;
+	for ( int v = 0; v < 4; v++ )
+		speedButton.location[v] = mines.location[v];
+	speedButton.state = ControlButton::HIDDEN;
+}
+
+// Shown when bSquareFree (no unit with a button of its own there is
+// selected) and MC2X's Formation button is not there either. A click is
+// faster, a right click or Shift and a click slower, round from 4x to 0.5x
+// and back (the remaster's cycle); 0.25x is on the keys.
+void ControlGui::updateSpeedButton( bool bSquareFree, float mouseX, float mouseY )
+{
+	bool shown = speedButtonArt && bSquareFree;
+	for ( int i = 0; shown && formationButtons && i < formation::kButtonCount; i++ )
+		shown = ( formationButtons[i].state == ControlButton::HIDDEN );
+	if ( !shown )
+	{
+		speedButton.state = ControlButton::HIDDEN;
+		return;
+	}
+
+	const bool multiplayer = ( MPlayer != NULL );
+	const float speed = Mission::simSpeed();
+	speedButton.state = multiplayer ? ControlButton::DISABLED
+		: ( speed != 1.0f ? ControlButton::PRESSED : ControlButton::ENABLED );
+	ControlButton::makeUVs( speedButton.location, speedButton.state, speedButtonData );
+
+	if ( !shownButtonAt( &speedButton, 1, mouseX, mouseY ) )
+		return;
+	helpTextHeaderID = IDS_GAME_SPEED;
+	helpTextID = multiplayer ? IDS_GAME_SPEED_MP : IDS_GAME_SPEED_DESC;
+
+	const bool rightClicked = userInput->rightMouseReleased() && !userInput->isRightDrag() && !userInput->wasRightDrag();
+	if ( !leftClicked() && !rightClicked )
+		return;
+	if ( multiplayer )
+	{
+		soundSystem->playDigitalSample( INVALID_GUI );
+		setGameSpeed( speed );
+		return;
+	}
+	const bool down = rightClicked || userInput->shift();
+	setGameSpeed( mc2::sim::speedCycle( speed, down, false ) );
+	soundSystem->playDigitalSample( LOG_SELECT );
+}
+
+// the frame, and the speed on it in the bar's colours
+void ControlGui::renderSpeedButton()
+{
+	if ( speedButton.state == ControlButton::HIDDEN )
+		return;
+	speedButton.render();
+
+	char label[16];
+	mc2::sim::speedLabel( Mission::simSpeed(), label, sizeof( label ) );
+	const unsigned long colours[] = { 0xff5c96c2, 0xffffffff, 0xff6b6b6b };
+	const unsigned long colour = colours[speedButton.state < 3 ? speedButton.state : 0];
+	const long height = guiFont.height();
+	guiFont.render( label, speedButton.location[0].x,
+		( speedButton.location[0].y + speedButton.location[2].y ) / 2 - height / 2 + 1,
+		speedButton.location[2].x - speedButton.location[0].x,
+		speedButton.location[2].y - speedButton.location[0].y,
+		colour, 0, 2 );
+}
+
+void ControlGui::setGameSpeed( float speed )
+{
+	char format[64];
+	char text[64];
+	if ( MPlayer )
+	{
+		cLoadString( IDS_GAME_SPEED_MP, text, sizeof( text ) );
+	}
+	else
+	{
+		Mission::setSimSpeed( speed );
+		char label[16];
+		mc2::sim::speedLabel( Mission::simSpeed(), label, sizeof( label ) );
+		cLoadString( IDS_GAME_SPEED_SET, format, sizeof( format ) );
+		snprintf( text, sizeof( text ), format, label );
+	}
+	setForceGroupText( text );
 }
 
 int ControlGui::getVehicleCount()

@@ -294,6 +294,15 @@ class Mission
 		// the tick clock banks nothing from before it (nor more than a tick
 		// on the update after)
 		static void resetSimTick (void);
+		// Game speed, 0.25x to 4x (SIM-TICK.md step 2): set by the control
+		// bar's button and keys; a mission starts at MC2_SIM_SPEED (1x
+		// unset), and multiplayer is always 1x
+		static void resetSimSpeed (void);
+		static float simSpeed (void);
+		static void setSimSpeed (float speed);
+		// The fixed tick runs this frame: VR, -bench, -deterministic, and
+		// any speed but 1x (flat play at 1x keeps the single pass)
+		static bool simTickOn (void);
 		
 		void destroy (bool initLogistics = true);
 
