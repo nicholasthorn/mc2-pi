@@ -1,6 +1,6 @@
 # Weapon supply (a GAME RULES rule)
 
-Status: being built (2026-12-18). The user chose it with buying vehicles
+Status: built (#317, 2026-12-18). The user chose it with buying vehicles
 as the next item after the alpha strike. It is one of the rules live in
 the Vulkan remaster and greyed here (`GAME-RULES.md`, step 16 of
 `REMASTER-ALIGNMENT.md`). Ported from the remaster at `c5bc87466`.
@@ -50,9 +50,4 @@ string resources. Renderer, platform, missions and VR untouched.
 
 ## Buying vehicles
 
-Not part of this. In the remaster it rests on their unit catalogue
-(`purchase_catalog.h`, `logisticsdata_availability.cpp`): combat vehicles
-as mech-bay units with prices, a vehicle stockpile from salvage, and
-vehicles dropped into missions. Our logistics has no vehicle units besides
-the support vehicles, so it is a project of its own, to be sized and
-decided separately.
+Not part of this: sized in `VEHICLE-PURCHASE.md`.
