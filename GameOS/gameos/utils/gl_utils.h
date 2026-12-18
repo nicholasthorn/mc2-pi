@@ -109,8 +109,10 @@ Texture create3DTextureF(int w, int h, int depth);
 // texture has to be binded before calling this
 void setSamplerParams(TexType tt, TexAddressMode address_mode, TexFilterMode filter);
 // as above, but a mipmapped texture is minified trilinearly where the game
-// asks for bilinear filtering, with this anisotropy (1: none)
-void setSamplerParams(const Texture& t, TexAddressMode address_mode, TexFilterMode filter, float anisotropy);
+// asks for bilinear filtering, with this anisotropy (1: none), unless useMips
+// is false: then its base level only, as without mipmaps
+void setSamplerParams(const Texture& t, TexAddressMode address_mode, TexFilterMode filter, float anisotropy,
+                      bool useMips = true);
 // what the GPU allows (GL 4.6 or the anisotropic filtering extension), 1 without it
 float maxTextureAnisotropy();
 // 8-bit textures created from now on get mipmaps. gos_CreateRenderer turns

@@ -51,7 +51,8 @@ PREC vec3 material(PREC vec2 corner, PREC vec2 t, PREC float lod)
 
 void main(void)
 {
-    PREC vec4 w = texture(tex1, Texcoord, mip_bias);
+    // the blend weights: TexMipBias is for the materials (lod, below)
+    PREC vec4 w = texture(tex1, Texcoord);
     PREC float total = w.r + w.g + w.b + w.a;
     PREC vec2 t = Texcoord * splat_params.x;
     PREC vec2 dx = dFdx(t);

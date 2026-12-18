@@ -1020,7 +1020,9 @@ class gosTexture {
         void applySamplerParams(TexAddressMode address_mode, TexFilterMode filter) {
             const uint32_t options = mc2::render_options::generation();
             if(sampler_address_ != address_mode || sampler_filter_ != filter || sampler_options_ != options) {
-                setSamplerParams(tex_, address_mode, filter, anisotropy());
+                // the interface keeps its sharp base level on a flat screen;
+                // in a headset every texture is minified, so all use mipmaps
+                setSamplerParams(tex_, address_mode, filter, anisotropy(), textureClass() || gos_IsVR());
                 sampler_address_ = address_mode;
                 sampler_filter_ = filter;
                 sampler_options_ = options;

@@ -537,10 +537,11 @@ float maxTextureAnisotropy()
     return max_aniso;
 }
 
-void setSamplerParams(const Texture& t, TexAddressMode address_mode, TexFilterMode filter, float anisotropy) {
+void setSamplerParams(const Texture& t, TexAddressMode address_mode, TexFilterMode filter, float anisotropy,
+                      bool useMips) {
 
     setSamplerParams(t.type_, address_mode, filter);
-    if(t.mipmapped && filter == TFM_LINEAR) {
+    if(t.mipmapped && useMips && filter == TFM_LINEAR) {
         GLuint tex_type = getTexType(t.type_);
         glTexParameteri(tex_type, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
         // the ground and units are seen at grazing angles, the more so on a

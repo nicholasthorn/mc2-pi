@@ -148,10 +148,6 @@ void GameCamera::render (void)
 		//----------------------------------------------------------
 		// Turn stuff on line by line until perspective is working.
 		
-		// The world, sky to weather: ScreenBrightness and ScreenGamma grade it,
-		// not the interface (gos_SetSceneDraws)
-		gos_SetSceneDraws(true);
-
 		//no sky on the tabletop (AR-TABLETOP.md): the room is round the battle
 		if (Environment.Renderer != 3 && !gos_GetVRTabletop())
 			BenchStage("world_sky",theSky->render(1));
@@ -177,6 +173,10 @@ void GameCamera::render (void)
 				compass->render(-1);		//Force this to zBuffer in front of everything
 		}
 	
+		// The world's lists, effects and weather: ScreenBrightness and ScreenGamma
+		// grade them (gos_SetSceneDraws). Not what is drawn at once before them:
+		// health bars, selection brackets, the compass.
+		gos_SetSceneDraws(true);
 		if (!drawOldWay)
 			BenchStage("world_lists",mcTextureManager->renderLists());			//This sends triangles down to the card.  All "rendering" to this point has been setting up tri lists
 
