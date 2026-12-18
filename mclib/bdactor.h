@@ -79,7 +79,7 @@ class BldgAppearanceType : public AppearanceType
 		long						numWeaponNodes;
 		NodeData					*nodeData;
 
-		ModelOverrideShapes			modelOverride;			//a mod's model drawn in place of bldgShape
+		ModelOverrideShapes			modelOverride;			//a mod's models, drawn in place of bldgShape and bldgDmgShape
 		
 	public:
 	
@@ -199,7 +199,6 @@ class BldgAppearance : public ObjectAppearance
 		BldgAppearanceType*							appearType;
 		TG_MultiShapePtr							bldgShape;
 		TG_MultiShapePtr							bldgShadowShape;
-		TG_MultiShapePtr							modelShape;		//drawn in place of bldgShape when not NULL (appearType->modelOverride)
 		
 		long										bdAnimationState;
 		float										currentFrame;
@@ -426,7 +425,7 @@ class TreeAppearanceType : public AppearanceType
 		TG_AnimateShapePtr			treeAnimData[MAX_BD_ANIMATIONS];
 		bool						isForestClump;
 
-		ModelOverrideShapes			modelOverride;			//a mod's model drawn in place of treeShape
+		ModelOverrideShapes			modelOverride;			//a mod's models, drawn in place of treeShape and treeDmgShape
 		
 	public:
 	
@@ -477,7 +476,6 @@ class TreeAppearance : public ObjectAppearance
 		TreeAppearanceType*							appearType;
 		TG_MultiShapePtr							treeShape;
 		TG_MultiShapePtr							treeShadowShape;
-		TG_MultiShapePtr							modelShape;		//drawn in place of treeShape when not NULL (appearType->modelOverride)
 												
 		float										hazeFactor;
 		float										pitch;

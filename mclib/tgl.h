@@ -799,7 +799,9 @@ class TG_Shape
 
 			listOfVertices = NULL;
 			listOfTriangles = NULL;
-			s_listOfLights = NULL;
+			//s_listOfLights, shared, is not reset here: a shape made in mid
+			//frame (a level of detail, a mod's model) must not drop the list
+			//the frame set, with s_numLights still counting it
 			listOfVisibleFaces = NULL;
 
 			listOfShadowVertices = NULL;
