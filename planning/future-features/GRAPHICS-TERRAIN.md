@@ -80,7 +80,7 @@ Ground term texture: RGBA8, map-wide, about 8 wu per texel (a stock map of
 |---|---|
 | R | object sun visibility (buildings, trees), already turned into a light multiplier |
 | G | ambient occlusion multiplier |
-| B | relief sun visibility (terrain self-shadow), as a multiplier |
+| B | relief sun visibility (terrain self-shadow), as a multiplier; 1 on stock maps (below) |
 | A | water: signed depth below the water plane, for shoreline foam and the wet band |
 
 A second small texture, the **ground field** (R8, 128 wu per texel, the height
@@ -95,23 +95,29 @@ reusing a channel here.
 
 ### 1. Baked sun shadows and ground AO (`GroundAo`)
 
-One bake per mission, on the CPU, after the mission's objects are placed and
-before the first frame, on a worker thread where the platform has one.
+One bake per mission, on the CPU, on the mission's first gameplay frame (every
+object is placed by then), on the main thread; a worker thread only if the Pi
+time calls for it.
 
 - **Light.** The mission's own: `eye->lightDirection`, sun and ambient colours.
   `SunAxisFix` and `SunElevationFix` are not touched.
-- **Relief shadows.** March from each texel toward the sun over the height
-  grid (bilinear); soft edge from the angle by which the ray clears the
-  horizon. Stock colour maps already hold the editor's relief shadows, so the
-  B channel is applied only to cement and overlay passes (per-draw uniform
-  from the node's flags) unless a map's FIT says its colour map is unlit
-  (`[Terrain] ColorMapUnlit=1`, for mods).
-- **Object shadows.** Each static object's shape triangles (buildings,
-  trees, props: what `ObjectManager` calls terrain objects), placed and
-  turned as drawn, are projected along the light onto the plane at the
-  object's base elevation and rasterised into a coverage mask. Trees use a
-  softer coverage (0.6) for their gaps. A 5 x 5 tent blur gives the
-  penumbra. Long shadows fade as the remaster's do (1 - 0.65 over 0 to 480 wu).
+- **Relief shadows.** Stock maps already have them: the colour maps hold the
+  editor's relief shadows, and cement pads and overlays take the editor's
+  per-vertex shadow bit (`calcLight`). So on stock maps B is 1 and its weight
+  0 everywhere; PR 2 builds the tracer (march from each texel toward the sun
+  over the height grid, soft edge from the angle by which the ray clears the
+  horizon, unit-tested) but does not run it. A map whose FIT says its colour
+  map is unlit (`[Terrain] ColorMapUnlit=1`, for mods) is where it would be
+  turned on, later.
+- **Object shadows.** Each building's and tree's shadow shape (the shape the
+  runtime shadow uses: its own shadow shape, or LOD 0) in its rest pose,
+  placed and turned as drawn, is projected along the runtime shadows' own
+  light direction (the world's infinite light, as `MultiTransformShadows`
+  does) onto the plane at the object's base elevation and rasterised into a
+  coverage mask. Trees use a softer coverage (0.6) for their gaps. A 5 x 5
+  tent blur gives the penumbra. Long shadows fade as the remaster's do
+  (1 - 0.65 over 0 to 480 wu). Left to the runtime shadows: objects drawn
+  with a mod's model, spinning buildings, and anything already damaged.
 - **From visibility to a multiplier.** The colour map already has sun light
   in it, so shade is the ambient share of the texel's light:
   `ambient / (ambient + sun * max(N.L, 0))`, from the height-grid normal and
@@ -119,8 +125,8 @@ before the first frame, on a worker thread where the platform has one.
 - **AO.** The remaster's terrain-shape AO (8 directions, steps of 1 to 16
   cells, the same falloff), at 128 wu and upsampled, times building-base AO:
   a falloff ring outside each building's footprint (width 0.3 times its
-  height, at most 24 wu, strength 0.35) and a smaller one for trees. Ambient
-  only: G is applied to the ambient share as the remaster does.
+  height, at most 24 wu, strength 0.35); none for trees or forest clumps.
+  Ambient only: G is applied to the ambient share as the remaster does.
 - **Runtime.** With the bake on, static objects in the bake draw no projected
   shadow (`renderShadows` skips them), units keep theirs: on the Quest and Pi
   this saves work rather than adding it. A destroyed or felled object is
@@ -270,6 +276,6 @@ high`, `PROGRESS.md`, `REMASTER-ALIGNMENT.md`, and its checks in
 - Does the 2001 relief shadow in the colour maps line up with the mission's
   light on every stock map? If one is visibly off, the B channel could be
   applied to the colour map too, at half strength. Checked by screenshot in PR 2.
-- Should building and tree shadows bake when `useShadows` is off in the stock
-  options? Proposed: `GroundAo` decides; `useShadows` keeps meaning the
-  units' runtime shadows.
+- Decided in PR 2: building and tree shadows are always baked (with a sun up),
+  and the stock Shadows option weighs them in or out in the shader at once
+  (a uniform), so it keeps meaning all object shadows.
