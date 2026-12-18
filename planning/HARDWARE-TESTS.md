@@ -1024,14 +1024,17 @@ someone measures them; the numbers below decide whether a default goes up.
 - [ ] **Missile models on a real display** (GL): a battle with LRM and SRM carriers
       (mc2_19). Do the rockets point the way they fly, fan out and land with the hit, is
       the trail at `MissileTrail` 0, 1 and 2 smoke rather than blocks, and does the game
-      hold its frame rate with several LRM 20 salvos at once?
+      hold its frame rate with several LRM 20 salvos at once? Is there a hitch at the
+      first shot of each launcher kind in a mission (its rocket mesh is cut then), and
+      with Omnitech, are its launchers' rockets a rocket and not a piece of the rack?
 - [ ] **Missile models and sharp beams on the Quest 2 and the Pi** (GLES, off by
       default there): turn on `MissileModels` and `ProceduralBeams`. Frame time in a
       missile-heavy fight, and in the headset: are the trail puffs (drawn as flat squares
       facing the screen) right in both eyes?
 - [ ] **Lit particles at night** (GL and GLES): `VfxLitParticles` on a night mission and a
       day one. Is smoke dark at night and unchanged by day, and are fire and sparks as
-      bright as before?
+      bright as before? Every blended (not additive) effect in the pass is tinted, so
+      look at explosions' flame cards too.
 
 ## Done
 
