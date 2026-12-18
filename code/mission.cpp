@@ -2043,7 +2043,14 @@ long Mission::addMover (MoverInitData* moveSpec, LogisticsMech* mechData)
 	long moverHandle = addMover(&mData);
 
 	//Now take the moverHandle and change the component data to match Heidi's passed logisticsMech.
-	MoverPtr mMech = (MoverPtr)ObjectManager->get(moverHandle);
+	// addMover fails (0 or -1) on a bad object type or a full mech pool: the
+	// mech is not dropped, and that is logged rather than a NULL dereference
+	MoverPtr mMech = (moverHandle > 0) ? (MoverPtr)ObjectManager->get(moverHandle) : NULL;
+	if (!mMech)
+	{
+		PAUSE(("Mission.addMover: could not create %s; it is not dropped",mechData->getName()));
+		return(0);
+	}
 	if (mMech->getObjectClass() != BATTLEMECH)
 		STOP(("LogisticsMech was not a MECH!!"));
 
@@ -3096,9 +3103,18 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, glm
 				if (squadMap[squadIndex] == squadNum)
 					break;
 			if (squadIndex == numSquads)
+			{
+				// mission data: squadMap and the per-squad arrays hold MAX_SQUADS
+				// (remaster 49a3766ad); a part of a squad past them has no alternatives
+				if (numSquads >= MAX_SQUADS)
+					continue;
 				squadMap[numSquads++] = squadNum;
+			}
 
+			// a missing or short key leaves the rest as -1, not stack garbage
 			long alternatives[MAX_ALTERNATIVES];
+			for (long a = 0; a < MAX_ALTERNATIVES; a++)
+				alternatives[a] = -1;
 			result = missionFile->readIdLongArray("IndicesOfAlternatives", alternatives, MAX_ALTERNATIVES);
 			long numAlternatives = 0;
 			for (numAlternatives = 0; numAlternatives < MAX_ALTERNATIVES; numAlternatives++)
@@ -3169,9 +3185,11 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, glm
 					break;
 
 			long alternatives[MAX_ALTERNATIVES];
+			for (long a = 0; a < MAX_ALTERNATIVES; a++)
+				alternatives[a] = -1;
 			result = missionFile->readIdLongArray("IndicesOfAlternatives", alternatives, MAX_ALTERNATIVES);
 			gosASSERT(result == NO_ERR);
-			if (maxAlternatives[squadIndex]) 
+			if ((squadIndex < numSquads) && maxAlternatives[squadIndex]) 
 			{
 				long partId = i;
 				if (randomAlternative[squadIndex] > 0)
@@ -3243,7 +3261,7 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, glm
 			if (!MPlayer && (parts[i].teamId == 2))
 				parts[i].teamId = 0;
 			
-			if (dropZoneList && (dropZoneID == parts[i].teamId))
+			if (dropZoneList && (dropZoneID == parts[i].teamId) && (numDropZonePositions < MAX_DROP_ZONE_POSITIONS))
 				dropZoneList[numDropZonePositions++] = parts[i].position;
 
 			char cmdId = 0;
@@ -3404,7 +3422,7 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, glm
 							break;
 					}
 				}
-			else 
+			else if ((parts[i].pilot > 0) && (parts[i].pilot < MAX_WARRIORS))	// mission data (remaster d7776b5f9)
 			{
 				MechWarrior::freeWarrior(MechWarrior::warriorList[parts[i].pilot]);
 			}

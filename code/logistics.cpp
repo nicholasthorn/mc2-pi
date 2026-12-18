@@ -705,7 +705,7 @@ int _stdcall Logistics::beginMission(void*, int, void*[])
 	long numPlayers = 1;
 	if ( MPlayer )
 		MPlayer->getPlayers(numPlayers);
-	glm::vec3 dropZoneList[255]; // ubsurdly large, but sometimes we overrun this.
+	glm::vec3 dropZoneList[MAX_DROP_ZONE_POSITIONS]; // ubsurdly large, but sometimes we overrun this.
 	long dropZoneID = 0;
 	if (MPlayer) {
 		//dropZoneID = MPlayer->commanderID;
