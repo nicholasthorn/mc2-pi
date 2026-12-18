@@ -148,6 +148,10 @@ void GameCamera::render (void)
 		//----------------------------------------------------------
 		// Turn stuff on line by line until perspective is working.
 		
+		// The world, sky to weather: ScreenBrightness and ScreenGamma grade it,
+		// not the interface (gos_SetSceneDraws)
+		gos_SetSceneDraws(true);
+
 		//no sky on the tabletop (AR-TABLETOP.md): the room is round the battle
 		if (Environment.Renderer != 3 && !gos_GetVRTabletop())
 			BenchStage("world_sky",theSky->render(1));
@@ -183,9 +187,6 @@ void GameCamera::render (void)
 			gos_SetRenderState( gos_State_ShadeMode, gos_ShadeGouraud);
 		}
 
-		// The effects and the weather are part of the scene: ScreenBrightness and
-		// ScreenGamma grade them as they do the lists above.
-		gos_SetSceneDraws(true);
 		BenchStage("world_fx",theClipper->RenderNow());		//Draw the FX
 
 

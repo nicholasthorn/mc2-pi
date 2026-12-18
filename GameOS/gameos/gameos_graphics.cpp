@@ -246,6 +246,9 @@ static const char* const g_shader_flags[] = {
 };
 
 
+// ScreenBrightness and ScreenGamma left alone (shaders/include/grade.hglsl)
+static const vec4 kNeutralGrade(1.0f, 1.0f, 0.0f, 0.0f);
+
 class gosRenderMaterial {
 
 		static const std::string s_mvp;
@@ -291,7 +294,7 @@ class gosRenderMaterial {
             // Neutral until a draw sets them: a uniform never set reads 0,
             // and a zero grade would draw black.
             setMipBias(0.0f);
-            setSceneGrade(vec4(1.0f, 1.0f, 0.0f, 0.0f));
+            setSceneGrade(kNeutralGrade);
         }
 
         static void destroy(gosRenderMaterial* pmat) {
@@ -1612,7 +1615,7 @@ class gosRenderer {
 		vec4 sceneGrade() const {
 			using mc2::render_options::GradeBlend;
 			if(!scene_draws_)
-				return vec4(1.0f, 1.0f, 0.0f, 0.0f);
+				return kNeutralGrade;
 			GradeBlend blend = GradeBlend::Over;
 			switch(curStates_[gos_State_AlphaMode]) {
 				case gos_Alpha_Modulate2X: blend = GradeBlend::Multiply; break;
@@ -1627,6 +1630,10 @@ class gosRenderer {
 		// what every draw of the scene's materials takes besides its states
 		void setSceneUniforms(gosRenderMaterial* mat) {
 			mat->setFogColor(fog_color_);
+			setGradeUniforms(mat);
+		}
+		// the mip bias and grade alone: the GPU mesh path sets no fog colour
+		void setGradeUniforms(gosRenderMaterial* mat) {
 			mat->setMipBias(mip_bias_);
 			mat->setSceneGrade(sceneGrade());
 		}
@@ -2383,8 +2390,7 @@ void gosRenderer::drawIndexedTris(HGOSBUFFER ib, HGOSBUFFER vb, HGOSVERTEXDECLAR
 
     mat->setTransform(transform);
     //mat->setFogColor(fog_color_);
-    mat->setMipBias(mip_bias_);
-    mat->setSceneGrade(sceneGrade());
+    setGradeUniforms(mat);
 
 	gosMesh::drawIndexed(ib, vb, vdecl, mat);
 

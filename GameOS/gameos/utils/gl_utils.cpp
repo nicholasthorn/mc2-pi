@@ -2,6 +2,7 @@
 #include <windows.h>
 #endif
 #include <cassert>
+#include <initializer_list>
 #include <cstring>
 #include <string>
 #include <vector>
@@ -219,30 +220,45 @@ Texture create2DTexture(int w, int h, TexFormat fmt, const uint8_t* texdata)
 	return t;
 }
 
+// The context's version as major * 10 + minor (46 for 4.6, 31 for ES 3.1)
+static int glVersion()
+{
+    GLint major = 0, minor = 0;
+    glGetIntegerv(GL_MAJOR_VERSION, &major);
+    glGetIntegerv(GL_MINOR_VERSION, &minor);
+    return major * 10 + minor;
+}
+
+// Whether the driver lists any of these extensions
+static bool glHasExtension(std::initializer_list<const char*> names)
+{
+    GLint count = 0;
+    glGetIntegerv(GL_NUM_EXTENSIONS, &count);
+    for(GLint i = 0; i < count; ++i) {
+        const char* name = (const char*)glGetStringi(GL_EXTENSIONS, i);
+        if(!name)
+            continue;
+        for(const char* wanted : names)
+            if(!strcmp(name, wanted))
+                return true;
+    }
+    return false;
+}
+
 const ktx2::DriverFormats& ktx2DriverFormats()
 {
     static const ktx2::DriverFormats found = [] {
         ktx2::DriverFormats f;
-        GLint major = 0, minor = 0, count = 0;
-        glGetIntegerv(GL_MAJOR_VERSION, &major);
-        glGetIntegerv(GL_MINOR_VERSION, &minor);
-        glGetIntegerv(GL_NUM_EXTENSIONS, &count);
 #ifdef MC2_GLES
         f.etc2 = true;      // part of ES 3.0
 #else
-        f.bptc = major * 10 + minor >= 42;
-        f.etc2 = major * 10 + minor >= 43;
+        f.bptc = glVersion() >= 42;
+        f.etc2 = glVersion() >= 43;
 #endif
-        for(GLint i = 0; i < count; ++i) {
-            const char* name = (const char*)glGetStringi(GL_EXTENSIONS, i);
-            if(!name)
-                continue;
-            f.s3tc = f.s3tc || !strcmp(name, "GL_EXT_texture_compression_s3tc");
-            f.bptc = f.bptc || !strcmp(name, "GL_ARB_texture_compression_bptc") ||
-                     !strcmp(name, "GL_EXT_texture_compression_bptc");
-            f.etc2 = f.etc2 || !strcmp(name, "GL_ARB_ES3_compatibility");
-            f.astc = f.astc || !strcmp(name, "GL_KHR_texture_compression_astc_ldr");
-        }
+        f.s3tc = glHasExtension({"GL_EXT_texture_compression_s3tc"});
+        f.bptc = f.bptc || glHasExtension({"GL_ARB_texture_compression_bptc", "GL_EXT_texture_compression_bptc"});
+        f.etc2 = f.etc2 || glHasExtension({"GL_ARB_ES3_compatibility"});
+        f.astc = glHasExtension({"GL_KHR_texture_compression_astc_ldr"});
         CHECK_GL_ERROR
         MC2_LOG_OUT(Gl, Info, "[KTX2] the driver takes{}{}{}{}", f.s3tc ? " BC1-BC3" : "", f.bptc ? " BC7" : "",
                f.etc2 ? " ETC2" : "", f.astc ? " ASTC" : "");
@@ -505,20 +521,12 @@ void setSamplerParams(TexType tt, TexAddressMode address_mode, TexFilterMode fil
 float maxTextureAnisotropy()
 {
     static const float max_aniso = []() {
-        GLint major = 0, minor = 0, count = 0;
-        glGetIntegerv(GL_MAJOR_VERSION, &major);
-        glGetIntegerv(GL_MINOR_VERSION, &minor);
-        glGetIntegerv(GL_NUM_EXTENSIONS, &count);
 #ifdef MC2_GLES
         bool has = false;
 #else
-        bool has = major * 10 + minor >= 46;
+        bool has = glVersion() >= 46;
 #endif
-        for(GLint i = 0; i < count && !has; ++i) {
-            const char* name = (const char*)glGetStringi(GL_EXTENSIONS, i);
-            has = name && (!strcmp(name, "GL_EXT_texture_filter_anisotropic") ||
-                           !strcmp(name, "GL_ARB_texture_filter_anisotropic"));
-        }
+        has = has || glHasExtension({"GL_EXT_texture_filter_anisotropic", "GL_ARB_texture_filter_anisotropic"});
         GLfloat value = 1.0f;
         if(has)
             glGetFloatv(GL_MAX_TEXTURE_MAX_ANISOTROPY_EXT, &value);
