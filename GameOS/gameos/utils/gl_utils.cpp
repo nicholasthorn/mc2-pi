@@ -218,20 +218,10 @@ Texture create2DTexture(int w, int h, TexFormat fmt, const uint8_t* texdata)
 	return t;
 }
 
-namespace {
-// the compressed formats the driver has, one flag per kind
-struct CompressedFormats {
-    bool s3tc = false;
-    bool bptc = false;
-    bool etc2 = false;
-    bool astc = false;
-};
-}
-
-static const CompressedFormats& compressedFormats()
+const ktx2::DriverFormats& ktx2DriverFormats()
 {
-    static const CompressedFormats found = [] {
-        CompressedFormats f;
+    static const ktx2::DriverFormats found = [] {
+        ktx2::DriverFormats f;
         GLint major = 0, minor = 0, count = 0;
         glGetIntegerv(GL_MAJOR_VERSION, &major);
         glGetIntegerv(GL_MINOR_VERSION, &minor);
@@ -268,7 +258,7 @@ static const CompressedFormats& compressedFormats()
 // extensions: not every GL header has them all.
 static GLenum compressedInternalFormat(const ktx2::Format& format)
 {
-    const CompressedFormats& has = compressedFormats();
+    const ktx2::DriverFormats& has = ktx2DriverFormats();
     switch(format.codec) {
         case ktx2::Codec::Bc1Rgb:     return has.s3tc ? 0x83F0 : 0;     // COMPRESSED_RGB_S3TC_DXT1_EXT
         case ktx2::Codec::Bc1Rgba:    return has.s3tc ? 0x83F1 : 0;     // COMPRESSED_RGBA_S3TC_DXT1_EXT
@@ -278,9 +268,37 @@ static GLenum compressedInternalFormat(const ktx2::Format& format)
         case ktx2::Codec::Etc2Rgb8A1: return has.etc2 ? 0x9276 : 0;     // COMPRESSED_RGB8_PUNCHTHROUGH_ALPHA1_ETC2
         case ktx2::Codec::Etc2Rgba8:  return has.etc2 ? 0x9278 : 0;     // COMPRESSED_RGBA8_ETC2_EAC
         case ktx2::Codec::Astc:       return has.astc ? 0x93B0 + format.astcSize : 0;   // COMPRESSED_RGBA_ASTC_4x4_KHR and on
-        case ktx2::Codec::Rgba8:      break;
+        case ktx2::Codec::Rgba8:
+        case ktx2::Codec::Etc1s:        // transcoded first
+        case ktx2::Codec::Uastc:      break;
     }
     return 0;
+}
+
+ktx2::Target ktx2BasisTarget()
+{
+    static const ktx2::Target target = [] {
+        const ktx2::DriverFormats& has = ktx2DriverFormats();
+#ifdef MC2_GLES
+        ktx2::Target t = ktx2::basisTarget(has, true);
+#else
+        ktx2::Target t = ktx2::basisTarget(has, false);
+#endif
+        namespace gate = mc2::gate;
+        std::optional<ktx2::Target> wanted;
+        if(gate::is<"MC2_BASIS_TARGET", "bc7">())        wanted = ktx2::Target::Bc7;
+        else if(gate::is<"MC2_BASIS_TARGET", "bc">())    wanted = ktx2::Target::Bc;
+        else if(gate::is<"MC2_BASIS_TARGET", "astc">())  wanted = ktx2::Target::Astc4x4;
+        else if(gate::is<"MC2_BASIS_TARGET", "etc2">())  wanted = ktx2::Target::Etc2;
+        else if(gate::is<"MC2_BASIS_TARGET", "rgba8">()) wanted = ktx2::Target::Rgba8;
+        if(wanted && ktx2::targetSupported(has, *wanted))
+            t = *wanted;
+        else if(wanted)
+            MC2_LOG_OUT(Gl, Warn, "[KTX2] MC2_BASIS_TARGET: the driver does not take {}", ktx2::targetName(*wanted));
+        MC2_LOG_OUT(Gl, Info, "[KTX2] Basis Universal files are transcoded to {}", ktx2::targetName(t));
+        return t;
+    }();
+    return target;
 }
 
 bool ktx2FormatSupported(const ktx2::Format& format)

@@ -826,7 +826,20 @@ void gosMesh::endBatch()
 	CHECK_GL_ERROR;
 }
 
-
+// A KTX2 file's first level as RGBA8: decoded, or transcoded from Basis
+// Universal. Empty for ETC2 and ASTC, which cannot be decoded.
+static std::span<const uint8_t> ktx2BasePixels(std::span<const uint8_t> bytes, const ktx2::Texture& file,
+                                               std::vector<uint8_t>& scratch)
+{
+    if(!file.format.isBasis())
+        return ktx2Pixels(file.format, file.levels[0], scratch);
+    std::string error;
+    auto rgba = ktx2::transcode(bytes, file, ktx2::Target::Rgba8, error, true);
+    if(!rgba)
+        return {};
+    scratch = std::move(rgba->bytes);
+    return scratch;
+}
 
 class gosTexture {
     public:
@@ -1009,7 +1022,7 @@ class gosTexture {
                 std::vector<uint8_t> scratch;
                 std::span<const uint8_t> pixels;
                 if(file)
-                    pixels = ktx2Pixels(file->format, file->levels[0], scratch);
+                    pixels = ktx2BasePixels({ pcompdata_, size_ }, *file, scratch);
                 memset(rgba, 0, size);          // ETC2 or ASTC: its size is all there is
                 if(!pixels.empty())
                     memcpy(rgba, pixels.data(), std::min<size_t>(size, pixels.size()));
@@ -1029,7 +1042,7 @@ class gosTexture {
             // its pixels were not read, so there is nothing to write back
             std::string error;
             const auto file = ktx2::parse({ pcompdata_, size_ }, error);
-            if(!file || !ktx2::canDecode(file->format))
+            if(!file || !(ktx2::canDecode(file->format) || file->format.isBasis()))
                 return;
             Texture plain = create2DTexture(tex_.w, tex_.h, TF_RGBA8, rgba);
             destroyTexture(&tex_);
@@ -1121,18 +1134,31 @@ bool gosTexture::createFromKtx2() {
         MC2_LOG(Assets, Warn, "[KTX2] {}: {}", filename_ ? filename_ : "(unnamed)", error);
         return false;
     }
+    // Basis Universal: into what the driver takes, first
+    std::optional<ktx2::Transcoded> transcoded;
+    if(file->format.isBasis()) {
+        transcoded = ktx2::transcode({ pcompdata_, size_ }, *file, ktx2BasisTarget(), error);
+        if(!transcoded) {
+            MC2_LOG(Assets, Warn, "[KTX2] {}: {}", filename_ ? filename_ : "(unnamed)", error);
+            return false;
+        }
+    }
+    const ktx2::Texture& texture = transcoded ? transcoded->texture : *file;
     std::vector<uint8_t> scratch;
     std::span<const uint8_t> pixels;
     if(format_ == gos_Texture_Detect) {
-        bool alpha = file->format.hasAlpha();
-        if(alpha)
-            pixels = ktx2Pixels(file->format, file->levels[0], scratch);
+        bool alpha = texture.format.hasAlpha();
+        if(alpha) {
+            pixels = ktx2Pixels(texture.format, texture.levels[0], scratch);
+            if(pixels.empty())      // transcoded to ETC2 or ASTC: the pixels from the file
+                pixels = ktx2BasePixels({ pcompdata_, size_ }, *file, scratch);
+        }
         if(!pixels.empty())
             alpha = doesLookLikeAlpha(pixels);
         format_ = alpha ? gos_Texture_Alpha : gos_Texture_Solid;
     }
     opaque_swizzle_ = format_ == gos_Texture_Solid;
-    setTexture(createKtx2Texture(*file, opaque_swizzle_, pixels));
+    setTexture(createKtx2Texture(texture, opaque_swizzle_, pixels));
     return tex_.isValid();
 }
 
@@ -3015,6 +3041,13 @@ std::string gos_Ktx2Problem(std::span<const uint8_t> bytes, bool painted)
     // paint looks for channels that are exactly 0 (setPaintScheme)
     if(painted && file->format.codec != ktx2::Codec::Rgba8)
         return "the game paints it, which needs the exact colours of RGBA8";
+    if(file->format.isBasis()) {
+        // the transcoder reads every block: a damaged one is found here, and
+        // the TGA loaded, not at upload
+        if(!ktx2::transcode(bytes, *file, ktx2BasisTarget(), error))
+            return error;
+        return std::string();
+    }
     if(!ktx2::canDecode(file->format) && !ktx2FormatSupported(file->format))
         return "this graphics driver does not have its format, and the game cannot decode it";
     return std::string();

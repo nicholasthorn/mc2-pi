@@ -10,8 +10,11 @@ end says what is built. Read against the Vulkan remaster
   domain header (`bcdec`). A cooked texture works on every target: compressed
   on the GPU where the driver takes the format, decoded at load where it does
   not.
-- **Basis Universal: do not add it.** Their reader accepts it, none of their
-  cookers writes it, and nothing they ship uses it.
+- **Basis Universal: built later (2026-12-18), at the user's request**, so that
+  one file serves the PC, the Pi and the Quest. First judged not worth it:
+  their reader accepts it, but none of their cookers writes it (one import
+  script makes UASTC only as a step to BC7) and nothing they ship uses it.
+  See "Basis Universal: design" below.
 - **glTF: little or nothing to load today.** The `models.json` they ship is
   empty and their glTF buildings are an experiment that is off by default.
   What is useful without their PBR renderer is static props from a mod. The
@@ -103,14 +106,15 @@ usable compressed on the Pi or the Quest.
 | Quality | through an intermediate format | the encoder's best |
 | One file for every target | yes | no, but see below |
 
-**Decision: a mobile cook, no Basis.** One-file-for-all is already covered:
+**First decision (2026-12-16): a mobile cook, no Basis.** Reversed on
+2026-12-18: the user asked for Basis, so a mod needs one file for every
+device. The reasoning below stands for BC7 and ASTC files. One-file-for-all is already covered:
 a BC7 file still loads on the Pi and Quest, decoded to RGBA8 (the memory a TGA
 takes today, plus a third if it has mips). Only a pack that is big enough to
-need compressed memory there needs the second cook. If Basis content ever
-appears, the reader rejects it with a log line that says so.
+need compressed memory there needs the second cook.
 
-Zstd is left out for the same reason: those files live in `.mc2pak`, which we
-do not read.
+Zstd on plain formats is left out for the same reason: those files live in
+`.mc2pak`, which we do not read. Zstd on UASTC is read (below).
 
 ## KTX2: design
 
@@ -131,8 +135,8 @@ KTX 2.0 specification, not copied.
   rejected, not drawn upside down.
 - sRGB variants read as their UNORM twin: our renderer works in gamma space,
   and their colour cook is already stored that way.
-- Rejected by name in the log: BC5, BC6H (no use without PBR or HDR), Basis,
-  Zstd, arrays, cubes, 3D.
+- Rejected by name in the log: BC5, BC6H (no use without PBR or HDR), Basis
+  HDR, Zstd on a plain format, arrays, cubes, 3D.
 - `decode()`: RGBA8, BC1, BC3 and BC7 to RGBA8. ETC2 and ASTC have no
   decoder: a GLES driver always takes ETC2, and ASTC falls back to the TGA.
 
@@ -185,6 +189,41 @@ upload later therefore sees only files that passed.
 
 One extra "does this file exist" per layer for each texture loaded. No change
 to what is drawn.
+
+## Basis Universal: design (2026-12-18)
+
+One supercompressed file, ETC1S (BasisLZ) or UASTC LDR 4x4 (plain or Zstd),
+turned at load into what the driver samples.
+
+- **Transcoder:** Binomial's own (`thirdparty/basisu`, tag `v1_60`, the
+  transcoder directory and the Zstd decompressor only, the remaster's version
+  byte for byte), built as `mc2_basisu` with the targets we never ask for
+  compiled out. No encoder.
+- **Checked first** (`ktx2::parse`): format 0; the data format descriptor
+  inside the file, its length field, colour model ETC1S (163) with BasisLZ or
+  UASTC (166) with none or Zstd, linear or sRGB, alpha from its samples as
+  the transcoder reads it; ETC1S global data inside the file, its codebook
+  lengths adding up, and each level's colour and alpha slices inside that
+  level; UASTC levels the length of their blocks, or with Zstd that unpacked
+  length; no global data on UASTC. Then the transcoder's own `init` must read
+  the same size, levels and alpha (`ktx2_basis.cpp`).
+- **Target** (`ktx2::basisTarget`, from the driver's answer that the upload
+  already asks for, `ktx2DriverFormats()`): desktop GL BC7, else BC1 (opaque)
+  or BC3; GLES ASTC 4x4, else ETC2 RGB8 (opaque, as ETC1 blocks) or RGBA8
+  EAC; else RGBA8. Desktop GL never takes ETC2 or ASTC from a Basis file: its
+  drivers usually unpack them, so RGBA8 costs the same without a second loss.
+  `MC2_BASIS_TARGET` forces one the driver takes, to compare them.
+- **Rules kept:** a painted texture (mechs, vehicles) is not RGBA8, so a Basis
+  file is turned down there when a TGA exists, and used with a log line when
+  none does. Locking reads the pixels by transcoding the first level to RGBA8,
+  so paint and the interface read real pixels (unlike ETC2 and ASTC files).
+- **Damage is found before upload:** the check that decides between the file
+  and its TGA (`gos_Ktx2Problem`) transcodes the file; one the transcoder
+  turns down is logged and the TGA read. So each Basis file is transcoded
+  twice when it is first loaded. ETC1S at 1024x1024 takes milliseconds.
+- **Alpha:** an opaque file stays opaque whatever it becomes (`Format::opaque`):
+  ASTC cannot be decoded to look, so without this every opaque file sent to
+  the Quest would be drawn as if it had alpha.
 
 ## glTF: design (static props only)
 
@@ -250,8 +289,11 @@ decoder is fuzzed through the reader.
   81 KB of source.
 - Our reader is our own work from the specification. The sidecar rule and the
   axis conventions are behaviour, re-implemented; no code of theirs is copied.
-- Not taken: basisu (Apache-2.0), zstd (BSD), Assimp (BSD), meshoptimizer
-  (MIT), cgltf (MIT).
+- `basisu` transcoder `v1_60` (Binomial LLC): Apache-2.0, `thirdparty/basisu/`
+  with `LICENSE` (2026-12-18). Its Zstd 1.4.9 decompressor: BSD,
+  `thirdparty/basisu/zstd/LICENSE`. Release packages carry both texts.
+- Not taken: the basisu encoder, zstd's compressor, Assimp (BSD),
+  meshoptimizer (MIT), cgltf (MIT).
 
 ## Effect on each build
 
@@ -259,6 +301,10 @@ No new package, download or CMake option anywhere. Three C++ files in GameOS,
 one of them the vendored decoder, and small hooks in the engine. Android: the
 same files, tens of KB in the APK. macOS: its GL 4.1 has no BC7, so files are
 decoded there.
+
+Basis adds one library, `mc2_basisu`, built from the vendored sources on every
+platform. Its size in the binary is in the PR that added it (#308 or after):
+a few hundred KB, which does not matter to a Pi or Quest build of tens of MB.
 
 ## Verification
 
@@ -270,6 +316,12 @@ decoded there.
   compressed and decoded paths, compared with the TGA.
 - On hardware (`planning/HARDWARE-TESTS.md`): what the Pi and Quest report,
   and an ASTC or ETC2 file on each.
+- Basis: the seeds (`tests/unit/fuzz/make_ktx2_basis_seeds.py`, pictures drawn
+  by the script, encoded with `basisu`) read, transcode to every target at the
+  right sizes, and match the picture; BC targets decoded by bcdec match the
+  transcoder's RGBA8; every damaged field and every truncation is turned
+  down; the KTX2 fuzz target transcodes what it reads. A scratch mod with
+  ETC1S and UASTC files under llvmpipe, desktop GL and GLES, against the TGA.
 
 ## PRs
 
@@ -278,6 +330,7 @@ decoded there.
 | 1 | This spec; the KTX2 reader, BC decoding, unit tests, fuzz target | landed, #299 |
 | 2 | Lookup and upload on both renderers, with ETC2 and ASTC; how to cook (`MOD-TEXTURES.md`); hardware checks | landed, #302 |
 | 3 | glTF static props (`MOD-MODELS.md`) | landed, #305 |
+| 4 | Basis Universal ETC1S and UASTC, transcoded at load | in review |
 
 ## Sources
 

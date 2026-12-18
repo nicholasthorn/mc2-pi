@@ -198,7 +198,8 @@ TEST_CASE("files of a kind the game has no use for say so")
 		return reason(build(spec));
 	};
 	CHECK(with([](FileSpec&) {}) == "");
-	CHECK(with([](FileSpec& s) { s.vkFormat = 0; }).find("Basis") != std::string::npos);
+	// format 0 is Basis Universal, which needs a data format descriptor
+	CHECK(with([](FileSpec& s) { s.vkFormat = 0; }).find("data format descriptor") != std::string::npos);
 	CHECK(with([](FileSpec& s) { s.vkFormat = 141; }).find("BC5") != std::string::npos);
 	CHECK(with([](FileSpec& s) { s.vkFormat = 143; }).find("BC6H") != std::string::npos);
 	CHECK(with([](FileSpec& s) { s.vkFormat = 23; }) == "Vulkan format 23 is not supported");
