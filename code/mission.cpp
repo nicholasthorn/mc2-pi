@@ -138,6 +138,7 @@
 #include "Gates/gate.h"
 #include "sim_tick_loop.h"
 #include "sim_speed.h"
+#include "draw_replay.h"
 #include "utils/mc2log.h"
 #include <algorithm>
 #include <chrono>
@@ -824,11 +825,20 @@ bool Mission::updatePass (bool tickMode, bool runFrame, bool runSim)
 		BenchStage("terrain_geom",ProfileTime(MCTimeTerrainGeometry,land->geometry()));
 	}
 
+	// On the tick, a frame with no tick due draws what the last one drew,
+	// from this frame's camera: the frame part has just cleared the texture
+	// manager's counts, and on the CPU draw path the objects' screen vertices
+	// are made in their update (draw_replay.h, SIM-TICK.md step 3a)
+	if (tickMode && runFrame && !runSim && mc2::sim::drawReplayRun(turn))
+		ObjectManager->appearancesFollowCamera();
+
 	if (runSim)
 	{
 		simPart();
 		static const int benchObjects = gos_BenchStageId("objects");
 		gos_BenchStageStart(benchObjects);
+		if (tickMode)
+			mc2::sim::drawReplayBegin(turn);
 		if (actionStopped())
 			ObjectManager->updateAppearancesOnly( true, true, true );
 		else
@@ -840,6 +850,8 @@ bool Mission::updatePass (bool tickMode, bool runFrame, bool runSim)
 		gos_BenchStageStop(benchObjects);
 
 		ProfileTime(MCTimeCraterUpdate,craterManager->update());
+		if (tickMode)
+			mc2::sim::drawReplayEnd();
 		
 		//Do not UPDATE the textures during a pause.  
 		//This uncaches things which only objectManager->update can cache back in!!!!!
@@ -1102,6 +1114,7 @@ static int simTickFresh = 2;	// updates left to the start's rules
 void Mission::resetSimTick (void)
 {
 	simTickFresh = 2;
+	mc2::sim::drawReplayClear();
 }
 
 //----------------------------------------------------------------------------------
@@ -3766,6 +3779,8 @@ void Mission::destroy (bool initLogistics)
 	// before anything goes: the worker reads it, and its radio messages need it
 	if (PathManager)
 		PathManager->finishWorker();
+	// it holds the shapes about to go
+	mc2::sim::drawReplayClear();
 
 	//---------------------------------------------------------------
 	// Shutdown the Mission Interface

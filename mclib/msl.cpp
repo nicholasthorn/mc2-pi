@@ -56,6 +56,8 @@
 #include<utils/str_bounded.h>
 #include"gos_mods.h"
 #include "math/mc2_xform.h"
+#include "draw_replay.h"
+#include "draw_replay_log.h"
 using namespace Microsoft::Xna::Arm;
 
 //-------------------------------------------------------------------------------
@@ -72,6 +74,148 @@ extern int ObjectTextureSize;
 #ifndef LINUX_BUILD
 #define MAX_PATH					256
 #endif
+
+//-------------------------------------------------------------------------------
+// A frame with no tick draws again what the last tick drew (draw_replay.h,
+// SIM-TICK.md step 3a). A shape transform is recorded with the lighting it
+// ran under: the light list, lights 0 and 1, which the actors set for each
+// object, and the haze factor, which recalcBounds sets.
+namespace
+{
+	struct ReplayTransform
+	{
+		TG_MultiShape* shape = nullptr;
+		glm::vec3 pos{0.0f};
+		glm::quat rot{1.0f, 0.0f, 0.0f, 0.0f};
+		TG_LightPtr* lights = nullptr;
+		DWORD numLights = 0;
+		float haze = 0.0f;
+		DWORD lightRGB[2] = {0, 0};
+		float lightIntensity[2] = {0.0f, 0.0f};
+	};
+
+	mc2::sim::DrawReplayLog<ReplayTransform> drawReplayLog;
+
+	TG_LightPtr replayLight (TG_LightPtr* lights, DWORD numLights, DWORD index)
+	{
+		return (lights && (index < numLights)) ? lights[index] : nullptr;
+	}
+
+	void drawReplaySync (void)
+	{
+		mc2::sim::drawReplayCounting = drawReplayLog.countsTriangles();
+	}
+
+	void drawReplayNoteTransform (TG_MultiShape* shape, const glm::vec3& pos, const glm::quat& rot)
+	{
+		if (!drawReplayLog.countsTriangles())
+			return;
+		ReplayTransform t;
+		t.shape = shape;
+		t.pos = pos;
+		t.rot = rot;
+		t.lights = TG_Shape::s_listOfLights;
+		t.numLights = TG_Shape::s_numLights;
+		t.haze = Camera::HazeFactor;
+		for (DWORD i = 0; i < 2; i++)
+		{
+			if (TG_LightPtr light = replayLight(t.lights, t.numLights, i))
+			{
+				t.lightRGB[i] = light->GetaRGB();
+				t.lightIntensity[i] = light->intensity;
+			}
+		}
+		drawReplayLog.noteTransform(t);
+	}
+
+	void drawReplayForget (TG_MultiShape* shape)
+	{
+		if (drawReplayLog.size())
+			drawReplayLog.forget([shape](const ReplayTransform& t) { return t.shape == shape; });
+	}
+
+	// what a transform counts or transforms inside it is its own
+	struct DrawReplayInside
+	{
+		DrawReplayInside () { drawReplayLog.enter(); drawReplaySync(); }
+		~DrawReplayInside () { drawReplayLog.leave(); drawReplaySync(); }
+		DrawReplayInside (const DrawReplayInside&) = delete;
+		DrawReplayInside& operator= (const DrawReplayInside&) = delete;
+	};
+}
+
+bool mc2::sim::drawReplayCounting = false;
+
+void mc2::sim::drawReplayNoteTriangle (uint32_t nodeId, uint32_t flags)
+{
+	drawReplayLog.noteTriangle(nodeId, flags);
+}
+
+void mc2::sim::drawReplayBegin (long turn)
+{
+	drawReplayLog.begin(turn);
+	drawReplaySync();
+}
+
+void mc2::sim::drawReplayEnd (void)
+{
+	drawReplayLog.end();
+	drawReplaySync();
+}
+
+void mc2::sim::drawReplayClear (void)
+{
+	drawReplayLog.clear();
+	drawReplaySync();
+}
+
+bool mc2::sim::drawReplayRun (long turn)
+{
+	if (!drawReplayLog.validFor(turn))
+		return false;
+
+	// the frame's own lighting is put back afterwards
+	TG_LightPtr* const frameLights = TG_Shape::s_listOfLights;
+	const DWORD frameNumLights = TG_Shape::s_numLights;
+	const float frameHaze = Camera::HazeFactor;
+	struct SavedLight
+	{
+		TG_LightPtr light;
+		DWORD rgb;
+		float intensity;
+	};
+	std::vector<SavedLight> saved;
+
+	drawReplayLog.replay(
+		[&](const ReplayTransform& t)
+		{
+			for (DWORD i = 0; i < 2; i++)
+			{
+				TG_LightPtr light = replayLight(t.lights, t.numLights, i);
+				if (!light)
+					continue;
+				if (std::none_of(saved.begin(), saved.end(), [light](const SavedLight& s) { return s.light == light; }))
+					saved.push_back({light, light->GetaRGB(), light->intensity});
+				light->SetaRGB(t.lightRGB[i]);
+				light->intensity = t.lightIntensity[i];
+			}
+			TG_Shape::s_listOfLights = t.lights;
+			TG_Shape::s_numLights = t.numLights;
+			Camera::HazeFactor = t.haze;
+			t.shape->TransformMultiShape(t.pos, t.rot);
+		},
+		[](uint32_t nodeId, uint32_t flags) { mcTextureManager->addTriangle(nodeId, flags); });
+
+	for (const SavedLight& s : saved)
+	{
+		s.light->SetaRGB(s.rgb);
+		s.light->intensity = s.intensity;
+	}
+	TG_Shape::s_listOfLights = frameLights;
+	TG_Shape::s_numLights = frameNumLights;
+	Camera::HazeFactor = frameHaze;
+	return true;
+}
 
 //-------------------------------------------------------------------------------
 void GetNextLine (char *rawData, char *result)
@@ -353,6 +497,9 @@ void TG_TypeMultiShape::destroy (void)
 //-------------------------------------------------------------------------------
 void TG_MultiShape::destroy (void)
 {
+	// a record of this shape's last transform goes with it (draw_replay.h)
+	drawReplayForget(this);
+
 	for (long i=0;i<numTG_Shapes;i++)
 	{
 		if (listOfShapes[i].node)
@@ -1264,6 +1411,10 @@ __int64 MCTimePerShapeTransform		= 0;
 
 long TG_MultiShape::TransformMultiShape (const glm::vec3 &pos, const glm::quat &rot)
 {
+    // recorded on a tick, to draw again on a frame with no tick (draw_replay.h)
+    drawReplayNoteTransform(this, pos, rot);
+    DrawReplayInside inside;
+
     // a mod's model drawn in this shape's place goes where it goes; this one
     // is still transformed, as the game measures and picks it
     if (TG_MultiShape* model = DrawnModel())

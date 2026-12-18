@@ -2973,6 +2973,44 @@ static void showHeldMover (MoverPtr obj)
 	}
 }
 
+// A frame with no tick draws the last tick's objects from this frame's camera
+// (SIM-TICK.md step 3): their select boxes and bars, made at the tick, move
+// with it. What the game updated last tick is what moves: terrain objects in
+// the active blocks, and the movers.
+void GameObjectManager::appearancesFollowCamera (void)
+{
+	if (!renderObjects)
+		return;
+
+	for (long terrainBlock = 0; terrainBlock < Terrain::numObjBlocks; terrainBlock++)
+	{
+		if (!Terrain::objBlockInfo[terrainBlock].active)
+			continue;
+		long numObjs = Terrain::objBlockInfo[terrainBlock].numObjects;
+		long objIndex = Terrain::objBlockInfo[terrainBlock].firstHandle;
+		for (long terrainObj = 0; terrainObj < numObjs; terrainObj++, objIndex++)
+		{
+			GameObjectPtr obj = objList[objIndex];
+			if (obj && obj->getExists() && obj->getAppearance())
+				obj->getAppearance()->followCamera(obj->getPosition());
+		}
+	}
+
+	const auto followMover = [] (MoverPtr mover)
+	{
+		if (!mover || !mover->getExists() || !mover->getAppearance())
+			return;
+		// as the update places it
+		glm::vec3 pos = mover->getPosition();
+		pos.z = land->getTerrainElevation(pos);
+		mover->getAppearance()->followCamera(pos);
+	};
+	for (long i = 0; i < numMechs; i++)
+		followMover(mechs ? mechs[i] : NULL);
+	for (long i = 0; i < numVehicles; i++)
+		followMover(vehicles ? vehicles[i] : NULL);
+}
+
 void GameObjectManager::updateAppearancesOnly( bool terrain, bool movers, bool other)
 {
 
