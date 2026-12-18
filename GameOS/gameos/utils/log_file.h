@@ -4,6 +4,8 @@
 #include <cstddef>
 #include <cstdint>
 #include <string>
+#include <string_view>
+#include <vector>
 
 // The player's log (gos_logfile.cpp): where it goes, and the crash lines. GL-
 // and SDL-free for the unit tests.
@@ -22,6 +24,45 @@ std::string previousPath(const std::string& folder);
 // the length. Safe in a signal handler: no printf, no allocation.
 size_t formatCrash(char* out, size_t outSize, const char* what, uint32_t code, uint64_t address);
 size_t formatFrame(char* out, size_t outSize, int index, const char* module, uint64_t offset);
+
+// How a run ended, from what its log ends with (the crash bundle,
+// planning/future-features/CRASH-BUNDLE.md).
+enum class RunEnd {
+    clean,          // "[LOG] closed, exit code 0"
+    crash,          // a "CRASH:" line
+    stop,           // "STOP: exiting", or closed with another code
+    background,     // closed by the system in the background (Android)
+    killed,         // none of these: killed, hung and closed, or power lost
+};
+
+// The line a run that ends normally writes last, and the one near the start
+// that says it will: a log without that one is an older build's, which wrote
+// no closing line, so only a crash or a stop in it says how it ended.
+std::string closedLine(int exitCode);
+std::string closingPromise();
+
+RunEnd classifyEnd(std::string_view log);
+bool keepsLog(RunEnd end);
+const char* runEndName(RunEnd end);     // in file names: "crash"
+const char* runEndText(RunEnd end);     // for the log: "crashed"
+
+// "2026-12-18_012345" from the header line ("[LOG] MechCommander 2 <version>,
+// started 2026-12-18 01:23:45") in a log's head, or "" without one;
+// fileStamp makes it from the time as the header prints it.
+std::string startTime(std::string_view head);
+std::string fileStamp(std::string_view printed);
+
+// In the crashes folder: a kept log, and a Windows minidump.
+std::string crashesFolder(std::string_view folder);
+std::string keptName(std::string_view start, RunEnd end);
+std::string dumpName(std::string_view start);
+
+// Of the names in the crashes folder, those to remove so that only the
+// newest keepRuns runs' files are left. Names that are not ours stay.
+std::vector<std::string> toRemove(const std::vector<std::string>& names, size_t keepRuns);
+
+// A long log's first and last bytes, with a line between for what is left out.
+std::string joinKept(std::string_view head, std::string_view tail, size_t leftOut);
 
 }
 

@@ -39,6 +39,9 @@ How it differs from the desktop build:
   changes to the app's files folder, sets `HOME` there, reads its command line
   from `mc2args.txt` and writes stdout and stderr to `mc2.log`, keeping the
   run before as `mc2.previous.log`. Outside a bench, a crash adds `CRASH:` lines.
+  A run that crashed, stopped or ended without closing has its log kept in
+  `crashes/` there too; one the system closed in the background has not
+  (`planning/future-features/CRASH-BUNDLE.md`).
 - `libmc2res_64.so` is loaded by name from the APK, not from the data folder.
 
 ## Release builds

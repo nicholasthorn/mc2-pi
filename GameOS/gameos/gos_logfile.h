@@ -7,11 +7,13 @@
 // Sends stdout and stderr to mc2.log in the config folder, the last run's log
 // kept as mc2.previous.log, and copies both on to where stdout was going, so
 // the terminal still shows them. MC2_LOG_FILE=0 turns it off. For the start
-// of main, before anything is printed.
+// of main, before anything is printed. A last run that crashed, stopped or
+// ended without a trace also has its log kept in crashes/ (CRASH-BUNDLE.md).
 void gos_LogFileStart();
 
 // Android, where stdout goes to mc2.log already (android_prepare): keeps the
-// last run's log as mc2.previous.log. Call before the file is opened.
+// last run's log as mc2.previous.log, and in crashes/ as gos_LogFileStart
+// does. Call before the file is opened.
 void gos_LogFileKeepPrevious();
 
 // Before the game starts itself again in a new run (the main menu's MODS):
@@ -21,11 +23,17 @@ void gos_LogFileKeepPrevious();
 // file for its terminal.
 void gos_LogFileHandOver();
 
-// Writes a line with the game's version and the time, for telling logs apart.
+// Writes a line with the game's version and the time, for telling logs apart
+// and naming the crash files, and what the start kept of the last run.
 void gos_LogFileHeader();
 
+// The last line of a run that ends normally ("[LOG] closed, exit code <n>"):
+// without it, the next start takes the run to have ended without a trace.
+void gos_LogFileClosed(int exitCode);
+
 // A crash adds the signal (or Windows exception) and the stack to the log,
-// then carries on to whatever would have happened without it.
+// and on Windows, for a player's run, a minidump in crashes/, then carries on
+// to whatever would have happened without it. After gos_LogFileHeader.
 void gos_LogFileCatchCrashes();
 
 #endif // GOS_LOGFILE_H

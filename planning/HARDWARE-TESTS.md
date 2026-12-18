@@ -931,6 +931,23 @@ script (a box), never a real one exported from Blender.
 - [ ] **Night mission:** a model with the stock marker colours in `COLOR_0`
       lights them at night as the stock building does.
 
+## Crash bundle (`future-features/CRASH-BUNDLE.md`, item 19)
+
+Run under Xvfb on Linux only: a clean end, `kill -9` and `kill -SEGV`.
+
+- [ ] **Windows, a crash:** a crash in `mc2.exe` (a debugger's "break and
+      crash", or a test build with a null write) leaves
+      `crashes/<start>-crash.dmp` beside `mc2.log`, and it opens in Visual
+      Studio or WinDbg with the stack at the fault. The next start keeps
+      `crashes/<start>-crash.log` and its log has the `[CRASH]` line.
+- [ ] **Quest, closed from the system menu** while in the game: the next
+      start keeps nothing (the system closed it in the background), and no
+      `[CRASH]` line.
+- [ ] **Quest, a run that dies in play** (a crash): the next start keeps it
+      in `crashes/` in the files folder, and `adb pull` gets it. Note also
+      what a power-off mid-game leaves: kept as `killed`, or taken as closed
+      in the background.
+
 ## Done
 
 Move items here with the date, the machine and the result.
