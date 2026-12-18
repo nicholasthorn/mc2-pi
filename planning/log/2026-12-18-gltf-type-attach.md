@@ -44,7 +44,7 @@ Verified, under llvmpipe in WSL, mc2_01 and mc2_19 at 3000 frames:
   `[MODEL]` lines.
 - On desktop GL, screenshots at frames 300, 1500 and 2900 identical to
   #305's binary, pixel for pixel, with the mod on and without it.
-- Rerun after the review fixes (textures at load, , the
+- Rerun after the review fixes (textures at load, `TG_Shape::init`, the
   inline checks): the same on both renderers.
 - Without the mod, the stock hashes.
 
