@@ -4,6 +4,7 @@
 #include "render_options.h"
 
 #include <limits>
+#include <ostream>   // doctest prints a std::string_view through it (MSVC)
 #include <set>
 #include <string>
 #include <variant>
