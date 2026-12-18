@@ -75,7 +75,7 @@ const std::array<Def, 15>& defs()
                 "Laser beams drawn sharp at any resolution. Off uses the original sprite beams.", &Options::proceduralBeams,
                 true),
         boolDef("VfxLitParticles", S::Effects, "Lit smoke and dust", "Smoke and dust take the colour of the scene's lights.",
-                &Options::vfxLitParticles, false),
+                &Options::vfxLitParticles, true),
         boolDef("GroundAo", S::Effects, "Ground shading", "Darkens hollows and crevices in the ground.", &Options::groundAo,
                 false, Applies::NextMission),
         choiceDef("ImpactDecals", S::Effects, "Impact marks", "Scorch marks where weapons hit. Low keeps fewer.", kDecals,
@@ -171,6 +171,14 @@ Grade sceneGrade(const Options& o, GradeBlend blend)
 {
     if (o.screenBrightness == 0.0f && o.screenGamma == 1.0f) return {};
     return {std::exp2(o.screenBrightness / 2.2f), 1.0f / o.screenGamma, static_cast<float>(blend), 0.0f};
+}
+
+Tint particleTint(const Options& o, Tint light, bool additive)
+{
+    if (!o.vfxLitParticles || additive) return {};
+    constexpr float strength = 0.7f;
+    const auto toward = [](float c) { return 1.0f + (std::clamp(c, 0.0f, 2.0f) - 1.0f) * strength; };
+    return {toward(light.r), toward(light.g), toward(light.b)};
 }
 
 float anisotropyFor(int level, float maxAniso)

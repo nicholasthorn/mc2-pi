@@ -255,6 +255,7 @@ class gosRenderMaterial {
 		static const std::string s_fog_color;
 		static const std::string s_mip_bias;
 		static const std::string s_scene_grade;
+		static const std::string s_scene_tint;
     public:
         static gosRenderMaterial* load(const char* shader, const gosMaterialVariation& mvar) {
             gosASSERT(shader);
@@ -396,10 +397,12 @@ class gosRenderMaterial {
                 program_->setFloat(s_mip_bias.c_str(), bias);
         }
 
-        // the scene's shaders have it (shaders/include/grade.hglsl)
-        void setSceneGrade(const vec4& grade) {
+        // the scene's shaders have them (shaders/include/grade.hglsl)
+        void setSceneGrade(const vec4& grade, const vec4& tint) {
             if(program_->uniforms_.count(s_scene_grade))
                 program_->setFloat4(s_scene_grade, grade);
+            if(program_->uniforms_.count(s_scene_tint))
+                program_->setFloat4(s_scene_tint, tint);
         }
 
         void apply() {
@@ -456,6 +459,7 @@ const std::string gosRenderMaterial::s_mvp = std::string("mvp");
 const std::string gosRenderMaterial::s_fog_color = std::string("fog_color");
 const std::string gosRenderMaterial::s_mip_bias = std::string("mip_bias");
 const std::string gosRenderMaterial::s_scene_grade = std::string("scene_grade");
+const std::string gosRenderMaterial::s_scene_tint = std::string("scene_tint");
 
 class gosMesh {
     public:
@@ -1531,6 +1535,11 @@ class gosRenderer {
 				drawMerged();
 			scene_draws_ = on;
 		}
+		void setEffectLight(bool on, const mc2::render_options::Tint& fill) {
+			drawMerged();
+			effect_light_ = on;
+			effect_fill_ = fill;
+		}
 
         void setRenderState(gos_RenderState RenderState, int Value) {
             renderStates_[RenderState] = Value;
@@ -1630,6 +1639,19 @@ class gosRenderer {
 			return vec4(g.x, g.y, g.z, g.w);
 		}
 
+		// the effects' light (gos_SetEffectLight), for VfxLitParticles
+		bool effect_light_ = false;
+		mc2::render_options::Tint effect_fill_;
+
+		vec4 sceneTint() const {
+			if(!effect_light_)
+				return vec4(1.0f, 1.0f, 1.0f, 1.0f);
+			const int mode = curStates_[gos_State_AlphaMode];
+			const bool additive = mode == gos_Alpha_OneOne || mode == gos_Alpha_AlphaOne;
+			const auto t = mc2::render_options::particleTint(mc2::render_options::current(), effect_fill_, additive);
+			return vec4(t.r, t.g, t.b, 1.0f);
+		}
+
 		// what every draw of the scene's materials takes besides its states
 		void setSceneUniforms(gosRenderMaterial* mat) {
 			mat->setFogColor(fog_color_);
@@ -1638,7 +1660,7 @@ class gosRenderer {
 		// the mip bias and grade alone: the GPU mesh path sets no fog colour
 		void setGradeUniforms(gosRenderMaterial* mat) {
 			mat->setMipBias(mip_bias_);
-			mat->setSceneGrade(sceneGrade());
+			mat->setSceneGrade(sceneGrade(), sceneTint());
 		}
 
         void initRenderStates();
@@ -3411,6 +3433,12 @@ bool __stdcall gos_HasDesktopWindow()
 #else
     return !gos_VRHeadset();
 #endif
+}
+
+void __stdcall gos_SetEffectLight(bool on, float red, float green, float blue)
+{
+    if(g_gos_renderer)
+        g_gos_renderer->setEffectLight(on, {red, green, blue});
 }
 
 void __stdcall gos_SetSceneDraws(bool on)

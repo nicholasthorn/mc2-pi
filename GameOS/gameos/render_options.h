@@ -102,6 +102,13 @@ enum class GradeBlend { Over = 0, Multiply = 1, Add = 2 };
 struct Grade { float x = 1.0f, y = 1.0f, z = 0.0f, w = 0.0f; };
 Grade sceneGrade(const Options& o, GradeBlend blend);
 
+// VfxLitParticles: what a blended (not additive) particle's colour is
+// multiplied by under the scene's light (ambient plus half the sun), as the
+// remaster's GL path had it: 70% of the way from white to that light.
+// White when the option is off or the particle glows (additive).
+struct Tint { float r = 1.0f, g = 1.0f, b = 1.0f; };
+Tint particleTint(const Options& o, Tint light, bool additive);
+
 // Anisotropy for a level 0..4, as GL takes it (1 = off), limited to what the
 // GPU allows (maxAniso <= 1: none).
 float anisotropyFor(int level, float maxAniso);
