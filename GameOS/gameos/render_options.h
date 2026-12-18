@@ -12,6 +12,7 @@
 #include <cstdint>
 #include <span>
 #include <string_view>
+#include <variant>
 
 namespace mc2::render_options {
 
@@ -55,13 +56,13 @@ Options leanDefaults();
 // What this build starts with: leanDefaults() on GLES, else Options{}.
 Options defaultsForThisBuild();
 
+// in the order of Def::field's alternatives
 enum class Kind { Bool, Choice, Float };
 enum class Section { Filtering, Display, Effects };
 enum class Applies { AtOnce, NextMission };
 
 struct Def {
     std::string_view key;       // in options.cfg
-    Kind kind;
     Section section;
     std::string_view label;
     std::string_view help;
@@ -72,9 +73,10 @@ struct Def {
     // and written (a remaster options.cfg keeps it) but has no row.
     bool built = false;
 
-    bool    Options::* b = nullptr;
-    int     Options::* i = nullptr;
-    float   Options::* f = nullptr;
+    // the setting: a Bool, a Choice (its index) or a Float
+    std::variant<bool Options::*, int Options::*, float Options::*> field{};
+
+    Kind kind() const { return static_cast<Kind>(field.index()); }
 };
 
 std::span<const Def> table();

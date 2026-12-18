@@ -185,7 +185,7 @@ TEST_CASE("the Graphics section: the built options, their sliders on notches, DE
         CHECK(def->built);
         CHECK(!graphicsHelp(*def).empty());
         const Settings standard;
-        if (def->kind == mc2::render_options::Kind::Float) {
+        if (def->kind() == mc2::render_options::Kind::Float) {
             const FloatNotches n = floatNotches(*def);
             const long v = hundredths(standard, *def);
             CHECK(mc2::ui::valueAtNotch(mc2::ui::notchOf(v, n.lo, n.hi, n.step), n.lo, n.step) == v);

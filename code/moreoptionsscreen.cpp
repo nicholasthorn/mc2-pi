@@ -75,7 +75,7 @@ void graphicsRow(const ro::Def& def)
     label(def.label, graphicsChanged(s, g_state.setup.defaults, def));
     bool touched = onLastItem();
     ImGui::SameLine(kLabelWidth);
-    if (def.kind == ro::Kind::Float) {
+    if (def.kind() == ro::Kind::Float) {
         const FloatNotches range = floatNotches(def);
         const long value = hundredths(s, def);
         char text[16];

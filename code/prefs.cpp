@@ -172,24 +172,22 @@ static void readGraphics( FitIniFile& file, mc2::render_options::Options& graphi
 	for ( const mc2::render_options::Def& d : mc2::render_options::table() )
 	{
 		const std::string key( d.key );
+		const mc2::render_options::Kind kind = d.kind();
 		bool b = false;
 		long l = 0;
 		float f = 0.0f;
-		switch ( d.kind )
+		if ( kind == mc2::render_options::Kind::Bool )
 		{
-		case mc2::render_options::Kind::Bool:
 			if ( file.readIdBoolean( key.c_str(), b ) == NO_ERR )
 				mc2::render_options::set( graphics, d, b ? 1.0 : 0.0 );
-			break;
-		case mc2::render_options::Kind::Choice:
-			if ( file.readIdLong( key.c_str(), l ) == NO_ERR )
-				mc2::render_options::set( graphics, d, double(l) );
-			break;
-		case mc2::render_options::Kind::Float:
-			if ( file.readIdFloat( key.c_str(), f ) == NO_ERR )
-				mc2::render_options::set( graphics, d, f );
-			break;
 		}
+		else if ( kind == mc2::render_options::Kind::Choice )
+		{
+			if ( file.readIdLong( key.c_str(), l ) == NO_ERR )
+				mc2::render_options::set( graphics, d, static_cast<double>( l ) );
+		}
+		else if ( file.readIdFloat( key.c_str(), f ) == NO_ERR )
+			mc2::render_options::set( graphics, d, f );
 	}
 }
 
@@ -199,12 +197,13 @@ static void writeGraphics( FitIniFile& file, const mc2::render_options::Options&
 	{
 		const std::string key( d.key );
 		const double value = mc2::render_options::get( graphics, d );
-		switch ( d.kind )
-		{
-		case mc2::render_options::Kind::Bool: file.writeIdBoolean( key.c_str(), value != 0.0 ); break;
-		case mc2::render_options::Kind::Choice: file.writeIdLong( key.c_str(), long(value) ); break;
-		case mc2::render_options::Kind::Float: file.writeIdFloat( key.c_str(), float(value) ); break;
-		}
+		const mc2::render_options::Kind kind = d.kind();
+		if ( kind == mc2::render_options::Kind::Bool )
+			file.writeIdBoolean( key.c_str(), value != 0.0 );
+		else if ( kind == mc2::render_options::Kind::Choice )
+			file.writeIdLong( key.c_str(), static_cast<long>( value ) );
+		else
+			file.writeIdFloat( key.c_str(), static_cast<float>( value ) );
 	}
 }
 

@@ -8,6 +8,9 @@
 namespace mc2::render_options {
 namespace {
 
+// one lambda for each of Def::field's alternatives
+template <class... F> struct Overloads : F... { using F::operator()...; };
+
 constexpr std::array<std::string_view, 5> kAniso{"Trilinear", "2x", "4x", "8x", "16x"};
 constexpr std::array<std::string_view, 3> kTrail{"Stock", "Slim", "Slimmer"};
 constexpr std::array<std::string_view, 3> kDecals{"Off", "Low", "Full"};
@@ -17,8 +20,8 @@ constexpr std::array<std::string_view, 3> kValleyFog{"Off", "Low", "High"};
 Def boolDef(std::string_view key, Section s, std::string_view label, std::string_view help, bool Options::* m,
             bool built, Applies applies = Applies::AtOnce)
 {
-    Def d{key, Kind::Bool, s, label, help};
-    d.b = m;
+    Def d{key, s, label, help, {}};
+    d.field = m;
     d.built = built;
     d.applies = applies;
     return d;
@@ -27,8 +30,8 @@ Def boolDef(std::string_view key, Section s, std::string_view label, std::string
 Def choiceDef(std::string_view key, Section s, std::string_view label, std::string_view help,
               std::span<const std::string_view> choices, int Options::* m, bool built, Applies applies = Applies::AtOnce)
 {
-    Def d{key, Kind::Choice, s, label, help, choices};
-    d.i = m;
+    Def d{key, s, label, help, choices};
+    d.field = m;
     d.built = built;
     d.applies = applies;
     return d;
@@ -37,11 +40,11 @@ Def choiceDef(std::string_view key, Section s, std::string_view label, std::stri
 Def floatDef(std::string_view key, Section s, std::string_view label, std::string_view help, float lo, float hi,
              float step, float Options::* m, bool built)
 {
-    Def d{key, Kind::Float, s, label, help};
+    Def d{key, s, label, help, {}};
     d.lo = lo;
     d.hi = hi;
     d.step = step;
-    d.f = m;
+    d.field = m;
     d.built = built;
     return d;
 }
@@ -129,26 +132,21 @@ const Def* find(std::string_view key)
 
 double get(const Options& o, const Def& d)
 {
-    switch (d.kind) {
-    case Kind::Bool: return (o.*d.b) ? 1.0 : 0.0;
-    case Kind::Choice: return o.*d.i;
-    case Kind::Float: return o.*d.f;
-    }
-    return 0.0;
+    return std::visit([&o](auto m) { return static_cast<double>(o.*m); }, d.field);
 }
 
 void set(Options& o, const Def& d, double value)
 {
     if (!std::isfinite(value)) return;
-    switch (d.kind) {
-    case Kind::Bool: o.*d.b = value >= 0.5; break;
-    case Kind::Choice: {
-        const double last = static_cast<double>(d.choices.size()) - 1.0;
-        o.*d.i = static_cast<int>(std::lround(std::clamp(value, 0.0, last)));
-        break;
-    }
-    case Kind::Float: o.*d.f = std::clamp(static_cast<float>(value), d.lo, d.hi); break;
-    }
+    std::visit(Overloads{
+                   [&](bool Options::* m) { o.*m = value >= 0.5; },
+                   [&](int Options::* m) {
+                       const double last = static_cast<double>(d.choices.size()) - 1.0;
+                       o.*m = static_cast<int>(std::lround(std::clamp(value, 0.0, last)));
+                   },
+                   [&](float Options::* m) { o.*m = std::clamp(static_cast<float>(value), d.lo, d.hi); },
+               },
+               d.field);
 }
 
 std::string_view appliesNote(const Def& d)
