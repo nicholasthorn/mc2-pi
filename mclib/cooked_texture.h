@@ -32,11 +32,9 @@ public:
 	{
 		std::string key(painted ? "p:" : "u:");
 		key += name;
-		auto [entry, added] = verdicts.try_emplace(std::move(key));
-		auto& [texture, verdict] = *entry;
-		if (added)
-			verdict = problem();
-		return verdict;
+		if (!verdicts.contains(key))
+			verdicts.emplace(key, problem());     // checked first, so a throw leaves no "usable"
+		return verdicts.at(key);
 	}
 
 	void clear () { verdicts.clear(); }
