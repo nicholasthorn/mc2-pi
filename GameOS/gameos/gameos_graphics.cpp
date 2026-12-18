@@ -2499,6 +2499,8 @@ void gosRenderer::drawText(const char* text) {
     if(tex_id == INVALID_TEXTURE_ID) // font texture failed to load
         return;
     const gosTexture* tex = getTexture(tex_id);
+    if(!tex) // a handle getTexture refuses
+        return;
     gosTextureInfo ti;
     tex->getTextureInfo(&ti);
     const float oo_tex_width = 1.0f / (float)ti.width_;
@@ -3095,6 +3097,10 @@ void __stdcall gos_LockTexture( DWORD Handle, DWORD MipMapSize, bool ReadOnly, T
     gosTextureInfo info;
     int pitch = 0;
     gosTexture* ptex = g_gos_renderer->getTexture(Handle);
+    if (!ptex) { // a handle getTexture refuses: the same empty texture
+        memset(TextureInfo, 0, sizeof(*TextureInfo));
+        return;
+    }
     ptex->getTextureInfo(&info);
     BYTE* pdata = ptex->Lock(mip_level, ReadOnly, &pitch);
 
@@ -3113,14 +3119,16 @@ void __stdcall gos_UnLockTexture( DWORD Handle )
     if (Handle == INVALID_TEXTURE_ID)
         return;
     gosTexture* ptex = g_gos_renderer->getTexture(Handle);
-    ptex->Unlock();
+    if (ptex)
+        ptex->Unlock();
 
     //gosASSERT(0 && "Not implemented");
 }
 
 void __stdcall gos_UpdateTexture( DWORD Handle, unsigned char* data, DWORD size) {
     gosTexture* ptex = g_gos_renderer->getTexture(Handle);
-    ptex->Update(data, size);
+    if (ptex)
+        ptex->Update(data, size);
 }
 
 void __stdcall gos_PushRenderStates()

@@ -1,5 +1,6 @@
 #include"gosfxheaders.hpp"
 #include<mlr/mlrindexedtrianglecloud.hpp>
+#include<algorithm>
 //==========================================================================//
 // File:	 gosFX_Tube.cpp										            //
 // Contents: Base gosFX::Tube Component									    //
@@ -64,10 +65,7 @@ gosFX::Tube__Specification::Tube__Specification(
 	BuildTemplate();
 	const int vertex_count = m_vertices.GetLength() > 0 ? static_cast<int>(m_vertices.GetLength()) : 1;
 	const int max_count = 65536 / vertex_count;
-	if (m_maxProfileCount < 2)
-		m_maxProfileCount = 2;
-	else if (m_maxProfileCount > max_count)
-		m_maxProfileCount = max_count;
+	m_maxProfileCount = std::clamp(m_maxProfileCount, 2, std::max(max_count, 2));	// lo <= hi
 	CalculateUBias(true);
 }
 

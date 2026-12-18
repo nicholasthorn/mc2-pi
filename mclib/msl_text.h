@@ -7,6 +7,7 @@
 #define MSL_TEXT_H
 
 #include <cstddef>
+#include <algorithm>
 #include <cstring>
 
 // GetNextLine's callers pass a 1024-byte line buffer
@@ -25,9 +26,7 @@ inline void mslNextLineAfterFirstNewline(const char* rawData, char* result,
 		return;
 	const char* start = newline + 1;
 	const char* end = std::strchr(start, '\n');
-	std::size_t length = end ? static_cast<std::size_t>(end - start) : std::strlen(start);
-	if (length > resultSize - 1)
-		length = resultSize - 1;
+	const std::size_t length = std::min(end ? static_cast<std::size_t>(end - start) : std::strlen(start), resultSize - 1);
 	std::memcpy(result, start, length);
 	result[length] = 0;
 }

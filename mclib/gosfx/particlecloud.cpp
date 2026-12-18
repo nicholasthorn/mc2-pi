@@ -1,4 +1,5 @@
 #include"gosfxheaders.hpp"
+#include<algorithm>
 //==========================================================================//
 // File:	 gosFX_ParticleCloud.cpp										//
 // Contents: Base gosFX::ParticleCloud Component							//
@@ -55,10 +56,7 @@ gosFX::ParticleCloud__Specification::ParticleCloud__Specification(
 	*stream >> m_maxParticleCount;
 	// effect data: a damaged count overflowed the block size below
 	// (remaster aa0f790aa); no stock effect comes near the cap
-	if (m_maxParticleCount < 0)
-		m_maxParticleCount = 0;
-	else if (m_maxParticleCount > 65536)
-		m_maxParticleCount = 65536;
+	m_maxParticleCount = std::clamp(m_maxParticleCount, 0, 65536);
 }
 
 //------------------------------------------------------------------------------
