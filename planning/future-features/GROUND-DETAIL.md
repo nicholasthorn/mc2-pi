@@ -350,8 +350,33 @@ shared random numbers.
 
 ## Mockups
 
-On `proto/ground-detail`, gated by `MC2_GROUND_DETAIL` (a bit mask): 1
-macro, 2 hex detail, 4 detail normal, 8 cover. Shots from
-`bench/ground_<map>.fit` under llvmpipe with `-bench`, `MC2_FREE_CAMERA`,
-`MC2_SHOT_FRAME`. The contact sheet was sent to the user; the open question
-is which layers to build and whether the look is right.
+On `proto/ground-detail` (commit `0f6ed53e`), gated by `MC2_GROUND_DETAIL`
+(a bit mask, default off): 1 macro, 2 hex detail, 4 detail normal, 8 cover,
+16 footprints drawn twice as dark (a stand-in for layer c). Shots from
+`bench/ground_<map>[_fov55]_<camera>.fit` (one camera position each: the
+bench director's framing offset carries over between segments and is capped
+at twice the altitude) under llvmpipe with `-bench`, `MC2_FREE_CAMERA` and
+`MC2_DRAW_ALL`, at 1280x800 with detail textures, shadows and non-weapon
+effects on. Maps: mc2_01 (island grassland) and mc2_09 (dry rocky valley).
+The wide-lens shots add `-benchfov 55` at 0.7 times the altitude.
+
+Render-only, checked: every variant left the bench state hash unchanged on
+both maps (mc2_01 `9947ea6c`, mc2_09 `8e873c78`), and `-deterministic` at
+3000 frames with every layer on gives mc2_01 `b0a33e94` and mc2_19
+`ee06cdba`, the baselines.
+
+Notes from building it:
+
+- The 2001 path draws pre-projected vertices through a dynamic mesh of
+  10,240 vertices; larger batches are dropped without an error. The real
+  ground cover uses its own vertex buffers and instancing, so this is a
+  prototype trap only.
+- `Terrain::getTerrainType` is declared but not defined; the movement map's
+  cell terrain (`GameMap->getTerrain`) is the per-cell terrain type to use.
+- Even sprinkling looked fake at once; patches from a smooth field with
+  bare ground between read better (the remaster's lesson, confirmed).
+- The hex-tiled mid detail is grainy on mc2_09 at the strength shown; about
+  half is likely right.
+
+The contact sheet was sent to the user; the open question is which layers
+to build and whether the look is right.
