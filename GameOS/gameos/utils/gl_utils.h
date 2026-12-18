@@ -117,6 +117,10 @@ void setGenerateMipmaps(bool on);
 
 // pdata_format - specifies format of data provided in pdata
 void updateTexture(const Texture& t, void* pdata, TexFormat pdata_format = TF_COUNT);
+// A rectangle of an RGBA8 texture's base level from tightly packed RGBA8
+// pixels (rebuilds the mipmaps if it has them). False when it is not RGBA8 or
+// the rectangle does not fit.
+bool updateTextureRect(const Texture& t, int x, int y, int w, int h, const void* rgba);
 void destroyTexture(Texture* tex);
 // fmt - desired format of returned data
 void getTextureData(const Texture& t, int lod, unsigned char* poutdata, TexFormat fmt = TF_COUNT);

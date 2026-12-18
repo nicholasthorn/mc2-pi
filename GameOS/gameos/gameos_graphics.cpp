@@ -4,6 +4,7 @@
 #include <string>
 
 #include "gameos.hpp"
+#include "gos_ground_term.h"
 #include "font3d.hpp"
 #include "gos_font.h"
 #include "gos_ktx2.h"
@@ -988,6 +989,10 @@ class gosTexture {
             updateTexture(tex_, data, TF_COUNT/*tex_.fmt_*/);
         }
 
+        bool UpdateRect(int x, int y, int w, int h, const BYTE* rgba) {
+            return updateTextureRect(tex_, x, y, w, h, rgba);
+        }
+
         // Sampler state belongs to the texture object, so only set it when it
         // changes. The texture must be bound.
         void applySamplerParams(TexAddressMode address_mode, TexFilterMode filter) {
@@ -1291,6 +1296,7 @@ class gosRenderer {
             basic_lighted_material_ = basic_tex_lighted_material_ = NULL;
             YCbCr_material_ = NULL;
             terrain_splat_material_ = NULL;
+            terrain_ground_material_ = NULL;
             num_draw_calls_ = num_draw_calls_to_draw_ = 0;
             break_on_draw_call_ = false;
             break_draw_call_num_ = 0;
@@ -1526,6 +1532,15 @@ class gosRenderer {
         gosRenderMaterial* selectBasicRenderMaterial(const RenderState& rs) const ;
         gosRenderMaterial* selectLightedRenderMaterial(const RenderState& rs) const ;
 
+        // gos_SetGroundTerm: kept here, given to a gos_terrain material as it draws
+        void setGroundTerm(const float* unproject, const float* map, const float* params) {
+            drawMerged();
+            memcpy(ground_unproject_, unproject, sizeof(ground_unproject_));
+            memcpy(ground_map_, map, sizeof(ground_map_));
+            memcpy(ground_params_, params, sizeof(ground_params_));
+        }
+        void applyGroundTerm(gosRenderMaterial* mat) const;
+
 		void handleEvents();
 
     private:
@@ -1628,6 +1643,10 @@ class gosRenderer {
         gosRenderMaterial* basic_tex_lighted_material_;
         gosRenderMaterial* YCbCr_material_;
         gosRenderMaterial* terrain_splat_material_;
+        gosRenderMaterial* terrain_ground_material_;   // gos_terrain, the ground term
+        float ground_unproject_[16] = {};
+        float ground_map_[4] = {};
+        float ground_params_[4] = {};
         //
         uint32_t num_draw_calls_;
         uint32_t num_draw_calls_to_draw_;
@@ -1671,8 +1690,8 @@ void gosRenderer::init() {
     gosASSERT(text_);
 
 
-    const char* shader_list[] = {"gos_vertex", "gos_tex_vertex", "gos_text", "gos_vertex_lighted", "gos_tex_vertex_lighted", "gos_YCbCr", "gos_terrain_splat"};
-    gosRenderMaterial** shader_ptr_list[] = { &basic_material_, &basic_tex_material_, &text_material_, &basic_lighted_material_, &basic_tex_lighted_material_, &YCbCr_material_, &terrain_splat_material_};
+    const char* shader_list[] = {"gos_vertex", "gos_tex_vertex", "gos_text", "gos_vertex_lighted", "gos_tex_vertex_lighted", "gos_YCbCr", "gos_terrain_splat", "gos_terrain"};
+    gosRenderMaterial** shader_ptr_list[] = { &basic_material_, &basic_tex_material_, &text_material_, &basic_lighted_material_, &basic_tex_lighted_material_, &YCbCr_material_, &terrain_splat_material_, &terrain_ground_material_};
 
     static_assert(COUNTOF(shader_list) == COUNTOF(shader_ptr_list), "Arrays myst have same size");
     uint32_t combinations[] = {0, SHADER_FLAG_INDEX_TO_MASK(gosGLOBAL_SHADER_FLAGS::ALPHA_TEST)};
@@ -2074,15 +2093,41 @@ void gosRenderer::afterDrawCall()
 {
 }
 
-gosRenderMaterial* gosRenderer::selectBasicRenderMaterial(const RenderState& rs) const 
+void gosRenderer::applyGroundTerm(gosRenderMaterial* mat) const
+{
+    if(!mat || !terrain_ground_material_ || curStates_[gos_State_Multitexture] != gos_Multitexture_GroundTerm)
+        return;
+    // only a gos_terrain variant has the uniforms (a fallback has none)
+    for(const auto& [flags, variant] : materialDB_.at("gos_terrain"))
+    {
+        if(variant != mat)
+            continue;
+        mat->getShader()->setMat4("ground_unproject", ground_unproject_);
+        mat->getShader()->setFloat4("ground_map", ground_map_);
+        mat->getShader()->setFloat4("ground_params", ground_params_);
+        return;
+    }
+}
+
+gosRenderMaterial* gosRenderer::selectBasicRenderMaterial(const RenderState& rs) const
 {
 	if(rs[gos_State_Multitexture] == gos_Multitexture_TerrainSplat && terrain_splat_material_)
 		return terrain_splat_material_;
 
+    uint32_t flags = rs[gos_State_AlphaTest] ? SHADER_FLAG_INDEX_TO_MASK(gosGLOBAL_SHADER_FLAGS::ALPHA_TEST) : 0;
+
+	// the terrain with its ground term; a variant that failed to load falls
+	// back to gos_tex_vertex (no ground term, nothing else lost)
+	if(rs[gos_State_Multitexture] == gos_Multitexture_GroundTerm && rs[gos_State_Texture] != 0 && terrain_ground_material_)
+	{
+		const auto& ground = materialDB_.at("gos_terrain");
+		if(ground.count(flags) && ground.at(flags))
+			return ground.at(flags);
+	}
+
 	const auto& sh_var = rs[gos_State_Texture]!=0 ?
 		materialDB_.find("gos_tex_vertex")->second :
 		materialDB_.find("gos_vertex")->second;
-    uint32_t flags = rs[gos_State_AlphaTest] ? SHADER_FLAG_INDEX_TO_MASK(gosGLOBAL_SHADER_FLAGS::ALPHA_TEST) : 0;
 
     if(sh_var.count(flags))
         return sh_var.at(flags);
@@ -2134,6 +2179,7 @@ void gosRenderer::drawMerged()
     merging_ = nullptr;
 
     gosRenderMaterial* mat = selectBasicRenderMaterial(curStates_);
+    applyGroundTerm(mat);
     gosASSERT(mat);
 
     mat->setTransform(projection_);
@@ -2245,6 +2291,7 @@ void gosRenderer::drawIndexedTris(gos_VERTEX* vertices, int num_vertices, WORD* 
         applyRenderStates();
 
         gosRenderMaterial* mat = selectBasicRenderMaterial(curStates_);
+        applyGroundTerm(mat);
         gosASSERT(mat);
 
         mat->setTransform(projection_);
@@ -2262,6 +2309,7 @@ void gosRenderer::drawIndexedTris(gos_VERTEX* vertices, int num_vertices, WORD* 
     applyRenderStates();
 
     gosRenderMaterial* mat = selectBasicRenderMaterial(curStates_);
+    applyGroundTerm(mat);
     gosASSERT(mat);
 
     mat->setTransform(projection_);
@@ -3113,6 +3161,15 @@ void __stdcall gos_UpdateTexture( DWORD Handle, unsigned char* data, DWORD size)
     ptex->Update(data, size);
 }
 
+bool __stdcall gos_UpdateTextureRect( DWORD Handle, int x, int y, int w, int h, const BYTE* rgba) {
+    gosASSERT(g_gos_renderer && rgba);
+    gosTexture* ptex = g_gos_renderer->getTexture(Handle);
+    if(!ptex)
+        return false;
+    g_gos_renderer->drawMerged();   // a pending draw reads the texture as it was
+    return ptex->UpdateRect(x, y, w, h, rgba);
+}
+
 void __stdcall gos_PushRenderStates()
 {
     gosASSERT(g_gos_renderer);
@@ -3849,6 +3906,12 @@ void __stdcall gos_SetRenderMaterialParameterMat4(HGOSRENDERMATERIAL material, c
 	gosASSERT(material);
 	gosASSERT(m);
 	material->getShader()->setMat4(name, m);
+}
+
+void __stdcall gos_SetGroundTerm(const float* unproject, const float* map, const float* params)
+{
+	gosASSERT(g_gos_renderer && unproject && map && params);
+	g_gos_renderer->setGroundTerm(unproject, map, params);
 }
 
 HGOSMATERIALPARAM __stdcall gos_GetRenderMaterialParameter(HGOSRENDERMATERIAL material, const char* name)
