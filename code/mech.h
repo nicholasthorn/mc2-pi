@@ -27,6 +27,8 @@
 #include"gameobj.h"
 #endif
 
+#include "alpha_heat.h"
+
 #ifndef OBJTYPE_H
 #include"objtype.h"
 #endif
@@ -350,6 +352,14 @@ class BattleMech : public Mover {
 
 		int32_t             variantID;						// need to store this for logistics
 		char				variantName[64] = {};				// user defined
+
+		//--------------------------------------------------------------
+		// Alpha-strike heat (alpha_heat.h, ALPHA-STRIKE.md); not saved
+		mc2::heat::State	alphaHeat;
+		uint64_t			alphaHeatTick = 0;					// the tick it last cooled to
+		int					chassisHeatPoints = 0;				// the chassis CSV's heat, row 4 column 5
+		int					heatSinkAdjustmentPoints = 0;		// lab sinks resetComponents leaves out
+		static mc2::heat::Profile heatProfile;
 
 
 		//------------------
@@ -718,6 +728,13 @@ class BattleMech : public Mover {
 		}
 		
 		void resetComponents (long totalComponents, long* componentList);
+
+		void readChassisHeat (void);
+		void setHeatLoadout (long totalComponents, const long* componentList);
+		void refreshAlphaCapacity (void);
+		mc2::heat::Salvo alphaSalvo (void);
+		bool armAlphaStrike (void);
+		static void loadHeatProfile (void);
 		
 		virtual float getLOSFactor (void)
 		{

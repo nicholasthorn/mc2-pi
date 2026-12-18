@@ -80,6 +80,7 @@ bool BenchScenario::load(FitIniFile& fit, char* err, size_t errSize)
 	readOptional(fit, "StrikeRadius", strikeRadius);
 	readOptional(fit, "Follow", follow);
 	readOptional(fit, "Pain", pain);
+	readOptional(fit, "Alpha", alpha);
 	readOptional(fit, "NetEventsEvery", netEventsEvery);
 	readOptional(fit, "NetCaptureHqAt", netCaptureHqAt);
 	readOptional(fit, "NetOrderCaptureAt", netOrderCaptureAt);

@@ -132,6 +132,9 @@
 #include"called_shot_floor.h"
 #include"game_rules.h"
 #include"weapon_ranges.h"
+#include"utils/mc2log.h"
+#include<algorithm>
+#include<climits>
 
 //--------
 // DEFINES
@@ -503,6 +506,8 @@ extern void LogWeaponFireChunk (WeaponFireChunkPtr chunk, GameObjectPtr attacker
 //**********************************************************************************
 
 long BattleMech::loadGameSystem (FitIniFilePtr mechFile) {
+
+	loadHeatProfile();
 
 	long result = 0;
 
@@ -1145,6 +1150,8 @@ void BattleMech::init (bool create) {
 
 	//Mover::init(create);
 	objectClass = BATTLEMECH;
+	alphaHeat = {};
+	alphaHeatTick = 0;
 	overlayWeightClass = OVERLAY_WEIGHT_MECH;
 	cBills = 0;
 	playedHeloDestruct = false;
@@ -1405,6 +1412,12 @@ long BattleMech::init (DWORD variantNum)
 	name[MAXLEN_MOVER_NAME-1] = '\0';
 
 	mechFile->readInt(10,5,chassisBR);
+
+	long chassisHeat = 0;
+	mechFile->readLong(4,5,chassisHeat);	// the same chassis field as LogisticsChassis::init
+	chassisHeatPoints = static_cast<int>(std::clamp<long>(chassisHeat, 0, mc2::heat::maxLabPoints));
+	heatSinkAdjustmentPoints = 0;
+	alphaHeat = {};
 
 	mechFile->readFloat(3,5,tonnage);
 
@@ -2710,11 +2723,128 @@ void BattleMech::resetComponents (long totalComponents, long *componentList)
 	setThreatRating(-1);
 
 	maxWeaponDamage = calcMaxTargetDamage();
+
+	setHeatLoadout(totalComponents, componentList);
 	
 	// local variable needs to be set for class
     //sebi: no really...
 	// should set it to zero ?
 	//numJumpJets = numJumpJets;
+}
+
+//---------------------------------------------------------------------------
+// Alpha strike (ALPHA-STRIKE.md, ported from the Vulkan remaster's phase 1).
+
+mc2::heat::Profile BattleMech::heatProfile;
+
+// The defaults, or a mod's data/defs/rules/heat.fit.
+void BattleMech::loadHeatProfile (void)
+{
+	heatProfile = mc2::heat::Profile{};
+	FitIniFile file;
+	if (file.open("data/defs/rules/heat.fit") != NO_ERR)
+		return;
+	mc2::heat::Profile p;
+	long profile = p.heatProfile, cool = p.coolSeconds, window = p.alphaWindowTicks, ai = p.aiAlpha, count = p.thresholdCount;
+	const bool parsed = file.seekBlock("Heat") == NO_ERR &&
+		file.readIdLong("HeatProfile", profile) == NO_ERR &&
+		file.readIdLong("CoolSeconds", cool) == NO_ERR &&
+		file.readIdLong("AlphaWindowTicks", window) == NO_ERR &&
+		file.readIdLong("AiAlpha", ai) == NO_ERR &&
+		file.seekBlock("Thresholds") == NO_ERR &&
+		file.readIdLong("Count", count) == NO_ERR;
+	const auto fits = [](long v) { return v >= INT_MIN && v <= INT_MAX; };
+	if (parsed && fits(profile) && fits(cool) && fits(window) && fits(ai) && fits(count)) {
+		p.heatProfile = static_cast<int>(profile);
+		p.coolSeconds = static_cast<int>(cool);
+		p.alphaWindowTicks = static_cast<int>(window);
+		p.aiAlpha = static_cast<int>(ai);
+		p.thresholdCount = static_cast<int>(count);
+		if (const auto valid = mc2::heat::validatedProfile(p)) {
+			heatProfile = *valid;
+			return;
+		}
+	}
+	MC2_LOG(Sim, Warn, "data/defs/rules/heat.fit: wants HeatProfile=1, CoolSeconds above 0, AlphaWindowTicks above 0, "
+		"AiAlpha=0, Thresholds Count=0; using the defaults");
+}
+
+// The chassis's heat, from its CSV (as init (DWORD) reads it), and the lab's
+// sinks from the variant of that name, for a mech loaded from a save.
+void BattleMech::readChassisHeat (void)
+{
+	chassisHeatPoints = heatSinkAdjustmentPoints = 0;
+	CSVFile file;
+	FullPathFileName path;
+	path.init(objectPath, getObjectType()->getAppearanceTypeName(), ".csv");
+	long points = 0;
+	if (file.open(path) == NO_ERR && file.readLong(4, 5, points) == NO_ERR)
+		chassisHeatPoints = static_cast<int>(std::clamp<long>(points, 0, mc2::heat::maxLabPoints));
+	if (LogisticsData::instance && variantName[0]) {
+		LogisticsVariant* variant = LogisticsData::instance->getVariant(variantName);
+		if (variant && variant->getComponentCount() <= 128) {
+			long components[128] = {};
+			long count = 0;
+			variant->getComponents(count, components);
+			setHeatLoadout(count, components);
+		}
+	}
+}
+
+// resetComponents leaves the lab's heat sinks out of the inventory; their
+// cooling still counts.
+void BattleMech::setHeatLoadout (long totalComponents, const long* componentList)
+{
+	const auto sinkPoints = [](long masterID) {
+		MasterComponent& component = MasterComponent::masterList[masterID];
+		return component.getForm() == COMPONENT_FORM_HEATSINK ? mc2::heat::labPoints(component.getHeatDissipation()) : 0;
+	};
+	long configured = 0;
+	for (long i = 0; i < totalComponents; i++)
+		configured = std::min<long>(mc2::heat::maxLabPoints, configured + sinkPoints(componentList[i]));
+	long represented = 0;
+	for (long i = 0; i < numOther; i++)
+		represented = std::min<long>(mc2::heat::maxLabPoints, represented + sinkPoints(inventory[i].masterID));
+	heatSinkAdjustmentPoints = static_cast<int>(configured - represented);
+}
+
+// The chassis's heat and the working sinks: a destroyed sink stops cooling.
+void BattleMech::refreshAlphaCapacity (void)
+{
+	long points = heatSinkAdjustmentPoints;
+	for (long i = 0; i < numOther; i++) {
+		MasterComponent& component = MasterComponent::masterList[inventory[i].masterID];
+		if (component.getForm() == COMPONENT_FORM_HEATSINK && !inventory[i].disabled && inventory[i].health)
+			points = std::min<long>(mc2::heat::maxLabPoints, points + mc2::heat::labPoints(component.getHeatDissipation()));
+	}
+	alphaHeat.recompute(chassisHeatPoints, static_cast<int>(points));
+}
+
+// Every working weapon with ammunition, and the heat it would add.
+mc2::heat::Salvo BattleMech::alphaSalvo (void)
+{
+	mc2::heat::Salvo salvo;
+	for (long w = numOther; w < numOther + numWeapons && w < mc2::heat::inventorySize; w++)
+		if (inventory[w].health && !inventory[w].disabled && getWeaponShots(w) != 0)
+			salvo.include(static_cast<int>(w),
+					mc2::heat::scaleHeat(getWeaponHeat(w), mc2::rules::current().heatGeneration));
+	return salvo;
+}
+
+// Makes every weapon of the salvo ready now, if the heat allows it.
+bool BattleMech::armAlphaStrike (void)
+{
+	if (!getExists() || isDisabled() || isDestroyed())
+		return false;
+	refreshAlphaCapacity();
+	const uint64_t now = mc2::heat::ticksAt(scenarioTime);
+	alphaHeat.expire(now);
+	if (!alphaHeat.arm(alphaSalvo(), now, heatProfile))
+		return false;
+	for (long w = numOther; w < numOther + numWeapons && w < mc2::heat::inventorySize; w++)
+		if (alphaHeat.alphaMask.test(static_cast<size_t>(w)))
+			inventory[w].readyTime = scenarioTime;
+	return true;
 }
 
 long BattleMech::init (FitIniFile* mechFile) {
@@ -5799,6 +5929,20 @@ extern GameObjectPtr DebugGameObject[3];
 
 long BattleMech::update (void)
 {
+	{
+		// alpha-strike heat: the marked weapons lapse, and the mech cools by
+		// the ticks since it last did (ALPHA-STRIKE.md)
+		const uint64_t now = mc2::heat::ticksAt(scenarioTime);
+		alphaHeat.expire(now);
+		if (now > alphaHeatTick && alphaHeat.heatMilli > 0) {
+			refreshAlphaCapacity();
+			mc2::heat::Profile cooling = heatProfile;
+			cooling.coolSeconds = mc2::heat::scaleCoolSeconds(cooling.coolSeconds, mc2::rules::current().heatDissipation);
+			mc2::heat::coolFor(alphaHeat, cooling, now - alphaHeatTick);
+		}
+		alphaHeatTick = now;
+	}
+
 	positionNormal = land->getTerrainNormal(position);
 
 	getPilot()->getIndex();
@@ -8088,6 +8232,12 @@ long BattleMech::fireWeapon (GameObjectPtr target, float targetTime, long weapon
 	long range;
 	long attackChance = (long)calcAttackChance(target, aimLocation, targetTime, weaponIndex, 0.0, &range, targetPoint);
 	long hitRoll = RandomNumber(100);
+	// a weapon an alpha strike marked charges its heat; a Streak miss does not
+	// fire, so it charges nothing (ALPHA-STRIKE.md)
+	if (hitRoll < attackChance || !isStreakMissile)
+		alphaHeat.discharge(weaponIndex,
+				mc2::heat::scaleHeat(getWeaponHeat(weaponIndex), mc2::rules::current().heatGeneration),
+				mc2::heat::ticksAt(scenarioTime));
 	if (target)
 	{
 		if (target->getTeamId() == TEAM2) {
@@ -9123,6 +9273,10 @@ void BattleMech::Load (MechData *data)
 	variantID 					                        = data->variantID;                                           
 
 	memcpy(variantName,data->variantName,sizeof(char) * 64);
+	// alpha-strike heat is not saved: a loaded mech starts cold
+	alphaHeat = {};
+	alphaHeatTick = 0;
+	readChassisHeat();
 																													 
 	legStatus 					                        = data->legStatus;                                           
 	torsoStatus 				                        = data->torsoStatus;                                         

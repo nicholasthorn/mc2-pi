@@ -206,6 +206,7 @@ typedef struct _TacOrderAttackParams {
 	long			aimLocation;
 	bool			pursue;
 	bool			obliterate;
+	bool			alpha;		// an alpha strike (ALPHA-STRIKE.md); fits the padding, saves keep their size
 	glm::vec3	targetPoint;
 } TacOrderAttackParams;
 
