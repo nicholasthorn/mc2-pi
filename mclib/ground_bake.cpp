@@ -1,6 +1,8 @@
 // mclib/ground_bake.cpp: the ground bake's arithmetic (ground_bake.h).
 #include "ground_bake.h"
 
+#include "math/mc2_math.h"
+
 #include <algorithm>
 #include <cmath>
 
@@ -9,7 +11,6 @@ namespace mc2::ground_bake {
 
 namespace {
 
-constexpr float kPi = 3.14159265358979f;
 
 // Bilinear at fractional sample coordinates, clamped to the field.
 float sampleGrid(const Field& f, float fc, float fr)
@@ -122,7 +123,7 @@ Field shapeAo(const Field& heights)
     Field ao(heights.side, heights.originX, heights.originY, heights.step, 1.0f);
     glm::vec2 dirs[kDirections];
     for (int k = 0; k < kDirections; k++) {
-        const float a = static_cast<float>(k) * 2.0f * kPi / kDirections;
+        const float a = static_cast<float>(k) * mc2::math::TwoPi / kDirections;
         dirs[k] = {std::cos(a), std::sin(a)};  // in samples: columns, rows
     }
     for (int r = 0; r < heights.side; r++)
@@ -142,7 +143,7 @@ Field shapeAo(const Field& heights)
                     const float weight = 1.0f - (s / 16.0f) * (s / 16.0f) * 0.5f;
                     horizon = std::max(horizon, angle * weight);
                 }
-                occlusion += std::sin(std::min(horizon, kPi * 0.5f));
+                occlusion += std::sin(std::min(horizon, mc2::math::Pi * 0.5f));
             }
             ao.at(c, r) = 1.0f - occlusion / kDirections;
         }
@@ -170,7 +171,7 @@ float ReliefTracer::visibility(float x, float y) const
     const float h0 = heights_.sample(x, y);
     const float step = heights_.step * 0.5f;
     const float span = static_cast<float>(heights_.side) * heights_.step;
-    float horizon = -kPi * 0.5f;
+    float horizon = -mc2::math::Pi * 0.5f;
     for (float d = step; d < span * 1.5f; d += step) {
         // past the highest ground the ray cannot be blocked
         if (h0 + d * rise_ > top_ + 1.0f) break;
@@ -181,8 +182,7 @@ float ReliefTracer::visibility(float x, float y) const
         horizon = std::max(horizon, std::atan((heights_.sample(px, py) - h0) / d));
         if (horizon > sunAngle_ + soft_) return 0.0f;
     }
-    const float t = std::clamp((sunAngle_ - horizon + soft_) / (2.0f * soft_), 0.0f, 1.0f);
-    return t * t * (3.0f - 2.0f * t);
+    return glm::smoothstep(0.0f, 1.0f, (sunAngle_ - horizon + soft_) / (2.0f * soft_));
 }
 
 float reliefVisibility(const Field& heights, float x, float y, glm::vec3 toSun, float softAngle)
@@ -257,15 +257,19 @@ void meanInto(Field& f, const Field& fine, const Rect& rect, int factor)
         }
 }
 
-void tentBlur(Field& f, int radius, const Rect& rect)
+void tentBlur(const Field& src, Field& dst, Field& scratch, int radius, const Rect& rect)
 {
-    const Rect inner = clip(f, rect);
-    if (radius <= 0 || inner.empty()) return;
+    const Rect inner = clip(src, rect);
+    if (inner.empty()) return;
+    if (radius <= 0) {
+        for (int r = inner.r0; r < inner.r1; r++)
+            for (int c = inner.c0; c < inner.c1; c++) dst.at(c, r) = src.at(c, r);
+        return;
+    }
     // the first pass also covers the margin the second reads
-    const Rect outer = clip(f, Rect{inner.c0 - radius, inner.r0 - radius, inner.c1 + radius, inner.r1 + radius});
-    Field once = f;
-    boxPass(f, once, radius, outer);
-    boxPass(once, f, radius, inner);
+    const Rect outer = clip(src, Rect{inner.c0 - radius, inner.r0 - radius, inner.c1 + radius, inner.r1 + radius});
+    boxPass(src, scratch, radius, outer);
+    boxPass(scratch, dst, radius, inner);
 }
 
 Rect footprintAo(Field& ao, const Footprint& fp)

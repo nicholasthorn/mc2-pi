@@ -86,12 +86,14 @@ Ground term texture: RGBA8, map-wide, about 8 wu per texel (a stock map of
 A second small texture, the **ground field** (R8, 128 wu per texel, the height
 grid's size), holds the valley-fog floor.
 
-**Room for procedural ground detail.** The later detail work (scattered rocks,
-ground cover, detail normals, macro variation) needs exactly this: world position
-and map UVs in the terrain shader. `gos_terrain.frag` keeps one function,
-`ground_detail(world, mapUv)`, returning a colour multiplier (1.0 for now), and
-that work adds its own texture (macro variation, cover density) rather than
-reusing a channel here.
+**Room for procedural ground detail.** Agreed with the ground-detail work
+(`GROUND-DETAIL.md`, 2026-12-18): it owns the terrain's second pass (the
+detail / splat pass, `gos_Alpha_Modulate2X`), this work owns the colour-map
+pass and what is baked into it. That pass can bind the ground term as a
+second sampler and read it by map UV (`ground_map`, `mclib/ground_term.h`),
+to damp its detail lighting in shadow. Shaders share noise through
+`shaders/include/noise.hglsl`, and its footprints are decals of item 2, with a
+reserved row of the atlas.
 
 ### 1. Baked sun shadows and ground AO (`GroundAo`)
 

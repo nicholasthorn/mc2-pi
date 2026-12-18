@@ -173,7 +173,8 @@ TEST_CASE("the tent blur softens an edge and keeps flat areas") {
     for (int r = 0; r < 20; r++)
         for (int c = 10; c < 20; c++) f.at(c, r) = 1.0f;
     const Field before = f;
-    tentBlur(f, 2, Rect{0, 0, 20, 20});
+    Field scratch = f;
+    tentBlur(before, f, scratch, 2, Rect{0, 0, 20, 20});
     CHECK(f.at(2, 10) == doctest::Approx(0.0f));
     CHECK(f.at(17, 10) == doctest::Approx(1.0f));
     CHECK(f.at(9, 10) > 0.0f);
@@ -181,7 +182,7 @@ TEST_CASE("the tent blur softens an edge and keeps flat areas") {
     CHECK(f.at(9, 10) + f.at(10, 10) == doctest::Approx(1.0f));
     // outside the rect nothing changes
     Field g = before;
-    tentBlur(g, 2, Rect{0, 0, 5, 5});
+    tentBlur(before, g, scratch, 2, Rect{0, 0, 5, 5});
     CHECK(g.at(9, 10) == doctest::Approx(0.0f));
 }
 

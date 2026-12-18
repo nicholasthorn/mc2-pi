@@ -29,13 +29,6 @@ uniform PREC vec4 ground_map;
 // object shadows' weight (0 with the Shadows option off); w: unused
 uniform PREC vec4 ground_params;
 
-// Room for the procedural ground detail to come (rocks, ground cover, detail
-// normals, macro variation): a colour multiplier from the spot on the map.
-PREC vec3 ground_detail(PREC vec3 world, PREC vec2 map_uv)
-{
-    return vec3(1.0);
-}
-
 void main(void)
 {
     PREC vec4 c = Color.bgra;
@@ -53,7 +46,6 @@ void main(void)
     // off the map (the border, the horizon) there is nothing baked
     PREC vec2 inside = step(vec2(0.0), map_uv) * step(map_uv, vec2(1.0));
     c.rgb *= mix(1.0, light, ground_params.x * inside.x * inside.y);
-    c.rgb *= ground_detail(World, map_uv);
 
     if(fog_color.x>0.0 || fog_color.y>0.0 || fog_color.z>0.0 || fog_color.w>0.0)
         c.rgb = mix(fog_color.rgb, c.rgb, FogValue);

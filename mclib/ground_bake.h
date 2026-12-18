@@ -108,9 +108,10 @@ Rect rasterShadow(Field& cover, glm::vec3 a, glm::vec3 b, glm::vec3 c, glm::vec3
 Field finer(const Field& f, const Rect& rect, int factor);
 void meanInto(Field& f, const Field& fine, const Rect& rect, int factor);
 
-// A box filter applied twice (a tent) of the given radius in samples, inside
-// rect only, reading the samples around it: the penumbra.
-void tentBlur(Field& f, int radius, const Rect& rect);
+// A box filter applied twice (a tent) of the given radius in samples, from src
+// into dst inside rect only, reading the samples around it: the penumbra.
+// scratch (src's size) holds the first pass; dst and src must differ.
+void tentBlur(const Field& src, Field& dst, Field& scratch, int radius, const Rect& rect);
 
 // A darker ring on the ground round a building's foot: at the footprint's
 // edge 1 - strength, fading to 1 over width (quadratically). Under the

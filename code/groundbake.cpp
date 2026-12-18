@@ -9,7 +9,7 @@
 #include <cmath>
 #include <cstring>
 #include <optional>
-#include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 
@@ -58,7 +58,6 @@ constexpr int kScanFrames = 8;
 // What the caster looked like when baked; any change and it is baked out.
 struct Caster {
     GameObject* object = nullptr;
-    ObjectAppearance* appearance = nullptr;
     unsigned long kind = 0;  // BUILDING_APPR_TYPE or TREE_APPR_TYPE
     const TG_TypeMultiShape* shape = nullptr;
     // the object's own pose: its appearance has none until first drawn
@@ -66,6 +65,7 @@ struct Caster {
     float rotation = 0.0f;
     glm::vec3 position{0.0f};
     float coverage = 1.0f;
+    bool foot = false;  // a building with a base-AO ring (not a forest clump)
     gb::Rect shadow;  // the cover samples its shadow may touch
     bool live = true;
 };
@@ -74,12 +74,14 @@ struct Bake {
     int side = 0;  // texels per side
     gb::Field heights;
     gb::Field raw;  // object shadow cover before the blur, 0..1
+    gb::Field cover;  // raw blurred
+    gb::Field scratch;  // the blur's first pass
     std::vector<gb::Texel> texels;
     glm::vec3 toSun{0.0f, 0.0f, 1.0f};
     float sun = 0.0f, ambient = 1.0f;
     bool sunShadows = false;  // a sun up to cast them; the Shadows option weighs them in the shader
     std::vector<Caster> casters;
-    std::unordered_map<const GameObject*, size_t> index;
+    std::unordered_set<const GameObject*> baked;  // live casters: their runtime shadow is skipped
     gb::Rect dirty;
     int frame = 0;
 };
@@ -134,6 +136,7 @@ std::optional<Caster> casterFor(GameObject* obj)
         if (b->status != OBJECT_STATUS_NORMAL || b->appearType->spinMe) return std::nullopt;
         out.shape = b->appearType->bldgShadowShape ? b->appearType->bldgShadowShape : b->appearType->bldgShape[0];
         out.rotation = b->rotation;  // set at load; Building draws with it
+        out.foot = !b->appearType->isForestClump;
     } else if (kind == TREE_APPR_TYPE) {
         auto* t = static_cast<TreeAppearance*>(app);
         if (!t->appearType || !t->treeShape || t->treeShape->HasModel()) return std::nullopt;
@@ -147,7 +150,6 @@ std::optional<Caster> casterFor(GameObject* obj)
     if (!out.shape) return std::nullopt;
     out.object = obj;
     out.kind = kind;
-    out.appearance = static_cast<ObjectAppearance*>(app);
     out.position = obj->getPosition();
     out.status = obj->getStatus();
     return out;
@@ -227,7 +229,7 @@ void gatherCasters(Bake& b)
     auto add = [&](GameObject* obj) {
         std::optional<Caster> c = casterFor(obj);
         if (!c) return;
-        b.index[obj] = b.casters.size();
+        b.baked.insert(obj);
         b.casters.push_back(*c);
     };
     for (long i = 0; i < ObjectManager->getNumTerrainObjects(); i++)
@@ -236,17 +238,23 @@ void gatherCasters(Bake& b)
         add(ObjectManager->getBuilding(i));
 }
 
+// The light multiplier of texel (c, r) under its blurred shadow cover.
+float objectMulAt(const Bake& b, int c, int r)
+{
+    const float cover = b.cover.at(c, r);
+    if (cover <= 0.0f) return 1.0f;
+    const glm::vec2 w = b.cover.world(c, r);
+    const float mul = gb::shadowMultiplier(gb::normalAt(b.heights, w.x, w.y), b.toSun, b.sun, b.ambient);
+    return 1.0f - cover * (1.0f - mul);
+}
+
 // R from the blurred cover (G, B, A kept) over rect.
-void writeShadow(Bake& b, const gb::Field& cover, const gb::Rect& rect)
+void writeShadow(Bake& b, const gb::Rect& rect)
 {
     for (int r = rect.r0; r < rect.r1; r++)
         for (int c = rect.c0; c < rect.c1; c++) {
-            const glm::vec2 w = cover.world(c, r);
-            const glm::vec3 n = gb::normalAt(b.heights, w.x, w.y);
-            const float mul = gb::shadowMultiplier(n, b.toSun, b.sun, b.ambient);
-            const float objectMul = 1.0f - cover.at(c, r) * (1.0f - mul);
             gb::Texel& t = b.texels[static_cast<size_t>(r) * static_cast<size_t>(b.side) + static_cast<size_t>(c)];
-            t.r = gb::packTexel(objectMul, 1.0f, 1.0f, 0.0f).r;
+            t.r = gb::packTexel(objectMulAt(b, c, r), 1.0f, 1.0f, 0.0f).r;
         }
 }
 
@@ -255,6 +263,11 @@ void upload(const Bake& b, const gb::Rect& rect)
     const DWORD tex = mc2::ground_term::state().texture;
     if (!tex || rect.empty()) return;
     const int w = rect.c1 - rect.c0;
+    if (w == b.side) {  // whole rows lie in texels as they are
+        gos_UpdateTextureRect(tex, 0, rect.r0, w, rect.r1 - rect.r0,
+                              reinterpret_cast<const BYTE*>(&b.texels[static_cast<size_t>(rect.r0) * static_cast<size_t>(w)]));
+        return;
+    }
     std::vector<gb::Texel> rows(static_cast<size_t>(w) * static_cast<size_t>(rect.r1 - rect.r0));
     for (int r = rect.r0; r < rect.r1; r++)
         std::copy_n(&b.texels[static_cast<size_t>(r) * static_cast<size_t>(b.side) + static_cast<size_t>(rect.c0)], w,
@@ -285,9 +298,8 @@ void rebake(Bake& b)
     // casters reaching into the region lay their shadows again; elsewhere max() leaves raw as it was
     for (const Caster& c : b.casters)
         if (c.live && overlaps(c.shadow, region)) castShadow(b, c);
-    gb::Field cover = b.raw;
-    gb::tentBlur(cover, kBlurRadius, region);
-    writeShadow(b, cover, region);
+    gb::tentBlur(b.raw, b.cover, b.scratch, kBlurRadius, region);
+    writeShadow(b, region);
     upload(b, region);
 }
 
@@ -331,22 +343,20 @@ void bake(const char* missionName)
     gatherCasters(*b);
     for (Caster& c : b->casters) {
         if (b->sunShadows) c.shadow = castShadow(*b, c);
-        if (c.kind == BUILDING_APPR_TYPE &&
-            !static_cast<BldgAppearance*>(c.appearance)->appearType->isForestClump)
-            footprint(footAo, c);
+        if (c.foot) footprint(footAo, c);
     }
-    gb::Field cover = b->raw;
-    gb::tentBlur(cover, kBlurRadius, gb::Rect{0, 0, b->side, b->side});
+    b->cover = b->raw;
+    b->scratch = b->raw;
+    gb::tentBlur(b->raw, b->cover, b->scratch, kBlurRadius, gb::Rect{0, 0, b->side, b->side});
 
     const float water = Terrain::waterElevation;
     b->texels.resize(static_cast<size_t>(b->side) * static_cast<size_t>(b->side));
     for (int r = 0; r < b->side; r++)
         for (int c = 0; c < b->side; c++) {
-            const glm::vec2 w = cover.world(c, r);
+            const glm::vec2 w = b->cover.world(c, r);
             const glm::vec3 n = gb::normalAt(b->heights, w.x, w.y);
             const float lit = b->sunShadows ? std::max(glm::dot(n, b->toSun), 0.0f) : 0.0f;
-            const float mul = gb::shadowMultiplier(n, b->toSun, b->sun, b->ambient);
-            const float objectMul = 1.0f - cover.at(c, r) * (1.0f - mul);
+            const float objectMul = objectMulAt(*b, c, r);
             // AO darkens the ambient light only
             const float total = b->ambient + b->sun * lit;
             const float ambientShare = total > 0.0f ? b->ambient / total : 1.0f;
@@ -385,7 +395,7 @@ void frame()
     for (Caster& c : b->casters) {
         if (!c.live || !changed(c)) continue;
         c.live = false;
-        b->index.erase(c.object);
+        b->baked.erase(c.object);
         b->dirty = gb::unite(b->dirty, c.shadow);
     }
     if (!b->dirty.empty()) rebake(*b);
@@ -393,7 +403,7 @@ void frame()
 
 bool castsBaked(const GameObject* obj)
 {
-    return current && current->sunShadows && current->index.count(obj) != 0;
+    return current && current->sunShadows && current->baked.count(obj) != 0;
 }
 
 void release()

@@ -9,7 +9,8 @@
 // gos_State_Multitexture mode: Tex0 the terrain texture (u0, v0), Tex1 the
 // map's baked ground term, looked up by world position (shader gos_terrain).
 // Next to gos_MutitextureModes, whose last value is 6.
-inline constexpr DWORD gos_Multitexture_GroundTerm = 7;
+// 7 is gos_Multitexture_ProceduralBeam (weapon visuals, PR #322 stack)
+inline constexpr DWORD gos_Multitexture_GroundTerm = 8;
 
 // The ground term for draws in gos_Multitexture_GroundTerm: unproject (16
 // floats, row by row, as GameOS takes every matrix) takes a projected vertex's (x, y, z, 1) / rhw back to

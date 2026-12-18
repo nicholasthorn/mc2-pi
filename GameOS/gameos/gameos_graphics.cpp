@@ -1296,7 +1296,7 @@ class gosRenderer {
             basic_lighted_material_ = basic_tex_lighted_material_ = NULL;
             YCbCr_material_ = NULL;
             terrain_splat_material_ = NULL;
-            terrain_ground_material_ = NULL;
+            terrain_ground_material_ = terrain_ground_alpha_material_ = NULL;
             num_draw_calls_ = num_draw_calls_to_draw_ = 0;
             break_on_draw_call_ = false;
             break_draw_call_num_ = 0;
@@ -1532,14 +1532,9 @@ class gosRenderer {
         gosRenderMaterial* selectBasicRenderMaterial(const RenderState& rs) const ;
         gosRenderMaterial* selectLightedRenderMaterial(const RenderState& rs) const ;
 
-        // gos_SetGroundTerm: kept here, given to a gos_terrain material as it draws
-        void setGroundTerm(const float* unproject, const float* map, const float* params) {
-            drawMerged();
-            memcpy(ground_unproject_, unproject, sizeof(ground_unproject_));
-            memcpy(ground_map_, map, sizeof(ground_map_));
-            memcpy(ground_params_, params, sizeof(ground_params_));
-        }
-        void applyGroundTerm(gosRenderMaterial* mat) const;
+        // gos_SetGroundTerm: into both gos_terrain variants at once; a program
+        // keeps its uniforms, so no draw has to set them again
+        void setGroundTerm(const float* unproject, const float* map, const float* params);
 
 		void handleEvents();
 
@@ -1644,9 +1639,7 @@ class gosRenderer {
         gosRenderMaterial* YCbCr_material_;
         gosRenderMaterial* terrain_splat_material_;
         gosRenderMaterial* terrain_ground_material_;   // gos_terrain, the ground term
-        float ground_unproject_[16] = {};
-        float ground_map_[4] = {};
-        float ground_params_[4] = {};
+        gosRenderMaterial* terrain_ground_alpha_material_;   // its ALPHA_TEST variant
         //
         uint32_t num_draw_calls_;
         uint32_t num_draw_calls_to_draw_;
@@ -1731,6 +1724,7 @@ void gosRenderer::init() {
             }
         }
     }
+    terrain_ground_alpha_material_ = materialDB_["gos_terrain"][combinations[1]];
 
 
     glGenVertexArrays(1, &gVAO);
@@ -2093,19 +2087,17 @@ void gosRenderer::afterDrawCall()
 {
 }
 
-void gosRenderer::applyGroundTerm(gosRenderMaterial* mat) const
+void gosRenderer::setGroundTerm(const float* unproject, const float* map, const float* params)
 {
-    if(!mat || !terrain_ground_material_ || curStates_[gos_State_Multitexture] != gos_Multitexture_GroundTerm)
-        return;
-    // only a gos_terrain variant has the uniforms (a fallback has none)
-    for(const auto& [flags, variant] : materialDB_.at("gos_terrain"))
+    static const std::string s_unproject("ground_unproject"), s_map("ground_map"), s_params("ground_params");
+    drawMerged();   // a pending draw keeps the values it was queued with
+    for(gosRenderMaterial* mat : {terrain_ground_material_, terrain_ground_alpha_material_})
     {
-        if(variant != mat)
+        if(!mat)
             continue;
-        mat->getShader()->setMat4("ground_unproject", ground_unproject_);
-        mat->getShader()->setFloat4("ground_map", ground_map_);
-        mat->getShader()->setFloat4("ground_params", ground_params_);
-        return;
+        mat->getShader()->setMat4(s_unproject, unproject);
+        mat->getShader()->setFloat4(s_map, map);
+        mat->getShader()->setFloat4(s_params, params);
     }
 }
 
@@ -2118,11 +2110,11 @@ gosRenderMaterial* gosRenderer::selectBasicRenderMaterial(const RenderState& rs)
 
 	// the terrain with its ground term; a variant that failed to load falls
 	// back to gos_tex_vertex (no ground term, nothing else lost)
-	if(rs[gos_State_Multitexture] == gos_Multitexture_GroundTerm && rs[gos_State_Texture] != 0 && terrain_ground_material_)
+	if(rs[gos_State_Multitexture] == gos_Multitexture_GroundTerm && rs[gos_State_Texture] != 0)
 	{
-		const auto& ground = materialDB_.at("gos_terrain");
-		if(ground.count(flags) && ground.at(flags))
-			return ground.at(flags);
+		gosRenderMaterial* ground = rs[gos_State_AlphaTest] ? terrain_ground_alpha_material_ : terrain_ground_material_;
+		if(ground)
+			return ground;
 	}
 
 	const auto& sh_var = rs[gos_State_Texture]!=0 ?
@@ -2179,7 +2171,6 @@ void gosRenderer::drawMerged()
     merging_ = nullptr;
 
     gosRenderMaterial* mat = selectBasicRenderMaterial(curStates_);
-    applyGroundTerm(mat);
     gosASSERT(mat);
 
     mat->setTransform(projection_);
@@ -2291,7 +2282,6 @@ void gosRenderer::drawIndexedTris(gos_VERTEX* vertices, int num_vertices, WORD* 
         applyRenderStates();
 
         gosRenderMaterial* mat = selectBasicRenderMaterial(curStates_);
-        applyGroundTerm(mat);
         gosASSERT(mat);
 
         mat->setTransform(projection_);
@@ -2309,7 +2299,6 @@ void gosRenderer::drawIndexedTris(gos_VERTEX* vertices, int num_vertices, WORD* 
     applyRenderStates();
 
     gosRenderMaterial* mat = selectBasicRenderMaterial(curStates_);
-    applyGroundTerm(mat);
     gosASSERT(mat);
 
     mat->setTransform(projection_);
