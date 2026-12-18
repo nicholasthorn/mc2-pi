@@ -162,6 +162,61 @@ otherwise.
 
 ### Step 3: drawing between ticks, and VR
 
+**Found building step 2 (2026-12-18): a frame with no tick draws no
+objects.** The frame part clears the texture manager's reservations
+(`clearArrays`), and only the objects' game update counts them again
+(`addTriangle` while transforming); on the CPU draw path (flat play) the
+objects' screen vertices are also made there, and the TGL pools are reset
+after each render. So a frame that runs no tick shows the terrain and the
+bars, and no units, buildings, trees or shots (screenshot, 0.5x). On a
+60 Hz screen that is most frames below 1x, and on a 144 Hz screen some at
+2x and 4x. In VR a game step always banks a tick (it comes at 30 Hz of wall
+clock), except under `-bench`, whose fixed step can bank none on a step:
+unchecked whether VR's GPU mesh path loses its meshes there too
+(`rsManager` is reset by `clearArrays`). The user's decision: step 2 does not
+merge alone; it ships with the redraw below.
+
+**Why not draw such a frame as a paused one** (`updateAppearancesOnly`):
+the appearance update is part of the game. A mech's speed comes from its
+gesture and frame; gesture transitions, `oncePerFrame`, jump velocity,
+weapon node recycling and a destroyed mech's dice all live in
+`Mech3DAppearance::update`, and even a call with `frameLength` 0 can move a
+pending transition. Node matrices, which the game reads for weapon, hit and
+line-of-sight positions, are cached per `turn`. `recalcBounds` swaps the LOD
+and moves `inView`, which withdrawal and the node getters read. Weapon bolts
+count their triangles in their own update.
+
+Built in three parts, each leaving every path working:
+
+- **3a, the redraw at the tick pose (with step 2, one PR).** *Built.* Each
+  tick records what its object update drew, in order
+  (`mclib/draw_replay_log.h`, tested; the engine side at the top of
+  `msl.cpp`): every outermost shape transform
+  (`TG_MultiShape::TransformMultiShape`) with the lighting it ran under (the
+  light list, lights 0 and 1, the haze factor), and every texture manager
+  count made outside one (weapon bolts, icons, craters). A frame with no
+  tick replays it from its own camera, after the frame part, and moves the
+  select boxes and bars with the camera (`Appearance::followCamera`). No
+  `update`, effects, dice, LOD or `inView` run; node matrices are kept per
+  `turn`, so the game reads the same pose. A shape that is destroyed leaves
+  the record. Checked: frames 300 (tick) and 301 (no tick) at 0.5x draw the
+  same units, trees and buildings; mc2_03's `-deterministic` hashes at 0.25x
+  (the replay on 3 frames of 4) and 2x are step 2's.
+- **3b, drawing between ticks.** The pass runs on every frame, with each
+  mover at its pose blended between the last two ticks (`TickClock::alpha`,
+  the remaster's `InterpPose`: position, heading, torso), and the game's
+  pose untouched: node matrices are cached per `turn` with the shape's world
+  place in them (`msl.cpp`), so the blend is a render-only offset, the
+  blended place times the inverse of the tick's, applied to a drawn copy of
+  each node's matrix that the GPU path (`TG_Shape::Render`) and shadows use
+  too. The torso and the animation frame step at the tick. Flat play then switches
+  to the tick at 1x (the user's decision, "Decided" below).
+- **3c, VR every frame.** As below.
+
+What 3b leaves for later: animation frames step at the tick (the engine
+samples whole frames, `msl.cpp`), effects and the camera's follow target
+move at the tick.
+
 - Draw units between ticks with the remaster's alpha, so a 60 Hz or 144 Hz
   screen looks as smooth as today when the sim runs at 30 Hz.
 - In VR, run `DoGameLogic` every headset frame, with the frame part every frame

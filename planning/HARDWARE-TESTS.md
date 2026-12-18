@@ -975,6 +975,12 @@ the multiplayer battle. Nobody has seen the button or pressed the keys.
 - [ ] **A Pi** (GLES): a big battle at 1x and at 4x; at 4x the game may run
       below 4x where frames are slow, but the frame rate holds.
 - [ ] **A phone**: the button by touch.
+- [ ] **Frames with no tick (step 3a)** on a desktop at 60 Hz or more: at
+      0.5x and 0.25x, units, trees, buildings, shots and craters never
+      flicker, and scrolling or zooming the camera moves them, their bars
+      and select boxes smoothly; the units themselves move in steps until
+      step 3b. On the Quest (VR runs the tick at 1x): nothing flickers in a
+      big battle, against today's APK.
 
 ## Crash bundle (`future-features/CRASH-BUNDLE.md`, item 19)
 

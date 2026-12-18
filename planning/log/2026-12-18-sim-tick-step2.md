@@ -26,3 +26,24 @@ Checked on Linux desktop GL under llvmpipe:
   multiplayer battle with `MC2_SIM_SPEED=2` passes and stays at 1x.
 - The button, the keys and the help text have not been seen or pressed:
   `HARDWARE-TESTS.md`, "The 30 Hz tick, step 2".
+
+## Found: a frame with no tick drew no objects; step 3a
+
+Building step 2, a screenshot at 0.5x showed frames with no tick drawing
+the terrain and bars but no units, trees or buildings: the frame part
+clears the texture manager's counts, and on the CPU draw path the objects'
+screen vertices are only made in their update. The user's decision
+(2026-12-18): step 2 does not merge alone, it ships with step 3's redraw.
+
+Step 3a (`SIM-TICK.md`): each tick records its object update's shape
+transforms, with their lighting, and the counts made outside them
+(`mclib/draw_replay_log.h`, six unit tests); a frame with no tick replays
+them from its own camera, and select boxes and bars follow the camera
+(`Appearance::followCamera`). Drawing a paused-style appearance update
+instead was set aside: that update moves gestures, dice and the LOD, so the
+battle would depend on the frame rate.
+
+Checked on Linux desktop GL under llvmpipe: frames 300 (tick) and 301 (no
+tick) of mc2_01 at 0.5x draw the same scene; mc2_03 `-deterministic` at
+0.25x and 2x gives step 2's hashes (`7c6cfb83`, `3070a6b2`), so the replay
+changes no game state; plain runs of mc2_01 and mc2_03 at 0.5x pass.
