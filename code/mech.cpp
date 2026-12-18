@@ -3643,9 +3643,13 @@ long BattleMech::calcLegStatus (void)
 		{
 			if (!sentCrippledMsg && !inRecoverUpdate)
 			{
-				pilot->radioMessage(RADIO_CRIPPLED);
 				legStatus = LEG_STATUS_IMPAIRED_RIGHT;
-				sentCrippledMsg = true;
+				// init calls this before a pilot is set (remaster cad7a17e3)
+				if (pilot)
+				{
+					pilot->radioMessage(RADIO_CRIPPLED);
+					sentCrippledMsg = true;
+				}
 			}
 		}
 	}
@@ -3653,9 +3657,12 @@ long BattleMech::calcLegStatus (void)
 	{
 		if (!sentCrippledMsg && !inRecoverUpdate)
 		{
-			pilot->radioMessage(RADIO_CRIPPLED);
 			legStatus = LEG_STATUS_IMPAIRED_LEFT;
-			sentCrippledMsg = true;
+			if (pilot)
+			{
+				pilot->radioMessage(RADIO_CRIPPLED);
+				sentCrippledMsg = true;
+			}
 		}
 	}
 	else
@@ -6701,10 +6708,14 @@ void BattleMech::render (void)
 		}
 	}
 
-	if (drawTerrainGrid)
+	// getMovePath() with no argument swaps and clears the pilot's path pair,
+	// so the debug overlay changed the game: read the paths instead
+	// (remaster cad7a17e3)
+	MovePathPtr path = (drawTerrainGrid && pilot) ? pilot->getMovePath(0) : NULL;
+	if (path && !path->numSteps)
+		path = pilot->getMovePath(1);
+	if (path)
 	{
-		MovePathPtr path = pilot->getMovePath();
-		gosASSERT(path != NULL);
 		if (path->numSteps)
 		{
 			Stuff::Vector4D lineStart, lineEnd;

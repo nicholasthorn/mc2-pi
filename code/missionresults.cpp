@@ -61,6 +61,11 @@ void MissionResults::begin()
 				char error[256];
 				sprintf( error, "couldn't open file %s", path );
 				Assert( 0, 0, error );
+				// no screen without its layout: the update would run an
+				// uninitialised one (remaster d7776b5f9)
+				delete pSalvageScreen;
+				pSalvageScreen = NULL;
+				bDone = true;
 				return;
 			}
 			pSalvageScreen->init( &file );
@@ -80,6 +85,9 @@ void MissionResults::begin()
 				char error[256];
 				sprintf( error, "couldn't open file %s", path );
 				Assert( 0, 0, error );
+				delete pPilotScreen;
+				pPilotScreen = NULL;
+				bDone = (pSalvageScreen == NULL);	// a salvage screen still runs
 				return;
 			}
 			pPilotScreen->init( &file );
