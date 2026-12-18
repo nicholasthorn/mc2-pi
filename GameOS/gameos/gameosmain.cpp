@@ -784,6 +784,7 @@ static void restart_app()
 
 static int end_main(int code)
 {
+    gos_LogFileClosed(code);    // before restart_app hands the log over
     if(code == 0)
         restart_app();
 #ifdef __ANDROID__

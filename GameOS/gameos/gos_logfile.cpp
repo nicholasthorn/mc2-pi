@@ -7,8 +7,12 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <ctime>
+#include <filesystem>
 #include <string>
+#include <system_error>
+#include <vector>
 
 #ifdef PLATFORM_WINDOWS
 #include <direct.h>
@@ -26,6 +30,7 @@
 #include <unwind.h>
 #endif
 #include "Gates/gate.h"
+#include "platform_crashdump.h"
 
 #if defined(__SANITIZE_ADDRESS__)
 #define MC2_LOG_ASAN 1
@@ -163,8 +168,96 @@ static void keep_previous(const std::string& path, const std::string& previous)
     rename(path.c_str(), previous.c_str());
 }
 
+// The crash bundle (planning/future-features/CRASH-BUNDLE.md): a last run
+// that crashed, stopped or ended without a trace keeps its log in crashes/.
+static const size_t KEPT_HEAD_BYTES = 16 * 1024;
+static const size_t KEPT_TAIL_BYTES = 512 * 1024;
+static const size_t KEPT_RUNS = 10;
+
+static std::filesystem::path g_crashes_folder;   // this run's, once its log is started
+static std::string g_start_time;        // this run's, for file names (gos_LogFileHeader)
+static std::string g_kept_note;         // what the start kept, for the new log
+
+static std::string read_at(FILE* f, long at, size_t n)
+{
+    std::string s(n, '\0');
+    if(fseek(f, at, SEEK_SET) != 0)
+        return std::string();
+    s.resize(fread(s.data(), 1, n, f));
+    return s;
+}
+
+// The file, or its head and tail when it is long: a log can reach 64 MB.
+static std::string read_kept(const std::filesystem::path& path)
+{
+    FILE* f = fopen(path.string().c_str(), "rb");
+    if(!f)
+        return std::string();
+    std::string kept;
+    const long size = fseek(f, 0, SEEK_END) == 0 ? ftell(f) : -1;
+    if(size > 0) {
+        const size_t total = static_cast<size_t>(size);
+        if(total <= KEPT_HEAD_BYTES + KEPT_TAIL_BYTES)
+            kept = read_at(f, 0, total);
+        else
+            kept = log_file::joinKept(read_at(f, 0, KEPT_HEAD_BYTES),
+                    read_at(f, static_cast<long>(total - KEPT_TAIL_BYTES), KEPT_TAIL_BYTES),
+                    total - KEPT_HEAD_BYTES - KEPT_TAIL_BYTES);
+    }
+    fclose(f);
+    return kept;
+}
+
+static std::string time_for_file_name(time_t when)
+{
+    char stamp[32] = "";
+    const struct tm* local = localtime(&when);
+    if(local)
+        strftime(stamp, sizeof(stamp), "%Y-%m-%d_%H%M%S", local);
+    return stamp;
+}
+
+static void remove_old_runs(const std::filesystem::path& crashes)
+{
+    std::error_code error;
+    std::vector<std::string> names;
+    for(std::filesystem::directory_iterator it(crashes, error), end; !error && it != end; it.increment(error))
+        names.push_back(it->path().filename().string());
+    for(const std::string& name : log_file::toRemove(names, KEPT_RUNS))
+        std::filesystem::remove(crashes / name, error);
+}
+
+// Before the last run's log is renamed.
+static void keep_bad_end(std::string_view folder)
+{
+    g_crashes_folder = log_file::crashesFolder(folder);
+    const std::string log = read_kept(log_file::logPath(std::string(folder)));
+    if(log.empty())
+        return;     // the first run, or one that wrote nothing
+    const log_file::RunEnd end = log_file::classifyEnd(log);
+    if(!log_file::keepsLog(end))
+        return;
+    std::string start = log_file::startTime(log);
+    if(start.empty())
+        start = time_for_file_name(time(nullptr));
+    std::error_code error;
+    std::filesystem::create_directories(g_crashes_folder, error);
+    const std::string kept = (g_crashes_folder / log_file::keptName(start, end)).string();
+    const char* how = end == log_file::RunEnd::crash ? "crashed"
+            : end == log_file::RunEnd::stop ? "stopped on an error"
+            : "ended without closing (killed, hung or out of power)";
+    FILE* f = fopen(kept.c_str(), "wb");
+    const bool written = f && fwrite(log.data(), 1, log.size(), f) == log.size();
+    if(f)
+        fclose(f);
+    remove_old_runs(g_crashes_folder);
+    g_kept_note = std::string("[CRASH] the last run ") + how + (written ? ": its log is kept as " : ": cannot write ") +
+            kept + "\n";
+}
+
 void gos_LogFileKeepPrevious()
 {
+    keep_bad_end("");
     keep_previous(log_file::logPath(""), log_file::previousPath(""));
 }
 
@@ -185,6 +278,7 @@ void gos_LogFileStart()
 
     const std::string folder = log_folder();
     std::string path = log_file::logPath(folder);
+    keep_bad_end(folder);
     keep_previous(path, log_file::previousPath(folder));
 
     // before the file is opened, which could take a closed stdout's number
@@ -268,7 +362,22 @@ void gos_LogFileHeader()
     const struct tm* local = localtime(&now);
     if(local)
         strftime(when, sizeof(when), "%Y-%m-%d %H:%M:%S", local);
+    // the same time: log_file::startTime reads it back from this line
+    g_start_time = time_for_file_name(now);
     printf("[LOG] MechCommander 2 %s, started %s\n", MC2_VERSION, when);
+    if(!g_kept_note.empty()) {
+        printf("%s", g_kept_note.c_str());
+        g_kept_note.clear();
+    }
+}
+
+void gos_LogFileClosed(int exitCode)
+{
+    fflush(stdout);
+    fflush(stderr);
+    // the crash handler's descriptor: past the log's size limit it still writes
+    const std::string line = log_file::closedLine(exitCode);
+    fd_write(g_error_fd, line.data(), static_cast<unsigned>(line.size()));
 }
 
 #ifdef PLATFORM_WINDOWS
@@ -296,12 +405,24 @@ static LONG WINAPI on_exception(EXCEPTION_POINTERS* info)
                 (uint64_t)((uintptr_t)frames[i] - (uintptr_t)module));
         fd_write(g_error_fd, line, (unsigned)len);
     }
+    const bool dumped = platform_crashdump_write(info);
+    const char* what = dumped ? "CRASH: minidump " : "CRASH: no minidump ";
+    fd_write(g_error_fd, what, static_cast<unsigned>(strlen(what)));
+    fd_write(g_error_fd, platform_crashdump_path(), static_cast<unsigned>(strlen(platform_crashdump_path())));
+    fd_write(g_error_fd, "\n", 1);
     Sleep(200);     // the copy thread's turn, for the terminal
     return EXCEPTION_CONTINUE_SEARCH;
 }
 
 void gos_LogFileCatchCrashes()
 {
+    // a player's run only (it has a log folder and a start time); the folder
+    // is made now, as nothing but the dump is done in the filter
+    if(!g_crashes_folder.empty() && !g_start_time.empty()) {
+        std::error_code error;
+        std::filesystem::create_directories(g_crashes_folder, error);
+        platform_crashdump_prepare((g_crashes_folder / log_file::dumpName(g_start_time)).string());
+    }
     SetUnhandledExceptionFilter(on_exception);
 }
 
