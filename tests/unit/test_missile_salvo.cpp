@@ -5,6 +5,7 @@
 
 #include "math/mc2_xform.h"
 
+#include <ostream>   // doctest prints a std::string_view through it (MSVC)
 #include <vector>
 
 namespace ms = mc2::missile_salvo;
