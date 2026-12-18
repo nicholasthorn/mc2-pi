@@ -1021,6 +1021,17 @@ someone measures them; the numbers below decide whether a default goes up.
       shadows and trees open up, do fire and laser glows still look right over the graded
       ground, does the interface stay as it was? On the Quest, the frame time at both 1.0
       and 1.3 (the grade is a `pow` per pixel).
+- [ ] **Missile models on a real display** (GL): a battle with LRM and SRM carriers
+      (mc2_19). Do the rockets point the way they fly, fan out and land with the hit, is
+      the trail at `MissileTrail` 0, 1 and 2 smoke rather than blocks, and does the game
+      hold its frame rate with several LRM 20 salvos at once?
+- [ ] **Missile models and sharp beams on the Quest 2 and the Pi** (GLES, off by
+      default there): turn on `MissileModels` and `ProceduralBeams`. Frame time in a
+      missile-heavy fight, and in the headset: are the trail puffs (drawn as flat squares
+      facing the screen) right in both eyes?
+- [ ] **Lit particles at night** (GL and GLES): `VfxLitParticles` on a night mission and a
+      day one. Is smoke dark at night and unchanged by day, and are fire and sparks as
+      bright as before?
 
 ## Done
 

@@ -66,3 +66,53 @@ GPU (the Quest, the Pi) a whole frame's bandwidth.
   an additive one (fire, lasers) only the brightness. That is close to, not
   the same as, grading the finished frame: alpha blends of two graded colours
   differ a little from the graded blend. At 0 and 1 nothing changes.
+
+## 3. Weapon visuals
+
+### ProceduralBeams
+
+The stock laser sprites (`fx_laser01` to `04`) are drawn by `shaders/gos_beam.frag`
+instead of their texture: a hot core and a softer body across the ribbon, with
+lumps of light running along it, in the beam's own colour. The geometry is the
+stock ribbon; a beam goes in the effects list with `MC2_ISBEAM`, which selects
+the shader (`gos_Multitexture_ProceduralBeam`). Mod lasers with other textures
+keep them.
+
+### MissileModels and MissileTrail
+
+`MissileModels` draws a missile shot as its salvo: one rocket for each missile
+in the weapon's name ("LRM 20" is twenty; LRM 5, MRM 10, SRM 2 and one for a
+Thunderbolt without a number), at most twenty.
+
+- **The rockets** are cut from the stock mech-lab meshes of each launcher,
+  already in `tgl.fst` (`mcl_mc_lrmrack`, `srmpack`, `thunderboltmissile`...):
+  the connected parts of the mesh that make one rocket, the ones the
+  remaster's own cut meshes are made of (`missile_salvo.cpp`,
+  `rocketParts`). No new data: the cut is made when a mission first fires
+  one, and drawn as the game's other shapes are, lit and fogged.
+- **Their flight** is a function of the one bolt the game flies
+  (`missile_salvo.h`, unit-tested): a rippled launch, the salvo fanning out,
+  rising in an arc and weaving, and closing again onto the bolt as it lands,
+  so every rocket arrives when the hit does.
+- **`MissileTrail`** (0 thick, 1 slim, 2 slimmer) is the smoke behind each
+  rocket, a puff wherever the rocket was a moment before, swelling and fading
+  with age, and an exhaust glow at its tail. Nothing is kept from frame to
+  frame.
+- The bolt's own gosFX smoke still runs, as its `Execute` draws on the game's
+  random numbers; only its `Draw` is skipped. The remaster's sideways jitter
+  of the bolt (`weaponbolt_update.cpp`) is not taken: it changes the game.
+- The rockets are drawn only in a frame whose update placed them, so a
+  paused game hides them until it runs again.
+
+## 4. VfxLitParticles
+
+Smoke, dust and fire from gosFX take the scene's light (its ambient and half
+its sun) instead of drawing at full brightness, so a night mission's smoke is
+dark. A uniform, `scene_tint`, multiplies the colour in `grade.hglsl` for the
+effects drawn by `theClipper->RenderNow()`; additive effects (fire, sparks)
+are left alone, as light does not darken them. Off by default on every build:
+it changes how every effect looks.
+
+## 5. Upscaled movies
+
+Assessed only: `HD-MOVIES.md`.

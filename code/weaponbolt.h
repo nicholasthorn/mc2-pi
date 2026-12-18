@@ -32,6 +32,7 @@
 
 #include<stuff/stuff.hpp>
 #include"math/mc2_xform.h"
+#include"missile_salvo.h"
 #include<gosfx/gosfxheaders.hpp>
 //---------------------------------------------------------------------------
 // Macro Definitions
@@ -221,6 +222,14 @@ class WeaponBolt : public GameObject
 			DWORD				gosTextureHandle;
 			float				startUV;
 			float				goalHeight;
+
+			// MissileModels (missilemodels.h): how the shot is drawn, never saved
+			bool				drawsRockets;
+			mc2::missile_salvo::Launcher	rocketLauncher;
+			int					rocketCount;
+			uint32_t			rocketSeed;
+			glm::vec3			launchPoint;
+			float				flightSeconds;
 			
 	//Member Functions
 	//-----------------
@@ -267,6 +276,13 @@ class WeaponBolt : public GameObject
 			weaponShot.damage = 0.0f;
 			
 			goalHeight = 0.0f;
+
+			drawsRockets = false;
+			rocketLauncher = mc2::missile_salvo::Launcher::Lrm;
+			rocketCount = 1;
+			rocketSeed = 0;
+			launchPoint = glm::vec3(0.0f);
+			flightSeconds = 1.0f;
 		}
 
 		~WeaponBolt (void)

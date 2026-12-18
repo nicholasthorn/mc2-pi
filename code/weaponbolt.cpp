@@ -44,6 +44,7 @@
 #include "math/mc2_xform.h"
 #include"cooked_texture.h"
 #include"render_options.h"
+#include"missilemodels.h"
 
 //---------------------------------------------------------------------------
 // ProceduralBeams (render_options.h): the stock laser sprites (fx_laser01 to
@@ -543,6 +544,19 @@ long WeaponBolt::update (void)
 		
 		goalHeight = ((WeaponBoltTypePtr)getObjectType())->arcHeight;
 		goalHeight *= 10.0f;
+
+		//-------------------------------------------------------------------
+		// MissileModels: a missile's smoke trail drawn as its salvo's rockets.
+		// Render-only: nothing here feeds back into the game.
+		drawsRockets = gosEffect && !((WeaponBoltTypePtr)getObjectType())->isBeam &&
+			missile_models::appliesTo(weaponShot.masterId, rocketLauncher, rocketCount);
+		if (drawsRockets)
+		{
+			launchPoint = ownerPosition;
+			rocketSeed = uint32_t(ownerWID) * 0x9e3779b9u + uint32_t(hotSpotNumber) * 0x85ebca6bu + uint32_t(turn);
+			const float speed = ((WeaponBoltTypePtr)getObjectType())->velocity;
+			flightSeconds = (speed > 0.0f) ? float(sqrt(distance)) / speed : 1.0f;
+		}
 	}
 
 	//-------------------------------------------------------------
@@ -1261,6 +1275,26 @@ long WeaponBolt::update (void)
 			gosEffect = NULL;
 		}
    	}
+
+	//------------------------------------------------
+	// MissileModels: the rockets fly until the bolt lands
+	if (drawsRockets)
+	{
+		if (!hitTarget && targetPosition)
+		{
+			mc2::missile_salvo::Flight flight;
+			flight.launch = launchPoint;
+			flight.aim = *targetPosition;
+			flight.bolt = laserPosition;
+			flight.seed = rocketSeed;
+			flight.rockets = rocketCount;
+			missile_models::update(this, rocketLauncher, flight, flightSeconds);
+		}
+		else
+		{
+			missile_models::release(this);
+		}
+	}
 	
    	if (muzzleEffect && muzzleEffect->IsExecuted())
    	{
@@ -2241,7 +2275,10 @@ void WeaponBolt::render (void)
 			
  			drawInfo.m_parentToWorld = &localResult;
 	 
-			if (!MLRVertexLimitReached)
+			// MissileModels: the rockets and their trails stand in for the smoke
+			if (drawsRockets)
+				missile_models::render(this);
+			else if (!MLRVertexLimitReached)
 				gosEffect->Draw(&drawInfo);
 		}
 		
@@ -2398,6 +2435,9 @@ void WeaponBolt::destroy (void)
 		delete gosEffect;
 		gosEffect = NULL;
 	}
+
+	missile_models::release(this);
+	drawsRockets = false;
 
 	if (missEffect)
 	{
