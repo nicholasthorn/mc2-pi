@@ -1000,6 +1000,23 @@ Run under Xvfb on Linux only: a clean end, `kill -9` and `kill -SEGV`.
 - [ ] Unlimited (the default): the mech lab works as before, and a stock
       campaign save has no `[WeaponSupply]` block.
 
+## Graphics options, group 1 (`future-features/GRAPHICS-OPTIONS.md`)
+
+The Pi and the Quest start with these lean (`render_options.h`, `leanDefaults()`) until
+someone measures them; the numbers below decide whether a default goes up.
+
+- [ ] **Anisotropic filtering on the Pi 4** (GLES). `scripts/bench.sh --renderers gpu` on
+      mc2_01 with `TexAnisoTerrain`, `TexAnisoProps`, `TexAnisoMechs` at 0, 2 (the default,
+      4x) and 4 (16x, if the driver offers it: the log says `[GL] anisotropic filtering`).
+      Frame time p50 and p95 for each, and does the ground look sharper at a low camera?
+- [ ] **Anisotropic filtering on the Quest 2** (GLES, tabletop and all round). The same
+      three levels, with the frame timing overlay: does 8x or 16x hold 72 Hz, and how much
+      sharper is the table at its lowest angle?
+- [ ] **`TexMipBias` on the Quest** at -0.5 and +0.5: does -0.5 shimmer in the headset?
+- [ ] **Mipmaps on the flat desktop** (GL, Windows or Linux, a real display): the flat game
+      now has them as the headset has had. Trees, fences and other cut-out textures far off:
+      do they thin out or vanish? Compare `TexAnisoProps` 0 and 4.
+
 ## Done
 
 Move items here with the date, the machine and the result.

@@ -177,3 +177,28 @@ TEST_CASE("camera speeds from options.cfg are brought into range") {
 }
 
 TEST_SUITE_END();
+
+TEST_CASE("the Graphics section: the built options, their sliders on notches, DEFAULTS") {
+    const auto graphics = graphicsRows();
+    REQUIRE(!graphics.empty());
+    for (const mc2::render_options::Def* def : graphics) {
+        CHECK(def->built);
+        CHECK(!graphicsHelp(*def).empty());
+        const Settings standard;
+        if (def->kind == mc2::render_options::Kind::Float) {
+            const FloatNotches n = floatNotches(*def);
+            const long v = hundredths(standard, *def);
+            CHECK(mc2::ui::valueAtNotch(mc2::ui::notchOf(v, n.lo, n.hi, n.step), n.lo, n.step) == v);
+        } else {
+            CHECK(graphicsChoices(*def).size() >= 2);
+        }
+    }
+    Settings s;
+    const mc2::render_options::Def& bias = *mc2::render_options::find("TexMipBias");
+    setHundredths(s, bias, -75);
+    CHECK(s.graphics.texMipBias == doctest::Approx(-0.75f));
+    CHECK(graphicsChanged(s, Settings{}, bias));
+    resetToDefaults(s, Settings{}, desktop(1));
+    CHECK(s.graphics.texMipBias == 0.0f);
+    CHECK_FALSE(graphicsChanged(s, Settings{}, bias));
+}

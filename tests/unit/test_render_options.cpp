@@ -1,0 +1,111 @@
+// The graphics options table (GameOS/gameos/render_options.h).
+#include "doctest.h"
+
+#include "render_options.h"
+
+#include <limits>
+#include <set>
+#include <string>
+
+namespace ro = mc2::render_options;
+
+TEST_SUITE("RenderOptions") {
+
+TEST_CASE("every row has a unique key and points at one field of its kind") {
+    std::set<std::string> keys;
+    for (const ro::Def& d : ro::table()) {
+        CHECK(keys.insert(std::string(d.key)).second);
+        CHECK(!d.label.empty());
+        CHECK(!d.help.empty());
+        switch (d.kind) {
+        case ro::Kind::Bool: CHECK((d.b && !d.i && !d.f)); break;
+        case ro::Kind::Choice: CHECK((d.i && !d.b && !d.f && d.choices.size() >= 2)); break;
+        case ro::Kind::Float: CHECK((d.f && !d.b && !d.i && d.lo < d.hi && d.step > 0.0f)); break;
+        }
+    }
+}
+
+TEST_CASE("the remaster's keys and ranges") {
+    const ro::Def* aniso = ro::find("TexAnisoTerrain");
+    REQUIRE(aniso);
+    CHECK(aniso->choices.size() == 5);  // 0..4
+    const ro::Def* bias = ro::find("TexMipBias");
+    REQUIRE(bias);
+    CHECK(bias->lo == -1.0f);
+    CHECK(bias->hi == 1.0f);
+    const ro::Def* gamma = ro::find("ScreenGamma");
+    REQUIRE(gamma);
+    CHECK(gamma->lo == doctest::Approx(0.6f));
+    CHECK(gamma->hi == doctest::Approx(1.6f));
+    const ro::Def* trail = ro::find("MissileTrail");
+    REQUIRE(trail);
+    CHECK(trail->choices.size() == 3);
+    CHECK(ro::find("NoSuchKey") == nullptr);
+}
+
+TEST_CASE("desktop defaults are the remaster's; lean ones keep the hardware cost down") {
+    const ro::Options desktop;
+    CHECK(desktop.texAnisoTerrain == 4);
+    CHECK(desktop.missileTrail == 2);
+    CHECK(desktop.proceduralBeams);
+    CHECK(desktop.screenGamma == 1.0f);
+    const ro::Options lean = ro::leanDefaults();
+    CHECK(lean.texAnisoTerrain == 2);
+    CHECK(lean.texAnisoMechs == 2);
+    CHECK(lean.screenGamma == 1.0f);
+    CHECK(lean.screenBrightness == 0.0f);
+    CHECK(lean.texMipBias == 0.0f);
+    CHECK(!lean.missileModels);
+    CHECK(!lean.proceduralBeams);
+    CHECK(!lean.vfxLitParticles);
+    CHECK(lean.missileTrail == 0);
+}
+
+TEST_CASE("set clamps to the range and rounds a choice") {
+    ro::Options o;
+    ro::set(o, *ro::find("TexMipBias"), 2.0);
+    CHECK(o.texMipBias == 1.0f);
+    ro::set(o, *ro::find("TexMipBias"), -0.5);
+    CHECK(o.texMipBias == -0.5f);
+    ro::set(o, *ro::find("TexAnisoProps"), 9);
+    CHECK(o.texAnisoProps == 4);
+    ro::set(o, *ro::find("TexAnisoProps"), -3);
+    CHECK(o.texAnisoProps == 0);
+    ro::set(o, *ro::find("TexAnisoProps"), 1.6);
+    CHECK(o.texAnisoProps == 2);
+    ro::set(o, *ro::find("MissileModels"), 0);
+    CHECK(!o.missileModels);
+    CHECK(ro::get(o, *ro::find("MissileModels")) == 0.0);
+    ro::set(o, *ro::find("ScreenGamma"), std::numeric_limits<double>::infinity());  // ignored
+    CHECK(o.screenGamma == 1.0f);
+}
+
+TEST_CASE("setCurrent bumps the generation only on a change") {
+    const ro::Options before = ro::current();
+    const uint32_t g = ro::generation();
+    ro::setCurrent(before);
+    CHECK(ro::generation() == g);
+    ro::Options changed = before;
+    changed.texMipBias = before.texMipBias == 0.5f ? 0.25f : 0.5f;
+    ro::setCurrent(changed);
+    CHECK(ro::generation() == g + 1);
+    CHECK(ro::current() == changed);
+    ro::setCurrent(before);
+}
+
+TEST_CASE("anisotropy levels and the GPU's limit") {
+    CHECK(ro::anisotropyFor(0, 16.0f) == 1.0f);
+    CHECK(ro::anisotropyFor(1, 16.0f) == 2.0f);
+    CHECK(ro::anisotropyFor(2, 16.0f) == 4.0f);
+    CHECK(ro::anisotropyFor(4, 16.0f) == 16.0f);
+    CHECK(ro::anisotropyFor(4, 8.0f) == 8.0f);
+    CHECK(ro::anisotropyFor(3, 1.0f) == 1.0f);  // no extension
+    CHECK(ro::anisotropyFor(7, 16.0f) == 16.0f);
+}
+
+TEST_CASE("an option applied at the next mission says so") {
+    CHECK(ro::appliesNote(*ro::find("GroundAo")) == "Applies at the next mission.");
+    CHECK(ro::appliesNote(*ro::find("TexMipBias")).empty());
+}
+
+}  // TEST_SUITE

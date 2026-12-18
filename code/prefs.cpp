@@ -8,6 +8,7 @@
 #include"game_rules_start.h"
 #include"gos_mods.h"
 #include"utils/mc2log.h"
+#include<string>
 #include<string_view>
 #include<utility>
 #include<vector>
@@ -161,6 +162,50 @@ static std::string readRulesCfgText( std::string_view path )
 	if ( !text.empty() && file.read( reinterpret_cast<MemoryPtr>( text.data() ), static_cast<long>( text.size() ) ) != static_cast<long>( text.size() ) )
 		text.clear();
 	return text;
+}
+
+// The graphics options (render_options.h), every row of the table under its
+// own key; a key the file lacks keeps the build's default.
+static void readGraphics( FitIniFile& file, mc2::render_options::Options& graphics )
+{
+	graphics = mc2::render_options::defaultsForThisBuild();
+	for ( const mc2::render_options::Def& d : mc2::render_options::table() )
+	{
+		const std::string key( d.key );
+		bool b = false;
+		long l = 0;
+		float f = 0.0f;
+		switch ( d.kind )
+		{
+		case mc2::render_options::Kind::Bool:
+			if ( file.readIdBoolean( key.c_str(), b ) == NO_ERR )
+				mc2::render_options::set( graphics, d, b ? 1.0 : 0.0 );
+			break;
+		case mc2::render_options::Kind::Choice:
+			if ( file.readIdLong( key.c_str(), l ) == NO_ERR )
+				mc2::render_options::set( graphics, d, double(l) );
+			break;
+		case mc2::render_options::Kind::Float:
+			if ( file.readIdFloat( key.c_str(), f ) == NO_ERR )
+				mc2::render_options::set( graphics, d, f );
+			break;
+		}
+	}
+}
+
+static void writeGraphics( FitIniFile& file, const mc2::render_options::Options& graphics )
+{
+	for ( const mc2::render_options::Def& d : mc2::render_options::table() )
+	{
+		const std::string key( d.key );
+		const double value = mc2::render_options::get( graphics, d );
+		switch ( d.kind )
+		{
+		case mc2::render_options::Kind::Bool: file.writeIdBoolean( key.c_str(), value != 0.0 ); break;
+		case mc2::render_options::Kind::Choice: file.writeIdLong( key.c_str(), long(value) ); break;
+		case mc2::render_options::Kind::Float: file.writeIdFloat( key.c_str(), float(value) ); break;
+		}
+	}
 }
 
 int CPrefs::load( const char* pFileName ) {
@@ -353,6 +398,7 @@ int CPrefs::load( const char* pFileName ) {
 			readSpeed( "ZoomSpeedMult", zoomSpeedMult, standard.zoomSpeed );
 			if ( prefsFile->readIdLong( "VSync", vsync ) != NO_ERR )
 				vsync = standard.vsync;
+			readGraphics( *prefsFile, graphics );
 			result = prefsFile->readIdChar( "BitDepth",	bitDepth );
 			if ( result != NO_ERR )
 				bitDepth = 32;
@@ -478,6 +524,7 @@ int CPrefs::save() {
 			prefsFile->writeIdFloat( "ScrollSpeedMult", scrollSpeedMult );
 			prefsFile->writeIdFloat( "ZoomSpeedMult", zoomSpeedMult );
 			prefsFile->writeIdLong( "VSync", vsync );
+			writeGraphics( *prefsFile, graphics );
 			result = prefsFile->writeIdChar( "BitDepth",	bitDepth );
 
 			result = prefsFile->writeIdBoolean( "SaveTranscripts", saveTranscripts );
@@ -551,6 +598,7 @@ int CPrefs::applyPrefs(bool applyRes) {
 	::useHighObjectDetail = this->useHighObjectDetail;
 
 	gos_SetVSync( vsync != 0 );
+	mc2::render_options::setCurrent( graphics );
 
 	int bitDepth = this->bitDepth;
 
@@ -678,7 +726,7 @@ int CPrefs::applyPrefs(bool applyRes) {
 mc2::more_options::Settings CPrefs::moreOptions() const
 {
 	return { .viewDistance = fogPos, .scrollSpeed = scrollSpeedMult, .zoomSpeed = zoomSpeedMult, .fullScreen = fullScreen,
-		.vsync = vsync, .monitor = displayNumber, .tabletop = vrTabletop };
+		.vsync = vsync, .monitor = displayNumber, .tabletop = vrTabletop, .graphics = graphics };
 }
 
 void CPrefs::setMoreOptions( const mc2::more_options::Settings& settings )
@@ -690,6 +738,7 @@ void CPrefs::setMoreOptions( const mc2::more_options::Settings& settings )
 	vsync = settings.vsync;
 	displayNumber = settings.monitor;
 	vrTabletop = settings.tabletop;
+	graphics = settings.graphics;
 }
 
 void CPrefs::setNewName( const char* pNewName )

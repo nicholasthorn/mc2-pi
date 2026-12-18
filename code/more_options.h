@@ -6,6 +6,7 @@
 // (planning/future-features/OPTIONS-AND-PICKER.md).
 #pragma once
 
+#include "render_options.h"
 #include "slider_notches.h"
 
 #include <algorithm>
@@ -26,6 +27,8 @@ struct Settings {
     long vsync = 1;             // VSync: 0 off, 1 on, 2 the remaster's "fast", on here
     int monitor = 0;            // DisplayNumber
     bool tabletop = false;      // VRTabletop
+    // the Graphics section: the remaster's keys (render_options.h)
+    mc2::render_options::Options graphics = mc2::render_options::defaultsForThisBuild();
 };
 
 // What this device and this run offer.
@@ -134,19 +137,56 @@ inline void choose(Settings& s, Row r, int pick) {
 
 constexpr bool usable(Row r, const Device& d) { return r != Row::VSync || !d.vsyncForcedOff; }
 
-// DEFAULTS: the rows shown here that can be changed. A setting this device has
-// no row for keeps what options.cfg says.
+// Whether the row is not at its default: its label is lit then.
+inline bool changed(const Settings& s, const Settings& defaults, Row r) {
+    return isSlider(r) ? percent(s, r) != percent(defaults, r) : savedChoice(s, r) != savedChoice(defaults, r);
+}
+
+// --- the Graphics section: one row for each option of render_options'
+// table the renderer does something with
+
+namespace ro = mc2::render_options;
+
+inline std::vector<const ro::Def*> graphicsRows() {
+    std::vector<const ro::Def*> out;
+    for (const ro::Def& def : ro::table())
+        if (def.built) out.push_back(&def);
+    return out;
+}
+
+inline std::string graphicsHelp(const ro::Def& def) {
+    std::string help(def.help);
+    if (!ro::appliesNote(def).empty()) help.append(" ").append(ro::appliesNote(def));
+    return help;
+}
+
+// The choices of a Bool or a Choice row; a Float row is a slider.
+inline std::vector<std::string> graphicsChoices(const ro::Def& def) {
+    if (def.kind == ro::Kind::Bool) return {"Off", "On"};
+    return {def.choices.begin(), def.choices.end()};
+}
+
+// A Float row's slider, in hundredths on notches of its step
+struct FloatNotches { long lo, hi, step; };
+inline FloatNotches floatNotches(const ro::Def& def) {
+    return {std::lround(def.lo * 100.0f), std::lround(def.hi * 100.0f), std::lround(def.step * 100.0f)};
+}
+inline long hundredths(const Settings& s, const ro::Def& def) { return std::lround(ro::get(s.graphics, def) * 100.0); }
+inline void setHundredths(Settings& s, const ro::Def& def, long value) { ro::set(s.graphics, def, value / 100.0); }
+
+inline bool graphicsChanged(const Settings& s, const Settings& defaults, const ro::Def& def) {
+    return hundredths(s, def) != hundredths(defaults, def);
+}
+
+// DEFAULTS: the rows shown here that can be changed, the Graphics section's
+// too. A setting this device has no row for keeps what options.cfg says.
 inline void resetToDefaults(Settings& s, const Settings& defaults, const Device& d) {
     for (const Row r : rows(d)) {
         if (!usable(r, d)) continue;
         if (isSlider(r)) setPercent(s, r, percent(defaults, r));
         else choose(s, r, savedChoice(defaults, r));
     }
-}
-
-// Whether the row is not at its default: its label is lit then.
-inline bool changed(const Settings& s, const Settings& defaults, Row r) {
-    return isSlider(r) ? percent(s, r) != percent(defaults, r) : savedChoice(s, r) != savedChoice(defaults, r);
+    for (const ro::Def* def : graphicsRows()) ro::set(s.graphics, *def, ro::get(defaults.graphics, *def));
 }
 
 // A camera speed from options.cfg, in the window's range; the original speed

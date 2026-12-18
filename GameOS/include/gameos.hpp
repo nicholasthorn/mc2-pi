@@ -3075,6 +3075,12 @@ enum gos_TextureHints
 	gosHint_ForceAlpha=8192,		// When gos_Texture_Detect is specified as a format, an alpha texture (KEYED or ALPHA) will be returned. If a solid texture is loaded, the blue channel will be used as the alpha
 	gosHint_Compress0=16384,		// Bit 0 of compression
 	gosHint_Compress1=32768,		// Bit 1 of compression.  00=no compress, 01=some compress 10=very compressed
+	// What the texture is drawn on, for the filtering options (TexAniso*, TexMipBias in
+	// render_options.h); none for the interface, effects and anything else
+	gosHint_ClassTerrain=1<<16,
+	gosHint_ClassProps=2<<16,
+	gosHint_ClassMechs=3<<16,
+	gosHint_ClassMask=3<<16,
 };
 
 //

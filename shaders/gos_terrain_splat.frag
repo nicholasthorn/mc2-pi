@@ -16,6 +16,8 @@ layout (location=0) out PREC vec4 FragColor;
 uniform sampler2D tex1;
 uniform sampler2D tex2;
 uniform PREC vec4 fog_color;
+// TexMipBias (a terrain texture), else 0
+uniform PREC float mip_bias;
 // x: material repeats across the map, y: strength (0..1), z: inset of each
 // quarter of tex2 against bleeding, w: the span inside it (0.5 - 2z)
 uniform PREC vec4 splat_params;
@@ -47,14 +49,14 @@ PREC vec3 material(PREC vec2 corner, PREC vec2 t, PREC float lod)
 
 void main(void)
 {
-    PREC vec4 w = texture(tex1, Texcoord);
+    PREC vec4 w = texture(tex1, Texcoord, mip_bias);
     PREC float total = w.r + w.g + w.b + w.a;
     PREC vec2 t = Texcoord * splat_params.x;
     PREC vec2 dx = dFdx(t);
     PREC vec2 dy = dFdy(t);
     // texels of one material per pixel, as a mip level
     PREC float texels = float(textureSize(tex2, 0).x) * splat_params.w;
-    PREC float lod = 0.5 * log2(max(max(dot(dx, dx), dot(dy, dy)), 1e-8)) + log2(texels);
+    PREC float lod = 0.5 * log2(max(max(dot(dx, dx), dot(dy, dy)), 1e-8)) + log2(texels) + mip_bias;
     // a whole tile in under 16 pixels has mipped down to its middle grey
     PREC float near = clamp(log2(texels) - 4.0 - lod, 0.0, 1.0);
 
