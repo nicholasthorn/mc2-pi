@@ -70,15 +70,19 @@ HSTRRES __stdcall gos_OpenResourceDLL(char const* FileName, const char** strings
 
     /* Get symbol */
     fptr = (get_string_by_id_fptr)DL_LoadFunction(module, "getStringById");
-    if ((error = DL_GetError())) {
-        fprintf(stderr, "Couldn't load function getStringById in %s (not exported?): %s\n", FileName, error);
+    // a missing symbol with no error string, and the library is closed on
+    // failure (remaster 1da436b0c)
+    if ((error = DL_GetError()) || !fptr) {
+        fprintf(stderr, "Couldn't load function getStringById in %s (not exported?): %s\n", FileName, error ? error : "");
+        DL_Close(module);
         return NULL;
     }
 
     init_string_resources_fptr init_fptr;
     init_fptr = (init_string_resources_fptr)DL_LoadFunction(module, "initStringResources");
-    if ((error = DL_GetError())) {
-        fprintf(stderr, "Couldn't load function initStringResources in %s (not exported?): %s\n", FileName, error);
+    if ((error = DL_GetError()) || !init_fptr) {
+        fprintf(stderr, "Couldn't load function initStringResources in %s (not exported?): %s\n", FileName, error ? error : "");
+        DL_Close(module);
         return NULL;
     }
     init_fptr();

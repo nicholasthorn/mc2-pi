@@ -371,6 +371,8 @@ namespace Stuff {
 			SetPointer(DWORD index)
 				{
 					Check_Pointer(this);
+					if (index > streamSize)		// stay inside the stream
+						index = streamSize;
 					currentPosition = streamStart + index;
 					Check_Object(this);
 				}
@@ -409,6 +411,8 @@ namespace Stuff {
 			RewindPointer(DWORD count)
 				{
 					Check_Object(this);
+					if (count > GetBytesUsed())	// not before the start
+						count = GetBytesUsed();
 					currentPosition -= count;
 
 					Verify(currentPosition >= streamStart);

@@ -144,7 +144,7 @@ namespace gosFX
 		);
 
 		Light
-			*m_light;
+			*m_light = NULL;		// the constructor never set it
 
 	//----------------------------------------------------------------------------
 	// Class Data Support

@@ -143,4 +143,67 @@ TEST_CASE("WriteSwappedBytes and ReadSwappedBytes round-trip")
 	CHECK(std::memcmp(out, in, 4) == 0);
 }
 
+// Remaster d774cd98c: a fixed stream's write that does not fit is dropped,
+// and the pointer never leaves the buffer. Mem_Copy is a plain memcpy when
+// _ARMOR is off, so the old write ran past the end.
+TEST_CASE("WriteBytes that does not fit is dropped and touches nothing")
+{
+	StreamClasses classes;
+	unsigned char buf[8];
+	std::memset(buf, 0x5A, sizeof(buf));
+	Stuff::MemoryStream ms(buf, 4);		// the stream owns only the first 4
+	const unsigned char in[6] = {1, 2, 3, 4, 5, 6};
+
+	ms.WriteBytes(in, 6);
+	CHECK(ms.GetBytesUsed() == 0);
+	for (int i = 0; i < 8; ++i)
+		CHECK(buf[i] == 0x5A);
+
+	ms.WriteBytes(in, 4);		// exactly what fits
+	CHECK(ms.GetBytesRemaining() == 0);
+	CHECK(buf[3] == 4);
+	CHECK(buf[4] == 0x5A);
+}
+
+TEST_CASE("SetPointer and RewindPointer stay inside the stream")
+{
+	StreamClasses classes;
+	unsigned char buf[8] = {0};
+	Stuff::MemoryStream ms(buf, sizeof(buf));
+
+	ms.SetPointer(static_cast<DWORD>(100));
+	CHECK(ms.GetBytesUsed() == 8);
+	CHECK(ms.GetBytesRemaining() == 0);
+
+	ms.SetPointer(static_cast<DWORD>(3));
+	ms.RewindPointer(10);		// more than has been passed
+	CHECK(ms.GetBytesUsed() == 0);
+	CHECK(ms.GetPointer() == buf);
+}
+
+// Remaster 1d850c507: a saved string's length is file data. 0xFFFFFFFF
+// wrapped to new char[0] and the read ran past it; a length longer than the
+// stream allocated what the stream could never fill.
+TEST_CASE("MString read refuses a length the stream cannot hold")
+{
+	StreamClasses classes;
+	unsigned char buf[12] = {0xFF, 0xFF, 0xFF, 0xFF, 'a', 'b', 'c', 0, 0, 0, 0, 0};
+	Stuff::MemoryStream wrap(buf, sizeof(buf));
+	Stuff::MString s;
+	MemoryStreamIO::Read(&wrap, &s);
+	CHECK(s.GetLength() == 0);
+
+	const uint32_t tooLong = 100;
+	std::memcpy(buf, &tooLong, sizeof(tooLong));
+	Stuff::MemoryStream longer(buf, sizeof(buf));
+	MemoryStreamIO::Read(&longer, &s);
+	CHECK(s.GetLength() == 0);
+
+	const uint32_t three = 3;		// "abc" and its terminator: read
+	std::memcpy(buf, &three, sizeof(three));
+	Stuff::MemoryStream good(buf, sizeof(buf));
+	MemoryStreamIO::Read(&good, &s);
+	CHECK(s == "abc");
+}
+
 } // TEST_SUITE("MemoryStream")

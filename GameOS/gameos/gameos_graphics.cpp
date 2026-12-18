@@ -1340,8 +1340,12 @@ class gosRenderer {
             if(it != fontList_.end())
             {
                 gosFont* font = *it;
-                if(0 == gosFont::destroy(font))
+                if(0 == gosFont::destroy(font)) {
                     fontList_.erase(it);
+                    // the text attributes must not keep the freed font (remaster 1da436b0c)
+                    if (curTextAttribs_.FontHandle == font)
+                        curTextAttribs_.FontHandle = NULL;
+                }
             }
         }
 
@@ -1391,6 +1395,8 @@ class gosRenderer {
                 return NULL;
             }
             gosASSERT(textureList_.size() > texture_id);
+            if(textureList_.size() <= texture_id) // a handle never made (remaster 1da436b0c)
+                return NULL;
             gosASSERT(textureList_[texture_id] != 0);
             return textureList_[texture_id];
         }
@@ -1399,6 +1405,8 @@ class gosRenderer {
             // FIXME: bad use object list, with stable ids
             // to not waste space
             gosASSERT(textureList_.size() > texture_id);
+            if(textureList_.size() <= texture_id)
+                return;
             delete textureList_[texture_id];
             textureList_[texture_id] = 0;
         }
@@ -2484,6 +2492,8 @@ void gosRenderer::drawText(const char* text) {
 
     const gosTextAttribs& ta = g_gos_renderer->getTextAttributes();
     const gosFont* font = ta.FontHandle;
+    if(!font) // none set, or deleted
+        return;
 
     const DWORD tex_id = font->getTextureId();
     if(tex_id == INVALID_TEXTURE_ID) // font texture failed to load
@@ -3621,6 +3631,11 @@ void __stdcall gos_TextStringLength( DWORD* Width, DWORD* Height, const char *fm
     const gosTextAttribs& ta = g_gos_renderer->getTextAttributes();
     const gosFont* font = ta.FontHandle;
     gosASSERT(font);
+    if(!font) { // none set, or deleted
+        *Width = 0;
+        *Height = 0;
+        return;
+    }
 
     int num_newlines = 0;
     int max_width = 0;

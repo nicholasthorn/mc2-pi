@@ -286,6 +286,10 @@ MemoryStream&
 	Check_Pointer(ptr);
 	Verify(number_of_bytes > 0);
 
+	// a write that does not fit is dropped: Mem_Copy is a plain memcpy
+	// without _ARMOR (remaster d774cd98c)
+	if (number_of_bytes > GetBytesRemaining())
+		return *this;
 	Mem_Copy(GetPointer(), ptr, number_of_bytes, GetBytesRemaining());
 	AdvancePointer(number_of_bytes);
 	return *this;
