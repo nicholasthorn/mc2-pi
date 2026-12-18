@@ -230,6 +230,9 @@ class WeaponBolt : public GameObject
 			uint32_t			rocketSeed;
 			glm::vec3			launchPoint;
 			float				flightSeconds;
+			// a beam's texture list (ProceduralBeams): set in update, used by
+			// render, so its triangles are drawn under the flags they were counted under
+			DWORD				beamFlags;
 			
 	//Member Functions
 	//-----------------
@@ -283,6 +286,7 @@ class WeaponBolt : public GameObject
 			rocketSeed = 0;
 			launchPoint = glm::vec3(0.0f);
 			flightSeconds = 1.0f;
+			beamFlags = 0;
 		}
 
 		~WeaponBolt (void)

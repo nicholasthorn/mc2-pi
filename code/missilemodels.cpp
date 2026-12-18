@@ -33,10 +33,14 @@ struct Kind {
 };
 std::array<Kind, kLaunchers> kinds;
 
+struct TrailPuff {
+	ms::Puff puff;
+	bool exhaust;		// a rocket's newest puff, drawn as its glow
+};
+
 struct Salvo {
-	std::array<TG_MultiShape*, ms::kMaxRockets> shapes {};
-	std::array<bool, ms::kMaxRockets> placed {};
-	std::vector<std::pair<ms::Puff, bool>> puffs;	// and whether it is a rocket's newest, its exhaust
+	std::array<TG_MultiShape*, ms::kMaxRockets> shapes {};	// a launched rocket's, from its launch
+	std::vector<TrailPuff> puffs;
 	long frame = -1;		// the turn update() placed them in
 };
 std::unordered_map<const void*, Salvo> salvos;
@@ -79,17 +83,20 @@ TG_TypeMultiShape* cutRocket (ms::Launcher launcher)
 	gltf::Mesh rocket;
 	rocket.textures = mesh.textures;
 	rocket.primitives.resize(mesh.primitives.size());
+	std::vector<bool> kept(corners.size() / 3, false);
+	for (uint32_t t : keep)
+		kept[t] = true;
 	size_t first = 0;		// the primitive's first triangle among all of them
-	size_t next = 0;		// into keep
 	for (size_t p = 0; p < mesh.primitives.size(); p++)
 	{
 		const gltf::Primitive& from = mesh.primitives[p];
 		gltf::Primitive& to = rocket.primitives[p];
 		to.texture = from.texture;
 		const size_t count = from.indices.size() / 3;
-		for (; next < keep.size() && keep[next] < first + count; next++)
+		for (size_t t = 0; t < count; t++)
 		{
-			const size_t t = keep[next] - first;
+			if (!kept[first + t])
+				continue;
 			for (int k = 0; k < 3; k++)
 			{
 				gltf::Vertex v = from.vertices[from.indices[t * 3 + k]];
@@ -226,7 +233,6 @@ void update (const void* bolt, ms::Launcher launcher, const ms::Flight& flight, 
 	for (int i = 0; i < rockets; i++)
 	{
 		const ms::Rocket r = ms::rocketAt(flight, i, s);
-		salvo.placed[i] = r.launched;
 		if (!r.launched)
 			continue;
 		if (!salvo.shapes[i])
@@ -241,7 +247,7 @@ void update (const void* bolt, ms::Launcher launcher, const ms::Flight& flight, 
 		const int n = ms::trailPuffs(flight, i, s, flightSeconds, look, puffs, kMaxPuffs);
 		for (int k = 0; k < n; k++)
 		{
-			salvo.puffs.emplace_back(puffs[k], k == 0);
+			salvo.puffs.push_back({puffs[k], k == 0});
 			mcTextureManager->addTriangle(0xffffffff, MC2_DRAWALPHA);
 			mcTextureManager->addTriangle(0xffffffff, MC2_DRAWALPHA);
 		}
@@ -257,11 +263,11 @@ void render (const void* bolt)
 	// drawn only in the frame update() counted them in
 	if (salvo.frame != turn)
 		return;
-	for (size_t i = 0; i < salvo.shapes.size(); i++)
-		if (salvo.placed[i] && salvo.shapes[i])
-			salvo.shapes[i]->Render();
-	for (const auto& [puff, exhaust] : salvo.puffs)
-		drawPuff(puff, exhaust);
+	for (TG_MultiShape* shape : salvo.shapes)
+		if (shape)
+			shape->Render();
+	for (const TrailPuff& p : salvo.puffs)
+		drawPuff(p.puff, p.exhaust);
 }
 
 void release (const void* bolt)

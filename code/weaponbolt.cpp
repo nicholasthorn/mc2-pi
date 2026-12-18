@@ -575,7 +575,7 @@ long WeaponBolt::update (void)
 		if (timeLeft >= 0.0f)
 		{
 			gosTextureHandle = mcTextureManager->get_gosTextureHandle(mcTextureHandle);
-			const DWORD beamFlags = beamListFlags(static_cast<WeaponBoltTypePtr>(getObjectType())->textureName);
+			beamFlags = beamListFlags(static_cast<WeaponBoltTypePtr>(getObjectType())->textureName);
    			mcTextureManager->addTriangle(mcTextureHandle,beamFlags);
    			mcTextureManager->addTriangle(mcTextureHandle,beamFlags); 
    			mcTextureManager->addTriangle(mcTextureHandle,beamFlags);
@@ -2178,7 +2178,7 @@ void WeaponBolt::render (void)
 					(lq1Vertices[2].z >= 0.0f) &&  
 					(lq1Vertices[2].z < 1.0f))
 					{
-						mcTextureManager->addVertices(mcTextureHandle,lq1Vertices,beamListFlags(static_cast<WeaponBoltTypePtr>(getObjectType())->textureName));
+						mcTextureManager->addVertices(mcTextureHandle,lq1Vertices,beamFlags);
 					}
 					
 				if ((lq2Vertices[0].z >= 0.0f) &&
@@ -2188,7 +2188,7 @@ void WeaponBolt::render (void)
 					(lq2Vertices[2].z >= 0.0f) &&  
 					(lq2Vertices[2].z < 1.0f))
 					{
-						mcTextureManager->addVertices(mcTextureHandle,lq2Vertices,beamListFlags(static_cast<WeaponBoltTypePtr>(getObjectType())->textureName));
+						mcTextureManager->addVertices(mcTextureHandle,lq2Vertices,beamFlags);
 					}
 					
 				if ((lq3Vertices[0].z >= 0.0f) &&
@@ -2198,7 +2198,7 @@ void WeaponBolt::render (void)
 					(lq3Vertices[2].z >= 0.0f) &&  
 					(lq3Vertices[2].z < 1.0f))
 					{
-						mcTextureManager->addVertices(mcTextureHandle,lq3Vertices,beamListFlags(static_cast<WeaponBoltTypePtr>(getObjectType())->textureName));
+						mcTextureManager->addVertices(mcTextureHandle,lq3Vertices,beamFlags);
 					}
 					
 				if ((lq4Vertices[0].z >= 0.0f) &&
@@ -2208,7 +2208,7 @@ void WeaponBolt::render (void)
 					(lq4Vertices[2].z >= 0.0f) &&  
 					(lq4Vertices[2].z < 1.0f))
 					{
-						mcTextureManager->addVertices(mcTextureHandle,lq4Vertices,beamListFlags(static_cast<WeaponBoltTypePtr>(getObjectType())->textureName));
+						mcTextureManager->addVertices(mcTextureHandle,lq4Vertices,beamFlags);
 					}
 			}
 				

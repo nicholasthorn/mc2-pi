@@ -37,8 +37,9 @@ void main(void)
     // 0 in the middle, 1 at the ribbon's edge
     PREC float r = abs(2.0 * Texcoord.y - 1.0);
     // the cross-section: a narrow bright core inside a soft body
-    PREC float body = pow(max(cos(r * 1.5707963), 0.0), 3.0);
-    PREC float core = pow(max(cos(r * 1.5707963), 0.0), 18.0);
+    PREC float c = max(cos(r * 1.5707963), 0.0);
+    PREC float body = c * c * c;
+    PREC float core = pow(c, 18.0);
     // lumps of energy along the beam, at two scales; they move with the
     // shot, as Texcoord.x scrolls
     PREC float x = Texcoord.x * 3.0;

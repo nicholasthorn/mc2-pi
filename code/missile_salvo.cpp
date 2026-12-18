@@ -3,23 +3,16 @@
 
 #include "math/mc2_math.h"
 #include "math/mc2_xform.h"
+#include "utils/mod_layers.h"
 
 #include <algorithm>
 #include <array>
-#include <cctype>
 #include <cmath>
 #include <numeric>
 #include <string>
 
 namespace mc2::missile_salvo {
 namespace {
-
-std::string lower(std::string_view s)
-{
-    std::string out(s);
-    for (char& c : out) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-    return out;
-}
 
 bool has(const std::string& s, std::string_view word) { return s.find(word) != std::string::npos; }
 
@@ -58,7 +51,7 @@ std::string_view meshName(Launcher l)
 
 bool launcherFor(std::string_view weaponName, Launcher& out)
 {
-    const std::string n = lower(weaponName);
+    const std::string n = mod_layers::lower(std::string(weaponName));
     const bool clan = has(n, "clan");
     if (has(n, "thunderbolt") || has(n, "arrow")) out = Launcher::Thunderbolt;
     else if (has(n, "streak")) out = clan ? Launcher::ClanStreakSrm : Launcher::StreakSrm;
@@ -71,7 +64,7 @@ bool launcherFor(std::string_view weaponName, Launcher& out)
 
 int rocketsFor(std::string_view weaponName)
 {
-    const std::string n = lower(weaponName);
+    const std::string n = mod_layers::lower(std::string(weaponName));
     // the first number in the name: "LRM 20", "SRM6"
     for (size_t i = 0; i < n.size(); ++i) {
         if (std::isdigit(static_cast<unsigned char>(n[i]))) {
@@ -96,7 +89,10 @@ float progress(const Flight& f)
     return std::clamp(glm::dot(done, whole) / length2, 0.0f, 1.0f);
 }
 
-Rocket rocketAt(const Flight& f, int i, float s)
+namespace {
+
+// rocketAt, and the heading only when asked (the trail's puffs need none)
+Rocket place(const Flight& f, int i, float s, bool heading)
 {
     const int n = std::max(f.rockets, 1);
     // a ripple: rocket i leaves at delay * i, and catches up by the end
@@ -113,7 +109,6 @@ Rocket rocketAt(const Flight& f, int i, float s)
 
     const glm::vec3 path = f.aim - f.launch;
     const float range = glm::length(glm::vec2(path.x, path.y));
-    const glm::vec3 base = f.launch + path * t;
 
     // a frame round the line of flight: across it on the ground, and up
     glm::vec3 along = range > 1e-3f ? mc2::math::divide(glm::vec3(path.x, path.y, 0.0f), range) : glm::vec3(1.0f, 0.0f, 0.0f);
@@ -127,28 +122,33 @@ Rocket rocketAt(const Flight& f, int i, float s)
     const float weavePhase = 3.14159265f * signedUnit(seed, 3u);
 
     // the salvo opens out after launch and closes again on the target
-    const float open = t * (1.0f - t) * (1.0f - t) * 6.75f;     // 0 at both ends, 1 at t = 1/3
+    const auto opening = [](float at) { return at * (1.0f - at) * (1.0f - at) * 6.75f; };    // 0 at both ends, 1 at 1/3
+    const float open = opening(t);
     const float spread = std::clamp(range * 0.04f, 2.0f, 12.0f);
     // a long shot arcs; a short one stays low
     const float apex = std::clamp(range * 0.12f, 3.0f, 60.0f) * (0.75f + 0.5f * lift);
-    const float arc = 4.0f * apex * t * (1.0f - t);
+    // the rocket's line without its weave and lift: what it heads along
+    const auto smooth = [&](float at) {
+        return f.launch + path * at + across * (side * spread * opening(at)) + up * (4.0f * apex * at * (1.0f - at));
+    };
     const float weave = 0.6f * std::sin(weavePhase + t * 18.0f) * open;
 
-    r.position = base + across * (side * spread * open + weave) + up * (arc + lift * spread * 0.4f * open);
+    r.position = smooth(t) + across * weave + up * (lift * spread * 0.4f * open);
     // and steers onto the bolt as it lands
     const float settle = t * t * t;
     r.position = glm::mix(r.position, f.bolt, settle * settle);
 
-    // heading: the slope of the path here
-    const float dt = 0.01f;
-    const float t2 = std::min(t + dt, 1.0f);
-    const float open2 = t2 * (1.0f - t2) * (1.0f - t2) * 6.75f;
-    const glm::vec3 next = f.launch + path * t2 + across * (side * spread * open2) + up * (4.0f * apex * t2 * (1.0f - t2));
-    const glm::vec3 nowSmooth = base + across * (side * spread * open) + up * arc;
-    const glm::vec3 d = next - nowSmooth;
-    r.heading = glm::length(d) > 1e-5f ? glm::normalize(d) : along;
+    if (heading) {
+        // the slope of the path here
+        const glm::vec3 d = smooth(std::min(t + 0.01f, 1.0f)) - smooth(t);
+        r.heading = glm::length(d) > 1e-5f ? glm::normalize(d) : along;
+    }
     return r;
 }
+
+}  // namespace
+
+Rocket rocketAt(const Flight& f, int i, float s) { return place(f, i, s, true); }
 
 TrailLook trailLook(int missileTrail)
 {
@@ -170,7 +170,7 @@ int trailPuffs(const Flight& f, int i, float s, float flightSeconds, const Trail
         const float age = secondsPerPuff * static_cast<float>(k);
         if (sk <= 0.0f || age >= look.life)
             break;
-        const Rocket r = rocketAt(f, i, sk);
+        const Rocket r = place(f, i, sk, false);
         if (!r.launched)
             break;
         const float fade = 1.0f - age / look.life;
