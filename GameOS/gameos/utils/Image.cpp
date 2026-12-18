@@ -195,57 +195,20 @@ bool Image::loadTGA(const char *fileName){
 
 bool Image::loadTGA(FILE* file)
 {
-	TGAHeader header;
-
-	fread(&header, sizeof(header), 1, file);
-	// Skip past the description if there's any
-	if (header.descLen) fseek(file, header.descLen, SEEK_CUR);
-
-	int pixelSize = header.bpp / 8;
-
-	bool rv = false;
-	unsigned char *readPixels = 0;
-
-	if (header.imageType == (unsigned char)TGADataType::kUncompressedRGB) {
-
-		int size = header.width * header.height * pixelSize;
-		readPixels = new unsigned char[size];
-		fread(readPixels, size, 1, file);
-
-		rv = loadTGA(&header, readPixels);
+	// Read the whole file and decode it from memory, which checks every size
+	// against the data (and is fuzzed). This path read the header and pixels
+	// unchecked, and its int pixel count could overflow (remaster 566370fd7).
+	std::vector<unsigned char> data;
+	if (fseek(file, 0, SEEK_END) == 0) {
+		const long fsize = ftell(file);
+		if (fsize > 0 && fseek(file, 0, SEEK_SET) == 0) {
+			data.resize((size_t)fsize);
+			data.resize(fread(data.data(), 1, data.size(), file));
+		}
 	}
-	else if(header.imageType == (unsigned char)TGADataType::kRLERGB) {
-
-		size_t fpos = ftell(file);
-		fseek(file, 0, SEEK_END);
-		size_t fsize = ftell(file) - fpos;
-		fseek(file, fpos, SEEK_SET);
-
-		readPixels = new unsigned char[fsize];
-		fread(readPixels, fsize, 1, file);
-
-		rv = loadCompressedTGA(&header, readPixels, fsize);
-	}
-	else if(header.imageType == (unsigned char)TGADataType::kUncompressedColorMapped) {
-
-		size_t fpos = ftell(file);
-		fseek(file, 0, SEEK_END);
-		size_t fsize = ftell(file) - fpos;
-		fseek(file, fpos, SEEK_SET);
-
-		unsigned char* data = new unsigned char[fsize];
-		const size_t got = fread(data, 1, fsize, file);
-		TGAHeader rgb;
-		readPixels = expandColorMapped(&header, data, got, &rgb);
-		delete[] data;
-		if (readPixels)
-			rv = loadTGA(&rgb, readPixels);
-	}
-
 	fclose(file);
-	delete[] readPixels;
 
-    return rv;
+	return loadTGA(data.data(), data.size());
 }
 
 bool Image::loadTGA(const unsigned char* mem, size_t len)

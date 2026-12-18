@@ -463,6 +463,12 @@ long ABLModule::init (int moduleHandle) {
 		return(-1);
 	}
 
+	//---------------------------------------------------------------------
+	// The id counter and the instance registry hold MaxModules entries
+	// (remaster 2adfc8621).
+	if ((NumModules >= MaxModules) || (NumModuleInstances >= MaxModules))
+		ABL_Fatal(0, " ABL: too many module instances ");
+
 	id = NumModules++;
 	handle = moduleHandle;
 	staticData = NULL;
@@ -578,6 +584,8 @@ void ABLModule::read (ABLFile* moduleFile) {
 	// module's data...
 	bool fresh = (id == -1);
 	if (fresh) {
+		if ((NumModules >= MaxModules) || (NumModuleInstances >= MaxModules))
+			ABL_Fatal(0, " ABL: too many module instances ");
 		id = NumModules++;
 		moduleFile->readString((unsigned char*)name);
 		handle = moduleFile->readInt();
@@ -860,7 +868,8 @@ long ABLModule::execute (ABLParamPtr paramList) {
 					}
 					char* src = tos->address;
 					char* savePtr = dest;
-					memcpy(dest, src, size);
+					if (src && (size > 0))	// remaster 2adfc8621
+						memcpy(dest, src, size);
 					tos->address = savePtr;
 				}
 				}
@@ -1002,7 +1011,8 @@ long ABLModule::execute (ABLParamPtr moduleParamList, SymTableNodePtr functionId
 					}
 					char* src = tos->address;
 					char* savePtr = dest;
-					memcpy(dest, src, size);
+					if (src && (size > 0))	// remaster 2adfc8621
+						memcpy(dest, src, size);
 					tos->address = savePtr;
 				}
 				}

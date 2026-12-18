@@ -157,7 +157,9 @@ void
 	Check_Object(this);
 	Check_Object(stream);
 
-	MLR_I_TMesh::Save(stream);
+	// the constructor reads through MLR_I_DeT_TMesh: save through it too
+	// (remaster 481b6f9ce)
+	MLR_I_DeT_TMesh::Save(stream);
 
 #if COLOR_AS_DWORD
 	MemoryStreamIO_Write(stream, &colors);

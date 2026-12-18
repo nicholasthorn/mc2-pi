@@ -1,5 +1,6 @@
 #include"gosfxheaders.hpp"
 #include<mlr/mlrindexedtrianglecloud.hpp>
+#include<algorithm>
 //==========================================================================//
 // File:	 gosFX_Tube.cpp										            //
 // Contents: Base gosFX::Tube Component									    //
@@ -55,9 +56,17 @@ gosFX::Tube__Specification::Tube__Specification(
 
 	int type;
 	*stream >> m_maxProfileCount >> type >> m_insideOut;
-	m_profileType = static_cast<ProfileType>(type);
-	CalculateUBias(true);
+	// effect data (remaster aa0f790aa): an unknown type built no template, so
+	// it falls back to the plain ribbon; the profile count is at least 2
+	// (UBias divides by count - 1) and keeps the 16-bit mesh indices valid.
+	// BuildTemplate does not read the count, so it now runs first.
+	m_profileType = (type >= 0 && type <= static_cast<int>(e_VerticalRibbon)) ?
+		static_cast<ProfileType>(type) : e_Ribbon;
 	BuildTemplate();
+	const int vertex_count = m_vertices.GetLength() > 0 ? static_cast<int>(m_vertices.GetLength()) : 1;
+	const int max_count = 65536 / vertex_count;
+	m_maxProfileCount = std::clamp(m_maxProfileCount, 2, std::max(max_count, 2));	// lo <= hi
+	CalculateUBias(true);
 }
 
 //------------------------------------------------------------------------------
@@ -456,7 +465,13 @@ bool
 	//----------------------------------
 	//
 	int max_index = m_maxProfileCount-1;
+	if (max_index <= 0)
+	{
+		m_UBias = 0.0f;
+		return true;
+	}
 	Stuff::Scalar max_scale, min_scale;
+	int repairs = 0;
 Retry:
 	m_pUSize.ExpensiveComputeRange(&min_scale, &max_scale);
 	Stuff::Scalar lower = min_scale * max_index;
@@ -479,6 +494,16 @@ Retry:
 			return false;
 		lower = max_offset - min_offset;
 		Stuff::Scalar scale = static_cast<Stuff::Scalar>(floor((198.0f-lower)/max_index));
+		// a seed curve that still scales, or an offset span of 198 or more,
+		// never converges: give up rather than loop forever (remaster
+		// aa0f790aa). The repair itself is the shipped one, so an effect
+		// that converged before renders as before.
+		if (repairs >= 8)
+		{
+			m_UBias = 0.0f;
+			return false;
+		}
+		++repairs;
 		m_pUSize.m_ageCurve.SetCurve(scale);
 		m_pUSize.m_seeded = false;
 		goto Retry;
@@ -813,7 +838,7 @@ bool gosFX::Tube::Execute(ExecuteInfo *info)
 			CreateNewProfile(m_headProfile, local_to_world);
 			m_birthAccumulator -= static_cast<Stuff::Scalar>(floor(m_birthAccumulator));
 		}
-		else
+		else if (m_headProfile >= 0)	// -1 until the first profile exists
 			m_profiles[m_headProfile].m_profileToWorld = local_to_world;
 	}
 
