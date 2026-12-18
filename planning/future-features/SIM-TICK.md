@@ -22,7 +22,7 @@ battle as 1x, only slower or faster.
 | Path | Game step | Mission time |
 |---|---|---|
 | Flat (desktop, Pi, phone without VR) | every frame, `frameLength = 1 / frameRate`, at most 0.25 s (`code/mechcmd2.cpp`) | wall clock (`timeGetTime`, `code/mission.cpp`) |
-| `-bench`, `-deterministic` | every frame, fixed `1.0f / 30.0f` (`gos_GetFixedFrameLength`) | `+= frameLength`, so fixed |
+| `-bench`, `-deterministic` | fixed `1.0f / 30.0f` (`gos_GetFixedFrameLength`): every frame on a flat screen; in VR at 30 Hz of wall clock, as below | `+= frameLength`, so fixed |
 | VR (Quest) | all of `DoGameLogic` at `MC2_XR_LOGIC_HZ` (default 30) while the headset draws every frame; `frameLength` is the time since the last step (`gameosmain.cpp`) | wall clock |
 | VR path worker | path-finding runs between steps on a worker; while it is busy the next step waits a frame or two (`gos_GameStepHeldBack`, `code/movemgr.cpp`) | as VR |
 | Multiplayer | each process steps as above; the host sends its chunk batches once per step (`code/netsession.h`). Not lockstep: the processes need not match bit for bit (`NETWORKING.md`) | as its platform |
@@ -38,73 +38,104 @@ sampling at 30 Hz").
   run now; the rest stays banked. A tick is `kTickSecondsF`, float bits
   `0x3D088888` (`1000.0f / 30.0f / 1000.0f`). At most 3 ticks a frame at 1x
   (`ceil(3 x speed)` above 1x), and a frame longer than 0.1 s counts as 0.1 s:
-  below 10 fps the game slows down rather than jump. `defer()` hands back ticks
-  a frame had no time for, and `alpha()` is how far into the next tick the
-  frame is, for drawing.
-- **The update in two parts** (`Mission::updatePass`, `code/mission_update.cpp`):
-  a frame part (dev keys, interface, camera, terrain geometry) with the frame's
-  own length, and a sim part (mission clock, ABL timers, path manager, objects,
-  sensors, collisions, brains, end of mission) with the tick's. The first tick
-  of a frame runs both; further ticks run the sim part alone.
+  below 10 fps the game slows down rather than jump. `alpha()` is how far into
+  the next tick the frame is, for drawing.
+- **The tick loop is inside `Mission::update`** (`code/mission_update.cpp`), not
+  in the platform loop: `DoGameLogic` still runs once a frame. The clock is a
+  static there, and each tick calls `updatePass(tickMode, tick == 0, ...)`.
+  `updatePass` has a frame part (dev keys, interface, camera, terrain geometry)
+  with the frame's own length, and a sim part (mission clock, ABL timers, path
+  manager, objects, sensors, collisions, brains, end of mission) with the
+  tick's. The first tick of a frame runs both; further ticks run the sim part
+  alone; a frame with no tick due runs the frame part alone. `timerManager`
+  moved into the sim part.
+- **A catch-up budget:** once 8 ms of a frame have gone on ticks
+  (`kCatchUpBudgetSeconds`), the rest are handed back with `defer()` and run
+  next frame.
 - **Drawing between ticks:** `ObjectManager->setPresentationAlpha(alpha)` draws
   units between their last two tick positions, so motion is smooth at any frame
   rate.
-- **Speed:** `MC2_SIM_SPEED` (0.25 to 4) seeds it; a HUD button
-  (`ControlGui::renderSimSpeedButton`) cycles it in a mission. Multiplayer is
-  always 1x (`code/sim_speed.h`).
+- **Speed:** `MC2_SIM_SPEED` (0.25 to 4) seeds it. In a mission an ImGui button
+  in the LAYMINES square cycles 0.5, 1, 2, 4 and back to 0.5, and the zoom keys
+  (`+`, `-`) step it between 0.5 and 4, so 0.25 is reached only from the
+  environment. Multiplayer is always 1x (`code/sim_speed.h`).
 
 ## Design
 
-Built in three steps, each its own PR, each leaving every path working.
+Built in three steps, each its own PR, each leaving every path working. As in
+the remaster, the tick loop goes inside `Mission::update`, and `DoGameLogic`
+keeps running once a frame (in VR, once a game step, as today). Running all of
+`DoGameLogic` once per tick would not work: input is sampled once a frame, so
+every tick of a frame would see the same click and mouse motion
+(`mclib/userinput.cpp`); `soundSystem->update` would run at game speed; and the
+menus, the overlay and `finishWorker` would run once per tick for nothing.
 
-### Step 1: the clock, and fixed game time
+### Step 1: the clock, the two parts of the update, fixed game time
 
 - Take `sim_tick_clock.h` as it is, as item 14 took the pure-logic headers (MIT
   under their `LICENSES.md`), with its unit test.
-- GameOS's loop asks the clock how many ticks are due and runs `DoGameLogic`
-  that many times, where it now runs it once. This replaces VR's `logic_wait`
-  test, and `MC2_XR_LOGIC_HZ` goes (the tick is the rate).
-- In a tick, `frameLength` is the tick, and `scenarioTime` and the held-cut
-  clock (`heldTime`) add the tick, not the wall clock.
-- Input is read once per frame and goes to that frame's first tick. Later ticks
-  of the same frame see no new presses, so a click is not counted twice.
-- `-bench` and `-deterministic` become exactly one tick per frame, whatever the
-  real time. Their fixed step today is `1.0f / 30.0f` (bits `0x3D088889`), one
-  ulp from the remaster's tick. Take the remaster's: `[STATEHASH]` baselines
-  change once, in this PR, and say so.
-- The path worker keeps working through the clock: a tick held back
-  (`gos_GameStepHeldBack`) is deferred, not lost, and runs once the worker is
-  done.
-- Multiplayer needs nothing new: each process ticks in real time, and the host
-  sends once per tick instead of once per frame. The 2001 code's timers on
-  either side were never matched.
+- Split `Mission::update` into the frame part and the sim part along the
+  remaster's line (`updatePass`), and run 0 to N ticks of the sim part per
+  update. Move `timerManager->update()` (`code/mechcmd2.cpp`) into the sim part.
+  The frame part keeps the frame's length; in a tick `frameLength` is the tick,
+  and `scenarioTime` and `heldTime` add the tick, not the wall clock.
+- Input then reaches the interface once a frame by construction, as the
+  interface is in the frame part.
+- **Fixed step:** `-bench` and `-deterministic` feed the clock a fixed frame
+  time instead of the measured one: 1/30 s on a flat screen (one tick a frame,
+  as today), and the display period in VR (30 ticks for 72 headset frames, so
+  the Quest bench keeps today's load). Their step today is `1.0f / 30.0f` (bits
+  `0x3D088889`), one ulp from the remaster's tick. Take the remaster's:
+  `[STATEHASH]` baselines change once, in this PR, and say so.
+- **The path worker:** `finishWorker` moves to the start of each tick. Before
+  each tick of a frame, a worker still busy defers the rest of the frame's
+  ticks (`defer()`), so the frame draws and they run later; under a fixed step
+  the tick waits for the worker instead, so runs stay identical. The catch-up
+  budget defers the same way, and also only without a fixed step.
+- **VR:** `DoGameLogic` keeps its 30 Hz cadence for now, so input, the interface
+  and the HUD behave as today, and the ticks inside it are exact. A step may
+  then run 0, 1 or 2 ticks. `MC2_XR_LOGIC_HZ` stays until step 3: its `0` (step
+  every headset frame) and the path worker's default (`gos_PathsOnWorker`,
+  on when `logicStep() > 0`) depend on it.
+- **Counting:** `-autoexit` and `-suspendexit` keep counting drawn frames,
+  which equal ticks only under a fixed step on a flat screen. The bench CSV
+  gains a `ticks` column, and its state hash is the last tick's.
+- **Multiplayer** needs nothing new: each process ticks in real time and the
+  host sends its batches once per update, as now. Below 10 fps one process's
+  game slows while the other's does not; today both keep to the wall clock.
 - A mission loaded from a save, or resumed on Android, starts with an empty
-  bank.
+  bank. The dev slow-motion key (`forcedFrameRate`, `mission.cpp`) divides
+  `frameLength`; it becomes a speed instead, or goes.
 
 ### Step 2: game speed
 
-- 0.25x, 0.5x, 1x, 2x and 4x. Seeded from `MC2_SIM_SPEED` as in the remaster;
+- 0.25x, 0.5x, 1x, 2x and 4x, seeded from `MC2_SIM_SPEED` as in the remaster;
   not saved in `options.cfg` (each mission starts at 1x).
-- A HUD button in the mission control bar, as in the remaster. On the Quest and
-  a phone it is reached with the pointer ray or a touch, like the other bar
-  buttons, at the bar's size. Two keys, chosen from the unbound keys in the
-  hotkey table when built.
+- A button in the mission control bar cycles 0.5x to 4x, as the remaster's;
+  on the Quest and a phone it is reached with the pointer ray or a touch, like
+  the other bar buttons, at the bar's size. Two keys step it over the whole
+  range, 0.25x included; the remaster's are the zoom keys, which zoom here, so
+  ours come from the unbound keys in the hotkey table.
 - Always 1x in multiplayer, and the button says so.
-- Sound, voices and movies play in real time. Cuts that hold the action
-  (`actionHeld`) hold it at any speed.
+- Sound, voices and movies play in real time: `soundSystem->update` stays in
+  the frame part. Cuts that hold the action (`actionHeld`) hold it at any
+  speed.
 
-### Step 3: frame part and sim part, and drawing between ticks
+### Step 3: drawing between ticks, and VR
 
-Split `Mission::update` along the remaster's line, so the camera, the interface
-and terrain geometry update every frame, and the sim part runs once per tick.
-Draw units between ticks with the remaster's alpha. This is what makes a
-60 Hz or 144 Hz screen look as smooth as it does today. It also fixes the
-interface timers that add `frameLength` while drawing (`controlgui.cpp`,
-`gametacmap.cpp`, `forcegroupbar.cpp`, `mechicon.cpp`, listed in
-`LOGIC-RENDER-SPLIT.md`), which run too fast in VR now.
+- Draw units between ticks with the remaster's alpha, so a 60 Hz or 144 Hz
+  screen looks as smooth as today when the sim runs at 30 Hz.
+- In VR, run `DoGameLogic` every headset frame, with the frame part every frame
+  and the ticks inside; `MC2_XR_LOGIC_HZ` goes, and the path worker's default
+  becomes `gos_IsVR()`. The VR HUD rests on frames that do not step today
+  (`gos_xr::hudFrame(run_logic)`): pass it "the interface changed", and measure
+  its cost on the headset.
+- This also fixes the interface timers that add `frameLength` while drawing
+  (`controlgui.cpp`, `gametacmap.cpp`, `forcegroupbar.cpp`, `mechicon.cpp`,
+  listed in `LOGIC-RENDER-SPLIT.md`), which run too fast in VR now.
 
-`LOGIC-RENDER-SPLIT.md` lists what reads what across this line (the TGL pools,
-picking, the mesh list); the frame part has to keep to it.
+`LOGIC-RENDER-SPLIT.md` lists what reads what across the frame and sim line (the
+TGL pools, picking, the mesh list); both parts have to keep to it.
 
 ## Behaviour that changes
 
@@ -125,8 +156,9 @@ picking, the mesh list); the frame part has to keep to it.
 
 ## Checks
 
-- **Unit:** the clock (the remaster's test), and the input rule (one frame,
-  three ticks, one press counted once).
+- **Unit:** the clock (the remaster's test), and the tick loop's rules: a
+  frame with three ticks due runs the frame part once and the sim part three
+  times; a busy worker defers the rest without a fixed step and waits with one.
 - **CI:** smoke, deterministic smoke on both renderers, and the multiplayer
   battles (`scripts/ci_multiplayer.sh`) run on each PR of steps 1 and 3 (label
   `smoke`).
@@ -138,14 +170,15 @@ picking, the mesh list); the frame part has to keep to it.
 
 ## Open question
 
-**Flat play before step 3.** With only step 1, flat play would update at
-30 Hz: on a 60 Hz or faster screen the camera and units would move in 30 Hz
-steps, as they do on the Quest today. Either:
+**Flat play before step 3.** After step 1 the camera and the interface still
+update every frame, but units move in 30 Hz steps until step 3 draws them
+between ticks: on a 60 Hz or faster screen their motion looks less smooth than
+today. Either:
 
-- **(recommended) wait:** step 1 switches on the tick for VR, `-bench` and
-  `-deterministic` only; flat play keeps its frame step until step 3 makes it
-  smooth, then switches. Nothing looks worse at any point, and the flat code
-  path stays for one more PR.
-- **switch now:** every path ticks from step 1, which is simpler and makes flat
-  play deterministic at once, but desktop play looks less smooth until step 3
-  lands.
+- **(recommended) wait:** step 1 turns the tick on for VR, `-bench` and
+  `-deterministic` only; flat play keeps today's single pass (`tickMode` off)
+  until step 3, then switches. Nothing looks worse at any point; the old pass
+  stays for two more PRs.
+- **switch now:** every path ticks from step 1, which makes flat play
+  frame-rate independent at once, but units look less smooth on fast screens
+  until step 3 lands.
