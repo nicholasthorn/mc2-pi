@@ -52,6 +52,8 @@ l ReorderEvery = 90
 f StrikeRadius = 350.0    ; artillery lands within this of the arena centre
 b Follow = TRUE           ; camera keys relative to the fight's centre
 b Pain = FALSE            ; TRUE: units take damage and can be destroyed
+b Alpha = FALSE           ; TRUE: the player's mechs attack with alpha strikes,
+                          ;   and "[ALPHA]" lines give their heat every 15 frames
 f ScreenX = 0.5           ; hold that centre here on screen (fractions from
 f ScreenY = 0.4           ;   the top left; default 0.5, 0.5)
 l NumSegments = 2

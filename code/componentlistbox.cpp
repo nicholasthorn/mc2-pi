@@ -392,7 +392,7 @@ void ComponentIconListBox::setType( int newType, int otherNewType, int orThis )
 	for ( EList< ComponentListItem*, ComponentListItem* >::EIterator iter = masterComponentList.Begin();
 		!iter.IsDone(); iter++ )
 		{
-			if ( (*iter)->getComponent()->isAvailable() )
+			if ( (*iter)->getComponent()->isAvailable() || LogisticsData::instance->hasRecoveredWeapon( (*iter)->getComponent() ) )
 			{
 				if ( (*iter)->getComponent()->getType() == type || 
 					(*iter)->getComponent()->getType() == otherNewType ||

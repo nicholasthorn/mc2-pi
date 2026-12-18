@@ -65,9 +65,9 @@ struct WeaponSupply {
         file.writeIdLong("Count", static_cast<long>(entries.size()));
         for (const auto& [id, count] : entries) {
             const auto key = std::to_string(row++);
-            file.writeIdLong("Id" + key, id);
-            file.writeIdLong("Spare" + key, count);
-            file.writeIdLong("Bought" + key, bought.contains(id) ? bought.at(id) : 0);
+            file.writeIdLong(("Id" + key).c_str(), id);
+            file.writeIdLong(("Spare" + key).c_str(), count);
+            file.writeIdLong(("Bought" + key).c_str(), bought.contains(id) ? bought.at(id) : 0);
         }
     }
     template<class File> void load(File& file) {
@@ -78,9 +78,9 @@ struct WeaponSupply {
         for (long row = 0; row < std::clamp(count, 0L, 4096L); ++row) {
             const auto key = std::to_string(row);
             long id = 0, s = 0, b = 0;
-            if (file.readIdLong("Id" + key, id) != 0) continue;
-            file.readIdLong("Spare" + key, s);
-            file.readIdLong("Bought" + key, b);
+            if (file.readIdLong(("Id" + key).c_str(), id) != 0) continue;
+            file.readIdLong(("Spare" + key).c_str(), s);
+            file.readIdLong(("Bought" + key).c_str(), b);
             spare[id] = std::max(0L, s);
             bought[id] = std::max(0L, b);
         }

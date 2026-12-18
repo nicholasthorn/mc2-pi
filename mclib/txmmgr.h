@@ -71,6 +71,7 @@ enum MC_TextureKey
 #define MC2_ISHUDLMNT				512
 #define MC2_ALPHATEST				1024
 #define MC2_ISMARKER				2048	//spinning marker: in front of the world, blended, no depth write
+#define MC2_ISSPLAT					4096	//terrain material splat: drawn over the colour map, see TerrainSplat
 
 //----------------------------------------------------------------------
 // No More MC_BlockInfos.  gosTextureHandle is protected to enforce caching.
@@ -421,6 +422,10 @@ class MC_TextureManager
 		//------------------------------------------------------
 		// Tosses ALL of the textureNodes and frees GOS Handles
 		void flush (bool justTextures=false);
+
+		//------------------------------------------------------
+		// The map's ground materials (TerrainColorMap::getSplat), over the colour map
+		void renderTerrainSplat (void);
 
 		//------------------------------------------------------
 		// Frees up gos_VERTEX manager memory

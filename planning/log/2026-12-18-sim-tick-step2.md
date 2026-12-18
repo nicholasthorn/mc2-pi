@@ -4,7 +4,7 @@ PR #318, after step 1 (#313). Game speed from 0.25x to 4x: the tick clock
 runs `speed` ticks of game time per second, so every speed plays the same
 battle. Set by a button in the control bar's minelayer square (click faster,
 right-click or Shift slower, 0.5x to 4x round, as the remaster's), by `]` and
-`[` over the whole range (hotkeys 43259 and 43260), or by `MC2_SIM_SPEED` (the
+`[` over the whole range (hotkeys 43261 and 43262), or by `MC2_SIM_SPEED` (the
 remaster's name) at the mission's start; not saved. Always 1x in
 multiplayer, where the button is greyed. The remaster's `sim_speed.h` comes
 with its two test cases; our keys and labels are `game_speed.h`, tested.

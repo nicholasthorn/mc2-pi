@@ -73,6 +73,7 @@
 #endif
 
 #include"logisticsdata.h"
+#include"alpha_heat.h"
 
 #include<stdio.h>
 
@@ -181,6 +182,7 @@ void TacticalOrder::init (void) {
 	attackParams.aimLocation = -1;
 	attackParams.pursue = true;
 	attackParams.obliterate = false;
+	attackParams.alpha = false;
 	attackParams.targetPoint = glm::vec3(0.0f);
 	targetWID = 0;
 	targetObjectClass = BASEOBJECT;
@@ -389,7 +391,8 @@ long TacticalOrder::pack (MoverGroupPtr group, MoverPtr point) {
 	tempData |= (long)(attackParams.aimLocation + 2);
 	tempData <<= TACORDERCHUNK_ATTACKMETHOD_BITS;
 
-	tempData |= (long)attackParams.method;
+	// an alpha strike travels as method 3 (alpha_heat.h)
+	tempData |= static_cast<long>(mc2::heat::encodeMethod(static_cast<int32_t>(attackParams.method), attackParams.alpha));
 	tempData <<= TACORDERCHUNK_ATTACKTYPE_BITS;
 
 	tempData |= (long)attackParams.type;
@@ -676,7 +679,9 @@ long TacticalOrder::unpack (void) {
 	attackParams.type = (AttackType)(tempData & TACORDERCHUNK_ATTACKTYPE_MASK);
 	tempData >>= TACORDERCHUNK_ATTACKTYPE_BITS;
 
-	attackParams.method = (AttackMethod)(tempData & TACORDERCHUNK_ATTACKMETHOD_MASK);
+	const mc2::heat::DecodedMethod method = mc2::heat::decodeMethod(static_cast<int32_t>(tempData & TACORDERCHUNK_ATTACKMETHOD_MASK));
+	attackParams.method = static_cast<AttackMethod>(method.method);
+	attackParams.alpha = method.alpha;
 	tempData >>= TACORDERCHUNK_ATTACKMETHOD_BITS;
 
 	attackParams.aimLocation = (tempData & TACORDERCHUNK_AIMLOCATION_MASK) - 2;
@@ -846,6 +851,22 @@ long TacticalOrder::getGroup (long commanderID, MoverPtr* moverList, MoverPtr* p
 //---------------------------------------------------------------------------
 
 long TacticalOrder::execute (MechWarriorPtr warrior, long& message) {
+
+	if (attackParams.alpha) {
+		// an alpha strike arms once: the request is used up in this copy and
+		// in the order it was copied from (ALPHA-STRIKE.md)
+		attackParams.alpha = false;
+		warrior->getTacOrder(warrior->getOrderState())->attackParams.alpha = false;
+		MoverPtr vehicle = warrior->getVehicle();
+		if (origin != ORDER_ORIGIN_PLAYER ||
+			(code != TACTICAL_ORDER_ATTACK_OBJECT && code != TACTICAL_ORDER_ATTACK_POINT) ||
+			attackParams.method != ATTACKMETHOD_RANGED || !vehicle || vehicle->getObjectClass() != BATTLEMECH ||
+			!static_cast<BattleMechPtr>(vehicle)->armAlphaStrike()) {
+			code = TACTICAL_ORDER_NONE;
+			message = RADIO_ILLEGAL_ORDER;
+			return(TACORDER_FAILURE);
+		}
+	}
 
 	long result = TACORDER_FAILURE;
 	message = -1;
@@ -2017,7 +2038,21 @@ GameObjectPtr TacticalOrder::getTarget (void) {
 
 //---------------------------------------------------------------------------
 
+// The player's alpha strike at target (Q, ALPHA-STRIKE.md); the range and
+// pursuit are each mover's own.
+void TacticalOrder::initAlphaStrike (GameObjectPtr target) {
+
+	init(ORDER_ORIGIN_PLAYER, TACTICAL_ORDER_ATTACK_OBJECT);
+	targetWID = target->getWatchID();
+	attackParams.alpha = true;
+}
+
+//---------------------------------------------------------------------------
+
 bool TacticalOrder::equals (TacticalOrder* tacOrder) {
+
+	if (attackParams.alpha != tacOrder->attackParams.alpha)
+		return(false);
 
 	if (code != tacOrder->code)
 		return(false);

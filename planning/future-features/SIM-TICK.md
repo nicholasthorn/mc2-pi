@@ -141,7 +141,7 @@ selected and MC2X's Formation button is not there; its label is the speed.
 Click: faster, round from 4x to 0.5x (the remaster's cycle); right-click or
 Shift and click: slower. The keys are `]` faster and `[` slower, over the
 whole range, stopping at the ends (`code/game_speed.h`, tested); hotkeys
-43259 and 43260 after the called-shot keys. A change says "Game speed 2x" in
+43261 and 43262 after the alpha strike key. A change says "Game speed 2x" in
 the message lines (as a group key's line, it replaces the last such line);
 in multiplayer the button is greyed and a click or key says it stays at 1x.
 `[SIM-SPEED]` log lines record each change. The ABL timers follow the same

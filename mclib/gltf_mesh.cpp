@@ -440,7 +440,7 @@ private:
 			v.normal = { nrm.x, nrm.y, nrm.z };
 			if (hasUv) {
 				const float u = uv.get(i, 0), t = uv.get(i, 1);
-				v.uv = { std::isfinite(u) ? u : 0.0f, std::isfinite(t) ? 1.0f - t : 0.0f };
+				v.uv = { std::isfinite(u) ? u : 0.0f, std::isfinite(t) ? t : 0.0f };
 			}
 			if (hasColor) {
 				uint32_t rgb = 0;

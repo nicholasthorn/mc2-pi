@@ -23,6 +23,7 @@ LogisticsMissionInfo:
 **************************************************************************************************/
 #include"mc2xsupport.h"
 #include"game_rules_fit.h"
+#include"economy_rules.h"
 
 class LogisticsMissionInfo
 {
@@ -125,6 +126,10 @@ class LogisticsMissionInfo
 		// [GameRules] block only when one differs from stock
 		const mc2::rules::GameRules&	getRules() const { return rules; }
 		void				setRules( const mc2::rules::GameRules& r ) { rules = r; }
+
+		// the weapon supply rule's ledger (WEAPON-SUPPLY.md): saved as a
+		// [WeaponSupply] block only when it holds something
+		mc2::rules::WeaponSupply	weaponSupply;
 
 
 	

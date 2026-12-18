@@ -360,6 +360,8 @@ MissionInterfaceManager::Command		MissionInterfaceManager::commands[MAX_COMMAND]
 		// pushed left or right, holds these)
 		KEY_NUMPAD4,		mState_DONT,  mState_AIMED_ATTACK_LOS,		false,		&MissionInterfaceManager::aimLeftArm, 0, IDS_HOTKEY_AIM_LEFT_ARM,
 		KEY_NUMPAD6,		mState_DONT,  mState_AIMED_ATTACK_LOS,		false,		&MissionInterfaceManager::aimRightArm, 0, IDS_HOTKEY_AIM_RIGHT_ARM,
+		// every selected mech fires everything it has at once (ALPHA-STRIKE.md)
+		KEY_Q,				mState_GENERIC_ATTACK, mState_ATTACK_LOS,	true,	&MissionInterfaceManager::alphaStrike, 0, IDS_HOTKEY_ALPHA_STRIKE,
 		// game speed, 0.25x to 4x (SIM-TICK.md step 2)
 		KEY_RBRACKET,		-1, -1,						true,		&MissionInterfaceManager::gameSpeedUp, 0, IDS_HOTKEY_SPEED_UP,
 		KEY_LBRACKET,		-1, -1,						true,		&MissionInterfaceManager::gameSpeedDown, 0, IDS_HOTKEY_SPEED_DOWN
@@ -2066,9 +2068,49 @@ int MissionInterfaceManager::attackLong()
 	return 0;
 }
 
+// The target under the cursor, or else the first selected mech's own target:
+// every selected mech of ours attacks it, and fires all its weapons the moment
+// the order runs if its heat allows (BattleMech::armAlphaStrike).
 int MissionInterfaceManager::alphaStrike()
 {
-	return 0;
+	GameObjectPtr alphaTarget = target;
+	Team* pTeam = Team::home;
+	for (long i = 0; !alphaTarget && pTeam && i < pTeam->getRosterSize(); i++)
+	{
+		Mover* pMover = pTeam->getMover( i );
+		if ( pMover->isSelected() && pMover->getCommander()->getId() == Commander::home->getId() && pMover->getPilot() )
+			alphaTarget = pMover->getPilot()->getCurTacOrder()->getTarget();
+	}
+	// as doAttack: never at a friend
+	if ( !alphaTarget || alphaTarget->isDestroyed() || Team::home->isFriendly( alphaTarget->getTeam() ) )
+	{
+		soundSystem->playDigitalSample( INVALID_GUI );
+		return 0;
+	}
+
+	TacticalOrder tacOrder;
+	tacOrder.initAlphaStrike( alphaTarget );
+	tacOrder.moveParams.wayPath.mode[0] = controlGui.getWalk() ?  TRAVEL_MODE_SLOW : TRAVEL_MODE_FAST;
+	int issued = 0;
+	for (long i = 0; pTeam && i < pTeam->getRosterSize(); i++)
+	{
+		Mover* pMover = pTeam->getMover( i );
+		if ( !pMover->isSelected() || pMover->getCommander()->getId() != Commander::home->getId() ||
+			pMover->getObjectClass() != BATTLEMECH )
+			continue;
+		tacOrder.attackParams.range = static_cast<FireRangeType>(pMover->attackRange);
+		tacOrder.attackParams.pursue = pMover->attackRange != FIRERANGE_CURRENT && !controlGui.getFireFromCurrentPos();
+		tacOrder.pack(NULL, NULL);
+		if (MPlayer && !MPlayer->isServer())
+			MPlayer->sendPlayerOrder(&tacOrder, false, 1, &pMover);
+		else
+			pMover->handleTacticalOrder(tacOrder);
+		issued++;
+	}
+	soundSystem->playDigitalSample( issued ? BUTTON5 : INVALID_GUI );
+	if ( issued )
+		alphaTarget->getAppearance()->flashBuilding(1.3f,0.2f,0xffff0000);
+	return issued ? 1 : 0;
 }
 int MissionInterfaceManager::defaultAttack()
 {
