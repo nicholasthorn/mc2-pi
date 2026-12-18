@@ -1,0 +1,1 @@
+- 2026-12-18: CI's cppcheck gate (`ci.yml`) also checks header-only changes: a changed `.h`/`.hpp` is checked through up to 8 compiled files that include it (`cppcheck_gate.py --includers-of`, from `#include` lines since CI configures without building), so a header defect like PR #300's no longer waits for the nightly full run. Follows PR #306 (`check.sh`).

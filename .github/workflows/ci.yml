@@ -99,8 +99,11 @@ jobs:
         with:
           lfs: false
           fetch-depth: 0
-      # .cpp files this push / PR touched (header-only changes are covered by
-      # the nightly full run in static.yml)
+      # .cpp and header files this push / PR touched. cppcheck reports a
+      # header's findings only through a .cpp that includes it, so a changed
+      # header is checked through up to 8 files that include it (the gate's
+      # --includers-of, the header's own .cpp first); the nightly full run in
+      # static.yml sees the rest.
       - name: Changed files
         id: files
         run: |
@@ -112,24 +115,40 @@ jobs:
           else
             range="HEAD~1..HEAD"
           fi
-          files=$(git diff --name-only --diff-filter=AMR "$range" -- \
-                  'code/*.cpp' 'mclib/*.cpp' 'GameOS/*.cpp' 'gui/*.cpp' | tr '\n' ' ')
+          changed=$(git diff --name-only --diff-filter=AMR "$range" -- code mclib GameOS gui)
+          files=$(echo "$changed" | grep -E '\.cpp$' | tr '\n' ' ' || true)
+          headers=$(echo "$changed" | grep -E '\.(h|hpp)$' | tr '\n' ' ' || true)
           echo "files=$files" >> "$GITHUB_OUTPUT"
-          echo "changed: ${files:-none}"
+          echo "headers=$headers" >> "$GITHUB_OUTPUT"
+          echo "any=${files}${headers}" >> "$GITHUB_OUTPUT"
+          echo "changed: ${files:-none}; headers: ${headers:-none}"
       - uses: ./.github/actions/mc2-downloads   # dependencies; configure builds SDL3: cached
-        if: steps.files.outputs.files != ''
+        if: steps.files.outputs.any != ''
         with:
           install: true
           sdl3: true
       - name: Install cppcheck
-        if: steps.files.outputs.files != ''
+        if: steps.files.outputs.any != ''
         uses: ./.github/actions/cppcheck
       - name: Check changed files against baseline
-        if: steps.files.outputs.files != ''
+        if: steps.files.outputs.any != ''
+        env:
+          FILES: ${{ steps.files.outputs.files }}
+          HEADERS: ${{ steps.files.outputs.headers }}
         run: |
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo > /dev/null
-          python3 scripts/cppcheck_gate.py --build-dir build -j "$(nproc)" \
-            --files ${{ steps.files.outputs.files }}
+          if [ -n "$HEADERS" ]; then
+            # not built, so no ninja deps: the gate reads #include lines
+            incl=$(python3 scripts/cppcheck_gate.py --build-dir build \
+                     --includers-of $HEADERS --skip $FILES --limit 8)
+            echo "headers checked through $(echo "$incl" | head -n 1 | sed 's/^# //')"
+            FILES="$FILES $(echo "$incl" | tail -n +2 | tr '\n' ' ')"
+          fi
+          if [ -z "${FILES// }" ]; then   # blank: no --files would check the whole tree
+            echo "no compiled file includes the changed headers: nothing to check"
+            exit 0
+          fi
+          python3 scripts/cppcheck_gate.py --build-dir build -j "$(nproc)" --files $FILES
 
   sanitizers:
     name: Unit tests (ASan + UBSan)

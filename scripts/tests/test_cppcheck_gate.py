@@ -192,12 +192,14 @@ class Includers(unittest.TestCase):
                "tests/unit/test_prefs.cpp"]
     TEXT = {"code/a.cpp": ("mclib.h",), "code/prefs.cpp": ("prefs.h",),
             "code/b.cpp": ("../code/prefs.h",), "code/c.cpp": ("other.h",),
-            "tests/unit/test_prefs.cpp": ("prefs.h",)}
+            "tests/unit/test_prefs.cpp": ("prefs.h",),
+            "mclib/mclib.h": ("prefs.h",), "code/other.h": ()}
 
     def includers(self, deps, limit=8, skip=()):
         compiled = [os.path.join(gate.ROOT, s) for s in self.SOURCES]
         with mock.patch.object(gate, "compiled_files", return_value=(compiled, [gate.ROOT])), \
              mock.patch.object(gate, "ninja_deps", return_value=deps), \
+             mock.patch.object(gate, "header_files", return_value=["mclib/mclib.h", "code/other.h"]), \
              mock.patch.object(gate, "included_names", side_effect=self.TEXT.get):
             return gate.includers("build", ["code/prefs.h"], limit, skip)
 
@@ -217,9 +219,10 @@ class Includers(unittest.TestCase):
         self.assertEqual(self.includers(deps, limit=1, skip=["code/prefs.cpp"]),
                          (["code/b.cpp"], 4, "ninja deps"))
 
-    def test_without_ninja_deps_the_include_lines(self):
+    def test_without_ninja_deps_the_include_lines_through_headers(self):
+        # a.cpp reaches prefs.h only through mclib.h: found, after the direct ones
         self.assertEqual(self.includers({}),
-                         (["code/prefs.cpp", "code/b.cpp"], 2, "#include lines"))
+                         (["code/prefs.cpp", "code/b.cpp", "code/a.cpp"], 3, "#include lines"))
 
 
 if __name__ == "__main__":
