@@ -51,6 +51,7 @@ namespace Microsoft
 class TG_MultiShape;
 class TG_AnimateShape;
 namespace gltf { struct Mesh; }
+class ModelOverride;
 //-------------------------------------------------------------------------------
 // The meat and Potatoes part.
 // TG_TypeMultiShape
@@ -85,6 +86,13 @@ class TG_TypeMultiShape
 		glm::vec3		maxBox;					//Bounding Box Max Coords
 		glm::vec3		minBox;					//Bounding Box Min Coords
 		float				extentRadius;			//Bounding Sphere Coords
+
+		//A mod's model drawn in place of this shape (model_override_shape.h),
+		//and the one drawn once an instance is wrecked when the stock object
+		//has no wreck shape, set only with drawnAs. Not owned; nullptr
+		//without a mod.
+		const ModelOverride	*drawnAs;
+		const ModelOverride	*drawnAsWrecked;
 		
 	//-----------------
 	//Member Functions
@@ -112,6 +120,8 @@ class TG_TypeMultiShape
 			minBox.z = 100000.0f;
 			
 			extentRadius = 0.0f;
+
+			drawnAs = drawnAsWrecked = nullptr;
 		}
 		
 		TG_TypeMultiShape (void)
@@ -260,6 +270,23 @@ class TG_MultiShape
 		bool					isClamped;				//So I can force a shape to clamp its textures
 		bool					isMarker;				//Spinning marker: must not write depth (MC2_ISMARKER)
 
+		//The type's mod model (drawnAs), made when first transformed or drawn,
+		//which then follows this shape: placed, drawn and shadowed in its stead
+		TG_MultiShape*			drawnModel;
+		const ModelOverride*	drawnFrom;				//what drawnModel was made from
+		bool					wrecked;				//picks drawnAsWrecked (SetWrecked)
+
+		const ModelOverride* WantedModel (void) const;
+		TG_MultiShape* FollowModel (void);		//model_override_shape.cpp
+		void CopyDrawState (const TG_MultiShape& from);
+
+		//drawnModel, made or swapped as the type and SetWrecked want, and
+		//given this shape's draw state; inline, as without a mod it is nothing
+		TG_MultiShape* DrawnModel (void)
+		{
+			return (drawnModel || HasModel()) ? FollowModel() : nullptr;
+		}
+
 	//-----------------
 	//Member Functions
 	protected:
@@ -282,6 +309,10 @@ class TG_MultiShape
 			isClamped = false;
 
 			isMarker = false;
+
+			drawnModel = nullptr;
+			drawnFrom = nullptr;
+			wrecked = false;
 		}
 		
 		TG_MultiShape (void)
@@ -380,9 +411,19 @@ class TG_MultiShape
 			isMarker = value;
 		}
 
-		//Takes from's fog, highlight, lights, shadow and fade settings: for a
-		//model drawn in its place (model_override_shape.cpp)
-		void CopyDrawState (const TG_MultiShape& from);
+		//Whether the object is wrecked (destroyed or disabled), which matters
+		//only for a mod's wreck on a type with no stock wreck (drawnAsWrecked)
+		void SetWrecked (bool value)
+		{
+			wrecked = value;
+		}
+
+		//Whether a mod's model is drawn in this shape's place, casting its
+		//shadow too
+		bool HasModel (void) const
+		{
+			return myMultiType && myMultiType->drawnAs;
+		}
 		
 		//Function returns 0 if OK.  -1 if textureName is longer then nameLength-1.
 		//This function digs the texture name(s) out of the ASE file so that the

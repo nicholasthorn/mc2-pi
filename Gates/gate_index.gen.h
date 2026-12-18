@@ -10,11 +10,12 @@
 
 namespace mc2::gate::detail {
 
-inline constexpr std::size_t kGateCount = 58;
+inline constexpr std::size_t kGateCount = 59;
 
 inline constexpr IndexEntry kIndex[kGateCount] = {
     {"MC2_ACTIVE_MOD", Kind::String, Rule::Std, {}, {}},
     {"MC2_AR_TABLE", Kind::Bool, Rule::Lead1, {}, {}},
+    {"MC2_BASIS_TARGET", Kind::Enum, Rule::Std, "auto|bc7|bc|astc|etc2|rgba8", {}},
     {"MC2_BENCH_DUMP", Kind::String, Rule::Std, {}, {}},
     {"MC2_CONFIG_DUMP", Kind::Enum, Rule::Std, "default|all|none", {}},
     {"MC2_CONFIG_STRICT", Kind::Bool, Rule::Std, {}, {}},

@@ -342,8 +342,12 @@ MC_TextureManager::~MC_TextureManager (void)
 }
 
 //----------------------------------------------------------------------
+// whether each cooked file can be used (usableCookedTexture)
+static CookedTextureVerdicts cookedVerdicts;
+
 void MC_TextureManager::flush (bool justTextures)
 {
+	cookedVerdicts.clear();		// the next mission may read other files
 	if (masterTextureNodes)
 	{
 		//-----------------------------------------------------
@@ -2051,11 +2055,14 @@ std::string usableCookedTexture (std::string_view textureFullPathName, bool pain
 	if (cooked.empty())
 		return cooked;
 
-	const std::string why = cookedTextureProblem(cooked,textureFullPathName,painted);
-	if (why.empty())
-		return cooked;
-	MC2_LOG(Assets, Warn, "[KTX2] {} not used: {}", cooked, why);
-	return "";
+	const std::string& why = cookedVerdicts.find(textureFullPathName,painted,[&]
+	{
+		std::string problem = cookedTextureProblem(cooked,textureFullPathName,painted);
+		if (!problem.empty())
+			MC2_LOG(Assets, Warn, "[KTX2] {} not used: {}", cooked, problem);
+		return problem;
+	});
+	return why.empty() ? cooked : std::string();
 }
 
 //----------------------------------------------------------------------

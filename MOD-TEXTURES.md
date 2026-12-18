@@ -20,24 +20,69 @@ becomes `mods/<id>/data/tgl/128/a_tree.ktx2` (mod folders:
 
 | Format | Windows, Linux | Quest, phones, Pi | Use it for |
 |---|---|---|---|
+| Basis Universal ETC1S | BC7 | ASTC 4x4 on the Quest, ETC2 on the Pi | **one file for every device**, smallest download |
+| Basis Universal UASTC | BC7 | ASTC 4x4 on the Quest, ETC2 on the Pi | one file for every device, better quality |
 | ASTC 6x6 or 4x4 | falls back to the TGA on most cards | compressed | a Quest pack |
 | BC7 | compressed | decoded at load: works, saves no memory | a PC pack |
 | RGBA8 | as stored | as stored | **mechs and vehicles** |
 
+- **Basis Universal** files are turned, when the game loads them, into the best
+  format the graphics driver takes: BC7 (else BC1 or BC3) on a PC, ASTC 4x4 on
+  the Quest, ETC2 on the Pi and other GLES devices, plain RGBA8 when none of
+  these fits. ETC1S is small on disk but coarse; UASTC is close to the picture
+  but about four times the size, less with Zstd.
 - **Mechs and vehicles must be RGBA8.** The game paints them by finding pure
-  red, green and blue, which lossy formats change. Any other format is ignored
-  there when a TGA exists.
+  red, green and blue, which lossy formats change. Any other format, Basis
+  included, is ignored there when a TGA exists.
 - With ASTC or ETC2, ship the TGA as well in a mod below yours, or make sure
-  the base game has one: a driver without the format needs it.
+  the base game has one: a driver without the format needs it. Basis files
+  need no TGA beside them.
 - At most 4096 pixels a side and 4 MB a file; the top row first.
-- Not read: Basis Universal (`--encode`), Zstd (`--zstd`), BC4 to BC6H,
+- Not read: Zstd except on UASTC, BC4 to BC6H, HDR (UASTC HDR, ASTC HDR),
   arrays, cube maps.
 
 ## Making one
 
-`ktx`, from [KTX-Software](https://github.com/KhronosGroup/KTX-Software)
-(4.3 or later), makes ASTC and RGBA8 from a PNG. Save the PNG with an alpha
-channel for RGBA8.
+### Basis Universal
+
+`basisu`, from [Basis Universal](https://github.com/BinomialLLC/basis_universal)
+(Ubuntu and Debian: `apt install gpu-basis-universal`), makes both kinds from a
+PNG or TGA. These two were run with basisu 2.0.2, and the files they made load
+in the game:
+
+```bash
+basisu -ktx2 -linear -mipmap -file a_tree.png -output_file a_tree.ktx2           # ETC1S
+basisu -ktx2 -linear -uastc -mipmap -file a_tree.png -output_file a_tree.ktx2    # UASTC, with Zstd
+```
+
+`-linear` keeps the colours as they are in the picture (the game draws in
+gamma space, so it reads sRGB and linear files the same; without it the mip
+levels are filtered as sRGB, which is also fine). `-quality 1` to `100` trades
+size for looks; `-ktx2_no_zstandard` stores UASTC without Zstd.
+
+Leave `-mipmap` off for a cut-out texture, one whose alpha is only holes,
+such as a fence: the game draws those with an alpha test, and in the smaller
+mip levels the holes average out, so a chain-link fence seen from the usual
+camera height is drawn as solid panels. Stock TGA textures have no mip
+levels on a flat screen.
+Seen with every stock 128 object texture cooked both ways (mission mc2_01).
+
+`ktx`, from [KTX-Software](https://github.com/KhronosGroup/KTX-Software) (4.3
+or later), makes them too. These follow its manual and were **not** run:
+
+```bash
+ktx create --format R8G8B8A8_UNORM --encode basis-lz --generate-mipmap a_tree.png a_tree.ktx2           # ETC1S
+ktx create --format R8G8B8A8_UNORM --encode uastc --zstd 18 --generate-mipmap a_tree.png a_tree.ktx2    # UASTC
+```
+
+The older `toktx` of the same package (not run either):
+`toktx --t2 --encode etc1s --genmipmap a_tree.ktx2 a_tree.png`, and for UASTC
+`toktx --t2 --encode uastc --zcmp 18 --genmipmap a_tree.ktx2 a_tree.png`.
+
+### ASTC and RGBA8
+
+`ktx` makes ASTC and RGBA8 from a PNG. Save the PNG with an alpha channel for
+RGBA8.
 
 ```bash
 ktx create --format ASTC_6x6_SRGB_BLOCK --generate-mipmap a_tree.png a_tree.ktx2
@@ -52,13 +97,16 @@ game yet (`planning/HARDWARE-TESTS.md`).
 
 ## Checking it
 
-The game's log (`mc2.log`) has one line with the formats the driver takes, and
-one for each cooked file it could not use, with the reason:
+The game's log (`mc2.log`) has a line with the formats the driver takes, one
+with what Basis files become, and one for each cooked file it could not use,
+with the reason:
 
 ```
 [KTX2] the driver takes ETC2 ASTC
+[KTX2] Basis Universal files are transcoded to ASTC 4x4
 [KTX2] data/tgl/128/madcat.ktx2 not used: the game paints it, which needs the exact colours of RGBA8
 ```
 
 `MC2_KTX2_DECODE=1` decodes BC files even where the driver takes them, to
-compare the two.
+compare the two. `MC2_BASIS_TARGET=bc7`, `bc`, `astc`, `etc2` or `rgba8`
+transcodes Basis files to that format, when the driver takes it.

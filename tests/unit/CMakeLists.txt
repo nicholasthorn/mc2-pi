@@ -54,6 +54,7 @@ set(_mc2_new_code
     ${MC2_SRC}/GameOS/gameos/utils/frame_stats.cpp
     ${MC2_SRC}/GameOS/gameos/utils/jpeg_decode.cpp
     ${MC2_SRC}/GameOS/gameos/utils/ktx2.cpp
+    ${MC2_SRC}/GameOS/gameos/utils/ktx2_basis.cpp
     ${MC2_SRC}/GameOS/gameos/utils/ktx2_decode.cpp
     ${MC2_SRC}/GameOS/gameos/utils/log_file.cpp
     ${MC2_SRC}/GameOS/gameos/utils/mod_layers.cpp
@@ -259,7 +260,7 @@ add_dependencies(mc2_tests mc2_test_fixtures)
 target_compile_definitions(mc2_tests PRIVATE MC2_TEST_FIXTURE_DIR="fixtures")
 
 # windows = GameOS/src Win32 emulation (S_strlwr, _filelength, MessageBoxA...)
-target_link_libraries(mc2_tests PRIVATE mc2_gate mc2_log windows ZLIB::ZLIB ${ADDITIONAL_LIBS})
+target_link_libraries(mc2_tests PRIVATE mc2_gate mc2_log mc2_basisu windows ZLIB::ZLIB ${ADDITIONAL_LIBS})
 if(MSVC)
     target_link_libraries(mc2_tests PRIVATE ws2_32)	# gos_net_lan.cpp
 endif()
@@ -299,7 +300,7 @@ if(MC2_FUZZ)
         mc2_test_includes(mc2_fuzz_${_target})
         target_compile_definitions(mc2_fuzz_${_target} PRIVATE MC2_FUZZ_TARGET=${_fn})
         target_link_options(mc2_fuzz_${_target} PRIVATE -fsanitize=fuzzer)
-        target_link_libraries(mc2_fuzz_${_target} PRIVATE mc2_gate mc2_log windows ZLIB::ZLIB ${ADDITIONAL_LIBS})
+        target_link_libraries(mc2_fuzz_${_target} PRIVATE mc2_gate mc2_log mc2_basisu windows ZLIB::ZLIB ${ADDITIONAL_LIBS})
     endforeach()
 endif()
 

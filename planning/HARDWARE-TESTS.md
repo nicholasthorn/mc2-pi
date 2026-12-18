@@ -895,6 +895,24 @@ script. The formats the Pi and the Quest take come from other people's dumps.
 - [ ] **Windows, a real GPU, GL:** a mission with a BC7 mod against the same
       with `MC2_KTX2_DECODE=1`. They should look the same.
 
+### Basis Universal (ETC1S and UASTC)
+
+Run on Mesa's software renderer only (GL: BC7; GLES: ASTC 4x4, and ETC2 with
+`MC2_BASIS_TARGET=etc2`), with a building's texture made with the `basisu`
+commands in `MOD-TEXTURES.md`. Make one ETC1S and one UASTC file of the same
+picture, and put each in a scratch mod in turn.
+
+- [ ] **Quest, ASTC:** `mc2.log` says `[KTX2] Basis Universal files are
+      transcoded to ASTC 4x4`. The building draws as its TGA does, in the
+      tabletop and the full-size view, without shimmer at a distance. Note how
+      much longer a mission with a few dozen such files takes to load.
+- [ ] **Pi 4, ETC2:** the log says `transcoded to ETC2` (or ASTC 4x4, if this
+      Mesa has ASTC: then also run once with `MC2_BASIS_TARGET=etc2`). The
+      building draws as its TGA does. Note the load time, as above: the Pi's
+      CPU does the transcoding.
+- [ ] **Windows, a real GPU, GL:** the log says `transcoded to BC7`; the same
+      mod with `MC2_BASIS_TARGET=rgba8` looks the same.
+
 ## glTF static props (`MOD-MODELS.md`, item 18)
 
 Run on Mesa's software renderer only, GL and GLES, with a model made by a
@@ -932,6 +950,23 @@ only, headless, with `-deterministic` and `-bench`.
 - [ ] **Path worker in VR**: a big battle (mc2_19's bench scenario) with
       the worker on (its default): units find their paths, no hitch at each
       order; with `MC2_PATH_WORKER=0` the same.
+
+## Crash bundle (`future-features/CRASH-BUNDLE.md`, item 19)
+
+Run under Xvfb on Linux only: a clean end, `kill -9` and `kill -SEGV`.
+
+- [ ] **Windows, a crash:** a crash in `mc2.exe` (a debugger's "break and
+      crash", or a test build with a null write) leaves
+      `crashes/<start>-crash.dmp` beside `mc2.log`, and it opens in Visual
+      Studio or WinDbg with the stack at the fault. The next start keeps
+      `crashes/<start>-crash.log` and its log has the `[CRASH]` line.
+- [ ] **Quest, closed from the system menu** while in the game: the next
+      start keeps nothing (the system closed it in the background), and no
+      `[CRASH]` line.
+- [ ] **Quest, a run that dies in play** (a crash): the next start keeps it
+      in `crashes/` in the files folder, and `adb pull` gets it. Note also
+      what a power-off mid-game leaves: kept as `killed`, or taken as closed
+      in the background.
 
 ## Done
 
