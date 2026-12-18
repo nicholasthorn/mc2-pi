@@ -913,6 +913,26 @@ script (a box), never a real one exported from Blender.
 - [ ] **Night mission:** a model with the stock marker colours in `COLOR_0`
       lights them at night as the stock building does.
 
+## The 30 Hz tick, step 1 (`future-features/SIM-TICK.md`, item 15)
+
+In VR the mission's simulation now runs in fixed 1/30 s ticks inside each
+30 Hz game step (0, 1 or 2 a step); flat play is unchanged. Run on a desktop
+only, headless, with `-deterministic` and `-bench`.
+
+- [ ] **Quest bench against today's** (GLES): `scripts/android/run_bench.sh`
+      on mc2_01 with this build and with the one before it. Frame rate and
+      step frames (`logic_ms`) about the same; the CSV's new `ticks` column
+      adds up to about 30 a second (5 ticks every 12 headset frames at 72 Hz).
+- [ ] **A click and a held key in VR**: order a lance with the ray and a
+      click, and scroll the camera with a held key or stick: each happens
+      once, as before, not once per tick.
+- [ ] **Mission time in VR**: a mission with an ABL timer or a timed
+      objective, and a directed cut's held time: each runs as long as before,
+      on the wall clock.
+- [ ] **Path worker in VR**: a big battle (mc2_19's bench scenario) with
+      the worker on (its default): units find their paths, no hitch at each
+      order; with `MC2_PATH_WORKER=0` the same.
+
 ## Done
 
 Move items here with the date, the machine and the result.

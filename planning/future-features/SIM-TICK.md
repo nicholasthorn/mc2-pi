@@ -1,6 +1,7 @@
 # A fixed 30 Hz simulation tick, and game speed
 
-Status: spec, nothing built (2026-12-18); its one question is decided (end). Item 15 of `REMASTER-ALIGNMENT.md`:
+Status: step 1 built (branch `sim-tick-step1`, 2026-12-18); steps 2 and 3
+to do. Its one question is decided (end). Item 15 of `REMASTER-ALIGNMENT.md`:
 "Fixed 30 Hz simulation tick with 0.25x to 4x speed. We already have a fixed
 step for `-bench`, the VR path worker and multiplayer's game step; all three
 must keep working on it."
@@ -71,6 +72,20 @@ every tick of a frame would see the same click and mouse motion
 menus, the overlay and `finishWorker` would run once per tick for nothing.
 
 ### Step 1: the clock, the two parts of the update, fixed game time
+
+*Built (branch `sim-tick-step1`).* As below, with these choices: the loop's
+rules are a pure template, `code/sim_tick_loop.h`, tested with a fake host;
+`DoGameLogic` keeps its own `finishWorker` too, so the frame part never runs
+beside the worker; the worker gets each tick's paths between ticks; the dev
+slow-motion key is a game speed on the tick; the state hash stays where
+`BenchDirector` takes it, at the start of the frame part, which is the state
+the frame's last tick left. `[STATEHASH]` with `-deterministic`, 3000 frames,
+desktop GL, before and after: mc2_01 `b0a33e94` (unchanged), mc2_03
+`e4ca5554` to `e8e233d2`, mc2_10 `491f3139` to `1374d656`, mc2_17 `7b74b929`
+to `34001205`, mc2_24 `d64fead2` to `69651de8`. GLES: see the log entry.
+With the tick forced off and the old step's bits (a local check, not in
+the code), the branch gives the old hashes on all five: the flat pass is
+unchanged.
 
 - Take `sim_tick_clock.h` as it is, as item 14 took the pure-logic headers (MIT
   under their `LICENSES.md`), with its unit test.
