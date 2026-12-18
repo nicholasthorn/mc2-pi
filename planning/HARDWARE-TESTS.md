@@ -1024,6 +1024,28 @@ main loop, recovered and killed.
       stopped at a breakpoint for longer than the limit, writes no STALL
       line.
 
+## Graphics options, group 1 (`future-features/GRAPHICS-OPTIONS.md`)
+
+The Pi and the Quest start with these lean (`render_options.h`, `leanDefaults()`) until
+someone measures them; the numbers below decide whether a default goes up.
+
+- [ ] **Anisotropic filtering on the Pi 4** (GLES). `scripts/bench.sh --renderers gpu` on
+      mc2_01 with `TexAnisoTerrain`, `TexAnisoProps`, `TexAnisoMechs` at 0, 2 (the default,
+      4x) and 4 (16x, if the driver offers it: the log says `[GL] anisotropic filtering`).
+      Frame time p50 and p95 for each, and does the ground look sharper at a low camera?
+- [ ] **Anisotropic filtering on the Quest 2** (GLES, tabletop and all round). The same
+      three levels, with the frame timing overlay: does 8x or 16x hold 72 Hz, and how much
+      sharper is the table at its lowest angle?
+- [ ] **`TexMipBias` on the Quest** at -0.5 and +0.5: does -0.5 shimmer in the headset?
+- [ ] **Mipmaps on the flat desktop** (GL, Windows or Linux, a real display): the flat game
+      now has them as the headset has had. Trees, fences and other cut-out textures far off:
+      do they thin out or vanish? Compare `TexAnisoProps` 0 and 4.
+- [ ] **Brightness and gamma on a real display and in the headset** (GL and GLES).
+      `ScreenGamma` 1.3 and `ScreenBrightness` +0.5 on mc2_01 and a night mission: do
+      shadows and trees open up, do fire and laser glows still look right over the graded
+      ground, does the interface stay as it was? On the Quest, the frame time at both 1.0
+      and 1.3 (the grade is a `pow` per pixel).
+
 ## Done
 
 Move items here with the date, the machine and the result.

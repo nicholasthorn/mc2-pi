@@ -115,13 +115,24 @@ gosFX::Effect*
 		unsigned flags
 	)
 {
+	// an unknown effect id or class (damaged effect data) makes no effect;
+	// the callers skip it (remaster aa0f790aa)
+	if (index >= m_effects.GetLength())
+		return NULL;
 	gosFX::Effect::Specification *spec = m_effects[index];
+	if (!spec)
+		return NULL;
 	Check_Object(spec);
+	const Stuff::RegisteredClass::ClassID class_id = spec->GetClassID();
+	if (static_cast<unsigned>(class_id) >= Stuff::ClassIDCount)
+		return NULL;
 	gosFX::Effect::ClassData *data =
 		Cast_Pointer(
 			gosFX::Effect::ClassData*, 
-			Stuff::RegisteredClass::FindClassData(spec->GetClassID())
+			Stuff::RegisteredClass::FindClassData(class_id)
 		);
+	if (!data || !data->effectFactory)
+		return NULL;
 	Check_Object(data);
 	Check_Pointer(data->effectFactory);
 	return (*data->effectFactory)(spec, flags);

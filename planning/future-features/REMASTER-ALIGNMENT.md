@@ -26,6 +26,7 @@ Status: in progress; the table below is the summary (updated 2026-12-14). Writte
 | 17 ImGui | landed: the overlay (`gos_overlay`), GAME RULES, MORE OPTIONS and the MODS window with each game's campaigns (`OPTIONS-AND-PICKER.md`); hardware checks not run | #288, #291, #300, #301 | |
 | 18 KTX2 and glTF | landed: spec (`KTX2-GLTF.md`), the KTX2 reader, cooked KTX2 textures on both renderers (`MOD-TEXTURES.md`) and glTF static props (`MOD-MODELS.md`); hardware checks not run | #299, #302, #305 | |
 | 19 Movies, crash reporter, editors | crash bundle built (`CRASH-BUNDLE.md`, #312), with a stall dump (`STALL-DUMP.md`); hardware checks not run; FFmpeg movies declined (ours play everywhere through `pl_mpeg`); editors deferred | | |
+| 20 Graphics options | group 1 (`GRAPHICS-OPTIONS.md`): the options table, anisotropic filtering and mip bias, brightness and gamma in review; weapon visuals, lit particles and the movie assessment to do. Group 2 (`GRAPHICS-TERRAIN.md`) in its own session. Hardware checks not run | | this branch |
 
 Related, not a numbered item: one Quest app for stock, Omnitech and MC2X,
 with a MODS picker and saves per mod (#224, landed). SDL3 has run on the
@@ -292,6 +293,17 @@ or layout around it move towards theirs.
     crash bundle on every platform: *spec `CRASH-BUNDLE.md`*. FFmpeg movies
     are declined (the data build's MPEG-1 already plays on every target);
     the editors (about 47,000 lines on their Vulkan renderer) are deferred.
+
+20. **The remaster's graphics options on our renderers** (S to M each),
+    chosen by the user (2026-12-18) in two groups. Group 1, the cheap one:
+    anisotropic filtering and mip bias, brightness and gamma, the weapon
+    visuals (missile trails and models, procedural beams), lit particles,
+    and an assessment of the upscaled movies. Group 2: baked terrain
+    shadows and ground AO, impact decals, shoreline, sky, valley fog. Not
+    `SunAxisFix` or `SunElevationFix` (they change every map, the user's
+    call), nor anything needing compute shaders, ray tracing or HDR.
+    *Status: group 1 in `GRAPHICS-OPTIONS.md`; one options table
+    (`render_options.h`) for both groups, under the remaster's keys.*
 
 ### Suggested order
 

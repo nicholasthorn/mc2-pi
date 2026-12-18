@@ -12,6 +12,7 @@
 
 #ifndef ALISTBOX_H
 #include"alistbox.h"
+#include"rect_count_clamp.h"
 #endif
 
 #include"soundsys.h"
@@ -670,7 +671,8 @@ aDropList& aDropList::operator=( const aDropList& src)
 
 	if ( rectCount )
 	{
-		rects = new aRect[rectCount];
+		// rects[2] is used whatever the count (src was sized the same)
+		rects = new aRect[dropdownRectAllocCount( rectCount )];
 		for ( int i = 0; i < rectCount; i++  )
 		{
 			addChild( &rects[i] );
@@ -711,11 +713,13 @@ long aDropList::init( FitIniFile* file, const char* blockName )
 	file->seekBlock( "Rects" );
 	file->readIdLong( "Rectcount", rectCount );
 	gosASSERT( rectCount > 1 );
+	// file data: rects[0..2] are used below, and every rect becomes a child
+	rectCount = clampDropdownRectCount( rectCount );
 
 	char tmpBlockName[64];
 	if ( rectCount )
 	{
-		rects = new aRect[rectCount];
+		rects = new aRect[dropdownRectAllocCount( rectCount )];
 		for ( int i = 0; i < rectCount; i++ )
 		{
 			sprintf( tmpBlockName, "Rect%d", i );
@@ -1014,7 +1018,8 @@ aComboBox& aComboBox::operator=(const aComboBox& src )
 	rectCount = src.rectCount;
 	if ( rectCount )
 	{
-		rects = new aRect[rectCount];
+		// rects[2] is used whatever the count (src was sized the same)
+		rects = new aRect[dropdownRectAllocCount( rectCount )];
 		for ( int i = 0; i < rectCount; i++  )
 		{
 			addChild( &rects[i] );
@@ -1052,12 +1057,14 @@ long aComboBox::init( FitIniFile* file, const char* blockName )
 	file->seekBlock( "Rects" );
 	file->readIdLong( "Rectcount", rectCount );
 	gosASSERT( rectCount > 1 );
+	// file data: rects[0..2] are used below, and every rect becomes a child
+	rectCount = clampDropdownRectCount( rectCount );
 
 	{
 		char blockName[64];
 		if ( rectCount )
 		{
-			rects = new aRect[rectCount];
+			rects = new aRect[dropdownRectAllocCount( rectCount )];
 			for ( int i = 0; i < rectCount; i++ )
 			{
 				sprintf( blockName, "Rect%d", i );

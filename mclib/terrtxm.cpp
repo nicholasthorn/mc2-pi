@@ -479,6 +479,7 @@ long TerrainTextures::textureFromMemory (MemoryPtr ourRAM, long mipLevel)
 //---------------------------------------------------------------------------
 long TerrainTextures::loadTextureMemory (const char *textureName, long mipSize)
 {
+	MC_TextureManager::ClassScope textureClass(gosHint_ClassTerrain);	// for the filtering options
 	textures[nextAvailable].mcTextureNodeIndex = mcTextureManager->loadTexture(textureName,gos_Texture_Solid,gosHint_DisableMipmap | gosHint_DontShrink);
 
 	nextAvailable++;
@@ -492,6 +493,7 @@ long TerrainTextures::loadTextureMemory (const char *textureName, long mipSize)
 //---------------------------------------------------------------------------
 long TerrainTextures::loadDetailMemory (const char *textureName, long mipSize)
 {
+	MC_TextureManager::ClassScope textureClass(gosHint_ClassTerrain);	// for the filtering options
 	textures[nextAvailable].mcTextureNodeIndex = mcTextureManager->loadTexture(textureName,gos_Texture_Alpha,gosHint_DontShrink);
 
 	nextAvailable++;
@@ -505,6 +507,7 @@ long TerrainTextures::loadDetailMemory (const char *textureName, long mipSize)
 //---------------------------------------------------------------------------
 long TerrainTextures::loadOverlayMemory (const char *textureName)
 {
+	MC_TextureManager::ClassScope textureClass(gosHint_ClassTerrain);	// for the filtering options
 	textures[nextAvailable].mcTextureNodeIndex = mcTextureManager->loadTexture(textureName,gos_Texture_Alpha,gosHint_DisableMipmap | gosHint_DontShrink);
 
 	nextAvailable++;
