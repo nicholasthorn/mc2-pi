@@ -78,8 +78,8 @@ When you can only build one locally, say which ones were not built.
   new code only.
 - **cppcheck** (`scripts/cppcheck_gate.py`) compares against
   `scripts/cppcheck-baseline.txt` and fails on any finding not in it: changed
-  `.cpp` files on every push/PR (`ci.yml`), the full tree nightly
-  (`static.yml`). Fix new findings; for a genuine false positive use an inline
+  `.cpp` files, and up to 8 files that include a changed header, on every
+  push/PR (`ci.yml`), the full tree nightly (`static.yml`). Fix new findings; for a genuine false positive use an inline
   `// cppcheck-suppress <id>` with a reason. Never add lines to the baseline by
   hand; regenerate it with the `update_baseline` run of `static.yml` (the
   baseline depends on the cppcheck version, so it comes from CI) after fixing

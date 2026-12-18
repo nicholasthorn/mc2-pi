@@ -192,8 +192,8 @@ fi
 # a changed header (cppcheck reports a header's findings only through a .cpp
 # that includes it; a member left uninitialised in a header shows up at the
 # constructor, in the .cpp). Each costs a cppcheck run of up to a minute, so
-# only the gate's first 4 (the header's own .cpp first). CI's gate checks only
-# changed .cpp files: the rest are seen by the nightly full run (static.yml).
+# only the gate's first 4 (the header's own .cpp first). CI's gate takes up to
+# 8 (ci.yml), and the nightly full run (static.yml) sees every one.
 CPP=$(echo "$CHANGED" | grep -E '\.cpp$' | grep -vE '^(tests|thirdparty|3rdparty)/')
 HDR=$(echo "$CHANGED" | grep -E '\.(h|hpp)$' | grep -vE '^(tests|thirdparty|3rdparty)/')
 INCLUDERS=""
@@ -201,7 +201,7 @@ if [ -n "$HDR" ] && command -v cppcheck >/dev/null; then
     incl_err=$(mktemp)
     incl=$(python3 scripts/cppcheck_gate.py --build-dir "${BUILD_DIRS[0]}" --includers-of $HDR --skip $CPP 2>"$incl_err")
     if [ $? -ne 0 ] || ! echo "$incl" | head -n 1 | grep -q '^# '; then
-        warn "cppcheck: could not find what includes the changed headers: headers not checked (the nightly full run will)"
+        warn "cppcheck: could not find what includes the changed headers: headers not checked (CI will)"
         cat "$incl_err" <(echo "$incl") | tail -n 5 | sed 's/^/      /'
     else
         INCLUDERS=$(echo "$incl" | tail -n +2)
@@ -304,7 +304,7 @@ if [ -n "$CPP" ] && command -v cppcheck >/dev/null; then
     fi
     rm -f "$after"
 elif [ -n "$CPP$HDR" ]; then
-    warn "cppcheck not installed: changed .cpp and header files not checked (CI will check the .cpp files)"
+    warn "cppcheck not installed: changed .cpp and header files not checked (CI will)"
 fi
 
 #---------------------------------------------------------------------------
