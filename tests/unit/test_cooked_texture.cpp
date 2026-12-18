@@ -92,4 +92,26 @@ TEST_CASE("the cooked file is read when it hides the TGA or stands alone")
 	CHECK(cookedTextureFor("cooktest/shipped.tga") == "cooktest/shipped.ktx2");
 }
 
+TEST_CASE("a cooked file's verdict is worked out once per texture and use")
+{
+	CookedTextureVerdicts verdicts;
+	int checks = 0;
+	auto usable = [&] { ++checks; return std::string(); };
+	auto damaged = [&] { ++checks; return std::string("damaged"); };
+
+	CHECK(verdicts.find("tex/detail.tga", false, usable).empty());
+	CHECK(verdicts.find("tex/detail.tga", false, damaged).empty());     // kept, not asked again
+	CHECK(checks == 1);
+
+	// painted is a different question, with its own answer
+	CHECK(verdicts.find("tex/detail.tga", true, damaged) == "damaged");
+	CHECK(verdicts.find("tex/detail.tga", true, usable) == "damaged");
+	CHECK(verdicts.find("tex/water.tga", false, damaged) == "damaged");
+	CHECK(checks == 3);
+
+	verdicts.clear();
+	CHECK(verdicts.find("tex/detail.tga", true, usable).empty());
+	CHECK(checks == 4);
+}
+
 } // TEST_SUITE("CookedTexture")
