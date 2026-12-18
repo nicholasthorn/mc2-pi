@@ -251,6 +251,7 @@ class gosRenderMaterial {
 		static const std::string s_mvp;
 		static const std::string s_fog_color;
 		static const std::string s_mip_bias;
+		static const std::string s_scene_grade;
     public:
         static gosRenderMaterial* load(const char* shader, const gosMaterialVariation& mvar) {
             gosASSERT(shader);
@@ -387,6 +388,12 @@ class gosRenderMaterial {
                 program_->setFloat(s_mip_bias.c_str(), bias);
         }
 
+        // the scene's shaders have it (shaders/include/grade.hglsl)
+        void setSceneGrade(const vec4& grade) {
+            if(program_->uniforms_.count(s_scene_grade))
+                program_->setFloat4(s_scene_grade, grade);
+        }
+
         void apply() {
             gosASSERT(program_);
             program_->apply();
@@ -440,6 +447,7 @@ class gosRenderMaterial {
 const std::string gosRenderMaterial::s_mvp = std::string("mvp");
 const std::string gosRenderMaterial::s_fog_color = std::string("fog_color");
 const std::string gosRenderMaterial::s_mip_bias = std::string("mip_bias");
+const std::string gosRenderMaterial::s_scene_grade = std::string("scene_grade");
 
 class gosMesh {
     public:
@@ -1506,6 +1514,13 @@ class gosRenderer {
 
 		const mat4& getProj2Screen() { return projection_; }
 
+		// a batch still being merged is drawn first, as what it was
+		void setSceneDraws(bool on) {
+			if(on != scene_draws_)
+				drawMerged();
+			scene_draws_ = on;
+		}
+
         void setRenderState(gos_RenderState RenderState, int Value) {
             renderStates_[RenderState] = Value;
         }
@@ -1584,10 +1599,31 @@ class gosRenderer {
 		// the bound texture's TexMipBias (gosTexture::mipBias)
 		float mip_bias_ = 0.0f;
 
+		// draws of the world, not the interface (gos_SetSceneDraws)
+		bool scene_draws_ = false;
+
+		// ScreenBrightness and ScreenGamma for the draw about to be made
+		// (shaders/include/grade.hglsl); none outside the world's draws
+		vec4 sceneGrade() const {
+			using mc2::render_options::GradeBlend;
+			if(!scene_draws_)
+				return vec4(1.0f, 1.0f, 0.0f, 0.0f);
+			GradeBlend blend = GradeBlend::Over;
+			switch(curStates_[gos_State_AlphaMode]) {
+				case gos_Alpha_Modulate2X: blend = GradeBlend::Multiply; break;
+				case gos_Alpha_OneOne:
+				case gos_Alpha_AlphaOne: blend = GradeBlend::Add; break;
+				default: break;
+			}
+			const auto g = mc2::render_options::sceneGrade(mc2::render_options::current(), blend);
+			return vec4(g.x, g.y, g.z, g.w);
+		}
+
 		// what every draw of the scene's materials takes besides its states
 		void setSceneUniforms(gosRenderMaterial* mat) {
 			mat->setFogColor(fog_color_);
 			mat->setMipBias(mip_bias_);
+			mat->setSceneGrade(sceneGrade());
 		}
 
         void initRenderStates();
@@ -2343,6 +2379,7 @@ void gosRenderer::drawIndexedTris(HGOSBUFFER ib, HGOSBUFFER vb, HGOSVERTEXDECLAR
     mat->setTransform(transform);
     //mat->setFogColor(fog_color_);
     mat->setMipBias(mip_bias_);
+    mat->setSceneGrade(sceneGrade());
 
 	gosMesh::drawIndexed(ib, vb, vdecl, mat);
 
@@ -3357,6 +3394,12 @@ bool __stdcall gos_HasDesktopWindow()
 #else
     return !gos_VRHeadset();
 #endif
+}
+
+void __stdcall gos_SetSceneDraws(bool on)
+{
+    if(g_gos_renderer)
+        g_gos_renderer->setSceneDraws(on);
 }
 
 void __stdcall gos_SetVSync(bool on)

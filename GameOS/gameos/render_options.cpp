@@ -62,10 +62,10 @@ const std::array<Def, 15>& defs()
                  -1.0f, 1.0f, 0.25f, &Options::texMipBias, true),
         floatDef("ScreenBrightness", S::Display, "Brightness",
                  "The battlefield's brightness in stops. 0 is the original look; the interface is not changed.",
-                 -2.0f, 2.0f, 0.25f, &Options::screenBrightness, false),
+                 -2.0f, 2.0f, 0.25f, &Options::screenBrightness, true),
         floatDef("ScreenGamma", S::Display, "Gamma",
                  "Above 1 lifts the midtones and shadows without washing out the highlights. 1 is the original look.",
-                 0.6f, 1.6f, 0.05f, &Options::screenGamma, false),
+                 0.6f, 1.6f, 0.05f, &Options::screenGamma, true),
         choiceDef("MissileTrail", S::Effects, "Missile smoke trail", "How thick the smoke behind a missile is.", kTrail,
                   &Options::missileTrail, false),
         boolDef("MissileModels", S::Effects, "Missile models",
@@ -165,6 +165,12 @@ void setCurrent(const Options& o)
 }
 
 uint32_t generation() { return g_generation; }
+
+Grade sceneGrade(const Options& o, GradeBlend blend)
+{
+    if (o.screenBrightness == 0.0f && o.screenGamma == 1.0f) return {};
+    return {std::exp2(o.screenBrightness / 2.2f), 1.0f / o.screenGamma, static_cast<float>(blend), 0.0f};
+}
 
 float anisotropyFor(int level, float maxAniso)
 {

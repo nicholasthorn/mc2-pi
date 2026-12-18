@@ -8,6 +8,8 @@
 
 #define PREC highp
 
+#include <include/grade.hglsl>
+
 in PREC vec2 Texcoord;
 in PREC float FogValue;
 
@@ -76,5 +78,5 @@ void main(void)
 
     if(fog_color.x>0.0 || fog_color.y>0.0 || fog_color.z>0.0 || fog_color.w>0.0)
         d = mix(vec3(0.5), d, FogValue);
-    FragColor = vec4(d, 1.0);
+    FragColor = vec4(grade(d), 1.0);
 }

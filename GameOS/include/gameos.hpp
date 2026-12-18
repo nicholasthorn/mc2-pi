@@ -2073,6 +2073,9 @@ bool __stdcall gos_HasDesktopWindow();
 // Waiting for the display between frames. MC2_VSYNC=0 keeps it off whatever is
 // asked (gos_VSyncForcedOff); a headset leaves it on. May be set before the window exists.
 void __stdcall gos_SetVSync( bool on );
+// Draws from now on are of the world (on) or the interface (off): ScreenBrightness
+// and ScreenGamma (render_options.h) apply to the world's only.
+void __stdcall gos_SetSceneDraws( bool on );
 bool __stdcall gos_VSyncForcedOff();
 // Phones and tablets: the game resolution of the screen's shape, which a
 // mission should run at; false elsewhere (and before the window exists).

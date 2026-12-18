@@ -94,6 +94,14 @@ const Options& current();
 void setCurrent(const Options& o);
 uint32_t generation();
 
+// ScreenBrightness and ScreenGamma for one draw of the world, as
+// shaders/include/grade.hglsl takes them: x the brightness as a scale of the
+// gamma-encoded colour (2^(stops / 2.2)), y 1 / gamma, z how the draw meets
+// the frame. (1, 1, 0, 0) changes nothing.
+enum class GradeBlend { Over = 0, Multiply = 1, Add = 2 };
+struct Grade { float x = 1.0f, y = 1.0f, z = 0.0f, w = 0.0f; };
+Grade sceneGrade(const Options& o, GradeBlend blend);
+
 // Anisotropy for a level 0..4, as GL takes it (1 = off), limited to what the
 // GPU allows (maxAniso <= 1: none).
 float anisotropyFor(int level, float maxAniso);

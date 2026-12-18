@@ -5,6 +5,7 @@
 #define PREC highp
 
 #include <include/lighting.hglsl>
+#include <include/grade.hglsl>
 
 // x: the shape's alpha (it fades); y: 1 for a HUD element (the compass), at full
 // light and out of the fog, as the CPU path draws it
@@ -66,6 +67,6 @@ void main(void)
         }
     }
 
-	FragColor = vec4(c.xyz, c.a * mesh_params_.x);
+	FragColor = vec4(grade(c.xyz), c.a * mesh_params_.x);
 }
 

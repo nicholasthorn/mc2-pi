@@ -1160,6 +1160,8 @@ void MC_TextureManager::renderTerrainSplat (void)
 // then draws all alpha with isTerrain set.
 void MC_TextureManager::renderLists (void)
 {
+	// the world, to which ScreenBrightness and ScreenGamma apply; not the interface
+	gos_SetSceneDraws( true );
 	if (Environment.Renderer == 3)
 	{
 		gos_SetRenderState( gos_State_AlphaMode, gos_Alpha_OneZero);
@@ -1922,6 +1924,7 @@ void MC_TextureManager::renderLists (void)
 	gos_SetRenderState( gos_State_ZCompare, 1 );
 
 	meshesRecorded_ = true;
+	gos_SetSceneDraws( false );
 }
 
 DWORD MC_TextureManager::update (void)

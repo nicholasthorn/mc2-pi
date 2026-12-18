@@ -109,3 +109,22 @@ TEST_CASE("an option applied at the next mission says so") {
 }
 
 }  // TEST_SUITE
+
+TEST_SUITE("RenderOptions") {
+
+TEST_CASE("the scene grade: neutral changes nothing, a stop is 2^(1/2.2) of the encoded colour") {
+    ro::Options o;
+    const ro::Grade none = ro::sceneGrade(o, ro::GradeBlend::Add);
+    CHECK(none.x == 1.0f);
+    CHECK(none.y == 1.0f);
+    CHECK(none.z == 0.0f);
+    o.screenBrightness = 1.0f;
+    o.screenGamma = 1.25f;
+    const ro::Grade g = ro::sceneGrade(o, ro::GradeBlend::Multiply);
+    CHECK(g.x == doctest::Approx(1.3703f).epsilon(0.001));
+    CHECK(g.y == doctest::Approx(0.8f));
+    CHECK(g.z == 1.0f);
+    CHECK(ro::sceneGrade(o, ro::GradeBlend::Add).z == 2.0f);
+}
+
+}  // TEST_SUITE
