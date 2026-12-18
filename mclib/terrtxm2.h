@@ -45,6 +45,21 @@ typedef struct _ColorMapRAM
 	MemoryPtr 	ourRAM;
 } ColorMapRAM;
 
+//------------------------------------------------------
+// A map's ground materials (a mod's, beside its colour map; see
+// TerrainColorMap::init): weights across the map and four tiling
+// textures, drawn in place of the detail texture.
+struct TerrainSplat
+{
+	static constexpr float DEFAULT_TILING = 160.0f;
+
+	DWORD	weights = 0xffffffff;		//texture node: RGBA, one material a channel
+	DWORD	layers = 0xffffffff;		//texture node: the four materials, 2 x 2
+	float	tiling = DEFAULT_TILING;	//material repeats across the map
+	float	strength = 1.0f;			//0 draws nothing, 1 the materials in full
+	bool on (void) const { return weights != 0xffffffff && layers != 0xffffffff; }
+};
+
 class TerrainColorMap
 {
 	//Data Members
@@ -63,6 +78,7 @@ class TerrainColorMap
 		MemoryPtr				detailTextureRAM;
 		DWORD					detailTextureNodeIndex;
 		float					detailTextureTilingFactor;
+		TerrainSplat			splat;
 		
 		MemoryPtr				waterTextureRAM;
 		DWORD					waterTextureNodeIndex;
@@ -107,6 +123,11 @@ class TerrainColorMap
 		void getColorMapData (MemoryPtr ourRAM, long index, long width);
 				
 		DWORD getTextureHandle (VertexPtr vMin, VertexPtr vMax, TerrainUVData *uvData);
+
+		const TerrainSplat &getSplat (void) const
+		{
+			return splat;
+		}
 
 		DWORD getDetailHandle (void)
 		{

@@ -172,8 +172,10 @@ TEST_SUITE("GltfMesh")
 		CHECK(p.indices == std::vector<uint32_t> { 0, 1, 2, 2, 1, 3 });
 		checkVec(p.vertices[3].normal, 0, 0, 1);
 		CHECK(p.vertices[3].uv[0] == doctest::Approx(0.25f));
-		CHECK(p.vertices[3].uv[1] == doctest::Approx(0.25f));	// 1 - v
-		CHECK(p.vertices[2].uv[1] == doctest::Approx(0.0f));
+		// glTF's v runs down from the image's top, as the engine's does (tgl.cpp
+		// turns 3ds Max's upward v of the stock models): kept as it is
+		CHECK(p.vertices[3].uv[1] == doctest::Approx(0.75f));
+		CHECK(p.vertices[2].uv[1] == doctest::Approx(1.0f));
 		CHECK(p.vertices[0].argb == 0xffff0000u);
 		CHECK(p.vertices[1].argb == 0xff00ff00u);
 		CHECK(p.vertices[3].argb == 0xff336699u);	// alpha left out
