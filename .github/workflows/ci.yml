@@ -115,11 +115,9 @@ jobs:
           else
             range="HEAD~1..HEAD"
           fi
-          files=$(git diff --name-only --diff-filter=AMR "$range" -- \
-                  'code/*.cpp' 'mclib/*.cpp' 'GameOS/*.cpp' 'gui/*.cpp' | tr '\n' ' ')
-          headers=$(git diff --name-only --diff-filter=AMR "$range" -- \
-                  'code/*.h' 'mclib/*.h' 'GameOS/*.h' 'gui/*.h' \
-                  'code/*.hpp' 'mclib/*.hpp' 'GameOS/*.hpp' 'gui/*.hpp' | tr '\n' ' ')
+          changed=$(git diff --name-only --diff-filter=AMR "$range" -- code mclib GameOS gui)
+          files=$(echo "$changed" | grep -E '\.cpp$' | tr '\n' ' ' || true)
+          headers=$(echo "$changed" | grep -E '\.(h|hpp)$' | tr '\n' ' ' || true)
           echo "files=$files" >> "$GITHUB_OUTPUT"
           echo "headers=$headers" >> "$GITHUB_OUTPUT"
           echo "any=${files}${headers}" >> "$GITHUB_OUTPUT"
@@ -146,7 +144,7 @@ jobs:
             echo "headers checked through $(echo "$incl" | head -n 1 | sed 's/^# //')"
             FILES="$FILES $(echo "$incl" | tail -n +2 | tr '\n' ' ')"
           fi
-          if [ -z "$(echo $FILES)" ]; then
+          if [ -z "${FILES// }" ]; then   # blank: no --files would check the whole tree
             echo "no compiled file includes the changed headers: nothing to check"
             exit 0
           fi
