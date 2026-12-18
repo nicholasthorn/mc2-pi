@@ -368,6 +368,10 @@ void TG_MultiShape::destroy (void)
 	listOfShapes = NULL;	
 
 	numTG_Shapes = 0;
+
+	delete drawnModel;
+	drawnModel = nullptr;
+	drawnFrom = nullptr;
 }	
 
 //-------------------------------------------------------------------------------
@@ -1260,6 +1264,11 @@ __int64 MCTimePerShapeTransform		= 0;
 
 long TG_MultiShape::TransformMultiShape (const glm::vec3 &pos, const glm::quat &rot)
 {
+    // a mod's model drawn in this shape's place goes where it goes; this one
+    // is still transformed, as the game measures and picks it
+    if (TG_MultiShape* model = DrawnModel())
+        model->TransformMultiShape(pos, rot);
+
     //Profile T&L so I can break out GameLogic from T&L
 #ifdef LAB_ONLY
     __int64 x;
@@ -1643,7 +1652,7 @@ long TG_MultiShape::TransformMultiShape (const glm::vec3 &pos, const glm::quat &
 
         listOfShapes[i].node->MultiTransformShape(&shapeToClip,&backFacePoint,listOfShapes[i].parentNode,isHudElement,alphaValue,isClamped,isMarker);
 
-        if (useShadows && d_useShadows)
+        if (useShadows && d_useShadows && !drawnModel)   // else the model casts it
         {
             listOfShapes[i].node->MultiTransformShadows(&pos, &(listOfShapes[i].shapeToWorld),yawRotation);
         }
@@ -1671,6 +1680,12 @@ long TG_MultiShape::TransformMultiShape (const glm::vec3 &pos, const glm::quat &
 //gos_DrawTriangle.
 void TG_MultiShape::Render (bool refreshTextures, float forceZ)
 {
+	if (TG_MultiShape* model = DrawnModel())
+	{
+		model->Render(refreshTextures,forceZ);
+		return;
+	}
+
 	// on the mesh list since this game step's first pass
 	const bool meshesRecorded = mcTextureManager->meshesRecorded() && TG_Shape::onMeshList(forceZ, isHudElement);
 
@@ -1702,6 +1717,12 @@ void TG_MultiShape::Render (bool refreshTextures, float forceZ)
 //gos_DrawTriangle.
 void TG_MultiShape::RenderShadows (bool refreshTextures)
 {
+	if (TG_MultiShape* model = DrawnModel())
+	{
+		model->RenderShadows(refreshTextures);
+		return;
+	}
+
 	long start = 0;
 	for (long i=0;i<numTG_Shapes;i++)
 	{

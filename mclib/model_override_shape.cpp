@@ -235,7 +235,7 @@ void ModelOverrideShapes::load (std::string_view shapeName, bool isTree)
 		return;
 
 	const gltf::UpAxis axis = record->upAxisY ? gltf::UpAxis::y : gltf::UpAxis::legacy;
-	auto read = [&](std::string_view path, Model& into) {
+	auto read = [&](std::string_view path, ModelOverride& into) {
 		const std::optional<std::vector<uint8_t>> bytes = readFile(path);
 		std::string error;
 		if (!bytes)
@@ -254,7 +254,7 @@ void ModelOverrideShapes::load (std::string_view shapeName, bool isTree)
 				// each texture's file, found once for every instance
 				for (int i = 0; i < into.shape->GetNumTextures(); i++)
 				{
-					Texture texture;
+					ModelOverride::Texture texture;
 					char txmName[256];
 					if (into.shape->GetTextureName(i, txmName, sizeof(txmName)) == 0 && strcmp(txmName, "NULLTXM") != 0)
 					{
@@ -298,59 +298,97 @@ void ModelOverrideShapes::refuse (std::string_view shapeName, std::string_view w
 //-------------------------------------------------------------------------------
 void ModelOverrideShapes::setLightRGBs (uint32_t hotPink, uint32_t hotGreen, uint32_t hotYellow)
 {
-	for (Model* model : { &intact, &wreck })
+	for (ModelOverride* model : { &intact, &wreck })
 		if (model->shape)
 			model->shape->SetLightRGBs(hotPink, hotGreen, hotYellow);
 }
 
 //-------------------------------------------------------------------------------
-TG_MultiShape* ModelOverrideShapes::create (bool destroyed) const
+TG_MultiShape* ModelOverride::create (void) const
 {
-	const Model& model = destroyed ? wreck : intact;
-	if (!model.shape)
+	if (!shape)
 		return nullptr;
-	TG_MultiShape* shape = model.shape->CreateFrom();
+	TG_MultiShape* instance = shape->CreateFrom();
 
 	// loaded for each instance, as the stock shapes' are (BldgAppearance::init)
-	for (size_t i = 0; i < model.textures.size(); i++)
+	for (size_t i = 0; i < textures.size(); i++)
 	{
-		const Texture& texture = model.textures[i];
+		const Texture& texture = textures[i];
 		DWORD handle = 0xffffffff;
 		if (!texture.path.empty())
 		{
 			handle = mcTextureManager->loadTexture(texture.path.c_str(), texture.alpha ? gos_Texture_Alpha : gos_Texture_Solid,
 				gosHint_DisableMipmap | gosHint_DontShrink);
-			shape->SetTextureAlpha(static_cast<DWORD>(i), texture.alpha);
+			instance->SetTextureAlpha(static_cast<DWORD>(i), texture.alpha);
 		}
-		shape->SetTextureHandle(static_cast<DWORD>(i), handle);
+		instance->SetTextureHandle(static_cast<DWORD>(i), handle);
 	}
-	return shape;
+	return instance;
 }
 
 //-------------------------------------------------------------------------------
-void ModelOverrideShapes::restate (TG_MultiShape*& shape, bool wrecked, bool stockHasWreck) const
+void ModelOverrideShapes::attach (TG_TypeMultiShape* const* intactTypes, int count, TG_TypeMultiShape* stockWreck) const
 {
-	// a wreck the stock object lacks and the mod gives none: the model stays
-	if (!present() || (wrecked && !stockHasWreck && !wreck.shape))
+	if (!intact.present())
 		return;
-	delete shape;
-	shape = create(wrecked);
+	for (int i = 0; i < count; i++)
+	{
+		if (intactTypes[i])
+		{
+			intactTypes[i]->drawnAs = &intact;
+			intactTypes[i]->drawnAsWrecked = (!stockWreck && wreck.present()) ? &wreck : nullptr;
+		}
+	}
+	if (stockWreck)
+		stockWreck->drawnAs = wreck.present() ? &wreck : nullptr;
 }
 
 //-------------------------------------------------------------------------------
-void ModelOverrideShapes::follow (TG_MultiShape* model, const TG_MultiShape& stock, bool recalcShadows,
-	const glm::vec3& pos, const glm::quat& rot)
+// The mod's model this instance draws in its place, if any (drawnAs).
+const ModelOverride* TG_MultiShape::WantedModel (void) const
 {
-	model->CopyDrawState(stock);
-	model->SetUseShadow(true);
-	model->SetRecalcShadows(recalcShadows);
-	model->TransformMultiShape(pos, rot);
+	if (!myMultiType)
+		return nullptr;
+	const ModelOverride* want = (wrecked && myMultiType->drawnAsWrecked) ? myMultiType->drawnAsWrecked : myMultiType->drawnAs;
+	return (want && want->present()) ? want : nullptr;
+}
+
+bool TG_MultiShape::HasModel (void) const
+{
+	return WantedModel() != nullptr;
+}
+
+//-------------------------------------------------------------------------------
+// The instance of that model, made the first time it is wanted and again when
+// another is (a wreck), with this shape's draw state; it casts the shadow,
+// in place of any shadow shape too.
+TG_MultiShape* TG_MultiShape::DrawnModel (void)
+{
+	const ModelOverride* want = WantedModel();
+	if (want != drawnFrom)
+	{
+		// Made between SetLightList and a transform: a new TG_Shape clears
+		// the shared light list (TG_Shape::init), which the transform reads.
+		TG_LightPtr* const lights = TG_Shape::s_listOfLights;
+		const DWORD numLights = TG_Shape::s_numLights;
+		delete drawnModel;
+		drawnModel = want ? want->create() : nullptr;
+		drawnFrom = want;
+		TG_Shape::s_listOfLights = lights;
+		TG_Shape::s_numLights = numLights;
+	}
+	if (drawnModel)
+	{
+		drawnModel->CopyDrawState(*this);
+		drawnModel->d_useShadows = true;
+	}
+	return drawnModel;
 }
 
 //-------------------------------------------------------------------------------
 void ModelOverrideShapes::destroy (void)
 {
-	for (Model* model : { &intact, &wreck })
+	for (ModelOverride* model : { &intact, &wreck })
 	{
 		delete model->shape;
 		model->shape = nullptr;

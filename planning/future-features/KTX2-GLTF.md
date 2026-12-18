@@ -223,13 +223,21 @@ matrix applied:
   vertices): the flat renderer transforms vertices on the CPU from fixed pools.
 
 **Drawing.** The stock shape stays what the game measures, selects, marks
-passable and hits. The override is a second shape, moved and drawn in its
-place (`mclib/model_override_shape.*`, hooks in `bdactor.cpp`): it takes the
-stock shape's highlight, fog, lights-out and shadow settings each frame, and
-casts the shadow. A model that fails to load is logged and the stock one
+passable and hits. The override is attached to the stock shape types
+(`TG_TypeMultiShape::drawnAs`, set by `ModelOverrideShapes::attach` in
+`mclib/model_override_shape.*`): every level of detail of the intact shape
+points at the model, and the stock wreck at the mod's wreck. Each instance of
+those types (`TG_MultiShape`) makes the model's instance the first time it is
+transformed or drawn, so the copies the game makes only to measure never get
+one; it then moves, draws and shadows the model in its own place, giving it
+its highlight, fog, lights-out and fade settings. Where the stock object has
+no wreck, the building or tree says each frame whether it is wrecked
+(`SetWrecked`), and the mod's wreck is drawn then. A shadow shape gives way to
+the model's shadow. A model that fails to load is logged and the stock one
 drawn. Animated buildings (a rotating node or animation data) keep the stock
 model, with a log line; gates, turrets and the other appearance types are not
-hooked. The modders' guide is `MOD-MODELS.md`.
+set up, though another appearance with still shapes would need only `load`
+and `attach`. The modders' guide is `MOD-MODELS.md`.
 
 **The decision.** This is a reader for untrusted files, changes to
 `bdactor.cpp`, and a fuzz target, for which no finished content exists yet.
