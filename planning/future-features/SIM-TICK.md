@@ -1,9 +1,9 @@
 # A fixed 30 Hz simulation tick, and game speed
 
-Status: spec, nothing built (2026-12-18). Item 15 of `REMASTER-ALIGNMENT.md`:
+Status: spec, nothing built (2026-12-18); its one question is decided (end). Item 15 of `REMASTER-ALIGNMENT.md`:
 "Fixed 30 Hz simulation tick with 0.25x to 4x speed. We already have a fixed
 step for `-bench`, the VR path worker and multiplayer's game step; all three
-must keep working on it." One open question for the user, at the end.
+must keep working on it."
 
 ## Why
 
@@ -168,17 +168,11 @@ TGL pools, picking, the mesh list); both parts have to keep to it.
   bench, a click and a held key in VR, and the speed button by ray. On a Pi:
   a big battle at 1x and 4x.
 
-## Open question
+## Decided
 
-**Flat play before step 3.** After step 1 the camera and the interface still
-update every frame, but units move in 30 Hz steps until step 3 draws them
-between ticks: on a 60 Hz or faster screen their motion looks less smooth than
-today. Either:
-
-- **(recommended) wait:** step 1 turns the tick on for VR, `-bench` and
-  `-deterministic` only; flat play keeps today's single pass (`tickMode` off)
-  until step 3, then switches. Nothing looks worse at any point; the old pass
-  stays for two more PRs.
-- **switch now:** every path ticks from step 1, which makes flat play
-  frame-rate independent at once, but units look less smooth on fast screens
-  until step 3 lands.
+**Flat play waits for step 3** (the user, 2026-12-18). Step 1 turns the tick on
+for VR, `-bench` and `-deterministic` only; flat play keeps today's single pass
+(`tickMode` off) until step 3 draws units between ticks, then switches. Nothing
+looks worse at any point; the old pass stays until then. The other choice was
+to tick everywhere from step 1, with units on fast screens moving in 30 Hz
+steps until step 3.

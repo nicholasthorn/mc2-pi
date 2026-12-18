@@ -12,5 +12,5 @@ and run sound and menus at game speed. It records today's three clocks
 (flat frame step with wall-clock mission time, `-bench`'s fixed step, VR's
 30 Hz step with variable length), how the path worker and multiplayer fit,
 and what changes for players (below 10 fps the game slows; ABL timers and
-mission time agree). One question for the user: whether flat play waits for
-step 3 before it ticks (recommended) or switches with step 1. Docs only.
+mission time agree). The user decided that flat play waits for step 3 before it
+ticks. Docs only.
