@@ -34,11 +34,22 @@ as `<start>-killed.log`, but nothing in it says where the game was stuck, and
 4. **Not counted:** time in the background on Android (the main thread waits
    in SDL there on purpose), and a run under a debugger (Windows
    `IsDebuggerPresent`, Linux and Android a tracer in `/proc/self/status`),
-   where a breakpoint stops the main thread.
+   where a breakpoint stops the main thread. Asked when a stall begins, so a
+   debugger attached later counts too.
 
 Every run gets it, automated ones too: a smoke run that hangs then prints
 where, before the script's timeout kills it. A `STALL:` line does not fail a
 smoke run (a slow load under llvmpipe is no error).
+
+## A known risk
+
+The stack is written from a signal handler on the main thread, with the
+unwinder, as the crash handler does. If the main thread is stalled inside
+the dynamic loader or while an exception unwinds, both of which hold locks
+the unwinder takes, the handler can wait on them for good, and a stall that
+would have ended does not. The crash handler accepts the same risk with a
+dying process; here it is accepted because such a stall is rare and the
+stack is the point of the feature. `MC2_STALL_SECONDS=0` turns it off.
 
 ## Pure logic, tested
 

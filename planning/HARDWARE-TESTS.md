@@ -1016,6 +1016,10 @@ main loop, recovered and killed.
       With `MC2_STALL_TEST=120`, close the app from the system menu during
       the stall: the next start keeps `crashes/<start>-hung.log`, or nothing
       if the system's close is taken as a background end (note which).
+- [ ] **Quest, the headset taken off** for a minute in a mission, then put
+      back on: no STALL line in `mc2.log` (the app is in the background
+      while the headset sleeps). If there is one, the sleep needs to count
+      as background.
 - [ ] **Desktop, a debugger:** the same run under gdb or Visual Studio,
       stopped at a breakpoint for longer than the limit, writes no STALL
       line.

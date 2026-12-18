@@ -39,7 +39,7 @@ void gos_LogFileCatchCrashes();
 // The stall watchdog (STALL-DUMP.md): a thread that, when the main loop has
 // not beaten for MC2_STALL_SECONDS (20; 0 off), logs it and where the main
 // thread is (Windows: a minidump of every thread), and when it is over. Not
-// under a debugger. Start after gos_LogFileCatchCrashes, from the main thread;
+// while a debugger is attached. Start after gos_LogFileCatchCrashes, from the main thread;
 // beat once a pass of the main loop.
 void gos_StallWatchStart();
 void gos_StallWatchBeat();

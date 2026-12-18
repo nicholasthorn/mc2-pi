@@ -617,15 +617,20 @@ static void stall_loop(double limit)
     stall_watch::Watch watch(limit);
     const auto start = std::chrono::steady_clock::now();
     std::unique_lock<std::mutex> lock(g_stall_mutex);
+    bool quiet = false;     // this stall is a debugger's breakpoint: neither line
     while(!g_stall_wake.wait_for(lock, std::chrono::seconds(1), [] { return g_stall_stop; })) {
         const double now = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
         const stall_watch::Event event = watch.check(g_beats.load(std::memory_order_relaxed), now,
                 gos_IsInBackground());
         if(event == stall_watch::Event::stalled) {
+            // asked now, not at start: a debugger can be attached at any time
+            quiet = under_debugger();
+            if(quiet)
+                continue;
             const std::string line = log_file::stallLine(static_cast<long>(limit));
             fd_write(g_error_fd, line.data(), static_cast<unsigned>(line.size()));
             report_stall_stack();
-        } else if(event == stall_watch::Event::over) {
+        } else if(event == stall_watch::Event::over && !quiet) {
             const std::string line = log_file::stallOverLine(watch.stalledSeconds());
             fd_write(g_error_fd, line.data(), static_cast<unsigned>(line.size()));
         }
@@ -646,7 +651,7 @@ static void stop_stall_watch()
 void gos_StallWatchStart()
 {
     const double limit = stall_watch::limitFrom(mc2::gate::str<"MC2_STALL_SECONDS">());
-    if(limit <= 0.0 || g_stall_thread.joinable() || under_debugger())
+    if(limit <= 0.0 || g_stall_thread.joinable())
         return;
     prepare_stall_report();
     g_stall_thread = std::thread(stall_loop, limit);
