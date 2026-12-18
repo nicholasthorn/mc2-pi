@@ -1143,38 +1143,13 @@ void Mission::setSimSpeed (float speed)
 		MC2_LOG(Sim, Info, "[SIM-SPEED] {}x (was {}x)", static_cast<double>(simSpeed()), static_cast<double>(was));
 }
 
-bool Mission::simTickOn (void)
-{
-	// flat play at 1x keeps the single pass until step 3 draws units
-	// between ticks
-	return gos_SimTickOn() || (simSpeed() != 1.0f);
-}
-
 long Mission::update (void)
 {
 	if (!active)
 		return scenarioResult;
 
-	// Flat play at 1x: one pass a frame, as before the tick (SIM-TICK.md:
-	// step 3 switches it once units are drawn between ticks)
-	static bool simTickWasOn = false;
-	if (!simTickOn())
-	{
-		simTickWasOn = false;
-		return updatePass(false, true, true) ? terminationResult : scenarioResult;
-	}
-
-	// VR, -bench, -deterministic and other speeds than 1x: the frame part
-	// once, the sim part once per 1/30 s tick due. Coming from the single
-	// pass (a new speed, or a headset session back), the clock banks nothing
-	// from before, and at most a tick from the frame that switched.
-	if (!simTickWasOn && (simTickFresh == 0))
-	{
-		simTickClock.reset();
-		simTickFresh = 1;
-	}
-	simTickWasOn = true;
-
+	// The frame part once, the sim part once per 1/30 s tick due, and units
+	// drawn between the last two ticks (SIM-TICK.md)
 	int due;
 	if (simTickFresh == 2)
 	{
@@ -1196,6 +1171,9 @@ long Mission::update (void)
 			speed /= forcedFrameRate;
 		due = simTickClock.advance(seconds, speed);
 	}
+	// units are drawn this far from the tick before last to the last, the
+	// part of a tick banked (the remaster's alpha): at most a tick behind
+	mc2::sim::drawReplaySetAlpha(static_cast<float>(simTickClock.alpha()));
 
 	struct Host
 	{

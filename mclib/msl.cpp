@@ -58,6 +58,8 @@
 #include "math/mc2_xform.h"
 #include "draw_replay.h"
 #include "draw_replay_log.h"
+#include "draw_blend.h"
+#include <unordered_map>
 using namespace Microsoft::Xna::Arm;
 
 //-------------------------------------------------------------------------------
@@ -96,6 +98,53 @@ namespace
 
 	mc2::sim::DrawReplayLog<ReplayTransform> drawReplayLog;
 
+	// Drawing between ticks (draw_blend.h): each shape's pose on the tick
+	// before the last, and the alpha to draw at (below 0: no blend)
+	std::unordered_map<const TG_MultiShape*, mc2::sim::BlendPose> drawPrevPoses;
+	float drawBlendAlpha = -1.0f;
+
+	// Where a shape is drawn this frame: the offset that takes its tick pose
+	// to its blended one, and the blended place (for its shadow)
+	struct DrawBlend
+	{
+		glm::mat4 offset;
+		glm::vec3 pos;
+		float yaw;
+	};
+
+	bool drawBlendFor (const TG_MultiShape* shape, const glm::vec3& pos, const glm::quat& rot, DrawBlend& blend)
+	{
+		if (drawBlendAlpha < 0.0f)
+			return false;
+		const auto prev = drawPrevPoses.find(shape);
+		if (prev == drawPrevPoses.end())
+			return false;
+		mc2::sim::BlendPose now;
+		if (!mc2::sim::blendPose(prev->second, {pos, rot}, drawBlendAlpha, now))
+			return false;
+		glm::mat4 tickOrigin;
+		mc2::math::buildRotation(tickOrigin, rot);
+		mc2::math::buildTranslation(tickOrigin, pos);
+		glm::mat4 drawOrigin;
+		mc2::math::buildRotation(drawOrigin, now.rot);
+		mc2::math::buildTranslation(drawOrigin, now.pos);
+		blend.offset = mc2::math::multiplyAffine(glm::inverse(tickOrigin), drawOrigin);
+		blend.pos = now.pos;
+		blend.yaw = mc2::math::eulerFromQuat(now.rot).yaw;
+		return true;
+	}
+
+	// a mod's model drawn in a shape's place is drawn where the shape is
+	const DrawBlend* drawBlendOuter = nullptr;
+	struct DrawBlendScope
+	{
+		const DrawBlend* was;
+		explicit DrawBlendScope (const DrawBlend* blend) : was(drawBlendOuter) { drawBlendOuter = blend; }
+		~DrawBlendScope () { drawBlendOuter = was; }
+		DrawBlendScope (const DrawBlendScope&) = delete;
+		DrawBlendScope& operator= (const DrawBlendScope&) = delete;
+	};
+
 	TG_LightPtr replayLight (TG_LightPtr* lights, DWORD numLights, DWORD index)
 	{
 		return (lights && (index < numLights)) ? lights[index] : nullptr;
@@ -130,6 +179,7 @@ namespace
 
 	void drawReplayForget (TG_MultiShape* shape)
 	{
+		drawPrevPoses.erase(shape);
 		if (drawReplayLog.size())
 			drawReplayLog.forget([shape](const ReplayTransform& t) { return t.shape == shape; });
 	}
@@ -153,6 +203,9 @@ void mc2::sim::drawReplayNoteTriangle (uint32_t nodeId, uint32_t flags)
 
 void mc2::sim::drawReplayBegin (long turn)
 {
+	// the last tick's poses are what this one blends from
+	drawPrevPoses.clear();
+	drawReplayLog.forEachTransform([] (const ReplayTransform& t) { drawPrevPoses[t.shape] = {t.pos, t.rot}; });
 	drawReplayLog.begin(turn);
 	drawReplaySync();
 }
@@ -165,8 +218,14 @@ void mc2::sim::drawReplayEnd (void)
 
 void mc2::sim::drawReplayClear (void)
 {
+	drawPrevPoses.clear();
 	drawReplayLog.clear();
 	drawReplaySync();
+}
+
+void mc2::sim::drawReplaySetAlpha (float alpha)
+{
+	drawBlendAlpha = alpha;
 }
 
 bool mc2::sim::drawReplayRun (long turn)
@@ -282,6 +341,7 @@ TG_MultiShapePtr TG_TypeMultiShape::CreateFrom (void)
 		newShape->listOfShapes[i].currentAnimation = NULL;
 		newShape->listOfShapes[i].shapeToWorld = glm::mat4(1.0f);
 		newShape->listOfShapes[i].worldToShape = glm::mat4(1.0f);
+		newShape->listOfShapes[i].drawToWorld = glm::mat4(1.0f);
 		newShape->listOfShapes[i].calcedThisFrame = -1;
 		newShape->listOfShapes[i].processMe = true;
 		newShape->listOfShapes[i].baseRotation.w = 1.0f;
@@ -1415,6 +1475,14 @@ long TG_MultiShape::TransformMultiShape (const glm::vec3 &pos, const glm::quat &
     drawReplayNoteTransform(this, pos, rot);
     DrawReplayInside inside;
 
+    // drawn between ticks (draw_blend.h): the nodes' matrices stay the
+    // game's, their drawn copies take the blend
+    DrawBlend ownBlend;
+    const DrawBlend* blend = drawBlendOuter;
+    if (!blend && drawBlendFor(this, pos, rot, ownBlend))
+        blend = &ownBlend;
+    DrawBlendScope blendScope(blend);
+
     // a mod's model drawn in this shape's place goes where it goes; this one
     // is still transformed, as the game measures and picks it
     if (TG_MultiShape* model = DrawnModel())
@@ -1792,8 +1860,17 @@ long TG_MultiShape::TransformMultiShape (const glm::vec3 &pos, const glm::quat &
             }
         }
 
-        shapeToClip = mc2::math::multiplyAffineFull(listOfShapes[i].shapeToWorld, TG_Shape::s_worldToClip);
-        backFacePoint = mc2::math::transformPoint(camPosition, listOfShapes[i].worldToShape);
+        if (blend)
+        {
+            listOfShapes[i].drawToWorld = mc2::math::multiplyAffine(listOfShapes[i].shapeToWorld, blend->offset);
+            backFacePoint = mc2::math::transformPoint(camPosition, glm::inverse(listOfShapes[i].drawToWorld));
+        }
+        else
+        {
+            listOfShapes[i].drawToWorld = listOfShapes[i].shapeToWorld;
+            backFacePoint = mc2::math::transformPoint(camPosition, listOfShapes[i].worldToShape);
+        }
+        shapeToClip = mc2::math::multiplyAffineFull(listOfShapes[i].drawToWorld, TG_Shape::s_worldToClip);
 
 #ifdef LAB_ONLY
         x=GetCycles()-x;
@@ -1805,7 +1882,7 @@ long TG_MultiShape::TransformMultiShape (const glm::vec3 &pos, const glm::quat &
 
         if (useShadows && d_useShadows && !drawnModel)   // else the model casts it
         {
-            listOfShapes[i].node->MultiTransformShadows(&pos, &(listOfShapes[i].shapeToWorld),yawRotation);
+            listOfShapes[i].node->MultiTransformShadows(blend ? &blend->pos : &pos, &(listOfShapes[i].drawToWorld), blend ? blend->yaw : yawRotation);
         }
 
 #ifdef LAB_ONLY
@@ -1856,9 +1933,10 @@ void TG_MultiShape::Render (bool refreshTextures, float forceZ)
 			}
 
 			glm::mat4  shapeToClip;
-			shapeToClip = mc2::math::multiplyAffineFull(listOfShapes[i].shapeToWorld, TG_Shape::s_worldToClip);
+			// where TransformMultiShape put it (drawn between ticks)
+			shapeToClip = mc2::math::multiplyAffineFull(listOfShapes[i].drawToWorld, TG_Shape::s_worldToClip);
 		
-			listOfShapes[i].node->Render(forceZ,isHudElement,alphaValue,isClamped, &shapeToClip, &listOfShapes[i].shapeToWorld, isMarker);
+			listOfShapes[i].node->Render(forceZ,isHudElement,alphaValue,isClamped, &shapeToClip, &listOfShapes[i].drawToWorld, isMarker);
 		}
 	}
 }	

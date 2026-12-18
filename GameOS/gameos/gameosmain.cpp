@@ -141,15 +141,9 @@ void __stdcall gos_BenchScreenshot(const char* name)
         g_bench_shot = name;
 }
 
-// The fixed tick (gos_SimTickOn): the seconds this game step stands for, and
-// the ticks it ran
+// The fixed tick: the seconds this game step stands for, and the ticks it ran
 static double g_sim_frame_seconds = 0.0;
 static uint32_t g_frame_ticks = 0;
-
-bool __stdcall gos_SimTickOn()
-{
-    return g_fixed_step || gos_xr::active();
-}
 
 double __stdcall gos_GetSimFrameSeconds()
 {

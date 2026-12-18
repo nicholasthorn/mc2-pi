@@ -353,6 +353,7 @@ typedef struct _TG_ShapeRec
 	glm::mat4		localShapeToWorld;		//Matrix to transform this TG_Shape.
 	glm::mat4		shapeToWorld;			//Matrix to transform this TG_Shape.
 	glm::mat4		worldToShape;			//Inverse of above Matrix.
+	glm::mat4		drawToWorld;			//Where it is drawn: shapeToWorld, blended between ticks (draw_blend.h)
 	int32_t                     calcedThisFrame;		//Turn number this matrix is current for.
 	bool						processMe;				//Flag indicating if I should transform/draw this.  Used for arms off.
 	TG_AnimationPtr				currentAnimation;		//Animation data being applied to this shape.  OK if NULL

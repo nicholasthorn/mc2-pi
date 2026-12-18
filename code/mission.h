@@ -300,9 +300,6 @@ class Mission
 		static void resetSimSpeed (void);
 		static float simSpeed (void);
 		static void setSimSpeed (float speed);
-		// The fixed tick runs this frame: VR, -bench, -deterministic, and
-		// any speed but 1x (flat play at 1x keeps the single pass)
-		static bool simTickOn (void);
 		
 		void destroy (bool initLogistics = true);
 

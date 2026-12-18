@@ -19,4 +19,9 @@ void drawReplayEnd();
 bool drawReplayRun(long turn);
 void drawReplayClear();
 
+// Drawing between ticks (draw_blend.h, SIM-TICK.md step 3b): shapes drawn
+// from now on are drawn at this alpha between the last two ticks; below 0,
+// at the last tick
+void drawReplaySetAlpha(float alpha);
+
 } // namespace mc2::sim

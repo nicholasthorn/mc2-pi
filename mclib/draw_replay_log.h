@@ -88,6 +88,17 @@ public:
 
     bool validFor(long turn) const { return valid_ && (turn == turn_); }
 
+    // The recorded transforms, in order (the poses the next tick blends from)
+    template <class Fn>
+    void forEachTransform(Fn fn) const
+    {
+        for (const Entry& e : entries_)
+        {
+            if (!e.triangle)
+                fn(e.transform);
+        }
+    }
+
     std::size_t size() const { return entries_.size(); }
 
     template <class OnTransform, class OnTriangle>

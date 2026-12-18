@@ -110,6 +110,19 @@ TEST_CASE("draw replay: a shape destroyed after the tick is dropped")
     CHECK(replayed(log) == "t3/3 T2@2 ");
 }
 
+TEST_CASE("draw replay: the recorded transforms can be walked")
+{
+    Log log;
+    log.begin(1);
+    log.noteTransform({1, 1});
+    log.noteTriangle(7, 7);
+    log.noteTransform({2, 2});
+    log.end();
+    std::string out;
+    log.forEachTransform([&](const Call& c) { out += std::to_string(c.shape); });
+    CHECK(out == "12");
+}
+
 TEST_CASE("draw replay: only on the turn it was recorded in")
 {
     Log log;
