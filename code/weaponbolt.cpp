@@ -548,14 +548,14 @@ long WeaponBolt::update (void)
 		//-------------------------------------------------------------------
 		// MissileModels: a missile's smoke trail drawn as its salvo's rockets.
 		// Render-only: nothing here feeds back into the game.
-		drawsRockets = gosEffect && !((WeaponBoltTypePtr)getObjectType())->isBeam &&
+		drawsRockets = gosEffect && !static_cast<WeaponBoltTypePtr>(getObjectType())->isBeam &&
 			missile_models::appliesTo(weaponShot.masterId, rocketLauncher, rocketCount);
 		if (drawsRockets)
 		{
 			launchPoint = ownerPosition;
 			rocketSeed = uint32_t(ownerWID) * 0x9e3779b9u + uint32_t(hotSpotNumber) * 0x85ebca6bu + uint32_t(turn);
-			const float speed = ((WeaponBoltTypePtr)getObjectType())->velocity;
-			flightSeconds = (speed > 0.0f) ? float(sqrt(distance)) / speed : 1.0f;
+			const float speed = static_cast<WeaponBoltTypePtr>(getObjectType())->velocity;
+			flightSeconds = (speed > 0.0f) ? static_cast<float>(sqrt(distance)) / speed : 1.0f;
 		}
 	}
 
@@ -575,7 +575,7 @@ long WeaponBolt::update (void)
 		if (timeLeft >= 0.0f)
 		{
 			gosTextureHandle = mcTextureManager->get_gosTextureHandle(mcTextureHandle);
-			const DWORD beamFlags = beamListFlags(((WeaponBoltTypePtr)getObjectType())->textureName);
+			const DWORD beamFlags = beamListFlags(static_cast<WeaponBoltTypePtr>(getObjectType())->textureName);
    			mcTextureManager->addTriangle(mcTextureHandle,beamFlags);
    			mcTextureManager->addTriangle(mcTextureHandle,beamFlags); 
    			mcTextureManager->addTriangle(mcTextureHandle,beamFlags);
@@ -2178,7 +2178,7 @@ void WeaponBolt::render (void)
 					(lq1Vertices[2].z >= 0.0f) &&  
 					(lq1Vertices[2].z < 1.0f))
 					{
-						mcTextureManager->addVertices(mcTextureHandle,lq1Vertices,beamListFlags(((WeaponBoltTypePtr)getObjectType())->textureName));
+						mcTextureManager->addVertices(mcTextureHandle,lq1Vertices,beamListFlags(static_cast<WeaponBoltTypePtr>(getObjectType())->textureName));
 					}
 					
 				if ((lq2Vertices[0].z >= 0.0f) &&
@@ -2188,7 +2188,7 @@ void WeaponBolt::render (void)
 					(lq2Vertices[2].z >= 0.0f) &&  
 					(lq2Vertices[2].z < 1.0f))
 					{
-						mcTextureManager->addVertices(mcTextureHandle,lq2Vertices,beamListFlags(((WeaponBoltTypePtr)getObjectType())->textureName));
+						mcTextureManager->addVertices(mcTextureHandle,lq2Vertices,beamListFlags(static_cast<WeaponBoltTypePtr>(getObjectType())->textureName));
 					}
 					
 				if ((lq3Vertices[0].z >= 0.0f) &&
@@ -2198,7 +2198,7 @@ void WeaponBolt::render (void)
 					(lq3Vertices[2].z >= 0.0f) &&  
 					(lq3Vertices[2].z < 1.0f))
 					{
-						mcTextureManager->addVertices(mcTextureHandle,lq3Vertices,beamListFlags(((WeaponBoltTypePtr)getObjectType())->textureName));
+						mcTextureManager->addVertices(mcTextureHandle,lq3Vertices,beamListFlags(static_cast<WeaponBoltTypePtr>(getObjectType())->textureName));
 					}
 					
 				if ((lq4Vertices[0].z >= 0.0f) &&
@@ -2208,7 +2208,7 @@ void WeaponBolt::render (void)
 					(lq4Vertices[2].z >= 0.0f) &&  
 					(lq4Vertices[2].z < 1.0f))
 					{
-						mcTextureManager->addVertices(mcTextureHandle,lq4Vertices,beamListFlags(((WeaponBoltTypePtr)getObjectType())->textureName));
+						mcTextureManager->addVertices(mcTextureHandle,lq4Vertices,beamListFlags(static_cast<WeaponBoltTypePtr>(getObjectType())->textureName));
 					}
 			}
 				

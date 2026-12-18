@@ -9,6 +9,9 @@
 
 namespace ms = mc2::missile_salvo;
 
+// bit for bit (glm's vec3 == is deleted here: Stuff compared with a tolerance)
+static bool same(const glm::vec3& a, const glm::vec3& b) { return a.x == b.x && a.y == b.y && a.z == b.z; }
+
 TEST_SUITE("MissileSalvo") {
 
 TEST_CASE("launchers and rocket counts from the weapon's name") {
@@ -63,13 +66,13 @@ TEST_CASE("the same shot draws the same, another shot differently; mid-flight th
     f.bolt = f.launch + (f.aim - f.launch) * 0.4f;
     const ms::Rocket a = ms::rocketAt(f, 2, 0.4f);
     const ms::Rocket b = ms::rocketAt(f, 2, 0.4f);
-    CHECK(a.position == b.position);
+    CHECK(same(a.position, b.position));
     CHECK(a.position.z > 1.0f);
     CHECK(glm::length(a.heading) == doctest::Approx(1.0f));
     ms::Flight g = f;
     g.seed = 8;
-    CHECK(ms::rocketAt(g, 2, 0.4f).position != a.position);
-    CHECK(ms::rocketAt(f, 2, 0.4f).position != ms::rocketAt(f, 3, 0.4f).position);
+    CHECK(!same(ms::rocketAt(g, 2, 0.4f).position, a.position));
+    CHECK(!same(ms::rocketAt(f, 2, 0.4f).position, ms::rocketAt(f, 3, 0.4f).position));
 }
 
 TEST_CASE("progress along the ground, clamped") {

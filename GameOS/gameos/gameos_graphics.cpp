@@ -248,6 +248,8 @@ static const char* const g_shader_flags[] = {
 
 // ScreenBrightness and ScreenGamma left alone (shaders/include/grade.hglsl)
 static const vec4 kNeutralGrade(1.0f, 1.0f, 0.0f, 0.0f);
+// and the particles' light left alone (VfxLitParticles)
+static const vec4 kNeutralTint(1.0f, 1.0f, 1.0f, 1.0f);
 
 class gosRenderMaterial {
 
@@ -295,7 +297,7 @@ class gosRenderMaterial {
             // Neutral until a draw sets them: a uniform never set reads 0,
             // and a zero grade would draw black.
             setMipBias(0.0f);
-            setSceneGrade(kNeutralGrade);
+            setSceneGrade(kNeutralGrade, kNeutralTint);
         }
 
         static void destroy(gosRenderMaterial* pmat) {
@@ -1645,7 +1647,7 @@ class gosRenderer {
 
 		vec4 sceneTint() const {
 			if(!effect_light_)
-				return vec4(1.0f, 1.0f, 1.0f, 1.0f);
+				return kNeutralTint;
 			const int mode = curStates_[gos_State_AlphaMode];
 			const bool additive = mode == gos_Alpha_OneOne || mode == gos_Alpha_AlphaOne;
 			const auto t = mc2::render_options::particleTint(mc2::render_options::current(), effect_fill_, additive);

@@ -148,7 +148,7 @@ DWORD fogAt (const glm::vec3& position)
 		return 0xffu << 24;
 	float fog = (fogStart - position.z) / (fogStart - fogFull);
 	fog = fog <= 1.0f ? (1.0f - fog * fog) * 256.0f : 256.0f;
-	return DWORD(std::min(255l, float2long(fog))) << 24;
+	return static_cast<DWORD>(std::min(255l, float2long(fog))) << 24;
 }
 
 void freeShapes (Salvo& salvo)
@@ -171,7 +171,7 @@ void drawPuff (const ms::Puff& puff, bool glow)
 	eye->projectZSigned(top, edge);
 	const float r = std::max(1.0f, std::hypot(edge.x - screen.x, edge.y - screen.y));
 
-	const DWORD alpha = DWORD(std::clamp(puff.alpha, 0.0f, 1.0f) * 255.0f) << 24;
+	const DWORD alpha = static_cast<DWORD>(std::clamp(puff.alpha, 0.0f, 1.0f) * 255.0f) << 24;
 	const DWORD rgb = glow ? 0x00ffc060 : 0x00a8a49c;
 	gos_VERTEX corner[4];
 	const float dx[4] = { -r, r, r, -r };
@@ -251,10 +251,12 @@ void update (const void* bolt, ms::Launcher launcher, const ms::Flight& flight, 
 void render (const void* bolt)
 {
 	const auto it = salvos.find(bolt);
-	// drawn only in the frame update() counted them in
-	if (it == salvos.end() || it->second.frame != turn || !eye)
+	if (it == salvos.end() || !eye)
 		return;
-	Salvo& salvo = it->second;
+	auto& [key, salvo] = *it;
+	// drawn only in the frame update() counted them in
+	if (salvo.frame != turn)
+		return;
 	for (size_t i = 0; i < salvo.shapes.size(); i++)
 		if (salvo.placed[i] && salvo.shapes[i])
 			salvo.shapes[i]->Render();
@@ -267,7 +269,8 @@ void release (const void* bolt)
 	const auto it = salvos.find(bolt);
 	if (it == salvos.end())
 		return;
-	freeShapes(it->second);
+	auto& [key, salvo] = *it;
+	freeShapes(salvo);
 	salvos.erase(it);
 }
 

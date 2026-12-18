@@ -1,6 +1,7 @@
 // code/missile_salvo.cpp: see missile_salvo.h.
 #include "missile_salvo.h"
 
+#include "math/mc2_math.h"
 #include "math/mc2_xform.h"
 
 #include <algorithm>
@@ -115,7 +116,7 @@ Rocket rocketAt(const Flight& f, int i, float s)
     const glm::vec3 base = f.launch + path * t;
 
     // a frame round the line of flight: across it on the ground, and up
-    glm::vec3 along = range > 1e-3f ? glm::vec3(path.x, path.y, 0.0f) / range : glm::vec3(1.0f, 0.0f, 0.0f);
+    glm::vec3 along = range > 1e-3f ? mc2::math::divide(glm::vec3(path.x, path.y, 0.0f), range) : glm::vec3(1.0f, 0.0f, 0.0f);
     const glm::vec3 across(-along.y, along.x, 0.0f);
     const glm::vec3 up(0.0f, 0.0f, 1.0f);
 
@@ -225,19 +226,22 @@ std::vector<uint32_t> partTriangles(std::span<const glm::vec3> corners, std::spa
 
     // join corners at the same place: each takes the first corner there
     const size_t n = triangles * 3;
-    using Key = std::array<long, 3>;
-    std::vector<std::pair<Key, uint32_t>> keys(n);
+    struct Corner {
+        std::array<long, 3> at;     // in millimetres
+        uint32_t index;
+    };
+    std::vector<Corner> keys(n);
     for (size_t c = 0; c < n; ++c)
         keys[c] = {{std::lround(corners[c].x * 1000.0f), std::lround(corners[c].y * 1000.0f), std::lround(corners[c].z * 1000.0f)},
                    static_cast<uint32_t>(c)};
-    std::stable_sort(keys.begin(), keys.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
+    std::stable_sort(keys.begin(), keys.end(), [](const Corner& a, const Corner& b) { return a.at < b.at; });
     std::vector<uint32_t> parent(n);
     for (size_t k = 0; k < n;) {
         size_t m = k;
-        while (m < n && keys[m].first == keys[k].first)
+        while (m < n && keys[m].at == keys[k].at)
             ++m;
         for (size_t j = k; j < m; ++j)
-            parent[keys[j].second] = keys[k].second;
+            parent[keys[j].index] = keys[k].index;
         k = m;
     }
     auto find = [&](uint32_t a) {
