@@ -346,17 +346,21 @@ stock (2001 prints), full.
   keeps priority. Tier 2 drops its stub `ground_detail()` hook, since the
   detail lives in this pass.
 - **Sun.** A uniform `sun_dir` (world space: x east, y north, z up, pointing
-  to the sun), computed as tier 2's bake does (`code/groundbake.cpp`
-  `sunDirection()`: the first active infinite light, mapped to world and
-  flipped to z > 0; none at night, when the relief term is off). The
+  to the sun), from tier 2's `groundbake::sunDirection()` in
+  `code/groundbake.h` (`std::optional<glm::vec3>`, unit; `nullopt` at night
+  or with the sun under 0.05 z, when the relief term is off). The
   prototype's `eye->lightDirection` is replaced by it.
 - **Shadow damping.** The detail normal's relief term is multiplied by
   `mix(1, R, ground_params.z)`, where R is the red channel of tier 2's
   ground term (RGBA8 in map UV: R object-shadow light 1 to 0.4, G AO,
   B relief, A water depth) and z the Shadows option. The texture and its
   `ground_map` numbers come from `mclib/ground_term.h`
-  (`mc2::ground_term::state()`), bound as a second sampler in this pass.
-  This pass already has map UV, so it needs no unprojection.
+  (`mc2::ground_term::state()`: texture, west, north, side), bound as a
+  second sampler in this pass. Tier 2 writes its uniforms into the
+  `gos_terrain` variants only, so this pass sets its own `ground_map` and
+  `ground_params` copies; the Shadows weight is `useShadows`
+  (`mclib/msl.cpp`). This pass already has map UV, so it needs no
+  unprojection.
 - **Decals.** Tier 2's decal PR (its step 4) takes world x, y, a yaw, a size
   in world units, an atlas cell and a lifetime or fade, with a cap that
   recycles the oldest; render-only, no shared random numbers. One atlas,
