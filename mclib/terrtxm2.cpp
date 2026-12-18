@@ -12,8 +12,9 @@
 // Include Files
 #include"platform_windows.h" /*only for declaration of DeleteFile() */
 
-#ifndef TERRTXM2_H
 #include<algorithm>
+
+#ifndef TERRTXM2_H
 #include"terrtxm2.h"
 #endif
 
@@ -1657,6 +1658,14 @@ long TerrainColorMap::init (char *fileName)
 			{
 				splat.weights = mcTextureManager->loadTexture(weightsFile,gos_Texture_Alpha,gosHint_DontShrink);
 				splat.layers = mcTextureManager->loadTexture(layersFile,gos_Texture_Solid,gosHint_DontShrink);
+				//A file found but not usable (a KTX2 over the size limit, say) would
+				// draw black: keep the detail texture then.
+				if (!mcTextureManager->get_gosTextureHandle(splat.weights) ||
+					!mcTextureManager->get_gosTextureHandle(splat.layers))
+				{
+					fprintf(stderr, "terrain: %s.splat or .layers did not load; no ground materials\n", fileName);
+					splat.weights = splat.layers = 0xffffffff;
+				}
 			}
 			if (splat.tiling <= 0.0f)
 				splat.tiling = TerrainSplat::DEFAULT_TILING;

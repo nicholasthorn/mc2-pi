@@ -61,8 +61,8 @@ void main(void)
     PREC vec3 d = vec3(0.5);
     if(total > 0.004 && near > 0.0)
     {
-        w = w / total;
-        w *= step(vec4(MIN_WEIGHT), w);
+        // under MIN_WEIGHT a material fades out, without a step at the line
+        w = max(w / total - vec4(MIN_WEIGHT), vec4(0.0));
         w /= max(w.r + w.g + w.b + w.a, 1e-4);
         PREC vec3 m = vec3(0.0);
         if(w.r > 0.0) m += w.r * material(vec2(0.0, 0.0), t, lod);
