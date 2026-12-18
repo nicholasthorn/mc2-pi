@@ -889,6 +889,13 @@ MemoryStream&
 	Check_Pointer(ptr);
 	Verify(number_of_bytes > 0);
 
+	// a buffer we do not own cannot grow: a write that does not fit it is
+	// dropped, as MemoryStream::WriteBytes does (AllocateBytes only grows an
+	// owned one, and the copy below ran past the end)
+	const DWORD current_offset = currentPosition - streamStart;
+	if (!ownsStream && (bufferSize < current_offset || bufferSize - current_offset < number_of_bytes))
+		return *this;
+
 	//
 	//--------------------------------------------------------------------
 	// If we own the stream, and we don't have enough memory to accept the

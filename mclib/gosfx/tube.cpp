@@ -494,18 +494,14 @@ Retry:
 			return false;
 		lower = max_offset - min_offset;
 		Stuff::Scalar scale = static_cast<Stuff::Scalar>(floor((198.0f-lower)/max_index));
-		// one repair is enough for ordinary data; a seed curve that still
-		// scales, or an offset span of 198 or more, looped forever: step the
-		// scale down, then to zero with a unit seed curve, then give up
-		if (repairs >= 3)
+		// a seed curve that still scales, or an offset span of 198 or more,
+		// never converges: give up rather than loop forever (remaster
+		// aa0f790aa). The repair itself is the shipped one, so an effect
+		// that converged before renders as before.
+		if (repairs >= 8)
 		{
 			m_UBias = 0.0f;
 			return false;
-		}
-		if (repairs >= 1)
-		{
-			m_pUSize.m_seedCurve.SetCurve(1.0f);
-			scale = (repairs == 1 && scale > 1.0f) ? scale - 1.0f : 0.0f;
 		}
 		++repairs;
 		m_pUSize.m_ageCurve.SetCurve(scale);

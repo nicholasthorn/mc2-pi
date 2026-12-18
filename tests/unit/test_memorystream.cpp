@@ -206,4 +206,33 @@ TEST_CASE("MString read refuses a length the stream cannot hold")
 	CHECK(s == "abc");
 }
 
+// A DynamicMemoryStream over a buffer it does not own cannot grow:
+// AllocateBytes only grows an owned one, so the copy ran past the end.
+TEST_CASE("DynamicMemoryStream over a borrowed buffer drops a write that does not fit")
+{
+	StreamClasses classes;
+	unsigned char buf[8];
+	std::memset(buf, 0x5A, sizeof(buf));
+	Stuff::DynamicMemoryStream ms(buf, 4, 0);	// borrows the first 4
+	const unsigned char in[6] = {1, 2, 3, 4, 5, 6};
+
+	ms.WriteBytes(in, 6);
+	for (int i = 0; i < 8; ++i)
+		CHECK(buf[i] == 0x5A);
+
+	ms.WriteBytes(in, 4);		// exactly what fits
+	CHECK(buf[3] == 4);
+	CHECK(buf[4] == 0x5A);
+}
+
+TEST_CASE("a refused MString read leaves the string empty, not stale")
+{
+	StreamClasses classes;
+	unsigned char buf[8] = {0xFF, 0xFF, 0xFF, 0xFF, 0, 0, 0, 0};
+	Stuff::MemoryStream wrap(buf, sizeof(buf));
+	Stuff::MString s = "old";
+	MemoryStreamIO::Read(&wrap, &s);
+	CHECK(s.GetLength() == 0);
+}
+
 } // TEST_SUITE("MemoryStream")

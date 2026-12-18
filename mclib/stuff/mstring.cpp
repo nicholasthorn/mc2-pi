@@ -478,6 +478,8 @@ MemoryStream&
 		Unregister_Pointer(ptr);
 		delete[] ptr;
 	}
+	else if (string_length > 0)
+		*str = "";		// refused: no stale text from an earlier read
 
 	Check_Object(str);
 	return *stream;

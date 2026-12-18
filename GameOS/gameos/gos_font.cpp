@@ -51,6 +51,9 @@ bool gos_load_glyphs(const char* glyphFile, gosGlyphInfo& gi)
                 glyph_info);
         if (n == 0) {
             SPEW(("%s: glyph table cut short\n", glyphFile));
+            delete[] gi.glyphs_;
+            gi.glyphs_ = NULL;
+            gi.num_glyphs_ = 0;
             fclose(glyph_info);
             return false;
         }
