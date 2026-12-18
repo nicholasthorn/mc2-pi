@@ -100,22 +100,6 @@ glm::mat4 shapeToWorld(const glm::vec3& position, float pitchDeg, float yawDeg)
     return m;
 }
 
-// The sun as the runtime shadows have it (TG_Shape::MultiTransformShadows):
-// the world's first infinite light, cast along its forward axis.
-std::optional<glm::vec3> sunDirection()
-{
-    if (!eye || eye->getIsNight()) return std::nullopt;
-    TG_LightPtr* lights = eye->getWorldLights();
-    if (!lights) return std::nullopt;
-    for (long i = 0; i < eye->getNumLights(); i++) {
-        if (!lights[i] || !lights[i]->active || lights[i]->lightType != TG_LIGHT_INFINITE) continue;
-        glm::vec3 d = toWorld(mc2::math::localForwardInWorld(lights[i]->lightToWorld));
-        if (d.z < 0.0f) d = -d;
-        if (d.z < 0.05f) return std::nullopt;  // a sun on the horizon casts the map into one long shadow
-        return glm::normalize(d);
-    }
-    return std::nullopt;
-}
 
 float channelMean(unsigned char r, unsigned char g, unsigned char b)
 {
@@ -304,6 +288,21 @@ void rebake(Bake& b)
 }
 
 }  // namespace
+
+std::optional<glm::vec3> sunDirection()
+{
+    if (!eye || eye->getIsNight()) return std::nullopt;
+    TG_LightPtr* lights = eye->getWorldLights();
+    if (!lights) return std::nullopt;
+    for (long i = 0; i < eye->getNumLights(); i++) {
+        if (!lights[i] || !lights[i]->active || lights[i]->lightType != TG_LIGHT_INFINITE) continue;
+        glm::vec3 d = toWorld(mc2::math::localForwardInWorld(lights[i]->lightToWorld));
+        if (d.z < 0.0f) d = -d;
+        if (d.z < 0.05f) return std::nullopt;  // a sun on the horizon casts the map into one long shadow
+        return glm::normalize(d);
+    }
+    return std::nullopt;
+}
 
 void bake(const char* missionName)
 {

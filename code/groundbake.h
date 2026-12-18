@@ -8,6 +8,10 @@
 // objects and changes nothing the game plays with.
 #pragma once
 
+#include <optional>
+
+#include <math/glm_config.h>
+
 class GameObject;
 
 namespace groundbake {
@@ -23,6 +27,12 @@ void frame();
 
 // True while obj's shadow is in the bake, so the runtime pass skips it.
 bool castsBaked(const GameObject* obj);
+
+// The direction to the sun the bake casts along, as the runtime shadows have
+// it (TG_Shape::MultiTransformShadows): world space (x east, y north, z up),
+// unit length, pointing up. None at night or with the sun on the horizon.
+// Shared with the ground-detail pass (GROUND-DETAIL.md) for its sun_dir.
+std::optional<glm::vec3> sunDirection();
 
 // Turns the term off and frees it: at mission end.
 void release();
