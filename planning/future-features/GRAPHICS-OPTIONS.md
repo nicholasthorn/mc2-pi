@@ -45,3 +45,21 @@ neutral, the rest off, until someone measures them on the hardware
   interface never blurs.
 - Anisotropy needs mipmaps: the flat desktop build now generates them as the
   headset build has (`setGenerateMipmaps(true)` in `gos_CreateRenderer`).
+
+## 2. Brightness and gamma
+
+`ScreenBrightness` (-2..2 stops) and `ScreenGamma` (0.6..1.6), applied in the
+shaders that draw the world (`shaders/include/grade.hglsl`, uniform
+`scene_grade`), not in a pass of their own: a full-screen pass costs a tiled
+GPU (the Quest, the Pi) a whole frame's bandwidth.
+
+- `gos_SetSceneDraws`, on around `MC_TextureManager::renderLists`, marks the
+  world's draws; the interface, text and movies are not changed.
+- Brightness scales the gamma-encoded colour by 2^(stops / 2.2), as the
+  remaster's exposure does in linear light; gamma is `pow(c, 1 / gamma)`.
+- Per draw, the grade follows the blend: a draw that replaces or blends over
+  the frame gets all of it; a 2x multiply pass (terrain detail, splat) only
+  the gamma, around its middle grey, as the frame under it is graded already;
+  an additive one (fire, lasers) only the brightness. That is close to, not
+  the same as, grading the finished frame: alpha blends of two graded colours
+  differ a little from the graded blend. At 0 and 1 nothing changes.

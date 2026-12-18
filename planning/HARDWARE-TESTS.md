@@ -1016,6 +1016,11 @@ someone measures them; the numbers below decide whether a default goes up.
 - [ ] **Mipmaps on the flat desktop** (GL, Windows or Linux, a real display): the flat game
       now has them as the headset has had. Trees, fences and other cut-out textures far off:
       do they thin out or vanish? Compare `TexAnisoProps` 0 and 4.
+- [ ] **Brightness and gamma on a real display and in the headset** (GL and GLES).
+      `ScreenGamma` 1.3 and `ScreenBrightness` +0.5 on mc2_01 and a night mission: do
+      shadows and trees open up, do fire and laser glows still look right over the graded
+      ground, does the interface stay as it was? On the Quest, the frame time at both 1.0
+      and 1.3 (the grade is a `pow` per pixel).
 
 ## Done
 
