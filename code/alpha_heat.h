@@ -1,8 +1,9 @@
 #pragma once
 // The alpha strike's heat (heat_model.h, the remaster's phase 1) on this
-// build's clock. Theirs counts the ticks of a 30 Hz simulation; ours has none
-// yet (SIM-TICK.md), so a tick is a thirtieth of a second of mission time and
-// a mech cools by the ticks that passed since its last update.
+// build's clock. Theirs counts the ticks of a 30 Hz simulation; ours runs it
+// only in VR, -bench and -deterministic, with no count (SIM-TICK.md), so a
+// tick is a thirtieth of a second of mission time and a mech cools by the
+// ticks that passed since its last update.
 // planning/future-features/ALPHA-STRIKE.md. Pure: no engine headers.
 
 #include "heat_model.h"

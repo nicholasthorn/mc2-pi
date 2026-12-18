@@ -15,7 +15,8 @@ remaster's phase 1 at `c5bc87466`.
   sinks, the mech lab's ones included (`resetComponents` leaves those out of
   the inventory, so they are counted apart, as theirs). Heat bleeds off at
   the capacity per 20 s (`heat_model.h`, already ported in #232).
-- Ours has no 30 Hz tick yet (item 15), so a tick is a thirtieth of a second
+- Our 30 Hz tick (item 15, step 1) runs only in VR, `-bench` and
+  `-deterministic` and keeps no count, so a tick is a thirtieth of a second
   of mission time and a mech cools by the ticks since its last update
   (`code/alpha_heat.h`, unit tested against one tick at a time).
 - The order's flag travels as attack method 3 (unused, the remaster's

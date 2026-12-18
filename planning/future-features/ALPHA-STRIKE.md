@@ -41,11 +41,13 @@ the heat an alpha strike costs, and we have no alpha strike.
 ## How ours differs
 
 - **Ticks.** Theirs counts the 30 Hz simulation ticks of their order queue
-  (item 15). Ours has none yet, so the tick is the mission clock in
-  thirtieths of a second (`floor(scenarioTime * 30)`), and a mech cools by
-  the ticks that passed since its last update. Under `-deterministic` (a
-  1/30 s step) that is one tick per update, as theirs. When item 15 lands,
-  the tick becomes its tick and nothing else changes.
+  (item 15). Ours runs that tick only in VR, `-bench` and `-deterministic`
+  (step 1, #313) and keeps no count of it, while flat play still steps by
+  the frame; so the tick here is the mission clock in thirtieths of a
+  second (`floor(scenarioTime * 30)`), and a mech cools by the ticks that
+  passed since its last update. On the fixed tick that is one tick per
+  update, as theirs. When the tick runs everywhere and counts, this can
+  read its count and nothing else changes.
 - **The order runs** where every order runs: `TacticalOrder::execute` in
   the pilot's update. Theirs first queues player orders for the next tick.
 - **Multiplayer.** The alpha flag travels as attack method 3 in the order's
