@@ -1809,8 +1809,8 @@ void MechLabScreen::removeComponent( long i, long j )
 	LogisticsComponent* pComp = pVariant->getCompAtLocation(i, j, tmpX, tmpY );
 	if ( pComp )
 	{
-		// with a weapon supply limit it becomes a spare, so it is not lost
-		if ( !pComp->isAvailable() && !LogisticsData::instance->getRules().weaponSupply )
+		// with a weapon supply limit a weapon becomes a spare, so it is not lost
+		if ( !pComp->isAvailable() && !( pComp->isWeapon() && LogisticsData::instance->getRules().weaponSupply ) )
 		{
 			LogisticsOneButtonDialog::instance()->setText(IDS_MC_UNAVAILABLE_TECH, IDS_DIALOG_OK, IDS_DIALOG_OK);
 			LogisticsOneButtonDialog::instance()->begin();

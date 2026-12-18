@@ -21,7 +21,7 @@ With a limit, the mech lab keeps a ledger per weapon type for the campaign
   so a salvaged mech's advanced weapon can be moved to another mech. The
   component list shows such a weapon while a spare of it exists; taking an
   unavailable weapon off a mech gives no "unavailable technology" warning,
-  since it is kept.
+  since it is kept (other unavailable components still warn).
 - Adding a weapon the ledger cannot cover, or saving a design that needs
   more than it allows, shows "Weapon supply exhausted" and changes nothing.
 - The ledger is saved in the campaign save as a `[WeaponSupply]` block, only

@@ -35,6 +35,11 @@ it needs their TechBrain layer.
 ## Verified
 
 - `scripts/check.sh` on desktop GL and GLES (WSL, GCC).
-- `-deterministic` hashes unchanged: logistics only.
+- `-deterministic`, 3000 frames, GL and GLES: mc2_01 `b0a33e94`, mc2_03
+  `e8e233d2`, mc2_17 `34001205`, mc2_19 `ee06cdba`, as pi-port.
+- Review: an unavailable non-weapon taken off a mech lost its warning (now
+  only weapons skip it), and a missing variant in
+  `acceptMechModificationsUseOldVariant` would have settled the ledger
+  before its null check (now it returns first). Both fixed.
 - Not run: the mech lab by hand (`HARDWARE-TESTS.md`, "Weapon supply"),
   Windows (CI builds it).

@@ -2424,8 +2424,9 @@ int LogisticsData::acceptMechModifications( const char* name )
 }
 int LogisticsData::acceptMechModificationsUseOldVariant( const char* name )
 {
-	// the mech lab checks the weapon supply first, and says why
-	if ( !currentlyModifiedMech || !settleWeaponSupply( getVariant( name ), true ) )
+	// the mech lab checks the weapon supply first, and says why; a missing
+	// variant (below) must not settle, or every old weapon becomes a spare
+	if ( !currentlyModifiedMech || !getVariant( name ) || !settleWeaponSupply( getVariant( name ), true ) )
 		return -1;
 
 	if ( oldVariant )
