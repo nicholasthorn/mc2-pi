@@ -48,6 +48,8 @@ std::string reason(const Bytes& file)
 	std::string error;
 	const std::optional<ktx2::Texture> texture = ktx2::parse(file, error);
 	CHECK(texture.has_value() == error.empty());
+	if (texture)
+		CHECK_FALSE(texture->levels.empty());
 	return error;
 }
 
@@ -241,6 +243,36 @@ TEST_CASE("the first level alone, for reading a texture's pixels")
 	CHECK(out->bytes.size() == 16 * 8 * 4);
 }
 
+TEST_CASE("the first level as RGBA8, whatever the file holds")
+{
+	for (const char* name : { "basis-etc1s-rgba", "basis-uastc-rgba-zstd" })
+	{
+		CAPTURE(name);
+		const Bytes file = seed(name);
+		const ktx2::Texture texture = parsed(file);
+		CHECK(ktx2::canDecodeBase(texture.format));
+		std::vector<uint8_t> scratch;
+		const std::span<const uint8_t> pixels = ktx2::basePixels(file, texture, scratch);
+		const ktx2::Level& base = texture.levels[0];
+		REQUIRE(pixels.size() == size_t(base.width) * base.height * 4);
+		const ktx2::Transcoded rgba = transcoded(file, ktx2::Target::Rgba8);
+		CHECK(std::equal(pixels.begin(), pixels.end(), rgba.texture.levels[0].data.begin()));
+	}
+}
+
+TEST_CASE("a file is checked against the cheapest target for its codec")
+{
+	for (const char* name : { "basis-etc1s-rgb", "basis-etc1s-rgba", "basis-uastc-rgb", "basis-uastc-rgba-zstd" })
+	{
+		CAPTURE(name);
+		const Bytes file = seed(name);
+		const ktx2::Texture texture = parsed(file);
+		const ktx2::Target target = ktx2::checkTarget(texture.format);
+		CHECK(target == (texture.format.codec == ktx2::Codec::Etc1s ? ktx2::Target::Etc2 : ktx2::Target::Astc4x4));
+		transcoded(file, target);
+	}
+}
+
 TEST_CASE("a damaged Basis file is turned down by the reader")
 {
 	CHECK(reason(seed("bad-basis-etc1s-slice")).find("ETC1S slices") != std::string::npos);
@@ -269,6 +301,32 @@ TEST_CASE("a damaged Basis file is turned down by the reader")
 	CHECK(changed(uastc, [](Bytes& f) { set32(f, 80 + 8, 64 + 16); }) == "level 0 has the wrong length");
 	// HDR is not read
 	CHECK(changed(uastc, [](Bytes& f) { f[get32(f, 48) + 12] = 167; }).find("no HDR") != std::string::npos);
+	// UASTC blocks are read in place: a level one byte along, moved there whole
+	CHECK(changed(uastc, [](Bytes& f) {
+		const size_t at = get32(f, 80), length = get32(f, 80 + 8);
+		f.insert(f.begin() + long(at), 0);
+		set32(f, 80, uint32_t(at + 1));
+		REQUIRE(at + 1 + length == f.size());
+	}) == "level 0 is not aligned to its 16-byte blocks");
+	CHECK(reason(seed("bad-basis-uastc-misaligned")) != "");
+}
+
+TEST_CASE("a file that does not start on an aligned address is transcoded from a copy")
+{
+	for (const char* name : { "basis-uastc-rgb", "basis-etc1s-rgba" })
+	{
+		CAPTURE(name);
+		const Bytes file = seed(name);
+		Bytes shifted(file.size() + 1);
+		std::copy(file.begin(), file.end(), shifted.begin() + 1);
+		const std::span<const uint8_t> odd(shifted.data() + 1, file.size());
+		std::string error;
+		const std::optional<ktx2::Texture> texture = ktx2::parse(odd, error);
+		REQUIRE_MESSAGE(texture, error);
+		const auto out = ktx2::transcode(odd, *texture, ktx2::Target::Rgba8, error);
+		REQUIRE_MESSAGE(out, error);
+		CHECK(out->bytes == transcoded(file, ktx2::Target::Rgba8).bytes);
+	}
 }
 
 TEST_CASE("a Basis file cut short anywhere is turned down, not read past")
@@ -296,6 +354,11 @@ TEST_CASE("a file that is not Basis is not transcoded")
 	std::string error;
 	CHECK_FALSE(ktx2::transcode(plain, parsed(plain), ktx2::Target::Rgba8, error));
 	CHECK(error == "not a Basis Universal file");
+	// its pixels are the stored bytes, with no copy
+	const ktx2::Texture texture = parsed(plain);
+	std::vector<uint8_t> scratch;
+	CHECK(ktx2::basePixels(plain, texture, scratch).data() == texture.levels[0].data.data());
+	CHECK(scratch.empty());
 }
 
 }

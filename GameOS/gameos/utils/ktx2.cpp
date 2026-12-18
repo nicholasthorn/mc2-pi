@@ -28,6 +28,11 @@ constexpr uint32_t kDfdTwoSamples = 60;
 constexpr uint64_t kSgdHeader = 20;
 constexpr uint64_t kSgdImage = 20;
 
+uint32_t read16(std::span<const uint8_t> file, size_t at)
+{
+    return uint32_t(file[at]) | uint32_t(file[at + 1]) << 8;
+}
+
 uint32_t read32(std::span<const uint8_t> file, size_t at)
 {
     return uint32_t(file[at]) | uint32_t(file[at + 1]) << 8 | uint32_t(file[at + 2]) << 16 |
@@ -138,8 +143,8 @@ bool checkEtc1sTables(std::span<const uint8_t> file, const Texture& texture, std
         return false;
     }
     const std::span<const uint8_t> sgd = file.subspan(size_t(at), size_t(length));
-    const uint64_t endpoints = uint64_t(sgd[0]) | uint64_t(sgd[1]) << 8;
-    const uint64_t selectors = uint64_t(sgd[2]) | uint64_t(sgd[3]) << 8;
+    const uint32_t endpoints = read16(sgd, 0);
+    const uint32_t selectors = read16(sgd, 2);
     const uint64_t books = uint64_t(read32(sgd, 4)) + read32(sgd, 8) + read32(sgd, 12) + read32(sgd, 16);
     if (endpoints == 0 || selectors == 0 || kSgdHeader + images * kSgdImage + books > length) {
         error = "the ETC1S tables do not add up";
@@ -262,6 +267,10 @@ std::optional<Texture> parse(std::span<const uint8_t> file, std::string& error)
             return fail(name + " has the wrong length");
         if (offset < dataStart || !inside(offset, length, file.size()))
             return fail(name + " is outside the file");
+        // the transcoder reads UASTC blocks in place, as 16-byte structs; the
+        // KTX2 specification aligns them so
+        if (out.format.codec == Codec::Uastc && supercompression != kZstd && offset % 16 != 0)
+            return fail(name + " is not aligned to its 16-byte blocks");
         const std::span<const uint8_t> data = file.subspan(size_t(offset), size_t(length));
         for (const Level& other : out.levels)
             if (data.data() < other.data.data() + other.data.size() && other.data.data() < data.data() + data.size())

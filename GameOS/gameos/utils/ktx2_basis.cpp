@@ -44,19 +44,13 @@ Output outputFor(Target target, bool alpha)
 
 Target basisTarget(const DriverFormats& has, bool gles)
 {
-    if (gles) {
-        if (has.astc)
-            return Target::Astc4x4;
-        if (has.etc2)
-            return Target::Etc2;
-    } else {
-        // ETC2 and ASTC on desktop GL are usually unpacked by the driver: RGBA8
-        // costs the same memory without the second loss
-        if (has.bptc)
-            return Target::Bc7;
-        if (has.s3tc)
-            return Target::Bc;
-    }
+    // ETC2 and ASTC on desktop GL are usually unpacked by the driver: RGBA8
+    // costs the same memory without the second loss
+    constexpr Target desktop[] = { Target::Bc7, Target::Bc };
+    constexpr Target es[] = { Target::Astc4x4, Target::Etc2 };
+    for (const Target target : gles ? std::span<const Target>(es) : std::span<const Target>(desktop))
+        if (targetSupported(has, target))
+            return target;
     return Target::Rgba8;
 }
 
@@ -96,6 +90,14 @@ std::optional<Transcoded> transcode(std::span<const uint8_t> file, const Texture
     if (file.size() > std::numeric_limits<uint32_t>::max())
         return fail("too large for the transcoder");
 
+    // UASTC blocks are read in place (parse checked their offsets): a file
+    // whose own start is not aligned is copied to one that is
+    std::vector<uint8_t> aligned;
+    if (reinterpret_cast<uintptr_t>(file.data()) % 16 != 0) {
+        aligned.assign(file.begin(), file.end());
+        file = aligned;
+    }
+
     static std::once_flag tablesBuilt;
     std::call_once(tablesBuilt, [] { basist::basisu_transcoder_init(); });
 
@@ -134,6 +136,37 @@ std::optional<Transcoded> transcode(std::span<const uint8_t> file, const Texture
         at += bytes;
     }
     return out;
+}
+
+Target checkTarget(const Format& format)
+{
+    // ETC1S to ETC1 is close to a copy of its blocks, as UASTC to ASTC is
+    return format.codec == Codec::Etc1s ? Target::Etc2 : Target::Astc4x4;
+}
+
+bool canDecodeBase(const Format& format)
+{
+    return format.isBasis() || canDecode(format);
+}
+
+std::span<const uint8_t> basePixels(std::span<const uint8_t> file, const Texture& texture,
+                                    std::vector<uint8_t>& scratch)
+{
+    if (texture.format.codec == Codec::Rgba8)
+        return texture.levels[0].data;
+    if (texture.format.isBasis()) {
+        std::string error;
+        auto rgba = transcode(file, texture, Target::Rgba8, error, true);
+        if (!rgba)
+            return {};
+        scratch = std::move(rgba->bytes);
+        return scratch;
+    }
+    auto rgba = decode(texture.format, texture.levels[0]);
+    if (!rgba)
+        return {};
+    scratch = std::move(*rgba);
+    return scratch;
 }
 
 }

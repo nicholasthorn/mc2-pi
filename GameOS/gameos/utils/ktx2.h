@@ -115,4 +115,17 @@ struct Transcoded {
 std::optional<Transcoded> transcode(std::span<const uint8_t> file, const Texture& texture, Target target,
                                     std::string& error, bool firstLevelOnly = false);
 
+// The cheapest target to transcode a Basis file to only to check it: every
+// block is still read.
+Target checkTarget(const Format& format);
+
+// Whether basePixels gives the format's first level: canDecode, or Basis.
+bool canDecodeBase(const Format& format);
+
+// The first level of the file that parse read as texture, as RGBA8: the
+// stored bytes, decoded, or transcoded from Basis into scratch. Empty when
+// canDecodeBase is false or the transcoder turns the file down.
+std::span<const uint8_t> basePixels(std::span<const uint8_t> file, const Texture& texture,
+                                    std::vector<uint8_t>& scratch);
+
 }

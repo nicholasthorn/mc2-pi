@@ -280,10 +280,11 @@ ktx2::Target ktx2BasisTarget()
     static const ktx2::Target target = [] {
         const ktx2::DriverFormats& has = ktx2DriverFormats();
 #ifdef MC2_GLES
-        ktx2::Target t = ktx2::basisTarget(has, true);
+        constexpr bool gles = true;
 #else
-        ktx2::Target t = ktx2::basisTarget(has, false);
+        constexpr bool gles = false;
 #endif
+        ktx2::Target t = ktx2::basisTarget(has, gles);
         namespace gate = mc2::gate;
         std::optional<ktx2::Target> wanted;
         if(gate::is<"MC2_BASIS_TARGET", "bc7">())        wanted = ktx2::Target::Bc7;
@@ -319,6 +320,10 @@ std::span<const uint8_t> ktx2Pixels(const ktx2::Format& format, const ktx2::Leve
 
 Texture createKtx2Texture(const ktx2::Texture& file, bool opaque, std::span<const uint8_t> basePixels)
 {
+    if(file.format.isBasis()) {
+        MC2_LOG_OUT(Gl, Error, "[KTX2] a Basis Universal texture must be transcoded before it is uploaded");
+        return Texture();
+    }
     const GLenum glFormat = compressedInternalFormat(file.format);
     const bool compressed = glFormat != 0;
     const ktx2::Level& base = file.levels[0];

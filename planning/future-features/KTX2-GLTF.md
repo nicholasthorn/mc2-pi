@@ -219,8 +219,12 @@ turned at load into what the driver samples.
   so paint and the interface read real pixels (unlike ETC2 and ASTC files).
 - **Damage is found before upload:** the check that decides between the file
   and its TGA (`gos_Ktx2Problem`) transcodes the file; one the transcoder
-  turns down is logged and the TGA read. So each Basis file is transcoded
-  twice when it is first loaded. ETC1S at 1024x1024 takes milliseconds.
+  turns down is logged and the TGA read. That check transcodes to the
+  cheapest target for the codec (`ktx2::checkTarget`: ETC1S to ETC1, UASTC
+  to ASTC, close to copies of the blocks), which still reads every block;
+  the upload then transcodes to the driver's target. Terrain detail and
+  water textures are checked twice before that (`terrtxm2.cpp`, from step
+  18), which a cache of the answers per path would save.
 - **Alpha:** an opaque file stays opaque whatever it becomes (`Format::opaque`):
   ASTC cannot be decoded to look, so without this every opaque file sent to
   the Quest would be drawn as if it had alpha.
@@ -303,8 +307,10 @@ same files, tens of KB in the APK. macOS: its GL 4.1 has no BC7, so files are
 decoded there.
 
 Basis adds one library, `mc2_basisu`, built from the vendored sources on every
-platform. Its size in the binary is in the PR that added it (#308 or after):
-a few hundred KB, which does not matter to a Pi or Quest build of tens of MB.
+platform. Its objects are about 0.67 MB on x64 (the transcoder 589 KB, the
+Zstd decompressor 94 KB; #310), with the formats the game never uses (PVRTC,
+ATC, FXT1, EAC RG11, UASTC HDR) left out. That does not matter to a Pi or
+Quest build whose binary is tens of MB.
 
 ## Verification
 

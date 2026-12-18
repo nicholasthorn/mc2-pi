@@ -106,6 +106,9 @@ add_library(mc2_basisu STATIC ${_mc2_basisu_dir}/transcoder/basisu_transcoder.cp
 target_compile_definitions(mc2_basisu PUBLIC BASISD_SUPPORT_KTX2=1 BASISD_SUPPORT_KTX2_ZSTD=1
     BASISD_SUPPORT_PVRTC1=0 BASISD_SUPPORT_PVRTC2=0 BASISD_SUPPORT_ATC=0 BASISD_SUPPORT_FXT1=0
     BASISD_SUPPORT_ETC2_EAC_RG11=0 BASISD_SUPPORT_UASTC_HDR=0)
+# Its x64 bit reader loads 16-bit words from odd addresses unless this is 0
+# (only a Clang UBSan build turns it off itself); arm64 already reads bytes.
+target_compile_definitions(mc2_basisu PRIVATE BASISD_USE_UNALIGNED_WORD_READS=0)
 target_include_directories(mc2_basisu SYSTEM PUBLIC "${CMAKE_SOURCE_DIR}/thirdparty")
 if(NOT MSVC)
     # third-party code: no warnings of ours. basisu_containers_impl.h uses

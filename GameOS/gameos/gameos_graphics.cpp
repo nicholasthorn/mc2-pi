@@ -826,21 +826,6 @@ void gosMesh::endBatch()
 	CHECK_GL_ERROR;
 }
 
-// A KTX2 file's first level as RGBA8: decoded, or transcoded from Basis
-// Universal. Empty for ETC2 and ASTC, which cannot be decoded.
-static std::span<const uint8_t> ktx2BasePixels(std::span<const uint8_t> bytes, const ktx2::Texture& file,
-                                               std::vector<uint8_t>& scratch)
-{
-    if(!file.format.isBasis())
-        return ktx2Pixels(file.format, file.levels[0], scratch);
-    std::string error;
-    auto rgba = ktx2::transcode(bytes, file, ktx2::Target::Rgba8, error, true);
-    if(!rgba)
-        return {};
-    scratch = std::move(rgba->bytes);
-    return scratch;
-}
-
 class gosTexture {
     public:
         gosTexture(gos_TextureFormat fmt, const char* fname, DWORD hints, BYTE* pdata, DWORD size, bool from_memory)
@@ -1022,7 +1007,7 @@ class gosTexture {
                 std::vector<uint8_t> scratch;
                 std::span<const uint8_t> pixels;
                 if(file)
-                    pixels = ktx2BasePixels({ pcompdata_, size_ }, *file, scratch);
+                    pixels = ktx2::basePixels({ pcompdata_, size_ }, *file, scratch);
                 memset(rgba, 0, size);          // ETC2 or ASTC: its size is all there is
                 if(!pixels.empty())
                     memcpy(rgba, pixels.data(), std::min<size_t>(size, pixels.size()));
@@ -1042,7 +1027,7 @@ class gosTexture {
             // its pixels were not read, so there is nothing to write back
             std::string error;
             const auto file = ktx2::parse({ pcompdata_, size_ }, error);
-            if(!file || !(ktx2::canDecode(file->format) || file->format.isBasis()))
+            if(!file || !ktx2::canDecodeBase(file->format))
                 return;
             Texture plain = create2DTexture(tex_.w, tex_.h, TF_RGBA8, rgba);
             destroyTexture(&tex_);
@@ -1151,7 +1136,7 @@ bool gosTexture::createFromKtx2() {
         if(alpha) {
             pixels = ktx2Pixels(texture.format, texture.levels[0], scratch);
             if(pixels.empty())      // transcoded to ETC2 or ASTC: the pixels from the file
-                pixels = ktx2BasePixels({ pcompdata_, size_ }, *file, scratch);
+                pixels = ktx2::basePixels({ pcompdata_, size_ }, *file, scratch);
         }
         if(!pixels.empty())
             alpha = doesLookLikeAlpha(pixels);
@@ -3043,8 +3028,8 @@ std::string gos_Ktx2Problem(std::span<const uint8_t> bytes, bool painted)
         return "the game paints it, which needs the exact colours of RGBA8";
     if(file->format.isBasis()) {
         // the transcoder reads every block: a damaged one is found here, and
-        // the TGA loaded, not at upload
-        if(!ktx2::transcode(bytes, *file, ktx2BasisTarget(), error))
+        // the TGA loaded, not at upload. Any target reads them all.
+        if(!ktx2::transcode(bytes, *file, ktx2::checkTarget(file->format), error))
             return error;
         return std::string();
     }
