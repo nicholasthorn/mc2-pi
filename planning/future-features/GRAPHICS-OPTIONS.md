@@ -7,8 +7,9 @@ and each has an option under the remaster's `options.cfg` key and range
 shadows and ground AO, impact decals, shoreline, sky, valley fog) is
 `GRAPHICS-TERRAIN.md`, and shares the options table below.
 
-Render-only: the `-deterministic` checksums do not change (mc2_01 `b0a33e94`,
-mc2_03 `e8e233d2`, mc2_17 `34001205`, mc2_19 `ee06cdba` at 3000 frames).
+Render-only: the `-deterministic` checksums do not change (mc2_01 `f3938f5a`,
+mc2_03 `e8e233d2`, mc2_17 `34001205`, mc2_19 `ee06cdba` at 3000 frames, desktop
+GL under llvmpipe, `pi-port` at `74b8ebaf`; mc2_01 was `b0a33e94` before).
 
 ## The options table
 
@@ -53,8 +54,10 @@ shaders that draw the world (`shaders/include/grade.hglsl`, uniform
 `scene_grade`), not in a pass of their own: a full-screen pass costs a tiled
 GPU (the Quest, the Pi) a whole frame's bandwidth.
 
-- `gos_SetSceneDraws`, on around `MC_TextureManager::renderLists`, marks the
-  world's draws; the interface, text and movies are not changed.
+- `gos_SetSceneDraws`, on around `MC_TextureManager::renderLists` and the
+  effects and weather after it (`code/gamecam.cpp`), marks the world's draws;
+  the interface, text and movies are not changed. Every shader starts with a
+  neutral grade, so a draw outside that path is never darkened.
 - Brightness scales the gamma-encoded colour by 2^(stops / 2.2), as the
   remaster's exposure does in linear light; gamma is `pow(c, 1 / gamma)`.
 - Per draw, the grade follows the blend: a draw that replaces or blends over

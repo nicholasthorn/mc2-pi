@@ -287,6 +287,11 @@ class gosRenderMaterial {
             color_loc = program_->getAttribLocation("color");
             spec_color_and_fog_loc = program_->getAttribLocation("fog");
             texcoord_loc = program_->getAttribLocation("texcoord");
+
+            // Neutral until a draw sets them: a uniform never set reads 0,
+            // and a zero grade would draw black.
+            setMipBias(0.0f);
+            setSceneGrade(vec4(1.0f, 1.0f, 0.0f, 0.0f));
         }
 
         static void destroy(gosRenderMaterial* pmat) {

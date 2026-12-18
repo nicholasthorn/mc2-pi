@@ -183,11 +183,15 @@ void GameCamera::render (void)
 			gos_SetRenderState( gos_State_ShadeMode, gos_ShadeGouraud);
 		}
 
+		// The effects and the weather are part of the scene: ScreenBrightness and
+		// ScreenGamma grade them as they do the lists above.
+		gos_SetSceneDraws(true);
 		BenchStage("world_fx",theClipper->RenderNow());		//Draw the FX
 
 
 		if (useNonWeaponEffects)
 			BenchStage("world_weather",weather->render());				//Draw the weather
+		gos_SetSceneDraws(false);
 
 		//VR: the drag box lies on the ground, seen by each eye
 		if (mission && mission->missionInterface)
