@@ -1237,7 +1237,7 @@ long	LogisticsData::load( FitIniFile& file )
 	file.readIdLong( "VariantCount", variantCount );
 	file.readIdLong( "PilotCount", pilotCount );
 	file.readIdLong( "InventoryCount", inventoryCount );
-	// each count drives a loop below: a damaged save's count is refused or cut
+	// each count drives a loop below: a damaged save's count is cut to the range
 	if ( !savedListCountValid( variantCount ) )
 	{
 		PAUSE(("SaveGame has %ld variants, outside 0..%ld",variantCount,MAX_SAVED_LIST_COUNT));
@@ -1261,7 +1261,13 @@ long	LogisticsData::load( FitIniFile& file )
 	for ( int i = 0; i < variantCount; i++ )
 	{
 		sprintf( tmp, "Variant%d", i );
-		file.seekBlock( tmp );
+		// a count larger than the blocks present stops at the last one,
+		// rather than reading the block before it again
+		if ( NO_ERR != file.seekBlock( tmp ) )
+		{
+			PAUSE(("SaveGame has no %s of %ld",tmp,variantCount));
+			break;
+		}
 		result = loadVariant( file );
 		if ( result != NO_ERR )
 		{
@@ -1276,10 +1282,11 @@ long	LogisticsData::load( FitIniFile& file )
 		sprintf( tmp, "Pilot%d", i );
 		if ( NO_ERR != file.seekBlock( tmp ) )
 		{
-			gosASSERT( 0 );
+			PAUSE(("SaveGame has no %s of %ld",tmp,pilotCount));
+			break;
 		}
 
-		file.readIdString( "FileName", tmp, 255 );
+		file.readIdString( "FileName", tmp, sizeof(tmp) - 1 );
 
 		// pilot should already exist
 		for ( PILOT_LIST::EIterator pIter = pilots.Begin(); !pIter.IsDone(); pIter++ )
@@ -1300,7 +1307,8 @@ long	LogisticsData::load( FitIniFile& file )
 		sprintf( tmp, "Inventory%d", i ) ;
 		if ( NO_ERR != file.seekBlock( tmp ) )
 		{
-			gosASSERT( 0 );
+			PAUSE(("SaveGame has no %s of %ld",tmp,inventoryCount));
+			break;
 		}
 
 		loadMech( file, count );
