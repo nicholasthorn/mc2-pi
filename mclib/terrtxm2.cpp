@@ -105,6 +105,9 @@ void TerrainColorMap::init (void)
 
 void TerrainColorMap::destroy (void)
 {
+	if (mcTextureManager)
+		mcTextureManager->setTerrainSplat(TerrainSplat());
+
 	if (textures)
 	{
 		free(textures);
@@ -1617,6 +1620,7 @@ long TerrainColorMap::init (char *fileName)
 		waterFile.init(texturePath,dName,".tga");
 		resetWaterDetailTextures((const char *)waterFile);
 
+		TerrainSplat splat;
 		{
 			detailTextureTilingFactor = 30.0f;
 			waterTextureTilingFactor = 48.0f;
@@ -1633,9 +1637,32 @@ long TerrainColorMap::init (char *fileName)
 				result = sReadIdFloat(&missionFitIni, "DetailTextureTilingFactor", detailTextureTilingFactor);
 				result = sReadIdFloat(&missionFitIni, "WaterTextureTilingFactor", waterTextureTilingFactor);
 				result = sReadIdFloat(&missionFitIni, "WaterDetailTilingFactor", waterDetailTilingFactor);
+				result = sReadIdFloat(&missionFitIni, "SplatTilingFactor", splat.tiling);
+				result = sReadIdFloat(&missionFitIni, "SplatStrength", splat.strength);
 				missionFitIni.close();
 			}
 		}
+
+		//Ground materials, when a mod gives them beside the colour map:
+		// <colormap>.splat, the weights, and <colormap>.layers, the four
+		// tiling textures (.tga or .ktx2). They take the detail texture's place.
+		{
+			snprintf(dName,sizeof(dName),"%s.splat",fileName);
+			FullPathFileName weightsFile;
+			weightsFile.init(texturePath,dName,".tga");
+			snprintf(dName,sizeof(dName),"%s.layers",fileName);
+			FullPathFileName layersFile;
+			layersFile.init(texturePath,dName,".tga");
+			if (textureFileExists(std::string_view(weightsFile)) && textureFileExists(std::string_view(layersFile)))
+			{
+				splat.weights = mcTextureManager->loadTexture(weightsFile,gos_Texture_Alpha,gosHint_DontShrink);
+				splat.layers = mcTextureManager->loadTexture(layersFile,gos_Texture_Solid,gosHint_DontShrink);
+			}
+			if (splat.tiling <= 0.0f)
+				splat.tiling = 160.0f;
+			splat.strength = splat.strength < 0.0f ? 0.0f : (splat.strength > 1.0f ? 1.0f : splat.strength);
+		}
+		mcTextureManager->setTerrainSplat(splat);
 
 		
 		

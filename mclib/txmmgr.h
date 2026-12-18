@@ -70,6 +70,7 @@ enum MC_TextureKey
 #define MC2_ISHUDLMNT				512
 #define MC2_ALPHATEST				1024
 #define MC2_ISMARKER				2048	//spinning marker: in front of the world, blended, no depth write
+#define MC2_ISSPLAT					4096	//terrain material splat: drawn over the colour map, see TerrainSplat
 
 //----------------------------------------------------------------------
 // No More MC_BlockInfos.  gosTextureHandle is protected to enforce caching.
@@ -303,6 +304,19 @@ struct TG_HWSceneData {
 typedef TG_HWSceneData* TG_HWSceneDataPtr;
 
 //----------------------------------------------------------------------
+//------------------------------------------------------
+// A map's ground materials (a mod's, beside its colour map; see
+// TerrainColorMap::init): weights across the map and four tiling
+// textures, drawn in place of the detail texture.
+struct TerrainSplat
+{
+	DWORD	weights = 0xffffffff;		//texture node: RGBA, one material a channel
+	DWORD	layers = 0xffffffff;		//texture node: the four materials, 2 x 2
+	float	tiling = 160.0f;			//material repeats across the map
+	float	strength = 1.0f;			//0 draws nothing, 1 the materials in full
+	bool on (void) const { return weights != 0xffffffff && layers != 0xffffffff; }
+};
+
 class MC_TextureManager
 {
 	friend struct MC_TextureNode;
@@ -321,6 +335,7 @@ class MC_TextureManager
 		size_t							nextAvailableHardwareVertexNode;	//index to next available hardware vertex Node
 													
 		bool 							textureManagerInstrumented;	//Texture Manager Instrumented.
+		TerrainSplat					terrainSplat_;
 		long							totalCacheMisses;			//NUmber of times flush has been called.
 		
 		static gos_VERTEXManager		*gvManager;					//Stores arrays of vertices for draw.
@@ -420,6 +435,10 @@ class MC_TextureManager
 		//------------------------------------------------------
 		// Tosses ALL of the textureNodes and frees GOS Handles
 		void flush (bool justTextures=false);
+
+		void renderTerrainSplat (void);
+		void setTerrainSplat (const TerrainSplat &s) { terrainSplat_ = s; }
+		const TerrainSplat &terrainSplat (void) const { return terrainSplat_; }
 
 		//------------------------------------------------------
 		// Frees up gos_VERTEX manager memory

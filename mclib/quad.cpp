@@ -57,6 +57,43 @@ extern bool drawLOSGrid;
 // Whether a ground or water triangle is drawn: in a VR eye's pass the GPU
 // clips the ones that cross the eye's near plane
 // (vr_edge_fade::nearTriangleDrawn). gpuClips: from gpuClipsQuad.
+// Room for a quad's two detail triangles, or for the ground materials that
+// take their place (drawSplat).
+static void reserveDetail (DWORD terrainDetailHandle)
+{
+	if (terrainDetailHandle == 0xffffffff)
+		return;
+	const TerrainSplat &splat = mcTextureManager->terrainSplat();
+	const bool splatOn = splat.on() && Terrain::terrainTextures2;
+	const DWORD node = splatOn ? splat.weights : terrainDetailHandle;
+	const DWORD flags = MC2_ISTERRAIN | MC2_DRAWALPHA | (splatOn ? MC2_ISSPLAT : 0);
+	mcTextureManager->addTriangle(node,flags);
+	mcTextureManager->addTriangle(node,flags);
+}
+
+// The ground materials in place of the detail texture, when the map has them
+// (TerrainSplat): the triangle again, with its place on the map as u and v.
+// False when the map has none, and the detail texture is drawn.
+static bool drawSplat (const gos_VERTEX* g, const Vertex* a, const Vertex* b, const Vertex* c)
+{
+	const TerrainSplat &splat = mcTextureManager->terrainSplat();
+	if (!splat.on() || !Terrain::terrainTextures2)
+		return false;
+
+	gos_VERTEX sVertex[3];
+	memcpy(sVertex,g,sizeof(gos_VERTEX)*3);
+	const Vertex* v[3] = { a, b, c };
+	const float perUnit = 1.0f / Terrain::worldUnitsMapSide;
+	for (int i=0;i<3;i++)
+	{
+		sVertex[i].u = (v[i]->vx - Terrain::mapTopLeft3d.x) * perUnit;
+		sVertex[i].v = (Terrain::mapTopLeft3d.y - v[i]->vy) * perUnit;
+		sVertex[i].argb = 0xffffffff;
+	}
+	mcTextureManager->addVertices(splat.weights,sVertex,MC2_ISTERRAIN | MC2_DRAWALPHA | MC2_ISSPLAT);
+	return true;
+}
+
 static inline bool drawTriangle (const gos_VERTEX* v, bool gpuClips)
 {
 	const float rhw[3] = {v[0].rhw, v[1].rhw, v[2].rhw};
@@ -148,8 +185,7 @@ void TerrainQuad::setupTextures (void)
 						
 					mcTextureManager->addTriangle(terrainHandle,MC2_ISTERRAIN | MC2_DRAWSOLID);
 					mcTextureManager->addTriangle(terrainHandle,MC2_ISTERRAIN | MC2_DRAWSOLID);
-					mcTextureManager->addTriangle(terrainDetailHandle,MC2_ISTERRAIN | MC2_DRAWALPHA);
-					mcTextureManager->addTriangle(terrainDetailHandle,MC2_ISTERRAIN | MC2_DRAWALPHA);
+					reserveDetail(terrainDetailHandle);
 				}
 				
 				//--------------------------------------------------------------------
@@ -220,8 +256,7 @@ void TerrainQuad::setupTextures (void)
 						
 					mcTextureManager->addTriangle(terrainHandle,MC2_ISTERRAIN | MC2_DRAWSOLID);
 					mcTextureManager->addTriangle(terrainHandle,MC2_ISTERRAIN | MC2_DRAWSOLID);
-					mcTextureManager->addTriangle(terrainDetailHandle,MC2_ISTERRAIN | MC2_DRAWALPHA);
-					mcTextureManager->addTriangle(terrainDetailHandle,MC2_ISTERRAIN | MC2_DRAWALPHA);
+					reserveDetail(terrainDetailHandle);
 				}
 				
 				//--------------------------------------------------------------------
@@ -297,8 +332,7 @@ void TerrainQuad::setupTextures (void)
 						mcTextureManager->addTriangle(terrainHandle,MC2_ISTERRAIN | MC2_DRAWSOLID);
 						if (terrainDetailHandle != 0xffffffff)
 						{
-							mcTextureManager->addTriangle(terrainDetailHandle,MC2_ISTERRAIN | MC2_DRAWALPHA);
-							mcTextureManager->addTriangle(terrainDetailHandle,MC2_ISTERRAIN | MC2_DRAWALPHA);
+							reserveDetail(terrainDetailHandle);
 						}
 					}
 				}
@@ -317,8 +351,7 @@ void TerrainQuad::setupTextures (void)
 						
 						if (terrainDetailHandle != 0xffffffff)
 						{
-							mcTextureManager->addTriangle(terrainDetailHandle,MC2_ISTERRAIN | MC2_DRAWALPHA);
-							mcTextureManager->addTriangle(terrainDetailHandle,MC2_ISTERRAIN | MC2_DRAWALPHA);
+							reserveDetail(terrainDetailHandle);
 						}
 						
 						if(overlayHandle!=0) {
@@ -407,8 +440,7 @@ void TerrainQuad::setupTextures (void)
 					if(terrainHandle!=0) {
 					mcTextureManager->addTriangle(terrainHandle,MC2_ISTERRAIN | MC2_DRAWSOLID);
 					mcTextureManager->addTriangle(terrainHandle,MC2_ISTERRAIN | MC2_DRAWSOLID);
-					mcTextureManager->addTriangle(terrainDetailHandle,MC2_ISTERRAIN | MC2_DRAWALPHA);
-					mcTextureManager->addTriangle(terrainDetailHandle,MC2_ISTERRAIN | MC2_DRAWALPHA);
+					reserveDetail(terrainDetailHandle);
 					}
 				}
 				else		//This cement in the old Universe, pull the old texture and display it
@@ -424,8 +456,7 @@ void TerrainQuad::setupTextures (void)
 						mcTextureManager->addTriangle(terrainHandle,MC2_ISTERRAIN | MC2_DRAWSOLID);
 						}
 						if(terrainDetailHandle!=0) {
-						mcTextureManager->addTriangle(terrainDetailHandle,MC2_ISTERRAIN | MC2_DRAWALPHA);
-						mcTextureManager->addTriangle(terrainDetailHandle,MC2_ISTERRAIN | MC2_DRAWALPHA);
+						reserveDetail(terrainDetailHandle);
 						}
 						if(overlayHandle!=0) {
 						mcTextureManager->addTriangle(overlayHandle,MC2_ISTERRAIN | MC2_DRAWALPHA | MC2_ISCRATERS);
@@ -1562,7 +1593,8 @@ void TerrainQuad::draw (void)
 					
 					//----------------------------------------------------
 					// Draw the detail Texture
-					if (useWaterInterestTexture && (terrainDetailHandle != 0xffffffff))
+					if (useWaterInterestTexture && (terrainDetailHandle != 0xffffffff) &&
+						!drawSplat(gVertex, vertices[0], vertices[1], vertices[2]))
 					{
 						gos_VERTEX sVertex[3];
 						memcpy(sVertex,gVertex,sizeof(gos_VERTEX)*3);
@@ -1686,7 +1718,8 @@ void TerrainQuad::draw (void)
 					
 					//----------------------------------------------------
 					// Draw the detail Texture
-					if (useWaterInterestTexture && (terrainDetailHandle != 0xffffffff))
+					if (useWaterInterestTexture && (terrainDetailHandle != 0xffffffff) &&
+						!drawSplat(gVertex, vertices[0], vertices[2], vertices[3]))
 					{
 						gos_VERTEX sVertex[3];
 						memcpy(sVertex,gVertex,sizeof(gos_VERTEX)*3);
@@ -1798,7 +1831,8 @@ void TerrainQuad::draw (void)
  
 					//----------------------------------------------------
 					// Draw the detail Texture
-					if (useWaterInterestTexture && (terrainDetailHandle != 0xffffffff))
+					if (useWaterInterestTexture && (terrainDetailHandle != 0xffffffff) &&
+						!drawSplat(gVertex, vertices[0], vertices[1], vertices[3]))
 					{
 						gos_VERTEX sVertex[3];
 						memcpy(sVertex,gVertex,sizeof(gos_VERTEX)*3);
@@ -1918,7 +1952,8 @@ void TerrainQuad::draw (void)
  
 					//----------------------------------------------------
 					// Draw the detail Texture
-					if (useWaterInterestTexture && (terrainDetailHandle != 0xffffffff))
+					if (useWaterInterestTexture && (terrainDetailHandle != 0xffffffff) &&
+						!drawSplat(gVertex, vertices[1], vertices[2], vertices[3]))
 					{
 						gos_VERTEX sVertex[3];
 						memcpy(sVertex,gVertex,sizeof(gos_VERTEX)*3);

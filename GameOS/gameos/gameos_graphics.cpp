@@ -1287,6 +1287,7 @@ class gosRenderer {
             basic_material_ = basic_tex_material_ = text_material_ = NULL;
             basic_lighted_material_ = basic_tex_lighted_material_ = NULL;
             YCbCr_material_ = NULL;
+            terrain_splat_material_ = NULL;
             num_draw_calls_ = num_draw_calls_to_draw_ = 0;
             break_on_draw_call_ = false;
             break_draw_call_num_ = 0;
@@ -1623,6 +1624,7 @@ class gosRenderer {
         gosRenderMaterial* basic_lighted_material_;
         gosRenderMaterial* basic_tex_lighted_material_;
         gosRenderMaterial* YCbCr_material_;
+        gosRenderMaterial* terrain_splat_material_;
         //
         uint32_t num_draw_calls_;
         uint32_t num_draw_calls_to_draw_;
@@ -1666,8 +1668,8 @@ void gosRenderer::init() {
     gosASSERT(text_);
 
 
-    const char* shader_list[] = {"gos_vertex", "gos_tex_vertex", "gos_text", "gos_vertex_lighted", "gos_tex_vertex_lighted", "gos_YCbCr"};
-    gosRenderMaterial** shader_ptr_list[] = { &basic_material_, &basic_tex_material_, &text_material_, &basic_lighted_material_, &basic_tex_lighted_material_, &YCbCr_material_};
+    const char* shader_list[] = {"gos_vertex", "gos_tex_vertex", "gos_text", "gos_vertex_lighted", "gos_tex_vertex_lighted", "gos_YCbCr", "gos_terrain_splat"};
+    gosRenderMaterial** shader_ptr_list[] = { &basic_material_, &basic_tex_material_, &text_material_, &basic_lighted_material_, &basic_tex_lighted_material_, &YCbCr_material_, &terrain_splat_material_};
 
     static_assert(COUNTOF(shader_list) == COUNTOF(shader_ptr_list), "Arrays myst have same size");
     uint32_t combinations[] = {0, SHADER_FLAG_INDEX_TO_MASK(gosGLOBAL_SHADER_FLAGS::ALPHA_TEST)};
@@ -1892,6 +1894,7 @@ void gosRenderer::applyRenderStates() {
            case gos_Alpha_AlphaInvAlpha:    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA); break;
            case gos_Alpha_OneInvAlpha:      glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA); break;
            case gos_Alpha_AlphaOne:         glBlendFunc(GL_SRC_ALPHA, GL_ONE); break;
+           case gos_Alpha_Modulate2X:       glBlendFunc(GL_DST_COLOR, GL_SRC_COLOR); break;
            default: gosASSERT(0 && "Wrong alpha mode value");
        }
        glAlphaMode_ = renderStates_[gos_State_AlphaMode];
@@ -1920,6 +1923,8 @@ void gosRenderer::applyRenderStates() {
    }
    #endif
    curStates_[gos_State_AlphaTest] = renderStates_[gos_State_AlphaTest];
+   // read by selectBasicRenderMaterial; GL has nothing to set for it
+   curStates_[gos_State_Multitexture] = renderStates_[gos_State_Multitexture];
 
    ////////////////////////////////////////////////////////////////////////////////
    TexFilterMode filter = TFM_NONE;
@@ -2068,6 +2073,13 @@ void gosRenderer::afterDrawCall()
 
 gosRenderMaterial* gosRenderer::selectBasicRenderMaterial(const RenderState& rs) const 
 {
+	// The splat reads its materials from the second unit
+	if(rs[gos_State_Multitexture] == gos_Multitexture_TerrainSplat && terrain_splat_material_) {
+		terrain_splat_material_->apply();
+		terrain_splat_material_->setSamplerUnit(gosMesh::s_tex2, 1);
+		return terrain_splat_material_;
+	}
+
 	const auto& sh_var = rs[gos_State_Texture]!=0 ?
 		materialDB_.find("gos_tex_vertex")->second :
 		materialDB_.find("gos_vertex")->second;

@@ -2222,6 +2222,7 @@ enum gos_AlphaMode
 	gos_Alpha_AlphaInvAlpha,		// Most common blending mode used, 100% supported
 	gos_Alpha_OneInvAlpha,			// Wide support for this mode
 	gos_Alpha_AlphaOne,				// Alpha mode used in MW4
+	gos_Alpha_Modulate2X,			// Background * colour * 2: 0.5 leaves it as it is (terrain material splat)
 };
 
 //
@@ -2313,6 +2314,7 @@ enum gos_MutitextureModes
 	gos_Multitexture_DetailTexture=3,	// The second texture will be blended with the 1st based on the alpha channel in the 1st texture
 	gos_Multitexture_BumpEnvMap=4,		// Tex0=base (u0,v0), Tex1=bump (u0,v0), Tex2=envmap (u1,v1)
 	gos_Multitexture_BumpDotMap=5,		// Tex0=base (u0,v0), Tex1=normalmap (u0,v0)
+	gos_Multitexture_TerrainSplat=6,	// Tex0=material weights (u0,v0 across the map), Tex1=four tiling materials, 2 x 2 (shader gos_terrain_splat)
 };
 
 

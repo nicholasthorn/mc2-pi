@@ -110,3 +110,36 @@ with the reason:
 `MC2_KTX2_DECODE=1` decodes BC files even where the driver takes them, to
 compare the two. `MC2_BASIS_TARGET=bc7`, `bc`, `astc`, `etc2` or `rgba8`
 transcodes Basis files to that format, when the driver takes it.
+
+## Ground materials
+
+The colour map of a map with 2304 pixels a side, like most, has one pixel for
+every ten game units: a mech stands on a handful of them. A mod can lay
+tiling materials over it, in place of the detail texture, with two files
+beside the colour map (in `data/textures/`, named after it):
+
+- `<map>.splat.tga` (or `.ktx2`): the weights, RGBA, one material a channel,
+  covering the whole map with the colour map's orientation (top row the north
+  edge). The four need not add up to 255; where all are 0 the colour map is
+  drawn as it is. 1024 pixels a side is plenty.
+- `<map>.layers.ktx2` (or `.tga`): the four materials, 2 x 2 in one square
+  (R top left, G top right, B bottom left, A bottom right), each tiling.
+
+The materials are drawn over the colour map with modulate 2x: middle grey
+(128) leaves it as it is, 64 halves it, 255 doubles it. So the colour map
+keeps the colour and the baked light, and each material should be a texture
+around middle grey: its shading, stones, blades and cracks, with at most a
+light tint. Far away the mip levels average each one to its middle, and the
+pass fades out by itself.
+
+Two keys in the mission's `.fit`, under `[Terrain]`:
+
+```
+f SplatTilingFactor = 160.000000   // material repeats across the map (default 160)
+f SplatStrength = 1.000000         // 0 to 1 (default 1)
+```
+
+The pass is drawn when the terrain detail option is on, as the detail texture
+was. Weights can be worked out from the colour map itself: sort its pixels by
+hue, saturation and brightness into grass, dirt, rock and gravel, then blur a
+little.

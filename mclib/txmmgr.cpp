@@ -1104,6 +1104,56 @@ void MC_TextureManager::renderHardwareNodes (DWORD mustHave, DWORD mustNotHave)
 }
 
 //----------------------------------------------------------------------
+// The ground materials, over the colour map (quad.cpp queues them in place of
+// the detail texture): one node, the weights, with the materials on the
+// second unit. Modulate 2x keeps the colour map's colour and light.
+void MC_TextureManager::renderTerrainSplat (void)
+{
+	if (!terrainSplat_.on())
+		return;
+
+	for (long i=0;i<nextAvailableVertexNode;i++)
+	{
+		MC_VertexArrayNode &node = masterVertexNodes[i];
+		if (!(node.flags & MC2_ISSPLAT) || !node.vertices)
+			continue;
+
+		const DWORD totalVertices = node.currentVertex - node.vertices;
+		if (totalVertices)
+		{
+			HGOSRENDERMATERIAL mat = gos_getRenderMaterial("gos_terrain_splat");
+			if (mat)
+			{
+				//inset: a few texels of a 1024 to 4096 square, against bleeding
+				const float params[4] = { terrainSplat_.tiling, terrainSplat_.strength, 1.0f / 512.0f, 0.0f };
+				gos_SetRenderMaterialParameterFloat4(mat, "splat_params", params);
+			}
+
+			gos_SetRenderState( gos_State_AlphaMode, gos_Alpha_Modulate2X);
+			gos_SetRenderState( gos_State_TextureAddress, gos_TextureClamp );
+			gos_SetRenderState( gos_State_Multitexture, gos_Multitexture_TerrainSplat);
+			gos_SetRenderState( gos_State_Texture, masterTextureNodes[node.textureIndex].get_gosTextureHandle());
+			gos_SetRenderState( gos_State_Texture2, masterTextureNodes[terrainSplat_.layers].get_gosTextureHandle());
+
+			//In batches, as the other lists are sent down.
+			for (DWORD done = 0; done < totalVertices; done += MAX_SENDDOWN)
+			{
+				const DWORD n = (totalVertices - done < MAX_SENDDOWN) ? totalVertices - done : MAX_SENDDOWN;
+				gos_RenderIndexedArray( node.vertices + done, n, indexArray, n );
+			}
+
+			gos_SetRenderState( gos_State_Multitexture, gos_Multitexture_None);
+			gos_SetRenderState( gos_State_Texture2, 0);
+			gos_SetRenderState( gos_State_TextureAddress, gos_TextureWrap );
+			gos_SetRenderState( gos_State_AlphaMode, gos_Alpha_AlphaInvAlpha);
+		}
+
+		//Reset the list to zero length to avoid drawing more then once!
+		node.currentVertex = node.vertices;
+	}
+}
+
+//----------------------------------------------------------------------
 // Draws all textures with isTerrain set that are solid first,
 // then draws all alpha with isTerrain set.
 void MC_TextureManager::renderLists (void)
@@ -1258,7 +1308,7 @@ void MC_TextureManager::renderLists (void)
         {
             if ((masterVertexNodes[i].flags & MC2_ISTERRAIN) &&
                     (masterVertexNodes[i].flags & MC2_DRAWALPHA) &&
-                    !(masterVertexNodes[i].flags & MC2_ISCRATERS) &&
+                    !(masterVertexNodes[i].flags & (MC2_ISCRATERS | MC2_ISSPLAT)) &&
                     (masterVertexNodes[i].flags & MC2_ALPHATEST)==states*MC2_ALPHATEST &&
                     (masterVertexNodes[i].vertices))
             {
@@ -1301,6 +1351,8 @@ void MC_TextureManager::renderLists (void)
     }
     //reset alpha test at the end
     gos_SetRenderState( gos_State_AlphaTest, 0);
+
+	renderTerrainSplat();
 
 
 	//<< sebi: added this section to draw objects which do not have terrain underlayer (those are added in quad.cpp, see (*) there )
