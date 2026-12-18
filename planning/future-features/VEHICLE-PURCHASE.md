@@ -1,10 +1,11 @@
 # Buying vehicles (a GAME RULES rule): sizing
 
-Status: sized, not built (2026-12-18). The user chose "buying vehicles"
-with weapon supply (#317) as the next items; weapon supply was built, and
-this was sized first because it rests on pieces we do not have. Read from
-the Vulkan remaster at `c5bc87466`. Decision needed: build it, or leave
-the rule greyed.
+Status: sized, not built. **Decided 2026-12-18: left greyed.** The user
+chose "buying vehicles" with weapon supply (#317) as the next items;
+weapon supply was built, this was sized first because it rests on pieces
+we do not have, and the user then chose to leave the rule greyed ("not yet
+active"). Read from the Vulkan remaster at `c5bc87466`; kept here in case
+bought vehicles are wanted later.
 
 ## The rule in the remaster
 
@@ -51,7 +52,7 @@ Size: about the alpha strike's size twice over, in three PRs; most of the
 risk is in the save and the mission end (lost or duplicated units).
 Default off keeps stock play and hashes unchanged.
 
-## Questions for the user
+## Questions, if it is taken up
 
 - **Build it?** Recommended only if bought vehicles are wanted in the
   campaigns: stock data's vehicles were made as enemies and support units
