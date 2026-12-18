@@ -85,9 +85,14 @@ static int ogl_check_val(T input, T reference, const char* message)
 }
 
 Texture create2DTexture(int w, int h, TexFormat fmt, const uint8_t* texdata);
-// Whether the driver samples a KTX2 file's format as it is stored. Asked of
-// the driver once, and logged then.
+// The compressed formats the driver samples. Asked of the driver once, and
+// logged then.
+const ktx2::DriverFormats& ktx2DriverFormats();
+// Whether the driver samples a KTX2 file's format as it is stored.
 bool ktx2FormatSupported(const ktx2::Format& format);
+// What Basis Universal files are transcoded to on this driver (and
+// MC2_BASIS_TARGET). Chosen once, and logged then.
+ktx2::Target ktx2BasisTarget();
 // A texture from a KTX2 file, with the mip levels the file has: compressed if
 // the driver takes the format, else decoded (it must be one ktx2::decode
 // reads). opaque: sampled with alpha 1 whatever the file holds.

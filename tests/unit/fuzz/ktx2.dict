@@ -13,3 +13,13 @@
 "\x00\x10\x00\x00"
 "\x50\x00\x00\x00\x00\x00\x00\x00"
 "\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF"
+# Basis Universal: Zstd supercompression (BasisLZ is the 1 above), the data
+# format descriptor's lengths (one sample, two), the ETC1S and UASTC colour
+# models with BT.709 primaries, and a UASTC sample's RGBA and RRRG channels
+"\x02\x00\x00\x00"
+"\x2C\x00\x00\x00"
+"\x3C\x00\x00\x00"
+"\xA3\x01"
+"\xA6\x01"
+"\x03"
+"\x05"

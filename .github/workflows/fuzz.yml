@@ -42,6 +42,7 @@ on:
       - "GameOS/gameos/utils/ktx2*"
       - "GameOS/gameos/utils/str_bounded.*"
       - "thirdparty/bcdec/**"
+      - "thirdparty/basisu/**"
       - "scripts/fuzz.sh"
       - ".github/workflows/fuzz.yml"
   workflow_dispatch:

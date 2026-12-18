@@ -895,6 +895,24 @@ script. The formats the Pi and the Quest take come from other people's dumps.
 - [ ] **Windows, a real GPU, GL:** a mission with a BC7 mod against the same
       with `MC2_KTX2_DECODE=1`. They should look the same.
 
+### Basis Universal (ETC1S and UASTC)
+
+Run on Mesa's software renderer only (GL: BC7; GLES: ASTC 4x4, and ETC2 with
+`MC2_BASIS_TARGET=etc2`), with a building's texture made with the `basisu`
+commands in `MOD-TEXTURES.md`. Make one ETC1S and one UASTC file of the same
+picture, and put each in a scratch mod in turn.
+
+- [ ] **Quest, ASTC:** `mc2.log` says `[KTX2] Basis Universal files are
+      transcoded to ASTC 4x4`. The building draws as its TGA does, in the
+      tabletop and the full-size view, without shimmer at a distance. Note how
+      much longer a mission with a few dozen such files takes to load.
+- [ ] **Pi 4, ETC2:** the log says `transcoded to ETC2` (or ASTC 4x4, if this
+      Mesa has ASTC: then also run once with `MC2_BASIS_TARGET=etc2`). The
+      building draws as its TGA does. Note the load time, as above: the Pi's
+      CPU does the transcoding.
+- [ ] **Windows, a real GPU, GL:** the log says `transcoded to BC7`; the same
+      mod with `MC2_BASIS_TARGET=rgba8` looks the same.
+
 ## glTF static props (`MOD-MODELS.md`, item 18)
 
 Run on Mesa's software renderer only, GL and GLES, with a model made by a

@@ -6,6 +6,7 @@
 // name; where the meaning differs (MC2_SHADER_HOT_RELOAD, MC2_VSYNC) ours is kept and says so.
 G("MC2_ACTIVE_MOD", String, "", "gameos", "", "Active mod id (mods/<id>/mod.json), as -mod <id> (gos_mods.cpp). The remaster's name.", reread | verified),
 L(Lead1, "MC2_AR_TABLE", Bool, false, "vr", "", "=1 on a Quest 3: the battle on a real table through the passthrough camera (gos_ar.cpp).", verified),
+G("MC2_BASIS_TARGET", Enum, "auto", "gameos", "", "Basis KTX2 textures transcode to: auto (best the driver takes), or bc7, bc, astc, etc2, rgba8 if taken (utils/gl_utils.cpp).", tokens("auto|bc7|bc|astc|etc2|rgba8") | verified),
 G("MC2_BENCH_DUMP", String, "", "code", "", "-bench: dump the game state from frame N for count frames, N[,count] (benchdirector.cpp).", verified),
 G("MC2_CONFIG_DUMP", Enum, "default", "gameos", "", "[CONFIG v1] dump scope: default (env-set gates), all (every row), none (summary only)", tokens("default|all|none") | verified),
 G("MC2_CONFIG_STRICT", Bool, false, "gameos", "", "make a bad value or an unregistered MC2_* variable fatal at startup", verified),
