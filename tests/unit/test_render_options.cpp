@@ -4,24 +4,24 @@
 #include "render_options.h"
 
 #include <limits>
+#include <ostream>   // doctest prints a std::string_view through it (MSVC)
 #include <set>
 #include <string>
+#include <variant>
 
 namespace ro = mc2::render_options;
 
 TEST_SUITE("RenderOptions") {
 
-TEST_CASE("every row has a unique key and points at one field of its kind") {
+TEST_CASE("every row has a unique key, a field and its kind's range") {
     std::set<std::string> keys;
     for (const ro::Def& d : ro::table()) {
         CHECK(keys.insert(std::string(d.key)).second);
         CHECK(!d.label.empty());
         CHECK(!d.help.empty());
-        switch (d.kind) {
-        case ro::Kind::Bool: CHECK((d.b && !d.i && !d.f)); break;
-        case ro::Kind::Choice: CHECK((d.i && !d.b && !d.f && d.choices.size() >= 2)); break;
-        case ro::Kind::Float: CHECK((d.f && !d.b && !d.i && d.lo < d.hi && d.step > 0.0f)); break;
-        }
+        CHECK(std::visit([](auto m) { return m != nullptr; }, d.field));
+        if (d.kind() == ro::Kind::Choice) CHECK(d.choices.size() >= 2);
+        if (d.kind() == ro::Kind::Float) CHECK((d.lo < d.hi && d.step > 0.0f));
     }
 }
 

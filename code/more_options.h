@@ -151,6 +151,8 @@ inline std::vector<const ro::Def*> graphicsRows() {
     std::vector<const ro::Def*> out;
     for (const ro::Def& def : ro::table())
         if (def.built) out.push_back(&def);
+    // table() is a span over a static array: the pointers outlive the span
+    // cppcheck-suppress returnDanglingLifetime
     return out;
 }
 
@@ -162,7 +164,7 @@ inline std::string graphicsHelp(const ro::Def& def) {
 
 // The choices of a Bool or a Choice row; a Float row is a slider.
 inline std::vector<std::string> graphicsChoices(const ro::Def& def) {
-    if (def.kind == ro::Kind::Bool) return {"Off", "On"};
+    if (def.kind() == ro::Kind::Bool) return {"Off", "On"};
     return {def.choices.begin(), def.choices.end()};
 }
 
