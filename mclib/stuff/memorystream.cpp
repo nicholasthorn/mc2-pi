@@ -286,6 +286,10 @@ MemoryStream&
 	Check_Pointer(ptr);
 	Verify(number_of_bytes > 0);
 
+	// a write that does not fit is dropped: Mem_Copy is a plain memcpy
+	// without _ARMOR (remaster d774cd98c)
+	if (number_of_bytes > GetBytesRemaining())
+		return *this;
 	Mem_Copy(GetPointer(), ptr, number_of_bytes, GetBytesRemaining());
 	AdvancePointer(number_of_bytes);
 	return *this;
@@ -884,6 +888,13 @@ MemoryStream&
 	Check_Object(this);
 	Check_Pointer(ptr);
 	Verify(number_of_bytes > 0);
+
+	// a buffer we do not own cannot grow: a write that does not fit it is
+	// dropped, as MemoryStream::WriteBytes does (AllocateBytes only grows an
+	// owned one, and the copy below ran past the end)
+	const DWORD current_offset = currentPosition - streamStart;
+	if (!ownsStream && (bufferSize < current_offset || bufferSize - current_offset < number_of_bytes))
+		return *this;
 
 	//
 	//--------------------------------------------------------------------

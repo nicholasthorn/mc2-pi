@@ -18,6 +18,13 @@
 
 #include"typename.h"
 
+// A turret's weapon ids are type data that index the master component list
+// (remaster 40df6299e): one outside it is no weapon. -1 is no weapon too.
+static bool turretWeaponIdValid (long masterId)
+{
+	return((masterId >= 0) && (masterId < MasterComponent::numComponents));
+}
+
 #include"movemgr.h"
 
 #ifndef GAMESOUND_H
@@ -194,6 +201,8 @@ long TurretType::init (FilePtr objFile, unsigned long fileSize) {
 	result = bldgFile.readIdLong("WeaponType", weaponMasterId[0]);
 	if (result != NO_ERR)
 		return(result);
+	if (!turretWeaponIdValid(weaponMasterId[0]))
+		weaponMasterId[0] = -1;
 
 	//SPOTLIGHTS!!!!
 	if (weaponMasterId[0] != -1)
@@ -202,19 +211,19 @@ long TurretType::init (FilePtr objFile, unsigned long fileSize) {
 		punch = 0.0f;
 		
 	result = bldgFile.readIdLong("WeaponType1", weaponMasterId[1]);
-	if (result != NO_ERR)
+	if ((result != NO_ERR) || !turretWeaponIdValid(weaponMasterId[1]))
 		weaponMasterId[1] = -1;
 	else
 		punch += MasterComponent::masterList[weaponMasterId[1]].getCV();
 
 	result = bldgFile.readIdLong("WeaponType2", weaponMasterId[2]);
-	if (result != NO_ERR)
+	if ((result != NO_ERR) || !turretWeaponIdValid(weaponMasterId[2]))
 		weaponMasterId[2] = -1;
 	else
 		punch += MasterComponent::masterList[weaponMasterId[2]].getCV();
 	
 	result = bldgFile.readIdLong("WeaponType3", weaponMasterId[3]);
-	if (result != NO_ERR)
+	if ((result != NO_ERR) || !turretWeaponIdValid(weaponMasterId[3]))
 		weaponMasterId[3] = -1;
 	else
 		punch += MasterComponent::masterList[weaponMasterId[3]].getCV();
@@ -644,7 +653,8 @@ long Turret::update (void)
 
 	//-----------------------------------------------------------------------------------
 	// Old linkage code set awake in ABL.  MUST still support this and new linkage code!
-	if (active && parent && 
+	// the parent may be gone from the object list (remaster 40df6299e)
+	if (active && parent && ObjectManager->getByWatchID(parent) &&
 		(ObjectManager->getByWatchID(parent)->isDestroyed() || 
 		 ObjectManager->getByWatchID(parent)->isDisabled() || 
 		 !ObjectManager->getByWatchID(parent)->getAwake()))
@@ -1001,6 +1011,8 @@ bool Turret::isWeaponReady (long weaponId)
 
 bool Turret::isWeaponMissile (long weaponId) 
 {
+	if ((weaponId < 0) || (weaponId >= MAX_TURRET_WEAPONS))
+		return false;
 	if (((TurretTypePtr)getObjectType())->weaponMasterId[weaponId] == -1)
 		return false;
 		

@@ -1,5 +1,6 @@
 #include"gosfxheaders.hpp"
 #include<mlr/mlrngoncloud.hpp>
+#include<algorithm>
 //==========================================================================//
 // File:	 gosFX_gosFX::PertCloud.cpp										//
 // Contents: Base gosFX::PertCloud Component								//
@@ -29,6 +30,9 @@ gosFX::PertCloud__Specification::PertCloud__Specification(
 	m_particleClassSize = sizeof(gosFX::PertCloud::Particle);
 	Verify(gfx_version > 5);
 	*stream >> m_vertices;
+	// Particle::m_vertices holds Max_Number_Of_NGon_Vertices points
+	// (effect data; remaster aa0f790aa)
+	m_vertices = std::clamp<unsigned>(m_vertices, 5, MidLevelRenderer::Limits::Max_Number_Of_NGon_Vertices);
 	m_totalParticleSize =
 		sizeof(gosFX::PertCloud::Particle)
 		 + m_vertices * sizeof(glm::vec3)
@@ -43,6 +47,8 @@ gosFX::PertCloud__Specification::PertCloud__Specification(unsigned sides):
 	Check_Pointer(this);
 	Verify(gos_GetCurrentHeap() == Heap);
 	m_particleClassSize = sizeof(gosFX::PertCloud::Particle);
+	// 3 to 7 sides fit Particle::m_vertices
+	sides = std::clamp<unsigned>(sides, 3, MidLevelRenderer::Limits::Max_Number_Of_NGon_Vertices - 2);
 	m_vertices = sides+2;
 	m_totalParticleSize =
 		sizeof(gosFX::PertCloud::Particle)
@@ -177,6 +183,11 @@ void
 	m_pCenterBlue = spec->m_pCenterBlue;
 	m_pCenterAlpha = spec->m_pCenterAlpha;
 	m_vertices = spec->m_vertices;
+	// the particle size follows the vertex count
+	m_totalParticleSize =
+		sizeof(gosFX::PertCloud::Particle)
+		 + m_vertices * sizeof(glm::vec3)
+		 + 2 * sizeof(Stuff::RGBAColor);
 	gos_PopCurrentHeap();
 }
 

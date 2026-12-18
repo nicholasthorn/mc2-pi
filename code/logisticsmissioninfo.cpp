@@ -15,6 +15,7 @@ LogisticsMissionInfo.cpp			: Implementation of the LogisticsMissionInfo componen
 
 #include"logisticserrors.h"
 #include"multplyr.h"
+#include"movesavebounds.h"
 
 extern char missionName[1024];
 
@@ -143,11 +144,16 @@ long LogisticsMissionInfo::init( FitIniFile& file )
 
 
 	result = file.readIdLong( "GroupCount", groupCount );
-	if ( result != NO_ERR || groupCount < 1 )
+	// a damaged file: a huge count would not allocate
+	const bool tooManyGroups = result == NO_ERR && groupCount > 0 && !savedListCountValid( groupCount );
+	if ( tooManyGroups )
+		PAUSE(( "Campaign has %ld groups, more than %ld. Not loading", groupCount, MAX_SAVED_LIST_COUNT ));
+	if ( result != NO_ERR || groupCount < 1 || tooManyGroups )
 	{
 		// no group to play: the accessors would index an empty groups array
+		if ( !tooManyGroups )
+			Assert( 0, 0, "No group count in campaign file" );
 		groupCount = 0;
-		Assert( 0, 0, "No group count in campaign file" );
 		return -1;
 	}
 
@@ -214,9 +220,14 @@ long LogisticsMissionInfo::init( FitIniFile& file )
 		}
 		groups[i].operationFileName = tmp;
 
-		long missionCount;
+		long missionCount = 0;
 		// read the number of missions in the group
 		file.readIdLong( "MissionCount", missionCount );
+		if ( !savedListCountValid( missionCount ) )
+		{
+			PAUSE(( "Operation %d has %ld missions, outside 0..%ld. Loading none", i, missionCount, MAX_SAVED_LIST_COUNT ));
+			missionCount = 0;
+		}
 
 		for ( int j = 0; j < missionCount; j++ )
 		{

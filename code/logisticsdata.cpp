@@ -31,6 +31,7 @@ LogisticsData.cpp			: Implementation of the LogisticsData component.
 #include"utils/mc2log.h"
 #include"economy_rules.h"
 #include"weapon_supply.h"
+#include"movesavebounds.h"
 
 #ifndef VIEWER
 #include"multplyr.h"
@@ -1236,6 +1237,22 @@ long	LogisticsData::load( FitIniFile& file )
 	file.readIdLong( "VariantCount", variantCount );
 	file.readIdLong( "PilotCount", pilotCount );
 	file.readIdLong( "InventoryCount", inventoryCount );
+	// each count drives a loop below: a damaged save's count is cut to the range
+	if ( !savedListCountValid( variantCount ) )
+	{
+		PAUSE(("SaveGame has %ld variants, outside 0..%ld",variantCount,MAX_SAVED_LIST_COUNT));
+		variantCount = variantCount < 0 ? 0 : MAX_SAVED_LIST_COUNT;
+	}
+	if ( !savedListCountValid( pilotCount ) )
+	{
+		PAUSE(("SaveGame has %ld pilots, outside 0..%ld",pilotCount,MAX_SAVED_LIST_COUNT));
+		pilotCount = pilotCount < 0 ? 0 : MAX_SAVED_LIST_COUNT;
+	}
+	if ( !savedListCountValid( inventoryCount ) )
+	{
+		PAUSE(("SaveGame has %ld mechs, outside 0..%ld",inventoryCount,MAX_SAVED_LIST_COUNT));
+		inventoryCount = inventoryCount < 0 ? 0 : MAX_SAVED_LIST_COUNT;
+	}
 	file.readIdBoolean( "FirstTimeResults", MissionResults::FirstTimeResults);
 
 	char tmp[64];
@@ -1244,7 +1261,13 @@ long	LogisticsData::load( FitIniFile& file )
 	for ( int i = 0; i < variantCount; i++ )
 	{
 		sprintf( tmp, "Variant%d", i );
-		file.seekBlock( tmp );
+		// a count larger than the blocks present stops at the last one,
+		// rather than reading the block before it again
+		if ( NO_ERR != file.seekBlock( tmp ) )
+		{
+			PAUSE(("SaveGame has no %s of %ld",tmp,variantCount));
+			break;
+		}
 		result = loadVariant( file );
 		if ( result != NO_ERR )
 		{
@@ -1259,10 +1282,11 @@ long	LogisticsData::load( FitIniFile& file )
 		sprintf( tmp, "Pilot%d", i );
 		if ( NO_ERR != file.seekBlock( tmp ) )
 		{
-			gosASSERT( 0 );
+			PAUSE(("SaveGame has no %s of %ld",tmp,pilotCount));
+			break;
 		}
 
-		file.readIdString( "FileName", tmp, 255 );
+		file.readIdString( "FileName", tmp, sizeof(tmp) - 1 );
 
 		// pilot should already exist
 		for ( PILOT_LIST::EIterator pIter = pilots.Begin(); !pIter.IsDone(); pIter++ )
@@ -1283,7 +1307,8 @@ long	LogisticsData::load( FitIniFile& file )
 		sprintf( tmp, "Inventory%d", i ) ;
 		if ( NO_ERR != file.seekBlock( tmp ) )
 		{
-			gosASSERT( 0 );
+			PAUSE(("SaveGame has no %s of %ld",tmp,inventoryCount));
+			break;
 		}
 
 		loadMech( file, count );

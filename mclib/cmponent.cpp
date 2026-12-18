@@ -22,6 +22,7 @@
 #include"utilities.h"
 #include "paths.h"
 #include "mc2xart.h"
+#include "component_id.h"
 //******************************************************************************************
 
 const char* ComponentFormString [] = {
@@ -82,12 +83,19 @@ long MasterComponent::initEXCEL (char* dataLine, float baseSensorRange) {
 
 	health = 1;
 
-	masterID = atoi(field);
+	// a blank, non-numeric or out-of-range id would read another string
+	// range (or atoi(NULL)): the row is refused (remaster 9fddd55ec)
+	const std::optional<long> parsedId = parseMasterComponentId(field);
+	if (!parsedId)
+		return(-1);
+	masterID = *parsedId;
 
 	cLoadString(COMPONENT_NAME_START+masterID,name,MAXLEN_COMPONENT_NAME);
 	cLoadString(COMPONENT_ABBR_START+masterID,abbreviation,MAXLEN_COMPONENT_ABBREV);
 	
 	field = strtok(NULL, ",");
+	if (!field)		// a row that ends after its id
+		return(-1);
 	long formIndex;
 	for (formIndex = 0; ComponentFormString[formIndex] != NULL; formIndex++)
 		if (strcmp(field, ComponentFormString[formIndex]) == 0)
