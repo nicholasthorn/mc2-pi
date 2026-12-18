@@ -41,6 +41,18 @@ TEST_CASE("count")
 	CHECK_FALSE(savedCountValid(32767, 50));
 }
 
+// Saved list counts (variants, pilots, inventory, campaign groups and
+// missions, mission parts) drive a loop or size an allocation.
+TEST_CASE("list count: a damaged file's count is refused")
+{
+	CHECK(savedListCountValid(0));
+	CHECK(savedListCountValid(102));			// the shipped saves' pilots
+	CHECK(savedListCountValid(MAX_SAVED_LIST_COUNT));
+	CHECK_FALSE(savedListCountValid(MAX_SAVED_LIST_COUNT + 1));
+	CHECK_FALSE(savedListCountValid(-1));
+	CHECK_FALSE(savedListCountValid(2000000000));	// was bad_alloc or a hang
+}
+
 TEST_CASE("index: -1 means none")
 {
 	CHECK(savedIndexValid(-1, 50));

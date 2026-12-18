@@ -8324,6 +8324,12 @@ void MechWarrior::copyFromData (MechWarriorData &data)
 	MemCpy(specialtySkills,data.specialtySkills);
 	MemCpy(killed,data.killed);
 	numKilled = data.numKilled;
+	// both counts index their arrays on use: a damaged save keeps neither list
+	if (!savedCountValid(numKilled,MAX_MOVERS / 3))
+	{
+		PAUSE(("Saved kill list of %s has %ld entries. Dropped",name,(long)numKilled));
+		numKilled = 0;
+	}
 	
 	descID = data.descID;
 	nameIndex = data.nameIndex;
@@ -8331,6 +8337,11 @@ void MechWarrior::copyFromData (MechWarriorData &data)
 	timeOfLastOrders = data.timeOfLastOrders;
 	MemCpy(attackers,data.attackers);
 	numAttackers = data.numAttackers;
+	if (!savedCountValid(numAttackers,MAX_ATTACKERS))
+	{
+		PAUSE(("Saved attacker list of %s has %ld entries. Dropped",name,(long)numAttackers));
+		numAttackers = 0;
+	}
 	attackRadius = data.attackRadius;
 	
 	MemCpy(memory,data.memory);
