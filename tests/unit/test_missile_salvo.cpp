@@ -35,6 +35,9 @@ TEST_CASE("launchers and rocket counts from the weapon's name") {
     CHECK(ms::rocketsFor("MRM") == 10);
     CHECK(ms::rocketsFor("SRM") == 2);
     CHECK(ms::rocketsFor("Thunderbolt") == 1);
+    // one big missile, whatever number its name carries
+    CHECK(ms::rocketsFor("Thunderbolt 15") == 1);
+    CHECK(ms::rocketsFor("Arrow IV 2") == 1);
     CHECK(ms::rocketsFor("LRM 40") == ms::kMaxRockets);
 }
 

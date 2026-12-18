@@ -65,6 +65,8 @@ bool launcherFor(std::string_view weaponName, Launcher& out)
 int rocketsFor(std::string_view weaponName)
 {
     const std::string n = mod_layers::lower(std::string(weaponName));
+    Launcher launcher = Launcher::Lrm;
+    if (launcherFor(n, launcher) && launcher == Launcher::Thunderbolt) return 1;
     // the first number in the name: "LRM 20", "SRM6"
     for (size_t i = 0; i < n.size(); ++i) {
         if (std::isdigit(static_cast<unsigned char>(n[i]))) {

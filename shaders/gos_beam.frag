@@ -3,7 +3,8 @@
 // distance and resolution. The two crossed ribbons of a beam
 // (code/weaponbolt.cpp) carry: Texcoord.x along the beam, in the sprite's
 // repeats, scrolling with the shot; Texcoord.y across it, 0 to 1; Color the
-// beam's own colours, edge to middle. Drawn ONE, 1-SRC_ALPHA (premultiplied).
+// beam's own colours, edge to middle. Drawn additive (ONE, ONE), as every
+// effects list is (MC_TextureManager::renderLists): the alpha is not used.
 
 #define PREC highp
 

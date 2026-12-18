@@ -27,7 +27,7 @@ std::string_view meshName(Launcher l);
 bool launcherFor(std::string_view weaponName, Launcher& out);
 
 // How many rockets a shot of it draws: the number in its name, else LRM 5,
-// MRM 10, SRM 2, one for a Thunderbolt or Arrow. At most kMaxRockets.
+// MRM 10, SRM 2; always one for a Thunderbolt or Arrow. At most kMaxRockets.
 constexpr int kMaxRockets = 20;
 int rocketsFor(std::string_view weaponName);
 
