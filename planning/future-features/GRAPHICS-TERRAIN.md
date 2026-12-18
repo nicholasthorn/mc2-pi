@@ -120,7 +120,11 @@ time calls for it.
   a texel, so a texel takes the square root of the share of its points they
   cover (a quarter covered reads half dark, close to how the runtime's crisp
   shadow looks from the game camera). Trees use a softer coverage (0.8) for
-  their gaps. A 3 x 3 tent blur gives the penumbra. Long shadows fade as the remaster's do
+  their gaps. A 3 x 3 tent blur gives the penumbra. Only with a still sun: a
+  mission whose day cycle is shorter than 100000 s (`DayToNightTime`; stock,
+  only mc2_demo at 500 s) keeps its runtime object shadows, which follow the
+  sun, and bakes AO alone. Likewise if the `gos_terrain` material failed to
+  load: then nothing is baked. Long shadows fade as the remaster's do
   (1 - 0.65 over 0 to 480 wu). Left to the runtime shadows: objects drawn
   with a mod's model, spinning buildings, and anything already damaged.
 - **From visibility to a multiplier.** The colour map already has sun light

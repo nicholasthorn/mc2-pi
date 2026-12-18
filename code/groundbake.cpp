@@ -52,6 +52,10 @@ constexpr float kFootMaxWidth = 24.0f;
 constexpr float kFootStrength = 0.35f;
 // A tree's shadow lets light through its gaps.
 constexpr float kTreeCoverage = 0.8f;
+// A sun that goes round slower than this (seconds a cycle) is taken as still:
+// mc2_05 and mc2_14 (864000 s) move it 1.5 degrees an hour, mc2_demo (500 s)
+// all the way round in minutes, which only the runtime shadows can follow.
+constexpr float kStillSunCycle = 100000.0f;
 // Look for fallen casters every this many frames.
 constexpr int kScanFrames = 8;
 
@@ -307,7 +311,8 @@ std::optional<glm::vec3> sunDirection()
 void bake(const char* missionName)
 {
     release();
-    if (!land || !ObjectManager || Terrain::realVerticesMapSide < 2) return;
+    // without the material nothing would show it, and the runtime shadows it replaces would be lost
+    if (!land || !ObjectManager || Terrain::realVerticesMapSide < 2 || !gos_GroundTermAvailable()) return;
     const auto start = std::chrono::steady_clock::now();
 
     auto* b = new Bake;
@@ -331,7 +336,8 @@ void bake(const char* missionName)
         b->ambient = channelMean(eye->ambientRed, eye->ambientGreen, eye->ambientBlue);
     }
     const std::optional<glm::vec3> toSun = sunDirection();
-    b->sunShadows = toSun.has_value();
+    const bool stillSun = !eye || eye->day2NightTransitionTime <= 0.0f || eye->day2NightTransitionTime >= kStillSunCycle;
+    b->sunShadows = toSun.has_value() && stillSun;
     if (toSun) b->toSun = *toSun;
 
     // texel centres

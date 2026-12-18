@@ -25,7 +25,8 @@ void bake(const char* missionName);
 // takes over.
 void frame();
 
-// True while obj's shadow is in the bake, so the runtime pass skips it.
+// True while obj's shadow is in the bake, so the runtime pass skips it. Never
+// with a moving sun (a short day cycle) or without the gos_terrain material.
 bool castsBaked(const GameObject* obj);
 
 // The direction to the sun the bake casts along, as the runtime shadows have

@@ -19,6 +19,10 @@ inline constexpr DWORD gos_Multitexture_GroundTerm = 8;
 // weight. Flushes what is pending.
 void __stdcall gos_SetGroundTerm(const float* unproject, const float* map, const float* params);
 
+// Whether the gos_terrain material loaded: without it the terrain draws with
+// gos_tex_vertex and shows no ground term, so nothing should rely on it.
+bool __stdcall gos_GroundTermAvailable();
+
 // A rectangle of an RGBA8 texture (made with gos_Texture_Alpha) from tightly
 // packed RGBA8 pixels, row 0 at the top; mipmaps rebuilt. False if it cannot.
 bool __stdcall gos_UpdateTextureRect(DWORD Handle, int x, int y, int w, int h, const BYTE* rgba);

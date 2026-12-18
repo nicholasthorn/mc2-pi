@@ -1535,6 +1535,7 @@ class gosRenderer {
         // gos_SetGroundTerm: into both gos_terrain variants at once; a program
         // keeps its uniforms, so no draw has to set them again
         void setGroundTerm(const float* unproject, const float* map, const float* params);
+        bool groundTermAvailable() const { return terrain_ground_material_ && terrain_ground_alpha_material_; }
 
 		void handleEvents();
 
@@ -3901,6 +3902,11 @@ void __stdcall gos_SetGroundTerm(const float* unproject, const float* map, const
 {
 	gosASSERT(g_gos_renderer && unproject && map && params);
 	g_gos_renderer->setGroundTerm(unproject, map, params);
+}
+
+bool __stdcall gos_GroundTermAvailable()
+{
+	return g_gos_renderer && g_gos_renderer->groundTermAvailable();
 }
 
 HGOSMATERIALPARAM __stdcall gos_GetRenderMaterialParameter(HGOSRENDERMATERIAL material, const char* name)
