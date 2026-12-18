@@ -1,8 +1,10 @@
 # Ground detail: making the mechs read as big machines
 
 Status: spec plus a look prototype (branch `proto/ground-detail`, not for
-merging). Nothing here is built on `pi-port` yet. The user picks the layers
-to build after seeing the mockups.
+merging). The user chose on 2026-12-18, after the mockups, to build layers
+(a) ground cover and (b) multi-scale detail first, the mid detail at about
+half the strength shown. Layer (c) waits for gfx-tier2's decals; layer (d)
+is not scheduled.
 
 ## The problem
 
