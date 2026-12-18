@@ -114,8 +114,11 @@ time calls for it.
   placed and turned as drawn, is projected along the runtime shadows' own
   light direction (the world's infinite light, as `MultiTransformShadows`
   does) onto the plane at the object's base elevation and rasterised into a
-  coverage mask. Trees use a softer coverage (0.6) for their gaps. A 5 x 5
-  tent blur gives the penumbra. Long shadows fade as the remaster's do
+  coverage mask, at 4 x 4 points a texel: a tree's needles are thinner than
+  a texel, so a texel takes the square root of the share of its points they
+  cover (a quarter covered reads half dark, close to how the runtime's crisp
+  shadow looks from the game camera). Trees use a softer coverage (0.8) for
+  their gaps. A 3 x 3 tent blur gives the penumbra. Long shadows fade as the remaster's do
   (1 - 0.65 over 0 to 480 wu). Left to the runtime shadows: objects drawn
   with a mod's model, spinning buildings, and anything already damaged.
 - **From visibility to a multiplier.** The colour map already has sun light
@@ -136,6 +139,10 @@ time calls for it.
 - **Time and cache.** Measured on WSL (x64) for mc2_01, mc2_03, mc2_17,
   mc2_19, and an estimate for the Pi 4 (Cortex-A72, about 5 to 8 times
   slower single-threaded than this machine). Target under 0.5 s on desktop.
+  Measured in PR 2 on a loaded WSL: 310 to 700 ms (mc2_01 about 340, mc2_03
+  about 400, mc2_17 about 600, mc2_19 about 360), so a Pi estimate of 2 to
+  5 s. Over the 2 s line: the cache or a worker thread is the next step,
+  after a person times it on the Pi (`HARDWARE-TESTS.md`).
   If a stock map takes over 2 s on the Pi estimate, the result is cached in
   the user data directory (`<user dir>/cache/ground/<mission>.<hash>.bin`, the
   hash over the height grid, the object list, the light and the bake version),

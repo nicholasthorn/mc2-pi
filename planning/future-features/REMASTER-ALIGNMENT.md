@@ -293,6 +293,12 @@ or layout around it move towards theirs.
     are declined (the data build's MPEG-1 already plays on every target);
     the editors (about 47,000 lines on their Vulkan renderer) are deferred.
 
+20. **Terrain graphics, the medium group** (M each): baked sun shadows and
+    ground AO, impact decals, shoreline, sky dome, valley fog, with their
+    option names (`GroundAo`, `ImpactDecals`, `ShorelineLook`, `SkyDome`,
+    `ValleyFog`), built for the GL path within the Quest 2's and the Pi's
+    budget. *Spec: `GRAPHICS-TERRAIN.md`. Baked shadows and AO: PR 2 of it.*
+
 ### Suggested order
 
 C++17, the mod format, SDL3, the tests, glm (in
