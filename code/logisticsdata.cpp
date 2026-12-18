@@ -30,6 +30,7 @@ LogisticsData.cpp			: Implementation of the LogisticsData component.
 #include"mc2xart.h"
 #include"utils/mc2log.h"
 #include"economy_rules.h"
+#include"weapon_supply.h"
 
 #ifndef VIEWER
 #include"multplyr.h"
@@ -1415,6 +1416,7 @@ void	LogisticsData::setMissionCompleted( )
 #ifndef VIEWER
 	const char* pMissionName = missionInfo->getCurrentMission();
 	missionInfo->setMissionComplete();
+	missionInfo->weaponSupply.bought.clear();	// a finished mission sells again (WEAPON-SUPPLY.md)
 
 	rpJustAdded = 0;
 
@@ -2246,9 +2248,75 @@ void decryptFile (char *inputFile, char *outputFile)
 	}
 }
 
+// The weapon ids a loadout fits, one per weapon.
+static std::vector<long> weaponIds( LogisticsVariant* variant )
+{
+	std::vector<long> ids;
+	if ( !variant )
+		return ids;
+	long count = variant->getComponentCount();
+	std::vector<LogisticsComponent*> components( static_cast<size_t>( std::max( count, 0L ) ) );
+	variant->getComponents( count, components.data() );
+	for ( long i = 0; i < count; i++ )
+		if ( components[i] && components[i]->isWeapon() )
+			ids.push_back( components[i]->getID() );
+	return ids;
+}
+
+// Whether the ledger covers the mech being modified going from its old
+// loadout to the weapons fitted, and when commit, takes them from it.
+bool LogisticsData::coverWeapons( const std::vector<long>& fitted, bool commit )
+{
+	const long cap = mc2::rules::weaponSupplyCap( getRules().weaponSupply );
+	if ( !cap || !missionInfo )
+		return true;
+	const auto delta = mc2::rules::weaponDelta( fitted, weaponIds( oldVariant ) );
+	const auto sold = [this]( long id ) {
+		LogisticsComponent* component = getComponent( static_cast<int>( id ) );
+		return component && component->isAvailable();
+	};
+	if ( !mc2::rules::supplyCovers( missionInfo->weaponSupply, cap, delta, sold ) )
+		return false;
+	if ( commit )
+		missionInfo->weaponSupply.settle( delta );
+	return true;
+}
+
+bool LogisticsData::settleWeaponSupply( LogisticsVariant* target, bool commit )
+{
+	return coverWeapons( weaponIds( target ), commit );
+}
+
+// Whether the mech lab may fit one more of component.
+bool LogisticsData::canAddWeapon( LogisticsComponent* component )
+{
+	if ( !component || !component->isWeapon() || !currentlyModifiedMech )
+		return true;
+	std::vector<long> fitted = weaponIds( currentlyModifiedMech->getVariant() );
+	fitted.push_back( component->getID() );
+	return coverWeapons( fitted, false );
+}
+
+// A weapon the campaign does not sell, which the component list still
+// shows: a spare of it, or one on the mech being modified.
+bool LogisticsData::hasRecoveredWeapon( LogisticsComponent* component )
+{
+	if ( !getRules().weaponSupply || !component || !component->isWeapon() || !missionInfo )
+		return false;
+	const long id = component->getID();
+	const auto& spare = missionInfo->weaponSupply.spare;
+	if ( spare.contains( id ) && spare.at( id ) > 0 )
+		return true;
+	for ( const long fitted : weaponIds( oldVariant ) )
+		if ( fitted == id )
+			return true;
+	return false;
+}
+
 int LogisticsData::acceptMechModifications( const char* name )
 {
-	if ( !currentlyModifiedMech )
+	// the mech lab checks the weapon supply first, and says why
+	if ( !currentlyModifiedMech || !settleWeaponSupply( currentlyModifiedMech->getVariant(), true ) )
 		return -1;
 
 	bool bFound = 0;
@@ -2356,7 +2424,8 @@ int LogisticsData::acceptMechModifications( const char* name )
 }
 int LogisticsData::acceptMechModificationsUseOldVariant( const char* name )
 {
-	if ( !currentlyModifiedMech )
+	// the mech lab checks the weapon supply first, and says why
+	if ( !currentlyModifiedMech || !settleWeaponSupply( getVariant( name ), true ) )
 		return -1;
 
 	if ( oldVariant )

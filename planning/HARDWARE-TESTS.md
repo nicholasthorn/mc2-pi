@@ -984,6 +984,22 @@ Run under Xvfb on Linux only: a clean end, `kill -9` and `kill -SEGV`.
 - [ ] Quest: no button gives Q yet (left for the controller map); nothing
       else changed.
 
+## Weapon supply (`future-features/WEAPON-SUPPLY.md`)
+
+- [ ] Desktop, a display: a new campaign with GAME RULES "Weapon supply"
+      at Limited (1). In the mech lab, add two of one weapon to a mech:
+      the second gives "Weapon supply exhausted" and is not added. Accept.
+- [ ] Take that weapon off a second mech and accept: it is now a spare, and
+      a third mech can be given one again.
+- [ ] A mech carrying a weapon the campaign does not sell yet (an Omnitech
+      or late-campaign variant): take it off without the "unavailable
+      technology" warning, accept, and it shows in the component list and
+      can go on another mech; a second copy cannot.
+- [ ] Save, quit, load: the same weapons are still spare or used up. Play
+      a mission: afterwards each weapon can be bought once again.
+- [ ] Unlimited (the default): the mech lab works as before, and a stock
+      campaign save has no `[WeaponSupply]` block.
+
 ## Done
 
 Move items here with the date, the machine and the result.

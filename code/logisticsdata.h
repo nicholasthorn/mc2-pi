@@ -15,6 +15,7 @@ LogisticsData.h			: Interface for the LogisticsData component.  This thing holds
 #include"logisticscomponent.h"
 #include"logisticspilot.h"
 #include"game_rules.h"
+#include<vector>
 
 class FitIniFile;
 class LogisticsMissionInfo;
@@ -164,6 +165,11 @@ public:
 	int					setMechToModify( LogisticsMech* pVariant );
 	LogisticsMech*		getMechToModify( ){ return currentlyModifiedMech; }
 	int					acceptMechModifications( const char* pNewVariantName );
+
+	// the weapon supply rule (WEAPON-SUPPLY.md)
+	bool				canAddWeapon( LogisticsComponent* component );
+	bool				hasRecoveredWeapon( LogisticsComponent* component );
+	bool				settleWeaponSupply( LogisticsVariant* target, bool commit );
 	int					cancelMechModfications();
 	bool				canReplaceVariant( const char* name );
 	bool				canDeleteVariant( const char* name );
@@ -284,6 +290,7 @@ private:
 
 	LogisticsMech*									currentlyModifiedMech;
 	LogisticsVariant*								oldVariant;
+	bool										coverWeapons( const std::vector<long>& fitted, bool commit );
 	
 	
 	int												resourcePoints; // C-Bills for buying mechs
