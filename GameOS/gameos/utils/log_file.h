@@ -35,16 +35,22 @@ enum class RunEnd {
     killed,         // none of these: killed, hung and closed, or power lost
 };
 
-// The line a run that ends normally writes last.
+// The line a run that ends normally writes last, and the one near the start
+// that says it will: a log without that one is an older build's, which wrote
+// no closing line, so only a crash or a stop in it says how it ended.
 std::string closedLine(int exitCode);
+std::string closingPromise();
 
 RunEnd classifyEnd(std::string_view log);
 bool keepsLog(RunEnd end);
-const char* runEndName(RunEnd end);
+const char* runEndName(RunEnd end);     // in file names: "crash"
+const char* runEndText(RunEnd end);     // for the log: "crashed"
 
 // "2026-12-18_012345" from the header line ("[LOG] MechCommander 2 <version>,
-// started 2026-12-18 01:23:45"), or "" without one.
+// started 2026-12-18 01:23:45") in a log's head, or "" without one;
+// fileStamp makes it from the time as the header prints it.
 std::string startTime(std::string_view head);
+std::string fileStamp(std::string_view printed);
 
 // In the crashes folder: a kept log, and a Windows minidump.
 std::string crashesFolder(std::string_view folder);
@@ -55,9 +61,7 @@ std::string dumpName(std::string_view start);
 // newest keepRuns runs' files are left. Names that are not ours stay.
 std::vector<std::string> toRemove(const std::vector<std::string>& names, size_t keepRuns);
 
-// The log, or its first headBytes and last tailBytes with a line between;
-// joinKept puts the two together when they were read apart.
-std::string headAndTail(std::string_view log, size_t headBytes, size_t tailBytes);
+// A long log's first and last bytes, with a line between for what is left out.
 std::string joinKept(std::string_view head, std::string_view tail, size_t leftOut);
 
 }

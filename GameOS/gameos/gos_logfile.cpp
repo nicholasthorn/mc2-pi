@@ -172,6 +172,7 @@ static void keep_previous(const std::string& path, const std::string& previous)
 // that crashed, stopped or ended without a trace keeps its log in crashes/.
 static const size_t KEPT_HEAD_BYTES = 16 * 1024;
 static const size_t KEPT_TAIL_BYTES = 512 * 1024;
+static const size_t READ_TAIL_BYTES = 64 * 1024;    // enough to tell how it ended
 static const size_t KEPT_RUNS = 10;
 
 static std::filesystem::path g_crashes_folder;   // this run's, once its log is started
@@ -188,7 +189,7 @@ static std::string read_at(FILE* f, long at, size_t n)
 }
 
 // The file, or its head and tail when it is long: a log can reach 64 MB.
-static std::string read_kept(const std::filesystem::path& path)
+static std::string read_kept(const std::filesystem::path& path, size_t tailBytes)
 {
     FILE* f = fopen(path.string().c_str(), "rb");
     if(!f)
@@ -197,24 +198,25 @@ static std::string read_kept(const std::filesystem::path& path)
     const long size = fseek(f, 0, SEEK_END) == 0 ? ftell(f) : -1;
     if(size > 0) {
         const size_t total = static_cast<size_t>(size);
-        if(total <= KEPT_HEAD_BYTES + KEPT_TAIL_BYTES)
+        if(total <= KEPT_HEAD_BYTES + tailBytes)
             kept = read_at(f, 0, total);
         else
             kept = log_file::joinKept(read_at(f, 0, KEPT_HEAD_BYTES),
-                    read_at(f, static_cast<long>(total - KEPT_TAIL_BYTES), KEPT_TAIL_BYTES),
-                    total - KEPT_HEAD_BYTES - KEPT_TAIL_BYTES);
+                    read_at(f, static_cast<long>(total - tailBytes), tailBytes), total - KEPT_HEAD_BYTES - tailBytes);
     }
     fclose(f);
     return kept;
 }
 
-static std::string time_for_file_name(time_t when)
+// now, as the header prints it: "2026-12-18 01:23:45"
+static std::string now_printed()
 {
-    char stamp[32] = "";
-    const struct tm* local = localtime(&when);
+    char when[64] = "";
+    const time_t now = time(nullptr);
+    const struct tm* local = localtime(&now);
     if(local)
-        strftime(stamp, sizeof(stamp), "%Y-%m-%d_%H%M%S", local);
-    return stamp;
+        strftime(when, sizeof(when), "%Y-%m-%d %H:%M:%S", local);
+    return when;
 }
 
 static void remove_old_runs(const std::filesystem::path& crashes)
@@ -231,27 +233,25 @@ static void remove_old_runs(const std::filesystem::path& crashes)
 static void keep_bad_end(std::string_view folder)
 {
     g_crashes_folder = log_file::crashesFolder(folder);
-    const std::string log = read_kept(log_file::logPath(std::string(folder)));
-    if(log.empty())
-        return;     // the first run, or one that wrote nothing
-    const log_file::RunEnd end = log_file::classifyEnd(log);
+    const std::filesystem::path path = log_file::logPath(std::string(folder));
+    // most starts follow a clean run: a little of it tells
+    const log_file::RunEnd end = log_file::classifyEnd(read_kept(path, READ_TAIL_BYTES));
     if(!log_file::keepsLog(end))
         return;
+    const std::string log = read_kept(path, KEPT_TAIL_BYTES);
     std::string start = log_file::startTime(log);
     if(start.empty())
-        start = time_for_file_name(time(nullptr));
+        start = log_file::fileStamp(now_printed());
     std::error_code error;
     std::filesystem::create_directories(g_crashes_folder, error);
     const std::string kept = (g_crashes_folder / log_file::keptName(start, end)).string();
-    const char* how = end == log_file::RunEnd::crash ? "crashed"
-            : end == log_file::RunEnd::stop ? "stopped on an error"
-            : "ended without closing (killed, hung or out of power)";
     FILE* f = fopen(kept.c_str(), "wb");
     const bool written = f && fwrite(log.data(), 1, log.size(), f) == log.size();
     if(f)
         fclose(f);
     remove_old_runs(g_crashes_folder);
-    g_kept_note = std::string("[CRASH] the last run ") + how + (written ? ": its log is kept as " : ": cannot write ") +
+    g_kept_note = std::string("[CRASH] the last run ") + log_file::runEndText(end) +
+            (written ? ": its log is kept as " : ": cannot write ") +
             kept + "\n";
 }
 
@@ -295,6 +295,7 @@ void gos_LogFileStart()
     int file = above_standard(open_for_append(path.c_str()));
     if(file < 0 && !folder.empty()) {
         path = log_file::logPath("");
+        keep_bad_end("");
         keep_previous(path, log_file::previousPath(""));
         file = above_standard(open_for_append(path.c_str()));
     }
@@ -357,14 +358,11 @@ void gos_LogFileHandOver()
 
 void gos_LogFileHeader()
 {
-    char when[64] = "";
-    const time_t now = time(nullptr);
-    const struct tm* local = localtime(&now);
-    if(local)
-        strftime(when, sizeof(when), "%Y-%m-%d %H:%M:%S", local);
+    const std::string when = now_printed();
     // the same time: log_file::startTime reads it back from this line
-    g_start_time = time_for_file_name(now);
-    printf("[LOG] MechCommander 2 %s, started %s\n", MC2_VERSION, when);
+    g_start_time = log_file::fileStamp(when);
+    printf("[LOG] MechCommander 2 %s, started %s\n", MC2_VERSION, when.c_str());
+    printf("%s", log_file::closingPromise().c_str());
     if(!g_kept_note.empty()) {
         printf("%s", g_kept_note.c_str());
         g_kept_note.clear();

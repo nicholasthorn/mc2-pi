@@ -27,6 +27,18 @@ one, and Windows left no dump.
 - Docs: `dist/INSTALL.md` and `android/README.md` say where the kept logs
   are; `HARDWARE-TESTS.md` has the Windows and Quest checks.
 
+- A log from an older build, which wrote no closing line, would have made
+  every player's first start after an update keep a "killed" log. The new
+  header promises the closing line (`[LOG] a normal end closes this log with
+  "[LOG] closed"`); a log without the promise is judged by `CRASH:` and
+  `STOP: exiting` alone. Found in review, with a unit test.
+- A start reads only the old log's head and last 64 KB to tell how it ended,
+  and the 512 KB tail only when it keeps one.
+- Left as is: the `exit(EXIT_FAILURE)` after a STOP the game carried on from
+  (`MC2_STOP_EXITS=0`, `saveload.cpp`) leaves no closing line, so that run is
+  kept as `killed` rather than `stop`; an Android app killed for not
+  responding once in the background is taken as closed there.
+
 Not built: a dialog (the game runs in a headset and headless), a dump when
 the main thread stalls (part 2 if wanted), uploading (no server).
 
