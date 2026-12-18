@@ -54,8 +54,8 @@ shaders that draw the world (`shaders/include/grade.hglsl`, uniform
 `scene_grade`), not in a pass of their own: a full-screen pass costs a tiled
 GPU (the Quest, the Pi) a whole frame's bandwidth.
 
-- `gos_SetSceneDraws`, on around `MC_TextureManager::renderLists` and the
-  effects and weather after it (`code/gamecam.cpp`), marks the world's draws;
+- `gos_SetSceneDraws`, on in `GameCamera::render` from the sky to the
+  weather (`code/gamecam.cpp`), marks the world's draws;
   the interface, text and movies are not changed. Every shader starts with a
   neutral grade, so a draw outside that path is never darkened.
 - Brightness scales the gamma-encoded colour by 2^(stops / 2.2), as the
