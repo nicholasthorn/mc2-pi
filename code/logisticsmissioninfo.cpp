@@ -75,6 +75,7 @@ void LogisticsMissionInfo::clear()
 {
 	// every new campaign, single mission or multiplayer game sets its own
 	rules = mc2::rules::GameRules{};
+	weaponSupply = {};
 
 	if ( groups )
 	{
@@ -502,6 +503,7 @@ long LogisticsMissionInfo::load( FitIniFile& file )
 
 	// an older save has no block, and plays under the stock rules
 	rules = mc2::rules::loadRules( file );
+	weaponSupply.load( file );
 	
 	return 0;
 
@@ -567,6 +569,7 @@ void LogisticsMissionInfo::save( FitIniFile& file )
 	// only a campaign with a rule that is not stock gains the block, so a
 	// default campaign saves as it always has
 	mc2::rules::saveRules( file, rules );
+	weaponSupply.save( file );
 
 
 

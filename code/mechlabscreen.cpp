@@ -20,6 +20,7 @@ MechLabScreen.cpp			: Implementation of the MechLabScreen component.
 #include"multplyr.h"
 extern bool useUnlimitedAmmo;
 #include"prefs.h"
+#include"logisticserrors.h"
 #include"cooked_texture.h"
 #include<utils/str_bounded.h>
 
@@ -1087,6 +1088,14 @@ int	MechLabScreen::handleMessage( unsigned long msg, unsigned long who)
 				// closes has nothing to accept
 				if ( !pVariant )
 					break;
+				if ( !LogisticsData::instance->settleWeaponSupply( pVariant, false ) )
+				{
+					LogisticsOneButtonDialog::instance()->setText( IDS_MC_WEAPON_SUPPLY_EXHAUSTED, IDS_DIALOG_OK,
+						IDS_DIALOG_OK );
+					LogisticsOneButtonDialog::instance()->begin();
+					bErrorDlg = true;
+					break;
+				}
 				// make sure we have the money...
 				float newCost = pVariant->getCost();
 				// figure out change
@@ -1470,6 +1479,13 @@ int MechLabScreen::addComponent( LogisticsComponent* pComponent, long& x, long& 
 {
 	if ( !pComponent )
 		return -1;
+	if ( !LogisticsData::instance->canAddWeapon( pComponent ) )
+	{
+		LogisticsOneButtonDialog::instance()->setText( IDS_MC_WEAPON_SUPPLY_EXHAUSTED, IDS_DIALOG_OK, IDS_DIALOG_OK );
+		LogisticsOneButtonDialog::instance()->begin();
+		bErrorDlg = true;
+		return ADD_COMPONENT_FAILED;
+	}
 
 	int retVal = -1;
 
@@ -1793,7 +1809,8 @@ void MechLabScreen::removeComponent( long i, long j )
 	LogisticsComponent* pComp = pVariant->getCompAtLocation(i, j, tmpX, tmpY );
 	if ( pComp )
 	{
-		if ( !pComp->isAvailable() )
+		// with a weapon supply limit a weapon becomes a spare, so it is not lost
+		if ( !pComp->isAvailable() && !( pComp->isWeapon() && LogisticsData::instance->getRules().weaponSupply ) )
 		{
 			LogisticsOneButtonDialog::instance()->setText(IDS_MC_UNAVAILABLE_TECH, IDS_DIALOG_OK, IDS_DIALOG_OK);
 			LogisticsOneButtonDialog::instance()->begin();
