@@ -164,9 +164,21 @@ namespace
 		DrawBlendScope& operator= (const DrawBlendScope&) = delete;
 	};
 
-	TG_LightPtr replayLight (const ReplayTransform& t, DWORD index)
+	// The lights a replayed transform runs under. The actors pass the
+	// camera's active lights, a list that shrinks when a light goes out (an
+	// explosion's, freed by Carnage::update): past the live count its
+	// entries are stale, so that list is read to its count now, not the
+	// tick's
+	DWORD replayNumLights (const ReplayTransform& t)
 	{
-		return (t.lights && (index < t.numLights)) ? t.lights[index] : nullptr;
+		if (eye && t.lights && (t.lights == eye->getWorldLights()))
+			return std::min<DWORD>(t.numLights, eye->getNumLights());
+		return t.numLights;
+	}
+
+	TG_LightPtr replayLight (const ReplayTransform& t, DWORD numLights, DWORD index)
+	{
+		return (t.lights && (index < numLights)) ? t.lights[index] : nullptr;
 	}
 
 	void drawReplaySync (void)
@@ -187,7 +199,7 @@ namespace
 		t.haze = Camera::HazeFactor;
 		for (DWORD i = 0; i < 2; i++)
 		{
-			if (TG_LightPtr light = replayLight(t, i))
+			if (TG_LightPtr light = replayLight(t, t.numLights, i))
 			{
 				t.lightRGB[i] = light->GetaRGB();
 				t.lightIntensity[i] = light->intensity;
@@ -268,9 +280,10 @@ bool mc2::sim::drawReplayRun (long turn)
 	drawReplayLog.replay(
 		[&](const ReplayTransform& t)
 		{
+			const DWORD numLights = replayNumLights(t);
 			for (DWORD i = 0; i < 2; i++)
 			{
-				TG_LightPtr light = replayLight(t, i);
+				TG_LightPtr light = replayLight(t, numLights, i);
 				if (!light)
 					continue;
 				if (std::none_of(saved.begin(), saved.end(), [light](const SavedLight& s) { return s.light == light; }))
@@ -279,7 +292,7 @@ bool mc2::sim::drawReplayRun (long turn)
 				light->intensity = t.lightIntensity[i];
 			}
 			TG_Shape::s_listOfLights = t.lights;
-			TG_Shape::s_numLights = t.numLights;
+			TG_Shape::s_numLights = numLights;
 			Camera::HazeFactor = t.haze;
 			t.shape->TransformMultiShape(t.pos, t.rot);
 		},
