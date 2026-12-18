@@ -137,6 +137,7 @@
 #include"mc2xunits.h"
 #include "Gates/gate.h"
 #include "sim_tick_loop.h"
+#include <algorithm>
 #include <chrono>
 
 //----------------------------------------------------------------------------------
@@ -509,8 +510,9 @@ bool Mission::updatePass (bool tickMode, bool runFrame, bool runSim)
 	{
 		simPart();
 		//----------------------------------------
-		// Update all of the timers (ABL timers count down by frameLength)
-		if (timerManager)
+		// On the tick the ABL timers count down here, once a tick (flat
+		// play updates them every frame in DoGameLogic)
+		if (tickMode && timerManager)
 			timerManager->update();
 
 		turn++;
@@ -1089,13 +1091,15 @@ bool Mission::updatePass (bool tickMode, bool runFrame, bool runSim)
 
 //----------------------------------------------------------------------------------
 // The fixed tick's clock (code/sim_tick_clock.h). A mission started or loaded
-// runs one tick on its first update and banks nothing from before it.
+// runs one tick on its first update and banks nothing from before it: the
+// update after that banks at most one tick, as the step it follows may have
+// been the load.
 static mc2::sim::TickClock simTickClock;
-static bool simTickFresh = true;
+static int simTickFresh = 2;	// updates left to the start's rules
 
 void Mission::resetSimTick (void)
 {
-	simTickFresh = true;
+	simTickFresh = 2;
 }
 
 long Mission::update (void)
@@ -1111,17 +1115,23 @@ long Mission::update (void)
 	// VR, -bench and -deterministic: the frame part once, the sim part once
 	// per 1/30 s tick due
 	int due;
-	if (simTickFresh)
+	if (simTickFresh == 2)
 	{
 		simTickClock.reset();
-		simTickFresh = false;
+		simTickFresh = 1;
 		due = 1;
 	}
 	else
 	{
+		double seconds = gos_GetSimFrameSeconds();
+		if (simTickFresh == 1)
+		{
+			seconds = std::min(seconds, mc2::sim::kTickSeconds);
+			simTickFresh = 0;
+		}
 		// the dev slow motion key (Ctrl+Alt+Shift+R) divides game speed
 		const double speed = (forcedFrameRate != -1.0f) ? 1.0 / forcedFrameRate : 1.0;
-		due = simTickClock.advance(gos_GetSimFrameSeconds(), speed);
+		due = simTickClock.advance(seconds, speed);
 	}
 
 	struct Host

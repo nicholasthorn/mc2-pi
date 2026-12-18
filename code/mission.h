@@ -291,7 +291,8 @@ class Mission
 		// script ended the mission.
 		bool updatePass (bool tickMode, bool runFrame, bool runSim);
 		// A mission started or loaded: its first update runs one tick, and
-		// the tick clock banks nothing from before it
+		// the tick clock banks nothing from before it (nor more than a tick
+		// on the update after)
 		static void resetSimTick (void);
 		
 		void destroy (bool initLogistics = true);

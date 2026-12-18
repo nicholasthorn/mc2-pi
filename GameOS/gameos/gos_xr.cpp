@@ -1892,7 +1892,7 @@ void pollInput()
             const bool zooming = (g.stickActions & zoom) != 0;
             if(zooming)
                 g.tableSettings.scale = table_anchor::zoomScale(g.tableSettings.scale, right[1],
-                        (float)g.frame.predictedDisplayPeriod * 1e-9f);
+                        static_cast<float>(displayPeriod()));
             else if(g.tableZooming)
                 printf("[XR] table at 1:%.0f (MC2_TABLE_SCALE=%.0f)\n", g.tableSettings.scale, g.tableSettings.scale);
             g.tableZooming = zooming;
