@@ -1384,6 +1384,8 @@ void BattleMech::setControl (ControlType ctrlType) {
 }
 
 //----------------------------------------------------------------------------------
+static int chassisHeatFrom (CSVFile& file);
+
 long BattleMech::init (DWORD variantNum)
 {
 	//----------------------------------------------
@@ -1413,11 +1415,8 @@ long BattleMech::init (DWORD variantNum)
 
 	mechFile->readInt(10,5,chassisBR);
 
-	long chassisHeat = 0;
-	mechFile->readLong(4,5,chassisHeat);	// the same chassis field as LogisticsChassis::init
-	chassisHeatPoints = static_cast<int>(std::clamp<long>(chassisHeat, 0, mc2::heat::maxLabPoints));
+	chassisHeatPoints = chassisHeatFrom(*mechFile);
 	heatSinkAdjustmentPoints = 0;
-	alphaHeat = {};
 
 	mechFile->readFloat(3,5,tonnage);
 
@@ -2769,6 +2768,15 @@ void BattleMech::loadHeatProfile (void)
 		"AiAlpha=0, Thresholds Count=0; using the defaults");
 }
 
+// The chassis's heat in its CSV: the same field as LogisticsChassis::init reads.
+static int chassisHeatFrom (CSVFile& file)
+{
+	long points = 0;
+	if (file.readLong(4, 5, points) != NO_ERR)
+		return 0;
+	return static_cast<int>(std::clamp<long>(points, 0, mc2::heat::maxLabPoints));
+}
+
 // The chassis's heat, from its CSV (as init (DWORD) reads it), and the lab's
 // sinks from the variant of that name, for a mech loaded from a save.
 void BattleMech::readChassisHeat (void)
@@ -2777,9 +2785,8 @@ void BattleMech::readChassisHeat (void)
 	CSVFile file;
 	FullPathFileName path;
 	path.init(objectPath, getObjectType()->getAppearanceTypeName(), ".csv");
-	long points = 0;
-	if (file.open(path) == NO_ERR && file.readLong(4, 5, points) == NO_ERR)
-		chassisHeatPoints = static_cast<int>(std::clamp<long>(points, 0, mc2::heat::maxLabPoints));
+	if (file.open(path) == NO_ERR)
+		chassisHeatPoints = chassisHeatFrom(file);
 	if (LogisticsData::instance && variantName[0]) {
 		LogisticsVariant* variant = LogisticsData::instance->getVariant(variantName);
 		if (variant && variant->getComponentCount() <= 128) {
@@ -2791,20 +2798,28 @@ void BattleMech::readChassisHeat (void)
 	}
 }
 
+// A heat sink's cooling in lab points, 0 for anything else.
+static long sinkLabPoints (long masterID)
+{
+	MasterComponent& component = MasterComponent::masterList[masterID];
+	return component.getForm() == COMPONENT_FORM_HEATSINK ? mc2::heat::labPoints(component.getHeatDissipation()) : 0;
+}
+
+static long addLabPoints (long sum, long points)
+{
+	return std::min<long>(mc2::heat::maxLabPoints, sum + points);
+}
+
 // resetComponents leaves the lab's heat sinks out of the inventory; their
 // cooling still counts.
 void BattleMech::setHeatLoadout (long totalComponents, const long* componentList)
 {
-	const auto sinkPoints = [](long masterID) {
-		MasterComponent& component = MasterComponent::masterList[masterID];
-		return component.getForm() == COMPONENT_FORM_HEATSINK ? mc2::heat::labPoints(component.getHeatDissipation()) : 0;
-	};
 	long configured = 0;
 	for (long i = 0; i < totalComponents; i++)
-		configured = std::min<long>(mc2::heat::maxLabPoints, configured + sinkPoints(componentList[i]));
+		configured = addLabPoints(configured, sinkLabPoints(componentList[i]));
 	long represented = 0;
 	for (long i = 0; i < numOther; i++)
-		represented = std::min<long>(mc2::heat::maxLabPoints, represented + sinkPoints(inventory[i].masterID));
+		represented = addLabPoints(represented, sinkLabPoints(inventory[i].masterID));
 	heatSinkAdjustmentPoints = static_cast<int>(configured - represented);
 }
 
@@ -2812,11 +2827,9 @@ void BattleMech::setHeatLoadout (long totalComponents, const long* componentList
 void BattleMech::refreshAlphaCapacity (void)
 {
 	long points = heatSinkAdjustmentPoints;
-	for (long i = 0; i < numOther; i++) {
-		MasterComponent& component = MasterComponent::masterList[inventory[i].masterID];
-		if (component.getForm() == COMPONENT_FORM_HEATSINK && !inventory[i].disabled && inventory[i].health)
-			points = std::min<long>(mc2::heat::maxLabPoints, points + mc2::heat::labPoints(component.getHeatDissipation()));
-	}
+	for (long i = 0; i < numOther; i++)
+		if (!inventory[i].disabled && inventory[i].health)
+			points = addLabPoints(points, sinkLabPoints(inventory[i].masterID));
 	alphaHeat.recompute(chassisHeatPoints, static_cast<int>(points));
 }
 
@@ -2837,9 +2850,7 @@ bool BattleMech::armAlphaStrike (void)
 	if (!getExists() || isDisabled() || isDestroyed())
 		return false;
 	refreshAlphaCapacity();
-	const uint64_t now = mc2::heat::ticksAt(scenarioTime);
-	alphaHeat.expire(now);
-	if (!alphaHeat.arm(alphaSalvo(), now, heatProfile))
+	if (!alphaHeat.arm(alphaSalvo(), mc2::heat::ticksAt(scenarioTime), heatProfile))
 		return false;
 	for (long w = numOther; w < numOther + numWeapons && w < mc2::heat::inventorySize; w++)
 		if (alphaHeat.alphaMask.test(static_cast<size_t>(w)))
@@ -8234,7 +8245,7 @@ long BattleMech::fireWeapon (GameObjectPtr target, float targetTime, long weapon
 	long hitRoll = RandomNumber(100);
 	// a weapon an alpha strike marked charges its heat; a Streak miss does not
 	// fire, so it charges nothing (ALPHA-STRIKE.md)
-	if (hitRoll < attackChance || !isStreakMissile)
+	if (alphaHeat.alphaMask.any() && (hitRoll < attackChance || !isStreakMissile))
 		alphaHeat.discharge(weaponIndex,
 				mc2::heat::scaleHeat(getWeaponHeat(weaponIndex), mc2::rules::current().heatGeneration),
 				mc2::heat::ticksAt(scenarioTime));

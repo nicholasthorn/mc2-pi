@@ -12,7 +12,6 @@
 #include <cmath>
 #include <cstdint>
 #include <limits>
-#include <optional>
 
 namespace mc2::heat {
 
@@ -41,10 +40,10 @@ inline int labPoints(float value) {
 
 // The alpha flag of a tactical order, on the wire and in saves: attack method
 // 3, unused by the 2001 code, means "ranged, alpha strike" (theirs does the
-// same, tacorder_wire.h). Nothing for a combination that cannot be sent.
-inline std::optional<int32_t> encodeMethod(int32_t method, bool alpha) {
-    if (method < 0 || method > 2 || (alpha && method != 0)) return std::nullopt;
-    return alpha ? 3 : method;
+// same, tacorder_wire.h). Only a ranged attack can be one: the flag is
+// dropped from any other.
+inline int32_t encodeMethod(int32_t method, bool alpha) {
+    return alpha && method == 0 ? 3 : method;
 }
 struct DecodedMethod {
     int32_t method;

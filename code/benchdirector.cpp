@@ -192,9 +192,7 @@ void orderAttacks (void) {
 		else if (best && scenario.alpha && (m->getTeam() == Team::home) && (m->getObjectClass() == BATTLEMECH)) {
 			// what Q gives (MissionInterfaceManager::alphaStrike)
 			TacticalOrder order;
-			order.init(ORDER_ORIGIN_PLAYER, TACTICAL_ORDER_ATTACK_OBJECT);
-			order.targetWID = best->getWatchID();
-			order.attackParams.alpha = true;
+			order.initAlphaStrike(best);
 			order.attackParams.range = FIRERANGE_OPTIMAL;
 			order.attackParams.pursue = true;
 			order.pack(NULL, NULL);
@@ -718,7 +716,7 @@ void BenchDirector::update (const char* missionName) {
 		for (size_t i = 0; i < fighters.size(); i++)
 			if ((fighters[i]->getTeam() == Team::home) && (fighters[i]->getObjectClass() == BATTLEMECH)) {
 				BattleMechPtr mech = static_cast<BattleMechPtr>(fighters[i]);
-				printf("[ALPHA] frame %ld mech %lu heat %d capacity %d marked %zu\n", frame, mech->getWatchID(),
+				MC2_EVENT_NOVER_OUT(Perf, "ALPHA", "frame {} mech {} heat {} capacity {} marked {}", frame, mech->getWatchID(),
 					mech->alphaHeat.heatMilli, mech->alphaHeat.capacity, mech->alphaHeat.alphaMask.count());
 			}
 

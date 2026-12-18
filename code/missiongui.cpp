@@ -2077,16 +2077,15 @@ int MissionInterfaceManager::alphaStrike()
 		if ( pMover->isSelected() && pMover->getCommander()->getId() == Commander::home->getId() && pMover->getPilot() )
 			alphaTarget = pMover->getPilot()->getCurTacOrder()->getTarget();
 	}
-	if ( !alphaTarget || alphaTarget->isDestroyed() )
+	// as doAttack: never at a friend
+	if ( !alphaTarget || alphaTarget->isDestroyed() || Team::home->isFriendly( alphaTarget->getTeam() ) )
 	{
 		soundSystem->playDigitalSample( INVALID_GUI );
 		return 0;
 	}
 
 	TacticalOrder tacOrder;
-	tacOrder.init(ORDER_ORIGIN_PLAYER, TACTICAL_ORDER_ATTACK_OBJECT);
-	tacOrder.targetWID = alphaTarget->getWatchID();
-	tacOrder.attackParams.alpha = true;
+	tacOrder.initAlphaStrike( alphaTarget );
 	tacOrder.moveParams.wayPath.mode[0] = controlGui.getWalk() ?  TRAVEL_MODE_SLOW : TRAVEL_MODE_FAST;
 	int issued = 0;
 	for (long i = 0; pTeam && i < pTeam->getRosterSize(); i++)
@@ -2105,6 +2104,8 @@ int MissionInterfaceManager::alphaStrike()
 		issued++;
 	}
 	soundSystem->playDigitalSample( issued ? BUTTON5 : INVALID_GUI );
+	if ( issued )
+		alphaTarget->getAppearance()->flashBuilding(1.3f,0.2f,0xffff0000);
 	return issued ? 1 : 0;
 }
 int MissionInterfaceManager::defaultAttack()

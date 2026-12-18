@@ -57,11 +57,10 @@ TEST_CASE("the alpha flag travels as attack method 3") {
     CHECK(encodeMethod(1, false) == 1);
     CHECK(encodeMethod(2, false) == 2);
     CHECK(encodeMethod(0, true) == 3);
-    CHECK_FALSE(encodeMethod(1, true));     // a DFA cannot be an alpha strike
-    CHECK_FALSE(encodeMethod(3, false));
-    CHECK_FALSE(encodeMethod(-1, false));
+    CHECK(encodeMethod(1, true) == 1);     // a DFA cannot be an alpha strike
+    CHECK(encodeMethod(2, true) == 2);
     for (int32_t m = 0; m < 3; ++m) {
-        const DecodedMethod d = decodeMethod(*encodeMethod(m, false));
+        const DecodedMethod d = decodeMethod(encodeMethod(m, false));
         CHECK(d.method == m);
         CHECK_FALSE(d.alpha);
     }

@@ -973,8 +973,9 @@ Run under Xvfb on Linux only: a clean end, `kill -9` and `kill -SEGV`.
 - [ ] Desktop, a display: select a lance in mc2_01, point at an enemy and
       press **Q**: every mech fires all its weapons at once, with the attack
       sound; Q again at once does nothing (too hot, or the weapons still
-      marked), and works again some 20 s later. Q with nothing selected or
-      nothing targeted gives the "invalid" sound.
+      marked), and works again some 20 s later. Q with nothing selected,
+      nothing targeted or a unit of ours under the cursor gives the
+      "invalid" sound and orders nothing.
 - [ ] The keyboard reference (F1 in a mission) and the Options hotkey list
       show "Alpha Strike" on Q, and it can be rebound.
 - [ ] GAME RULES, Advanced: "Heat generated" at 0% lets Q fire every few

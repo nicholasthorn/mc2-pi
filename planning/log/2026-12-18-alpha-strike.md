@@ -28,6 +28,18 @@ remaster's phase 1 at `c5bc87466`.
 - Bench scenarios take `b Alpha = TRUE`: the player's mechs attack with alpha
   strikes and `[ALPHA]` lines give their heat every 15 frames.
 
+Review (`/simplify`, own bug pass): Q over one of our own units would have
+ordered an attack on it; it now refuses a friend as a normal attack does.
+One order builder (`TacticalOrder::initAlphaStrike`) for Q and the bench,
+one heat-sink sum, one chassis read; a normal shot skips the heat work
+when nothing is marked. Left as theirs: an alpha strike refused for heat
+leaves the mech without that attack order (the illegal-order radio line).
+
+After merging `pi-port` (the 30 Hz tick, step 1, #313): mc2_01, mc2_03 and
+mc2_17 give #313's baselines (`b0a33e94`, `e8e233d2`, `34001205`) and
+mc2_19 `ee06cdba`, the same on desktop GL and GLES; the alpha scenario as
+below, state hash `ea2b2be9` on both.
+
 Verified on Linux x64 under Xvfb (llvmpipe): `-deterministic` mc2_01 and
 mc2_19 at 3000 frames keep `b0a33e94` and `c69d4bf5` on desktop GL and
 GLES. An alpha scenario on mc2_19 (orders every 900 frames): the five mechs

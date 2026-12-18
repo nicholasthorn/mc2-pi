@@ -265,6 +265,8 @@ class TacticalOrder {
 
 		void init (OrderOriginType _origin, TacticalOrderCode _code, bool _unitOrder = false);
 
+		void initAlphaStrike (GameObjectPtr target);
+
 		void initWayPath (LocationNodePtr path);
 		
 		void initAttackWayPath (LocationNodePtr path);

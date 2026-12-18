@@ -34,7 +34,8 @@ the heat an alpha strike costs, and we have no alpha strike.
 - "Heat generated" scales the heat of each marked shot; "Heat dissipation"
   scales the cooling time. At 100% both leave the numbers alone.
 - An illegal alpha order (no weapons ready, too hot, not a mech, a melee
-  attack) fails with the "illegal order" radio line.
+  attack) fails with the "illegal order" radio line, and the mech is left
+  without that attack order. Q never targets a unit of ours.
 - Not in phase 1: AI alpha strikes, heat thresholds and effects, any HUD for
   heat. The "Heat" rule row (AI pulling back when hot) stays greyed.
 

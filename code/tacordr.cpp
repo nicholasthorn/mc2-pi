@@ -392,8 +392,7 @@ long TacticalOrder::pack (MoverGroupPtr group, MoverPtr point) {
 	tempData <<= TACORDERCHUNK_ATTACKMETHOD_BITS;
 
 	// an alpha strike travels as method 3 (alpha_heat.h)
-	const auto wireMethod = mc2::heat::encodeMethod(static_cast<int32_t>(attackParams.method), attackParams.alpha);
-	tempData |= static_cast<long>(wireMethod.value_or(static_cast<int32_t>(attackParams.method)));
+	tempData |= static_cast<long>(mc2::heat::encodeMethod(static_cast<int32_t>(attackParams.method), attackParams.alpha));
 	tempData <<= TACORDERCHUNK_ATTACKTYPE_BITS;
 
 	tempData |= (long)attackParams.type;
@@ -2035,6 +2034,17 @@ long TacticalOrder::status (MechWarriorPtr warrior) {
 GameObjectPtr TacticalOrder::getTarget (void) {
 
 	return(ObjectManager->getByWatchID(targetWID));
+}
+
+//---------------------------------------------------------------------------
+
+// The player's alpha strike at target (Q, ALPHA-STRIKE.md); the range and
+// pursuit are each mover's own.
+void TacticalOrder::initAlphaStrike (GameObjectPtr target) {
+
+	init(ORDER_ORIGIN_PLAYER, TACTICAL_ORDER_ATTACK_OBJECT);
+	targetWID = target->getWatchID();
+	attackParams.alpha = true;
 }
 
 //---------------------------------------------------------------------------
