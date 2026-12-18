@@ -26,6 +26,7 @@
 #include "missiongui.h"
 #include "logisticsdata.h"
 #include "move.h"
+#include "mech.h"
 
 #include <gameos.hpp>
 
@@ -187,6 +188,15 @@ void orderAttacks (void) {
 			order.attackParams.method = ATTACKMETHOD_RANGED;
 			order.attackParams.pursue = true;
 			HandlePlayerOrder(m, &order);
+		}
+		else if (best && scenario.alpha && (m->getTeam() == Team::home) && (m->getObjectClass() == BATTLEMECH)) {
+			// what Q gives (MissionInterfaceManager::alphaStrike)
+			TacticalOrder order;
+			order.initAlphaStrike(best);
+			order.attackParams.range = FIRERANGE_OPTIMAL;
+			order.attackParams.pursue = true;
+			order.pack(NULL, NULL);
+			m->handleTacticalOrder(order);
 		}
 		else if (best) {
 			const long origin = (m->getTeam() == Team::home) ? ORDER_ORIGIN_PLAYER : ORDER_ORIGIN_COMMANDER;
@@ -702,6 +712,13 @@ void BenchDirector::update (const char* missionName) {
 	// teleports apply during the units' own update, so order from frame 2
 	if ((frame >= 2) && (scenario.reorderEvery > 0) && ((frame - 2) % scenario.reorderEvery == 0))
 		orderAttacks();
+	if (scenario.alpha && (frame % 15 == 0))
+		for (size_t i = 0; i < fighters.size(); i++)
+			if ((fighters[i]->getTeam() == Team::home) && (fighters[i]->getObjectClass() == BATTLEMECH)) {
+				BattleMechPtr mech = static_cast<BattleMechPtr>(fighters[i]);
+				MC2_EVENT_NOVER_OUT(Perf, "ALPHA", "frame {} mech {} heat {} capacity {} marked {}", frame, mech->getWatchID(),
+					mech->alphaHeat.heatMilli, mech->alphaHeat.capacity, mech->alphaHeat.alphaMask.count());
+			}
 
 	if (MPlayer && MPlayer->isNetworked() && !MPlayer->isServer() && (scenario.netOrderCaptureAt > 0) && (scenario.netOrderCaptureAt == frame))
 		orderCapture();

@@ -28,9 +28,10 @@ TEST_CASE("the rules something reads are active, the rest are not") {
     int active = 0;
     for (const Rule& r : kRules) active += ruleActive(r.key);
     for (const Rule& r : kAdvancedRules) active += ruleActive(r.key);
-    CHECK(active == 10);
+    CHECK(active == 12);
     CHECK_FALSE(ruleActive("Heat"));
-    CHECK_FALSE(ruleActive("HeatGeneration"));
+    CHECK(ruleActive("HeatGeneration"));
+    CHECK(ruleActive("HeatDissipation"));
     CHECK_FALSE(ruleActive("WeaponSupply"));
 }
 

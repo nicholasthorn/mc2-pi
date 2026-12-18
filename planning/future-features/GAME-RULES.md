@@ -3,8 +3,8 @@
 Status: part 1 landed (#235); part 2 landed (#250); part 3: the live AI,
 C-Bill and salvage rules landed (#264), the brain library recorded in saves
 landed (#269), pilot skill weight and called shots landed (#282), damage
-and weapon ranges open; the two heat knobs wait for alpha-strike heat,
-which is not ported; the
+and weapon ranges landed, the two heat knobs act on the alpha strike
+(`ALPHA-STRIKE.md`); the
 GAME RULES screen is built on the ImGui overlay (PR #291). Step 16 of
 `REMASTER-ALIGNMENT.md`, written 2026-12-13 from the Vulkan remaster at
 `c5bc87466`. Needs step 14 (the headers, `REMASTER-HEADERS.md`, #232) and
@@ -192,9 +192,9 @@ Three PRs, each behind defaults that play exactly as today.
     Their turrets check a hit against the stock range whatever the rule;
     ours use the rule's, within the turret type's `AttackRadius`. A low
     damage scale rounds the weakest hits down to nothing (at 10%, those
-    under 2.5 points), as theirs does. Heat generation and dissipation have nothing to act on
-    here: they scale the heat of the remaster's alpha strike, and ours
-    (`MissionInterfaceManager::alphaStrike`) is the 2001 empty stub.
+    under 2.5 points), as theirs does. Heat generation scales the heat each shot of an
+    alpha strike adds, and heat dissipation how fast it bleeds off
+    (`ALPHA-STRIKE.md`), as theirs.
   - Every other rule shows greyed "(not yet active)", as theirs.
 - Tests: the dialog's row table and value cycling are pure
   (`test_game_rules` already pins `kRuleOfRow`); each live rule gets a test

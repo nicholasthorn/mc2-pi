@@ -5466,6 +5466,7 @@ BEGIN
     IDS_GROUP_MADE          "New group: %d"
     IDS_HOTKEY_AIM_LEFT_ARM "Aim at Left Arm"
     IDS_HOTKEY_AIM_RIGHT_ARM "Aim at Right Arm"
+    IDS_HOTKEY_ALPHA_STRIKE "Alpha Strike"
 END
 
 STRINGTABLE DISCARDABLE 

@@ -18,10 +18,12 @@ namespace mc2::rules {
 
 // Whether anything in this build reads the rule. The others are shown greyed,
 // "(not yet active)". Theirs is ruleActive in gamerulesdialog.cpp; weapon
-// supply, combat movement and buying vehicles are live there and not here.
+// supply, combat movement, buying vehicles and the Heat rule (the AI pulling
+// back when hot) are live there and not here.
 constexpr bool ruleActive(std::string_view key) {
     for (const std::string_view live : {"AI", "CalledShots", "PilotSkillWeight", "Salvage", "CBillMultiplier", "DamageScale",
-                                        "BvWeapon", "BvArmor", "BvStructure", "BvExcess"})
+                                        "BvWeapon", "BvArmor", "BvStructure", "BvExcess",
+                                        "HeatGeneration", "HeatDissipation"})
         if (key == live) return true;
     return false;
 }
