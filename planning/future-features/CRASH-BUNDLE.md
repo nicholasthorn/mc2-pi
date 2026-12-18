@@ -1,6 +1,6 @@
 # Crash bundle (item 19 of REMASTER-ALIGNMENT.md, part 1)
 
-Status: being built (2026-12-18). The user chose the crash bundle alone from
+Status: built (2026-12-18, PR #312). The user chose the crash bundle alone from
 item 19: Bink movies through FFmpeg are declined (ours already play on every
 target, through `pl_mpeg` and the data build's conversion), and the mission
 and UI editors are deferred (about 47,000 lines on the remaster's Vulkan
@@ -35,7 +35,8 @@ becomes a crash record), and a dialog.
    a stop (`STOP: exiting`, or a non-zero code), a close by the system while
    in the background (`[APP] going into the background` last, which Android
    does to any backgrounded app), and a run that ended without a trace
-   (none of these).
+   (none of these). The header promises the closing line, so a log from an
+   older build, which has none, counts only its crashes and stops.
 2. **The next start keeps a bad end's log.** Before the old log is renamed,
    it is read: if the run crashed, stopped or ended without a trace, its
    first 16 KB and last 512 KB are copied to
