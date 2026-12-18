@@ -1784,6 +1784,11 @@ double logicStep()
     return hz > 0 ? 1.0 / hz : 0.0;
 }
 
+double displayPeriod()
+{
+    return g.frame.predictedDisplayPeriod > 0 ? g.frame.predictedDisplayPeriod * 1e-9 : 1.0 / 72.0;
+}
+
 bool pointerActive()
 {
     return g.actionSet != XR_NULL_HANDLE && g.pointerImagesReady;

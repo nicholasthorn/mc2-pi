@@ -34,6 +34,7 @@
 
 #include <signal.h>
 #include <algorithm>
+#include <bit>
 #include <string>
 #include <vector>
 
@@ -77,7 +78,11 @@ static bool g_gameplay_started = false;
 
 // -bench <csv>: fixed game step, fixed seed, no player input, per-frame
 // timings written to <csv> at exit (scripts/bench.sh)
-static const float BENCH_FRAME_LENGTH = 1.0f / 30.0f;
+// The step is the simulation tick (code/sim_tick_clock.h, kTickSecondsF and
+// kTickSeconds): the float one ulp below 1.0f / 30.0f, as in the Vulkan remaster.
+static constexpr float BENCH_FRAME_LENGTH = 1000.0f / 30.0f / 1000.0f;
+static_assert(std::bit_cast<unsigned>(BENCH_FRAME_LENGTH) == 0x3D088888u, "the tick's bits");
+static constexpr double BENCH_STEP_SECONDS = 1.0 / 30.0;
 static const unsigned int BENCH_SEED = 1;
 static bool g_bench = false;
 // -bench or -deterministic: the fixed game step and seed above, so every run
@@ -134,6 +139,27 @@ void __stdcall gos_BenchScreenshot(const char* name)
 {
     if(g_bench && name)
         g_bench_shot = name;
+}
+
+// The fixed tick (gos_SimTickOn): the seconds this game step stands for, and
+// the ticks it ran
+static double g_sim_frame_seconds = 0.0;
+static uint32_t g_frame_ticks = 0;
+
+bool __stdcall gos_SimTickOn()
+{
+    return g_fixed_step || gos_xr::active();
+}
+
+double __stdcall gos_GetSimFrameSeconds()
+{
+    return g_sim_frame_seconds;
+}
+
+void __stdcall gos_NoteSimTicks(int ticks)
+{
+    if(ticks > 0)
+        g_frame_ticks += static_cast<uint32_t>(ticks);
 }
 
 static uint32_t g_bench_state = 0;      // this frame's gos_BenchStateHash
@@ -925,6 +951,7 @@ int main(int argc, char** argv)
     // every frame; the frames in between show the last state from the new
     // head pose
     double logic_wait = 0.0;    // seconds since the last game step
+    long frames_since_step = 0; // frames drawn since the last game step
     double last_dt = 0.0;
     bool stepped = false;
     bool input_used = true;     // the last input sample went to a game step
@@ -938,6 +965,8 @@ int main(int argc, char** argv)
 
         const double logic_step = gos_xr::logicStep();
         logic_wait += last_dt;
+        if(stepped)
+            ++frames_since_step;
         bool run_logic = true;
         if(logic_step > 0.0 && stepped) {
             run_logic = logic_wait >= logic_step && !gos_GameStepHeldBack();
@@ -963,7 +992,17 @@ int main(int argc, char** argv)
 
 		uint64_t logic_tick = timing::gettickcount();
         if(run_logic) {
+            // what the tick clock banks this step: with a fixed step, 1/30 s
+            // a frame on a flat screen and the display period a headset frame
+            // in VR (30 ticks for 72 frames, today's load), else real time
+            if(!g_fixed_step)
+                g_sim_frame_seconds = logic_wait;
+            else if(gos_xr::active())
+                g_sim_frame_seconds = static_cast<double>(frames_since_step) * gos_xr::displayPeriod();
+            else
+                g_sim_frame_seconds = BENCH_STEP_SECONDS;
             logic_wait = 0.0;
+            frames_since_step = 0;
             stepped = true;
             if(gos_RenderGetEnableDebugDrawCalls()) {
                 gos_RenderUpdateDebugInput();
@@ -1018,6 +1057,8 @@ int main(int argc, char** argv)
         gos_TakeRenderStats(&draws, &tris);
         double stage_ms[frame_stats::kMaxStages];
         gos_TakeBenchStageTimes(stage_ms);
+        const uint32_t frame_ticks = g_frame_ticks;
+        g_frame_ticks = 0;
         mc2::log::tickFrame();   // MC2_LOG_EVERY_N_FRAMES
 
         if(g_gameplay_started) {
@@ -1034,6 +1075,7 @@ int main(int argc, char** argv)
                 s.segment = g_bench_segments.empty() ? 0 : (uint32_t)(g_bench_segments.size() - 1);
                 s.state = g_bench_state;
                 g_bench_state = 0;
+                s.ticks = frame_ticks;
                 memcpy(s.stage_ms, stage_ms, sizeof(stage_ms));
                 bench_frames.push_back(s);
             }

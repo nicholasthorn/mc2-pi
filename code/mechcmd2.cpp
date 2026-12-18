@@ -2318,10 +2318,8 @@ void __stdcall DoGameLogic()
 			//----------------------------------------
 			// Update the Sound System for this frame
 			soundSystem->update();
-			
-			//----------------------------------------
-			// Update all of the timers
-			timerManager->update();
+
+			// the ABL timers count down in the mission's ticks (Mission::updatePass)
 	
 			//-----------------------------------------------------
 			// Update Mission and Logistics here.

@@ -279,6 +279,12 @@ void MovePathManager::startWorker (void) {
 	workerWake.notify_all();
 }
 
+bool MovePathManager::workerRunning (void) {
+
+	std::lock_guard<std::mutex> lock(workerMutex);
+	return(workerBusy);
+}
+
 void MovePathManager::finishWorker (void) {
 
 	static const int benchWait = gos_BenchStageId("paths_wait");

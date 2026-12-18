@@ -26,6 +26,7 @@ struct FrameSample {
 	uint32_t tris = 0;       // triangles in those draw calls
 	uint32_t segment = 0;    // scripted-scenario segment (gos_BenchSegment)
 	uint32_t state = 0;      // game-state checksum (gos_BenchStateHash), 0 = none
+	uint32_t ticks = 0;      // simulation ticks run this frame (gos_NoteSimTicks)
 	double stage_ms[kMaxStages] = {};  // time in each named stage this frame
 };
 

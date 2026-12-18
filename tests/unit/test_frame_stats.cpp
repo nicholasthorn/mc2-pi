@@ -103,13 +103,14 @@ TEST_CASE("CSV header and row have the same columns")
 	const std::string header = frame_stats::csvHeader();
 	const std::string row = frame_stats::csvRow(7, sample(16.0, 12, 3456));
 
-	CHECK(header == "frame,total_ms,logic_ms,render_ms,swap_ms,draws,tris,segment,state");
-	CHECK(row == "7,16.000,4.000,8.000,4.000,12,3456,0,00000000");
+	CHECK(header == "frame,total_ms,logic_ms,render_ms,swap_ms,draws,tris,segment,state,ticks");
+	CHECK(row == "7,16.000,4.000,8.000,4.000,12,3456,0,00000000,0");
 
 	FrameSample s = sample(16.0, 12, 3456);
 	s.segment = 3;
 	s.state = 0xBEEF;
-	CHECK(frame_stats::csvRow(7, s) == "7,16.000,4.000,8.000,4.000,12,3456,3,0000beef");
+	s.ticks = 2;
+	CHECK(frame_stats::csvRow(7, s) == "7,16.000,4.000,8.000,4.000,12,3456,3,0000beef,2");
 }
 
 TEST_CASE("summary line is one parseable [BENCH] line")
@@ -157,9 +158,9 @@ TEST_CASE("stages are averaged and become extra columns and keys")
 	CHECK(s.stage_ms[1] == doctest::Approx(1.5));
 
 	CHECK(frame_stats::csvHeader(stages) ==
-			"frame,total_ms,logic_ms,render_ms,swap_ms,draws,tris,segment,state,camera_ms,terrain_geom_ms");
+			"frame,total_ms,logic_ms,render_ms,swap_ms,draws,tris,segment,state,ticks,camera_ms,terrain_geom_ms");
 	CHECK(frame_stats::csvRow(7, frames[0], stages) ==
-			"7,10.000,2.500,5.000,2.500,100,1000,0,00000000,1.000,2.500");
+			"7,10.000,2.500,5.000,2.500,100,1000,0,00000000,0,1.000,2.500");
 	CHECK(frame_stats::summaryLine("all", s, stages) ==
 			"[BENCH] segment=all frames=2 fps=50.0 avg_ms=20.00 p50_ms=10.00"
 			" p95_ms=30.00 p99_ms=30.00 max_ms=30.00 logic_ms=5.00"

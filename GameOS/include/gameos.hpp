@@ -1942,6 +1942,18 @@ void __stdcall gos_MarkGameplayStarted( const char* missionName );
 //
 float __stdcall gos_GetFixedFrameLength();
 //
+// The fixed simulation tick (planning/future-features/SIM-TICK.md): whether
+// the mission runs its simulation in 1/30 s ticks (in VR, and with a fixed
+// step: "-bench", "-deterministic"; flat play keeps one pass a frame for now),
+// and the real seconds this game step stands for, which the tick clock banks:
+// the time since the last step, or with a fixed step 1/30 s on a flat screen
+// and the headset frames since the last step times the display period in VR.
+// gos_NoteSimTicks counts the ticks a step ran, for the bench CSV.
+//
+bool __stdcall gos_SimTickOn();
+double __stdcall gos_GetSimFrameSeconds();
+void __stdcall gos_NoteSimTicks( int ticks );
+//
 // True for an unattended run ("-autoexit <frames>", "-bench <csv>" or
 // "-uismoke <walk>": smoke and bench scripts). Such a run ignores the
 // keyboard and mouse, holds the cursor at the screen centre and runs
