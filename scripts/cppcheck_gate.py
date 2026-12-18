@@ -205,10 +205,22 @@ def included_names(src):
         return ()
 
 
+def header_files(dirs):
+    """The .h/.hpp files under dirs (relative to the checkout)."""
+    found = []
+    for top in dirs:
+        for d, subdirs, files in os.walk(os.path.join(ROOT, top)):
+            subdirs[:] = [s for s in subdirs if not s.startswith(".")]
+            rel = os.path.relpath(d, ROOT).replace("\\", "/")
+            found += [rel + "/" + f for f in files if f.endswith((".h", ".hpp"))]
+    return found
+
+
 def includers(build_dir, headers, limit, skip=()):
     """The compiled source files that include any of headers (paths relative
     to the checkout): every file that read one in the last ninja build, else
-    (no ninja deps) every compiled file that names one in an #include. Those
+    (no ninja deps) every compiled file that names one in an #include, or
+    names a header that does (mclib.h, which many files include). Those
     most likely to show a header's findings come first: the header's own .cpp
     (prefs.h, prefs.cpp), then files that include it by name, then the rest.
     "By name" is by file name alone: without the compiler's include paths,
@@ -233,7 +245,19 @@ def includers(build_dir, headers, limit, skip=()):
         found = {s for s, d in deps.items() if s in sources and d & headers}
     else:
         how = "#include lines"
-        found = {s for s in sources if names_one(s)}
+        # a header reached only through another (mclib.h) counts too: follow
+        # the names through the headers in the compiled trees
+        reached = set(names)
+        others = header_files({s.split("/", 1)[0] for s in sources})
+        while True:
+            more = {os.path.basename(h) for h in others
+                    if os.path.basename(h) not in reached
+                    and any(os.path.basename(i) in reached for i in included_names(h))}
+            if not more:
+                break
+            reached |= more
+        found = {s for s in sources
+                 if any(os.path.basename(i) in reached for i in included_names(s))}
     found -= headers
     total = len(found)
     found -= {f.replace("\\", "/").lstrip("./") for f in skip}
