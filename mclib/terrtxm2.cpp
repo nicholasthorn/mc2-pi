@@ -995,6 +995,7 @@ inline bool textureIsOKFormat (const char *fileName)
 //---------------------------------------------------------------------------
 void TerrainColorMap::resetDetailTexture (const char *fileName)
 {
+	MC_TextureManager::ClassScope textureClass(gosHint_ClassTerrain);	// for the filtering options
 	if (!textureIsOKFormat(fileName))
 	{
 		char msg[2048];
@@ -1026,6 +1027,7 @@ void TerrainColorMap::resetDetailTexture (const char *fileName)
 //---------------------------------------------------------------------------
 void TerrainColorMap::resetWaterTexture (const char *fileName)
 {
+	MC_TextureManager::ClassScope textureClass(gosHint_ClassTerrain);	// for the filtering options
 	if (!textureIsOKFormat(fileName))
 	{
 		char msg[2048];
@@ -1057,6 +1059,7 @@ void TerrainColorMap::resetWaterTexture (const char *fileName)
 //---------------------------------------------------------------------------
 void TerrainColorMap::resetWaterDetailTextures (const char *fileName)
 {
+	MC_TextureManager::ClassScope textureClass(gosHint_ClassTerrain);	// for the filtering options
 	//Then, load up the water detail texture(s).
 	// Water detail texture is named the same as the colormap with .water0000 in name
 	// Where 0000 is the frame number of the animation for the water detail.
@@ -1552,6 +1555,7 @@ static long sReadIdFloat(FitIniFile* missionFile, const char *varName, float &va
 //---------------------------------------------------------------------------
 long TerrainColorMap::init (char *fileName)
 {
+	MC_TextureManager::ClassScope textureClass(gosHint_ClassTerrain);	// for the filtering options
 	bool usedJPG = false;
 	if (!colorMapStarted)
 	{

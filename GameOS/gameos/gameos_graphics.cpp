@@ -31,6 +31,7 @@
 #include "utils/vr_eye.h"
 #include "utils/screen_fit.h"
 #include "Gates/gate_cold.h"
+#include "render_options.h"
 
 graphics::RenderWindowHandle g_win_h;
 
@@ -245,10 +246,15 @@ static const char* const g_shader_flags[] = {
 };
 
 
+// ScreenBrightness and ScreenGamma left alone (shaders/include/grade.hglsl)
+static const vec4 kNeutralGrade(1.0f, 1.0f, 0.0f, 0.0f);
+
 class gosRenderMaterial {
 
 		static const std::string s_mvp;
 		static const std::string s_fog_color;
+		static const std::string s_mip_bias;
+		static const std::string s_scene_grade;
     public:
         static gosRenderMaterial* load(const char* shader, const gosMaterialVariation& mvar) {
             gosASSERT(shader);
@@ -284,6 +290,11 @@ class gosRenderMaterial {
             color_loc = program_->getAttribLocation("color");
             spec_color_and_fog_loc = program_->getAttribLocation("fog");
             texcoord_loc = program_->getAttribLocation("texcoord");
+
+            // Neutral until a draw sets them: a uniform never set reads 0,
+            // and a zero grade would draw black.
+            setMipBias(0.0f);
+            setSceneGrade(kNeutralGrade);
         }
 
         static void destroy(gosRenderMaterial* pmat) {
@@ -379,6 +390,18 @@ class gosRenderMaterial {
             return true;
 		}
 
+        // the shaders that sample the world's textures have it; the rest not
+        void setMipBias(float bias) {
+            if(program_->uniforms_.count(s_mip_bias))
+                program_->setFloat(s_mip_bias.c_str(), bias);
+        }
+
+        // the scene's shaders have it (shaders/include/grade.hglsl)
+        void setSceneGrade(const vec4& grade) {
+            if(program_->uniforms_.count(s_scene_grade))
+                program_->setFloat4(s_scene_grade, grade);
+        }
+
         void apply() {
             gosASSERT(program_);
             program_->apply();
@@ -431,6 +454,8 @@ class gosRenderMaterial {
 
 const std::string gosRenderMaterial::s_mvp = std::string("mvp");
 const std::string gosRenderMaterial::s_fog_color = std::string("fog_color");
+const std::string gosRenderMaterial::s_mip_bias = std::string("mip_bias");
+const std::string gosRenderMaterial::s_scene_grade = std::string("scene_grade");
 
 class gosMesh {
     public:
@@ -990,16 +1015,44 @@ class gosTexture {
 
         // Sampler state belongs to the texture object, so only set it when it
         // changes. The texture must be bound.
+        // The filtering options (render_options.h) are set here too, so it is
+        // done again when they change.
         void applySamplerParams(TexAddressMode address_mode, TexFilterMode filter) {
-            if(sampler_address_ != address_mode || sampler_filter_ != filter) {
-                setSamplerParams(tex_, address_mode, filter);
+            const uint32_t options = mc2::render_options::generation();
+            if(sampler_address_ != address_mode || sampler_filter_ != filter || sampler_options_ != options) {
+                // the interface keeps its sharp base level on a flat screen;
+                // in a headset every texture is minified, so all use mipmaps
+                setSamplerParams(tex_, address_mode, filter, anisotropy(), textureClass() || gos_IsVR());
                 sampler_address_ = address_mode;
                 sampler_filter_ = filter;
+                sampler_options_ = options;
             }
+        }
+
+        // The level of detail the shaders add (mip_bias): TexMipBias on a
+        // classed texture with mipmaps, never on the interface's
+        float mipBias() const {
+            return textureClass() && tex_.mipmapped ? mc2::render_options::current().texMipBias : 0.0f;
         }
 
     private:
         bool createFromKtx2();
+
+        DWORD textureClass() const { return hints_ & gosHint_ClassMask; }
+
+        // The ground, props and units by their own option; the rest (the
+        // interface, effects) as the Quest has had them, 4x where it can
+        float anisotropy() const {
+            const auto& o = mc2::render_options::current();
+            int level = 2;
+            switch(textureClass()) {
+                case gosHint_ClassTerrain: level = o.texAnisoTerrain; break;
+                case gosHint_ClassProps: level = o.texAnisoProps; break;
+                case gosHint_ClassMechs: level = o.texAnisoMechs; break;
+                default: break;
+            }
+            return mc2::render_options::anisotropyFor(level, maxTextureAnisotropy());
+        }
 
         // the base level as RGBA8
         void readPixels(BYTE* rgba, uint32_t size) {
@@ -1051,6 +1104,7 @@ class gosTexture {
         Texture tex_;
         int sampler_address_ = -1;
         int sampler_filter_ = -1;
+        uint32_t sampler_options_ = 0;     // render_options::generation() when set
         bool opaque_swizzle_ = false;       // a solid KTX2: sampled with alpha 1
 
         gos_TextureFormat format_;
@@ -1478,6 +1532,13 @@ class gosRenderer {
 
 		const mat4& getProj2Screen() { return projection_; }
 
+		// a batch still being merged is drawn first, as what it was
+		void setSceneDraws(bool on) {
+			if(on != scene_draws_)
+				drawMerged();
+			scene_draws_ = on;
+		}
+
         void setRenderState(gos_RenderState RenderState, int Value) {
             renderStates_[RenderState] = Value;
         }
@@ -1553,6 +1614,39 @@ class gosRenderer {
         mat4 projection_;
 
 		vec4 fog_color_;
+		// the bound texture's TexMipBias (gosTexture::mipBias)
+		float mip_bias_ = 0.0f;
+
+		// draws of the world, not the interface (gos_SetSceneDraws)
+		bool scene_draws_ = false;
+
+		// ScreenBrightness and ScreenGamma for the draw about to be made
+		// (shaders/include/grade.hglsl); none outside the world's draws
+		vec4 sceneGrade() const {
+			using mc2::render_options::GradeBlend;
+			if(!scene_draws_)
+				return kNeutralGrade;
+			GradeBlend blend = GradeBlend::Over;
+			switch(curStates_[gos_State_AlphaMode]) {
+				case gos_Alpha_Modulate2X: blend = GradeBlend::Multiply; break;
+				case gos_Alpha_OneOne:
+				case gos_Alpha_AlphaOne: blend = GradeBlend::Add; break;
+				default: break;
+			}
+			const auto g = mc2::render_options::sceneGrade(mc2::render_options::current(), blend);
+			return vec4(g.x, g.y, g.z, g.w);
+		}
+
+		// what every draw of the scene's materials takes besides its states
+		void setSceneUniforms(gosRenderMaterial* mat) {
+			mat->setFogColor(fog_color_);
+			setGradeUniforms(mat);
+		}
+		// the mip bias and grade alone: the GPU mesh path sets no fog colour
+		void setGradeUniforms(gosRenderMaterial* mat) {
+			mat->setMipBias(mip_bias_);
+			mat->setSceneGrade(sceneGrade());
+		}
 
         void initRenderStates();
 
@@ -1967,6 +2061,8 @@ void gosRenderer::applyRenderStates() {
        glActiveTexture(GL_TEXTURE0 + i);
 
        gosTexture* tex = gosTextureHandle == INVALID_TEXTURE_ID ? 0 : this->getTexture(gosTextureHandle);
+       if(i == 0)
+           mip_bias_ = tex ? tex->mipBias() : 0.0f;
        if(tex) {
            glBindTexture(GL_TEXTURE_2D, tex->getTextureId());
            tex->applySamplerParams(address_mode, filter);
@@ -2145,7 +2241,7 @@ void gosRenderer::drawMerged()
     gosASSERT(mat);
 
     mat->setTransform(projection_);
-    mat->setFogColor(fog_color_);
+    setSceneUniforms(mat);
     mesh->draw(mat);
     mesh->rewind();
 }
@@ -2183,7 +2279,7 @@ void gosRenderer::drawLines(gos_VERTEX* vertices, int count) {
     if(lines_->getNumVertices() + count > lines_->getVertexCapacity()) {
         applyRenderStates();
         basic_material_->setTransform(projection_);
-        basic_material_->setFogColor(fog_color_);
+        setSceneUniforms(basic_material_);
         lines_->draw(basic_material_);
         lines_->rewind();
     }
@@ -2194,7 +2290,7 @@ void gosRenderer::drawLines(gos_VERTEX* vertices, int count) {
     // for now draw anyway because no render state saved for draw calls
     applyRenderStates();
     basic_material_->setTransform(projection_);
-    basic_material_->setFogColor(fog_color_);
+    setSceneUniforms(basic_material_);
     lines_->draw(basic_material_);
     lines_->rewind();
 
@@ -2209,7 +2305,7 @@ void gosRenderer::drawPoints(gos_VERTEX* vertices, int count) {
     if(points_->getNumVertices() + count > points_->getVertexCapacity()) {
         applyRenderStates();
         basic_material_->setTransform(projection_);
-		basic_material_->setFogColor(fog_color_);
+		setSceneUniforms(basic_material_);
         points_->draw(basic_material_);
         points_->rewind();
     } 
@@ -2256,7 +2352,7 @@ void gosRenderer::drawIndexedTris(gos_VERTEX* vertices, int num_vertices, WORD* 
         gosASSERT(mat);
 
         mat->setTransform(projection_);
-		mat->setFogColor(fog_color_);
+		setSceneUniforms(mat);
         indexed_tris_->drawIndexed(mat);
         indexed_tris_->rewind();
     } 
@@ -2273,7 +2369,7 @@ void gosRenderer::drawIndexedTris(gos_VERTEX* vertices, int num_vertices, WORD* 
     gosASSERT(mat);
 
     mat->setTransform(projection_);
-    mat->setFogColor(fog_color_);
+    setSceneUniforms(mat);
     indexed_tris_->drawIndexed(mat);
     indexed_tris_->rewind();
 
@@ -2304,6 +2400,7 @@ void gosRenderer::drawIndexedTris(HGOSBUFFER ib, HGOSBUFFER vb, HGOSVERTEXDECLAR
 
     mat->setTransform(transform);
     //mat->setFogColor(fog_color_);
+    setGradeUniforms(mat);
 
 	gosMesh::drawIndexed(ib, vb, vdecl, mat);
 
@@ -2755,10 +2852,10 @@ bool gos_CreateRenderer(HGOSWINDOW win, int w, int h) {
     graphics::RenderContextHandle ctx = graphics::init_render_context(win);
     if(!ctx)
         return false;
-    // the VR render paths on a desktop (gos_IsVR): mipmaps too, as the
-    // headset build has them, so what they do to alpha textures shows here
-    if(mc2::gate::get<"MC2_VR_PATHS">())
-        setGenerateMipmaps(true);
+    // mipmaps everywhere, as the headset build has had them: the texture
+    // filtering options (TexAniso*, 0 is trilinear) need them, and distant
+    // ground and units shimmer without them
+    setGenerateMipmaps(true);
 
     graphics::make_current_context(ctx);
 
@@ -3328,6 +3425,12 @@ bool __stdcall gos_HasDesktopWindow()
 #else
     return !gos_VRHeadset();
 #endif
+}
+
+void __stdcall gos_SetSceneDraws(bool on)
+{
+    if(g_gos_renderer)
+        g_gos_renderer->setSceneDraws(on);
 }
 
 void __stdcall gos_SetVSync(bool on)

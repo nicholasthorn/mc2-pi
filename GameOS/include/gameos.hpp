@@ -2073,6 +2073,9 @@ bool __stdcall gos_HasDesktopWindow();
 // Waiting for the display between frames. MC2_VSYNC=0 keeps it off whatever is
 // asked (gos_VSyncForcedOff); a headset leaves it on. May be set before the window exists.
 void __stdcall gos_SetVSync( bool on );
+// Draws from now on are of the world (on) or the interface (off): ScreenBrightness
+// and ScreenGamma (render_options.h) apply to the world's only.
+void __stdcall gos_SetSceneDraws( bool on );
 bool __stdcall gos_VSyncForcedOff();
 // Phones and tablets: the game resolution of the screen's shape, which a
 // mission should run at; false elsewhere (and before the window exists).
@@ -3075,6 +3078,12 @@ enum gos_TextureHints
 	gosHint_ForceAlpha=8192,		// When gos_Texture_Detect is specified as a format, an alpha texture (KEYED or ALPHA) will be returned. If a solid texture is loaded, the blue channel will be used as the alpha
 	gosHint_Compress0=16384,		// Bit 0 of compression
 	gosHint_Compress1=32768,		// Bit 1 of compression.  00=no compress, 01=some compress 10=very compressed
+	// What the texture is drawn on, for the filtering options (TexAniso*, TexMipBias in
+	// render_options.h); none for the interface, effects and anything else
+	gosHint_ClassTerrain=1<<16,
+	gosHint_ClassProps=2<<16,
+	gosHint_ClassMechs=3<<16,
+	gosHint_ClassMask=3<<16,
 };
 
 //
