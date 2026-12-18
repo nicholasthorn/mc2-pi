@@ -1,7 +1,7 @@
 # A fixed 30 Hz simulation tick, and game speed
 
-Status: step 1 built (PR #313, 2026-12-18); steps 2 and 3
-to do. Its one question is decided (end). Item 15 of `REMASTER-ALIGNMENT.md`:
+Status: step 1 landed (PR #313, 2026-12-18); step 2 built (PR STEP2PR);
+step 3 to do. Its one question is decided (end). Item 15 of `REMASTER-ALIGNMENT.md`:
 "Fixed 30 Hz simulation tick with 0.25x to 4x speed. We already have a fixed
 step for `-bench`, the VR path worker and multiplayer's game step; all three
 must keep working on it."
@@ -127,6 +127,26 @@ before it may have been the load.
   `frameLength`; it becomes a speed instead, or goes.
 
 ### Step 2: game speed
+
+*Built (PR STEP2PR).* As below, with these choices. In flat play the tick
+runs at any speed but 1x (the user's decision, 2026-12-18): 1x keeps the
+single pass exactly, and until step 3 units at 0.5x and 0.25x move in visible
+steps. Moving between the single pass and the tick, mid-mission, resets the
+clock's bank (at most a tick from the frame that switched); this also covers
+a headset session lost and back, step 1's open review point. The button is a
+`ControlButton` on the stock art's empty frame below the minelayer's (rows
+800 wide and up; the 640 layout's art has none, so it has no button), in the
+minelayer's square whenever no minelayer, salvage, repair or tower unit is
+selected and MC2X's Formation button is not there; its label is the speed.
+Click: faster, round from 4x to 0.5x (the remaster's cycle); right-click or
+Shift and click: slower. The keys are `]` faster and `[` slower, over the
+whole range, stopping at the ends (`code/game_speed.h`, tested); hotkeys
+43259 and 43260 after the called-shot keys. A change says "Game speed 2x" in
+the message lines (as a group key's line, it replaces the last such line);
+in multiplayer the button is greyed and a click or key says it stays at 1x.
+`[SIM-SPEED]` log lines record each change. The ABL timers follow the same
+rule as the update: in `DoGameLogic` in flat play at 1x, once a tick
+otherwise.
 
 - 0.25x, 0.5x, 1x, 2x and 4x, seeded from `MC2_SIM_SPEED` as in the remaster;
   not saved in `options.cfg` (each mission starts at 1x).

@@ -951,6 +951,31 @@ only, headless, with `-deterministic` and `-bench`.
       the worker on (its default): units find their paths, no hitch at each
       order; with `MC2_PATH_WORKER=0` the same.
 
+## The 30 Hz tick, step 2: game speed (`future-features/SIM-TICK.md`, item 15)
+
+Run headless only: `-deterministic` at 0.25x, 1x and 2x, the UI walks and
+the multiplayer battle. Nobody has seen the button or pressed the keys.
+
+- [ ] **The button on a desktop** (desktop GL, 1920x1080 and 800x600): in a
+      mission with nothing selected, the minelayer's square shows "1x" on an
+      empty frame; a click goes 2x, 4x, 0.5x, 1x with a "Game speed" line
+      each time, a right-click goes back; at 2x and 4x units and shots move
+      faster, the music and voices do not; at 0.5x slower. Select a
+      minelayer: its button takes the square; select a mech: the speed
+      button is back.
+- [ ] **The keys**: `]` and `[` step 0.25x to 4x and stop at the ends; F1
+      lists them as Faster and Slower Game Speed; the hotkey options can
+      rebind them.
+- [ ] **Multiplayer**: the button is greyed at 1x, and a click or a key says
+      "Always 1x in multiplayer."
+- [ ] **The Quest**: the button by ray and trigger, at the bar's size, as
+      above; 4x in a big battle (mc2_19) keeps the headset frame rate (ticks
+      past 8 ms of a step wait for later steps, so the game may run slower
+      than 4x rather than drop frames).
+- [ ] **A Pi** (GLES): a big battle at 1x and at 4x; at 4x the game may run
+      below 4x where frames are slow, but the frame rate holds.
+- [ ] **A phone**: the button by touch.
+
 ## Crash bundle (`future-features/CRASH-BUNDLE.md`, item 19)
 
 Run under Xvfb on Linux only: a clean end, `kill -9` and `kill -SEGV`.
