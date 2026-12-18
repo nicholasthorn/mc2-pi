@@ -1345,6 +1345,7 @@ class gosRenderer {
             basic_lighted_material_ = basic_tex_lighted_material_ = NULL;
             YCbCr_material_ = NULL;
             terrain_splat_material_ = NULL;
+            beam_material_ = NULL;
             num_draw_calls_ = num_draw_calls_to_draw_ = 0;
             break_on_draw_call_ = false;
             break_draw_call_num_ = 0;
@@ -1722,6 +1723,7 @@ class gosRenderer {
         gosRenderMaterial* basic_tex_lighted_material_;
         gosRenderMaterial* YCbCr_material_;
         gosRenderMaterial* terrain_splat_material_;
+        gosRenderMaterial* beam_material_;
         //
         uint32_t num_draw_calls_;
         uint32_t num_draw_calls_to_draw_;
@@ -1765,8 +1767,8 @@ void gosRenderer::init() {
     gosASSERT(text_);
 
 
-    const char* shader_list[] = {"gos_vertex", "gos_tex_vertex", "gos_text", "gos_vertex_lighted", "gos_tex_vertex_lighted", "gos_YCbCr", "gos_terrain_splat"};
-    gosRenderMaterial** shader_ptr_list[] = { &basic_material_, &basic_tex_material_, &text_material_, &basic_lighted_material_, &basic_tex_lighted_material_, &YCbCr_material_, &terrain_splat_material_};
+    const char* shader_list[] = {"gos_vertex", "gos_tex_vertex", "gos_text", "gos_vertex_lighted", "gos_tex_vertex_lighted", "gos_YCbCr", "gos_terrain_splat", "gos_beam"};
+    gosRenderMaterial** shader_ptr_list[] = { &basic_material_, &basic_tex_material_, &text_material_, &basic_lighted_material_, &basic_tex_lighted_material_, &YCbCr_material_, &terrain_splat_material_, &beam_material_};
 
     static_assert(COUNTOF(shader_list) == COUNTOF(shader_ptr_list), "Arrays myst have same size");
     uint32_t combinations[] = {0, SHADER_FLAG_INDEX_TO_MASK(gosGLOBAL_SHADER_FLAGS::ALPHA_TEST)};
@@ -2174,6 +2176,8 @@ gosRenderMaterial* gosRenderer::selectBasicRenderMaterial(const RenderState& rs)
 {
 	if(rs[gos_State_Multitexture] == gos_Multitexture_TerrainSplat && terrain_splat_material_)
 		return terrain_splat_material_;
+	if(rs[gos_State_Multitexture] == gos_Multitexture_ProceduralBeam && beam_material_)
+		return beam_material_;
 
 	const auto& sh_var = rs[gos_State_Texture]!=0 ?
 		materialDB_.find("gos_tex_vertex")->second :

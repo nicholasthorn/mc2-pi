@@ -43,6 +43,25 @@
 #include"missaim.h"
 #include "math/mc2_xform.h"
 #include"cooked_texture.h"
+#include"render_options.h"
+
+//---------------------------------------------------------------------------
+// ProceduralBeams (render_options.h): the stock laser sprites (fx_laser01 to
+// 04, every stock beam's) are drawn as a profile by the gos_beam shader, sharp
+// at any distance. A mod's own sprite keeps its look. The same flags for the
+// triangles counted in update() and added in render().
+static DWORD beamListFlags (const char *textureName)
+{
+	DWORD flags = MC2_ISEFFECTS | MC2_DRAWONEIN;
+	if (mc2::render_options::current().proceduralBeams && textureName)
+	{
+		static const char *const stockBeams[] = { "fx_laser01", "fx_laser02", "fx_laser03", "fx_laser04" };
+		for (const char *name : stockBeams)
+			if (S_stricmp(textureName, name) == 0)
+				flags |= MC2_ISBEAM;
+	}
+	return flags;
+}
 
 //---------------------------------------------------------------------------
 extern bool hasGuardBand;
@@ -542,10 +561,11 @@ long WeaponBolt::update (void)
 		if (timeLeft >= 0.0f)
 		{
 			gosTextureHandle = mcTextureManager->get_gosTextureHandle(mcTextureHandle);
-   			mcTextureManager->addTriangle(mcTextureHandle,MC2_ISEFFECTS|MC2_DRAWONEIN);
-   			mcTextureManager->addTriangle(mcTextureHandle,MC2_ISEFFECTS|MC2_DRAWONEIN); 
-   			mcTextureManager->addTriangle(mcTextureHandle,MC2_ISEFFECTS|MC2_DRAWONEIN);
-   			mcTextureManager->addTriangle(mcTextureHandle,MC2_ISEFFECTS|MC2_DRAWONEIN); 
+			const DWORD beamFlags = beamListFlags(((WeaponBoltTypePtr)getObjectType())->textureName);
+   			mcTextureManager->addTriangle(mcTextureHandle,beamFlags);
+   			mcTextureManager->addTriangle(mcTextureHandle,beamFlags); 
+   			mcTextureManager->addTriangle(mcTextureHandle,beamFlags);
+   			mcTextureManager->addTriangle(mcTextureHandle,beamFlags); 
 		}
 
 		startUV += ((WeaponBoltTypePtr)getObjectType())->uvAnimRate * frameLength;
@@ -2124,7 +2144,7 @@ void WeaponBolt::render (void)
 					(lq1Vertices[2].z >= 0.0f) &&  
 					(lq1Vertices[2].z < 1.0f))
 					{
-						mcTextureManager->addVertices(mcTextureHandle,lq1Vertices,MC2_ISEFFECTS|MC2_DRAWONEIN);
+						mcTextureManager->addVertices(mcTextureHandle,lq1Vertices,beamListFlags(((WeaponBoltTypePtr)getObjectType())->textureName));
 					}
 					
 				if ((lq2Vertices[0].z >= 0.0f) &&
@@ -2134,7 +2154,7 @@ void WeaponBolt::render (void)
 					(lq2Vertices[2].z >= 0.0f) &&  
 					(lq2Vertices[2].z < 1.0f))
 					{
-						mcTextureManager->addVertices(mcTextureHandle,lq2Vertices,MC2_ISEFFECTS|MC2_DRAWONEIN);
+						mcTextureManager->addVertices(mcTextureHandle,lq2Vertices,beamListFlags(((WeaponBoltTypePtr)getObjectType())->textureName));
 					}
 					
 				if ((lq3Vertices[0].z >= 0.0f) &&
@@ -2144,7 +2164,7 @@ void WeaponBolt::render (void)
 					(lq3Vertices[2].z >= 0.0f) &&  
 					(lq3Vertices[2].z < 1.0f))
 					{
-						mcTextureManager->addVertices(mcTextureHandle,lq3Vertices,MC2_ISEFFECTS|MC2_DRAWONEIN);
+						mcTextureManager->addVertices(mcTextureHandle,lq3Vertices,beamListFlags(((WeaponBoltTypePtr)getObjectType())->textureName));
 					}
 					
 				if ((lq4Vertices[0].z >= 0.0f) &&
@@ -2154,7 +2174,7 @@ void WeaponBolt::render (void)
 					(lq4Vertices[2].z >= 0.0f) &&  
 					(lq4Vertices[2].z < 1.0f))
 					{
-						mcTextureManager->addVertices(mcTextureHandle,lq4Vertices,MC2_ISEFFECTS|MC2_DRAWONEIN);
+						mcTextureManager->addVertices(mcTextureHandle,lq4Vertices,beamListFlags(((WeaponBoltTypePtr)getObjectType())->textureName));
 					}
 			}
 				

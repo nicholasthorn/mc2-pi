@@ -73,7 +73,7 @@ const std::array<Def, 15>& defs()
                 false),
         boolDef("ProceduralBeams", S::Effects, "Sharp laser beams",
                 "Laser beams drawn sharp at any resolution. Off uses the original sprite beams.", &Options::proceduralBeams,
-                false),
+                true),
         boolDef("VfxLitParticles", S::Effects, "Lit smoke and dust", "Smoke and dust take the colour of the scene's lights.",
                 &Options::vfxLitParticles, false),
         boolDef("GroundAo", S::Effects, "Ground shading", "Darkens hollows and crevices in the ground.", &Options::groundAo,
