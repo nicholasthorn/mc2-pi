@@ -2048,7 +2048,7 @@ long Mission::addMover (MoverInitData* moveSpec, LogisticsMech* mechData)
 	MoverPtr mMech = (moverHandle > 0) ? (MoverPtr)ObjectManager->get(moverHandle) : NULL;
 	if (!mMech)
 	{
-		PAUSE(("Mission.addMover: could not create %s; it is not dropped",mechData->getName()));
+		PAUSE(("Mission.addMover: could not create %s; it is not dropped",(const char*)mechData->getName()));
 		return(0);
 	}
 	if (mMech->getObjectClass() != BATTLEMECH)

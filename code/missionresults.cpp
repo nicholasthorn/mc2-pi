@@ -87,7 +87,7 @@ void MissionResults::begin()
 				Assert( 0, 0, error );
 				delete pPilotScreen;
 				pPilotScreen = NULL;
-				bDone = true;
+				bDone = (pSalvageScreen == NULL);	// a salvage screen still runs
 				return;
 			}
 			pPilotScreen->init( &file );
