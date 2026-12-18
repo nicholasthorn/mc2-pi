@@ -44,6 +44,13 @@ struct Line {
         out[len] = '\0';
     }
 
+    void text(std::string_view s)
+    {
+        for (size_t i = 0; i < s.size() && len + 1 < size; ++i)
+            out[len++] = s[i];
+        out[len] = '\0';
+    }
+
     void number(uint64_t value, unsigned base)
     {
         char digits[24];
@@ -81,10 +88,11 @@ size_t formatCrash(char* out, size_t outSize, const char* what, uint32_t code, u
     return line.len;
 }
 
-size_t formatFrame(char* out, size_t outSize, int index, const char* module, uint64_t offset)
+size_t formatFrame(char* out, size_t outSize, int index, const char* module, uint64_t offset, std::string_view tag)
 {
     Line line = { out, outSize, 0 };
-    line.text("CRASH:   #");
+    line.text(tag);
+    line.text(":   #");
     line.number(static_cast<uint64_t>(index), 10);
     line.text(" ");
     line.text(module ? fileName(module) : "?");
@@ -97,6 +105,19 @@ size_t formatFrame(char* out, size_t outSize, int index, const char* module, uin
 std::string closedLine(int exitCode)
 {
     return "[LOG] closed, exit code " + std::to_string(exitCode) + "\n";
+}
+
+static constexpr std::string_view STALL_START = "STALL: the main thread has not finished a frame in ";
+static constexpr std::string_view STALL_OVER = "STALL: over after ";
+
+std::string stallLine(long seconds)
+{
+    return std::string(STALL_START) + std::to_string(seconds) + " s\n";
+}
+
+std::string stallOverLine(long seconds)
+{
+    return std::string(STALL_OVER) + std::to_string(seconds) + " s\n";
 }
 
 static constexpr std::string_view CLOSING_PROMISE = "[LOG] a normal end closes this log with \"[LOG] closed\"";
@@ -136,12 +157,16 @@ RunEnd classifyEnd(std::string_view log)
     const size_t foreground = lastLine(log, "[APP] back in the foreground");
     if (background != none && (foreground == none || foreground < background))
         return RunEnd::background;
+    const size_t stalled = lastLine(log, STALL_START);
+    const size_t over = lastLine(log, STALL_OVER);
+    if (stalled != none && (over == none || over < stalled))
+        return RunEnd::hung;
     return RunEnd::killed;
 }
 
 bool keepsLog(RunEnd end)
 {
-    return end == RunEnd::crash || end == RunEnd::stop || end == RunEnd::killed;
+    return end == RunEnd::crash || end == RunEnd::stop || end == RunEnd::killed || end == RunEnd::hung;
 }
 
 const char* runEndName(RunEnd end)
@@ -152,6 +177,7 @@ const char* runEndName(RunEnd end)
     case RunEnd::stop: return "stop";
     case RunEnd::background: return "background";
     case RunEnd::killed: return "killed";
+    case RunEnd::hung: return "hung";
     }
     return "killed";
 }
@@ -164,6 +190,7 @@ const char* runEndText(RunEnd end)
     case RunEnd::stop: return "stopped on an error";
     case RunEnd::background: return "was closed by the system in the background";
     case RunEnd::killed: return "ended without closing (killed, hung or out of power)";
+    case RunEnd::hung: return "hung (the main thread stopped and the run never closed)";
     }
     return "ended without closing";
 }
@@ -217,6 +244,11 @@ std::string keptName(std::string_view start, RunEnd end)
 std::string dumpName(std::string_view start)
 {
     return std::string(start) + "-crash.dmp";
+}
+
+std::string stallDumpName(std::string_view start)
+{
+    return std::string(start) + "-stall.dmp";
 }
 
 // "2026-12-18_012345-...": a run's file; the stamp is the run
