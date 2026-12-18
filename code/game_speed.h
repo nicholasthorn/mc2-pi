@@ -3,8 +3,8 @@
 // at 0.5x, ours reach 0.25x as well.
 #pragma once
 
+#include <charconv>
 #include <cstddef>
-#include <cstdio>
 
 namespace mc2::sim {
 
@@ -31,9 +31,15 @@ inline float speedKeyStepFull(float speed, bool down, bool multiplayer)
 }
 
 // "0.25x", "1x", "4x"
-inline void speedLabel(float speed, char* text, std::size_t size)
+template <std::size_t N>
+inline void speedLabel(float speed, char (&text)[N])
 {
-    std::snprintf(text, size, "%gx", static_cast<double>(speed));
+    static_assert(N >= 16, "room for any float and the x");
+    // the shortest form that reads back as speed: 0.25, 1, 1.5
+    const std::to_chars_result r = std::to_chars(text, text + N - 2, speed);
+    char* end = (r.ec == std::errc()) ? r.ptr : text;
+    end[0] = 'x';
+    end[1] = '\0';
 }
 
 } // namespace mc2::sim

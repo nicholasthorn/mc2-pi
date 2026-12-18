@@ -26,54 +26,41 @@ public:
     {
         entries_.clear();
         turn_ = turn;
-        valid_ = true;
         recording_ = true;
-        refresh();
     }
 
-    void end()
-    {
-        recording_ = false;
-        refresh();
-    }
+    void end() { recording_ = false; }
 
     void clear()
     {
         entries_.clear();
-        valid_ = false;
+        turn_ = -1;
         recording_ = false;
-        replaying_ = false;
         depth_ = 0;
-        refresh();
     }
 
     // A transform starts (before enter()): recorded unless it is inside
-    // another, outside a tick, or a replay's own.
+    // another or outside a tick (a replay runs outside one)
     void noteTransform(const Transform& transform)
     {
-        if (countsTriangles_)
+        if (countsTriangles())
             entries_.push_back({false, transform, 0, 0});
     }
 
-    void enter()
-    {
-        ++depth_;
-        refresh();
-    }
+    void enter() { ++depth_; }
 
     void leave()
     {
         if (depth_ > 0)
             --depth_;
-        refresh();
     }
 
-    // True while a triangle count would be recorded: the caller's fast check.
-    bool countsTriangles() const { return countsTriangles_; }
+    // True while a triangle count would be recorded
+    bool countsTriangles() const { return recording_ && (depth_ == 0); }
 
     void noteTriangle(uint32_t node, uint32_t flags)
     {
-        if (countsTriangles_)
+        if (countsTriangles())
             entries_.push_back({true, Transform{}, node, flags});
     }
 
@@ -86,7 +73,8 @@ public:
             entries_.end());
     }
 
-    bool validFor(long turn) const { return valid_ && (turn == turn_); }
+    // turns start at 1 (Mission::updatePass counts one before recording)
+    bool validFor(long turn) const { return turn == turn_; }
 
     // The recorded transforms, in order (the poses the next tick blends from)
     template <class Fn>
@@ -101,11 +89,10 @@ public:
 
     std::size_t size() const { return entries_.size(); }
 
+    // Not while recording: a replay runs on a frame with no tick
     template <class OnTransform, class OnTriangle>
-    void replay(OnTransform onTransform, OnTriangle onTriangle)
+    void replay(OnTransform onTransform, OnTriangle onTriangle) const
     {
-        replaying_ = true;
-        refresh();
         for (const Entry& e : entries_)
         {
             if (e.triangle)
@@ -113,8 +100,6 @@ public:
             else
                 onTransform(e.transform);
         }
-        replaying_ = false;
-        refresh();
     }
 
 private:
@@ -126,15 +111,10 @@ private:
         uint32_t flags;
     };
 
-    void refresh() { countsTriangles_ = recording_ && (depth_ == 0) && !replaying_; }
-
     std::vector<Entry> entries_;
-    long turn_ = 0;
+    long turn_ = -1;
     int depth_ = 0;
-    bool valid_ = false;
     bool recording_ = false;
-    bool replaying_ = false;
-    bool countsTriangles_ = false;
 };
 
 } // namespace mc2::sim

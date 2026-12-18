@@ -4,6 +4,9 @@
 #include "controlgui_internal.h"
 #include "game_speed.h"
 #include "sim_speed.h"
+#include "mclib/mc2format.h"
+
+#include <cstring>
 
 // a unit of the player's that is selected
 static bool mc2xSelected( Mover* pMover )
@@ -715,7 +718,7 @@ void ControlGui::initSpeedButton()
 	speedButtonData.helpTextHeader = IDS_GAME_SPEED;
 	speedButtonData.helpTextID = IDS_GAME_SPEED_DESC;
 	speedButtonData.textID = 0;
-	snprintf( speedButtonData.fileName, sizeof( speedButtonData.fileName ), "%s", art.fileName );
+	memcpy( speedButtonData.fileName, art.fileName, sizeof( speedButtonData.fileName ) );
 	for ( int s = 0; s < 4; s++ )
 	{
 		speedButtonData.stateCoords[s][0] = art.stateCoords[s][0];
@@ -783,7 +786,7 @@ void ControlGui::renderSpeedButton()
 	speedButton.render();
 
 	char label[16];
-	mc2::sim::speedLabel( Mission::simSpeed(), label, sizeof( label ) );
+	mc2::sim::speedLabel( Mission::simSpeed(), label );
 	const unsigned long colours[] = { 0xff5c96c2, 0xffffffff, 0xff6b6b6b };
 	const unsigned long colour = colours[speedButton.state < 3 ? speedButton.state : 0];
 	const long height = guiFont.height();
@@ -806,7 +809,7 @@ void ControlGui::setGameSpeed( float speed )
 	{
 		Mission::setSimSpeed( speed );
 		char label[16];
-		mc2::sim::speedLabel( Mission::simSpeed(), label, sizeof( label ) );
+		mc2::sim::speedLabel( Mission::simSpeed(), label );
 		cLoadString( IDS_GAME_SPEED_SET, format, sizeof( format ) );
 		snprintf( text, sizeof( text ), format, label );
 	}
@@ -1158,7 +1161,7 @@ void ControlGui::renderMC2XSupport()
 		long top = float2long( button.location[2].y + TEXT_SKIP );
 		long right = float2long( button.location[2].x );
 		long bottom = float2long( button.location[2].y + 30 + TEXT_SKIP );
-		snprintf( buffer, sizeof( buffer ), "%ld", unit->cost );
+		mc2::fmt::to_buf( buffer, "{}", unit->cost );
 		vehicleFont.render( buffer, left, top, right - left, bottom - top, color, 0, 2 );
 	}
 }

@@ -27,41 +27,41 @@ float yawOf(const BlendPose& p)
 
 TEST_CASE("draw blend: between the last two ticks by alpha")
 {
-    BlendPose out;
-    REQUIRE(blendPose(at(0.0f, 0.0f), at(10.0f, 90.0f), 0.25f, out));
-    CHECK(out.pos.x == doctest::Approx(2.5f));
-    CHECK(yawOf(out) == doctest::Approx(22.5f).epsilon(0.001));
+    std::optional<BlendPose> out;
+    REQUIRE((out = blendPose(at(0.0f, 0.0f), at(10.0f, 90.0f), 0.25f)));
+    CHECK(out->pos.x == doctest::Approx(2.5f));
+    CHECK(yawOf(*out) == doctest::Approx(22.5f).epsilon(0.001));
 
-    REQUIRE(blendPose(at(0.0f, 0.0f), at(10.0f, 90.0f), 0.0f, out));
-    CHECK(out.pos.x == doctest::Approx(0.0f));
-    CHECK(yawOf(out) == doctest::Approx(0.0f).epsilon(0.001));
+    REQUIRE((out = blendPose(at(0.0f, 0.0f), at(10.0f, 90.0f), 0.0f)));
+    CHECK(out->pos.x == doctest::Approx(0.0f));
+    CHECK(yawOf(*out) == doctest::Approx(0.0f).epsilon(0.001));
 }
 
 TEST_CASE("draw blend: alpha 1 is the last tick's pose, drawn as it is")
 {
-    BlendPose out;
-    CHECK_FALSE(blendPose(at(0.0f, 0.0f), at(10.0f, 0.0f), 1.0f, out));
-    CHECK_FALSE(blendPose(at(0.0f, 0.0f), at(10.0f, 0.0f), 1.5f, out));
+    std::optional<BlendPose> out;
+    CHECK_FALSE((out = blendPose(at(0.0f, 0.0f), at(10.0f, 0.0f), 1.0f)));
+    CHECK_FALSE((out = blendPose(at(0.0f, 0.0f), at(10.0f, 0.0f), 1.5f)));
 }
 
 TEST_CASE("draw blend: a jump is not slid")
 {
-    BlendPose out;
-    CHECK_FALSE(blendPose(at(0.0f, 0.0f), at(mc2::sim::kMaxBlendStep + 1.0f, 0.0f), 0.5f, out));
-    CHECK(blendPose(at(0.0f, 0.0f), at(mc2::sim::kMaxBlendStep - 1.0f, 0.0f), 0.5f, out));
+    std::optional<BlendPose> out;
+    CHECK_FALSE((out = blendPose(at(0.0f, 0.0f), at(mc2::sim::kMaxBlendStep + 1.0f, 0.0f), 0.5f)));
+    CHECK((out = blendPose(at(0.0f, 0.0f), at(mc2::sim::kMaxBlendStep - 1.0f, 0.0f), 0.5f)));
 }
 
 TEST_CASE("draw blend: a heading turns the shorter way round")
 {
-    BlendPose out;
+    std::optional<BlendPose> out;
     // 170 to -170 degrees is 20 degrees through 180, not 340 through 0
-    REQUIRE(blendPose(at(0.0f, 170.0f), at(0.0f, -170.0f), 0.5f, out));
-    CHECK(std::fabs(yawOf(out)) == doctest::Approx(180.0f).epsilon(0.001));
+    REQUIRE((out = blendPose(at(0.0f, 170.0f), at(0.0f, -170.0f), 0.5f)));
+    CHECK(std::fabs(yawOf(*out)) == doctest::Approx(180.0f).epsilon(0.001));
 }
 
 TEST_CASE("draw blend: a negative alpha is the older tick")
 {
-    BlendPose out;
-    REQUIRE(blendPose(at(0.0f, 0.0f), at(10.0f, 0.0f), -0.5f, out));
-    CHECK(out.pos.x == doctest::Approx(0.0f));
+    std::optional<BlendPose> out;
+    REQUIRE((out = blendPose(at(0.0f, 0.0f), at(10.0f, 0.0f), -0.5f)));
+    CHECK(out->pos.x == doctest::Approx(0.0f));
 }

@@ -39,14 +39,14 @@ TEST_CASE("game speed: the keys do nothing in multiplayer") {
 
 TEST_CASE("game speed: labels") {
     char text[16];
-    mc2::sim::speedLabel(1.f, text, sizeof(text));
+    mc2::sim::speedLabel(1.f, text);
     CHECK(std::strcmp(text, "1x") == 0);
-    mc2::sim::speedLabel(0.25f, text, sizeof(text));
+    mc2::sim::speedLabel(0.25f, text);
     CHECK(std::strcmp(text, "0.25x") == 0);
-    mc2::sim::speedLabel(0.5f, text, sizeof(text));
+    mc2::sim::speedLabel(0.5f, text);
     CHECK(std::strcmp(text, "0.5x") == 0);
-    mc2::sim::speedLabel(4.f, text, sizeof(text));
+    mc2::sim::speedLabel(4.f, text);
     CHECK(std::strcmp(text, "4x") == 0);
-    mc2::sim::speedLabel(1.5f, text, sizeof(text));
+    mc2::sim::speedLabel(1.5f, text);
     CHECK(std::strcmp(text, "1.5x") == 0);
 }

@@ -216,9 +216,23 @@ Built in three parts, each leaving every path working:
   every speed now (the user's decision, "Decided" below): the single pass,
   `Mission::simTickOn` and `gos_SimTickOn` are gone, and the ABL timers no
   longer count while the options screen holds the mission. Checked: the five
-  missions' `-deterministic` hashes are step 1's, plain flat runs at 1x and
+  missions' `-deterministic` hashes are step 1's; a cut that holds the action
+  runs at 1x, as its clock is timed against voices in real time; plain flat runs at 1x and
   the UI walks pass, and the multiplayer battle passes; whether it looks
   smooth needs a display (`HARDWARE-TESTS.md`).
+  Known gaps after 3b (the branch review, 2026-12-18), for later:
+  - weapon bolts, effects, bars and select boxes stay at the tick, up to a
+    tick ahead of the drawn unit; a select box is moved by the projection of
+    the object's position, which can differ from the point its appearance
+    projected (a building drawn at an offset);
+  - a shape made new on the tick (an LOD switch) has no earlier pose, so its
+    unit is drawn at the tick for that tick;
+  - the haze replayed is the tick's, not this frame's camera's;
+  - objects in terrain blocks that a frame with no tick brings into view
+    wait for the next tick;
+  - a frame that defers ticks (the catch-up budget) draws at alpha 1;
+  - a speed off the steps (`MC2_SIM_SPEED=3`) steps differently on the
+    button and on the keys.
 - **3c, VR every frame.** As below.
 
 What 3b leaves for later: animation frames step at the tick (the engine

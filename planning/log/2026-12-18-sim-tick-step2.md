@@ -60,3 +60,17 @@ stay at the tick's place. Flat play now runs the tick at every speed (the
 user's decision for step 3): the single pass, `Mission::simTickOn` and
 `gos_SimTickOn` are gone; ABL timers no longer count while the options
 screen holds a mission.
+
+## Review and CI fixes
+
+`/simplify`: rigid inverses for the blend offset and the camera moved into
+shape space once per shape; the replay log's state is down to the turn and
+the depth; the single-pass branches and the `tickMode` parameter are gone
+from `Mission::updatePass`; a vehicle's box follows the camera at the water
+line. `/code-review high`: a cut that holds the action runs at 1x, since its
+clock is timed against voices that play in real time; the gaps it found and
+left are listed under step 3b in `SIM-TICK.md`. CI: the replay state is
+never destroyed, as the shapes of a static array (`testShape`) forget
+themselves at exit after `msl.cpp`'s statics are gone (macOS crashed there);
+the legacy-idiom ratchet and the glm convention check pass again
+(`blendPose` returns an optional, `speedLabel` uses `std::to_chars`).

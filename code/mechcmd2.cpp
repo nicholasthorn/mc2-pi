@@ -2319,10 +2319,7 @@ void __stdcall DoGameLogic()
 			// Update the Sound System for this frame
 			soundSystem->update();
 
-			//----------------------------------------
-			// The timers count down once a tick, in Mission::updatePass
-			// (SIM-TICK.md): no longer while the options screen holds the
-			// mission
+			// (the timers count down once a tick, in Mission::updatePass)
 	
 			//-----------------------------------------------------
 			// Update Mission and Logistics here.

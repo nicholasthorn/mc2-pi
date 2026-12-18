@@ -2996,19 +2996,21 @@ void GameObjectManager::appearancesFollowCamera (void)
 		}
 	}
 
-	const auto followMover = [] (MoverPtr mover)
+	// placed as the update places them: on the ground, vehicles on water
+	const auto followMover = [] (MoverPtr mover, bool onWater)
 	{
 		if (!mover || !mover->getExists() || !mover->getAppearance())
 			return;
-		// as the update places it
 		glm::vec3 pos = mover->getPosition();
 		pos.z = land->getTerrainElevation(pos);
+		if (onWater && (pos.z < MapData::waterDepth))
+			pos.z = MapData::waterDepth;
 		mover->getAppearance()->followCamera(pos);
 	};
 	for (long i = 0; i < numMechs; i++)
-		followMover(mechs ? mechs[i] : NULL);
+		followMover(mechs ? mechs[i] : NULL, false);
 	for (long i = 0; i < numVehicles; i++)
-		followMover(vehicles ? vehicles[i] : NULL);
+		followMover(vehicles ? vehicles[i] : NULL, true);
 }
 
 void GameObjectManager::updateAppearancesOnly( bool terrain, bool movers, bool other)

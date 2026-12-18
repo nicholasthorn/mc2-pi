@@ -289,7 +289,7 @@ class Mission
 		// One pass of update: the frame part, the sim part (one tick) or both
 		// (planning/future-features/SIM-TICK.md). True when the mission
 		// script ended the mission.
-		bool updatePass (bool tickMode, bool runFrame, bool runSim);
+		bool updatePass (bool runFrame, bool runSim);
 		// A mission started or loaded: its first update runs one tick, and
 		// the tick clock banks nothing from before it (nor more than a tick
 		// on the update after)
