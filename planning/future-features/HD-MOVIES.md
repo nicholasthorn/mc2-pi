@@ -4,6 +4,9 @@ Item 5 of graphics group 1 (`GRAPHICS-OPTIONS.md`): what the Vulkan
 remaster's `tools/video_upscale` does, and whether we could use its output.
 Read only: nothing of it was run here. 2026-12-18.
 
+**Decision (the user, 2026-12-18): left out.** No upscaled movies, not even
+as an optional download. Kept here in case the question comes back.
+
 ## What the remaster's tool runs
 
 - **The upscaler:** SeedVR2 7B (fp8 weights, one-step diffusion video
