@@ -981,6 +981,11 @@ the multiplayer battle. Nobody has seen the button or pressed the keys.
       and select boxes smoothly; the units themselves move in steps until
       step 3b. On the Quest (VR runs the tick at 1x): nothing flickers in a
       big battle, against today's APK.
+- [ ] **Drawing between ticks (step 3b)** on a 60 Hz and a 144 Hz desktop,
+      flat play at 1x: units walk, turn and jump as smoothly as before the
+      tick (their legs and torsos step at 30 Hz), shadows stay under them,
+      bars stay over them; at 0.25x they glide. A mod model (MC2X) moves
+      with its unit.
 
 ## Crash bundle (`future-features/CRASH-BUNDLE.md`, item 19)
 

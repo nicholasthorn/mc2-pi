@@ -1,6 +1,6 @@
 # 2026-12-18: the fixed 30 Hz tick, step 2: game speed (item 15)
 
-PR STEP2PR, after step 1 (#313). Game speed from 0.25x to 4x: the tick clock
+PR #318, after step 1 (#313). Game speed from 0.25x to 4x: the tick clock
 runs `speed` ticks of game time per second, so every speed plays the same
 battle. Set by a button in the control bar's minelayer square (click faster,
 right-click or Shift slower, 0.5x to 4x round, as the remaster's), by `]` and
@@ -47,3 +47,16 @@ Checked on Linux desktop GL under llvmpipe: frames 300 (tick) and 301 (no
 tick) of mc2_01 at 0.5x draw the same scene; mc2_03 `-deterministic` at
 0.25x and 2x gives step 2's hashes (`7c6cfb83`, `3070a6b2`), so the replay
 changes no game state; plain runs of mc2_01 and mc2_03 at 0.5x pass.
+
+## Step 3b: drawing between ticks, flat play on the tick at 1x
+
+Every shape is drawn at its place and heading blended between the last two
+ticks by the clock's alpha (`mclib/draw_blend.h`, five unit tests). Node
+matrices are kept per turn with the world place in them, so the blend is a
+render-only offset onto a drawn copy of each node's matrix
+(`TG_ShapeRec::drawToWorld`), which the CPU path, the GPU path's `Render`
+and shadows use. The torso and animation frames step at the tick, and bars
+stay at the tick's place. Flat play now runs the tick at every speed (the
+user's decision for step 3): the single pass, `Mission::simTickOn` and
+`gos_SimTickOn` are gone; ABL timers no longer count while the options
+screen holds a mission.

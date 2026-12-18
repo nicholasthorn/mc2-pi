@@ -21,7 +21,7 @@ Status: in progress; the table below is the summary (updated 2026-12-14). Writte
 | 12 Tests | landed: five batches, the MC2X map limit fix, the gameplay fixes (seven fixed, difficulty kept) and the capture-or-destroy failure conditions; no bugs left open (`REMASTER-TESTS.md`) | #220, #225, #233, #237, #248, #249, #266 | |
 | 13 File splits | landed: all five splits (`FILE-SPLITS.md`) | #272, #273, #275, #276, #277 | |
 | 14 Pure-logic headers | landed (taken as MIT under their `LICENSES.md`) | #232 | |
-| 15 30 Hz tick | spec and step 1 (the clock, the split update, the tick in VR, `-bench` and `-deterministic`) landed; step 2 (game speed, 0.25x to 4x) in review; drawing between ticks to do; headset checks not run | #308, #313 | STEP2PR |
+| 15 30 Hz tick | spec and step 1 (the clock, the split update, the tick in VR, `-bench` and `-deterministic`) landed; step 2 (game speed, 0.25x to 4x) in review; drawing between ticks to do; headset checks not run | #308, #313 | #318 |
 | 16 Battle Value, rules, Magic AI | Magic AI, spec, mech-bay Battle Value, the rules core, the live AI / C-Bill / salvage rules, the saved brain library, pilot skill weight, called shots, damage and weapon ranges landed; the GAME RULES screen landed; the heat knobs need alpha-strike heat (not ported) | #230, #231, #235, #250, #264, #269, #282, #286, #291 | |
 | 17 ImGui | landed: the overlay (`gos_overlay`), GAME RULES, MORE OPTIONS and the MODS window with each game's campaigns (`OPTIONS-AND-PICKER.md`); hardware checks not run | #288, #291, #300, #301 | |
 | 18 KTX2 and glTF | landed: spec (`KTX2-GLTF.md`), the KTX2 reader, cooked KTX2 textures on both renderers (`MOD-TEXTURES.md`) and glTF static props (`MOD-MODELS.md`); hardware checks not run | #299, #302, #305 | |
@@ -253,7 +253,7 @@ or layout around it move towards theirs.
     remaster's `sim_tick_clock.h`, `Mission::update` split into a frame and
     a sim part, ticks in VR, `-bench` and `-deterministic` only (flat play
     waits for step 3, the user's decision); `[STATEHASH]` baselines changed
-    once there; landed. Step 2 in STEP2PR: game speed, 0.25x to 4x, from
+    once there; landed. Step 2 in #318: game speed, 0.25x to 4x, from
     a button in the minelayer's square, `[` and `]`, or `MC2_SIM_SPEED`;
     always 1x in multiplayer; flat play ticks at any speed but 1x (the
     user's decision). Step 3 (drawing between ticks, VR every frame) to do.*

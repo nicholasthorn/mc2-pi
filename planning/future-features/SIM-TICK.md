@@ -1,7 +1,7 @@
 # A fixed 30 Hz simulation tick, and game speed
 
-Status: step 1 landed (PR #313, 2026-12-18); step 2 built (PR STEP2PR);
-step 3 to do. Its one question is decided (end). Item 15 of `REMASTER-ALIGNMENT.md`:
+Status: step 1 landed (PR #313, 2026-12-18); step 2 and steps 3a and 3b
+built (PR #318, one PR by the user's decision); 3c (VR every frame) to do. Its one question is decided (end). Item 15 of `REMASTER-ALIGNMENT.md`:
 "Fixed 30 Hz simulation tick with 0.25x to 4x speed. We already have a fixed
 step for `-bench`, the VR path worker and multiplayer's game step; all three
 must keep working on it."
@@ -128,7 +128,7 @@ before it may have been the load.
 
 ### Step 2: game speed
 
-*Built (PR STEP2PR).* As below, with these choices. In flat play the tick
+*Built (PR #318).* As below, with these choices. In flat play the tick
 runs at any speed but 1x (the user's decision, 2026-12-18): 1x keeps the
 single pass exactly, and until step 3 units at 0.5x and 0.25x move in visible
 steps. Moving between the single pass and the tick, mid-mission, resets the
@@ -202,15 +202,23 @@ Built in three parts, each leaving every path working:
   the record. Checked: frames 300 (tick) and 301 (no tick) at 0.5x draw the
   same units, trees and buildings; mc2_03's `-deterministic` hashes at 0.25x
   (the replay on 3 frames of 4) and 2x are step 2's.
-- **3b, drawing between ticks.** The pass runs on every frame, with each
-  mover at its pose blended between the last two ticks (`TickClock::alpha`,
-  the remaster's `InterpPose`: position, heading, torso), and the game's
-  pose untouched: node matrices are cached per `turn` with the shape's world
+- **3b, drawing between ticks.** *Built.* Every shape is drawn at its place
+  and heading blended between the last two ticks by the clock's alpha
+  (`mclib/draw_blend.h`, tested: the shorter way round, and a step over 64
+  units, a jump, is not slid), on tick frames and replayed ones alike, and
+  the game's pose untouched: node matrices are cached per `turn` with the shape's world
   place in them (`msl.cpp`), so the blend is a render-only offset, the
   blended place times the inverse of the tick's, applied to a drawn copy of
   each node's matrix that the GPU path (`TG_Shape::Render`) and shadows use
-  too. The torso and the animation frame step at the tick. Flat play then switches
-  to the tick at 1x (the user's decision, "Decided" below).
+  too; a mod's model drawn in a shape's place takes the shape's blend. The torso and the
+  animation frame step at the tick; bars and select boxes stay at the
+  tick's place (up to a tick ahead of the unit). Flat play is on the tick at
+  every speed now (the user's decision, "Decided" below): the single pass,
+  `Mission::simTickOn` and `gos_SimTickOn` are gone, and the ABL timers no
+  longer count while the options screen holds the mission. Checked: the five
+  missions' `-deterministic` hashes are step 1's, plain flat runs at 1x and
+  the UI walks pass, and the multiplayer battle passes; whether it looks
+  smooth needs a display (`HARDWARE-TESTS.md`).
 - **3c, VR every frame.** As below.
 
 What 3b leaves for later: animation frames step at the tick (the engine
