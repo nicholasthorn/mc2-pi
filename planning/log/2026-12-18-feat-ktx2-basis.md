@@ -17,3 +17,16 @@ device.
   by a script with `basisu`, and the KTX2 fuzz target transcodes what it
   reads. `MOD-TEXTURES.md` has the commands; the Quest and Pi checks are in
   `HARDWARE-TESTS.md`.
+- UBSan in CI found three misaligned or overflowing reads in the vendored
+  code: the transcoder builds with `BASISD_USE_UNALIGNED_WORD_READS=0`, the
+  reader turns down a UASTC level that is not 16-byte aligned (the KTX2
+  rule) and the transcode copies a file that starts unaligned, and Zstd's
+  sequence loop has one local change (`MC2:`, zstd 1.5's order). Both fuzz
+  inputs are `bad-` seeds.
+- Verified under llvmpipe: stock data unchanged with `-deterministic` at 3000
+  frames on GL and GLES (mc2_01 `b0a33e94`, mc2_19 `c69d4bf5`); every stock
+  128 object texture as ETC1S and as UASTC drawn on GL (BC7) and GLES (ASTC,
+  and ETC2 forced), screenshots against the TGA. Without mip levels the
+  difference is under 1 RMS; with them, alpha-tested fences turn solid, so
+  `MOD-TEXTURES.md` says to leave mips off cut-out textures. The Quest APK
+  and the Pi, Linux and Windows packages build in `release.yml`.

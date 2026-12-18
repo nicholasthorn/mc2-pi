@@ -237,7 +237,10 @@ std::optional<Texture> parse(std::span<const uint8_t> file, std::string& error)
     if (format->codec != Codec::Etc1s && read64(file, 72) != 0)
         return fail("supercompression global data in a file that has none");
 
-    // 0 asks the reader to make the mip levels; the file holds one
+    // 0 asks the reader to make the mip levels; the file holds one. The
+    // transcoder does not take 0.
+    if (levelField == 0 && format->isBasis())
+        return fail("a level count of 0, which a Basis Universal file may not have");
     const uint32_t count = std::max(levelField, 1u);
     if (count > uint32_t(std::bit_width(std::max(width, height))))
         return fail(std::to_string(count) + " levels, more than the size has");

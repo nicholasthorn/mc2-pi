@@ -138,12 +138,6 @@ std::optional<Transcoded> transcode(std::span<const uint8_t> file, const Texture
     return out;
 }
 
-Target checkTarget(const Format& format)
-{
-    // ETC1S to ETC1 is close to a copy of its blocks, as UASTC to ASTC is
-    return format.codec == Codec::Etc1s ? Target::Etc2 : Target::Astc4x4;
-}
-
 bool canDecodeBase(const Format& format)
 {
     return format.isBasis() || canDecode(format);

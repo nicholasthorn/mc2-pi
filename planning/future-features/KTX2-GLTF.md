@@ -220,9 +220,10 @@ turned at load into what the driver samples.
 - **Damage is found before upload:** the check that decides between the file
   and its TGA (`gos_Ktx2Problem`) transcodes the file; one the transcoder
   turns down is logged and the TGA read. That check transcodes to the
-  cheapest target for the codec (`ktx2::checkTarget`: ETC1S to ETC1, UASTC
-  to ASTC, close to copies of the blocks), which still reads every block;
-  the upload then transcodes to the driver's target. Terrain detail and
+  driver's target, the one the upload uses: the transcoder's failures differ
+  by target (UASTC to ASTC repacks a block without decoding its pixels), and
+  a texture that fails at upload ends the game. So each Basis file is
+  transcoded twice when it is first loaded. Terrain detail and
   water textures are checked twice before that (`terrtxm2.cpp`, from step
   18), which a cache of the answers per path would save.
 - **Alpha:** an opaque file stays opaque whatever it becomes (`Format::opaque`):

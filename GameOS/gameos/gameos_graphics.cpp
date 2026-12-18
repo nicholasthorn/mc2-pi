@@ -3028,8 +3028,9 @@ std::string gos_Ktx2Problem(std::span<const uint8_t> bytes, bool painted)
         return "the game paints it, which needs the exact colours of RGBA8";
     if(file->format.isBasis()) {
         // the transcoder reads every block: a damaged one is found here, and
-        // the TGA loaded, not at upload. Any target reads them all.
-        if(!ktx2::transcode(bytes, *file, ktx2::checkTarget(file->format), error))
+        // the TGA loaded, not at upload. Its failures differ by target (UASTC
+        // to ASTC does not decode the pixels), so this is the upload's own.
+        if(!ktx2::transcode(bytes, *file, ktx2BasisTarget(), error))
             return error;
         return std::string();
     }

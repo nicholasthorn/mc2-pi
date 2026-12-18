@@ -115,10 +115,6 @@ struct Transcoded {
 std::optional<Transcoded> transcode(std::span<const uint8_t> file, const Texture& texture, Target target,
                                     std::string& error, bool firstLevelOnly = false);
 
-// The cheapest target to transcode a Basis file to only to check it: every
-// block is still read.
-Target checkTarget(const Format& format);
-
 // Whether basePixels gives the format's first level: canDecode, or Basis.
 bool canDecodeBase(const Format& format);
 

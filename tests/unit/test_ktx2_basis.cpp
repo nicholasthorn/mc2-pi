@@ -260,19 +260,6 @@ TEST_CASE("the first level as RGBA8, whatever the file holds")
 	}
 }
 
-TEST_CASE("a file is checked against the cheapest target for its codec")
-{
-	for (const char* name : { "basis-etc1s-rgb", "basis-etc1s-rgba", "basis-uastc-rgb", "basis-uastc-rgba-zstd" })
-	{
-		CAPTURE(name);
-		const Bytes file = seed(name);
-		const ktx2::Texture texture = parsed(file);
-		const ktx2::Target target = ktx2::checkTarget(texture.format);
-		CHECK(target == (texture.format.codec == ktx2::Codec::Etc1s ? ktx2::Target::Etc2 : ktx2::Target::Astc4x4));
-		transcoded(file, target);
-	}
-}
-
 TEST_CASE("a damaged Basis file is turned down by the reader")
 {
 	CHECK(reason(seed("bad-basis-etc1s-slice")).find("ETC1S slices") != std::string::npos);
@@ -296,6 +283,7 @@ TEST_CASE("a damaged Basis file is turned down by the reader")
 	CHECK(changed(etc1s, [](Bytes& f) { set32(f, 80 + 16, 1); }) == "level 0 has the wrong length");
 
 	CHECK(changed(uastc, [](Bytes&) {}) == "");
+	CHECK(changed(uastc, [](Bytes& f) { set32(f, 40, 0); }).find("level count of 0") != std::string::npos);
 	CHECK(changed(uastc, [](Bytes& f) { set32(f, 44, 1); }) == "UASTC with supercompression 1");
 	CHECK(changed(uastc, [](Bytes& f) { set32(f, 72, 4); }).find("global data") != std::string::npos);
 	CHECK(changed(uastc, [](Bytes& f) { set32(f, 80 + 8, 64 + 16); }) == "level 0 has the wrong length");

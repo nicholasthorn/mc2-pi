@@ -60,6 +60,13 @@ gamma space, so it reads sRGB and linear files the same; without it the mip
 levels are filtered as sRGB, which is also fine). `-quality 1` to `100` trades
 size for looks; `-ktx2_no_zstandard` stores UASTC without Zstd.
 
+Leave `-mipmap` off for a cut-out texture, one whose alpha is only holes,
+such as a fence: the game draws those with an alpha test, and in the smaller
+mip levels the holes average out, so a chain-link fence seen from the usual
+camera height is drawn as solid panels. Stock TGA textures have no mip
+levels on a flat screen.
+Seen with every stock 128 object texture cooked both ways (mission mc2_01).
+
 `ktx`, from [KTX-Software](https://github.com/KhronosGroup/KTX-Software) (4.3
 or later), makes them too. These follow its manual and were **not** run:
 
