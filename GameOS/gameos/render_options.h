@@ -41,7 +41,7 @@ struct Options {
     bool groundAo = true;
     int impactDecals = 2;           // 0 off, 1 low, 2 full
     int shorelineLook = 1;          // 0 current, 1 foam first, 2 real waves
-    bool skyWeather = false;
+    bool skyDome = true;
     int valleyFog = 2;              // 0 off, 1 low, 2 high
 
     bool operator==(const Options&) const = default;
