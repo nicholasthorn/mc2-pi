@@ -31,6 +31,7 @@ LogisticsData.cpp			: Implementation of the LogisticsData component.
 #include"utils/mc2log.h"
 #include"economy_rules.h"
 #include"weapon_supply.h"
+#include"movesavebounds.h"
 
 #ifndef VIEWER
 #include"multplyr.h"
@@ -1236,6 +1237,22 @@ long	LogisticsData::load( FitIniFile& file )
 	file.readIdLong( "VariantCount", variantCount );
 	file.readIdLong( "PilotCount", pilotCount );
 	file.readIdLong( "InventoryCount", inventoryCount );
+	// each count drives a loop below: a damaged save's count is refused or cut
+	if ( !savedListCountValid( variantCount ) )
+	{
+		PAUSE(("SaveGame has %ld variants, outside 0..%ld",variantCount,MAX_SAVED_LIST_COUNT));
+		variantCount = variantCount < 0 ? 0 : MAX_SAVED_LIST_COUNT;
+	}
+	if ( !savedListCountValid( pilotCount ) )
+	{
+		PAUSE(("SaveGame has %ld pilots, outside 0..%ld",pilotCount,MAX_SAVED_LIST_COUNT));
+		pilotCount = pilotCount < 0 ? 0 : MAX_SAVED_LIST_COUNT;
+	}
+	if ( !savedListCountValid( inventoryCount ) )
+	{
+		PAUSE(("SaveGame has %ld mechs, outside 0..%ld",inventoryCount,MAX_SAVED_LIST_COUNT));
+		inventoryCount = inventoryCount < 0 ? 0 : MAX_SAVED_LIST_COUNT;
+	}
 	file.readIdBoolean( "FirstTimeResults", MissionResults::FirstTimeResults);
 
 	char tmp[64];
