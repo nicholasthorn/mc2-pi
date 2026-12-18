@@ -1,0 +1,22 @@
+FITini
+// GROUND-DETAIL.md mockups: the close shot of mc2_01.
+[Bench]
+st Mission = "mc2_01"
+l Frames = 300
+l Gather = 2
+f LineGap = 220.0
+f Spacing = 90.0
+l ReorderEvery = 600
+b Follow = TRUE
+f ScreenX = 0.5
+f ScreenY = 0.45
+l NumSegments = 1
+
+[Segment0]
+st Name = "close"
+l Start = 0
+l Shot = 280
+l NumKeys = 1
+f[6] Key0 = 0, 0, 0, 30, 30, 450
+
+FITend

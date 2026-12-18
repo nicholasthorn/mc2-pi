@@ -65,6 +65,7 @@ set(SOURCES ${SOURCES}
     camera.cpp
     clouds.cpp
     crater.cpp
+    groundcover.cpp
     mapdata.cpp
     quad.cpp
     terrain.cpp

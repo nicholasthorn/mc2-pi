@@ -16,6 +16,7 @@ G("MC2_FREE_CAMERA", Bool, false, "mclib", "", "Free camera: no line-of-sight an
 G("MC2_FUZZ_REPLAY_LAST", String, "", "tests", "", "Unit tests: file the fuzz replay writes its last input to (test_fuzz_replay.cpp).", verified),
 P("MC2_FUZZ_REPLAY_MUTANTS", Int, 150, "tests", "", "Unit tests: mutants per seed in the fuzz replay; negative is 0 (test_fuzz_replay.cpp).", verified),
 P("MC2_GATE_TRACE", Int, 0, "code", "", "Every N turns, log the mission script's gates (mission.cpp traceGates); 0 is off.", verified),
+P("MC2_GROUND_DETAIL", Int, 0, "mclib", "", "Prototype ground detail layers, a bit mask: 1 macro variation, 2 mid detail, 4 detail normal, 8 ground cover, 16 darker footprints (GROUND-DETAIL.md).", verified),
 L(Lead1, "MC2_KTX2_DECODE", Bool, false, "gameos", "", "=1: decode BC1-BC7 textures even where the driver takes them, to compare the two paths (utils/gl_utils.cpp).", verified),
 G("MC2_LOG", String, "", "gameos", "", "Log levels and topics per category, cat:level,cat=topic+topic (utils/mc2log.cpp). Unset: everything at info, nothing quiet.", verified),
 L(Lead1, "MC2_LOG_DECORATE", Bool, false, "gameos", "", "=1: free-form log lines start with [level category] (utils/mc2log.cpp). The remaster reads it the same way from a String row.", verified),

@@ -425,6 +425,7 @@ class MC_TextureManager
 		//------------------------------------------------------
 		// The map's ground materials (TerrainColorMap::getSplat), over the colour map
 		void renderTerrainSplat (void);
+		void renderGroundDetail (void);
 
 		//------------------------------------------------------
 		// Frees up gos_VERTEX manager memory

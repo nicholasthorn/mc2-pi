@@ -2327,6 +2327,7 @@ enum gos_MutitextureModes
 	gos_Multitexture_BumpEnvMap=4,		// Tex0=base (u0,v0), Tex1=bump (u0,v0), Tex2=envmap (u1,v1)
 	gos_Multitexture_BumpDotMap=5,		// Tex0=base (u0,v0), Tex1=normalmap (u0,v0)
 	gos_Multitexture_TerrainSplat=6,	// Tex0=material weights (u0,v0 across the map), Tex1=four tiling materials, 2 x 2 (shader gos_terrain_splat)
+	gos_Multitexture_GroundDetail=7,	// Tex0=detail texture, u0,v0 across the map (shader gos_ground_detail, prototype)
 };
 
 

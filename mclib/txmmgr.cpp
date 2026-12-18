@@ -56,6 +56,7 @@
 #include "render_heuristics.h"
 #include "vr_edge_fade.h"
 #include "terrain.h"
+#include "Gates/gate.h"
 
 //---------------------------------------------------------------------------
 // static globals
@@ -1156,6 +1157,55 @@ void MC_TextureManager::renderTerrainSplat (void)
 }
 
 //----------------------------------------------------------------------
+// Prototype ground detail (GROUND-DETAIL.md, layer b): the detail texture's
+// triangles, queued by quad.cpp with their place on the map, drawn with
+// gos_ground_detail over the colour map.
+extern DWORD groundDetailNode;
+void groundCoverRender (void);	//groundcover.cpp
+extern float metersPerWorldUnit;	//terrain.cpp: 0.2, five world units a metre
+void MC_TextureManager::renderGroundDetail (void)
+{
+	if (groundDetailNode == 0xffffffff)
+		return;
+	MC_VertexArrayNode *node = masterTextureNodes[groundDetailNode].vertexData;
+	if (!node || !node->vertices)
+		return;
+	const DWORD totalVertices = node->currentVertex - node->vertices;
+	if (totalVertices)
+	{
+		static const int bits = mc2::gate::get<"MC2_GROUND_DETAIL">();
+		HGOSRENDERMATERIAL mat = gos_getRenderMaterial("gos_ground_detail");
+		if (mat)
+		{
+			//world units are taken as metersPerWorldUnit metres (see the spec)
+			const float params[4] = { Terrain::worldUnitsMapSide, metersPerWorldUnit, float(bits & 7), 1.0f / 6.0f };
+			gos_SetRenderMaterialParameterFloat4(mat, "gd_params", params);
+			//towards the sun: the terrain's light (camera.cpp)
+			glm::vec3 l = eye ? eye->lightDirection : glm::vec3(0.5f, 0.5f, 0.6f);
+			if (glm::length(l) < 1e-3f) l = glm::vec3(0.5f, 0.5f, 0.6f);
+			l = glm::normalize(l);
+			const float sun[4] = { l.x, l.y, l.z, 1.0f };
+			gos_SetRenderMaterialParameterFloat4(mat, "gd_sun", sun);
+		}
+
+		gos_SetRenderState( gos_State_AlphaMode, gos_Alpha_Modulate2X);
+		gos_SetRenderState( gos_State_TextureAddress, gos_TextureWrap );
+		gos_SetRenderState( gos_State_Multitexture, gos_Multitexture_GroundDetail);
+		gos_SetRenderState( gos_State_Texture, masterTextureNodes[groundDetailNode].get_gosTextureHandle());
+
+		for (DWORD done = 0; done < totalVertices; done += MAX_SENDDOWN)
+		{
+			const DWORD n = (totalVertices - done < MAX_SENDDOWN) ? totalVertices - done : MAX_SENDDOWN;
+			gos_RenderIndexedArray( node->vertices + done, n, indexArray, n );
+		}
+
+		gos_SetRenderState( gos_State_Multitexture, gos_Multitexture_None);
+		gos_SetRenderState( gos_State_AlphaMode, gos_Alpha_AlphaInvAlpha);
+	}
+	node->currentVertex = node->vertices;
+}
+
+//----------------------------------------------------------------------
 // Draws all textures with isTerrain set that are solid first,
 // then draws all alpha with isTerrain set.
 void MC_TextureManager::renderLists (void)
@@ -1355,6 +1405,8 @@ void MC_TextureManager::renderLists (void)
     gos_SetRenderState( gos_State_AlphaTest, 0);
 
 	renderTerrainSplat();
+	renderGroundDetail();
+	groundCoverRender();
 
 
 	//<< sebi: added this section to draw objects which do not have terrain underlayer (those are added in quad.cpp, see (*) there )

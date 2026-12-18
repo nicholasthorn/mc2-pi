@@ -40,6 +40,7 @@
 
 #include"vr_edge_fade.h"
 #include "math/mc2_xform.h"
+#include "Gates/gate.h"
 
 #define SELECTION_COLOR 0xffff7fff
 #define HIGHLIGHT_COLOR	0xff00ff00
@@ -67,6 +68,16 @@ static const TerrainSplat* activeSplat (void)
 
 static const DWORD SPLAT_FLAGS = MC2_ISTERRAIN | MC2_DRAWALPHA | MC2_ISSPLAT;
 
+// Prototype ground detail (GROUND-DETAIL.md, layer b): with no splat and
+// MC2_GROUND_DETAIL's low bits set, the detail texture's triangles carry the
+// place on the map instead, and txmmgr draws them with gos_ground_detail.
+DWORD groundDetailNode = 0xffffffff;
+static bool groundDetailOn (void)
+{
+	static const int bits = mc2::gate::get<"MC2_GROUND_DETAIL">();
+	return (bits & 7) != 0;
+}
+
 // Room for a quad's two detail triangles, or for the ground materials that
 // take their place (drawSplat).
 static void reserveDetail (DWORD terrainDetailHandle)
@@ -75,7 +86,9 @@ static void reserveDetail (DWORD terrainDetailHandle)
 		return;
 	const TerrainSplat* splat = activeSplat();
 	const DWORD node = splat ? splat->weights : terrainDetailHandle;
-	const DWORD flags = splat ? SPLAT_FLAGS : (MC2_ISTERRAIN | MC2_DRAWALPHA);
+	const DWORD flags = (splat || groundDetailOn()) ? SPLAT_FLAGS : (MC2_ISTERRAIN | MC2_DRAWALPHA);
+	if (!splat && groundDetailOn())
+		groundDetailNode = terrainDetailHandle;
 	mcTextureManager->addTriangle(node,flags);
 	mcTextureManager->addTriangle(node,flags);
 }
@@ -86,7 +99,8 @@ static void reserveDetail (DWORD terrainDetailHandle)
 static bool drawSplat (const gos_VERTEX* g, const Vertex* a, const Vertex* b, const Vertex* c)
 {
 	const TerrainSplat* splat = activeSplat();
-	if (!splat)
+	const bool ground = !splat && groundDetailOn() && groundDetailNode != 0xffffffff;
+	if (!splat && !ground)
 		return false;
 
 	gos_VERTEX sVertex[3];
@@ -98,7 +112,7 @@ static bool drawSplat (const gos_VERTEX* g, const Vertex* a, const Vertex* b, co
 		sVertex[i].u = (v[i]->vx - Terrain::mapTopLeft3d.x) * perUnit;
 		sVertex[i].v = (Terrain::mapTopLeft3d.y - v[i]->vy) * perUnit;
 	}
-	mcTextureManager->addVertices(splat->weights,sVertex,SPLAT_FLAGS);
+	mcTextureManager->addVertices(ground ? groundDetailNode : splat->weights,sVertex,SPLAT_FLAGS);
 	return true;
 }
 

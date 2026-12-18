@@ -1,0 +1,49 @@
+// Hash and value noise for world-space ground detail (GROUND-DETAIL.md).
+// Pure functions: valid as GLSL 4.20 and GLSL ES 3.10. Integer hashing keeps
+// the result the same on every GPU (no sin() hash, whose precision differs).
+
+highp uint gd_hash_u(highp uint x)
+{
+    x ^= x >> 16;
+    x *= 0x7feb352du;
+    x ^= x >> 15;
+    x *= 0x846ca68bu;
+    x ^= x >> 16;
+    return x;
+}
+
+// 0..1 from a lattice point
+highp float gd_hash2(highp ivec2 p)
+{
+    highp uint h = gd_hash_u(uint(p.x) * 0x9e3779b1u ^ gd_hash_u(uint(p.y) + 0x632be5abu));
+    return float(h & 0xffffffu) / 16777215.0;
+}
+
+highp vec2 gd_hash22(highp ivec2 p)
+{
+    highp uint h = gd_hash_u(uint(p.x) * 0x9e3779b1u ^ gd_hash_u(uint(p.y) + 0x632be5abu));
+    return vec2(float(h & 0xffffu), float(h >> 16)) / 65535.0;
+}
+
+// Value noise, 0..1, smooth (quintic) between lattice points
+highp float gd_value_noise(highp vec2 p)
+{
+    highp vec2 i = floor(p);
+    highp vec2 f = p - i;
+    highp vec2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+    highp ivec2 c = ivec2(i);
+    highp float a = gd_hash2(c);
+    highp float b = gd_hash2(c + ivec2(1, 0));
+    highp float d = gd_hash2(c + ivec2(0, 1));
+    highp float e = gd_hash2(c + ivec2(1, 1));
+    return mix(mix(a, b, u.x), mix(d, e, u.x), u.y);
+}
+
+// Three octaves, 0..1 around 0.5
+highp float gd_fbm3(highp vec2 p)
+{
+    highp float s = 0.5 * gd_value_noise(p);
+    s += 0.25 * gd_value_noise(p * 2.03 + vec2(17.3, 5.1));
+    s += 0.125 * gd_value_noise(p * 4.11 + vec2(3.7, 41.9));
+    return s / 0.875;
+}

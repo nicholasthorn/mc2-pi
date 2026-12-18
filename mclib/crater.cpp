@@ -37,6 +37,8 @@
 #endif
 //---------------------------------------------------------------------
 // Static Globals
+#include "Gates/gate.h"
+
 CraterManagerPtr craterManager = NULL;
 extern bool useFog;
 extern bool drawOldWay;
@@ -44,6 +46,14 @@ extern bool useNonWeaponEffects;
 
 #define MAX_CRATER_TEXTURES 			2
 #define MAX_FOOTPRINTS					64
+
+// Prototype (GROUND-DETAIL.md, layer c): MC2_GROUND_DETAIL bit 16 draws
+// footprints twice, to judge stronger marks
+static bool strongFootprints (void)
+{
+	static const bool on = (mc2::gate::get<"MC2_GROUND_DETAIL">() & 16) != 0;
+	return on;
+}
 //---------------------------------------------------------------------
 float craterUVTable [136] = 
 {
@@ -276,6 +286,11 @@ long CraterManager::update (void)
 				craterTextureHandles[1] = mcTextureManager->get_gosTextureHandle(craterTextureIndices[1]);
 				mcTextureManager->addTriangle(craterTextureIndices[1],MC2_ISCRATERS | MC2_DRAWALPHA);
 				mcTextureManager->addTriangle(craterTextureIndices[1],MC2_ISCRATERS | MC2_DRAWALPHA);
+				if (strongFootprints())	//prototype: drawn twice, darker (GROUND-DETAIL.md, layer c)
+				{
+					mcTextureManager->addTriangle(craterTextureIndices[1],MC2_ISCRATERS | MC2_DRAWALPHA);
+					mcTextureManager->addTriangle(craterTextureIndices[1],MC2_ISCRATERS | MC2_DRAWALPHA);
+				}
 			}
 		}
 	}
@@ -535,6 +550,11 @@ void CraterManager::render (void)
 					{
 						mcTextureManager->addVertices(craterTextureIndices[handleOffset],gVertex,MC2_ISCRATERS | MC2_DRAWALPHA);
 						mcTextureManager->addVertices(craterTextureIndices[handleOffset],sVertex,MC2_ISCRATERS | MC2_DRAWALPHA);
+						if (strongFootprints())
+						{
+							mcTextureManager->addVertices(craterTextureIndices[handleOffset],gVertex,MC2_ISCRATERS | MC2_DRAWALPHA);
+							mcTextureManager->addVertices(craterTextureIndices[handleOffset],sVertex,MC2_ISCRATERS | MC2_DRAWALPHA);
+						}
 					}
 				}
 			}
