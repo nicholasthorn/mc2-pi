@@ -28,7 +28,7 @@ enum class UpAxis : uint8_t {
 struct Vertex {
 	std::array<float, 3> position {};
 	std::array<float, 3> normal {};		// unit length
-	std::array<float, 2> uv {};			// v already turned: 1 - v
+	std::array<float, 2> uv {};			// glTF's: v runs down from the image's top, as the engine's
 	uint32_t argb = 0xff000000;			// COLOR_0, or black (an ASE model's "no colour")
 };
 
