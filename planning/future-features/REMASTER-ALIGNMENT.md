@@ -25,7 +25,8 @@ Status: in progress; the table below is the summary (updated 2026-12-14). Writte
 | 16 Battle Value, rules, Magic AI | Magic AI, spec, mech-bay Battle Value, the rules core, the live AI / C-Bill / salvage rules, the saved brain library, pilot skill weight, called shots, damage and weapon ranges landed; the GAME RULES screen landed; the alpha strike and its two heat knobs built (`ALPHA-STRIKE.md`); weapon supply built (`WEAPON-SUPPLY.md`) | #230, #231, #235, #250, #264, #269, #282, #286, #291 | |
 | 17 ImGui | landed: the overlay (`gos_overlay`), GAME RULES, MORE OPTIONS and the MODS window with each game's campaigns (`OPTIONS-AND-PICKER.md`); hardware checks not run | #288, #291, #300, #301 | |
 | 18 KTX2 and glTF | landed: spec (`KTX2-GLTF.md`), the KTX2 reader, cooked KTX2 textures on both renderers (`MOD-TEXTURES.md`) and glTF static props (`MOD-MODELS.md`); hardware checks not run | #299, #302, #305 | |
-| 19 Movies, crash reporter, editors | crash bundle built (`CRASH-BUNDLE.md`, #312); hardware checks not run; FFmpeg movies declined (ours play everywhere through `pl_mpeg`); editors deferred | | |
+| 19 Movies, crash reporter, editors | crash bundle built (`CRASH-BUNDLE.md`, #312), with a stall dump (`STALL-DUMP.md`); hardware checks not run; FFmpeg movies declined (ours play everywhere through `pl_mpeg`); editors deferred | | |
+| 20 Graphics options | group 1 (`GRAPHICS-OPTIONS.md`): the options table, anisotropic filtering and mip bias, brightness and gamma in review; weapon visuals, lit particles and the movie assessment to do. Group 2 (`GRAPHICS-TERRAIN.md`) in its own session. Hardware checks not run | | this branch |
 
 Related, not a numbered item: one Quest app for stock, Omnitech and MC2X,
 with a MODS picker and saves per mod (#224, landed). SDL3 has run on the
@@ -293,11 +294,17 @@ or layout around it move towards theirs.
     are declined (the data build's MPEG-1 already plays on every target);
     the editors (about 47,000 lines on their Vulkan renderer) are deferred.
 
-20. **Terrain graphics, the medium group** (M each): baked sun shadows and
-    ground AO, impact decals, shoreline, sky dome, valley fog, with their
-    option names (`GroundAo`, `ImpactDecals`, `ShorelineLook`, `SkyDome`,
-    `ValleyFog`), built for the GL path within the Quest 2's and the Pi's
-    budget. *Spec: `GRAPHICS-TERRAIN.md`. Baked shadows and AO: PR 2 of it.*
+20. **The remaster's graphics options on our renderers** (S to M each),
+    chosen by the user (2026-12-18) in two groups. Group 1, the cheap one:
+    anisotropic filtering and mip bias, brightness and gamma, the weapon
+    visuals (missile trails and models, procedural beams), lit particles,
+    and an assessment of the upscaled movies. Group 2: baked terrain
+    shadows and ground AO, impact decals, shoreline, sky, valley fog. Not
+    `SunAxisFix` or `SunElevationFix` (they change every map, the user's
+    call), nor anything needing compute shaders, ray tracing or HDR.
+    *Status: group 1 in `GRAPHICS-OPTIONS.md`, group 2 in
+    `GRAPHICS-TERRAIN.md` (baked shadows and AO: #328); one options table
+    (`render_options.h`) for both groups, under the remaster's keys.*
 
 ### Suggested order
 

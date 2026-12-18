@@ -247,8 +247,11 @@ void
 void
 	gosFX::CardCloud__Specification::SetWidth()
 {
-	m_width =
-		static_cast<BYTE>(1.0f / m_USize.ComputeValue(0.0f, 0.0f));
+	// the atlas column count: a U size that is not in (1/256, 1] (zero,
+	// negative, NaN) made the cast undefined (remaster aa0f790aa)
+	const Stuff::Scalar u = m_USize.ComputeValue(0.0f, 0.0f);
+	m_width = (u > 1.0f / 256.0f && u <= 1.0f) ?
+		static_cast<BYTE>(1.0f / u) : static_cast<BYTE>(1);
 }
 
 //############################################################################

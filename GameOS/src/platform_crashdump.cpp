@@ -6,6 +6,7 @@
 #include <dbghelp.h>
 
 #include <cstdio>
+#include <string>
 
 namespace {
 
@@ -27,24 +28,35 @@ bool platform_crashdump_prepare(std::string_view path)
     return g_write_dump != nullptr;
 }
 
-bool platform_crashdump_write(void* exceptionPointers)
+// Every thread's stack and the memory they point at (a few MB), with the
+// exception when there is one.
+static bool write_dump(const char* path, void* exceptionPointers)
 {
-    if(!g_write_dump || !g_path[0])
+    if(!g_write_dump || !path[0])
         return false;
-    HANDLE file = CreateFileA(g_path, GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+    HANDLE file = CreateFileA(path, GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
     if(file == INVALID_HANDLE_VALUE)
         return false;
     MINIDUMP_EXCEPTION_INFORMATION exception = {};
     exception.ThreadId = GetCurrentThreadId();
     exception.ExceptionPointers = static_cast<EXCEPTION_POINTERS*>(exceptionPointers);
     exception.ClientPointers = FALSE;
-    // the threads' stacks and the memory they point at: a few MB
     const MINIDUMP_TYPE type = static_cast<MINIDUMP_TYPE>(MiniDumpWithIndirectlyReferencedMemory |
             MiniDumpScanMemory | MiniDumpWithThreadInfo);
-    const bool written = g_write_dump(GetCurrentProcess(), GetCurrentProcessId(), file, type, &exception, nullptr,
-            nullptr) != FALSE;
+    const bool written = g_write_dump(GetCurrentProcess(), GetCurrentProcessId(), file, type,
+            exceptionPointers ? &exception : nullptr, nullptr, nullptr) != FALSE;
     CloseHandle(file);
     return written;
+}
+
+bool platform_crashdump_write(void* exceptionPointers)
+{
+    return write_dump(g_path, exceptionPointers);
+}
+
+bool platform_crashdump_stall(std::string_view path)
+{
+    return write_dump(std::string(path).c_str(), nullptr);
 }
 
 const char* platform_crashdump_path()
@@ -60,6 +72,11 @@ bool platform_crashdump_prepare(std::string_view)
 }
 
 bool platform_crashdump_write(void*)
+{
+    return false;
+}
+
+bool platform_crashdump_stall(std::string_view)
 {
     return false;
 }

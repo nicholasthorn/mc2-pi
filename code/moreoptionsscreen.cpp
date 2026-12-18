@@ -4,6 +4,7 @@
 #include "imgui.h"
 #include "overlay_widgets.h"
 
+#include <cstdio>
 #include <optional>
 #include <string>
 #include <vector>
@@ -66,13 +67,50 @@ void settingRow(Row r)
     if (touched) g_state.help = rowHelp(r, device);
 }
 
+// a row of the Graphics section (render_options.h)
+void graphicsRow(const ro::Def& def)
+{
+    Settings& s = g_state.setup.settings;
+    ImGui::PushID(def.key.data(), def.key.data() + def.key.size());
+    label(def.label, graphicsChanged(s, g_state.setup.defaults, def));
+    bool touched = onLastItem();
+    ImGui::SameLine(kLabelWidth);
+    if (def.kind() == ro::Kind::Float) {
+        const FloatNotches range = floatNotches(def);
+        const long value = hundredths(s, def);
+        char text[16];
+        std::snprintf(text, sizeof(text), "%.2f", static_cast<double>(value) / 100.0);
+        if (const auto moved = notchSlider(mc2::ui::notchOf(value, range.lo, range.hi, range.step),
+                    mc2::ui::notchCount(range.lo, range.hi, range.step), text, kSliderWidth))
+            setHundredths(s, def, mc2::ui::valueAtNotch(*moved, range.lo, range.step));
+        touched |= onLastItem();
+    } else {
+        const std::vector<std::string> names = graphicsChoices(def);
+        const int chosen = static_cast<int>(ro::get(s.graphics, def));
+        const float width = names.size() > 3 ? 64.0f : 110.0f;
+        for (int i = 0; i < static_cast<int>(names.size()); ++i) {
+            if (i > 0) ImGui::SameLine();
+            ImGui::PushID(i);
+            if (choiceButton(names[i], i == chosen, width)) ro::set(s.graphics, def, i);
+            ImGui::PopID();
+            touched |= onLastItem();
+        }
+    }
+    ImGui::PopID();
+    if (touched) g_state.help = graphicsHelp(def);
+}
+
 void draw(void*)
 {
-    beginWindow("MORE OPTIONS", 620.0f, 420.0f);
+    beginWindow("MORE OPTIONS", 620.0f, 560.0f);
     ImGui::TextUnformatted("OK keeps these with the other options. ACCEPT there applies them.");
     ImGui::Separator();
     beginRows();
     for (const Row r : rows(g_state.setup.device)) settingRow(r);
+    if (const auto graphics = graphicsRows(); !graphics.empty()) {
+        ImGui::SeparatorText("GRAPHICS");
+        for (const ro::Def* def : graphics) graphicsRow(*def);
+    }
     endRows();
 
     const Footer pressed = footer(g_state.help);

@@ -958,6 +958,7 @@ float Mech3DAppearance::getWeaponNodeRecycle (long node)
 //-----------------------------------------------------------------------------
 void Mech3DAppearance::init (AppearanceTypePtr tree, GameObjectPtr obj)
 {
+	MC_TextureManager::ClassScope textureClass(gosHint_ClassMechs);	// for the filtering options
 	Appearance::init(tree,obj);
 	mechType = (Mech3DAppearanceType *)tree;
 
@@ -1707,6 +1708,7 @@ void Mech3DAppearance::getPaintScheme( DWORD& red, DWORD& green, DWORD& blue )
 //-----------------------------------------------------------------------------
 void Mech3DAppearance::resetPaintScheme (DWORD red, DWORD green, DWORD blue)
 {
+	MC_TextureManager::ClassScope textureClass(gosHint_ClassMechs);	// for the filtering options
 	//---------------------------------------------------------------------------------
 	// Simple really.  Toss the current texture, reload the RGB and reapply the colors
 	
@@ -2839,6 +2841,7 @@ __int64 x;
 //-----------------------------------------------------------------------------
 void Mech3DAppearance::setObjStatus (long oStatus)
 {
+	MC_TextureManager::ClassScope textureClass(gosHint_ClassMechs);	// for the filtering options
 	if ( (status != oStatus) && (!InEditor))
 	{
 		if (oStatus == OBJECT_STATUS_DESTROYED)

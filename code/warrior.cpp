@@ -666,7 +666,8 @@ int32_t TargetPriorityList::calcTarget (MechWarriorPtr pilot, glm::vec3 location
                 int i;
 				for (i = 0; i < ObjectManager->getNumTurrets(); i++) {
 					GameObjectPtr turret = (GameObjectPtr)ObjectManager->getTurret(i);
-					if (!turret->getTeam()->isFriendly(pilot->getTeam())/* && turret->isCaptureable(pilot->getTeam()->getId())*/) {
+					// a neutral turret has no team (remaster 40df6299e)
+					if (turret->getTeam() && !turret->getTeam()->isFriendly(pilot->getTeam())/* && turret->isCaptureable(pilot->getTeam()->getId())*/) {
 						float distance = pilot->getVehicle()->distanceFrom(turret->getPosition());
 						if (distance < shortestDistance) {
 							shortestDistance = distance;
@@ -8324,6 +8325,12 @@ void MechWarrior::copyFromData (MechWarriorData &data)
 	MemCpy(specialtySkills,data.specialtySkills);
 	MemCpy(killed,data.killed);
 	numKilled = data.numKilled;
+	// both counts index their arrays on use: a damaged save keeps neither list
+	if (!savedCountValid(numKilled,MAX_MOVERS / 3))
+	{
+		PAUSE(("Saved kill list of %s has %ld entries. Dropped",name,(long)numKilled));
+		numKilled = 0;
+	}
 	
 	descID = data.descID;
 	nameIndex = data.nameIndex;
@@ -8331,6 +8338,11 @@ void MechWarrior::copyFromData (MechWarriorData &data)
 	timeOfLastOrders = data.timeOfLastOrders;
 	MemCpy(attackers,data.attackers);
 	numAttackers = data.numAttackers;
+	if (!savedCountValid(numAttackers,MAX_ATTACKERS))
+	{
+		PAUSE(("Saved attacker list of %s has %ld entries. Dropped",name,(long)numAttackers));
+		numAttackers = 0;
+	}
 	attackRadius = data.attackRadius;
 	
 	MemCpy(memory,data.memory);

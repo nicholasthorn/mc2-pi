@@ -47,6 +47,7 @@ set(_mc2_new_code
     ${MC2_SRC}/GameOS/gameos/gos_mods.cpp
     ${MC2_SRC}/GameOS/gameos/gos_net.cpp
     ${MC2_SRC}/GameOS/gameos/gos_net_lan.cpp
+    ${MC2_SRC}/GameOS/gameos/render_options.cpp
     ${MC2_SRC}/GameOS/gameos/utils/ar_view.cpp
     ${MC2_SRC}/GameOS/gameos/utils/args_file.cpp
     ${MC2_SRC}/GameOS/gameos/utils/audio_pan.cpp

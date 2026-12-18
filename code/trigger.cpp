@@ -65,8 +65,17 @@ long TriggerAreaManager::add (long ULrow, long ULcol, long LRrow, long LRcol, lo
 
 //---------------------------------------------------------------------------
 
+// The handle comes from ABL: one outside the table is ignored (remaster
+// e71cbad67). Handle 0 is "no area" (map cells hold 0 for none).
+static bool triggerHandleValid (long areaHandle) {
+
+	return((areaHandle > 0) && (areaHandle < MAX_TRIGGER_AREAS));
+}
+
 void TriggerAreaManager::remove (long areaHandle) {
 
+	if (!triggerHandleValid(areaHandle))
+		return;
 	if (triggerAreas[areaHandle].type == TRIGGER_AREA_NONE)
 		return;
 
@@ -88,6 +97,8 @@ void TriggerAreaManager::remove (long areaHandle) {
 
 void TriggerAreaManager::reset (long areaHandle) {
 
+	if (!triggerHandleValid(areaHandle))
+		return;
 	triggerAreas[areaHandle].hit = false;
 }
 
@@ -95,6 +106,8 @@ void TriggerAreaManager::reset (long areaHandle) {
 
 bool TriggerAreaManager::isHit (long areaHandle) {
 
+	if (!triggerHandleValid(areaHandle))
+		return(false);
 	if (triggerAreas[areaHandle].type == TRIGGER_AREA_NONE)
 		return(false);
 	return(triggerAreas[areaHandle].hit);

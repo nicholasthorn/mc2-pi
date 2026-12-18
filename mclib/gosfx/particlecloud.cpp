@@ -1,4 +1,5 @@
 #include"gosfxheaders.hpp"
+#include<algorithm>
 //==========================================================================//
 // File:	 gosFX_ParticleCloud.cpp										//
 // Contents: Base gosFX::ParticleCloud Component							//
@@ -53,6 +54,9 @@ gosFX::ParticleCloud__Specification::ParticleCloud__Specification(
 	m_pAlpha.Load(stream, gfx_version);
 
 	*stream >> m_maxParticleCount;
+	// effect data: a damaged count overflowed the block size below
+	// (remaster aa0f790aa); no stock effect comes near the cap
+	m_maxParticleCount = std::clamp(m_maxParticleCount, 0, 65536);
 }
 
 //------------------------------------------------------------------------------
@@ -323,7 +327,13 @@ gosFX::ParticleCloud::ParticleCloud(
 	// Set up the data pointers into the channel block
 	//------------------------------------------------
 	//
-	m_data.SetLength(spec->m_maxParticleCount*spec->m_totalParticleSize);
+	// at least one slot, so the clouds' &m_data[index] is valid for a spec
+	// with no particles (Execute never births one then)
+	{
+		const size_t count = spec->m_maxParticleCount > 0 ? (size_t)spec->m_maxParticleCount : 1;
+		const size_t size = spec->m_totalParticleSize > 0 ? (size_t)spec->m_totalParticleSize : 1;
+		m_data.SetLength(count * size);
+	}
 
 	// Zero the raw channel block so every particle slot starts cleared, in
 	// particular each slot's m_effect pointer is NULL until CreateNewParticle

@@ -2186,9 +2186,13 @@ std::string usableCookedTexture (std::string_view textureFullPathName, bool pain
 }
 
 //----------------------------------------------------------------------
+DWORD MC_TextureManager::loadClass = 0;
+
 DWORD MC_TextureManager::loadTexture (const char *textureFullPathName, gos_TextureFormat key, DWORD hints, DWORD uniqueInstance, DWORD nFlush)
 {
 	long i=0;
+	if ((hints & gosHint_ClassMask) == 0)
+		hints |= loadClass;
 
 	//--------------------------------------
 	// Is this texture already Loaded?

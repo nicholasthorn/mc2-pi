@@ -227,7 +227,8 @@ gosFX::PointLight::PointLight(
 //
 gosFX::PointLight::~PointLight()
 {
-	if (m_light)
+	// the light manager is gone at shutdown (txmmgr) before the last effects
+	if (m_light && LightManager::Instance)
 	{
 		Check_Pointer(m_light);
 		LightManager::Instance->DeleteLight(m_light);
@@ -314,9 +315,9 @@ bool
 	light_info.m_intensity = spec->m_intensity.ComputeValue(m_age, m_seed);
 	light_info.m_inner = spec->m_innerRadius.ComputeValue(m_age, m_seed);
 	light_info.m_outer = spec->m_outerRadius.ComputeValue(m_age, m_seed);
-	Check_Pointer(m_light);
-	Check_Object(LightManager::Instance);
-	LightManager::Instance->ChangeLight(m_light, &light_info);
+	// no light before Start() (remaster aa0f790aa)
+	if (m_light && LightManager::Instance)
+		LightManager::Instance->ChangeLight(m_light, &light_info);
 	return true;
 }
 
@@ -328,8 +329,8 @@ void
 	Check_Object(this);
 
 	Effect::Kill();
-	Check_Pointer(m_light);
-	LightManager::Instance->DeleteLight(m_light);
+	if (m_light && LightManager::Instance)
+		LightManager::Instance->DeleteLight(m_light);
 	m_light = NULL;
 }
 
