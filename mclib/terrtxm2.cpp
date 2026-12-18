@@ -13,6 +13,7 @@
 #include"platform_windows.h" /*only for declaration of DeleteFile() */
 
 #ifndef TERRTXM2_H
+#include<algorithm>
 #include"terrtxm2.h"
 #endif
 
@@ -105,8 +106,7 @@ void TerrainColorMap::init (void)
 
 void TerrainColorMap::destroy (void)
 {
-	if (mcTextureManager)
-		mcTextureManager->setTerrainSplat(TerrainSplat());
+	splat = TerrainSplat();
 
 	if (textures)
 	{
@@ -1620,7 +1620,7 @@ long TerrainColorMap::init (char *fileName)
 		waterFile.init(texturePath,dName,".tga");
 		resetWaterDetailTextures((const char *)waterFile);
 
-		TerrainSplat splat;
+		splat = TerrainSplat();
 		{
 			detailTextureTilingFactor = 30.0f;
 			waterTextureTilingFactor = 48.0f;
@@ -1659,10 +1659,9 @@ long TerrainColorMap::init (char *fileName)
 				splat.layers = mcTextureManager->loadTexture(layersFile,gos_Texture_Solid,gosHint_DontShrink);
 			}
 			if (splat.tiling <= 0.0f)
-				splat.tiling = 160.0f;
-			splat.strength = splat.strength < 0.0f ? 0.0f : (splat.strength > 1.0f ? 1.0f : splat.strength);
+				splat.tiling = TerrainSplat::DEFAULT_TILING;
+			splat.strength = std::clamp(splat.strength, 0.0f, 1.0f);
 		}
-		mcTextureManager->setTerrainSplat(splat);
 
 		
 		

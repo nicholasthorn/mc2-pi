@@ -57,16 +57,25 @@ extern bool drawLOSGrid;
 // Whether a ground or water triangle is drawn: in a VR eye's pass the GPU
 // clips the ones that cross the eye's near plane
 // (vr_edge_fade::nearTriangleDrawn). gpuClips: from gpuClipsQuad.
+// The map's ground materials, when it has them (TerrainColorMap::getSplat)
+static const TerrainSplat* activeSplat (void)
+{
+	if (!Terrain::terrainTextures2 || !Terrain::terrainTextures2->getSplat().on())
+		return nullptr;
+	return &Terrain::terrainTextures2->getSplat();
+}
+
+static const DWORD SPLAT_FLAGS = MC2_ISTERRAIN | MC2_DRAWALPHA | MC2_ISSPLAT;
+
 // Room for a quad's two detail triangles, or for the ground materials that
 // take their place (drawSplat).
 static void reserveDetail (DWORD terrainDetailHandle)
 {
 	if (terrainDetailHandle == 0xffffffff)
 		return;
-	const TerrainSplat &splat = mcTextureManager->terrainSplat();
-	const bool splatOn = splat.on() && Terrain::terrainTextures2;
-	const DWORD node = splatOn ? splat.weights : terrainDetailHandle;
-	const DWORD flags = MC2_ISTERRAIN | MC2_DRAWALPHA | (splatOn ? MC2_ISSPLAT : 0);
+	const TerrainSplat* splat = activeSplat();
+	const DWORD node = splat ? splat->weights : terrainDetailHandle;
+	const DWORD flags = splat ? SPLAT_FLAGS : (MC2_ISTERRAIN | MC2_DRAWALPHA);
 	mcTextureManager->addTriangle(node,flags);
 	mcTextureManager->addTriangle(node,flags);
 }
@@ -76,8 +85,8 @@ static void reserveDetail (DWORD terrainDetailHandle)
 // False when the map has none, and the detail texture is drawn.
 static bool drawSplat (const gos_VERTEX* g, const Vertex* a, const Vertex* b, const Vertex* c)
 {
-	const TerrainSplat &splat = mcTextureManager->terrainSplat();
-	if (!splat.on() || !Terrain::terrainTextures2)
+	const TerrainSplat* splat = activeSplat();
+	if (!splat)
 		return false;
 
 	gos_VERTEX sVertex[3];
@@ -88,9 +97,8 @@ static bool drawSplat (const gos_VERTEX* g, const Vertex* a, const Vertex* b, co
 	{
 		sVertex[i].u = (v[i]->vx - Terrain::mapTopLeft3d.x) * perUnit;
 		sVertex[i].v = (Terrain::mapTopLeft3d.y - v[i]->vy) * perUnit;
-		sVertex[i].argb = 0xffffffff;
 	}
-	mcTextureManager->addVertices(splat.weights,sVertex,MC2_ISTERRAIN | MC2_DRAWALPHA | MC2_ISSPLAT);
+	mcTextureManager->addVertices(splat->weights,sVertex,SPLAT_FLAGS);
 	return true;
 }
 

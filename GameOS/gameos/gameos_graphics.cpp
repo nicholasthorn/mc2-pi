@@ -627,6 +627,7 @@ void gosMesh::draw(gosRenderMaterial* material) const
     material->apply();
 
     material->setSamplerUnit(s_tex1, 0);
+    material->setSamplerUnit(s_tex2, 1);	// unit 1 is gos_State_Texture2 (the terrain splat's materials)
 
 	glBindBuffer(GL_ARRAY_BUFFER, vb_);
     CHECK_GL_ERROR;
@@ -676,6 +677,7 @@ void gosMesh::drawIndexed(gosRenderMaterial* material) const
     material->apply();
 
     material->setSamplerUnit(s_tex1, 0);
+    material->setSamplerUnit(s_tex2, 1);	// unit 1 is gos_State_Texture2 (the terrain splat's materials)
 
 	glBindBuffer(GL_ARRAY_BUFFER, vb_);
 	glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ib_);
@@ -725,6 +727,7 @@ void gosMesh::drawIndexed(HGOSBUFFER ib, HGOSBUFFER vb, HGOSVERTEXDECLARATION vd
 	CHECK_GL_ERROR;
 
 	material->setSamplerUnit(s_tex1, 0);
+	material->setSamplerUnit(s_tex2, 1);
 	CHECK_GL_ERROR;
 
 	glBindBuffer(GL_ARRAY_BUFFER, vb->buffer_);
@@ -2073,12 +2076,8 @@ void gosRenderer::afterDrawCall()
 
 gosRenderMaterial* gosRenderer::selectBasicRenderMaterial(const RenderState& rs) const 
 {
-	// The splat reads its materials from the second unit
-	if(rs[gos_State_Multitexture] == gos_Multitexture_TerrainSplat && terrain_splat_material_) {
-		terrain_splat_material_->apply();
-		terrain_splat_material_->setSamplerUnit(gosMesh::s_tex2, 1);
+	if(rs[gos_State_Multitexture] == gos_Multitexture_TerrainSplat && terrain_splat_material_)
 		return terrain_splat_material_;
-	}
 
 	const auto& sh_var = rs[gos_State_Texture]!=0 ?
 		materialDB_.find("gos_tex_vertex")->second :

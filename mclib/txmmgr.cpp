@@ -1109,48 +1109,50 @@ void MC_TextureManager::renderHardwareNodes (DWORD mustHave, DWORD mustNotHave)
 // second unit. Modulate 2x keeps the colour map's colour and light.
 void MC_TextureManager::renderTerrainSplat (void)
 {
-	if (!terrainSplat_.on())
+	if (!Terrain::terrainTextures2)
+		return;
+	const TerrainSplat &splat = Terrain::terrainTextures2->getSplat();
+	if (!splat.on())
 		return;
 
-	for (long i=0;i<nextAvailableVertexNode;i++)
+	//quad.cpp queues every splat triangle on the weights' one node
+	MC_VertexArrayNode *node = masterTextureNodes[splat.weights].vertexData;
+	if (!node || !node->vertices)
+		return;
+	const DWORD totalVertices = node->currentVertex - node->vertices;
+	if (totalVertices)
 	{
-		MC_VertexArrayNode &node = masterVertexNodes[i];
-		if (!(node.flags & MC2_ISSPLAT) || !node.vertices)
-			continue;
-
-		const DWORD totalVertices = node.currentVertex - node.vertices;
-		if (totalVertices)
+		HGOSRENDERMATERIAL mat = gos_getRenderMaterial("gos_terrain_splat");
+		if (mat)
 		{
-			HGOSRENDERMATERIAL mat = gos_getRenderMaterial("gos_terrain_splat");
-			if (mat)
-			{
-				//inset: a few texels of a 1024 to 4096 square, against bleeding
-				const float params[4] = { terrainSplat_.tiling, terrainSplat_.strength, 1.0f / 512.0f, 0.0f };
-				gos_SetRenderMaterialParameterFloat4(mat, "splat_params", params);
-			}
-
-			gos_SetRenderState( gos_State_AlphaMode, gos_Alpha_Modulate2X);
-			gos_SetRenderState( gos_State_TextureAddress, gos_TextureClamp );
-			gos_SetRenderState( gos_State_Multitexture, gos_Multitexture_TerrainSplat);
-			gos_SetRenderState( gos_State_Texture, masterTextureNodes[node.textureIndex].get_gosTextureHandle());
-			gos_SetRenderState( gos_State_Texture2, masterTextureNodes[terrainSplat_.layers].get_gosTextureHandle());
-
-			//In batches, as the other lists are sent down.
-			for (DWORD done = 0; done < totalVertices; done += MAX_SENDDOWN)
-			{
-				const DWORD n = (totalVertices - done < MAX_SENDDOWN) ? totalVertices - done : MAX_SENDDOWN;
-				gos_RenderIndexedArray( node.vertices + done, n, indexArray, n );
-			}
-
-			gos_SetRenderState( gos_State_Multitexture, gos_Multitexture_None);
-			gos_SetRenderState( gos_State_Texture2, 0);
-			gos_SetRenderState( gos_State_TextureAddress, gos_TextureWrap );
-			gos_SetRenderState( gos_State_AlphaMode, gos_Alpha_AlphaInvAlpha);
+			//z: each quarter's inset against bleeding (a few texels of a 1024 to
+			// 4096 square), w: the span left inside it
+			const float inset = 1.0f / 512.0f;
+			const float params[4] = { splat.tiling, splat.strength, inset, 0.5f - 2.0f * inset };
+			gos_SetRenderMaterialParameterFloat4(mat, "splat_params", params);
 		}
 
-		//Reset the list to zero length to avoid drawing more then once!
-		node.currentVertex = node.vertices;
+		gos_SetRenderState( gos_State_AlphaMode, gos_Alpha_Modulate2X);
+		gos_SetRenderState( gos_State_TextureAddress, gos_TextureClamp );
+		gos_SetRenderState( gos_State_Multitexture, gos_Multitexture_TerrainSplat);
+		gos_SetRenderState( gos_State_Texture, masterTextureNodes[splat.weights].get_gosTextureHandle());
+		gos_SetRenderState( gos_State_Texture2, masterTextureNodes[splat.layers].get_gosTextureHandle());
+
+		//In batches, as the other lists are sent down.
+		for (DWORD done = 0; done < totalVertices; done += MAX_SENDDOWN)
+		{
+			const DWORD n = (totalVertices - done < MAX_SENDDOWN) ? totalVertices - done : MAX_SENDDOWN;
+			gos_RenderIndexedArray( node->vertices + done, n, indexArray, n );
+		}
+
+		gos_SetRenderState( gos_State_Multitexture, gos_Multitexture_None);
+		gos_SetRenderState( gos_State_Texture2, 0);
+		gos_SetRenderState( gos_State_TextureAddress, gos_TextureWrap );
+		gos_SetRenderState( gos_State_AlphaMode, gos_Alpha_AlphaInvAlpha);
 	}
+
+	//Reset the list to zero length to avoid drawing more then once!
+	node->currentVertex = node->vertices;
 }
 
 //----------------------------------------------------------------------

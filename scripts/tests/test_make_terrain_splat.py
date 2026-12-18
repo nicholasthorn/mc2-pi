@@ -18,7 +18,7 @@ import make_terrain_splat as mts  # noqa: E402
 @unittest.skipUnless(np is not None, 'needs numpy and Pillow')
 class Weights(unittest.TestCase):
     def material(self, rgb):
-        w = mts.weights_from_colour_map(np, np.array([[rgb]], np.float64) / 255.0)
+        w = mts.weights_from_colour_map(np.array([[rgb]], np.float64) / 255.0)
         self.assertAlmostEqual(float(w.sum()), 1.0, places=6)
         return int(w[0, 0].argmax())
 
@@ -36,7 +36,7 @@ class Layers(unittest.TestCase):
     def test_each_tiles_around_middle_grey(self):
         for make in mts.MATERIALS:
             with self.subTest(make.__name__):
-                img = make(np, self.N)
+                img = make(self.N)
                 self.assertEqual(img.shape, (self.N, self.N, 3))
                 self.assertTrue(110 < img.mean() < 146, img.mean())
                 # across the wrap, neighbours differ no more than inside
@@ -46,7 +46,7 @@ class Layers(unittest.TestCase):
                 self.assertLess(wrap, inside * 2.0 + 2.0)
 
     def test_voronoi_wraps(self):
-        d1, _, _ = mts.voronoi(np, 32, 4, 1)
+        d1, _, _ = mts.voronoi(32, 4, 1)
         self.assertLess(np.abs(d1[:, 0] - d1[:, -1]).max(), 2.0)
 
 

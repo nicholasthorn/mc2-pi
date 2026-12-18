@@ -22,13 +22,19 @@ import argparse
 import os
 import sys
 
+try:
+    import numpy as np
+    from PIL import Image, ImageDraw, ImageFilter
+except ImportError:  # main() says so; the tests skip
+    np = None
 
-def smoothstep(np, x, a, b):
+
+def smoothstep(x, a, b):
     t = np.clip((x - a) / (b - a), 0.0, 1.0)
     return t * t * (3.0 - 2.0 * t)
 
 
-def weights_from_colour_map(np, rgb):
+def weights_from_colour_map(rgb):
     """rgb: float array (h, w, 3) in 0..1. Returns (h, w, 4) weights adding up to 1."""
     r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
     mx = rgb.max(-1)
@@ -36,9 +42,9 @@ def weights_from_colour_map(np, rgb):
     sat = (mx - mn) / (mx + 1e-4)
     greenish = np.clip((g - np.maximum(r, b)) / (mx + 1e-4) * 6.0, 0.0, 1.0)
     warm = (np.clip(((r - g) / (mx + 1e-4) + 0.06) * 8.0, 0.0, 1.0)
-            * (b < 0.85 * g) * smoothstep(np, sat, 0.12, 0.22))
-    grey = 1.0 - smoothstep(np, sat, 0.10, 0.30)
-    light = smoothstep(np, mx, 0.28, 0.40)
+            * (b < 0.85 * g) * smoothstep(sat, 0.12, 0.22))
+    grey = 1.0 - smoothstep(sat, 0.10, 0.30)
+    light = smoothstep(mx, 0.28, 0.40)
     w = np.stack([greenish * (1.0 - grey),        # grass
                   warm * (1.0 - grey * 0.5),       # dirt
                   grey * (1.0 - light),            # rock
@@ -49,7 +55,7 @@ def weights_from_colour_map(np, rgb):
 
 # ---------------------------------------------------------------- tiling noise
 
-def band_noise(np, n, lo, hi, seed):
+def band_noise(n, lo, hi, seed):
     """Periodic noise with frequencies between lo and hi cycles a tile, std 1."""
     rng = np.random.default_rng(seed)
     f = np.fft.fftfreq(n) * n
@@ -60,7 +66,7 @@ def band_noise(np, n, lo, hi, seed):
     return (a - a.mean()) / (a.std() + 1e-9)
 
 
-def voronoi(np, n, cells, seed):
+def voronoi(n, cells, seed):
     """Periodic Voronoi on a jittered cells x cells grid: distances to the
     nearest and second nearest point, and the nearest point's index."""
     rng = np.random.default_rng(seed)
@@ -83,7 +89,7 @@ def voronoi(np, n, cells, seed):
     return d1, d2, ident
 
 
-def shade(np, h, strength=1.0):
+def shade(h, strength=1.0):
     """Light from the north-west on a periodic height field; 1 on flat ground."""
     gx = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) * 0.5 * strength
     gy = (np.roll(h, -1, 0) - np.roll(h, 1, 0)) * 0.5 * strength
@@ -92,7 +98,7 @@ def shade(np, h, strength=1.0):
     return np.maximum(lit, 0.05)
 
 
-def finish(np, lum, tint, contrast):
+def finish(lum, tint, contrast):
     """Brightness variation (mean 1) times a light tint, into 0..255 around 128."""
     lum = lum / lum.mean()
     lum = 1.0 + (lum - 1.0) * contrast
@@ -101,8 +107,7 @@ def finish(np, lum, tint, contrast):
 
 # ---------------------------------------------------------------- materials
 
-def grass(np, n, seed=1):
-    from PIL import Image, ImageDraw
+def grass(n, seed=1):
     rng = np.random.default_rng(seed)
     big = 2 * n                                    # drawn at twice the size, then halved
     img = Image.new('L', (big, big), 45)
@@ -120,57 +125,57 @@ def grass(np, n, seed=1):
                 if -30 < x + ox < big + 30 and -30 < y + oy < big + 30:
                     draw.line([(x + ox, y + oy), (x + ox + dx, y + oy + dy)], fill=int(v), width=width)
     h = np.asarray(img.resize((n, n), Image.LANCZOS), np.float64) / 255.0
-    clumps = band_noise(np, n, 6, 24, seed + 1)       # tufts and thin patches, seen from further off
+    clumps = band_noise(n, 6, 24, seed + 1)       # tufts and thin patches, seen from further off
     lum = (0.35 + h) * (1.0 + 0.14 * clumps)
-    lum *= shade(np, h * 3.0) ** 0.4
-    return finish(np, lum, (0.95, 0.92, 0.86), 1.0)
+    lum *= shade(h * 3.0) ** 0.4
+    return finish(lum, (0.95, 0.92, 0.86), 1.0)
 
 
-def dirt(np, n, seed=2):
+def dirt(n, seed=2):
     rng = np.random.default_rng(seed)
     cells = 60
-    d1, d2, ident = voronoi(np, n, cells, seed)
+    d1, d2, ident = voronoi(n, cells, seed)
     keep = rng.random(cells * cells)[ident] > 0.75             # a stone in one cell of four, its cell's shape
     pebbles = np.clip((d2 - d1) / 4.0, 0.0, 1.0) ** 0.5 * keep
-    h = 0.6 * band_noise(np, n, 1, 12, seed + 1) + 0.4 * band_noise(np, n, 60, 200, seed + 2) + 1.2 * pebbles
-    cd1, cd2, _ = voronoi(np, n, 9, seed + 3)
-    cracks = np.clip(1.0 - (cd2 - cd1) / 2.5, 0.0, 1.0) * (band_noise(np, n, 2, 6, seed + 4) > 0.6)
-    lum = (1.0 + 0.08 * h) * shade(np, h * 0.6) ** 0.8 * (1.0 - 0.35 * cracks)
-    return finish(np, lum, (1.04, 1.0, 0.94), 0.9)
+    h = 0.6 * band_noise(n, 1, 12, seed + 1) + 0.4 * band_noise(n, 60, 200, seed + 2) + 1.2 * pebbles
+    cd1, cd2, _ = voronoi(n, 9, seed + 3)
+    cracks = np.clip(1.0 - (cd2 - cd1) / 2.5, 0.0, 1.0) * (band_noise(n, 2, 6, seed + 4) > 0.6)
+    lum = (1.0 + 0.08 * h) * shade(h * 0.6) ** 0.8 * (1.0 - 0.35 * cracks)
+    return finish(lum, (1.04, 1.0, 0.94), 0.9)
 
 
-def rock(np, n, seed=3):
+def rock(n, seed=3):
     rng = np.random.default_rng(seed)
-    d1, d2, ident = voronoi(np, n, 8, seed)
-    h = 0.5 * band_noise(np, n, 1, 10, seed + 1) + 0.3 * band_noise(np, n, 40, 160, seed + 2)
+    d1, d2, ident = voronoi(n, 8, seed)
+    h = 0.5 * band_noise(n, 1, 10, seed + 1) + 0.3 * band_noise(n, 40, 160, seed + 2)
     h += 1.8 * np.clip((d2 - d1) / 10.0, 0.0, 1.0)            # slabs raised, seams sunk
     lum = 1.0 + 0.05 * h + 0.05 * rng.normal(0.0, 1.0, 64)[ident]
-    lum *= shade(np, h * 1.2) ** 0.9
+    lum *= shade(h * 1.2) ** 0.9
     lum *= 1.0 - 0.45 * np.clip(1.0 - (d2 - d1) / 2.0, 0.0, 1.0)
-    return finish(np, lum, (1.0, 1.0, 1.02), 1.0)
+    return finish(lum, (1.0, 1.0, 1.02), 1.0)
 
 
-def gravel(np, n, seed=4):
+def gravel(n, seed=4):
     rng = np.random.default_rng(seed)
     cells = 70
-    d1, d2, ident = voronoi(np, n, cells, seed)
+    d1, d2, ident = voronoi(n, cells, seed)
     shadeval = rng.random(cells * cells)[ident]
     h = np.clip((d2 - d1) / (n / cells * 0.5), 0.0, 1.0) ** 0.5   # rounded stones, low at the gaps
-    lum = (0.75 + 0.5 * shadeval) * shade(np, h * 6.0) ** 0.9
+    lum = (0.75 + 0.5 * shadeval) * shade(h * 6.0) ** 0.9
     lum *= 1.0 - 0.5 * np.clip(1.0 - (d2 - d1) / 1.5, 0.0, 1.0)
-    lum += 0.05 * band_noise(np, n, 4, 20, seed + 1)
-    return finish(np, lum, (1.0, 0.99, 0.97), 0.8)
+    lum += 0.05 * band_noise(n, 4, 20, seed + 1)
+    return finish(lum, (1.0, 0.99, 0.97), 0.8)
 
 
 MATERIALS = (grass, dirt, rock, gravel)
 
 
-def make_layers(np, n):
+def make_layers(n):
     """The four materials, 2 x 2, as uint8 (2n, 2n, 3)."""
     out = np.zeros((2 * n, 2 * n, 3))
     for i, make in enumerate(MATERIALS):
         r, c = divmod(i, 2)
-        out[r * n:(r + 1) * n, c * n:(c + 1) * n] = make(np, n)
+        out[r * n:(r + 1) * n, c * n:(c + 1) * n] = make(n)
     return out.astype(np.uint8)
 
 
@@ -182,21 +187,18 @@ def main(argv=None):
     ap.add_argument('--weights-size', type=int, default=1024)
     ap.add_argument('--layer-size', type=int, default=1024, help='pixels a side of each material')
     args = ap.parse_args(argv)
-    try:
-        import numpy as np
-        from PIL import Image, ImageFilter
-    except ImportError as e:
-        sys.exit('make_terrain_splat: needs numpy and Pillow (%s)' % e)
+    if np is None:
+        sys.exit('make_terrain_splat: needs numpy and Pillow (python3-numpy, python3-pil)')
 
     os.makedirs(args.out, exist_ok=True)
     cm = Image.open(args.colour_map).convert('RGB').resize((args.weights_size,) * 2, Image.BILINEAR)
-    w = weights_from_colour_map(np, np.asarray(cm, np.float64) / 255.0)
+    w = weights_from_colour_map(np.asarray(cm, np.float64) / 255.0)
     weights = Image.fromarray((w * 255.0 + 0.5).clip(0, 255).astype(np.uint8), 'RGBA')
     weights = weights.filter(ImageFilter.GaussianBlur(1.0))
     splat = os.path.join(args.out, args.name + '.splat.tga')
     weights.save(splat)
     layers = os.path.join(args.out, args.name + '.layers.png')
-    Image.fromarray(make_layers(np, args.layer_size)).save(layers)
+    Image.fromarray(make_layers(args.layer_size)).save(layers)
     share = (w.mean((0, 1)) * 100).round(1)
     print('%s: grass %.1f%%, dirt %.1f%%, rock %.1f%%, gravel %.1f%%' % ((splat,) + tuple(share)))
     print('%s; cook it (under 4 MB):' % layers)
