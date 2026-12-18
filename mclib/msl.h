@@ -89,7 +89,8 @@ class TG_TypeMultiShape
 
 		//A mod's model drawn in place of this shape (model_override_shape.h),
 		//and the one drawn once an instance is wrecked when the stock object
-		//has no wreck shape. Not owned; nullptr without a mod.
+		//has no wreck shape, set only with drawnAs. Not owned; nullptr
+		//without a mod.
 		const ModelOverride	*drawnAs;
 		const ModelOverride	*drawnAsWrecked;
 		
@@ -276,8 +277,15 @@ class TG_MultiShape
 		bool					wrecked;				//picks drawnAsWrecked (SetWrecked)
 
 		const ModelOverride* WantedModel (void) const;
-		TG_MultiShape* DrawnModel (void);
+		TG_MultiShape* FollowModel (void);		//model_override_shape.cpp
 		void CopyDrawState (const TG_MultiShape& from);
+
+		//drawnModel, made or swapped as the type and SetWrecked want, and
+		//given this shape's draw state; inline, as without a mod it is nothing
+		TG_MultiShape* DrawnModel (void)
+		{
+			return (drawnModel || HasModel()) ? FollowModel() : nullptr;
+		}
 
 	//-----------------
 	//Member Functions
@@ -411,8 +419,11 @@ class TG_MultiShape
 		}
 
 		//Whether a mod's model is drawn in this shape's place, casting its
-		//shadow too (model_override_shape.cpp)
-		bool HasModel (void) const;
+		//shadow too
+		bool HasModel (void) const
+		{
+			return myMultiType && myMultiType->drawnAs;
+		}
 		
 		//Function returns 0 if OK.  -1 if textureName is longer then nameLength-1.
 		//This function digs the texture name(s) out of the ASE file so that the

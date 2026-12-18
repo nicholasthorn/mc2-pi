@@ -1717,9 +1717,9 @@ void TG_MultiShape::Render (bool refreshTextures, float forceZ)
 //gos_DrawTriangle.
 void TG_MultiShape::RenderShadows (bool refreshTextures)
 {
-	if (TG_MultiShape* model = DrawnModel())
+	if (drawnModel)		//made, and given the draw state, by TransformMultiShape
 	{
-		model->RenderShadows(refreshTextures);
+		drawnModel->RenderShadows(refreshTextures);
 		return;
 	}
 

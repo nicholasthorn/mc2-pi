@@ -20,12 +20,22 @@ the game swaps a shape had to remember the model too.
 - `bdactor.cpp` is back to the stock code but for loading, `attach`, that
   call, and a shadow shape giving way to the model's shadow; `modelShape`,
   `ModelOverrideShapes::create`, `restate` and `follow` are gone.
-- `ModelOverride` (one model and its textures' files) is what a type points
-  at.
-- Made lazily, a model's instance is now created between `SetLightList` and
-  the transform, and a new `TG_Shape` clears the shared light list
-  (`TG_Shape::init`): the first modded run crashed there. `DrawnModel` keeps
-  the list across the creation.
+- `ModelOverride` (one model, its textures loaded once at mission load, as
+  the handles are the type's) is what a type points at. Making an instance
+  is then only `CreateFrom`, so the first one in view, or one remade at a
+  level-of-detail switch, reads no file in mid-game.
+- Made lazily, a model's instance is created between `SetLightList` and the
+  transform, and a new `TG_Shape` cleared the shared light list
+  (`TG_Shape::init`): the first modded run crashed there. `init` no longer
+  clears it. Every reader indexes it up to `s_numLights`, which `init` left
+  alone, so a cleared list with lights counted could only ever crash: no path
+  that works changes.
+- Without a mod the cost is one inline pointer test per transform and draw
+  (`DrawnModel`, `HasModel`).
+- Known cost: a level-of-detail switch remakes the stock instance and so the
+  model's (a `CreateFrom`, no file read). Buildings and trees cross a level
+  rarely; passing the instance on at each of bdactor's swaps would bring back
+  the hand-kept code this change removed.
 
 Verified, under llvmpipe in WSL, mc2_01 and mc2_19 at 3000 frames:
 
@@ -33,7 +43,9 @@ Verified, under llvmpipe in WSL, mc2_01 and mc2_19 at 3000 frames:
   (`b0a33e94`, `c69d4bf5`) on desktop GL and GLES, no errors, and the same
   `[MODEL]` lines.
 - On desktop GL, screenshots at frames 300, 1500 and 2900 identical to
-  #305's binary, pixel for pixel, with the mod on.
+  #305's binary, pixel for pixel, with the mod on and without it.
+- Rerun after the review fixes (textures at load, , the
+  inline checks): the same on both renderers.
 - Without the mod, the stock hashes.
 
 Not run: Windows MSVC, Clang and arm64 (CI builds them); a wreck model on

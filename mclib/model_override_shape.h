@@ -2,14 +2,12 @@
 #define MODEL_OVERRIDE_SHAPE_H
 
 #include <cstdint>
-#include <string>
 #include <string_view>
-#include <vector>
 
 class TG_TypeMultiShape;
 class TG_MultiShape;
 
-// One model from a mod: its shape and its textures' files.
+// One model from a mod, its textures loaded.
 class ModelOverride
 {
 	public:
@@ -18,21 +16,14 @@ class ModelOverride
 			return shape != nullptr;
 		}
 
-		// An instance, its textures loaded: the model a shape of the stock
-		// type it replaces draws in its place (TG_MultiShape::DrawnModel).
+		// An instance: the model a shape of the stock type it replaces
+		// draws in its place (TG_MultiShape::DrawnModel).
 		TG_MultiShape* create (void) const;
 
 	private:
 		friend class ModelOverrideShapes;
 
-		struct Texture
-		{
-			std::string			path;		// "" when it has none, or none was found
-			bool				alpha = false;
-		};
-
 		TG_TypeMultiShape*		shape = nullptr;
-		std::vector<Texture>	textures;	// one for each of the shape's
 };
 
 // A building's or tree's render-only models from a mod (model_overrides.h):

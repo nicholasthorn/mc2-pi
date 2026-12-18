@@ -230,7 +230,8 @@ points at the model, and the stock wreck at the mod's wreck. Each instance of
 those types (`TG_MultiShape`) makes the model's instance the first time it is
 transformed or drawn, so the copies the game makes only to measure never get
 one; it then moves, draws and shadows the model in its own place, giving it
-its highlight, fog, lights-out and fade settings. Where the stock object has
+its highlight, fog, lights-out and fade settings. A model's textures are
+loaded once, with it, at mission load. Where the stock object has
 no wreck, the building or tree says each frame whether it is wrecked
 (`SetWrecked`), and the mod's wreck is drawn then. A shadow shape gives way to
 the model's shadow. A model that fails to load is logged and the stock one
