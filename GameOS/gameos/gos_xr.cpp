@@ -839,7 +839,7 @@ void readHudSettings()
 // how large it looks, which the size does too.
 void adjustHud(const float left[2])
 {
-    const float dt = g.frame.predictedDisplayPeriod > 0 ? (float)g.frame.predictedDisplayPeriod * 1e-9f : 1.0f / 72.0f;
+    const float dt = static_cast<float>(displayPeriod());
     const float deadZone = 0.2f;
     auto rate = [deadZone](float v) { return std::fabs(v) < deadZone ? 0.0f : v; };
     g.hudDown = std::min(1.2f, std::max(kHudHighest, g.hudDown - 0.5f * rate(left[1]) * dt));
@@ -1784,6 +1784,11 @@ double logicStep()
     return hz > 0 ? 1.0 / hz : 0.0;
 }
 
+double displayPeriod()
+{
+    return g.frame.predictedDisplayPeriod > 0 ? g.frame.predictedDisplayPeriod * 1e-9 : 1.0 / 72.0;
+}
+
 bool pointerActive()
 {
     return g.actionSet != XR_NULL_HANDLE && g.pointerImagesReady;
@@ -1887,7 +1892,7 @@ void pollInput()
             const bool zooming = (g.stickActions & zoom) != 0;
             if(zooming)
                 g.tableSettings.scale = table_anchor::zoomScale(g.tableSettings.scale, right[1],
-                        (float)g.frame.predictedDisplayPeriod * 1e-9f);
+                        static_cast<float>(displayPeriod()));
             else if(g.tableZooming)
                 printf("[XR] table at 1:%.0f (MC2_TABLE_SCALE=%.0f)\n", g.tableSettings.scale, g.tableSettings.scale);
             g.tableZooming = zooming;

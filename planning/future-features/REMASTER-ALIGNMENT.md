@@ -21,7 +21,7 @@ Status: in progress; the table below is the summary (updated 2026-12-14). Writte
 | 12 Tests | landed: five batches, the MC2X map limit fix, the gameplay fixes (seven fixed, difficulty kept) and the capture-or-destroy failure conditions; no bugs left open (`REMASTER-TESTS.md`) | #220, #225, #233, #237, #248, #249, #266 | |
 | 13 File splits | landed: all five splits (`FILE-SPLITS.md`) | #272, #273, #275, #276, #277 | |
 | 14 Pure-logic headers | landed (taken as MIT under their `LICENSES.md`) | #232 | |
-| 15 30 Hz tick | spec (`SIM-TICK.md`); nothing built | | #308 |
+| 15 30 Hz tick | spec landed (`SIM-TICK.md`); step 1 (the clock, the split update, the tick in VR, `-bench` and `-deterministic`) in review; game speed and drawing between ticks to do; headset checks not run | #308 | #313 |
 | 16 Battle Value, rules, Magic AI | Magic AI, spec, mech-bay Battle Value, the rules core, the live AI / C-Bill / salvage rules, the saved brain library, pilot skill weight, called shots, damage and weapon ranges landed; the GAME RULES screen landed; the heat knobs need alpha-strike heat (not ported) | #230, #231, #235, #250, #264, #269, #282, #286, #291 | |
 | 17 ImGui | landed: the overlay (`gos_overlay`), GAME RULES, MORE OPTIONS and the MODS window with each game's campaigns (`OPTIONS-AND-PICKER.md`); hardware checks not run | #288, #291, #300, #301 | |
 | 18 KTX2 and glTF | landed: spec (`KTX2-GLTF.md`), the KTX2 reader, cooked KTX2 textures on both renderers (`MOD-TEXTURES.md`) and glTF static props (`MOD-MODELS.md`); hardware checks not run | #299, #302, #305 | |
@@ -249,6 +249,12 @@ or layout around it move towards theirs.
 15. **Fixed 30 Hz simulation tick** with 0.25x to 4x speed (M). We already
     have a fixed step for `-bench`, the VR path worker and multiplayer's
     game step; all three must keep working on it.
+    *Status: spec landed (#308, `SIM-TICK.md`). Step 1 in #313: the
+    remaster's `sim_tick_clock.h`, `Mission::update` split into a frame and
+    a sim part, ticks in VR, `-bench` and `-deterministic` only (flat play
+    waits for step 3, the user's decision); `[STATEHASH]` baselines changed
+    once there. Steps 2 (game speed) and 3 (drawing between ticks, VR every
+    frame) to do.*
 16. **Battle Value, the game-rules dialog, the Magic AI mod** (S to M; need
     items 4 and 14).
     *Status: the Magic AI mod landed (#230): it runs with

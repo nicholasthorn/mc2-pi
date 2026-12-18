@@ -68,7 +68,7 @@ Summary summarize(const std::vector<FrameSample>& frames)
 
 std::string csvHeader(const std::vector<std::string>& stages)
 {
-	std::string header = "frame,total_ms,logic_ms,render_ms,swap_ms,draws,tris,segment,state";
+	std::string header = "frame,total_ms,logic_ms,render_ms,swap_ms,draws,tris,segment,state,ticks";
 	for (const std::string& name : stages)
 		header += "," + name + "_ms";
 	return header;
@@ -77,9 +77,10 @@ std::string csvHeader(const std::vector<std::string>& stages)
 std::string csvRow(long frame, const FrameSample& s, const std::vector<std::string>& stages)
 {
 	char buf[176];
-	snprintf(buf, sizeof(buf), "%ld,%.3f,%.3f,%.3f,%.3f,%u,%u,%u,%08x", frame,
+	snprintf(buf, sizeof(buf), "%ld,%.3f,%.3f,%.3f,%.3f,%u,%u,%u,%08x,%u", frame,
 			s.total_ms, s.logic_ms, s.render_ms, s.swap_ms,
-			(unsigned)s.draws, (unsigned)s.tris, (unsigned)s.segment, (unsigned)s.state);
+			(unsigned)s.draws, (unsigned)s.tris, (unsigned)s.segment, (unsigned)s.state,
+			static_cast<unsigned>(s.ticks));
 	std::string row = buf;
 	for (size_t i = 0; i < stages.size() && i < kMaxStages; ++i) {
 		snprintf(buf, sizeof(buf), ",%.3f", s.stage_ms[i]);

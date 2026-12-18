@@ -19,7 +19,9 @@ Everything depends only on the gameplay frame number, so every run of a
 scenario renders the same frames: `-bench` fixes the game step and the
 random seed, turns sound off and ignores input. The frame CSV's `state`
 column is a checksum of every unit's position and status; two runs on one
-machine should match on every frame. It is filled for plain `-bench` runs
+machine should match on every frame. The `ticks` column is how many 1/30 s
+simulation ticks the frame ran (`planning/future-features/SIM-TICK.md`): 1 on a flat
+screen, 0, 1 or 2 in VR. It is filled for plain `-bench` runs
 (no scenario) too, as is `MC2_BENCH_DUMP` below, and `-deterministic` gives
 an `-autoexit` run the same fixed step and seed without the CSV
 (`scripts/smoke.sh --deterministic`).

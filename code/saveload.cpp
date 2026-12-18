@@ -1570,6 +1570,7 @@ void Mission::load (const char *loadFileName)
 	//  So quickLoad works!!
 	DWORD currentTimeGetTime = timeGetTime();
 	LastTimeGetTime = currentTimeGetTime;
+	Mission::resetSimTick();
 }
 
 //----------------------------------------------------------------------------------------------------

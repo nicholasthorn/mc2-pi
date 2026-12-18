@@ -81,6 +81,8 @@ class MovePathManager {
 		void queueForWorker (void);
 		void startWorker (void);
 		void finishWorker (void);
+		// the worker is still on the paths startWorker gave it
+		static bool workerRunning (void);
 		static bool onWorker (void);
 		// what must wait for the main thread (radioMessage)
 		static void deferRadio (MechWarriorPtr pilot, long message, bool propogate);

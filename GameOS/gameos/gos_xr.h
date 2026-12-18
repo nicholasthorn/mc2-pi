@@ -70,6 +70,8 @@ bool exitRequested();
 // Seconds between game updates in VR (MC2_XR_LOGIC_HZ, default 30), or 0
 // when the game should step every frame (not in VR, or MC2_XR_LOGIC_HZ=0).
 double logicStep();
+// Seconds between headset frames (the runtime's predicted display period).
+double displayPeriod();
 // An OpenXR session exists (gos_IsVR).
 bool active();
 // The tabletop (MC2_XR_TABLE=1, planning/future-features/AR-TABLETOP.md):
@@ -118,6 +120,7 @@ inline bool hudDue() { return true; }
 inline bool hudResting() { return false; }
 inline bool exitRequested() { return false; }
 inline double logicStep() { return 0.0; }
+inline double displayPeriod() { return 0.0; }
 inline bool active() { return false; }
 inline bool tabletop() { return false; }
 inline float tableScale() { return 1.0f; }
