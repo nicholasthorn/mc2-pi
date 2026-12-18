@@ -223,9 +223,10 @@ turned at load into what the driver samples.
   driver's target, the one the upload uses: the transcoder's failures differ
   by target (UASTC to ASTC repacks a block without decoding its pixels), and
   a texture that fails at upload ends the game. So each Basis file is
-  transcoded twice when it is first loaded. Terrain detail and
-  water textures are checked twice before that (`terrtxm2.cpp`, from step
-  18), which a cache of the answers per path would save.
+  transcoded twice when it is first loaded. The answer is kept per texture
+  until the textures are flushed at the end of the mission
+  (`CookedTextureVerdicts`), so terrain detail and water textures, which
+  `terrtxm2.cpp` checks before loading them, are not checked again.
 - **Alpha:** an opaque file stays opaque whatever it becomes (`Format::opaque`):
   ASTC cannot be decoded to look, so without this every opaque file sent to
   the Quest would be drawn as if it had alpha.
