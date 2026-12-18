@@ -839,7 +839,7 @@ void readHudSettings()
 // how large it looks, which the size does too.
 void adjustHud(const float left[2])
 {
-    const float dt = g.frame.predictedDisplayPeriod > 0 ? (float)g.frame.predictedDisplayPeriod * 1e-9f : 1.0f / 72.0f;
+    const float dt = static_cast<float>(displayPeriod());
     const float deadZone = 0.2f;
     auto rate = [deadZone](float v) { return std::fabs(v) < deadZone ? 0.0f : v; };
     g.hudDown = std::min(1.2f, std::max(kHudHighest, g.hudDown - 0.5f * rate(left[1]) * dt));

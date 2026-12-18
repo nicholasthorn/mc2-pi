@@ -496,6 +496,14 @@ bool Mission::updatePass (bool tickMode, bool runFrame, bool runSim)
 	const float renderLength = frameLength;
 	const auto simPart = [&] { if (tickMode) frameLength = mc2::sim::kTickSecondsF; };
 	const auto framePart = [&] { if (tickMode) frameLength = renderLength; };
+	// on the tick the frame's length is back when the pass returns, however
+	// it returns (flat play keeps the slow-motion key's change, as before)
+	struct RestoreFrameLength
+	{
+		bool on;
+		float length;
+		~RestoreFrameLength () { if (on) frameLength = length; }
+	} restoreFrameLength = {tickMode, renderLength};
 
 	if (runSim)
 	{
@@ -665,13 +673,8 @@ bool Mission::updatePass (bool tickMode, bool runFrame, bool runSim)
 			DWORD currentTimeGetTime = timeGetTime();
 			if (tickMode)
 			{
-				// on the tick, mission time is the ticks run
-				scenarioTime += mc2::sim::kTickSecondsF;
-			}
-			else if (gos_GetFixedFrameLength() > 0.0f)
-			{
-				// -bench: mission time follows the fixed step, so script
-				// triggers fire on the same frame on every run
+				// on the tick (VR, -bench, -deterministic) mission time is
+				// the ticks run: frameLength is the tick here
 				scenarioTime += frameLength;
 			}
 			else if (LastTimeGetTime != 0xffffffff)
@@ -691,8 +694,6 @@ bool Mission::updatePass (bool tickMode, bool runFrame, bool runSim)
 			{
 				//held by a cut: its own clock (ABL getCutTime) and voices go on
 				if (tickMode)
-					heldTime += mc2::sim::kTickSecondsF;
-				else if (gos_GetFixedFrameLength() > 0.0f)
 					heldTime += frameLength;
 				else if (LastTimeGetTime != 0xffffffff)
 					heldTime += (currentTimeGetTime - LastTimeGetTime) / 1000.0f;
@@ -858,7 +859,6 @@ bool Mission::updatePass (bool tickMode, bool runFrame, bool runSim)
 				if (missionResult == 9999)
 				{
 					terminationResult = 9999;
-					framePart();
 					return true;
 				}
 				if (!MPlayer)
@@ -1084,7 +1084,6 @@ bool Mission::updatePass (bool tickMode, bool runFrame, bool runSim)
 #endif
 	}
 
-	framePart();
 	return false;
 }
 
