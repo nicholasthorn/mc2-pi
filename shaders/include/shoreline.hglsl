@@ -78,7 +78,10 @@ PREC vec4 shoreline(PREC vec4 c, PREC vec3 light, PREC float depth, PREC vec2 wo
     PREC float foam = max(band * smoothstep(0.35, 0.65, n), wave * smoothstep(0.3, 0.6, n) * 0.8);
 
     c.rgb = mix(c.rgb, vec3(0.72, 0.80, 0.78) * light, foam);
-    // the water is clear at the shore: foam on it shows
-    c.a = max(c.a, foam * 0.9);
+    // the water is nearly clear at the shore: foam on it shows. Only where
+    // something is drawn: an alpha overlay's clear texels (roads, cement
+    // edges) keep their alpha 0, and their unused colour stays hidden
+    if (c.a > 0.0)
+        c.a = max(c.a, foam * 0.9);
     return c;
 }
