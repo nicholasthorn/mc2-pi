@@ -291,13 +291,15 @@ std::optional<HeadAngles> parseHeadAngles(std::string_view text)
 std::vector<int> parseFrameList(std::string_view text)
 {
     std::vector<int> frames;
-    while(!text.empty()) {
+    const auto skipSpaces = [&text] { while(!text.empty() && (text.front() == ' ')) text.remove_prefix(1); };
+    for(skipSpaces(); !text.empty(); skipSpaces()) {
         long n = 0;
         const auto [end, error] = std::from_chars(text.data(), text.data() + text.size(), n);
         if(error != std::errc())
             break;
         frames.push_back((int)std::clamp(n, 0L, 1000000L));
         text.remove_prefix((size_t)(end - text.data()));
+        skipSpaces();
         if(!text.empty() && (text.front() == ','))
             text.remove_prefix(1);
     }

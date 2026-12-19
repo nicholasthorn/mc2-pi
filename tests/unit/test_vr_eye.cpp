@@ -341,6 +341,7 @@ TEST_CASE("a list of frame counts")
 {
 	CHECK(vr_eye::parseFrameList("720,30") == std::vector<int>{720, 30});
 	CHECK(vr_eye::parseFrameList("30") == std::vector<int>{30});
+	CHECK(vr_eye::parseFrameList(" 720 , 30 ") == std::vector<int>{720, 30});
 	CHECK(vr_eye::parseFrameList("-5,12") == std::vector<int>{0, 12});
 	CHECK(vr_eye::parseFrameList("40,x,9") == std::vector<int>{40});
 	CHECK(vr_eye::parseFrameList("").empty());

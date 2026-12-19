@@ -1183,7 +1183,7 @@ bool copyFrame(int width, int height)
 
 // MC2_XR_POSE=yaw,pitch[,sway] (degrees): a fixed head rotation instead of the
 // tracked one, for checking directions with the headset on a desk; sway turns
-// it that far to and fro once a second
+// it that far to and fro every 72 eye frames
 void readDebugSettings()
 {
     const char* pose = mc2::gate::raw<"MC2_XR_POSE">();
@@ -1201,7 +1201,8 @@ void readDebugSettings()
         g.shotFrame = mc2::gate::get<"MC2_XR_SHOT">();
     g.shotCount = std::max(1, (int)mc2::gate::get<"MC2_XR_SHOT_COUNT">());
     g.shotAtCut = vr_eye::parseFrameList(mc2::gate::str<"MC2_XR_SHOT_CUT">());
-    if(!g.shotAtCut.empty() && (g.shotCount < 2))
+    // a burst by default; MC2_XR_SHOT alone keeps its single shot
+    if(!g.shotAtCut.empty() && (g.shotCount < 2) && !mc2::gate::isSet<"MC2_XR_SHOT">())
         g.shotCount = 24;
 }
 
@@ -1587,7 +1588,8 @@ void beginFrame()
         XrVector3f mid = {(g.views[0].pose.position.x + g.views[1].pose.position.x) * 0.5f,
                           (g.views[0].pose.position.y + g.views[1].pose.position.y) * 0.5f,
                           (g.views[0].pose.position.z + g.views[1].pose.position.z) * 0.5f};
-        // a sway turns the head to and fro, as a worn one never keeps still
+        // a sway turns the head to and fro, as a worn one never keeps still:
+        // once every 72 eye frames (a second at the Quest's 72 Hz)
         float q[4];
         vr_eye::headPose(g.fixedYaw + g.sway * std::sin(g.eyeFrames * 6.2831853f / 72.0f), g.fixedPitch, q);
         for(int eye = 0; eye < 2; ++eye) {
@@ -1863,7 +1865,8 @@ void setCutView(bool on)
         memcpy(g.cutFrame.position, head.position, sizeof(g.cutFrame.position));
         g.cutFrame.yaw = vr_controls::yawOf(head.orientation);
     }
-    if(on && !g.shotAtCut.empty()) {
+    // not while a burst is being taken: it would start again over it
+    if(on && !g.shotAtCut.empty() && g.burst.empty()) {
         g.shotFrame = g.eyeFrames + g.shotAtCut[std::min<size_t>(g.cuts, g.shotAtCut.size() - 1)];
         g.cuts++;
     }

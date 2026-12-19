@@ -170,8 +170,8 @@ std::optional<HeadAngles> parseHeadAngles(std::string_view text);
 // A rotation from the angles, in degrees
 void headPose(float yaw, float pitch, float orientation[4]);
 
-// A list of frame counts, "720,30": each number up to the first that is not
-// one, those below 0 as 0.
+// A list of frame counts, "720,30" (spaces allowed): each number up to the
+// first that is not one, those below 0 as 0.
 std::vector<int> parseFrameList(std::string_view text);
 
 }
