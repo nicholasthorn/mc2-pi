@@ -32,6 +32,7 @@
 
 #include <gameos.hpp>
 #include <gos_ground_term.h>
+#include "render_options.h"
 
 namespace groundbake {
 
@@ -308,10 +309,12 @@ std::optional<glm::vec3> sunDirection()
     return std::nullopt;
 }
 
-void bake(const char* missionName)
+void bake(std::string_view missionName)
 {
     release();
     // without the material nothing would show it, and the runtime shadows it replaces would be lost
+    // GroundAo off: no bake, the runtime shadows as before
+    if (!mc2::render_options::current().groundAo) return;
     if (!land || !ObjectManager || Terrain::realVerticesMapSide < 2 || !gos_GroundTermAvailable()) return;
     const auto start = std::chrono::steady_clock::now();
 
@@ -388,7 +391,7 @@ void bake(const char* missionName)
     upload(*b, gb::Rect{0, 0, b->side, b->side});
 
     const auto ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
-    MC2_EVENT_NOVER_OUT(Terrain, "GROUNDBAKE", "{} {:.0f} ms, {} texels a side, {} casters", missionName ? missionName : "?", ms,
+    MC2_EVENT_NOVER_OUT(Terrain, "GROUNDBAKE", "{} {:.0f} ms, {} texels a side, {} casters", missionName.empty() ? std::string_view("?") : missionName, ms,
                         b->side, b->casters.size());
 }
 
