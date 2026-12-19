@@ -17,14 +17,15 @@ layout (location=0) out PREC vec4 FragColor;
 uniform sampler2D tex1;            // the map's detail texture
 uniform sampler2D tex2;            // ground_noise.h: r large, g medium, b hue, a relief
 uniform PREC vec4 fog_color;
-// x: world units across the map, y: metres per world unit,
-// z: 1 low, 2 high, w: mid detail strength
+// x: world units across the map, y: metres per world unit, z: 1 low, 2 high
 uniform PREC vec4 gd_params;
-// xyz: towards the sun in the map frame (x east, y south, z up), w: strength 0..1
+// xyz: towards the sun in the map frame (x east, y south, z up)
 uniform PREC vec4 gd_sun;
 
 const PREC float SQRT3 = 1.7320508;
 const PREC float MID_REPEATS_PER_METRE = 1.0 / 6.0;
+// half the strength the mockups showed: the user's choice (GROUND-DETAIL.md)
+const PREC float MID_STRENGTH = 0.5;
 
 // Hex tiling (Mikkelsen 2022, as the remaster's terrain_hex_tiling): three
 // copies of the texture on a triangle grid, each shifted and turned at
@@ -54,8 +55,9 @@ PREC vec3 hexTiled(PREC vec2 uv)
     for (int i = 0; i < 3; ++i)
     {
         PREC vec2 r = gd_hash22(vs[i]);
-        PREC float a = r.x * 6.2831853;
-        PREC mat2 rot = mat2(cos(a), sin(a), -sin(a), cos(a));
+        // a turn from the hash without sin and cos: a direction, normalised
+        PREC vec2 cs = normalize(r * 2.0 - 1.0 + vec2(1e-3, 0.0));
+        PREC mat2 rot = mat2(cs.x, cs.y, -cs.y, cs.x);
         PREC vec2 q = rot * uv + r * 17.0;
         sum += w[i] * textureGrad(tex1, q, rot * dx, rot * dy).rgb;
     }
@@ -88,7 +90,7 @@ void main(void)
     PREC vec3 d = hexTiled(uv) / mean;
     if (gd_params.z > 1.5)
         d = 0.5 * (d + hexTiled(uv * 0.23 + vec2(0.37, 0.71)) / mean);
-    k *= mix(vec3(1.0), d, gd_params.w);
+    k *= mix(vec3(1.0), d, MID_STRENGTH);
 
     if (gd_params.z > 1.5)
     {
@@ -108,7 +110,7 @@ void main(void)
         }
     }
 
-    PREC vec3 o = mix(vec3(0.5), 0.5 * k, gd_sun.w);
+    PREC vec3 o = 0.5 * k;
     if (fog_color.x > 0.0 || fog_color.y > 0.0 || fog_color.z > 0.0 || fog_color.w > 0.0)
         o = mix(vec3(0.5), o, FogValue);
     FragColor = vec4(clamp(o, 0.0, 1.0), 1.0);

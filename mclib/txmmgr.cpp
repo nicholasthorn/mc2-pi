@@ -1109,39 +1109,24 @@ void MC_TextureManager::renderHardwareNodes (DWORD mustHave, DWORD mustNotHave)
 }
 
 //----------------------------------------------------------------------
-// The ground materials, over the colour map (quad.cpp queues them in place of
-// the detail texture): one node, the weights, with the materials on the
-// second unit. Modulate 2x keeps the colour map's colour and light.
-void MC_TextureManager::renderTerrainSplat (void)
+// A pass over the colour map (quad.cpp queues it in place of the detail
+// texture, on a node flagged MC2_ISSPLAT): the node's triangles with two
+// textures, Modulate 2x, so 0.5 keeps the colour map's colour and light. The
+// node is emptied whether it was drawn or not: quad.cpp queues it again for
+// the next eye or frame.
+void MC_TextureManager::renderOverPass (DWORD nodeId, DWORD multitexture, DWORD tex1, DWORD tex2, DWORD address)
 {
-	if (!Terrain::terrainTextures2)
-		return;
-	const TerrainSplat &splat = Terrain::terrainTextures2->getSplat();
-	if (!splat.on())
-		return;
-
-	//quad.cpp queues every splat triangle on the weights' one node
-	MC_VertexArrayNode *node = masterTextureNodes[splat.weights].vertexData;
+	MC_VertexArrayNode *node = masterTextureNodes[nodeId].vertexData;
 	if (!node || !node->vertices)
 		return;
 	const DWORD totalVertices = node->currentVertex - node->vertices;
 	if (totalVertices)
 	{
-		HGOSRENDERMATERIAL mat = gos_getRenderMaterial("gos_terrain_splat");
-		if (mat)
-		{
-			//z: each quarter's inset against bleeding (a few texels of a 1024 to
-			// 4096 square), w: the span left inside it
-			const float inset = 1.0f / 512.0f;
-			const float params[4] = { splat.tiling, splat.strength, inset, 0.5f - 2.0f * inset };
-			gos_SetRenderMaterialParameterFloat4(mat, "splat_params", params);
-		}
-
 		gos_SetRenderState( gos_State_AlphaMode, gos_Alpha_Modulate2X);
-		gos_SetRenderState( gos_State_TextureAddress, gos_TextureClamp );
-		gos_SetRenderState( gos_State_Multitexture, gos_Multitexture_TerrainSplat);
-		gos_SetRenderState( gos_State_Texture, masterTextureNodes[splat.weights].get_gosTextureHandle());
-		gos_SetRenderState( gos_State_Texture2, masterTextureNodes[splat.layers].get_gosTextureHandle());
+		gos_SetRenderState( gos_State_TextureAddress, address );
+		gos_SetRenderState( gos_State_Multitexture, multitexture);
+		gos_SetRenderState( gos_State_Texture, tex1);
+		gos_SetRenderState( gos_State_Texture2, tex2);
 
 		//In batches, as the other lists are sent down.
 		for (DWORD done = 0; done < totalVertices; done += MAX_SENDDOWN)
@@ -1161,10 +1146,34 @@ void MC_TextureManager::renderTerrainSplat (void)
 }
 
 //----------------------------------------------------------------------
-// The ground detail pass (GROUND-DETAIL.md, layer b), where quad.cpp queued
-// it in place of the stock detail texture: the detail texture on the first
-// unit, a tiling noise texture (ground_noise.h) on the second, u and v the
-// place on the map. Modulate 2x over the colour map, as the splat.
+// The ground materials (TerrainSplat): one node, the weights, with the
+// materials on the second unit.
+void MC_TextureManager::renderTerrainSplat (void)
+{
+	if (!Terrain::terrainTextures2)
+		return;
+	const TerrainSplat &splat = Terrain::terrainTextures2->getSplat();
+	if (!splat.on())
+		return;
+
+	HGOSRENDERMATERIAL mat = gos_getRenderMaterial("gos_terrain_splat");
+	if (mat)
+	{
+		//z: each quarter's inset against bleeding (a few texels of a 1024 to
+		// 4096 square), w: the span left inside it
+		const float inset = 1.0f / 512.0f;
+		const float params[4] = { splat.tiling, splat.strength, inset, 0.5f - 2.0f * inset };
+		gos_SetRenderMaterialParameterFloat4(mat, "splat_params", params);
+	}
+
+	renderOverPass(splat.weights, gos_Multitexture_TerrainSplat, masterTextureNodes[splat.weights].get_gosTextureHandle(),
+				   masterTextureNodes[splat.layers].get_gosTextureHandle(), gos_TextureClamp);
+}
+
+//----------------------------------------------------------------------
+// The ground detail pass (GROUND-DETAIL.md, layer b), on maps with no splat:
+// the colour map's detail texture on the first unit, a tiling noise texture
+// (ground_noise.h) on the second, u and v the place on the map.
 static DWORD groundNoiseTexture = 0;
 extern float worldUnitsPerMeter;	// mission.cpp
 
@@ -1173,58 +1182,37 @@ void releaseGroundDetail()
 	if (groundNoiseTexture)
 		gos_DestroyTexture(groundNoiseTexture);
 	groundNoiseTexture = 0;
-	groundDetailNode = 0xffffffff;
 }
 
 void MC_TextureManager::renderGroundDetail (void)
 {
-	const DWORD nodeId = groundDetailNode;
+	const int level = mc2::render_options::current().groundDetail;
+	if (level <= 0 || !Terrain::terrainTextures2 || Terrain::terrainTextures2->getSplat().on() || !eye)
+		return;
+	const DWORD nodeId = Terrain::terrainTextures2->getDetailHandle();
 	if (nodeId == 0xffffffff)
 		return;
-	MC_VertexArrayNode *node = masterTextureNodes[nodeId].vertexData;
-	if (!node || !node->vertices)
-		return;
-	const DWORD totalVertices = node->currentVertex - node->vertices;
-	HGOSRENDERMATERIAL mat = gos_getRenderMaterial("gos_ground_detail");
-	if (totalVertices && mat && eye)
-	{
-		if (!groundNoiseTexture)
-		{
-			std::vector<uint8_t> file = ground_noise::tga();
-			groundNoiseTexture = gos_NewTextureFromMemory(gos_Texture_Alpha, "ground_noise.tga", file.data(),
-														  static_cast<DWORD>(file.size()));
-		}
 
-		const int level = mc2::render_options::current().groundDetail;
-		// x: world units across the map, y: metres per world unit, z: the level,
-		// w: the mid detail's strength (half what the mockups showed, the user's choice)
-		const float params[4] = { Terrain::worldUnitsMapSide, 1.0f / worldUnitsPerMeter, static_cast<float>(level), 0.5f };
-		// towards the sun in the shader's map frame (v runs south), full strength
+	HGOSRENDERMATERIAL mat = gos_getRenderMaterial("gos_ground_detail");
+	if (mat)
+	{
+		// x: world units across the map, y: metres per world unit, z: the level
+		const float params[4] = { Terrain::worldUnitsMapSide, 1.0f / worldUnitsPerMeter, static_cast<float>(level), 0.0f };
+		// towards the sun in the shader's map frame (v runs south)
 		const glm::vec3 sun = eye->lightDirection;
-		const float sunParam[4] = { sun.x, -sun.y, sun.z, 1.0f };
+		const float sunParam[4] = { sun.x, -sun.y, sun.z, 0.0f };
 		gos_SetRenderMaterialParameterFloat4(mat, "gd_params", params);
 		gos_SetRenderMaterialParameterFloat4(mat, "gd_sun", sunParam);
-
-		gos_SetRenderState( gos_State_AlphaMode, gos_Alpha_Modulate2X);
-		gos_SetRenderState( gos_State_TextureAddress, gos_TextureWrap );
-		gos_SetRenderState( gos_State_Multitexture, gos_Multitexture_GroundDetail);
-		gos_SetRenderState( gos_State_Texture, masterTextureNodes[nodeId].get_gosTextureHandle());
-		gos_SetRenderState( gos_State_Texture2, groundNoiseTexture);
-
-		for (DWORD done = 0; done < totalVertices; done += MAX_SENDDOWN)
-		{
-			const DWORD n = (totalVertices - done < MAX_SENDDOWN) ? totalVertices - done : MAX_SENDDOWN;
-			gos_RenderIndexedArray( node->vertices + done, n, indexArray, n );
-		}
-
-		gos_SetRenderState( gos_State_Multitexture, gos_Multitexture_None);
-		gos_SetRenderState( gos_State_Texture2, 0);
-		gos_SetRenderState( gos_State_TextureAddress, gos_TextureClamp );
-		gos_SetRenderState( gos_State_AlphaMode, gos_Alpha_AlphaInvAlpha);
+	}
+	if (!groundNoiseTexture)
+	{
+		std::vector<uint8_t> file = ground_noise::tga();
+		groundNoiseTexture = gos_NewTextureFromMemory(gos_Texture_Alpha, "ground_noise.tga", file.data(),
+													  static_cast<DWORD>(file.size()));
 	}
 
-	//drawn once: quad.cpp queues the triangles again for the next eye or frame
-	node->currentVertex = node->vertices;
+	renderOverPass(nodeId, gos_Multitexture_GroundDetail, masterTextureNodes[nodeId].get_gosTextureHandle(),
+				   groundNoiseTexture, gos_TextureWrap);
 }
 
 //----------------------------------------------------------------------
