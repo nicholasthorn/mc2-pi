@@ -8,7 +8,8 @@
 #include <include/grade.hglsl>
 
 // x: the shape's alpha (it fades); y: 1 for a HUD element (the compass), at full
-// light and out of the fog, as the CPU path draws it
+// light and out of the fog, as the CPU path draws it; z: the VR sky ring; w: the
+// valley fog at the object (mclib/valleyfog.h), in the fog colour
 uniform PREC vec4 mesh_params_;
 
 in PREC vec3 Normal;
@@ -59,6 +60,7 @@ void main(void)
     {
         c.xyz = c.xyz * lighting;
         c.xyz = apply_fog(c.xyz, WorldPos.xyz, g_scene.cameraPos.xyz);
+        c.xyz = mix(c.xyz, g_scene.fogColor.rgb, mesh_params_.w);
         if(mesh_params_.z > 0.0)
         {
             PREC float sky_fade = max(smoothstep(SKY_TOP_FADE_START, SKY_TOP, ModelHeight),

@@ -88,8 +88,8 @@ const std::array<Def, 15>& defs()
                   false),
         boolDef("SkyDome", S::Effects, "Sky dome", "Fills the sky above and below the backdrop, seen in a headset or a low camera, with colours from the mission's own sky.", &Options::skyDome,
                 true),
-        choiceDef("ValleyFog", S::Effects, "Valley fog", "Low-lying fog on the missions that have it.", kValleyFog,
-                  &Options::valleyFog, false),
+        choiceDef("ValleyFog", S::Effects, "Valley fog", "Fog banks lying in the low ground, on the missions that have them (stock: mc2_03).",
+                  kValleyFog, &Options::valleyFog, true),
     };
     return t;
 }

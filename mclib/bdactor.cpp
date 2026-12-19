@@ -63,6 +63,7 @@
 
 #include "../code/unitdesg.h" /* just for definition of MIN_TERRAIN_PART_ID and MAX_MAP_CELL_WIDTH */
 #include "math/mc2_xform.h"
+#include "valleyfog.h"
 //******************************************************************************************
 extern float	worldUnitsPerMeter;
 extern bool 	drawTerrainGrid;
@@ -2045,7 +2046,7 @@ long BldgAppearance::update (bool animate)
 		eye->setLightIntensity(0,1.0);
 
 		if (useFog)
-			bldgShape->SetFogRGB(fogRGB);
+			bldgShape->SetFogRGB(valleyfog::frgb(fogRGB, position.x, position.y, position.z));
 		else
 			bldgShape->SetFogRGB(0xffffffff);
 	
@@ -4144,7 +4145,7 @@ long TreeAppearance::update (bool animate)
 	}
 
 	if (useFog)
-		treeShape->SetFogRGB(fogRGB);
+		treeShape->SetFogRGB(valleyfog::frgb(fogRGB, position.x, position.y, position.z));
 	else
 		treeShape->SetFogRGB(0xffffffff);
 

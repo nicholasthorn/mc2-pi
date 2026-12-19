@@ -35,6 +35,8 @@
 #ifndef TXMMGR_H
 #include"txmmgr.h"
 #endif
+
+#include "valleyfog.h"
 //---------------------------------------------------------------------
 // Static Globals
 CraterManagerPtr craterManager = NULL;
@@ -422,6 +424,7 @@ void CraterManager::render (void)
 						fogRGB = (fogValue << 24) + (specR << 16) + (specG << 8) + (specB);
 					}
 				}
+				fogRGB = valleyfog::frgb(fogRGB, currCrater->position[0].x, currCrater->position[0].y, currCrater->position[0].z);
    
 				if (drawOldWay)
 				{

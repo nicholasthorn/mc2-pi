@@ -19,6 +19,8 @@ set(SOURCES ${SOURCES}
     gltf_mesh.cpp
     ground_bake.cpp
     sky_dome.cpp
+    valley_fog.cpp
+    valleyfog.cpp
     json_value.cpp
     model_override_shape.cpp
     model_overrides.cpp
@@ -103,7 +105,10 @@ if(MC2_STRICT_WARNINGS)
     set_source_files_properties(cooked_texture.cpp mc2xart.cpp PROPERTIES COMPILE_OPTIONS "${MC2_STRICT_WARNINGS};-Wno-unknown-pragmas")
     # model_override_shape.cpp keeps the global flags: it builds the engine's
     # shapes, and the strict set fails on tgl.h and msl.h
-    set_source_files_properties(gltf_mesh.cpp ground_bake.cpp sky_dome.cpp json_value.cpp model_overrides.cpp PROPERTIES COMPILE_OPTIONS "${MC2_STRICT_WARNINGS}")
+    set_source_files_properties(gltf_mesh.cpp ground_bake.cpp sky_dome.cpp valley_fog.cpp json_value.cpp model_overrides.cpp PROPERTIES COMPILE_OPTIONS "${MC2_STRICT_WARNINGS}")
+    # valleyfog.cpp keeps the global flags too: it reads the terrain and the
+    # camera, and their headers (tgl.h, stuff/) fail the strict set; its math
+    # is valley_fog.cpp, which has it
 endif()
 
 # cat MCLib.vcproj | grep ".cpp" | perl -pe 's/.+\"(\w+\.cpp)\".+/\1/g' >> CMakeLists.txt
