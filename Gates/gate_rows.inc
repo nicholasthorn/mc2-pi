@@ -37,6 +37,8 @@ L(Exact1, "MC2_SHADER_HOT_RELOAD", Bool, false, "gameos", "", "Exactly 1: reload
 G("MC2_SHOT_DEPTH", Bool, false, "gameos", "", "-bench screenshots also save the depth buffer (gameosmain.cpp).", verified),
 G("MC2_SHOT_FRAME", String, "", "gameos", "", "-bench: gameplay frames to screenshot, a list (gameosmain.cpp).", verified),
 P("MC2_SIM_SPEED", Float, 1.0, "code", "", "Game speed a mission starts at, 0.25 to 4 (clamped); multiplayer is always 1 (mission.cpp, SIM-TICK.md). The remaster's name.", clampRange(0.25, 4.0) | verified),
+G("MC2_STALL_SECONDS", String, "", "gameos", "", "Seconds the main loop may stop before the watchdog logs a stall and where (Windows: a minidump); 0 off, default 20 (gos_logfile.cpp, STALL-DUMP.md).", verified),
+P("MC2_STALL_TEST", Int, 0, "gameos", "", "Tests the stall watchdog: the main loop sleeps this many seconds once, at its 300th pass (gameosmain.cpp).", verified),
 G("MC2_STOP_EXITS", Bool, true, "gameos", "", "=0: STOP and Assert log and carry on instead of ending the game (gameos_debugging.cpp).", verified),
 G("MC2_TABLE_PLACE", String, "", "vr", "", "VR/AR tabletop: where the table goes (table_anchor::settingsFrom).", verified),
 G("MC2_TABLE_SCALE", String, "", "vr", "", "VR/AR tabletop: the battle's scale, 1:N (table_anchor::settingsFrom).", verified),

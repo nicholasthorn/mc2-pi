@@ -548,6 +548,7 @@ float BldgAppearance::getWeaponNodeRecycle (long node)
 //-----------------------------------------------------------------------------
 void BldgAppearance::init (AppearanceTypePtr tree, GameObjectPtr obj)
 {
+	MC_TextureManager::ClassScope textureClass(gosHint_ClassProps);	// for the filtering options
 	Appearance::init(tree,obj);
 	appearType = (BldgAppearanceType *)tree;
 
@@ -759,6 +760,7 @@ void BldgAppearance::init (AppearanceTypePtr tree, GameObjectPtr obj)
 //-----------------------------------------------------------------------------
 void BldgAppearance::setObjStatus (long oStatus)
 {
+	MC_TextureManager::ClassScope textureClass(gosHint_ClassProps);	// for the filtering options
 	if (status != oStatus)
 	{
 		if ((oStatus == OBJECT_STATUS_DESTROYED) || (oStatus == OBJECT_STATUS_DISABLED))
@@ -1099,6 +1101,7 @@ bool BldgAppearance::isMouseOver (float px, float py)
 //-----------------------------------------------------------------------------
 bool BldgAppearance::recalcBounds (void)
 {
+	MC_TextureManager::ClassScope textureClass(gosHint_ClassProps);	// for the filtering options
 	Stuff::Vector4D tempPos;
 	inView = false;
 
@@ -3244,6 +3247,7 @@ void TreeAppearanceType::destroy (void)
 // class TreeAppearance
 void TreeAppearance::init (AppearanceTypePtr tree, GameObjectPtr obj)
 {
+	MC_TextureManager::ClassScope textureClass(gosHint_ClassProps);	// for the filtering options
 	Appearance::init(tree,obj);
 	appearType = (TreeAppearanceType *)tree;
 
@@ -3418,6 +3422,7 @@ void TreeAppearance::init (AppearanceTypePtr tree, GameObjectPtr obj)
 //-----------------------------------------------------------------------------
 void TreeAppearance::setObjStatus (long oStatus)
 {
+	MC_TextureManager::ClassScope textureClass(gosHint_ClassProps);	// for the filtering options
 	if (status != oStatus)
 	{
 		if ((oStatus == OBJECT_STATUS_DESTROYED) || (oStatus == OBJECT_STATUS_DISABLED))
@@ -3604,6 +3609,7 @@ bool TreeAppearance::isMouseOver (float px, float py)
 //-----------------------------------------------------------------------------
 bool TreeAppearance::recalcBounds (void)
 {
+	MC_TextureManager::ClassScope textureClass(gosHint_ClassProps);	// for the filtering options
 	Stuff::Vector4D tempPos;
 	inView = false;
 	

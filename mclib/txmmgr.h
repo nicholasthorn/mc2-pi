@@ -409,6 +409,19 @@ class MC_TextureManager
 		// be returned. Used for Mech Coloration possibly, damage states, etc.
 		DWORD loadTexture (const char *textureFullPathName, gos_TextureFormat key, DWORD hints, DWORD uniqueInstance = 0x0, DWORD nFlush = 0x0);
 
+		// While one lives, the textures loadTexture loads without a class of their
+		// own get this one (gosHint_ClassTerrain, ...), which picks their filtering
+		// (TexAniso*, render_options.h). Set where terrain, props and units load theirs.
+		struct ClassScope
+		{
+			explicit ClassScope (DWORD hintClass) : previous(loadClass) { loadClass = hintClass; }
+			~ClassScope (void) { loadClass = previous; }
+			ClassScope (const ClassScope&) = delete;
+			ClassScope& operator= (const ClassScope&) = delete;
+			DWORD previous;
+		};
+		static DWORD loadClass;
+
 		long saveTexture (DWORD textureIndex, const char *textureFullPathName);
 
 		//-----------------------------------------------------------------------------

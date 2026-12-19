@@ -1,6 +1,8 @@
 //#version 300 es
 #define PREC highp
 
+#include <include/grade.hglsl>
+
 in PREC vec4 Color;
 in PREC float FogValue;
 in PREC vec2 Texcoord;
@@ -14,15 +16,17 @@ uniform sampler2D tex2;
 uniform sampler2D tex3;
 
 uniform PREC vec4 fog_color;
+// TexMipBias for a ground, prop or unit texture with mipmaps, else 0
+uniform PREC float mip_bias;
 
 void main(void)
 {
     PREC vec4 c = Color;
 #ifdef ENABLE_TEXTURE1
-    c *= texture(tex1, Texcoord);
+    c *= texture(tex1, Texcoord, mip_bias);
 #endif
 	if(fog_color.x>0.0 || fog_color.y>0.0 || fog_color.z>0.0 || fog_color.w>0.0)
     	c.rgb = mix(fog_color.rgb, c.rgb, FogValue);
-    FragColor = c;
+    FragColor = vec4(grade(c.rgb), c.a);
 }
 

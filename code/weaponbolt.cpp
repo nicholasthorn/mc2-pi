@@ -2737,8 +2737,9 @@ void WeaponBolt::finishNow (void)
 		{
 			//Create the explosion here.  HIT or MISS, its the same one!!
 			// Damage is done by explosion NOT by hit!
+			// a bolt restored from some saves has no target position (remaster 7b1a975aa)
 			ObjectManager->createExplosion(((WeaponBoltTypePtr)getObjectType())->hitEffectObjNum,
-											NULL,*targetPosition,
+											NULL,targetPosition ? *targetPosition : position,
 											((WeaponBoltTypePtr)getObjectType())->areaEffectDmg,
 											((WeaponBoltTypePtr)getObjectType())->areaEffectRad);
 		}

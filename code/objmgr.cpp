@@ -1017,7 +1017,8 @@ void GameObjectManager::loadTerrainObjects (PacketFile* terrainFile,
 		if ((turrets[i]->parentId != 0xffffffff) && (turrets[i]->parentId != 0)) 
 		{
 			BuildingPtr controlBuilding = (BuildingPtr)ObjectManager->findByCellPosition((turrets[i]->parentId>>16),(turrets[i]->parentId & 0x0000ffff), BUILDING);
-			if (controlBuilding && !controlBuilding->getFlag(OBJECT_FLAG_CONTROLBUILDING)) 
+			// turretControls holds MAX_TURRET_CONTROLS (remaster 40df6299e)
+			if (controlBuilding && !controlBuilding->getFlag(OBJECT_FLAG_CONTROLBUILDING) && (numTurretControls < MAX_TURRET_CONTROLS)) 
 			{
 				controlBuilding->setFlag(OBJECT_FLAG_CAPTURABLE, true);
 				controlBuilding->setFlag(OBJECT_FLAG_CONTROLBUILDING, true);
@@ -3753,7 +3754,8 @@ long GameObjectManager::Load (PacketFilePtr file, long packetNum)
 		if ((turrets[i]->parentId != 0xffffffff) && (turrets[i]->parentId != 0)) 
 		{
 			BuildingPtr controlBuilding = (BuildingPtr)ObjectManager->findByCellPosition((turrets[i]->parentId>>16),(turrets[i]->parentId & 0x0000ffff), BUILDING);
-			if (controlBuilding && !controlBuilding->getFlag(OBJECT_FLAG_CONTROLBUILDING)) 
+			// turretControls holds MAX_TURRET_CONTROLS (remaster 40df6299e)
+			if (controlBuilding && !controlBuilding->getFlag(OBJECT_FLAG_CONTROLBUILDING) && (numTurretControls < MAX_TURRET_CONTROLS)) 
 			{
 				controlBuilding->setFlag(OBJECT_FLAG_CAPTURABLE, true);
 				controlBuilding->setFlag(OBJECT_FLAG_CONTROLBUILDING, true);

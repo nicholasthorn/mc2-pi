@@ -201,6 +201,8 @@ void Team::buildRoster (void) {
 
 MoverPtr Team::getMover (long index) {
 
+	if ((index < 0) || (index >= rosterSize))	// ABL passes the index (remaster e71cbad67)
+		return(NULL);
 	if (roster[index] > 0)
 		return((MoverPtr)ObjectManager->getByWatchID(roster[index]));
 	return(NULL);
@@ -226,6 +228,8 @@ void Team::addToRoster (MoverPtr mover) {
 
 void Team::removeFromRoster (MoverPtr mover) {
 
+	if (!mover)
+		return;
 	for (long i = 0; i < rosterSize; i++)
 		if (roster[i] == mover->getWatchID()) {
 			roster[i] = roster[--rosterSize];

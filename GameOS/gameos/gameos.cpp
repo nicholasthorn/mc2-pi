@@ -250,8 +250,9 @@ bool __stdcall gos_IsAutomatedRun()
 }
 
 // here, not in gameosmain.cpp: the error box (gameos_debugging.cpp) reads it,
-// and the data tools link that file without the game's main loop
-static bool g_in_background = false;
+// and the data tools link that file without the game's main loop. Atomic: the
+// stall watchdog's thread reads it (gos_logfile.cpp)
+static std::atomic<bool> g_in_background{false};
 
 void gos_SetInBackground(bool background)
 {

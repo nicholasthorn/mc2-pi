@@ -45,6 +45,9 @@
 #define mis_PLAYER_WIN_SMALL 			4
 #define mis_PLAYER_WIN_BIG	 			5
 
+// the drop zone positions Mission::init may fill (Logistics::start's array)
+#define MAX_DROP_ZONE_POSITIONS			255
+
 extern unsigned long scenarioResult;
 
 //----------------------------------------------------------------------------------

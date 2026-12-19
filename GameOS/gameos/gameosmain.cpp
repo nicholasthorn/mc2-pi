@@ -881,6 +881,8 @@ int main(int argc, char** argv)
     }
     // on an automated run too: to stderr, and scripts/net_smoke.sh names the lines
     gos_LogFileCatchCrashes();
+    // a run that hangs says where, automated or not (STALL-DUMP.md)
+    gos_StallWatchStart();
     // the MC2_* switches this run sees, as [CONFIG v1] lines: those the
     // environment sets, then a summary (MC2_CONFIG_DUMP=all: every one)
     mc2::gate::dumpConfig(stderr);
@@ -952,7 +954,18 @@ int main(int argc, char** argv)
     if(mc2::gate::get<"MC2_OVERLAY_TEST">())
         gos_overlay::openTest();
 
+    // MC2_STALL_TEST=<seconds>: the loop sleeps that long once, to try the watchdog
+    const int stall_test_seconds = mc2::gate::get<"MC2_STALL_TEST">();
+    long passes = 0;
+
     while( !g_exit ) {
+
+        gos_StallWatchBeat();
+        if(stall_test_seconds > 0 && ++passes == 300) {
+            printf("[STALL] test: the main loop sleeps %d s\n", stall_test_seconds);
+            fflush(stdout);
+            SDL_Delay(static_cast<Uint32>(stall_test_seconds) * 1000u);
+        }
 
 		uint64_t start_tick = timing::gettickcount();
 
