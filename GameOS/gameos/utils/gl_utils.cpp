@@ -452,7 +452,7 @@ Texture createPBO(int w, int h, GLenum fmt, int el_size)
 }
 
 bool updateTextureRect(const Texture& t, int x, int y, int w, int h, const void* rgba) {
-    if(t.fmt_ != TF_RGBA8 || t.compressed || x < 0 || y < 0 || w <= 0 || h <= 0 || x + w > (int)t.w || y + h > (int)t.h)
+    if(t.fmt_ != TF_RGBA8 || t.compressed || x < 0 || y < 0 || w <= 0 || h <= 0 || x + w > static_cast<int>(t.w) || y + h > static_cast<int>(t.h))
         return false;
     glBindTexture(GL_TEXTURE_2D, t.id);
     glPixelStorei(GL_UNPACK_ALIGNMENT, 1);

@@ -1132,7 +1132,7 @@ static bool setGroundTerm (void)
 		eye->projectZSigned(point, screen);
 		if (screen.w == 0.0f)
 			return false;
-		image[i] = glm::dvec4(screen.x, screen.y, screen.z, 1.0) / double(screen.w);
+		image[i] = glm::dvec4(screen.x, screen.y, screen.z, 1.0) / static_cast<double>(screen.w);
 	}
 	glm::dmat4 project(0.0);
 	for (int i = 0; i < 3; i++)

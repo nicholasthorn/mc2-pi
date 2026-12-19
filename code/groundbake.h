@@ -9,6 +9,7 @@
 #pragma once
 
 #include <optional>
+#include <string_view>
 
 #include <math/glm_config.h>
 
@@ -18,7 +19,7 @@ namespace groundbake {
 
 // Bakes the term for the mission now loaded and turns it on. Logs
 // "[GROUNDBAKE] <mission> <ms>".
-void bake(const char* missionName);
+void bake(std::string_view missionName);
 
 // Once a frame: a baked caster that has changed (destroyed, fallen) loses its
 // baked shadow, the ground round it is baked again, and its own runtime shadow
