@@ -1148,7 +1148,7 @@ long Mission::update (void)
 	}
 	// units are drawn this far from the tick before last to the last, the
 	// part of a tick banked (the remaster's alpha): at most a tick behind
-	mc2::sim::drawReplaySetAlpha(static_cast<float>(simTickClock.alpha()));
+	mc2::sim::drawReplaySetAlpha(static_cast<float>(simTickClock.alpha()), due);
 
 	struct Host
 	{

@@ -994,6 +994,16 @@ the multiplayer battle. Nobody has seen the button or pressed the keys.
       0.25x; a trigger click and a held key (B for Ctrl) work on the map
       and on the interface panel; the panel's hover and menus respond, also
       with the mission paused; the speed button by ray.
+- [ ] **The rest between ticks (step 4)** on a 60 Hz or faster display
+      (GL) and in the headset, at 1x and 0.25x: legs, arms and torsos
+      move without 30 Hz steps (a mech turning its torso, a walk cycle at
+      0.25x); a tank's turret turns smoothly; shots in flight (PPC,
+      autocannon, missiles) travel smoothly and still start at the gun
+      and end at the hit; with the camera following a unit (double-click
+      its icon), the unit stays still on screen and the ground slides
+      smoothly, with no shake; a unit that jumps or dies is drawn right.
+      On the Quest, the frame time against step 3c's APK (every node now
+      blends each frame).
 
 ## Crash bundle (`future-features/CRASH-BUNDLE.md`, item 19)
 

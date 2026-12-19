@@ -4,7 +4,11 @@
 // update and replays it on a frame part with no tick.
 #pragma once
 
+#include "math/glm_config.h"
+
 #include <cstdint>
+
+class TG_MultiShape;
 
 namespace mc2::sim {
 
@@ -21,7 +25,13 @@ void drawReplayClear();
 
 // Drawing between ticks (draw_blend.h, SIM-TICK.md step 3b): shapes drawn
 // from now on are drawn at this alpha between the last two ticks; below 0,
-// at the last tick
-void drawReplaySetAlpha(float alpha);
+// at the last tick. ticksDue: the ticks the frame runs, after its camera
+// has followed its target (drawFollowShift)
+void drawReplaySetAlpha(float alpha, int ticksDue);
+// That alpha, for what is drawn between ticks outside a shape (shots)
+float drawReplayAlpha();
+// A camera following a shape, before the frame's ticks: the way from the
+// shape's last tick's place to where it will be drawn (shape space)
+glm::vec3 drawFollowShift(const TG_MultiShape* shape);
 
 } // namespace mc2::sim

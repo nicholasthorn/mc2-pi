@@ -57,6 +57,7 @@ extern unsigned long currentFloatHelp;
 
 struct _ScenarioMapCellInfo;
 struct _GameObjectFootPrint;
+class TG_MultiShape;
 
 //---------------------------------------------------------------------------
 // Class definitions
@@ -338,6 +339,17 @@ class Appearance
 		{
 		}
 		
+		// The shape it is drawn as, drawn between ticks (draw_blend.h); none
+		// for one drawn otherwise
+		virtual TG_MultiShape* drawnShape (void)
+		{
+			return nullptr;
+		}
+
+		// A camera following it (SIM-TICK.md step 4): the way from its
+		// place on the last tick to where it is drawn
+		glm::vec3 drawnShift (void);
+
 		virtual glm::vec3 getSmokeNodePosition (long nodeId)
 		{
 			glm::vec3 position;

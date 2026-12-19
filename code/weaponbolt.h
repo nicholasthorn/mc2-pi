@@ -201,6 +201,11 @@ class WeaponBolt : public GameObject
 			glm::vec3		laserVertices[4];
 			glm::vec3		laserSide[4];
 
+			// drawn between ticks: the head's place on the tick before the
+			// last, and the turn it was taken on (SIM-TICK.md step 4)
+			glm::vec3		drawPrevPosition{0.0f};
+			long			drawPrevTurn = -1;
+
 			TG_LightPtr			pointLight;
 			DWORD				lightId;
 			

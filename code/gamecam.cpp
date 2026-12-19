@@ -487,7 +487,12 @@ long GameCamera::update (void)
 		!targetObject->isMover() ||
 		(targetObject->isMover() && ((Mover *)targetObject)->conStat >= CONTACT_SENSOR_QUALITY_1) ))
 	{
-		setPosition(targetObject->getPosition(),false);
+		// where it is drawn between ticks, not its tick's place, so the
+		// view moves with it (SIM-TICK.md step 4)
+		glm::vec3 followAt = targetObject->getPosition();
+		if (targetObject->getAppearance())
+			followAt += targetObject->getAppearance()->drawnShift();
+		setPosition(followAt,false);
 	}
 	else
 	{
