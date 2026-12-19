@@ -42,11 +42,17 @@ glm::vec3 fromArgb(unsigned long c)
 }
 
 // the mission's sky; the dome is rebuilt when the fog colour changes (a day cycle)
+struct Corner {
+    glm::vec3 offset;   // from the eye, world axes
+    DWORD argb;         // as gos_vertex.frag reads it
+};
 struct Sky {
     glm::vec3 horizon{0.0f};
+    glm::vec3 zenith{0.0f};
     bool night = false;
     unsigned long fog = 0;
-    std::vector<mc2::sky_dome::Vertex> dome;
+    std::vector<Corner> dome;           // three a triangle
+    std::vector<gos_VERTEX> vertices;   // the dome projected for an eye
 };
 std::optional<Sky> g_sky;
 
@@ -55,7 +61,13 @@ void rebuild(Sky& sky, unsigned long fogColor)
     using namespace mc2::sky_dome;
     const glm::vec3 fog = fromArgb(fogColor);
     sky.fog = fogColor & 0xffffffu;
-    sky.dome = build(kSegments, kRings, sky.horizon, zenithFor(sky.horizon, fog, sky.night), fog);
+    sky.zenith = zenithFor(sky.horizon, fog, sky.night);
+    sky.dome.clear();
+    for (const mc2::sky_dome::Vertex& v : build(kSegments, kRings, sky.horizon, sky.zenith, fog))
+        // untextured, so gos_vertex.frag, which reads the colour bytes as they
+        // lie (the textured shaders swizzle .bgra): red in the low byte
+        sky.dome.push_back({v.dir * kRadius, toArgb(glm::vec3(v.colour.b, v.colour.g, v.colour.r))});
+    sky.vertices.resize(sky.dome.size());
 }
 
 // The mean colour of rows round v in a texture file, if it is a TGA we can read.
@@ -82,7 +94,7 @@ std::optional<glm::vec3> ringTop(GenericAppearance* sky)
     TG_TypeMultiShapePtr type = sky && sky->appearType ? sky->appearType->genShape : nullptr;
     if (!type) return std::nullopt;
     float top = -std::numeric_limits<float>::max();
-    type->forEachRestTriangle([&](glm::vec3 a, glm::vec3 b, glm::vec3 c) { top = std::max({top, a.y, b.y, c.y}); });
+    type->forEachRestTriangle([&](glm::vec3 a, glm::vec3 b, glm::vec3 c, const TG_TypeTriangle&) { top = std::max({top, a.y, b.y, c.y}); });
     struct Edge { double v = 0.0; int count = 0; };
     std::map<DWORD, Edge> edges;
     type->forEachRestTriangle([&](glm::vec3 a, glm::vec3 b, glm::vec3 c, const TG_TypeTriangle& t) {
@@ -125,7 +137,7 @@ void setSky(GenericAppearance* sky, long skyNumber, unsigned long fogColor)
     s.night = isNightSky(skyNumber);
     rebuild(s, fogColor);
     MC2_EVENT_NOVER_OUT(Render, "SKYDOME", "sky {} horizon {:06x}{} zenith {:06x}", skyNumber, toArgb(s.horizon) & 0xffffffu,
-                        edge ? "" : " (from the fog)", toArgb(zenithFor(s.horizon, fromArgb(fogColor), s.night)) & 0xffffffu);
+                        edge ? "" : " (from the fog)", toArgb(s.zenith) & 0xffffffu);
     g_sky = std::move(s);
 }
 
@@ -133,7 +145,6 @@ void draw()
 {
     if (!g_sky || !eye || !mc2::render_options::current().skyDome) return;
     if ((eye->fogColor & 0xffffffu) != g_sky->fog) rebuild(*g_sky, eye->fogColor);
-    const std::vector<mc2::sky_dome::Vertex>& dome = g_sky->dome;
 
     gos_SetRenderState(gos_State_AlphaMode, gos_Alpha_OneZero);
     gos_SetRenderState(gos_State_Specular, FALSE);
@@ -147,26 +158,22 @@ void draw()
     // round the eye: the camera's origin in world axes
     const glm::vec3 origin = eye->getCameraOrigin();
     const glm::vec3 centre(-origin.x, origin.z, origin.y);
-    gos_VERTEX tri[3];
-    for (size_t i = 0; i + 2 < dome.size(); i += 3) {
-        for (int k = 0; k < 3; k++) {
-            const mc2::sky_dome::Vertex& d = dome[i + static_cast<size_t>(k)];
-            glm::vec3 at = centre + d.dir * kRadius;
-            Stuff::Vector4D screen;
-            // signed w: the GPU clips what is behind the eye (as the VR terrain)
-            eye->projectZSigned(at, screen);
-            tri[k].x = screen.x;
-            tri[k].y = screen.y;
-            tri[k].z = screen.z;
-            tri[k].rhw = screen.w;
-            // untextured, so gos_vertex.frag, which reads the colour bytes as
-            // they lie (the textured shaders swizzle .bgra): red in the low byte
-            tri[k].argb = mc2::sky_dome::toArgb(glm::vec3(d.colour.b, d.colour.g, d.colour.r));
-            tri[k].frgb = 0xff000000;
-            tri[k].u = tri[k].v = 0.0f;
-        }
-        gos_DrawTriangles(tri, 3);
+    for (size_t i = 0; i < g_sky->dome.size(); i++) {
+        const Corner& c = g_sky->dome[i];
+        glm::vec3 at = centre + c.offset;
+        Stuff::Vector4D screen;
+        // signed w: the GPU clips what is behind the eye (as the VR terrain)
+        eye->projectZSigned(at, screen);
+        gos_VERTEX& v = g_sky->vertices[i];
+        v.x = screen.x;
+        v.y = screen.y;
+        v.z = screen.z;
+        v.rhw = screen.w;
+        v.argb = c.argb;
+        v.frgb = 0xff000000;
+        v.u = v.v = 0.0f;
     }
+    gos_DrawTriangles(g_sky->vertices.data(), static_cast<int>(g_sky->vertices.size()));
 
     gos_SetRenderState(gos_State_ZCompare, 1);
     gos_SetRenderState(gos_State_ZWrite, 1);

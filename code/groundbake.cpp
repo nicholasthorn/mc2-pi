@@ -166,7 +166,7 @@ gb::Rect castShadow(Bake& b, const Caster& c)
     const glm::vec2 slide = glm::vec2(b.toSun) / b.toSun.z;
     std::vector<glm::vec3> tris;
     glm::vec2 lo(1e30f), hi(-1e30f);
-    c.shape->forEachRestTriangle([&](const glm::vec3& sa, const glm::vec3& sb, const glm::vec3& sc) {
+    c.shape->forEachRestTriangle([&](const glm::vec3& sa, const glm::vec3& sb, const glm::vec3& sc, const TG_TypeTriangle&) {
         for (const glm::vec3* s : {&sa, &sb, &sc}) {
             const glm::vec3 p = toWorld(mc2::math::transformPoint(*s, m));
             const glm::vec2 onGround = glm::vec2(p) - slide * std::max(0.0f, p.z - groundZ);
@@ -193,7 +193,7 @@ gb::Rect castShadow(Bake& b, const Caster& c)
 void footprint(gb::Field& ao, const Caster& c)
 {
     glm::vec3 lo(1e30f), hi(-1e30f);
-    c.shape->forEachRestTriangle([&](const glm::vec3& a, const glm::vec3& b, const glm::vec3& d) {
+    c.shape->forEachRestTriangle([&](const glm::vec3& a, const glm::vec3& b, const glm::vec3& d, const TG_TypeTriangle&) {
         for (const glm::vec3* p : {&a, &b, &d}) {
             lo = glm::min(lo, *p);
             hi = glm::max(hi, *p);

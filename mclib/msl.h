@@ -32,8 +32,6 @@
 #include "platform_stdlib.h"
 #endif
 
-#include <type_traits>
-
 // ARM
 namespace Microsoft
 {
@@ -241,9 +239,9 @@ class TG_TypeMultiShape
 		}
 
 		// Every triangle of the shape in its rest pose, in shape space (node
-		// centre added back), for the ground bake: f(a, b, c), or f(a, b, c,
-		// triangle) for its UVs and texture (the sky dome). Skips the helper
-		// nodes the bounds skip (_PAB, LOS_, SpotLight).
+		// centre added back), with the triangle for its UVs and texture: f(a,
+		// b, c, triangle), for the ground bake and the sky dome. Skips the
+		// helper nodes the bounds skip (_PAB, LOS_, SpotLight).
 		template <class F> void forEachRestTriangle (F &&f) const
 		{
 			for (long i=0;i<numTG_TypeShapes;i++)
@@ -266,10 +264,7 @@ class TG_TypeMultiShape
 					const glm::vec3 a = shape->listOfTypeVertices[v[0]].position + centre;
 					const glm::vec3 b = shape->listOfTypeVertices[v[1]].position + centre;
 					const glm::vec3 c = shape->listOfTypeVertices[v[2]].position + centre;
-					if constexpr (std::is_invocable_v<F, glm::vec3, glm::vec3, glm::vec3, const TG_TypeTriangle &>)
-						f(a, b, c, shape->listOfTypeTriangles[t]);
-					else
-						f(a, b, c);
+					f(a, b, c, shape->listOfTypeTriangles[t]);
 				}
 			}
 		}
