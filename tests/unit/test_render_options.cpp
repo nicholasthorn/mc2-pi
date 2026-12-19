@@ -128,3 +128,22 @@ TEST_CASE("the scene grade: neutral changes nothing, a stop is 2^(1/2.2) of the 
 }
 
 }  // TEST_SUITE
+
+TEST_SUITE("RenderOptions") {
+
+TEST_CASE("lit particles: 70% toward the scene's light, never on glowing ones") {
+    ro::Options o;
+    o.vfxLitParticles = false;
+    const ro::Tint light{0.5f, 1.0f, 1.5f};
+    const ro::Tint off = ro::particleTint(o, light, false);
+    CHECK(off.r == 1.0f);
+    o.vfxLitParticles = true;
+    const ro::Tint lit = ro::particleTint(o, light, false);
+    CHECK(lit.r == doctest::Approx(0.65f));
+    CHECK(lit.g == doctest::Approx(1.0f));
+    CHECK(lit.b == doctest::Approx(1.35f));
+    const ro::Tint glow = ro::particleTint(o, light, true);
+    CHECK(glow.b == 1.0f);
+}
+
+}  // TEST_SUITE

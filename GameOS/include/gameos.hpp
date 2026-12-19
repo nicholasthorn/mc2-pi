@@ -2074,6 +2074,10 @@ void __stdcall gos_SetVSync( bool on );
 // Draws from now on are of the world (on) or the interface (off): ScreenBrightness
 // and ScreenGamma (render_options.h) apply to the world's only.
 void __stdcall gos_SetSceneDraws( bool on );
+// The effects (gosFX) about to be drawn, with the light that falls on the
+// scene: ambient plus half the sun, 0..1 a channel (may pass 1). Their smoke
+// and dust take it when VfxLitParticles is on; off after them.
+void __stdcall gos_SetEffectLight( bool on, float red, float green, float blue );
 bool __stdcall gos_VSyncForcedOff();
 // Phones and tablets: the game resolution of the screen's shape, which a
 // mission should run at; false elsewhere (and before the window exists).
@@ -2328,6 +2332,7 @@ enum gos_MutitextureModes
 	gos_Multitexture_BumpEnvMap=4,		// Tex0=base (u0,v0), Tex1=bump (u0,v0), Tex2=envmap (u1,v1)
 	gos_Multitexture_BumpDotMap=5,		// Tex0=base (u0,v0), Tex1=normalmap (u0,v0)
 	gos_Multitexture_TerrainSplat=6,	// Tex0=material weights (u0,v0 across the map), Tex1=four tiling materials, 2 x 2 (shader gos_terrain_splat)
+	gos_Multitexture_ProceduralBeam=7,	// a laser beam's ribbon drawn as a profile, no texture (shader gos_beam; ProceduralBeams)
 };
 
 

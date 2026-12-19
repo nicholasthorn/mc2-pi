@@ -187,7 +187,11 @@ void GameCamera::render (void)
 			gos_SetRenderState( gos_State_ShadeMode, gos_ShadeGouraud);
 		}
 
+		// VfxLitParticles: smoke and dust take the ambient light and half the sun
+		gos_SetEffectLight( true, (ambientRed + 0.5f * lightRed) / 255.0f,
+			(ambientGreen + 0.5f * lightGreen) / 255.0f, (ambientBlue + 0.5f * lightBlue) / 255.0f );
 		BenchStage("world_fx",theClipper->RenderNow());		//Draw the FX
+		gos_SetEffectLight( false, 1.0f, 1.0f, 1.0f );
 
 
 		if (useNonWeaponEffects)

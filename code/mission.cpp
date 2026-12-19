@@ -139,6 +139,7 @@
 #include "sim_tick_loop.h"
 #include "sim_speed.h"
 #include "draw_replay.h"
+#include "missilemodels.h"
 #include "utils/mc2log.h"
 #include <algorithm>
 #include <chrono>
@@ -3746,6 +3747,9 @@ void Mission::initTGLForMission()
 //----------------------------------------------------------------------------------
 void Mission::destroy (bool initLogistics)
 {
+	// MissileModels: the rockets' shapes and textures go with the mission's
+	missile_models::releaseAll();
+
 	// before anything goes: the worker reads it, and its radio messages need it
 	if (PathManager)
 		PathManager->finishWorker();
