@@ -1942,15 +1942,13 @@ void __stdcall gos_MarkGameplayStarted( const char* missionName );
 //
 float __stdcall gos_GetFixedFrameLength();
 //
-// The fixed simulation tick (planning/future-features/SIM-TICK.md): whether
-// the mission runs its simulation in 1/30 s ticks (in VR, and with a fixed
-// step: "-bench", "-deterministic"; flat play keeps one pass a frame for now),
-// and the real seconds this game step stands for, which the tick clock banks:
+// The fixed simulation tick (planning/future-features/SIM-TICK.md): a mission
+// runs its simulation in 1/30 s ticks; the real seconds this game step stands
+// for, which the tick clock banks:
 // the time since the last step, or with a fixed step 1/30 s on a flat screen
 // and the headset frames since the last step times the display period in VR.
 // gos_NoteSimTicks counts the ticks a step ran, for the bench CSV.
 //
-bool __stdcall gos_SimTickOn();
 double __stdcall gos_GetSimFrameSeconds();
 void __stdcall gos_NoteSimTicks( int ticks );
 //
@@ -2137,12 +2135,12 @@ int __stdcall gos_GetScreenKeyboard( gosScreenKey* panel, gosScreenKey* keys, in
 // that interface is a layer of its own, which can rest between game steps;
 // otherwise always true.
 bool __stdcall gos_VRHudDue();
-// Whether path-finding runs on its worker, between game steps: in VR, where
-// frames without a step leave it time. MC2_PATH_WORKER=0 or 1 overrides that, for
-// comparing and for testing on a desktop.
+// Whether path-finding runs on its worker, between ticks: in VR, where the
+// headset's frames without a tick leave it time. MC2_PATH_WORKER=0 or 1
+// overrides that, for comparing and for testing on a desktop.
 bool __stdcall gos_PathsOnWorker();
-// The worker is still at it: a frame due a game step only draws. The step comes a
-// frame or two later instead of holding that frame up.
+// The worker is still at it: a frame skips the game (which would wait for it)
+// and only draws, so the worker's time overlaps the frame's drawing.
 void __stdcall gos_SetGameStepHeldBack( bool heldBack );
 bool __stdcall gos_GameStepHeldBack();
 // This frame the interface is resting: nothing is to draw in the window.

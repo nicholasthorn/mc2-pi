@@ -3534,7 +3534,7 @@ bool __stdcall gos_PathsOnWorker()
 {
     if(mc2::gate::isSet<"MC2_PATH_WORKER">())
         return mc2::gate::get<"MC2_PATH_WORKER">();
-    return gos_xr::logicStep() > 0.0;
+    return gos_xr::active();
 }
 
 bool __stdcall gos_VRHudResting()

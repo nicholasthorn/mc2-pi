@@ -108,6 +108,7 @@
 #include "math/mc2_xform.h"
 #include"called_shot_floor.h"
 #include"game_rules.h"
+#include"game_speed.h"
 
 	static const char* terrainStr[NUM_TERRAIN_TYPES] = {
 			"Blue Water",	//MC_BLUEWATER_TYPE
@@ -360,7 +361,10 @@ MissionInterfaceManager::Command		MissionInterfaceManager::commands[MAX_COMMAND]
 		KEY_NUMPAD4,		mState_DONT,  mState_AIMED_ATTACK_LOS,		false,		&MissionInterfaceManager::aimLeftArm, 0, IDS_HOTKEY_AIM_LEFT_ARM,
 		KEY_NUMPAD6,		mState_DONT,  mState_AIMED_ATTACK_LOS,		false,		&MissionInterfaceManager::aimRightArm, 0, IDS_HOTKEY_AIM_RIGHT_ARM,
 		// every selected mech fires everything it has at once (ALPHA-STRIKE.md)
-		KEY_Q,				mState_GENERIC_ATTACK, mState_ATTACK_LOS,	true,	&MissionInterfaceManager::alphaStrike, 0, IDS_HOTKEY_ALPHA_STRIKE
+		KEY_Q,				mState_GENERIC_ATTACK, mState_ATTACK_LOS,	true,	&MissionInterfaceManager::alphaStrike, 0, IDS_HOTKEY_ALPHA_STRIKE,
+		// game speed, 0.25x to 4x (SIM-TICK.md step 2)
+		KEY_RBRACKET,		-1, -1,						true,		&MissionInterfaceManager::gameSpeedUp, 0, IDS_HOTKEY_SPEED_UP,
+		KEY_LBRACKET,		-1, -1,						true,		&MissionInterfaceManager::gameSpeedDown, 0, IDS_HOTKEY_SPEED_DOWN
 
 };
 
@@ -2485,6 +2489,19 @@ int MissionInterfaceManager::aimLeftArm()
 int MissionInterfaceManager::aimRightArm()
 {
 	return aimOneArm( MECH_BODY_LOCATION_RARM );
+}
+
+// game speed one step up or down, 0.25x to 4x, stopping at the ends
+int MissionInterfaceManager::gameSpeedUp()
+{
+	controlGui.setGameSpeed( mc2::sim::speedKeyStepFull( Mission::simSpeed(), false, MPlayer != NULL ) );
+	return 1;
+}
+
+int MissionInterfaceManager::gameSpeedDown()
+{
+	controlGui.setGameSpeed( mc2::sim::speedKeyStepFull( Mission::simSpeed(), true, MPlayer != NULL ) );
+	return 1;
 }
 
 // A called shot at one arm, as aimArm (which takes either) does it

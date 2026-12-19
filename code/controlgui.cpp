@@ -127,6 +127,9 @@ ControlGui::ControlGui()
 	formationData = 0;
 	formationMenuOpen = false;
 	formationKind = formation::kNone;
+	speedButtonArt = false;
+	speedButton.data = &speedButtonData;
+	speedButton.state = ControlButton::HIDDEN;
 	mc2xSupportButtons = 0;
 	mc2xSupportData = 0;
 	support2Tab = 0;
