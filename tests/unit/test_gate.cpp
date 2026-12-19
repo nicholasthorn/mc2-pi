@@ -419,7 +419,7 @@ TEST_CASE("MC2_VSYNC: only exactly 0 turns vsync off") {
 
 TEST_CASE("numeric rows: atoi/atof of the text when set, the old default when unset") {
     struct IntCase { const char* name; std::int32_t unset; };
-    for (const IntCase c : {IntCase{"MC2_XR_MSAA", 4}, IntCase{"MC2_XR_LOGIC_HZ", 30}, IntCase{"MC2_GATE_TRACE", 0},
+    for (const IntCase c : {IntCase{"MC2_XR_MSAA", 4}, IntCase{"MC2_GATE_TRACE", 0},
                             IntCase{"MC2_NET_RESULTS_FRAMES", 1}, IntCase{"MC2_FUZZ_REPLAY_MUTANTS", 150},
                             IntCase{"MC2_NET_LAG_MS", 0}, IntCase{"MC2_UISMOKE_HOLD", 0}, IntCase{"MC2_XR_SHOT", 0}}) {
         const gate::Row& r = row(c.name);

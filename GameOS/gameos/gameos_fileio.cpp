@@ -73,7 +73,7 @@ DWORD gosFileStream::Seek( int where, gosEnum_FileSeekType seek_type)
 {
     gosASSERT(m_hFile);
     if (!m_hFile)
-        return (DWORD)-1;
+        return static_cast<DWORD>(-1);
     int whence = 0;
     switch(seek_type) {
         case FROMSTART:

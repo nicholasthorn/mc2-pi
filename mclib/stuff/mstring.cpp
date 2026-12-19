@@ -468,7 +468,7 @@ MemoryStream&
 	// stream (0xFFFFFFFF wrapped the + 1 to nothing; remaster 1d850c507)
 	if (string_length > 0 && string_length < stream->GetBytesRemaining())
 	{
-		char *ptr = new char[(size_t)string_length + 1];
+		char *ptr = new char[static_cast<size_t>(string_length) + 1];
 		Register_Pointer(ptr);
 		stream->ReadBytes(ptr, string_length + 1);
 		ptr[string_length] = 0;

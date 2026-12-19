@@ -75,8 +75,8 @@ const float kBeamWidth = 0.006f;
 const float kBeamLength = 1.5f;
 const float kDotSize = 0.025f;
 
-// How long after a mission's last game step its command keys still go through:
-// long enough for the 30 Hz step and a slow frame, at 72 frames a second.
+// How long after a mission last took orders its command keys still go through:
+// long enough for a few slow frames, at 72 frames a second.
 const int kOrdersFrames = 20;
 
 // the controllers' buttons that are not per hand
@@ -1164,7 +1164,7 @@ bool copyFrame(int width, int height)
     release(g.quad);
     g.quadHasImage = true;
     // the panel takes the size of the screen in its image, not of a screen
-    // switched to since (the image rests between game steps)
+    // switched to since (the image rests between changes)
     g.quadLayoutWidth = (int)Environment.screenWidth;
     g.quadLayoutHeight = (int)Environment.screenHeight;
     g.hudChanged = false;
@@ -1684,11 +1684,11 @@ bool present(int width, int height)
     return true;
 }
 
-void hudFrame(bool gameStepped)
+void hudFrame(bool due)
 {
-    g.hudChanged = g.hudChanged || gameStepped;
+    g.hudChanged = g.hudChanged || due;
     const bool rest = vr_hud::rests({g.hudRestAllowed, g.useEyes, g.hudEveryFrame, g.quadHasImage,
-                                     g.hudChanged, gameStepped, g.framesSinceHud});
+                                     g.hudChanged, due, g.framesSinceHud});
     g.hudRestAllowed = false;
     g.hudIsDue = !rest;
     if(g.hudIsDue)
@@ -1774,14 +1774,6 @@ float tableScale()
 bool active()
 {
     return g.session != XR_NULL_HANDLE;
-}
-
-double logicStep()
-{
-    if(g.session == XR_NULL_HANDLE)
-        return 0.0;
-    static const int hz = mc2::gate::get<"MC2_XR_LOGIC_HZ">();
-    return hz > 0 ? 1.0 / hz : 0.0;
 }
 
 double displayPeriod()

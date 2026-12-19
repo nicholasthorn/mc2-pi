@@ -35,6 +35,7 @@
 #include<string_view>
 #include<span>
 #include<gameos.hpp>
+#include"draw_replay.h"
 //----------------------------------------------------------------------
 enum MC_TextureKey
 {
@@ -646,6 +647,11 @@ class MC_TextureManager
 
 		void addTriangle (DWORD nodeId, DWORD flags)
 		{
+			// a count made outside a shape transform (an icon, a bolt, a
+			// crater) is drawn again on a frame with no tick (draw_replay.h)
+			if (mc2::sim::drawReplayCounting)
+				mc2::sim::drawReplayNoteTriangle(nodeId, flags);
+
 			if ((nodeId < MC_MAXTEXTURES) && (nextAvailableVertexNode < MC_MAXTEXTURES))
 			{
 				if (!masterTextureNodes[nodeId].vertexData)
