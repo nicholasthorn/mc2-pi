@@ -1044,6 +1044,23 @@ Run under Xvfb on Linux only: a clean end, `kill -9` and `kill -SEGV`.
 - [ ] Unlimited (the default): the mech lab works as before, and a stock
       campaign save has no `[WeaponSupply]` block.
 
+## Baked ground shadows and AO (`future-features/GRAPHICS-TERRAIN.md`, PR 2)
+
+- [ ] Pi 4/400, GLES: the `[GROUNDBAKE] <mission> <ms>` line in the log for
+      mc2_01, mc2_03, mc2_17 and mc2_19. Over 2000 ms on a stock map means
+      the cache or a worker thread is needed.
+- [ ] Quest 2, mc2_03 and mc2_01, both eyes: building and tree shadows sit
+      under their objects in each eye (the unprojection is set per eye), and
+      do not swim when the head turns.
+- [ ] Quest 2 and Pi: frame time of `-bench` mc2_19 before and after; with
+      the bake on, static objects draw no projected shadow, so it should not
+      rise.
+- [ ] Desktop, a display: Shadows off in the options hides the baked
+      shadows too, at once; a building destroyed in mc2_01 loses its baked
+      shadow within a second.
+- [ ] Desktop: buildings drawn with an HD model keep the runtime shadow and
+      get no baked one twice over.
+
 ## Stall dump (`future-features/STALL-DUMP.md`)
 
 Run under Xvfb on Linux only (GL and GLES): `MC2_STALL_TEST` stalling the

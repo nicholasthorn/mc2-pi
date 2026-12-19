@@ -17,6 +17,7 @@ set(SOURCES ${SOURCES}
     paths.cpp
     cooked_texture.cpp
     gltf_mesh.cpp
+    ground_bake.cpp
     json_value.cpp
     model_override_shape.cpp
     model_overrides.cpp
@@ -101,7 +102,7 @@ if(MC2_STRICT_WARNINGS)
     set_source_files_properties(cooked_texture.cpp mc2xart.cpp PROPERTIES COMPILE_OPTIONS "${MC2_STRICT_WARNINGS};-Wno-unknown-pragmas")
     # model_override_shape.cpp keeps the global flags: it builds the engine's
     # shapes, and the strict set fails on tgl.h and msl.h
-    set_source_files_properties(gltf_mesh.cpp json_value.cpp model_overrides.cpp PROPERTIES COMPILE_OPTIONS "${MC2_STRICT_WARNINGS}")
+    set_source_files_properties(gltf_mesh.cpp ground_bake.cpp json_value.cpp model_overrides.cpp PROPERTIES COMPILE_OPTIONS "${MC2_STRICT_WARNINGS}")
 endif()
 
 # cat MCLib.vcproj | grep ".cpp" | perl -pe 's/.+\"(\w+\.cpp)\".+/\1/g' >> CMakeLists.txt

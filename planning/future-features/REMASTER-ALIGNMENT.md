@@ -304,7 +304,8 @@ or layout around it move towards theirs.
     shadows and ground AO, impact decals, shoreline, sky, valley fog. Not
     `SunAxisFix` or `SunElevationFix` (they change every map, the user's
     call), nor anything needing compute shaders, ray tracing or HDR.
-    *Status: group 1 in `GRAPHICS-OPTIONS.md`; one options table
+    *Status: group 1 in `GRAPHICS-OPTIONS.md`, group 2 in
+    `GRAPHICS-TERRAIN.md` (baked shadows and AO: #328); one options table
     (`render_options.h`) for both groups, under the remaster's keys.*
 
 ### Suggested order

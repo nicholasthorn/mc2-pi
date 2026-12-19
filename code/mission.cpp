@@ -137,6 +137,7 @@
 #include"mc2xunits.h"
 #include "Gates/gate.h"
 #include "sim_tick_loop.h"
+#include "groundbake.h"
 #include "sim_speed.h"
 #include "draw_replay.h"
 #include "missilemodels.h"
@@ -525,6 +526,8 @@ bool Mission::updatePass (bool runFrame, bool runSim)
 		// and scripts/smoke.sh checks for the marker it prints.
 		if (!gameplayMarked)
 		{
+			// everything is on the map now: bake its ground term (render only)
+			groundbake::bake(missionFileName);
 			gos_MarkGameplayStarted(missionFileName);
 			gameplayMarked = true;
 			// For the map catalogue (scripts/map_catalogue.py): every building
@@ -3747,6 +3750,7 @@ void Mission::initTGLForMission()
 //----------------------------------------------------------------------------------
 void Mission::destroy (bool initLogistics)
 {
+	groundbake::release();
 	// MissileModels: the rockets' shapes and textures go with the mission's
 	missile_models::releaseAll();
 
