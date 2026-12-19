@@ -18,6 +18,7 @@ constexpr std::array<std::string_view, 3> kShore{"Current", "Foam first", "Real 
 constexpr std::array<std::string_view, 3> kValleyFog{"Off", "Low", "High"};
 constexpr std::array<std::string_view, 3> kGroundCover{"Off", "Low", "High"};
 constexpr std::array<std::string_view, 3> kGroundDetail{"Stock", "Low", "High"};
+constexpr std::array<std::string_view, 3> kGroundDetailReach{"Near", "Far", "Farthest"};
 
 Def boolDef(std::string_view key, Section s, std::string_view label, std::string_view help, bool Options::* m,
             bool built, Applies applies = Applies::AtOnce)
@@ -51,10 +52,10 @@ Def floatDef(std::string_view key, Section s, std::string_view label, std::strin
     return d;
 }
 
-const std::array<Def, 17>& defs()
+const std::array<Def, 18>& defs()
 {
     using S = Section;
-    static const std::array<Def, 17> t{
+    static const std::array<Def, 18> t{
         choiceDef("TexAnisoTerrain", S::Filtering, "Ground filtering",
                   "Keeps the ground, roads and water sharp when seen at a low angle, as on a tabletop. Higher takes more of the GPU.",
                   kAniso, &Options::texAnisoTerrain, true),
@@ -100,6 +101,9 @@ const std::array<Def, 17>& defs()
         choiceDef("GroundDetail", S::Effects, "Ground detail",
                   "Varies the ground across the map and tiles its detail without a visible repeat. High adds relief near the camera, lit by the sun. Stock is the original detail texture.",
                   kGroundDetail, &Options::groundDetail, true),
+        choiceDef("GroundDetailReach", S::Effects, "Ground detail reach",
+                  "How far from the camera High's relief reaches. Far and Farthest are for the headset's tabletop view, where the whole map is small.",
+                  kGroundDetailReach, &Options::groundDetailReach, true),
     };
     return t;
 }

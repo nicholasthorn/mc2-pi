@@ -52,6 +52,10 @@ struct Options {
     // the Quest): 0 the stock texture, 1 low (variation
     // across the map and hex-tiled detail), 2 high (and relief near the camera)
     int groundDetail = 2;
+    // how far from the camera the relief of groundDetail 2 reaches: 0 near,
+    // 1 far (2.5 times), 2 farthest (5 times), for a headset's tabletop view,
+    // where the map is small and every pixel covers more ground
+    int groundDetailReach = 0;
 
     bool operator==(const Options&) const = default;
 };
