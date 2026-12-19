@@ -159,6 +159,8 @@ float panelWidth(float interfaceWidth, int layoutWidth);
 // about +y, left, then pitch about +x, up, in OpenXR's axes) as a quaternion
 // (x, y, z, w). False when the text is not two numbers.
 bool parseHeadPose(const char* text, float orientation[4]);
+// the same from the angles, in degrees
+void headPose(float yaw, float pitch, float orientation[4]);
 
 }
 

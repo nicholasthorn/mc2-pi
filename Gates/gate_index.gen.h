@@ -10,7 +10,7 @@
 
 namespace mc2::gate::detail {
 
-inline constexpr std::size_t kGateCount = 62;
+inline constexpr std::size_t kGateCount = 63;
 
 inline constexpr IndexEntry kIndex[kGateCount] = {
     {"MC2_ACTIVE_MOD", Kind::String, Rule::Std, {}, {}},
@@ -73,6 +73,7 @@ inline constexpr IndexEntry kIndex[kGateCount] = {
     {"MC2_XR_POSE", Kind::String, Rule::Std, {}, {}},
     {"MC2_XR_SHOT", Kind::Int, Rule::Prefix, {}, {}},
     {"MC2_XR_SHOT_COUNT", Kind::Int, Rule::Prefix, {}, {}},
+    {"MC2_XR_SHOT_CUT", Kind::String, Rule::Std, {}, {}},
     {"MC2_XR_STICK_LOG", Kind::Bool, Rule::Lead1, {}, {}},
     {"MC2_XR_TABLE", Kind::Bool, Rule::Lead1, {}, {}},
 };

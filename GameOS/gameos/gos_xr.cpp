@@ -40,6 +40,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <stdexcept>
 #include <string>
 #include <vector>
 #include "Gates/gate_cold.h"
@@ -162,8 +163,12 @@ struct State {
     // debugging (MC2_XR_POSE, MC2_XR_SHOT)
     bool fixedPose = false;
     XrQuaternionf fixedOrientation = {};
+    float fixedYaw = 0.0f, fixedPitch = 0.0f;
+    float sway = 0.0f;          // MC2_XR_POSE's third value: degrees of yaw, once a second
     int shotFrame = -1;
     int shotCount = 1;          // MC2_XR_SHOT_COUNT: frames in a row
+    std::vector<int> shotAtCut; // MC2_XR_SHOT_CUT: a burst this many frames into each cut
+    int cuts = 0;               // cuts seen, to name their bursts
     int eyeFrames = 0;
     struct BurstFrame { GLuint fbo = 0; GLuint colour = 0; };
     std::vector<BurstFrame> burst;  // [frame * 2 + eye], half size
@@ -1176,8 +1181,9 @@ bool copyFrame(int width, int height)
     return true;
 }
 
-// MC2_XR_POSE=yaw,pitch (degrees): a fixed head rotation instead of the
-// tracked one, for checking directions with the headset on a desk
+// MC2_XR_POSE=yaw,pitch[,sway] (degrees): a fixed head rotation instead of the
+// tracked one, for checking directions with the headset on a desk; sway turns
+// it that far to and fro once a second
 void readDebugSettings()
 {
     const char* pose = mc2::gate::raw<"MC2_XR_POSE">();
@@ -1188,13 +1194,28 @@ void readDebugSettings()
         g.fixedOrientation.z = fixed[2];
         g.fixedOrientation.w = fixed[3];
         g.fixedPose = true;
-        printf("[XR] fixed head pose: %s degrees yaw, pitch (MC2_XR_POSE)\n", pose);
+        std::sscanf(pose, "%f,%f,%f", &g.fixedYaw, &g.fixedPitch, &g.sway);
+        printf("[XR] fixed head pose: %s degrees yaw, pitch, sway (MC2_XR_POSE)\n", pose);
     }
     // MC2_XR_SHOT=n: the left eye's image and the window frame as TGAs on
     // the n-th frame with eyes drawn
     if(mc2::gate::isSet<"MC2_XR_SHOT">())
         g.shotFrame = mc2::gate::get<"MC2_XR_SHOT">();
     g.shotCount = std::max(1, (int)mc2::gate::get<"MC2_XR_SHOT_COUNT">());
+    const std::string atCut = mc2::gate::str<"MC2_XR_SHOT_CUT">();
+    if(!atCut.empty()) {
+        for(size_t at = 0; at < atCut.size(); ) {
+            size_t used = 0;
+            try {
+                g.shotAtCut.push_back(std::max(0, std::stoi(atCut.substr(at), &used)));
+            } catch(const std::exception&) {
+                break;
+            }
+            at += used + 1;     // and the comma
+        }
+        if(g.shotCount < 2)
+            g.shotCount = 24;
+    }
 }
 
 void saveImage(GLuint fbo, int width, int height, const char* path)
@@ -1251,7 +1272,8 @@ void burstSave()
     const int w = g.eyes[0].width / 2, h = g.eyes[0].height / 2;
     for(size_t i = 0; i < g.burst.size(); i++) {
         const size_t frame = i / 2;
-        const std::string path = std::string("xr_burst_") + (frame < 10 ? "0" : "") + std::to_string(frame)
+        const std::string cut = g.cuts ? "c" + std::to_string(g.cuts) + "_" : std::string();
+        const std::string path = "xr_burst_" + cut + (frame < 10 ? "0" : "") + std::to_string(frame)
                 + ((i % 2) ? "_r.tga" : "_l.tga");
         saveImage(g.burst[i].fbo, w, h, path.c_str());
         glDeleteFramebuffers(1, &g.burst[i].fbo);
@@ -1564,6 +1586,12 @@ void beginFrame()
         XrVector3f mid = {(g.views[0].pose.position.x + g.views[1].pose.position.x) * 0.5f,
                           (g.views[0].pose.position.y + g.views[1].pose.position.y) * 0.5f,
                           (g.views[0].pose.position.z + g.views[1].pose.position.z) * 0.5f};
+        if(g.sway != 0.0f) {
+            // a head that turns to and fro, as a worn one never keeps still
+            float q[4];
+            vr_eye::headPose(g.fixedYaw + g.sway * std::sin(g.eyeFrames * 6.2831853f / 72.0f), g.fixedPitch, q);
+            g.fixedOrientation = {q[0], q[1], q[2], q[3]};
+        }
         for(int eye = 0; eye < 2; ++eye) {
             g.views[eye].pose.orientation = g.fixedOrientation;
             g.views[eye].pose.position.x -= mid.x;
@@ -1832,6 +1860,10 @@ void setCutView(bool on)
     if(on && locate(g.viewSpace, head)) {
         memcpy(g.cutFrame.position, head.position, sizeof(g.cutFrame.position));
         g.cutFrame.yaw = vr_controls::yawOf(head.orientation);
+    }
+    if(on && !g.shotAtCut.empty()) {
+        g.shotFrame = g.eyeFrames + g.shotAtCut[std::min<size_t>(g.cuts, g.shotAtCut.size() - 1)];
+        g.cuts++;
     }
     printf("[XR] %s\n", on ? "a cut: full size, off the table" : "the cut is over: back on the table");
 }

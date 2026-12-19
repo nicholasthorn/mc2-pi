@@ -273,12 +273,17 @@ bool parseHeadPose(const char* text, float orientation[4])
     float yaw = 0.0f, pitch = 0.0f;
     if(std::sscanf(text, "%f,%f", &yaw, &pitch) != 2)
         return false;
+    headPose(yaw, pitch, orientation);
+    return true;
+}
+
+void headPose(float yaw, float pitch, float orientation[4])
+{
     const float y = yaw * 3.14159265f / 360.0f, p = pitch * 3.14159265f / 360.0f;
     orientation[0] = std::cos(y) * std::sin(p);
     orientation[1] = std::sin(y) * std::cos(p);
     orientation[2] = -std::sin(y) * std::sin(p);
     orientation[3] = std::cos(y) * std::cos(p);
-    return true;
 }
 
 bool fitInterfaceResolution(int& width, int& height)

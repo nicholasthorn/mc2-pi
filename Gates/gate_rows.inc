@@ -64,5 +64,6 @@ L(Lead1, "MC2_XR_PICK_LOG", Bool, false, "vr", "", "=1: log VR picking (gameos_g
 G("MC2_XR_POSE", String, "", "vr", "", "Fixed head orientation for tests, a quaternion (vr_eye::parseHeadPose).", verified),
 P("MC2_XR_SHOT", Int, 0, "vr", "", "When set: save the eyes' images at this eye frame (gos_xr.cpp).", verified),
 P("MC2_XR_SHOT_COUNT", Int, 1, "vr", "", "With MC2_XR_SHOT: save both eyes at half size on this many eye frames in a row (gos_xr.cpp).", verified),
+G("MC2_XR_SHOT_CUT", String, "", "vr", "", "A burst this many eye frames into each cut; a list (720,30) is per cut (gos_xr.cpp).", verified),
 L(Lead1, "MC2_XR_STICK_LOG", Bool, false, "vr", "", "=1: log the VR sticks' key mapping (gos_xr.cpp).", verified),
 L(Lead1, "MC2_XR_TABLE", Bool, false, "vr", "", "=1: VR tabletop mode (gos_xr.cpp, gameos_graphics.cpp).", verified),
