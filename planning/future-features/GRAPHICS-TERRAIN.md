@@ -194,13 +194,21 @@ line is drawn where it crosses zero; cost is the fetch already made plus about
 
 ### 4. Sky dome (`SkyDome`; see below on `SkyWeather`)
 
-The stock ring stays. Above it, a dome cap drawn first, no depth write: a
-gradient from the colour of the top rows of the mission's own sky textures (read
-when the sky number is set) to a zenith colour (that colour darkened by 35% and
-pulled toward the fog colour's hue), and below the ring the fog colour. No new
-art: nothing to license. Night skies (sky numbers 5, 8, 20, 21 by the remaster's
-grouping) take a darker zenith. Seen in VR, the staged cutscenes and any camera
-tilted up; not on the tabletop, where the room is the sky (`gos_GetVRTabletop`).
+The stock ring stays. Round the eye, a whole sphere drawn first in each eye's
+pass, with no depth test or write (`code/skydome.cpp`, math in
+`mclib/sky_dome.h`): the fog colour from the nadir to just inside the ring's
+bottom, the horizon colour from the horizon to just under the ring's top (the
+ring, drawn after it, hides the seams), then graded to a zenith colour (the
+horizon darkened by 35% and pulled toward the fog colour's hue). The horizon
+colour is the mean of the rows of the mission's own sky textures where the
+ring's highest vertices sample them. No new art: nothing to license. Night skies
+(sky numbers 5, 8, 20, 21 by the remaster's grouping) take a zenith half as
+bright. The fog colour changes with a day cycle, so the sphere is rebuilt when
+it does. Seen in VR, the staged cutscenes and a wide view (`-benchfov`); a
+flat camera at the game's own field of view sees only the ring. Not on the
+tabletop, where the room is the sky (`gos_GetVRTabletop`). The untextured
+`gos_vertex.frag` reads vertex colours without the `.bgra` swizzle of the
+textured shaders, so the dome packs its colours to match.
 
 The remaster's `SkyWeather` means its atmosphere and weather module, off by
 default, and its HDRI sky is not a separate key. Reusing `SkyWeather` for our
@@ -264,7 +272,11 @@ GLES defaults stay off until a person measures them on the Quest and the Pi
    (`mclib/ground_bake.{h,cpp}`) with unit tests: AO of a plane, a bowl and a
    ridge; a box's shadow length and direction; the multiplier formula; the
    re-bake rectangle.
-3. **Valley fog and sky dome**: shader terms and the dome mesh.
+3. **Sky dome** (built, PR 3). **Valley fog** moves to its own PR: only the
+   GPU-lit mesh shader computes fog per pixel; terrain, water and CPU-lit objects
+   get it per vertex or per object from the CPU (`quad.cpp`, `bdactor.cpp` and
+   the other actors), so a shader term alone would fog the ground and not what
+   stands on it. Its design is redone there.
 4. **Impact decals and shoreline**: the decal ring (pool logic unit-tested)
    and the foam terms.
 

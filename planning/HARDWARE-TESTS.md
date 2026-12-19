@@ -1017,6 +1017,16 @@ Run under Xvfb on Linux only: a clean end, `kill -9` and `kill -SEGV`.
 - [ ] Desktop: buildings drawn with an HD model keep the runtime shadow and
       get no baked one twice over.
 
+## Sky dome (`future-features/GRAPHICS-TERRAIN.md`, PR 3)
+
+- [ ] Quest 2, mc2_01 and mc2_19, `SkyDome` on (it is off on GLES by
+      default): look straight up and straight down past the ring. No black;
+      the colour above the ring meets its top edge without a visible step,
+      and the night sky is dark blue. Note the frame time before and after
+      (one extra full-screen fill of flat colour per eye).
+- [ ] Quest 2: a staged cut with a low camera shows the sky above the ring.
+- [ ] Quest 2, tabletop: no dome (the room is the sky).
+
 ## Stall dump (`future-features/STALL-DUMP.md`)
 
 Run under Xvfb on Linux only (GL and GLES): `MC2_STALL_TEST` stalling the
