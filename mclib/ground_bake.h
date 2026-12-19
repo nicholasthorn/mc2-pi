@@ -129,8 +129,10 @@ Rect footprintAo(Field& ao, const Footprint& fp);
 // --- the texture
 
 // One RGBA8 texel of the ground term: object shadow, AO and relief shadow as
-// multipliers (0..1), and the signed depth below the water plane in steps of
-// kDepthStep wu round 128 (positive under water, clamped to the byte).
+// multipliers (0..1), and the signed depth below the water line in steps of
+// kDepthStep wu round 128 (positive under water, clamped to the byte). The
+// game bakes it below the water's visible edge, the plane less the mission's
+// AlphaDepth (code/groundbake.cpp).
 inline constexpr float kDepthStep = 0.5f;
 struct Texel {
     uint8_t r, g, b, a;

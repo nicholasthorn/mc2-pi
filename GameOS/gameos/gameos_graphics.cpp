@@ -2105,7 +2105,10 @@ void gosRenderer::applyRenderStates() {
            mip_bias_ = tex ? tex->mipBias() : 0.0f;
        if(tex) {
            glBindTexture(GL_TEXTURE_2D, tex->getTextureId());
-           tex->applySamplerParams(address_mode, filter);
+           // the ground term is a smooth field (shadow, AO, water depth for
+           // the shoreline): always bilinear, whatever the draw's own filter
+           const bool groundTerm = i == 1 && renderStates_[gos_State_Multitexture] == gos_Multitexture_GroundTerm;
+           tex->applySamplerParams(address_mode, groundTerm ? TFM_LINEAR : filter);
 
            gosTextureInfo texinfo;
            tex->getTextureInfo(&texinfo);

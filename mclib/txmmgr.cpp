@@ -59,6 +59,7 @@
 #include "ground_term.h"
 #include "gos_ground_term.h"
 #include "valleyfog.h"
+#include "render_options.h"
 
 //---------------------------------------------------------------------------
 // static globals
@@ -1151,9 +1152,13 @@ static bool setGroundTerm (void)
 	// GameOS takes matrices row by row (it uploads them transposed)
 	const glm::mat4 unproject(glm::transpose(glm::inverse(project)));
 
-	const float map[4] = { g.west, g.north, 1.0f / g.side, 0.0f };
-	// z: the baked object shadows, weighed out live when the Shadows option is off
-	const float params[4] = { g.strength, g.relief, useShadows ? 1.0f : 0.0f, 0.0f };
+	// w: seconds for the shoreline's drift, wrapped so a float keeps its fraction
+	const float seconds = static_cast<float>(fmod(gos_GetElapsedTime(), 3600.0));
+	const float map[4] = { g.west, g.north, 1.0f / g.side, seconds };
+	// z: the baked object shadows, weighed out live when the Shadows option is off;
+	// w: the shoreline look (ShorelineLook, shaders/include/shoreline.hglsl)
+	const float shore = static_cast<float>(mc2::render_options::current().shorelineLook);
+	const float params[4] = { g.strength, g.relief, useShadows ? 1.0f : 0.0f, shore };
 	gos_SetGroundTerm(&unproject[0][0], map, params);
 	return true;
 }
