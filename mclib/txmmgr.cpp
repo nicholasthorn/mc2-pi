@@ -56,6 +56,7 @@
 #include "render_heuristics.h"
 #include "vr_edge_fade.h"
 #include "terrain.h"
+#include "groundcover.h"
 
 //---------------------------------------------------------------------------
 // static globals
@@ -1355,6 +1356,9 @@ void MC_TextureManager::renderLists (void)
     gos_SetRenderState( gos_State_AlphaTest, 0);
 
 	renderTerrainSplat();
+
+	// stones, tufts and bushes on the ground just drawn (GROUND-DETAIL.md)
+	ground_cover::render();
 
 
 	//<< sebi: added this section to draw objects which do not have terrain underlayer (those are added in quad.cpp, see (*) there )

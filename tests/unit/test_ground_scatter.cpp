@@ -36,8 +36,8 @@ TEST_CASE("the hash is pinned, so every platform places the same items")
 
 TEST_CASE("mapSeed: from the map's name, case-blind, different for different maps")
 {
-	CHECK(mapSeed("mc2_01") == mapSeed("MC2_01"));
-	CHECK(mapSeed("mc2_01") != mapSeed("mc2_02"));
+	CHECK(mapSeed("map_01") == mapSeed("MAP_01"));
+	CHECK(mapSeed("map_01") != mapSeed("map_02"));
 	CHECK(mapSeed("") == 2166136261u);	// FNV-1a's offset basis
 }
 

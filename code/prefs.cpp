@@ -6,6 +6,7 @@
 
 #include"prefs.h"
 #include"game_rules_start.h"
+#include"groundcover.h"
 #include"gos_mods.h"
 #include"utils/mc2log.h"
 #include<string_view>
@@ -353,6 +354,9 @@ int CPrefs::load( const char* pFileName ) {
 			readSpeed( "ZoomSpeedMult", zoomSpeedMult, standard.zoomSpeed );
 			if ( prefsFile->readIdLong( "VSync", vsync ) != NO_ERR )
 				vsync = standard.vsync;
+			if ( prefsFile->readIdLong( "GroundCover", groundCover ) != NO_ERR ||
+				 groundCover < ground_cover::Off || groundCover > ground_cover::High )
+				groundCover = ground_cover::defaultLevel();
 			result = prefsFile->readIdChar( "BitDepth",	bitDepth );
 			if ( result != NO_ERR )
 				bitDepth = 32;
@@ -478,6 +482,7 @@ int CPrefs::save() {
 			prefsFile->writeIdFloat( "ScrollSpeedMult", scrollSpeedMult );
 			prefsFile->writeIdFloat( "ZoomSpeedMult", zoomSpeedMult );
 			prefsFile->writeIdLong( "VSync", vsync );
+			prefsFile->writeIdLong( "GroundCover", groundCover );
 			result = prefsFile->writeIdChar( "BitDepth",	bitDepth );
 
 			result = prefsFile->writeIdBoolean( "SaveTranscripts", saveTranscripts );
@@ -549,6 +554,7 @@ int CPrefs::applyPrefs(bool applyRes) {
 	::useLeftRightMouseProfile = this->useLeftRightMouseProfile;
 	::useNonWeaponEffects = this->useNonWeaponEffects;
 	::useHighObjectDetail = this->useHighObjectDetail;
+	ground_cover::setLevel( groundCover );
 
 	gos_SetVSync( vsync != 0 );
 
@@ -678,7 +684,7 @@ int CPrefs::applyPrefs(bool applyRes) {
 mc2::more_options::Settings CPrefs::moreOptions() const
 {
 	return { .viewDistance = fogPos, .scrollSpeed = scrollSpeedMult, .zoomSpeed = zoomSpeedMult, .fullScreen = fullScreen,
-		.vsync = vsync, .monitor = displayNumber, .tabletop = vrTabletop };
+		.vsync = vsync, .monitor = displayNumber, .tabletop = vrTabletop, .groundCover = groundCover };
 }
 
 void CPrefs::setMoreOptions( const mc2::more_options::Settings& settings )
@@ -690,6 +696,7 @@ void CPrefs::setMoreOptions( const mc2::more_options::Settings& settings )
 	vsync = settings.vsync;
 	displayNumber = settings.monitor;
 	vrTabletop = settings.tabletop;
+	groundCover = settings.groundCover;
 }
 
 void CPrefs::setNewName( const char* pNewName )

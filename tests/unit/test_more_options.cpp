@@ -26,14 +26,15 @@ bool shows(const Device& d, Row r)
     return false;
 }
 
-const Row kAll[] = {Row::ViewDistance, Row::ScrollSpeed, Row::ZoomSpeed, Row::FullScreen, Row::VSync, Row::Monitor, Row::Tabletop};
+const Row kAll[] = {Row::ViewDistance, Row::ScrollSpeed, Row::ZoomSpeed, Row::FullScreen, Row::VSync, Row::Monitor, Row::Tabletop,
+                    Row::GroundCover};
 
 }  // namespace
 
 TEST_SUITE_BEGIN("MoreOptions");
 
 TEST_CASE("each device is offered what it has") {
-    CHECK(rows(desktop(1)).size() == 5);
+    CHECK(rows(desktop(1)).size() == 6);
     CHECK_FALSE(shows(desktop(1), Row::Monitor));
     CHECK(shows(desktop(2), Row::Monitor));
 
@@ -44,7 +45,8 @@ TEST_CASE("each device is offered what it has") {
 
     Device quest = phone;
     quest.headset = true;
-    CHECK(rows(quest).size() == 3);
+    CHECK(rows(quest).size() == 4);
+    CHECK(shows(quest, Row::GroundCover));
     CHECK(shows(quest, Row::ViewDistance));
     CHECK_FALSE(shows(quest, Row::VSync));
     CHECK_FALSE(shows(quest, Row::Tabletop));
@@ -126,6 +128,19 @@ TEST_CASE("the choices with two sides go to their own setting") {
     choose(s, Row::Tabletop, 0);
     CHECK_FALSE(s.tabletop);
     CHECK(s.fullScreen);
+}
+
+TEST_CASE("ground cover: off, low or high, from this build's default") {
+    const Device d = desktop(1);
+    Settings s;
+    CHECK(s.groundCover == ground_cover::defaultLevel());
+    CHECK(choices(Row::GroundCover, d) == std::vector<std::string>{"Off", "Low", "High"});
+    for (int pick : {0, 1, 2}) {
+        choose(s, Row::GroundCover, pick);
+        CHECK(s.groundCover == pick);
+        CHECK(choice(s, Row::GroundCover, d) == pick);
+        CHECK(changed(s, Settings{}, Row::GroundCover) == (pick != ground_cover::defaultLevel()));
+    }
 }
 
 TEST_CASE("monitors are numbered from 1; one that is gone is none of them") {
