@@ -44,6 +44,12 @@ TEST_CASE("draw blend: alpha 1 is the last tick's pose, drawn as it is")
     CHECK_FALSE((out = blendPose(at(0.0f, 0.0f), at(10.0f, 0.0f), 1.5f)));
 }
 
+TEST_CASE("draw blend: a shape that kept still takes no blend")
+{
+    std::optional<BlendPose> out;
+    CHECK_FALSE((out = blendPose(at(1.0f, 30.0f), at(1.0f, 30.0f), 0.5f)));
+}
+
 TEST_CASE("draw blend: a jump is not slid")
 {
     std::optional<BlendPose> out;

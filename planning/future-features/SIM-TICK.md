@@ -289,6 +289,10 @@ Still at the tick, and why:
 - bars and select boxes on a frame with a tick: they lag a moving unit by
   up to a tick's step;
 - a missile's trail puffs are placed on the tick.
+- the nodes of a mod's model drawn in a shape's place (MC2X): the model
+  takes the shape's whole blend, its limbs step at the tick;
+- the camera's look-ahead counts the ticks due: on a frame whose ticks a
+  busy path worker defers, it leads the unit for that frame.
 
 What 3b left for later (now step 4): animation frames stepped at the tick
 (the engine samples whole frames, `msl.cpp`), effects and the camera's
