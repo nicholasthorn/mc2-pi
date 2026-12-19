@@ -9,6 +9,7 @@
 #include "camera.h"
 #include "cmponent.h"
 #include "crater.h"
+#include "move.h"
 #include "terrain.h"
 #include "txmmgr.h"
 #include "render_options.h"
@@ -65,12 +66,24 @@ void sync()
     }
 }
 
-void add(float x, float y, id::Kind kind, float strength)
+// water takes no mark (the stock craters skip it too)
+bool onWater(const glm::vec3& position)
 {
+    if (!GameMap)
+        return false;
+    int row = 0, col = 0;
+    land->worldToCell(position, row, col);
+    return GameMap->inBounds(row, col) && (GameMap->getDeepWater(row, col) || GameMap->getShallowWater(row, col));
+}
+
+void add(const glm::vec3& position, id::Kind kind, float strength)
+{
+    if (onWater(position))
+        return;
     sync();
     id::Impact hit;
-    hit.x = x;
-    hit.y = y;
+    hit.x = position.x;
+    hit.y = position.y;
     hit.kind = kind;
     hit.strength = strength;
     g.pool.add(hit, scenarioTime);
@@ -143,7 +156,7 @@ void hit(const glm::vec3& position, id::Kind kind, float strength)
 {
     if (!land || capacityNow() == 0)
         return;
-    add(position.x, position.y, kind, strength);
+    add(position, kind, strength);
 }
 
 void explosion(const glm::vec3& position, float radius)
@@ -155,9 +168,9 @@ void explosion(const glm::vec3& position, float radius)
         return;
     // small splashes mark like a missile, big ones (40 to 80 wu across) like a blast
     if (radius < 20.0f)
-        add(p.x, p.y, id::Kind::Missile, std::clamp((radius - 5.0f) / 15.0f, 0.0f, 1.0f));
+        add(p, id::Kind::Missile, std::clamp((radius - 5.0f) / 15.0f, 0.0f, 1.0f));
     else
-        add(p.x, p.y, id::Kind::Blast, std::clamp((radius * 2.0f - 40.0f) / 40.0f, 0.0f, 1.0f));
+        add(p, id::Kind::Blast, std::clamp((radius * 2.0f - 40.0f) / 40.0f, 0.0f, 1.0f));
 }
 
 void update()

@@ -61,6 +61,13 @@ float smooth(float e0, float e1, float x)
     return t * t * (3.0f - 2.0f * t);
 }
 
+// Noise round a circle of the given frequency: a value for an angle that
+// joins up at a full turn
+float around(float angle, float frequency, uint32_t seed)
+{
+    return noise(std::cos(angle) * frequency + 20.0f, std::sin(angle) * frequency + 20.0f, seed);
+}
+
 // One mark, in a cell's own -1..1 square: its alpha (0..1) and how much of
 // it is the hot core (0..1, the brighter middle that glows while hot).
 struct Texel {
@@ -73,14 +80,18 @@ Texel mark(Kind k, int variant, float u, float v)
     const float n = noise(u * 4.0f + 11.0f, v * 4.0f + 3.0f, seed) * 0.65f + noise(u * 9.0f, v * 9.0f, seed + 1U) * 0.35f;
     const float r = std::sqrt(u * u + v * v);
     const float a = std::atan2(v, u);
+    // burnt ground is patchy, not a solid blot
+    const float mottle = 0.7f + 0.3f * noise(u * 6.0f + 5.0f, v * 6.0f + 9.0f, seed + 3U);
     switch (k) {
         case Kind::Laser: {
             // a streak along u, ragged at its edges and ends
             // the quad is 0.35 as wide as it is long: the streak fills most of the cell's height
-            const float across = std::fabs(v) / (0.75f + 0.2f * n);
-            const float along = std::fabs(u) / (0.85f + 0.1f * n);
-            const float alpha = (1.0f - smooth(0.4f, 1.0f, across)) * (1.0f - smooth(0.6f, 1.0f, along));
-            return {alpha * (0.75f + 0.25f * variant), (1.0f - smooth(0.0f, 0.5f, across)) * (1.0f - smooth(0.2f, 0.8f, along))};
+            // a capsule (rounded ends), thinning towards the far end
+            const float along = std::max(std::fabs(u) - 0.45f, 0.0f) / 0.45f;
+            const float across = std::fabs(v) / (0.7f + 0.2f * n - 0.15f * u);
+            const float d = std::sqrt(along * along + across * across);
+            const float alpha = 1.0f - smooth(0.45f, 1.0f, d);
+            return {alpha * mottle * (0.8f + 0.2f * variant), 1.0f - smooth(0.0f, 0.6f, d)};
         }
         case Kind::Ballistic: {
             // a pock with a darker rim and a few chips round it
@@ -90,23 +101,24 @@ Texel mark(Kind k, int variant, float u, float v)
             return {std::min(1.0f, pit * 0.7f + rim * 0.5f + chips * 0.6f), 1.0f - smooth(0.0f, 0.35f, r)};
         }
         case Kind::Ppc: {
-            // a splash: a round burn with short rays
-            const float rays = 0.5f + 0.5f * std::cos(a * (7.0f + variant * 2.0f) + n * 3.0f);
+            // a splash: a round burn with short, uneven rays
+            const float rays = smooth(0.45f, 0.85f, around(a, 1.5f, seed + 7U));
             const float edge = 0.5f + 0.25f * rays + 0.15f * n;
-            return {1.0f - smooth(edge - 0.25f, edge, r), 1.0f - smooth(0.0f, 0.4f, r)};
+            return {(1.0f - smooth(edge - 0.3f, edge, r)) * mottle, 1.0f - smooth(0.0f, 0.4f, r)};
         }
         case Kind::Missile: {
             // a scorch blot, broken at its edge
             const float edge = 0.6f + 0.3f * (n - 0.5f) * 2.0f;
-            return {(1.0f - smooth(edge - 0.35f, edge, r)) * (0.8f + 0.2f * n), 1.0f - smooth(0.0f, 0.45f, r)};
+            return {(1.0f - smooth(edge - 0.35f, edge, r)) * mottle, 1.0f - smooth(0.0f, 0.45f, r)};
         }
         case Kind::Blast:
         default: {
             // a big scorch with long rays thrown out of it
-            const float rays = std::pow(0.5f + 0.5f * std::cos(a * (11.0f + variant * 3.0f) + n * 4.0f), 3.0f);
-            const float edge = 0.45f + 0.45f * rays + 0.1f * n;
-            const float body = 1.0f - smooth(edge - 0.3f, edge, r);
-            return {body * (0.6f + 0.4f * (1.0f - smooth(0.0f, 0.9f, r))), 1.0f - smooth(0.0f, 0.3f, r)};
+            // (uneven ones: noise round the circle, not a cosine, which made a star)
+            const float rays = smooth(0.4f, 0.8f, around(a, 1.2f + 0.4f * variant, seed + 7U));
+            const float edge = 0.55f + 0.35f * rays + 0.1f * n;
+            const float body = 1.0f - smooth(edge - 0.35f, edge, r);
+            return {body * mottle * (0.55f + 0.45f * (1.0f - smooth(0.0f, 0.9f, r))), 1.0f - smooth(0.0f, 0.3f, r)};
         }
     }
 }
