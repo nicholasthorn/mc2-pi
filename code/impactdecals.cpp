@@ -25,8 +25,6 @@ namespace id = mc2::impact_decals;
 
 // the ring's size by level (the remaster's)
 constexpr std::array<int, 3> kCapacity{0, 96, 256};
-// a decal longer than this is cut 3 x 3, so it follows the ground
-constexpr float kSubdivideOver = 20.0f;
 // an explosion higher than this over the ground leaves no mark (aircraft, a
 // building's top)
 constexpr float kMaxBlastHeight = 30.0f;
@@ -37,16 +35,21 @@ constexpr DWORD kFlags = MC2_ISCRATERS | MC2_DRAWALPHA | MC2_ISTERRAIN;
 // a decal's points on the ground, worked out when its shape changes
 struct Ground {
     uint32_t generation = 0;
-    int side = 0;  // points a side: 2, or 4 when cut 3 x 3
-    std::array<glm::vec3, 16> points{};
+    int side = 0;  // points a side (sideOf)
+    std::array<glm::vec3, 36> points{};
 };
 
 struct State {
     id::Pool pool;
     std::vector<Ground> ground;
     DWORD texture = 0xffffffff;  // mcTextureManager node
-    // what update() reserved triangles for, and render() draws
-    std::vector<int> drawList;
+    // what update() reserved triangles for, and render() draws: a slot whose
+    // shape has changed since (a hook after the update) waits for the next tick
+    struct Listed {
+        int slot;
+        uint32_t generation;
+    };
+    std::vector<Listed> drawList;
 };
 State g;
 
@@ -81,10 +84,7 @@ void add(const glm::vec3& position, id::Kind kind, float strength)
 {
     if (!land || capacityNow() == 0)
         return;
-    // a stock bug creates some explosions at the world's origin (an open
-    // question whether it stays as shipped): no mark there, the explosion
-    // itself is left as it is
-    if (position.x == 0.0f && position.y == 0.0f)
+    if (id::atOrigin(position.x, position.y))
         return;
     if (onWater(position))
         return;
@@ -97,10 +97,11 @@ void add(const glm::vec3& position, id::Kind kind, float strength)
     g.pool.add(hit, scenarioTime);
 }
 
-// points a side: a decal longer than kSubdivideOver is cut 3 x 3
+// points a side, so a mark follows the ground: one quad up to 20 wu, cut
+// 3 x 3 up to 60 wu, 5 x 5 beyond (samples about a terrain vertex apart)
 int sideOf(const id::Decal& d)
 {
-    return d.length > kSubdivideOver ? 4 : 2;
+    return d.length > 60.0f ? 6 : d.length > 20.0f ? 4 : 2;
 }
 
 const Ground& groundOf(int slot)
@@ -168,9 +169,7 @@ id::Kind kindOf(long masterId, bool isBeam)
 void shot(const glm::vec3& position, long masterId, bool isBeam, float damage)
 {
     const id::Kind kind = kindOf(masterId, isBeam);
-    // missiles mark bigger the more damage they do
-    const float strength = kind == id::Kind::Missile ? std::clamp((damage - 3.0f) / 9.0f, 0.0f, 1.0f) : 0.0f;
-    add(position, kind, strength);
+    add(position, kind, id::shotStrength(kind, damage));
 }
 
 void blast(const glm::vec3& position)
@@ -185,11 +184,8 @@ void explosion(const glm::vec3& position, float radius)
     glm::vec3 p = position;
     if (p.z - land->getTerrainElevation(p) > kMaxBlastHeight)
         return;
-    // small splashes mark like a missile, big ones (40 to 80 wu across) like a blast
-    if (radius < 20.0f)
-        add(p, id::Kind::Missile, std::clamp((radius - 5.0f) / 15.0f, 0.0f, 1.0f));
-    else
-        add(p, id::Kind::Blast, std::clamp((radius * 2.0f - 40.0f) / 40.0f, 0.0f, 1.0f));
+    const id::Impact mark = id::explosionMark(radius);
+    add(p, mark.kind, mark.strength);
 }
 
 void update()
@@ -201,7 +197,7 @@ void update()
     for (int i = 0; i < g.pool.capacity(); i++) {
         if (!g.pool.live(i, scenarioTime))
             continue;
-        g.drawList.push_back(i);
+        g.drawList.push_back({i, g.pool.slots()[static_cast<size_t>(i)].generation});
         for (int t = trianglesOf(i); t > 0; t--)
             mcTextureManager->addTriangle(g.texture, kFlags);
     }
@@ -215,8 +211,11 @@ void render()
     const glm::vec3 eyePosition(eye->getCameraOrigin());
     const float du = 1.0f / static_cast<float>(id::kCells);
 
-    for (int slot : g.drawList) {
+    for (const State::Listed& listed : g.drawList) {
+        const int slot = listed.slot;
         const id::Decal& d = g.pool.slots()[static_cast<size_t>(slot)];
+        if (d.generation != listed.generation)
+            continue;  // reshaped or replaced since its triangles were reserved
         const Ground& gr = groundOf(slot);
         const int n = gr.side;
         const size_t points = static_cast<size_t>(n * n);
@@ -232,7 +231,7 @@ void render()
             if (distance > Camera::MinHazeDistance)
                 haze = (distance - Camera::MinHazeDistance) * Camera::DistanceFactor;
         }
-        std::array<Stuff::Vector4D, 16> screen;
+        std::array<Stuff::Vector4D, 36> screen;
         bool onScreen = false;
         for (size_t k = 0; k < points; k++)
             onScreen |= eye->projectZ(gr.points[k], screen[k]);
@@ -253,7 +252,7 @@ void render()
                            (tint(8, 0.5f) << 8) | tint(0, 0.15f);
 
         const id::Cell cell = id::atlasCell(d.kind, d.variant);
-        std::array<gos_VERTEX, 16> v;
+        std::array<gos_VERTEX, 36> v;
         for (int j = 0; j < n; j++)
             for (int i = 0; i < n; i++) {
                 const size_t k = static_cast<size_t>(j * n + i);

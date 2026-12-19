@@ -157,4 +157,23 @@ TEST_CASE("the atlas has a mark in every decal cell and leaves the footprint row
         CHECK(coverage(col, kCells - 1) == doctest::Approx(0.0));
 }
 
+TEST_CASE("game events map to marks")
+{
+    CHECK(shotStrength(Kind::Laser, 50.0f) == 0.0f);
+    CHECK(shotStrength(Kind::Missile, 3.0f) == 0.0f);
+    CHECK(shotStrength(Kind::Missile, 12.0f) == doctest::Approx(1.0f));
+    CHECK(shotStrength(Kind::Missile, 7.5f) == doctest::Approx(0.5f));
+
+    CHECK(explosionMark(10.0f).kind == Kind::Missile);
+    CHECK(explosionMark(19.9f).kind == Kind::Missile);
+    CHECK(explosionMark(20.0f).kind == Kind::Blast);
+    CHECK(explosionMark(20.0f).strength == 0.0f);
+    CHECK(explosionMark(40.0f).strength == doctest::Approx(1.0f));
+    CHECK(explosionMark(500.0f).strength == doctest::Approx(1.0f));
+
+    CHECK(atOrigin(0.0f, 0.0f));
+    CHECK_FALSE(atOrigin(0.0f, 1.0f));
+    CHECK_FALSE(atOrigin(-3.0f, 0.0f));
+}
+
 }  // TEST_SUITE

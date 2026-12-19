@@ -111,6 +111,29 @@ const KindSpec& spec(Kind k)
     return kSpecs[static_cast<size_t>(k)];
 }
 
+float shotStrength(Kind k, float damage)
+{
+    return k == Kind::Missile ? std::clamp((damage - 3.0f) / 9.0f, 0.0f, 1.0f) : 0.0f;
+}
+
+Impact explosionMark(float radius)
+{
+    Impact m;
+    if (radius < 20.0f) {
+        m.kind = Kind::Missile;
+        m.strength = std::clamp((radius - 5.0f) / 15.0f, 0.0f, 1.0f);
+    } else {
+        m.kind = Kind::Blast;
+        m.strength = std::clamp((radius * 2.0f - 40.0f) / 40.0f, 0.0f, 1.0f);
+    }
+    return m;
+}
+
+bool atOrigin(float x, float y)
+{
+    return x == 0.0f && y == 0.0f;
+}
+
 float opacity(const Decal& d, float now)
 {
     if (d.life <= 0.0f) return 0.0f;

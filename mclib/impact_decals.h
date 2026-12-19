@@ -49,6 +49,16 @@ struct Decal {
     float baseLength = 0.0f;
 };
 
+// The game's events as marks (code/impactdecals.cpp):
+// a shot's strength: a missile's size by its damage, 0 for the other kinds
+float shotStrength(Kind k, float damage);
+// an explosion by its damage radius (wu): a missile scorch below 20, a blast
+// above (40 to 80 wu across); x and y are left 0
+Impact explosionMark(float radius);
+// a stock bug creates some explosions at the world's origin (an open question
+// whether it stays as shipped): no mark there; the explosion is left as it is
+bool atOrigin(float x, float y);
+
 // Full for 70% of the life, then fades to 0; 0 once over.
 float opacity(const Decal& d, float now);
 // 1 when new, to 0 at kHotSeconds: a faint glow while hot

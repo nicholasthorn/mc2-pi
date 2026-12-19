@@ -1109,7 +1109,7 @@ Run under Xvfb on Linux only: a clean end, `kill -9` and `kill -SEGV`.
 - [ ] Desktop: level 1 keeps fewer marks in a long fight; level 0 shows the
       stock craters only.
 - [ ] Quest 2, `ImpactDecals` 2 (off on GLES by default): frame time before
-      and after in a long fight (up to 256 quads, 9 cells each above 20 wu,
+      and after in a long fight (up to 256 marks, cut 3 x 3 above 20 wu and 5 x 5 above 60 wu,
       in the crater pass); the marks match between the eyes and do not
       flicker against the ground.
 - [ ] Pi 4, `ImpactDecals` 1: frame time before and after in a fight.

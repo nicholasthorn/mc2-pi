@@ -167,7 +167,8 @@ frame. The atlas has ten cells (five classes, two variants each) and a clear
 last row for footprints. The scorch is alpha-blended darkening in the crater
 state (`AlphaInvAlpha`, the ground term applied), lit and fogged by the
 craters' own function (`craterLightAndFog`, moved out of their loop). The
-clock is the mission's (`scenarioTime`), so marks hold while paused. The
+clock is the mission's (`scenarioTime`), so marks hold while paused. Marks
+over 60 wu are cut 5 x 5, not 3 x 3, so a blast follows rolling ground. The
 original plan:
 
 - Render-only ring of decals, separate from `CraterManager`: 96 at level 1,
