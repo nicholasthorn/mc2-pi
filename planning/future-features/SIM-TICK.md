@@ -1,7 +1,7 @@
 # A fixed 30 Hz simulation tick, and game speed
 
-Status: step 1 landed (PR #313, 2026-12-18); steps 2 and 3 (3a, 3b, 3c)
-built (PR #318, one PR by the user's decision); 3c is unchecked on the
+Status: landed. Step 1 in PR #313 (2026-12-18); steps 2 and 3 (3a, 3b, 3c)
+in PR #318 (2026-12-19, one PR by the user's decision); step 4 in PR #337. Not yet checked on the
 headset (`HARDWARE-TESTS.md`). Its one question is decided (end). Item 15 of `REMASTER-ALIGNMENT.md`:
 "Fixed 30 Hz simulation tick with 0.25x to 4x speed. We already have a fixed
 step for `-bench`, the VR path worker and multiplayer's game step; all three
