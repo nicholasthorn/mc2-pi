@@ -71,6 +71,7 @@ enum MC_TextureKey
 #define MC2_ALPHATEST				1024
 #define MC2_ISMARKER				2048	//spinning marker: in front of the world, blended, no depth write
 #define MC2_ISSPLAT					4096	//terrain material splat: drawn over the colour map, see TerrainSplat
+#define MC2_ISBEAM					8192	//with MC2_ISEFFECTS: a laser beam drawn as a profile (ProceduralBeams)
 
 //----------------------------------------------------------------------
 // No More MC_BlockInfos.  gosTextureHandle is protected to enforce caching.

@@ -188,6 +188,57 @@ bool TG_TypeMultiShape::LoadFromGltf (const gltf::Mesh& mesh)
 }
 
 //-------------------------------------------------------------------------------
+// LoadFromGltf's input, from a loaded shape: each corner its own vertex, and
+// each node's vertices moved back by its centre (movePosRelativeCenterNode).
+void TG_TypeMultiShape::ExportMesh (gltf::Mesh& mesh) const
+{
+	mesh = gltf::Mesh();
+	for (int i = 0; i < numTextures; i++)
+		mesh.textures.emplace_back(listOfTextures[i].textureName);
+	mesh.primitives.resize(std::max(numTextures, 1));
+	for (size_t i = 0; i < mesh.primitives.size(); i++)
+		mesh.primitives[i].texture = static_cast<uint32_t>(i);
+
+	for (int n = 0; n < numTG_TypeShapes; n++)
+	{
+		if (!listOfTypeShapes[n] || listOfTypeShapes[n]->GetNodeType() != SHAPE_NODE)
+			continue;
+		const TG_TypeShape* shape = static_cast<const TG_TypeShape*>(listOfTypeShapes[n]);
+		const glm::vec3 centre = listOfTypeShapes[n]->GetNodeCenter();
+		for (DWORD t = 0; t < shape->numTypeTriangles; t++)
+		{
+			const TG_TypeTriangle& tri = shape->listOfTypeTriangles[t];
+			const size_t p = tri.localTextureHandle < mesh.primitives.size() ? tri.localTextureHandle : 0;
+			gltf::Primitive& prim = mesh.primitives[p];
+			const float uv[3][2] = { { tri.uvdata.u0, tri.uvdata.v0 }, { tri.uvdata.u1, tri.uvdata.v1 }, { tri.uvdata.u2, tri.uvdata.v2 } };
+			for (int k = 0; k < 3; k++)
+			{
+				if (tri.Vertices[k] >= shape->numTypeVertices)
+					break;
+				const TG_TypeVertex& v = shape->listOfTypeVertices[tri.Vertices[k]];
+				gltf::Vertex out;
+				const glm::vec3 at = v.position + centre;
+				out.position = { at.x, at.y, at.z };
+				out.normal = { v.normal.x, v.normal.y, v.normal.z };
+				out.uv = { uv[k][0], uv[k][1] };
+				out.argb = v.aRGBLight;
+				prim.vertices.push_back(out);
+			}
+			// a triangle with a bad index is left out whole
+			const size_t corners = prim.vertices.size() - prim.indices.size();
+			if (corners != 3)
+			{
+				prim.vertices.resize(prim.indices.size());
+				continue;
+			}
+			for (int k = 0; k < 3; k++)
+				prim.indices.push_back(static_cast<uint32_t>(prim.indices.size()));
+			mesh.triangles++;
+		}
+	}
+}
+
+//-------------------------------------------------------------------------------
 // For a model drawn in another's place: its fog, highlight, lights and fade
 // settings, as the appearance last set them on the other. The
 // model's parts are not the other's, so each takes the other's first node's:

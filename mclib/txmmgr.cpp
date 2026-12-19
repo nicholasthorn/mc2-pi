@@ -1743,6 +1743,10 @@ void MC_TextureManager::renderLists (void)
 				totalVertices = masterVertexNodes[i].currentVertex - masterVertexNodes[i].vertices;
 			}
 			
+			const bool beam = (masterVertexNodes[i].flags & MC2_ISBEAM) != 0;
+			if (beam)
+				gos_SetRenderState( gos_State_Multitexture, gos_Multitexture_ProceduralBeam );
+
 			if (totalVertices && (totalVertices < MAX_SENDDOWN))
 			{
 				gos_SetRenderState( gos_State_Texture, masterTextureNodes[masterVertexNodes[i].textureIndex].get_gosTextureHandle());
@@ -1767,6 +1771,9 @@ void MC_TextureManager::renderLists (void)
 					currentVertices += tVertices;
 				}
 			}
+
+			if (beam)
+				gos_SetRenderState( gos_State_Multitexture, gos_Multitexture_None );
 	
 			//Reset the list to zero length to avoid drawing more then once!
 			//Also comes in handy if gameLogic is not called.
