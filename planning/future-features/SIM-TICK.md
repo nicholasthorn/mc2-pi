@@ -252,9 +252,51 @@ Built in three parts, each leaving every path working:
   2's bench (every frame now transforms the units the replay draws), a
   click and a held key, the speed button by ray.
 
-What 3b leaves for later: animation frames step at the tick (the engine
-samples whole frames, `msl.cpp`), effects and the camera's follow target
-move at the tick.
+### Step 4: the rest drawn between ticks
+
+*Built* (2026-12-19, after step 3 landed). What 3b left at the tick:
+
+- **Nodes: animation frames, torso and turret turns.** Each node's place in
+  its shape (`localShapeToWorld`, rigid) blends between the last two ticks
+  as the whole shape does (`mc2::sim::blendNode`, tested). Each node keeps
+  its matrix from the tick before (`TG_ShapeRec::drawPrevLocal`, taken in
+  `TransformMultiShape` as a tick is about to compute it anew); a node that
+  did not move, or a shape not transformed on the last tick, is drawn at the
+  tick, and a shape that did not move takes no blend at all. The matrices
+  are rigid (a shape's scale is on its vertices), so a blended node finds
+  its back-face point through a rigid inverse. The game's node matrices are
+  untouched.
+- **Shots in flight** (not beams) are drawn between their head's last two
+  places (`blendShift`, tested; no jump limit, as a shot never jumps), with
+  the effect drawn at the head (a PPC's glow, a missile's smoke). A shot
+  made on this tick is drawn at the tick. Missile models are shapes, already
+  blended. Beams stay at the tick: from the gun to the hit, both on units,
+  which move far less in a tick than a shot does.
+- **The camera's follow target.** The camera follows a unit
+  (`GameCamera::update`) in the frame part, before the frame's ticks, so its
+  target is a tick behind on a frame that runs one. It now follows where the
+  unit will be drawn: its shape's last tick's place, carried on by the
+  frame's alpha plus its ticks still to run (`followShift`, tested;
+  `Appearance::drawnShift`, mechs and vehicles). At a steady speed that is
+  exactly the drawn place; a jump is followed at the tick. The camera's
+  place feeds `inView`, so a run that follows a unit can differ from today's
+  at the view's edge; `-bench` and `-deterministic` follow nothing.
+
+Still at the tick, and why:
+
+- effects that are not a shot's (explosions, smoke, jump jets): particle
+  systems run on the tick and draw what they hold; most move slowly;
+- bars and select boxes on a frame with a tick: they lag a moving unit by
+  up to a tick's step;
+- a missile's trail puffs are placed on the tick.
+- the nodes of a mod's model drawn in a shape's place (MC2X): the model
+  takes the shape's whole blend, its limbs step at the tick;
+- the camera's look-ahead counts the ticks due: on a frame whose ticks a
+  busy path worker defers, it leads the unit for that frame.
+
+What 3b left for later (now step 4): animation frames stepped at the tick
+(the engine samples whole frames, `msl.cpp`), effects and the camera's
+follow target moved at the tick.
 
 - Draw units between ticks with the remaster's alpha, so a 60 Hz or 144 Hz
   screen looks as smooth as today when the sim runs at 30 Hz.

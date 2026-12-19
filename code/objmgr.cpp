@@ -104,6 +104,7 @@
 #include"mission.h"
 #endif
 
+#include"groundbake.h"
 #include<algorithm>
 #include<vector>
 
@@ -1713,6 +1714,8 @@ void GameObjectManager::renderShadows (bool terrain, bool movers, bool other) {
 					{
 						if (objectLift(objList[objIndex]) > 0.0f)
 							continue;		// its shadow was laid where it stood
+						if (groundbake::castsBaked(objList[objIndex]))
+							continue;		// its shadow is in the ground term
 						objList[objIndex]->renderShadows();
 						if (MaxObjectsDrawn) {
 							//-----------------------------------------

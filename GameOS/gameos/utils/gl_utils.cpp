@@ -451,6 +451,20 @@ Texture createPBO(int w, int h, GLenum fmt, int el_size)
 	return t;
 }
 
+bool updateTextureRect(const Texture& t, int x, int y, int w, int h, const void* rgba) {
+    if(t.fmt_ != TF_RGBA8 || t.compressed || x < 0 || y < 0 || w <= 0 || h <= 0 || x + w > static_cast<int>(t.w) || y + h > static_cast<int>(t.h))
+        return false;
+    glBindTexture(GL_TEXTURE_2D, t.id);
+    glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+    glTexSubImage2D(GL_TEXTURE_2D, 0, x, y, w, h, GL_RGBA, GL_UNSIGNED_BYTE, rgba);
+    CHECK_GL_ERROR
+    glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
+    if(t.mipmapped)
+        glGenerateMipmap(GL_TEXTURE_2D);
+    glBindTexture(GL_TEXTURE_2D, 0);
+    return true;
+}
+
 void updateTexture(const Texture& t, void* pdata, TexFormat pdata_format/*= TF_COUNT*/) {
 
 	glBindTexture(GL_TEXTURE_2D, t.id);

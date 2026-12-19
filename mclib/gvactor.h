@@ -336,6 +336,11 @@ class GVAppearance : public ObjectAppearance
 		virtual glm::vec3 getWeaponNodePosition (long nodeId);
 		
 		virtual glm::vec3 getSmokeNodePosition (long nodeId);
+
+		virtual TG_MultiShape* drawnShape (void)
+		{
+			return gvShape;
+		}
 		
 		virtual glm::vec3 getDustNodePosition (long nodeId);
 		

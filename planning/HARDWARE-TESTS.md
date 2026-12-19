@@ -994,6 +994,16 @@ the multiplayer battle. Nobody has seen the button or pressed the keys.
       0.25x; a trigger click and a held key (B for Ctrl) work on the map
       and on the interface panel; the panel's hover and menus respond, also
       with the mission paused; the speed button by ray.
+- [ ] **The rest between ticks (step 4)** on a 60 Hz or faster display
+      (GL) and in the headset, at 1x and 0.25x: legs, arms and torsos
+      move without 30 Hz steps (a mech turning its torso, a walk cycle at
+      0.25x); a tank's turret turns smoothly; shots in flight (PPC,
+      autocannon, missiles) travel smoothly and still start at the gun
+      and end at the hit; with the camera following a unit (double-click
+      its icon), the unit stays still on screen and the ground slides
+      smoothly, with no shake; a unit that jumps or dies is drawn right.
+      On the Quest, the frame time against step 3c's APK (every node now
+      blends each frame).
 
 ## Crash bundle (`future-features/CRASH-BUNDLE.md`, item 19)
 
@@ -1043,6 +1053,60 @@ Run under Xvfb on Linux only: a clean end, `kill -9` and `kill -SEGV`.
       a mission: afterwards each weapon can be bought once again.
 - [ ] Unlimited (the default): the mech lab works as before, and a stock
       campaign save has no `[WeaponSupply]` block.
+
+## Baked ground shadows and AO (`future-features/GRAPHICS-TERRAIN.md`, PR 2)
+
+- [ ] Pi 4/400, GLES: the `[GROUNDBAKE] <mission> <ms>` line in the log for
+      mc2_01, mc2_03, mc2_17 and mc2_19. Over 2000 ms on a stock map means
+      the cache or a worker thread is needed.
+- [ ] Quest 2, mc2_03 and mc2_01, both eyes: building and tree shadows sit
+      under their objects in each eye (the unprojection is set per eye), and
+      do not swim when the head turns.
+- [ ] Quest 2 and Pi: frame time of `-bench` mc2_19 before and after; with
+      the bake on, static objects draw no projected shadow, so it should not
+      rise.
+- [ ] Desktop, a display: Shadows off in the options hides the baked
+      shadows too, at once; a building destroyed in mc2_01 loses its baked
+      shadow within a second.
+- [ ] Desktop: buildings drawn with an HD model keep the runtime shadow and
+      get no baked one twice over.
+
+## Sky dome (`future-features/GRAPHICS-TERRAIN.md`, PR 3)
+
+- [ ] Quest 2, mc2_01 and mc2_19, `SkyDome` on (it is off on GLES by
+      default): look straight up and straight down past the ring. No black;
+      the colour above the ring meets its top edge without a visible step,
+      and the night sky is dark blue. Note the frame time before and after
+      (one extra full-screen fill of flat colour per eye).
+- [ ] Quest 2: a staged cut with a low camera shows the sky above the ring.
+- [ ] Quest 2, tabletop: no dome (the room is the sky).
+
+## Valley fog (`future-features/GRAPHICS-TERRAIN.md`, PR 4)
+
+- [ ] Desktop, mc2_03, `ValleyFog` 2: fog banks lie in the low ground away
+      from the camera, drift slowly, and cover the units and buildings in them
+      as much as the ground under them (no bright mech standing in a grey
+      bank). Nothing on the camera's own position when zoomed in close.
+- [ ] Desktop, mc2_03: turn `ValleyFog` 0, 1, 2 in MORE OPTIONS; the banks go,
+      thin, come back, at once. mc2_01 looks the same at every level.
+- [ ] Quest 2, mc2_03, `ValleyFog` 2 (off on GLES by default): note the frame
+      time before and after (per-vertex work on the CPU, one more uniform on
+      the GPU-lit meshes); the banks match between the eyes.
+- [ ] Pi 4, mc2_03, `ValleyFog` 2: frame time before and after.
+
+## Shoreline (`future-features/GRAPHICS-TERRAIN.md`, PR 5)
+
+- [ ] Desktop, a mission with water and `GroundAo` on, `ShorelineLook` 1: a
+      broken foam line just off the shore that drifts slowly, a darker, warmer
+      wet band on the land above the water line, and a greener tint over the
+      shallows; nothing on dry land away from water. Level 2 adds foam bands
+      running in to the shore. Level 0 is the stock water.
+- [ ] Desktop: `GroundAo` off: stock water at every `ShorelineLook` level
+      (the look needs the bake).
+- [ ] Quest 2, `ShorelineLook` 1 (off on GLES by default): frame time before
+      and after with water on screen (about 40 more instructions on terrain
+      pixels, no new fetch); the foam matches between the eyes.
+- [ ] Pi 4, `ShorelineLook` 1: frame time before and after.
 
 ## Stall dump (`future-features/STALL-DUMP.md`)
 
@@ -1103,6 +1167,20 @@ someone measures them; the numbers below decide whether a default goes up.
       day one. Is smoke dark at night and unchanged by day, and are fire and sparks as
       bright as before? Every blended (not additive) effect in the pass is tinted, so
       look at explosions' flame cards too.
+
+## Ground cover (`future-features/GROUND-DETAIL.md`, layer a)
+
+- [ ] Quest 2, mc2_01, full-size VR view and tabletop: stones, tufts and
+      bushes stand on the ground in both eyes (no swimming between eyes),
+      fade into the ground at their reach without popping, and none sits
+      on a road, in water or inside a building. More Options "Ground
+      cover" Low (the GLES default) against Off: the frame-time cost
+      (`-bench`), which the spec budgets at about 1 ms.
+- [ ] Pi 4/400, GLES, mc2_01 at Low against Off: `scripts/bench.sh`
+      frame times.
+- [ ] Desktop, a display: High, scroll the camera fast across the map: no
+      hitch as new ground is gathered, and the cover keeps up.
+- [ ] A night or dusk map: the cover is lit as the mechs are, not bright.
 
 ## Done
 

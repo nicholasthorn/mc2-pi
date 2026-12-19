@@ -44,6 +44,9 @@ struct Options {
     int shorelineLook = 1;          // 0 current, 1 foam first, 2 real waves
     bool skyDome = true;
     int valleyFog = 2;              // 0 off, 1 low, 2 high
+    // stones, grass tufts and bushes round the camera (GROUND-DETAIL.md,
+    // layer a): 0 off, 1 low (shorter reach, fewer), 2 high
+    int groundCover = 2;
 
     bool operator==(const Options&) const = default;
 };

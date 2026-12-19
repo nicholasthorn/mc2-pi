@@ -184,6 +184,10 @@ class GenericAppearance : public ObjectAppearance
 		}
 
 		void changeSkyToSkyNum (char *txmName, char *newName);
+
+		// The name of texture i as the sky number makes it (setSkyNumber
+		// loads it; the sky dome reads it). False if there is no texture i.
+		bool skyTextureName (long i, char *newName);
 		
 		GenericAppearance (void)
 		{

@@ -693,6 +693,11 @@ class Mech3DAppearance: public ObjectAppearance
 		virtual glm::vec3 getWeaponNodePosition (long nodeId);
 		
 		virtual glm::vec3 getNodePosition (long nodeId);
+
+		virtual TG_MultiShape* drawnShape (void)
+		{
+			return mechShape;
+		}
 		
 		virtual glm::vec3 getNodeNamePosition (const char *nodeName);
 		
