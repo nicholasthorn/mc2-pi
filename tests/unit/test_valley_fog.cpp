@@ -17,7 +17,7 @@ TEST_CASE("only mc2_03 has valley fog among the stock missions")
     CHECK(m03->thickness == doctest::Approx(220.0f));
     CHECK(m03->coverage == doctest::Approx(0.45f));
     // names come in any case, and as paths
-    CHECK(stockSettings("MC2_03").has_value());
+    CHECK(stockSettings("Mc2_03").has_value());
     CHECK(stockSettings("data/missions/mc2_03.fit").has_value());
     CHECK_FALSE(stockSettings("mc2_01").has_value());
     CHECK_FALSE(stockSettings("").has_value());
