@@ -455,7 +455,7 @@ long GameCamera::activate (void)
 	theSky->init((GenericAppearanceType*)genericAppearanceType, NULL);
 	
 	theSky->setSkyNumber(mission->theSkyNumber);
-	skydome::setSky(theSky, mission->theSkyNumber, fogColor);
+	skydome::setSky(theSky, mission->theSkyNumber);
 			
  	return NO_ERR;
 }

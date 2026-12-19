@@ -50,17 +50,26 @@ struct Sky {
     glm::vec3 horizon{0.0f};
     glm::vec3 zenith{0.0f};
     bool night = false;
+    bool horizonFromFog = false;   // the ring's colour could not be read
     unsigned long fog = 0;
     std::vector<Corner> dome;           // three a triangle
     std::vector<gos_VERTEX> vertices;   // the dome projected for an eye
 };
 std::optional<Sky> g_sky;
+// the mission's sky, until the dome is first drawn (its colours are read then)
+struct Pending {
+    GenericAppearance* sky;
+    long number;
+};
+std::optional<Pending> g_pending;
 
 void rebuild(Sky& sky, unsigned long fogColor)
 {
     using namespace mc2::sky_dome;
     const glm::vec3 fog = fromArgb(fogColor);
     sky.fog = fogColor & 0xffffffu;
+    // without the ring's colour, the fog's, a little lighter
+    if (sky.horizonFromFog) sky.horizon = glm::min(fog * 1.2f, glm::vec3(1.0f));
     sky.zenith = zenithFor(sky.horizon, fog, sky.night);
     sky.dome.clear();
     for (const mc2::sky_dome::Vertex& v : build(kSegments, kRings, sky.horizon, sky.zenith, fog))
@@ -125,25 +134,34 @@ std::optional<glm::vec3> ringTop(GenericAppearance* sky)
     return sum * (1.0f / static_cast<float>(weight));
 }
 
-}  // namespace
-
-void setSky(GenericAppearance* sky, long skyNumber, unsigned long fogColor)
+void load(const Pending& p, unsigned long fogColor)
 {
     using namespace mc2::sky_dome;
-    const std::optional<glm::vec3> edge = ringTop(sky);
+    const std::optional<glm::vec3> edge = ringTop(p.sky);
     Sky s;
-    // without the ring's colour, the fog's, a little lighter
-    s.horizon = edge ? *edge : glm::min(fromArgb(fogColor) * 1.2f, glm::vec3(1.0f));
-    s.night = isNightSky(skyNumber);
+    s.horizon = edge.value_or(glm::vec3(0.0f));
+    s.horizonFromFog = !edge;
+    s.night = isNightSky(p.number);
     rebuild(s, fogColor);
-    MC2_EVENT_NOVER_OUT(Render, "SKYDOME", "sky {} horizon {:06x}{} zenith {:06x}", skyNumber, toArgb(s.horizon) & 0xffffffu,
+    MC2_EVENT_NOVER_OUT(Render, "SKYDOME", "sky {} horizon {:06x}{} zenith {:06x}", p.number, toArgb(s.horizon) & 0xffffffu,
                         edge ? "" : " (from the fog)", toArgb(s.zenith) & 0xffffffu);
     g_sky = std::move(s);
 }
 
+}  // namespace
+
+void setSky(GenericAppearance* sky, long skyNumber)
+{
+    g_sky.reset();
+    g_pending = Pending{sky, skyNumber};
+}
+
 void draw()
 {
-    if (!g_sky || !eye || !mc2::render_options::current().skyDome) return;
+    // the orthographic camera (Ctrl+Alt+P) would flatten the whole sphere
+    if (!eye || !eye->usePerspective || !mc2::render_options::current().skyDome) return;
+    if (!g_sky && g_pending) load(*g_pending, eye->fogColor);
+    if (!g_sky) return;
     if ((eye->fogColor & 0xffffffu) != g_sky->fog) rebuild(*g_sky, eye->fogColor);
 
     gos_SetRenderState(gos_State_AlphaMode, gos_Alpha_OneZero);
@@ -182,6 +200,7 @@ void draw()
 void release()
 {
     g_sky.reset();
+    g_pending.reset();
 }
 
 }  // namespace skydome

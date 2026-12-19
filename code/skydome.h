@@ -11,16 +11,17 @@ class GenericAppearance;
 
 namespace skydome {
 
-// Takes the colours of the mission's sky: the ring's top edge in its
-// textures (as `sky` loaded them for skyNumber) and the fog colour. Logs
+// Notes the mission's sky (`sky`, loaded for skyNumber). Its colours, the
+// ring's top edge in its textures and the fog colour, are read the first
+// time the dome is drawn, so nothing is read while SkyDome is off. Then logs
 // "[SKYDOME] sky <n> horizon <rgb> zenith <rgb>".
-void setSky(GenericAppearance* sky, long skyNumber, unsigned long fogColor);
+void setSky(GenericAppearance* sky, long skyNumber);
 
 // Draws the dome for the eye being drawn, when SkyDome is on: at once,
 // before anything else of the eye's pass (no depth test), in the scene's draws.
 void draw();
 
-// Forgets the mission's sky.
+// Forgets the mission's sky (before `sky` goes).
 void release();
 
 }  // namespace skydome
