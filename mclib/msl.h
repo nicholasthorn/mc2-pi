@@ -174,6 +174,11 @@ class TG_TypeMultiShape
 			return 0xffffffff;
 		}
 
+		bool GetTextureAlpha (DWORD textureNum)
+		{
+			return (textureNum < numTextures) && listOfTextures[textureNum].textureAlpha;
+		}
+
 		long GetNumShapes (void)
 		{
 			return numTG_TypeShapes;

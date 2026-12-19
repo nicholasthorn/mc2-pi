@@ -10,6 +10,16 @@
   timing. Before: about 1,350 tree pixels changed brightness from frame to
   frame (mean 94 against 54) with the user's options, with the new graphics
   options all off, and with shadows off. After: 6 pixels in 24 frames.
-  The user also saw the enemy mechs and the compass flicker; neither is lit
-  that way and neither was caught in a capture, so they are left for a check
-  in the headset (`HARDWARE-TESTS.md`, "The rest between ticks").
+- 2026-12-19: Enemy Vultures vanished on every frame with no tick, in cuts
+  and in battle, when the player's lance had a Vulture of its own (the enemy
+  Mad Cat and the player's Vulture were steady). A shape's textures belong
+  to its type, shared by every instance; a mech puts its own paint in them
+  before it transforms, and a GPU mesh counts its draw under that texture.
+  The replay transformed every Vulture with the paint the last one drawn
+  had left there, so only that one had room to draw
+  (`MC_TextureManager::addRenderShape` drops the rest). The replay now
+  records each transform's texture slots and puts them back before it runs
+  it (`mclib/msl.cpp`). Caught by the user with `MC2_XR_SHOT_CUT=720,30`, a
+  burst that many eye frames into each cut: the Vulture was in the tick
+  frames only (`M.M..M.M.M..`), shadow and all; scripted `-mission` runs,
+  whose lance has no Vulture, never showed it.
