@@ -14,7 +14,7 @@
 namespace mc2::missile_salvo {
 namespace {
 
-bool has(const std::string& s, std::string_view word) { return s.find(word) != std::string::npos; }
+bool has(std::string_view s, std::string_view word) { return s.find(word) != std::string::npos; }
 
 // A small integer hash: the same seed gives the same shot every time.
 uint32_t mix(uint32_t x)

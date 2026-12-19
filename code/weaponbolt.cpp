@@ -45,20 +45,22 @@
 #include"cooked_texture.h"
 #include"render_options.h"
 #include"missilemodels.h"
+#include "utils/mod_layers.h"
+#include <string_view>
 
 //---------------------------------------------------------------------------
 // ProceduralBeams (render_options.h): the stock laser sprites (fx_laser01 to
 // 04, every stock beam's) are drawn as a profile by the gos_beam shader, sharp
 // at any distance. A mod's own sprite keeps its look. The same flags for the
 // triangles counted in update() and added in render().
-static DWORD beamListFlags (const char *textureName)
+static DWORD beamListFlags (std::string_view textureName)
 {
 	DWORD flags = MC2_ISEFFECTS | MC2_DRAWONEIN;
-	if (mc2::render_options::current().proceduralBeams && textureName)
+	if (mc2::render_options::current().proceduralBeams && !textureName.empty())
 	{
-		static const char *const stockBeams[] = { "fx_laser01", "fx_laser02", "fx_laser03", "fx_laser04" };
-		for (const char *name : stockBeams)
-			if (S_stricmp(textureName, name) == 0)
+		const std::string name = mod_layers::lower(std::string(textureName));
+		for (std::string_view stock : { "fx_laser01", "fx_laser02", "fx_laser03", "fx_laser04" })
+			if (name == stock)
 				flags |= MC2_ISBEAM;
 	}
 	return flags;
@@ -553,7 +555,8 @@ long WeaponBolt::update (void)
 		if (drawsRockets)
 		{
 			launchPoint = ownerPosition;
-			rocketSeed = uint32_t(ownerWID) * 0x9e3779b9u + uint32_t(hotSpotNumber) * 0x85ebca6bu + uint32_t(turn);
+			rocketSeed = static_cast<uint32_t>(ownerWID) * 0x9e3779b9u + static_cast<uint32_t>(hotSpotNumber) * 0x85ebca6bu +
+				static_cast<uint32_t>(turn);
 			const float speed = static_cast<WeaponBoltTypePtr>(getObjectType())->velocity;
 			flightSeconds = (speed > 0.0f) ? static_cast<float>(sqrt(distance)) / speed : 1.0f;
 		}
@@ -575,7 +578,8 @@ long WeaponBolt::update (void)
 		if (timeLeft >= 0.0f)
 		{
 			gosTextureHandle = mcTextureManager->get_gosTextureHandle(mcTextureHandle);
-			beamFlags = beamListFlags(static_cast<WeaponBoltTypePtr>(getObjectType())->textureName);
+			const char *textureName = static_cast<WeaponBoltTypePtr>(getObjectType())->textureName;
+			beamFlags = beamListFlags(textureName ? textureName : "");
    			mcTextureManager->addTriangle(mcTextureHandle,beamFlags);
    			mcTextureManager->addTriangle(mcTextureHandle,beamFlags); 
    			mcTextureManager->addTriangle(mcTextureHandle,beamFlags);
