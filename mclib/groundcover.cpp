@@ -126,7 +126,9 @@ struct Gpu
 	HGOSVERTEXDECLARATION vdecl = nullptr;
 	HGOSVERTEXDECLARATION idecl = nullptr;
 	HGOSBUFFER instances = nullptr;
-	uint32_t capacity = 0;			// instances the buffer holds
+	// the count the buffer was made with: gos_UpdateBuffer reallocates the GL
+	// store to each upload's size, but checks it against this
+	uint32_t capacity = 0;
 
 	bool ready () const { return vb != nullptr; }
 
@@ -248,6 +250,7 @@ struct Cache
 	uint32_t start[MODELS] = {};
 	uint32_t count[MODELS] = {};
 	int frames = 0;
+	bool warned = false;	// the material is missing
 
 	bool stale (int lvl) const { return map != land || level != lvl; }
 };
@@ -471,6 +474,15 @@ void render ()
 	if (c.all.empty())
 		return;
 
+	HGOSRENDERMATERIAL mat = gos_getRenderMaterial("gos_ground_cover");
+	if (!mat)
+	{
+		if (!c.warned)
+			MC2_LOG(Render, Warn, "[GROUNDCOVER] no gos_ground_cover material: shaders/ is out of date");
+		c.warned = true;
+		return;
+	}
+
 	gos_SetRenderState(gos_State_Texture, 0);
 	gos_SetRenderState(gos_State_AlphaTest, 0);
 	gos_SetRenderState(gos_State_AlphaMode, gos_Alpha_OneZero);
@@ -478,10 +490,6 @@ void render ()
 	gos_SetRenderState(gos_State_ZWrite, 1);
 	gos_SetRenderState(gos_State_Culling, gos_Cull_None);
 	gos_ApplyRenderStates();
-
-	HGOSRENDERMATERIAL mat = gos_getRenderMaterial("gos_ground_cover");
-	if (!mat)
-		return;
 
 	// the viewport the meshes are drawn with, as TG_Shape sets it
 	const vec4 savedViewport = gos_GetRenderViewport();
