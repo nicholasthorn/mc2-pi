@@ -40,6 +40,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <string>
 #include <vector>
 #include "Gates/gate_cold.h"
 
@@ -162,7 +163,11 @@ struct State {
     bool fixedPose = false;
     XrQuaternionf fixedOrientation = {};
     int shotFrame = -1;
+    int shotCount = 1;          // MC2_XR_SHOT_COUNT: frames in a row
     int eyeFrames = 0;
+    struct BurstFrame { GLuint fbo = 0; GLuint colour = 0; };
+    std::vector<BurstFrame> burst;  // [frame * 2 + eye], half size
+    BurstFrame burstResolve;        // full size: a multisampled eye cannot be scaled
     // the quad: placed at hudYaw from hudOrigin (MC2_XR_HUD, button A)
     XrSpace viewSpace = XR_NULL_HANDLE;     // the head
     float hudOrigin[3] = {0.0f, 0.0f, 0.0f};
@@ -1189,6 +1194,7 @@ void readDebugSettings()
     // the n-th frame with eyes drawn
     if(mc2::gate::isSet<"MC2_XR_SHOT">())
         g.shotFrame = mc2::gate::get<"MC2_XR_SHOT">();
+    g.shotCount = std::max(1, (int)mc2::gate::get<"MC2_XR_SHOT_COUNT">());
 }
 
 void saveImage(GLuint fbo, int width, int height, const char* path)
@@ -1200,6 +1206,61 @@ void saveImage(GLuint fbo, int width, int height, const char* path)
     glPixelStorei(GL_PACK_ALIGNMENT, 4);
     glBindFramebuffer(GL_READ_FRAMEBUFFER, 0);
     printf("[XR] %s %s\n", writeTGA24(path, width, height, pixels.data()) ? "saved" : "could not save", path);
+}
+
+// MC2_XR_SHOT_COUNT=n: both eyes at half size on n eye frames in a row from
+// MC2_XR_SHOT, kept on the GPU (a copy, no stall) and written after the last,
+// so the frames keep their timing: flicker shows as frame-to-frame change
+void burstCopy(int frame)
+{
+    const int w = g.eyes[0].width / 2, h = g.eyes[0].height / 2;
+    State::BurstFrame& r = g.burstResolve;
+    if(!r.fbo) {
+        glGenRenderbuffers(1, &r.colour);
+        glBindRenderbuffer(GL_RENDERBUFFER, r.colour);
+        glRenderbufferStorage(GL_RENDERBUFFER, GL_SRGB8_ALPHA8, g.eyes[0].width, g.eyes[0].height);   // the eyes' format: a resolve needs it
+        glGenFramebuffers(1, &r.fbo);
+        glBindFramebuffer(GL_DRAW_FRAMEBUFFER, r.fbo);
+        glFramebufferRenderbuffer(GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_RENDERBUFFER, r.colour);
+    }
+    for(int eye = 0; eye < 2; eye++) {
+        glBindFramebuffer(GL_READ_FRAMEBUFFER, g.eyes[eye].fbo);
+        glBindFramebuffer(GL_DRAW_FRAMEBUFFER, r.fbo);
+        glBlitFramebuffer(0, 0, g.eyes[eye].width, g.eyes[eye].height, 0, 0,
+                g.eyes[eye].width, g.eyes[eye].height, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+        State::BurstFrame& b = g.burst[(size_t)frame * 2 + eye];
+        glGenRenderbuffers(1, &b.colour);
+        glBindRenderbuffer(GL_RENDERBUFFER, b.colour);
+        glRenderbufferStorage(GL_RENDERBUFFER, GL_RGBA8, w, h);
+        glGenFramebuffers(1, &b.fbo);
+        glBindFramebuffer(GL_DRAW_FRAMEBUFFER, b.fbo);
+        glFramebufferRenderbuffer(GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_RENDERBUFFER, b.colour);
+        glBindFramebuffer(GL_READ_FRAMEBUFFER, r.fbo);
+        glBlitFramebuffer(0, 0, g.eyes[eye].width, g.eyes[eye].height, 0, 0, w, h,
+                GL_COLOR_BUFFER_BIT, GL_LINEAR);
+    }
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, 0);
+    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
+    glBindRenderbuffer(GL_RENDERBUFFER, 0);
+    if(frame == 0)
+        printf("[XR] burst: GL error 0x%x after the first copy\n", glGetError());
+}
+
+void burstSave()
+{
+    const int w = g.eyes[0].width / 2, h = g.eyes[0].height / 2;
+    for(size_t i = 0; i < g.burst.size(); i++) {
+        const size_t frame = i / 2;
+        const std::string path = std::string("xr_burst_") + (frame < 10 ? "0" : "") + std::to_string(frame)
+                + ((i % 2) ? "_r.tga" : "_l.tga");
+        saveImage(g.burst[i].fbo, w, h, path.c_str());
+        glDeleteFramebuffers(1, &g.burst[i].fbo);
+        glDeleteRenderbuffers(1, &g.burst[i].colour);
+    }
+    g.burst.clear();
+    glDeleteFramebuffers(1, &g.burstResolve.fbo);
+    glDeleteRenderbuffers(1, &g.burstResolve.colour);
+    g.burstResolve = {};
 }
 
 XrPosef quadPose()
@@ -1600,7 +1661,16 @@ bool present(int width, int height)
     g.frameBegun = false;
 
     const bool eyesDrawn = g.eyes[0].acquired && g.eyes[1].acquired;
-    if(eyesDrawn && g.eyeFrames++ == g.shotFrame) {
+    if(eyesDrawn && g.shotCount > 1 && g.shotFrame >= 0) {
+        const int frame = g.eyeFrames++ - g.shotFrame;
+        if(frame >= 0 && frame < g.shotCount) {
+            if(frame == 0)
+                g.burst.resize((size_t)g.shotCount * 2);
+            burstCopy(frame);
+            if(frame == g.shotCount - 1)
+                burstSave();
+        }
+    } else if(eyesDrawn && g.eyeFrames++ == g.shotFrame) {
         saveImage(g.eyes[0].fbo, g.eyes[0].width, g.eyes[0].height, "xr_left_eye.tga");
         saveImage(0, width, height, "xr_window.tga");
     }
