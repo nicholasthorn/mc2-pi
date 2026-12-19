@@ -753,6 +753,7 @@ class TG_Shape
 
 		DWORD					aRGBHighlight;				//Color to add to vertices to make building stand out.
 		DWORD					fogRGB;						//Color to make fog.
+		float					valleyFog;					//Valley fog over the shape, 0..1 (mclib/valleyfog.h)
 		
 		float					shapeScalar;
 
@@ -825,6 +826,7 @@ class TG_Shape
 
             // sebi: init to not contain garbage
             fogRGB = 0xFFFFFFFF;
+            valleyFog = 0.0f;
             myType = NULL;
             numVisibleShadows = 0;
             listOfColors = NULL;
@@ -870,7 +872,9 @@ class TG_Shape
 		long SetLightList (TG_LightPtr *lightList, DWORD nLights);
 		
 		//This function sets the fog values for the shape.  Straight fog right now.
-		void SetFogRGB (DWORD fRGB);
+		//valley: the valley fog over it (mclib/valleyfog.h), added to every
+		//vertex after the height fog's ramp up the shape
+		void SetFogRGB (DWORD fRGB, float valley = 0.0f);
 
 		//This function does exactly what TranformShape does EXCEPT that the shapeToClip,
 		//Lighting and backface matrices have been calculated in the step above this one.

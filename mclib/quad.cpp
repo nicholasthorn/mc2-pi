@@ -41,6 +41,7 @@
 #include"vr_edge_fade.h"
 #include "math/mc2_xform.h"
 #include "render_options.h"
+#include "valleyfog.h"
 
 #define SELECTION_COLOR 0xffff7fff
 #define HIGHLIGHT_COLOR	0xff00ff00
@@ -1042,6 +1043,7 @@ void TerrainQuad::setupTextures (void)
 				vertices[0]->fogRGB = ((DWORD)fogResult<<24) + (specR<<16) + (specG << 8) + (specB);
 			}
 
+			vertices[0]->fogRGB = valleyfog::frgb(vertices[0]->fogRGB, vertices[0]->vx, vertices[0]->vy, vertices[0]->pVertex->elevation);
 			vertices[0]->calcThisFrame |= 1;
 		}
 
@@ -1196,6 +1198,7 @@ void TerrainQuad::setupTextures (void)
 				vertices[1]->fogRGB = ((DWORD)fogResult<<24) + (specR<<16) + (specG << 8) + (specB);
 			}
 
+			vertices[1]->fogRGB = valleyfog::frgb(vertices[1]->fogRGB, vertices[1]->vx, vertices[1]->vy, vertices[1]->pVertex->elevation);
 			vertices[1]->calcThisFrame |= 1;
 		}
 
@@ -1350,6 +1353,7 @@ void TerrainQuad::setupTextures (void)
 				vertices[2]->fogRGB = ((DWORD)fogResult<<24) + (specR<<16) + (specG << 8) + (specB);
 			}
 
+			vertices[2]->fogRGB = valleyfog::frgb(vertices[2]->fogRGB, vertices[2]->vx, vertices[2]->vy, vertices[2]->pVertex->elevation);
 			vertices[2]->calcThisFrame |= 1;
 		}
 
@@ -1502,6 +1506,7 @@ void TerrainQuad::setupTextures (void)
 				vertices[3]->fogRGB = ((DWORD)fogResult<<24) + (specR<<16) + (specG << 8) + (specB);
 			}
 
+			vertices[3]->fogRGB = valleyfog::frgb(vertices[3]->fogRGB, vertices[3]->vx, vertices[3]->vy, vertices[3]->pVertex->elevation);
 			vertices[3]->calcThisFrame |= 1;
 		}
 	}
