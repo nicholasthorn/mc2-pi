@@ -2046,7 +2046,7 @@ long BldgAppearance::update (bool animate)
 		eye->setLightIntensity(0,1.0);
 
 		if (useFog)
-			bldgShape->SetFogRGB(valleyfog::frgb(fogRGB, position.x, position.y, position.z));
+			bldgShape->SetFogRGB(fogRGB, valleyfog::at(position.x, position.y, position.z));
 		else
 			bldgShape->SetFogRGB(0xffffffff);
 	
@@ -4145,7 +4145,7 @@ long TreeAppearance::update (bool animate)
 	}
 
 	if (useFog)
-		treeShape->SetFogRGB(valleyfog::frgb(fogRGB, position.x, position.y, position.z));
+		treeShape->SetFogRGB(fogRGB, valleyfog::at(position.x, position.y, position.z));
 	else
 		treeShape->SetFogRGB(0xffffffff);
 

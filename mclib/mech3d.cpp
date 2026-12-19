@@ -3038,7 +3038,7 @@ void Mech3DAppearance::updateGeometry (void)
 		}
 	
 		if (useFog)
-			mechShape->SetFogRGB(valleyfog::frgb(fogRGB, position.x, position.y, position.z));
+			mechShape->SetFogRGB(fogRGB, valleyfog::at(position.x, position.y, position.z));
 		else
 			mechShape->SetFogRGB(0xffffffff);
 

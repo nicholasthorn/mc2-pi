@@ -146,7 +146,7 @@ TG_TypeMultiShape* rocketType (ms::Launcher launcher)
 }
 
 // The fog on a shape at this height, as GenericAppearance::update works it out
-DWORD heightFogAt (const glm::vec3& position)
+DWORD fogAt (const glm::vec3& position)
 {
 	if (!useFog)
 		return 0xffffffff;
@@ -157,12 +157,6 @@ DWORD heightFogAt (const glm::vec3& position)
 	float fog = (fogStart - position.z) / (fogStart - fogFull);
 	fog = fog <= 1.0f ? (1.0f - fog * fog) * 256.0f : 256.0f;
 	return static_cast<DWORD>(std::min(255l, float2long(fog))) << 24;
-}
-
-// ... and the valley fog there
-DWORD fogAt (const glm::vec3& position)
-{
-	return valleyfog::frgb(heightFogAt(position), position.x, position.y, position.z);
 }
 
 void freeShapes (Salvo& salvo)
@@ -246,7 +240,7 @@ void update (const void* bolt, ms::Launcher launcher, const ms::Flight& flight, 
 			salvo.shapes[i] = type->CreateFrom();
 
 		TG_MultiShape* shape = salvo.shapes[i];
-		shape->SetFogRGB(fogAt(r.position));
+		shape->SetFogRGB(fogAt(r.position), valleyfog::at(r.position.x, r.position.y, r.position.z));
 		shape->SetLightList(eye->getWorldLights(), eye->getNumLights());
 		const glm::vec3 at(-r.position.x, r.position.z, r.position.y);
 		shape->TransformMultiShape(at, ms::noseAlong(r.heading));

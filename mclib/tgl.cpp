@@ -43,6 +43,7 @@
 #include<toolos.hpp>
 #include "Gates/gate.h"
 #include "math/mc2_xform.h"
+#include "valley_fog.h"
 
 #define USE_ASSEMBLY
 //-------------------------------------------------------------------------------
@@ -1686,9 +1687,10 @@ long TG_Shape::SetLightList (TG_LightPtr *lightList, DWORD nLights)
 
 //-------------------------------------------------------------------------------
 //This function sets the fog values for the shape.  Straight fog right now.
-void TG_Shape::SetFogRGB (DWORD fRGB)
+void TG_Shape::SetFogRGB (DWORD fRGB, float valley)
 {
 	fogRGB = fRGB;
+	valleyFog = valley;
 }	
 
 //-------------------------------------------------------------------------------
@@ -2320,6 +2322,15 @@ long TG_Shape::MultiTransformShape (glm::mat4 *shapeToClip, glm::vec3 *backFaceP
 			if (distFog < fogValue)
 				fogValue = distFog;
 				
+			listOfVertices[j].frgb = (fogValue << 24) + (redSpec << 16) + (greenSpec << 8) + (blueSpec);
+		}
+
+		//-------------------
+		// Valley fog (mclib/valleyfog.h): after the ramp above, which clears the
+		// height fog up the shape, so a bank covers the whole of it
+		if ((valleyFog > 0.0f) && (Environment.Renderer != 3))
+		{
+			fogValue = mc2::valley_fog::addToFogByte(fogValue, valleyFog);
 			listOfVertices[j].frgb = (fogValue << 24) + (redSpec << 16) + (greenSpec << 8) + (blueSpec);
 		}
 		

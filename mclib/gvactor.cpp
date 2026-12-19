@@ -2344,7 +2344,7 @@ void GVAppearance::updateGeometry (void)
 		}
 	
 		if (useFog)
-			gvShape->SetFogRGB(valleyfog::frgb(fogRGB, position.x, position.y, position.z));
+			gvShape->SetFogRGB(fogRGB, valleyfog::at(position.x, position.y, position.z));
 		else
 			gvShape->SetFogRGB(0xffffffff);
 	
