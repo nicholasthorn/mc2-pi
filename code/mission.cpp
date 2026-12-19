@@ -2046,10 +2046,10 @@ long Mission::addMover (MoverInitData* moveSpec, LogisticsMech* mechData)
 	//Now take the moverHandle and change the component data to match Heidi's passed logisticsMech.
 	// addMover fails (0 or -1) on a bad object type or a full mech pool: the
 	// mech is not dropped, and that is logged rather than a NULL dereference
-	MoverPtr mMech = (moverHandle > 0) ? (MoverPtr)ObjectManager->get(moverHandle) : NULL;
+	MoverPtr mMech = (moverHandle > 0) ? static_cast<MoverPtr>(ObjectManager->get(moverHandle)) : NULL;
 	if (!mMech)
 	{
-		PAUSE(("Mission.addMover: could not create %s; it is not dropped",(const char*)mechData->getName()));
+		PAUSE(("Mission.addMover: could not create %s; it is not dropped",static_cast<const char*>(mechData->getName())));
 		return(0);
 	}
 	if (mMech->getObjectClass() != BATTLEMECH)

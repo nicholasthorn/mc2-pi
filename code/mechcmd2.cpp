@@ -2653,7 +2653,7 @@ static long textToLong (char *num)
 	{
 		// the FIT readers' hex rule, in unsigned arithmetic: shifting a digit
 		// into the sign bit, or by 32 or more, was undefined (remaster 9a5096e5f)
-		result = (long)(int32_t)wholeNumberLow32(num);
+		result = static_cast<long>(static_cast<int32_t>(wholeNumberLow32(num)));
 	}
 	
 	return(result);

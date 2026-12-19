@@ -31,7 +31,7 @@ bool gos_load_glyphs(const char* glyphFile, gosGlyphInfo& gi)
         ok = header_end >= 0 && fseek(glyph_info, 0, SEEK_END) == 0;
         const long file_end = ok ? ftell(glyph_info) : -1;
         ok = ok && file_end >= header_end && fseek(glyph_info, header_end, SEEK_SET) == 0 &&
-            (uint64_t)gi.num_glyphs_ * sizeof(gosGlyphMetrics) <= (uint64_t)(file_end - header_end);
+            static_cast<uint64_t>(gi.num_glyphs_) * sizeof(gosGlyphMetrics) <= static_cast<uint64_t>(file_end - header_end);
     }
     if (!ok) {
         SPEW(("%s: bad glyph file\n", glyphFile));

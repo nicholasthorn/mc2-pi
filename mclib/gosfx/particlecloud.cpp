@@ -330,8 +330,8 @@ gosFX::ParticleCloud::ParticleCloud(
 	// at least one slot, so the clouds' &m_data[index] is valid for a spec
 	// with no particles (Execute never births one then)
 	{
-		const size_t count = spec->m_maxParticleCount > 0 ? (size_t)spec->m_maxParticleCount : 1;
-		const size_t size = spec->m_totalParticleSize > 0 ? (size_t)spec->m_totalParticleSize : 1;
+		const size_t count = spec->m_maxParticleCount > 0 ? static_cast<size_t>(spec->m_maxParticleCount) : 1;
+		const size_t size = spec->m_totalParticleSize > 0 ? static_cast<size_t>(spec->m_totalParticleSize) : 1;
 		m_data.SetLength(count * size);
 	}
 
