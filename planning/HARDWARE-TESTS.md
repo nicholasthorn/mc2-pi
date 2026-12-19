@@ -1118,6 +1118,19 @@ someone measures them; the numbers below decide whether a default goes up.
       hitch as new ground is gathered, and the cover keeps up.
 - [ ] A night or dusk map: the cover is lit as the mechs are, not bright.
 
+## Ground detail (`future-features/GROUND-DETAIL.md`, layer b)
+
+GLES defaults to Stock until these are run: under llvmpipe the pass cost
+mc2_01 about 3x (Low) and 4x (High) the stock detail texture's frame time.
+
+- [ ] Quest 2, mc2_01, stereo: More Options "Ground detail" Low and High
+      against Stock, `-bench` frame times. If Low fits the frame budget,
+      make it the GLES default (`render_options` `leanDefaults()`).
+- [ ] Pi 4/400, GLES, mc2_01: the same three with `scripts/bench.sh`.
+- [ ] Desktop, a display: High, a low camera at dawn or dusk: the relief
+      near the camera is lit from the sun's side, and the ground shows no
+      grid or seams in the hex-tiled detail.
+
 ## Done
 
 Move items here with the date, the machine and the result.
