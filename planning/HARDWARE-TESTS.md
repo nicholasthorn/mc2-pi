@@ -1174,6 +1174,20 @@ someone measures them; the numbers below decide whether a default goes up.
       bright as before? Every blended (not additive) effect in the pass is tinted, so
       look at explosions' flame cards too.
 
+## Ground cover (`future-features/GROUND-DETAIL.md`, layer a)
+
+- [ ] Quest 2, mc2_01, full-size VR view and tabletop: stones, tufts and
+      bushes stand on the ground in both eyes (no swimming between eyes),
+      fade into the ground at their reach without popping, and none sits
+      on a road, in water or inside a building. More Options "Ground
+      cover" Low (the GLES default) against Off: the frame-time cost
+      (`-bench`), which the spec budgets at about 1 ms.
+- [ ] Pi 4/400, GLES, mc2_01 at Low against Off: `scripts/bench.sh`
+      frame times.
+- [ ] Desktop, a display: High, scroll the camera fast across the map: no
+      hitch as new ground is gathered, and the cover keeps up.
+- [ ] A night or dusk map: the cover is lit as the mechs are, not bright.
+
 ## Done
 
 Move items here with the date, the machine and the result.

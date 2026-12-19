@@ -16,6 +16,7 @@ constexpr std::array<std::string_view, 3> kTrail{"Stock", "Slim", "Slimmer"};
 constexpr std::array<std::string_view, 3> kDecals{"Off", "Low", "Full"};
 constexpr std::array<std::string_view, 3> kShore{"Current", "Foam first", "Real waves"};
 constexpr std::array<std::string_view, 3> kValleyFog{"Off", "Low", "High"};
+constexpr std::array<std::string_view, 3> kGroundCover{"Off", "Low", "High"};
 
 Def boolDef(std::string_view key, Section s, std::string_view label, std::string_view help, bool Options::* m,
             bool built, Applies applies = Applies::AtOnce)
@@ -49,10 +50,10 @@ Def floatDef(std::string_view key, Section s, std::string_view label, std::strin
     return d;
 }
 
-const std::array<Def, 15>& defs()
+const std::array<Def, 16>& defs()
 {
     using S = Section;
-    static const std::array<Def, 15> t{
+    static const std::array<Def, 16> t{
         choiceDef("TexAnisoTerrain", S::Filtering, "Ground filtering",
                   "Keeps the ground, roads and water sharp when seen at a low angle, as on a tabletop. Higher takes more of the GPU.",
                   kAniso, &Options::texAnisoTerrain, true),
@@ -92,6 +93,9 @@ const std::array<Def, 15>& defs()
                 true),
         choiceDef("ValleyFog", S::Effects, "Valley fog", "Fog banks lying in the low ground, on the missions that have them (stock: mc2_03).",
                   kValleyFog, &Options::valleyFog, true),
+        choiceDef("GroundCover", S::Effects, "Ground cover",
+                  "Stones, grass and bushes on the ground near the camera, which show how big the mechs are. High reaches further and places more.",
+                  kGroundCover, &Options::groundCover, true),
     };
     return t;
 }
@@ -112,6 +116,7 @@ Options leanDefaults()
     o.shorelineLook = 0;
     o.valleyFog = 0;
     o.skyDome = false;
+    o.groundCover = 1;
     return o;
 }
 

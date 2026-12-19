@@ -13,6 +13,7 @@
 #ifndef TERRAIN_H
 #include"terrain.h"
 #endif
+#include"groundcover.h"
 
 #include"vr_edge_fade.h"
 
@@ -606,6 +607,8 @@ void Terrain::purgeTransitions (void)
 //---------------------------------------------------------------------------
 void Terrain::destroy (void)
 {
+	ground_cover::shutdown();	// its items are this map's
+
 	if (terrainTextures)
 	{
 		terrainTextures->destroy();
