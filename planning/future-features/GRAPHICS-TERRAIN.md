@@ -156,6 +156,20 @@ time calls for it.
 
 ### 2. Impact decals (`ImpactDecals` 0-2)
 
+Built (PR 6): the pool, the table and the art in `mclib/impact_decals.{h,cpp}`
+(unit-tested), the hooks and the drawing in `code/impactdecals.cpp`. As built:
+the weapon hook is the bolt's miss on land (`WeaponBolt::update`, where the
+stock crater goes; a hit on a unit marks nothing), the class from the weapon's
+ammo type and whether its bolt is a beam; explosions with a damage radius
+within 30 wu of the ground mark as a missile scorch below 20 wu of radius and
+as a blast above. The hash takes the position and a count of decals, not the
+frame. The atlas has ten cells (five classes, two variants each) and a clear
+last row for footprints. The scorch is alpha-blended darkening in the crater
+state (`AlphaInvAlpha`, the ground term applied), lit and fogged by the
+craters' own function (`craterLightAndFog`, moved out of their loop). The
+clock is the mission's (`scenarioTime`), so marks hold while paused. The
+original plan:
+
 - Render-only ring of decals, separate from `CraterManager`: 96 at level 1,
   256 at level 2. A new decal takes a free slot or evicts the one with the
   least life left; a hit within half a radius of a decal of the same class
@@ -308,7 +322,7 @@ GLES defaults stay off until a person measures them on the Quest and the Pi
 3. **Sky dome** (built, PR 3).
 4. **Valley fog** (built, PR 4): redesigned on the CPU fog paths (item 5).
 5. **Shoreline** (built, PR 5): the foam terms, in the terrain shader.
-6. **Impact decals**: the decal ring (pool logic unit-tested).
+6. **Impact decals** (built, PR 6): the decal ring (pool logic unit-tested).
 
 Each PR: `check.sh` on both renderers, before and after screenshots with
 `-bench` under llvmpipe on desktop GL and GLES, `/simplify` and `/code-review
