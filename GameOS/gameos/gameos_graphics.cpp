@@ -134,30 +134,9 @@ public:
 		delete vdecl;
 	}
 
-	void apply() {
-
-		for (uint32_t i = 0; i < count_; ++i) {
-
-			gosVERTEX_FORMAT_RECORD* rec = vf_ + i;
-
-			GLuint type = getGLVertexAttribType(rec->type);
-
-			glEnableVertexAttribArray(rec->index);
-			glVertexAttribPointer(rec->index, rec->num_components, type, rec->normalized ? GL_TRUE : GL_FALSE, rec->stride, BUFFER_OFFSET(rec->offset));
-		}
-	}
-
-	void end() {
-
-		for (uint32_t i = 0; i < count_; ++i) {
-			gosVERTEX_FORMAT_RECORD* rec = vf_ + i;
-			glDisableVertexAttribArray(rec->index);
-		}
-	}
-
-	// per-instance attributes, read from base bytes into the bound buffer
-	// (GLES 3.1 has no base instance)
-	void applyInstanced(uint32_t base) {
+	// instanced: the attributes advance once a copy, read from base bytes into
+	// the bound buffer (GLES 3.1 has no base instance)
+	void apply(uint32_t base = 0, bool instanced = false) {
 
 		for (uint32_t i = 0; i < count_; ++i) {
 
@@ -167,15 +146,17 @@ public:
 
 			glEnableVertexAttribArray(rec->index);
 			glVertexAttribPointer(rec->index, rec->num_components, type, rec->normalized ? GL_TRUE : GL_FALSE, rec->stride, BUFFER_OFFSET(base + rec->offset));
-			glVertexAttribDivisor(rec->index, 1);
+			if (instanced)
+				glVertexAttribDivisor(rec->index, 1);
 		}
 	}
 
-	void endInstanced() {
+	void end(bool instanced = false) {
 
 		for (uint32_t i = 0; i < count_; ++i) {
 			gosVERTEX_FORMAT_RECORD* rec = vf_ + i;
-			glVertexAttribDivisor(rec->index, 0);
+			if (instanced)
+				glVertexAttribDivisor(rec->index, 0);
 			glDisableVertexAttribArray(rec->index);
 		}
 	}
@@ -894,13 +875,13 @@ void gosMesh::drawInstanced(HGOSBUFFER ib, HGOSBUFFER vb, HGOSVERTEXDECLARATION 
 	glBindBuffer(GL_ARRAY_BUFFER, vb->buffer_);
 	vdecl->apply();
 	glBindBuffer(GL_ARRAY_BUFFER, instances->buffer_);
-	idecl->applyInstanced(instance_base);
+	idecl->apply(instance_base, true);
 
 	GLenum pt = GL_TRIANGLES;
 	countDraw(pt, ib->count_ * instance_count);
 	glDrawElementsInstanced(pt, ib->count_, index_size == 2 ? GL_UNSIGNED_SHORT : GL_UNSIGNED_INT, NULL, (GLsizei)instance_count);
 
-	idecl->endInstanced();
+	idecl->end(true);
 	vdecl->end();
 }
 
@@ -1818,7 +1799,7 @@ class gosRenderer {
         gosRenderMaterial* YCbCr_material_;
         gosRenderMaterial* terrain_splat_material_;
         gosRenderMaterial* beam_material_;
-        gosRenderMaterial* ground_cover_material_;	// found by name: gos_getRenderMaterial
+        gosRenderMaterial* ground_cover_material_;	// init()'s slot; groundcover.cpp finds it by name
         //
         uint32_t num_draw_calls_;
         uint32_t num_draw_calls_to_draw_;

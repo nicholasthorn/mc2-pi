@@ -173,14 +173,12 @@ TEST_CASE("fade: full inside 70 percent of the reach, nothing past it, smooth be
 	CHECK(fadeScale(80.0f, 100.0f) > fadeScale(90.0f, 100.0f));
 }
 
-TEST_CASE("groundClass: soft, hard and rocky ground; nothing on water, concrete or cement")
+TEST_CASE("groundClass: soft, hard and rocky ground; nothing on the rest (water, concrete, cement)")
 {
 	CHECK(groundClass(TerrainKind::Grass) == Ground::Soft);
 	CHECK(groundClass(TerrainKind::Moss) == Ground::Soft);
 	CHECK(groundClass(TerrainKind::Dirt) == Ground::Hard);
 	CHECK(groundClass(TerrainKind::Mountain) == Ground::Rocky);
-	CHECK(groundClass(TerrainKind::Water) == Ground::None);
-	CHECK(groundClass(TerrainKind::Concrete) == Ground::None);
 	CHECK(groundClass(TerrainKind::Other) == Ground::None);
 }
 }

@@ -8,7 +8,6 @@
 
 #include "render_options.h"
 #include "slider_notches.h"
-#include "groundcover.h"
 
 #include <algorithm>
 #include <cmath>
@@ -30,7 +29,6 @@ struct Settings {
     bool tabletop = false;      // VRTabletop
     // the Graphics section: the remaster's keys (render_options.h)
     mc2::render_options::Options graphics = mc2::render_options::defaultsForThisBuild();
-    long groundCover = ground_cover::defaultLevel();   // GroundCover: 0 off, 1 low, 2 high
 };
 
 // What this device and this run offer.
@@ -42,7 +40,7 @@ struct Device {
     std::vector<std::string> monitors;  // their names, in DisplayNumber's order
 };
 
-enum class Row { ViewDistance, ScrollSpeed, ZoomSpeed, FullScreen, VSync, Monitor, Tabletop, GroundCover };
+enum class Row { ViewDistance, ScrollSpeed, ZoomSpeed, FullScreen, VSync, Monitor, Tabletop };
 
 inline std::vector<Row> rows(const Device& d) {
     std::vector<Row> out{Row::ViewDistance, Row::ScrollSpeed, Row::ZoomSpeed};
@@ -50,7 +48,6 @@ inline std::vector<Row> rows(const Device& d) {
     if (!d.headset) out.push_back(Row::VSync);
     if (d.desktopWindow && d.monitors.size() > 1) out.push_back(Row::Monitor);
     if (d.tabletop) out.push_back(Row::Tabletop);
-    out.push_back(Row::GroundCover);
     return out;
 }
 
@@ -63,7 +60,6 @@ constexpr std::string_view rowLabel(Row r) {
     case Row::VSync: return "Vertical sync";
     case Row::Monitor: return "Monitor";
     case Row::Tabletop: return "Tabletop view";
-    case Row::GroundCover: return "Ground cover";
     }
     return {};
 }
@@ -80,8 +76,6 @@ inline std::string rowHelp(Row r, const Device& d) {
     case Row::Monitor: return "The monitor the game opens on. This one applies the next time the game starts.";
     case Row::Tabletop:
         return "Shows the battle on a real table in the room, seen through the headset's cameras, instead of all round you.";
-    case Row::GroundCover:
-        return "Stones, grass and bushes on the ground near the camera, which show how big the mechs are. High reaches further and places more.";
     }
     return {};
 }
@@ -112,7 +106,6 @@ inline std::vector<std::string> choices(Row r, const Device& d) {
     }
     if (r == Row::FullScreen) return {"Window", "Full screen"};
     if (r == Row::VSync || r == Row::Tabletop) return {"Off", "On"};
-    if (r == Row::GroundCover) return {"Off", "Low", "High"};
     return {};
 }
 
@@ -123,7 +116,6 @@ constexpr int savedChoice(const Settings& s, Row r) {
     case Row::VSync: return s.vsync != 0 ? 1 : 0;
     case Row::Monitor: return s.monitor;
     case Row::Tabletop: return s.tabletop ? 1 : 0;
-    case Row::GroundCover: return static_cast<int>(s.groundCover);
     default: return 0;  // a slider
     }
 }
@@ -141,7 +133,6 @@ inline void choose(Settings& s, Row r, int pick) {
     // a 2 is "on" already: it stays, for the remaster
     if (r == Row::VSync && savedChoice(s, r) != pick) s.vsync = pick;
     if (r == Row::Monitor) s.monitor = pick;
-    if (r == Row::GroundCover) s.groundCover = pick;
 }
 
 constexpr bool usable(Row r, const Device& d) { return r != Row::VSync || !d.vsyncForcedOff; }

@@ -6,7 +6,6 @@
 
 #include"prefs.h"
 #include"game_rules_start.h"
-#include"groundcover.h"
 #include"gos_mods.h"
 #include"utils/mc2log.h"
 #include<string>
@@ -399,9 +398,6 @@ int CPrefs::load( const char* pFileName ) {
 			if ( prefsFile->readIdLong( "VSync", vsync ) != NO_ERR )
 				vsync = standard.vsync;
 			readGraphics( *prefsFile, graphics );
-			if ( prefsFile->readIdLong( "GroundCover", groundCover ) != NO_ERR ||
-				 groundCover < ground_cover::Off || groundCover > ground_cover::High )
-				groundCover = ground_cover::defaultLevel();
 			result = prefsFile->readIdChar( "BitDepth",	bitDepth );
 			if ( result != NO_ERR )
 				bitDepth = 32;
@@ -528,7 +524,6 @@ int CPrefs::save() {
 			prefsFile->writeIdFloat( "ZoomSpeedMult", zoomSpeedMult );
 			prefsFile->writeIdLong( "VSync", vsync );
 			writeGraphics( *prefsFile, graphics );
-			prefsFile->writeIdLong( "GroundCover", groundCover );
 			result = prefsFile->writeIdChar( "BitDepth",	bitDepth );
 
 			result = prefsFile->writeIdBoolean( "SaveTranscripts", saveTranscripts );
@@ -600,7 +595,6 @@ int CPrefs::applyPrefs(bool applyRes) {
 	::useLeftRightMouseProfile = this->useLeftRightMouseProfile;
 	::useNonWeaponEffects = this->useNonWeaponEffects;
 	::useHighObjectDetail = this->useHighObjectDetail;
-	ground_cover::setLevel( groundCover );
 
 	gos_SetVSync( vsync != 0 );
 	mc2::render_options::setCurrent( graphics );
@@ -731,7 +725,7 @@ int CPrefs::applyPrefs(bool applyRes) {
 mc2::more_options::Settings CPrefs::moreOptions() const
 {
 	return { .viewDistance = fogPos, .scrollSpeed = scrollSpeedMult, .zoomSpeed = zoomSpeedMult, .fullScreen = fullScreen,
-		.vsync = vsync, .monitor = displayNumber, .tabletop = vrTabletop, .graphics = graphics, .groundCover = groundCover };
+		.vsync = vsync, .monitor = displayNumber, .tabletop = vrTabletop, .graphics = graphics };
 }
 
 void CPrefs::setMoreOptions( const mc2::more_options::Settings& settings )
@@ -744,7 +738,6 @@ void CPrefs::setMoreOptions( const mc2::more_options::Settings& settings )
 	displayNumber = settings.monitor;
 	vrTabletop = settings.tabletop;
 	graphics = settings.graphics;
-	groundCover = settings.groundCover;
 }
 
 void CPrefs::setNewName( const char* pNewName )

@@ -22,7 +22,7 @@ enum class Ground : uint8_t { None, Soft, Hard, Rocky };
 
 // The terrain types placement tells apart; the engine maps its MC_*_TYPE
 // onto these (groundcover.cpp), so this header needs no engine header
-enum class TerrainKind : uint8_t { Grass, Moss, ForestFloor, Tundra, Mud, Dirt, Ash, Mountain, Cliff, Water, Concrete, Other };
+enum class TerrainKind : uint8_t { Grass, Moss, ForestFloor, Tundra, Mud, Dirt, Ash, Mountain, Cliff, Other };
 
 inline Ground groundClass (TerrainKind t)
 {
@@ -35,7 +35,7 @@ inline Ground groundClass (TerrainKind t)
 			return Ground::Hard;
 		case TerrainKind::Mountain: case TerrainKind::Cliff:
 			return Ground::Rocky;
-		default:	// water, concrete and cement, slime, none
+		default:	// water, concrete and cement, slime, none (Other)
 			return Ground::None;
 	}
 }
@@ -177,7 +177,8 @@ int itemsInCell (int32_t cx, int32_t cy, float x0, float y0, float cellSize,
 
 // Scale of an item at distance d of its kind's reach: whole inside 70
 // percent of it, shrinking smoothly into the ground to nothing at the reach,
-// so nothing pops
+// so nothing pops. The shader does this (gos_ground_cover.vert); this is its
+// statement, pinned by the tests
 inline float fadeScale (float d, float reach)
 {
 	if (d >= reach)

@@ -15,13 +15,12 @@
 #include "move.h"
 #include "tgl.h"
 #include "txmmgr.h"
+#include "render_options.h"
 #include <gameos.hpp>
 #include <utils/mc2log.h>
 
 #include <algorithm>
-#include <array>
 #include <cmath>
-#include <cstring>
 #include <unordered_map>
 #include <utility>
 #include <vector>
@@ -41,8 +40,6 @@ using ground_scatter::Item;
 using ground_scatter::Kind;
 using ground_scatter::TerrainKind;
 
-long g_level = defaultLevel();
-
 // --- the meshes: unit shapes in the game's frame, z up
 
 struct MeshVertex
@@ -54,7 +51,7 @@ struct MeshVertex
 struct Instance
 {
 	float at[4];		// world x, y, z, size (world units)
-	float shape[4];		// yaw, height scale, reach (world units), contact darkening
+	float shape[4];		// cos yaw, height scale, reach (world units), sin yaw
 	uint8_t color[4];	// RGB, and A: 255 a solid, 0 a blade (lit from both sides)
 };
 static_assert(sizeof(Instance) == 36, "the instance layout below assumes it");
@@ -197,12 +194,19 @@ struct Gpu
 
 Gpu g_gpu;
 
-// --- placement, by 24 m block
+// --- placement, by 24 m block, in two layers: pebbles and tufts are drawn
+// only near, so they are placed only near; rocks, boulders and bushes far
 
 constexpr float CELL_METRES = 3.0f;
 constexpr int BLOCK_CELLS = 8;
 // how far the ground point may move before the instances are gathered again
 constexpr float REGATHER_METRES = 4.0f;
+constexpr int LAYERS = 2;
+
+int layerOf (Kind k)
+{
+	return (k == Kind::Pebble || k == Kind::Tuft) ? 0 : 1;
+}
 
 struct Tuning
 {
@@ -210,12 +214,22 @@ struct Tuning
 	float density;
 };
 
-const Tuning& tuning (long level)
+const Tuning& tuning (int level)
 {
 	//                    pebble rock    boulder tuft   bush
 	static const Tuning high{{ 60.0f, 160.0f, 300.0f, 90.0f, 250.0f }, 1.0f};
 	static const Tuning low {{ 35.0f,  90.0f, 180.0f, 50.0f, 140.0f }, 0.6f};
-	return level >= High ? high : low;
+	return level >= 2 ? high : low;
+}
+
+// the furthest reach of a layer's kinds, metres
+float layerReach (const Tuning& t, int layer)
+{
+	float r = 0.0f;
+	for (int k = 0; k < ground_scatter::KIND_COUNT; ++k)
+		if (layerOf(static_cast<Kind>(k)) == layer)
+			r = std::max(r, t.reach[k]);
+	return r;
 }
 
 struct Block
@@ -225,15 +239,17 @@ struct Block
 
 struct Cache
 {
-	std::unordered_map<uint64_t, Block> blocks;
+	std::unordered_map<uint64_t, Block> blocks[LAYERS];
 	const void* map = nullptr;		// the Terrain the blocks are of
-	long level = -1;
+	int level = -1;
 	uint32_t seed = 0;
 	glm::vec2 focus{ 1e30f, 1e30f };	// where they were last gathered round
 	std::vector<Instance> all;		// gathered, model by model
 	uint32_t start[MODELS] = {};
 	uint32_t count[MODELS] = {};
 	int frames = 0;
+
+	bool stale (int lvl) const { return map != land || level != lvl; }
 };
 
 Cache g_cache;
@@ -256,9 +272,7 @@ TerrainKind terrainKind (unsigned long t)
 		case MC_ASH_TYPE:			return TerrainKind::Ash;
 		case MC_MOUNTAIN_TYPE:		return TerrainKind::Mountain;
 		case MC_CLIFF_TYPE:			return TerrainKind::Cliff;
-		case MC_BLUEWATER_TYPE: case MC_GREEN_WATER_TYPE:
-			return TerrainKind::Water;
-		default:					return TerrainKind::Other;
+		default:					return TerrainKind::Other;	// water, concrete, cement, slime
 	}
 }
 
@@ -279,13 +293,13 @@ Ground groundAt (const glm::vec3& p)
 	return ground_scatter::groundClass(terrainKind(GameMap->getTerrain(r, c)));
 }
 
-// Kept off roads, water, buildings, walls and anything a unit cannot cross
+// Kept off roads, buildings, walls and anything a unit cannot cross
 bool spotFree (const glm::vec3& p)
 {
 	int r = 0, c = 0;
 	if (!mapCell(p, r, c))
 		return false;
-	return GameMap->getPassable(r, c) && !GameMap->getRoad(r, c) && land->getWater(p) == 0;
+	return GameMap->getPassable(r, c) && !GameMap->getRoad(r, c);
 }
 
 void colorBytes (Instance& in, const glm::vec3& c, bool blade)
@@ -297,13 +311,14 @@ void colorBytes (Instance& in, const glm::vec3& c, bool blade)
 	in.color[3] = blade ? 0 : 255;
 }
 
-Block buildBlock (int32_t bx, int32_t by, const Tuning& t, uint32_t seed)
+Block buildBlock (int32_t bx, int32_t by, int layer, const Tuning& t, uint32_t seed)
 {
 	Block b;
 	const float m = worldUnitsPerMeter;
 	const float cell = CELL_METRES * m;
 	const float x0 = Terrain::mapTopLeft3d.x, y0 = Terrain::mapTopLeft3d.y;
 	const float side = Terrain::worldUnitsMapSide;
+	const float water = land->getWaterElevation();
 	for (int j = 0; j < BLOCK_CELLS; ++j)
 	{
 		for (int i = 0; i < BLOCK_CELLS; ++i)
@@ -317,16 +332,20 @@ Block buildBlock (int32_t bx, int32_t by, const Tuning& t, uint32_t seed)
 				continue;
 			ground_scatter::itemsInCell(cx, cy, ex, ey, cell, g, t.density, seed, [&](const Item& it)
 			{
+				if (layerOf(it.kind) != layer)
+					return;
 				glm::vec3 at(it.x, it.y, 0.0f);
 				if (!spotFree(at))
 					return;
 				at.z = land->getTerrainElevation(at);
+				if (at.z < water)		// Terrain::getWater's test, without a second elevation
+					return;
 				Instance in;
 				in.at[0] = at.x; in.at[1] = at.y; in.at[2] = at.z;
 				in.at[3] = it.size * m;
-				in.shape[0] = it.yaw;
+				in.shape[0] = std::cos(it.yaw);
 				in.shape[2] = t.reach[static_cast<int>(it.kind)] * m;
-				in.shape[3] = 1.0f;
+				in.shape[3] = std::sin(it.yaw);
 				const float tint = it.tint - 0.5f;
 				const int variant = std::min(static_cast<int>(it.shape * VARIANTS), VARIANTS - 1);
 				// a tuft, a bush (a stone's mesh, green) or a stone
@@ -351,57 +370,60 @@ Block buildBlock (int32_t bx, int32_t by, const Tuning& t, uint32_t seed)
 	return b;
 }
 
-// The ground point the camera looks at
-glm::vec3 groundFocus ()
-{
-	const glm::vec3 cam = eye->getPosition();
-	const glm::vec3 look = eye->getLookVector();
-	if (look.z < -0.05f)
-	{
-		const float t = (land->getTerrainElevation(cam) - cam.z) / look.z;
-		return cam + look * t;
-	}
-	return cam;
-}
-
-void gather (const glm::vec3& focus)
+void gather (const glm::vec3& focus, int level)
 {
 	Cache& c = g_cache;
 	const float m = worldUnitsPerMeter;
-	const Tuning& t = tuning(g_level);
+	const Tuning& t = tuning(level);
 	const uint32_t seed = ground_scatter::mapSeed(Terrain::terrainName ? Terrain::terrainName : "");
 
-	if (c.map != land || c.level != g_level || c.seed != seed)
+	if (c.stale(level) || c.seed != seed)
 	{
-		c.blocks.clear();
+		for (auto& layer : c.blocks)
+			layer.clear();
 		c.map = land;
-		c.level = g_level;
+		c.level = level;
 		c.seed = seed;
 	}
 
-	const float maxReach = *std::max_element(std::begin(t.reach), std::end(t.reach)) * m;
 	const float margin = REGATHER_METRES * m;
 	const float blockSide = CELL_METRES * m * BLOCK_CELLS;
 	const float x0 = Terrain::mapTopLeft3d.x, y0 = Terrain::mapTopLeft3d.y;
-	const int32_t bx0 = static_cast<int32_t>(std::floor((focus.x - maxReach - margin - x0) / blockSide));
-	const int32_t bx1 = static_cast<int32_t>(std::floor((focus.x + maxReach + margin - x0) / blockSide));
-	const int32_t by0 = static_cast<int32_t>(std::floor((focus.y - maxReach - margin - y0) / blockSide));
-	const int32_t by1 = static_cast<int32_t>(std::floor((focus.y + maxReach + margin - y0) / blockSide));
 
 	std::vector<const Block*> inReach;
-	for (int32_t by = by0; by <= by1; ++by)
+	for (int layer = 0; layer < LAYERS; ++layer)
 	{
-		for (int32_t bx = bx0; bx <= bx1; ++bx)
+		auto& blocks = c.blocks[layer];
+		const float range = layerReach(t, layer) * m + margin;
+		const int32_t bx0 = static_cast<int32_t>(std::floor((focus.x - range - x0) / blockSide));
+		const int32_t bx1 = static_cast<int32_t>(std::floor((focus.x + range - x0) / blockSide));
+		const int32_t by0 = static_cast<int32_t>(std::floor((focus.y - range - y0) / blockSide));
+		const int32_t by1 = static_cast<int32_t>(std::floor((focus.y + range - y0) / blockSide));
+		for (int32_t by = by0; by <= by1; ++by)
 		{
-			// the block's nearest point to the focus
-			const float nx = std::clamp(focus.x, x0 + bx * blockSide, x0 + (bx + 1) * blockSide);
-			const float ny = std::clamp(focus.y, y0 + by * blockSide, y0 + (by + 1) * blockSide);
-			if ((nx - focus.x) * (nx - focus.x) + (ny - focus.y) * (ny - focus.y) > (maxReach + margin) * (maxReach + margin))
-				continue;
-			const uint64_t key = blockKey(bx, by);
-			if (!c.blocks.count(key))
-				c.blocks.emplace(key, buildBlock(bx, by, t, seed));
-			inReach.push_back(&c.blocks.at(key));	// stays put: the map moves no element
+			for (int32_t bx = bx0; bx <= bx1; ++bx)
+			{
+				// the block's nearest point to the focus
+				const float nx = std::clamp(focus.x, x0 + bx * blockSide, x0 + (bx + 1) * blockSide);
+				const float ny = std::clamp(focus.y, y0 + by * blockSide, y0 + (by + 1) * blockSide);
+				if ((nx - focus.x) * (nx - focus.x) + (ny - focus.y) * (ny - focus.y) > range * range)
+					continue;
+				const uint64_t key = blockKey(bx, by);
+				if (!blocks.count(key))
+					blocks.emplace(key, buildBlock(bx, by, layer, t, seed));
+				inReach.push_back(&blocks.at(key));	// stays put: the map moves no element
+			}
+		}
+
+		// forget blocks well out of reach
+		const float keep = range + 3.0f * blockSide;
+		for (auto it = blocks.begin(); it != blocks.end();)
+		{
+			const uint64_t key = std::get<0>(*it);
+			const int32_t bx = static_cast<int32_t>(key >> 32);
+			const int32_t by = static_cast<int32_t>(static_cast<uint32_t>(key));
+			const float cx = x0 + (bx + 0.5f) * blockSide - focus.x, cy = y0 + (by + 0.5f) * blockSide - focus.y;
+			it = (cx * cx + cy * cy > keep * keep) ? blocks.erase(it) : std::next(it);
 		}
 	}
 
@@ -422,49 +444,30 @@ void gather (const glm::vec3& focus)
 		c.count[model] = static_cast<uint32_t>(c.all.size()) - c.start[model];
 	}
 
-	// forget blocks well out of reach
-	const float keep = maxReach + margin + 3.0f * blockSide;
-	for (auto it = c.blocks.begin(); it != c.blocks.end();)
-	{
-		const uint64_t key = std::get<0>(*it);
-		const int32_t bx = static_cast<int32_t>(key >> 32);
-		const int32_t by = static_cast<int32_t>(static_cast<uint32_t>(key));
-		const float cx = x0 + (bx + 0.5f) * blockSide - focus.x, cy = y0 + (by + 0.5f) * blockSide - focus.y;
-		it = (cx * cx + cy * cy > keep * keep) ? c.blocks.erase(it) : std::next(it);
-	}
-
 	c.focus = glm::vec2(focus.x, focus.y);
 	g_gpu.upload(c.all);
 }
 
 } // namespace
 
-void setLevel (long level)
-{
-	g_level = std::clamp(level, static_cast<long>(Off), static_cast<long>(High));
-}
-
-long level ()
-{
-	return g_level;
-}
-
 void render ()
 {
-	if (g_level == Off || !eye || !land || !GameMap)
+	const int level = mc2::render_options::current().groundCover;
+	if (level <= 0 || !eye || !land || !GameMap)
 		return;
 
 	if (!g_gpu.ready())
 		g_gpu.create();
 
-	const glm::vec3 focus = groundFocus();
+	// the point the camera looks at, on the ground
+	const glm::vec3 focus = eye->getPosition();
 	Cache& c = g_cache;
 	const float moved = glm::length(glm::vec2(focus.x, focus.y) - c.focus);
-	if (moved > REGATHER_METRES * worldUnitsPerMeter || c.map != land || c.level != g_level)
-		gather(focus);
+	if (moved > REGATHER_METRES * worldUnitsPerMeter || c.stale(level))
+		gather(focus, level);
 
 	if ((c.frames++ % 300) == 0)
-		MC2_LOG(Render, Debug, "[GROUNDCOVER] {} items, {} blocks", c.all.size(), c.blocks.size());
+		MC2_LOG(Render, Debug, "[GROUNDCOVER] {} items, {} blocks", c.all.size(), c.blocks[0].size() + c.blocks[1].size());
 	if (c.all.empty())
 		return;
 
@@ -482,25 +485,18 @@ void render ()
 
 	// the viewport the meshes are drawn with, as TG_Shape sets it
 	const vec4 savedViewport = gos_GetRenderViewport();
-	gos_SetRenderViewport(TG_Shape::viewAddX, TG_Shape::viewAddY, TG_Shape::viewMulX, TG_Shape::viewMulY);
+	const vec4 vp(TG_Shape::viewAddX, TG_Shape::viewAddY, TG_Shape::viewMulX, TG_Shape::viewMulY);
+	gos_SetRenderViewport(vp.x, vp.y, vp.z, vp.w);
 
-	// the world's lights, as the buildings and mechs are given them before they
-	// transform: the shapes' list is not kept valid until the draw
+	// the world's lights, as the buildings and mechs are given them
 	TG_HWLightsData lights;
-	TG_LightPtr* const savedLights = TG_Shape::s_listOfLights;
-	const DWORD savedNumLights = TG_Shape::s_numLights;
-	TG_Shape::s_listOfLights = eye->getWorldLights();
-	TG_Shape::s_numLights = static_cast<DWORD>(eye->getNumLights());
-	GatherLightsParameters(&lights);
-	TG_Shape::s_listOfLights = savedLights;
-	TG_Shape::s_numLights = savedNumLights;
+	GatherLightsParameters(&lights, std::span<TG_Light* const>(eye->getWorldLights(), static_cast<size_t>(eye->getNumLights())));
 	const mat4 wvp = gos2my(TG_Shape::s_worldToClip);
-	const vec4 vp = gos_GetRenderViewport();
 	const float focusParam[4] = { focus.x, focus.y, focus.z, 0.0f };
 
-	gos_SetRenderMaterialParameterMat4(mat, "wvp_", (const float*)wvp);
-	gos_SetRenderMaterialParameterMat4(mat, "projection_", (const float*)gos_GetProjection());
-	gos_SetRenderMaterialParameterFloat4(mat, "vp", (const float*)vp);
+	gos_SetRenderMaterialParameterMat4(mat, "wvp_", wvp);
+	gos_SetRenderMaterialParameterMat4(mat, "projection_", gos_GetProjection());
+	gos_SetRenderMaterialParameterFloat4(mat, "vp", vp);
 	gos_SetRenderMaterialParameterFloat4(mat, "cover_focus_", focusParam);
 	gos_SetRenderMaterialParameterFloat4(mat, "light_sun_color_", lights.lightColor[HW_LIGHT_SUN]);
 	gos_SetRenderMaterialParameterFloat4(mat, "light_sun_dir_", lights.sunDir);

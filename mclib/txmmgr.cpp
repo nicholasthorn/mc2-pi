@@ -932,6 +932,11 @@ public:
 
 void GatherLightsParameters(TG_HWLightsData* lights)
 {
+	GatherLightsParameters(lights, std::span<TG_Light* const>(TG_Shape::s_listOfLights, TG_Shape::s_numLights));
+}
+
+void GatherLightsParameters(TG_HWLightsData* lights, std::span<TG_Light* const> listOfLights)
+{
 	gosASSERT(lights);
 
 	// from nothing: what was gathered last must not stay in a slot now off, and
@@ -940,10 +945,7 @@ void GatherLightsParameters(TG_HWLightsData* lights)
 
 	uint32_t num_lights = 0;
 
-	const TG_LightPtr* listOfLights = TG_Shape::s_listOfLights;
-	const DWORD numLights = TG_Shape::s_numLights;
-
-	for (uint32_t iLight = 0; iLight < numLights; iLight++)
+	for (size_t iLight = 0; iLight < listOfLights.size(); iLight++)
 	{
 		if ((listOfLights[iLight] != NULL) && (listOfLights[iLight]->active))
 		{

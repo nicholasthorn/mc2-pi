@@ -8,7 +8,7 @@
 layout(location = 0) in vec3 pos;
 layout(location = 1) in vec3 normal;
 layout(location = 4) in vec4 inst_at;      // world x, y, z (world units), size (world units)
-layout(location = 5) in vec4 inst_shape;   // yaw (radians), height scale, reach (world units), contact darkening
+layout(location = 5) in vec4 inst_shape;   // cos yaw, height scale, reach (world units), sin yaw
 layout(location = 6) in vec4 inst_color;   // RGBA8
 
 uniform mat4 wvp_;          // shape space to clip, the eye drawing now
@@ -27,8 +27,8 @@ void main(void)
     float reach = inst_shape.z;
     float fade = 1.0 - smoothstep(0.7 * reach, reach, d);
 
-    float c = cos(inst_shape.x);
-    float s = sin(inst_shape.x);
+    float c = inst_shape.x;
+    float s = inst_shape.w;
     vec3 m = vec3(pos.xy, pos.z * inst_shape.y);
     vec3 game = inst_at.xyz + vec3(c * m.x - s * m.y, s * m.x + c * m.y, m.z) * (inst_at.w * fade);
     vec3 n = vec3(c * normal.x - s * normal.y, s * normal.x + c * normal.y, normal.z / max(inst_shape.y, 0.05));
@@ -46,6 +46,6 @@ void main(void)
     Normal = normalize(vec3(-n.x, n.z, n.y));
     WorldPos = shape;
     // darker where it meets the ground: pos.z runs from about -0.3 to 1
-    float contact = mix(1.0, clamp(0.55 + 0.6 * (pos.z + 0.3), 0.55, 1.0), inst_shape.w);
+    float contact = clamp(0.55 + 0.6 * (pos.z + 0.3), 0.55, 1.0);
     Color = vec4(inst_color.rgb * contact, inst_color.a);
 }
