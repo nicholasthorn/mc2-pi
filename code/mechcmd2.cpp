@@ -2319,12 +2319,7 @@ void __stdcall DoGameLogic()
 			// Update the Sound System for this frame
 			soundSystem->update();
 
-			//----------------------------------------
-			// Update all of the timers: every frame in flat play, as always
-			// (also while the options screen holds the mission); on the
-			// tick, once a tick in Mission::updatePass
-			if (!gos_SimTickOn())
-				timerManager->update();
+			// (the timers count down once a tick, in Mission::updatePass)
 	
 			//-----------------------------------------------------
 			// Update Mission and Logistics here.
@@ -2653,7 +2648,7 @@ static long textToLong (char *num)
 	{
 		// the FIT readers' hex rule, in unsigned arithmetic: shifting a digit
 		// into the sign bit, or by 32 or more, was undefined (remaster 9a5096e5f)
-		result = (long)(int32_t)wholeNumberLow32(num);
+		result = static_cast<long>(static_cast<int32_t>(wholeNumberLow32(num)));
 	}
 	
 	return(result);

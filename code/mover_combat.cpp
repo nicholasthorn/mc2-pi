@@ -1058,7 +1058,7 @@ void Mover::calcAmmoTotals (void)
 		// ammoTypeTotal holds MAX_AMMO_TYPES: a mod loadout can carry more types
 		if (numAmmoTypes > MAX_AMMO_TYPES)
 		{
-			PAUSE(("Mech %s has %ld ammo types, more than %d. Only the first are kept",name,(long)numAmmoTypes,MAX_AMMO_TYPES));
+			PAUSE(("Mech %s has %ld ammo types, more than %d. Only the first are kept",name,static_cast<long>(numAmmoTypes),MAX_AMMO_TYPES));
 			numAmmoTypes = MAX_AMMO_TYPES;
 		}
 		memcpy(ammoTypeTotal, totalList, sizeof(AmmoTally) * numAmmoTypes);

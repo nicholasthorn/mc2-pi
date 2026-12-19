@@ -57,6 +57,11 @@
 #include<utils/str_bounded.h>
 #include"gos_mods.h"
 #include "math/mc2_xform.h"
+#include "draw_replay.h"
+#include "draw_replay_log.h"
+#include "draw_blend.h"
+#include <span>
+#include <unordered_map>
 using namespace Microsoft::Xna::Arm;
 
 //-------------------------------------------------------------------------------
@@ -73,6 +78,231 @@ extern int ObjectTextureSize;
 #ifndef LINUX_BUILD
 #define MAX_PATH					256
 #endif
+
+//-------------------------------------------------------------------------------
+// A frame with no tick draws again what the last tick drew (draw_replay.h,
+// SIM-TICK.md step 3a). A shape transform is recorded with the lighting it
+// ran under: the light list, lights 0 and 1, which the actors set for each
+// object, and the haze factor, which recalcBounds sets.
+namespace
+{
+	struct ReplayTransform
+	{
+		TG_MultiShape* shape = nullptr;
+		glm::vec3 pos{0.0f};
+		glm::quat rot = mc2::math::quatXYZW(0.0f, 0.0f, 0.0f, 1.0f);
+		TG_LightPtr* lights = nullptr;
+		DWORD numLights = 0;
+		float haze = 0.0f;
+		DWORD lightRGB[2] = {0, 0};
+		float lightIntensity[2] = {0.0f, 0.0f};
+	};
+
+	// Kept to the end of the process: the shapes of static arrays
+	// (testShape in mechcmd2.cpp) are destroyed at exit, after this file's
+	// statics, and their destroy() forgets them here
+	template <typename T>
+	union NeverDestroyed
+	{
+		T value;
+		NeverDestroyed () : value() {}
+		~NeverDestroyed () {}
+	};
+
+	NeverDestroyed<mc2::sim::DrawReplayLog<ReplayTransform>> drawReplayLogStore;
+	auto& drawReplayLog = drawReplayLogStore.value;
+
+	// Drawing between ticks (draw_blend.h): each shape's pose on the tick
+	// before the last, and the alpha to draw at (below 0: no blend)
+	NeverDestroyed<std::unordered_map<const TG_MultiShape*, mc2::sim::BlendPose>> drawPrevPosesStore;
+	auto& drawPrevPoses = drawPrevPosesStore.value;
+	float drawBlendAlpha = -1.0f;
+
+	// Where a shape is drawn this frame: the offset that takes its tick pose
+	// to its blended one, and the blended place (for its shadow)
+	struct DrawBlend
+	{
+		glm::mat4 offset;
+		glm::mat4 offsetInverse;
+		glm::vec3 pos;
+		float yaw;
+	};
+
+	std::optional<DrawBlend> drawBlendFor (const TG_MultiShape* shape, const glm::vec3& pos, const glm::quat& rot)
+	{
+		if (drawBlendAlpha < 0.0f)
+			return std::nullopt;
+		const auto prev = drawPrevPoses.find(shape);
+		if (prev == drawPrevPoses.end())
+			return std::nullopt;
+		const auto& [prevShape, prevPose] = *prev;
+		const std::optional<mc2::sim::BlendPose> blended = mc2::sim::blendPose(prevPose, {pos, rot}, drawBlendAlpha);
+		if (!blended)
+			return std::nullopt;
+		const mc2::sim::BlendPose& now = *blended;
+		DrawBlend blend;
+		glm::mat4 tickOrigin;
+		mc2::math::buildRotation(tickOrigin, rot);
+		mc2::math::buildTranslation(tickOrigin, pos);
+		glm::mat4 drawOrigin;
+		mc2::math::buildRotation(drawOrigin, now.rot);
+		mc2::math::buildTranslation(drawOrigin, now.pos);
+		// both are rigid, and so is the offset
+		blend.offset = mc2::math::multiplyAffine(mc2::math::invertRigid(tickOrigin), drawOrigin);
+		blend.offsetInverse = mc2::math::invertRigid(blend.offset);
+		blend.pos = now.pos;
+		blend.yaw = mc2::math::eulerFromQuat(now.rot).yaw;
+		return blend;
+	}
+
+	// a mod's model drawn in a shape's place is drawn where the shape is
+	const DrawBlend* drawBlendOuter = nullptr;
+	struct DrawBlendScope
+	{
+		const DrawBlend* was;
+		explicit DrawBlendScope (const DrawBlend* blend) : was(drawBlendOuter) { drawBlendOuter = blend; }
+		~DrawBlendScope () { drawBlendOuter = was; }
+		DrawBlendScope (const DrawBlendScope&) = delete;
+		DrawBlendScope& operator= (const DrawBlendScope&) = delete;
+	};
+
+	TG_LightPtr replayLight (std::span<TG_LightPtr> lights, DWORD index)
+	{
+		return (index < lights.size()) ? lights[index] : nullptr;
+	}
+
+	void drawReplaySync (void)
+	{
+		mc2::sim::drawReplayCounting = drawReplayLog.countsTriangles();
+	}
+
+	void drawReplayNoteTransform (TG_MultiShape* shape, const glm::vec3& pos, const glm::quat& rot)
+	{
+		if (!drawReplayLog.countsTriangles())
+			return;
+		ReplayTransform t;
+		t.shape = shape;
+		t.pos = pos;
+		t.rot = rot;
+		t.lights = TG_Shape::s_listOfLights;
+		t.numLights = TG_Shape::s_numLights;
+		t.haze = Camera::HazeFactor;
+		for (DWORD i = 0; i < 2; i++)
+		{
+			if (TG_LightPtr light = replayLight({t.lights, t.lights ? t.numLights : 0}, i))
+			{
+				t.lightRGB[i] = light->GetaRGB();
+				t.lightIntensity[i] = light->intensity;
+			}
+		}
+		drawReplayLog.noteTransform(t);
+	}
+
+	void drawReplayForget (TG_MultiShape* shape)
+	{
+		drawPrevPoses.erase(shape);
+		drawReplayLog.forget([shape](const ReplayTransform& t) { return t.shape == shape; });
+	}
+
+	// what a transform counts or transforms inside it is its own
+	struct DrawReplayInside
+	{
+		DrawReplayInside () { drawReplayLog.enter(); drawReplaySync(); }
+		~DrawReplayInside () { drawReplayLog.leave(); drawReplaySync(); }
+		DrawReplayInside (const DrawReplayInside&) = delete;
+		DrawReplayInside& operator= (const DrawReplayInside&) = delete;
+	};
+}
+
+bool mc2::sim::drawReplayCounting = false;
+
+void mc2::sim::drawReplayNoteTriangle (uint32_t nodeId, uint32_t flags)
+{
+	drawReplayLog.noteTriangle(nodeId, flags);
+}
+
+void mc2::sim::drawReplayBegin (long turn)
+{
+	// the last tick's poses are what this one blends from
+	drawPrevPoses.clear();
+	drawReplayLog.forEachTransform([] (const ReplayTransform& t) { drawPrevPoses[t.shape] = {t.pos, t.rot}; });
+	drawReplayLog.begin(turn);
+	drawReplaySync();
+}
+
+void mc2::sim::drawReplayEnd (void)
+{
+	drawReplayLog.end();
+	drawReplaySync();
+}
+
+void mc2::sim::drawReplayClear (void)
+{
+	drawPrevPoses.clear();
+	drawReplayLog.clear();
+	drawReplaySync();
+}
+
+void mc2::sim::drawReplaySetAlpha (float alpha)
+{
+	drawBlendAlpha = alpha;
+}
+
+bool mc2::sim::drawReplayRun (long turn)
+{
+	if (!drawReplayLog.validFor(turn))
+		return false;
+
+	// the frame's own lighting is put back afterwards
+	TG_LightPtr* const frameLights = TG_Shape::s_listOfLights;
+	const DWORD frameNumLights = TG_Shape::s_numLights;
+	const float frameHaze = Camera::HazeFactor;
+	struct SavedLight
+	{
+		TG_LightPtr light;
+		DWORD rgb;
+		float intensity;
+	};
+	// kept between frames, so a replay allocates nothing
+	static std::vector<SavedLight> saved;
+	saved.clear();
+
+	drawReplayLog.replay(
+		[&](const ReplayTransform& t)
+		{
+			// The actors light a shape by the camera's active lights or by
+			// none. That list is the camera's now: it shrinks when a light
+			// goes out (an explosion's, freed by Carnage::update), so the
+			// tick's pointer and count could reach a freed light
+			TG_LightPtr* const lights = (t.lights && eye) ? eye->getWorldLights() : nullptr;
+			const DWORD numLights = lights ? eye->getNumLights() : 0;
+			for (DWORD i = 0; i < 2; i++)
+			{
+				TG_LightPtr light = replayLight({lights, numLights}, i);
+				if (!light)
+					continue;
+				if (std::none_of(saved.begin(), saved.end(), [light](const SavedLight& s) { return s.light == light; }))
+					saved.push_back({light, light->GetaRGB(), light->intensity});
+				light->SetaRGB(t.lightRGB[i]);
+				light->intensity = t.lightIntensity[i];
+			}
+			TG_Shape::s_listOfLights = lights;
+			TG_Shape::s_numLights = numLights;
+			Camera::HazeFactor = t.haze;
+			t.shape->TransformMultiShape(t.pos, t.rot);
+		},
+		[](uint32_t nodeId, uint32_t flags) { mcTextureManager->addTriangle(nodeId, flags); });
+
+	for (const SavedLight& s : saved)
+	{
+		s.light->SetaRGB(s.rgb);
+		s.light->intensity = s.intensity;
+	}
+	TG_Shape::s_listOfLights = frameLights;
+	TG_Shape::s_numLights = frameNumLights;
+	Camera::HazeFactor = frameHaze;
+	return true;
+}
 
 //-------------------------------------------------------------------------------
 // stops at the terminator and cuts a long line to the 1024-byte buffer the
@@ -126,6 +356,7 @@ TG_MultiShapePtr TG_TypeMultiShape::CreateFrom (void)
 		newShape->listOfShapes[i].currentAnimation = NULL;
 		newShape->listOfShapes[i].shapeToWorld = glm::mat4(1.0f);
 		newShape->listOfShapes[i].worldToShape = glm::mat4(1.0f);
+		newShape->listOfShapes[i].drawToWorld = glm::mat4(1.0f);
 		newShape->listOfShapes[i].calcedThisFrame = -1;
 		newShape->listOfShapes[i].processMe = true;
 		newShape->listOfShapes[i].baseRotation.w = 1.0f;
@@ -341,6 +572,9 @@ void TG_TypeMultiShape::destroy (void)
 //-------------------------------------------------------------------------------
 void TG_MultiShape::destroy (void)
 {
+	// a record of this shape's last transform goes with it (draw_replay.h)
+	drawReplayForget(this);
+
 	for (long i=0;i<numTG_Shapes;i++)
 	{
 		if (listOfShapes[i].node)
@@ -1252,6 +1486,18 @@ __int64 MCTimePerShapeTransform		= 0;
 
 long TG_MultiShape::TransformMultiShape (const glm::vec3 &pos, const glm::quat &rot)
 {
+    // recorded on a tick, to draw again on a frame with no tick (draw_replay.h)
+    drawReplayNoteTransform(this, pos, rot);
+    DrawReplayInside inside;
+
+    // drawn between ticks (draw_blend.h): the nodes' matrices stay the
+    // game's, their drawn copies take the blend
+    std::optional<DrawBlend> ownBlend;
+    const DrawBlend* blend = drawBlendOuter;
+    if (!blend && (ownBlend = drawBlendFor(this, pos, rot)))
+        blend = &*ownBlend;
+    DrawBlendScope blendScope(blend);
+
     // a mod's model drawn in this shape's place goes where it goes; this one
     // is still transformed, as the game measures and picks it
     if (TG_MultiShape* model = DrawnModel())
@@ -1312,6 +1558,9 @@ long TG_MultiShape::TransformMultiShape (const glm::vec3 &pos, const glm::quat &
 
     glm::mat4  shapeToClip;
     glm::vec3 backFacePoint;
+    // the camera in the tick pose's frame of a blended shape: each node then
+    // finds its back-face point with its own inverse, as unblended
+    const glm::vec3 camForNodes = blend ? mc2::math::transformPoint(camPosition, blend->offsetInverse) : camPosition;
 
     TG_ShapeRecPtr childChain[MAX_NODES];
 
@@ -1635,8 +1884,9 @@ long TG_MultiShape::TransformMultiShape (const glm::vec3 &pos, const glm::quat &
             }
         }
 
-        shapeToClip = mc2::math::multiplyAffineFull(listOfShapes[i].shapeToWorld, TG_Shape::s_worldToClip);
-        backFacePoint = mc2::math::transformPoint(camPosition, listOfShapes[i].worldToShape);
+        listOfShapes[i].drawToWorld = blend ? mc2::math::multiplyAffine(listOfShapes[i].shapeToWorld, blend->offset) : listOfShapes[i].shapeToWorld;
+        backFacePoint = mc2::math::transformPoint(camForNodes, listOfShapes[i].worldToShape);
+        shapeToClip = mc2::math::multiplyAffineFull(listOfShapes[i].drawToWorld, TG_Shape::s_worldToClip);
 
 #ifdef LAB_ONLY
         x=GetCycles()-x;
@@ -1648,7 +1898,7 @@ long TG_MultiShape::TransformMultiShape (const glm::vec3 &pos, const glm::quat &
 
         if (useShadows && d_useShadows && !drawnModel)   // else the model casts it
         {
-            listOfShapes[i].node->MultiTransformShadows(&pos, &(listOfShapes[i].shapeToWorld),yawRotation);
+            listOfShapes[i].node->MultiTransformShadows(blend ? &blend->pos : &pos, &(listOfShapes[i].drawToWorld), blend ? blend->yaw : yawRotation);
         }
 
 #ifdef LAB_ONLY
@@ -1699,9 +1949,10 @@ void TG_MultiShape::Render (bool refreshTextures, float forceZ)
 			}
 
 			glm::mat4  shapeToClip;
-			shapeToClip = mc2::math::multiplyAffineFull(listOfShapes[i].shapeToWorld, TG_Shape::s_worldToClip);
+			// where TransformMultiShape put it (drawn between ticks)
+			shapeToClip = mc2::math::multiplyAffineFull(listOfShapes[i].drawToWorld, TG_Shape::s_worldToClip);
 		
-			listOfShapes[i].node->Render(forceZ,isHudElement,alphaValue,isClamped, &shapeToClip, &listOfShapes[i].shapeToWorld, isMarker);
+			listOfShapes[i].node->Render(forceZ,isHudElement,alphaValue,isClamped, &shapeToClip, &listOfShapes[i].drawToWorld, isMarker);
 		}
 	}
 }	

@@ -314,6 +314,7 @@ void __stdcall gos_BenchStageStop(int id)
         g_bench_stage_ms[id] += timing::ticks2ms(timing::gettickcount() - g_bench_stage_start[id]);
 }
 
+// the path worker is still at it: a frame skips the game and only draws
 static std::atomic<bool> g_game_step_held_back(false);
 
 void __stdcall gos_SetGameStepHeldBack(bool heldBack)
