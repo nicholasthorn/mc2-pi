@@ -43,6 +43,7 @@
 #include<utils/str_bounded.h>
 #include "Gates/gate.h"
 #include "groundbake.h"
+#include "skydome.h"
 
 //---------------------------------------------------------------------------
 CameraPtr eye = NULL;
@@ -63,6 +64,7 @@ GenericAppearance *theSky = NULL;
 //---------------------------------------------------------------------------
 void GameCamera::destroy (void)
 {
+	skydome::release();
 	if (theSky)
 	{
 		delete theSky;
@@ -151,7 +153,13 @@ void GameCamera::render (void)
 		
 		//no sky on the tabletop (AR-TABLETOP.md): the room is round the battle
 		if (Environment.Renderer != 3 && !gos_GetVRTabletop())
+		{
+			// SkyDome: drawn at once, first, under everything; graded with the scene
+			gos_SetSceneDraws(true);
+			skydome::draw();
+			gos_SetSceneDraws(false);
 			BenchStage("world_sky",theSky->render(1));
+		}
 		
 		BenchStage("world_terrain",land->render());								//render the Terrain
 
@@ -447,6 +455,7 @@ long GameCamera::activate (void)
 	theSky->init((GenericAppearanceType*)genericAppearanceType, NULL);
 	
 	theSky->setSkyNumber(mission->theSkyNumber);
+	skydome::setSky(theSky, mission->theSkyNumber);
 			
  	return NO_ERR;
 }

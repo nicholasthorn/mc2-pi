@@ -239,7 +239,8 @@ class TG_TypeMultiShape
 		}
 
 		// Every triangle of the shape in its rest pose, in shape space (node
-		// centre added back), for the ground bake: f(a, b, c). Skips the
+		// centre added back), with the triangle for its UVs and texture: f(a,
+		// b, c, triangle), for the ground bake and the sky dome. Skips the
 		// helper nodes the bounds skip (_PAB, LOS_, SpotLight).
 		template <class F> void forEachRestTriangle (F &&f) const
 		{
@@ -260,9 +261,10 @@ class TG_TypeMultiShape
 					if ((v[0] >= shape->numTypeVertices) || (v[1] >= shape->numTypeVertices) ||
 						(v[2] >= shape->numTypeVertices))
 						continue;
-					f(shape->listOfTypeVertices[v[0]].position + centre,
-						shape->listOfTypeVertices[v[1]].position + centre,
-						shape->listOfTypeVertices[v[2]].position + centre);
+					const glm::vec3 a = shape->listOfTypeVertices[v[0]].position + centre;
+					const glm::vec3 b = shape->listOfTypeVertices[v[1]].position + centre;
+					const glm::vec3 c = shape->listOfTypeVertices[v[2]].position + centre;
+					f(a, b, c, shape->listOfTypeTriangles[t]);
 				}
 			}
 		}
