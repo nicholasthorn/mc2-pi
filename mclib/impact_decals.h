@@ -10,6 +10,7 @@
 #pragma once
 
 #include <cstdint>
+#include <optional>
 #include <vector>
 
 namespace mc2::impact_decals {
@@ -65,11 +66,12 @@ inline constexpr float kGrowStep = 1.15f;
 
 class Pool {
 public:
-    explicit Pool(int capacity = 0) { resize(capacity); }
+    Pool() = default;
+    explicit Pool(int capacity) { resize(capacity); }
     void resize(int capacity);  // empties it
     int capacity() const { return static_cast<int>(slots_.size()); }
-    // the slot used, or -1 with no capacity
-    int add(const Impact& hit, float now);
+    // the slot used; none with no capacity
+    std::optional<int> add(const Impact& hit, float now);
     const std::vector<Decal>& slots() const { return slots_; }
     bool live(int i, float now) const;
 

@@ -36,9 +36,9 @@ TEST_CASE("sizes and lives follow the remaster's table")
     CHECK(spec(Kind::Blast).life == doctest::Approx(120.0f));
 
     Pool p(4);
-    const int small = p.add(at(0, 0, Kind::Missile, 0.0f), 0.0f);
-    const int big = p.add(at(500, 0, Kind::Missile, 1.0f), 0.0f);
-    const int over = p.add(at(1000, 0, Kind::Missile, 7.0f), 0.0f);  // clamped
+    const int small = *p.add(at(0, 0, Kind::Missile, 0.0f), 0.0f);
+    const int big = *p.add(at(500, 0, Kind::Missile, 1.0f), 0.0f);
+    const int over = *p.add(at(1000, 0, Kind::Missile, 7.0f), 0.0f);  // clamped
     CHECK(p.slots()[small].length == doctest::Approx(15.0f));
     CHECK(p.slots()[big].length == doctest::Approx(22.0f));
     CHECK(p.slots()[over].length == doctest::Approx(22.0f));
@@ -47,7 +47,7 @@ TEST_CASE("sizes and lives follow the remaster's table")
 TEST_CASE("full for 70% of the life, then fades out; hot for the first seconds")
 {
     Pool p(1);
-    const Decal& d = p.slots()[p.add(at(0, 0, Kind::Ballistic), 10.0f)];
+    const Decal& d = p.slots()[static_cast<size_t>(*p.add(at(0, 0, Kind::Ballistic), 10.0f))];
     const float life = spec(Kind::Ballistic).life;
     CHECK(opacity(d, 10.0f) == doctest::Approx(1.0f));
     CHECK(opacity(d, 10.0f + 0.7f * life) == doctest::Approx(1.0f));
@@ -63,17 +63,17 @@ TEST_CASE("full for 70% of the life, then fades out; hot for the first seconds")
 TEST_CASE("a new hit takes a free slot, then the one with the least life left")
 {
     Pool p(3);
-    const int a = p.add(at(0, 0, Kind::Blast), 0.0f);      // 120 s: ends at 120
-    const int b = p.add(at(1000, 0, Kind::Laser), 0.0f);   // 50 s: ends at 50
-    const int c = p.add(at(2000, 0, Kind::Ppc), 0.0f);     // 60 s: ends at 60
+    const int a = *p.add(at(0, 0, Kind::Blast), 0.0f);      // 120 s: ends at 120
+    const int b = *p.add(at(1000, 0, Kind::Laser), 0.0f);   // 50 s: ends at 50
+    const int c = *p.add(at(2000, 0, Kind::Ppc), 0.0f);     // 60 s: ends at 60
     CHECK(std::set<int>{a, b, c}.size() == 3u);
     // full: the laser has the least life left
-    const int d = p.add(at(3000, 0, Kind::Ballistic), 10.0f);
+    const int d = *p.add(at(3000, 0, Kind::Ballistic), 10.0f);
     CHECK(d == b);
     CHECK(p.slots()[d].kind == Kind::Ballistic);
     // an expired slot counts as free, before any live one: at 61 the PPC
     // (ended at 60) and the ballistic (ended at 55) are over, the blast is not
-    const int e = p.add(at(4000, 0, Kind::Ballistic), 61.0f);
+    const int e = *p.add(at(4000, 0, Kind::Ballistic), 61.0f);
     CHECK((e == c || e == d));
     CHECK(e != a);
 }
@@ -81,11 +81,11 @@ TEST_CASE("a new hit takes a free slot, then the one with the least life left")
 TEST_CASE("a hit near a decal of the same kind refreshes and grows it, up to 1.6 times")
 {
     Pool p(8);
-    const int first = p.add(at(0, 0, Kind::Ballistic), 0.0f);
+    const int first = *p.add(at(0, 0, Kind::Ballistic), 0.0f);
     const float len = p.slots()[first].length;
     const uint32_t gen = p.slots()[first].generation;
     // within half a radius (a quarter of the length): the same slot
-    const int again = p.add(at(len * 0.2f, 0, Kind::Ballistic), 5.0f);
+    const int again = *p.add(at(len * 0.2f, 0, Kind::Ballistic), 5.0f);
     CHECK(again == first);
     CHECK(p.slots()[first].born == doctest::Approx(5.0f));
     CHECK(p.slots()[first].length > len);
@@ -94,17 +94,17 @@ TEST_CASE("a hit near a decal of the same kind refreshes and grows it, up to 1.6
         p.add(at(0, 0, Kind::Ballistic), 6.0f);
     CHECK(p.slots()[first].length == doctest::Approx(len * kMaxGrow));
     // another kind there, or the same kind further off: a new decal
-    CHECK(p.add(at(0, 0, Kind::Laser), 7.0f) != first);
-    CHECK(p.add(at(len * 2.0f, 0, Kind::Ballistic), 7.0f) != first);
+    CHECK(*p.add(at(0, 0, Kind::Laser), 7.0f) != first);
+    CHECK(*p.add(at(len * 2.0f, 0, Kind::Ballistic), 7.0f) != first);
     // an expired decal is not refreshed
-    CHECK(p.add(at(0, 0, Kind::Ballistic), 500.0f) >= 0);
+    CHECK(p.add(at(0, 0, Kind::Ballistic), 500.0f).has_value());
     CHECK(p.slots()[first].born != doctest::Approx(6.0f));
 }
 
 TEST_CASE("no capacity: nothing is kept; resize empties the ring")
 {
     Pool none(0);
-    CHECK(none.add(at(0, 0), 0.0f) == -1);
+    CHECK_FALSE(none.add(at(0, 0), 0.0f).has_value());
     Pool p(2);
     p.add(at(0, 0), 0.0f);
     p.resize(4);

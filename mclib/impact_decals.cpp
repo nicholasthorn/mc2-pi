@@ -76,7 +76,8 @@ Texel mark(Kind k, int variant, float u, float v)
     switch (k) {
         case Kind::Laser: {
             // a streak along u, ragged at its edges and ends
-            const float across = std::fabs(v) / (0.35f + 0.25f * n);
+            // the quad is 0.35 as wide as it is long: the streak fills most of the cell's height
+            const float across = std::fabs(v) / (0.75f + 0.2f * n);
             const float along = std::fabs(u) / (0.85f + 0.1f * n);
             const float alpha = (1.0f - smooth(0.4f, 1.0f, across)) * (1.0f - smooth(0.6f, 1.0f, along));
             return {alpha * (0.75f + 0.25f * variant), (1.0f - smooth(0.0f, 0.5f, across)) * (1.0f - smooth(0.2f, 0.8f, along))};
@@ -147,9 +148,9 @@ bool Pool::live(int i, float now) const
     return d.life > 0.0f && now - d.born < d.life;
 }
 
-int Pool::add(const Impact& hit, float now)
+std::optional<int> Pool::add(const Impact& hit, float now)
 {
-    if (slots_.empty()) return -1;
+    if (slots_.empty()) return std::nullopt;
     const KindSpec& s = spec(hit.kind);
 
     // a live decal of the same kind within half its radius: refresh and grow it

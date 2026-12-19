@@ -139,6 +139,7 @@
 #include "sim_tick_loop.h"
 #include "groundbake.h"
 #include "valleyfog.h"
+#include "impactdecals.h"
 #include "sim_speed.h"
 #include "draw_replay.h"
 #include "missilemodels.h"
@@ -829,6 +830,7 @@ bool Mission::updatePass (bool runFrame, bool runSim)
 		gos_BenchStageStop(benchObjects);
 
 		ProfileTime(MCTimeCraterUpdate,craterManager->update());
+		impactdecals::update();
 		mc2::sim::drawReplayEnd();
 		
 		//Do not UPDATE the textures during a pause.  
@@ -3880,6 +3882,7 @@ void Mission::destroy (bool initLogistics)
 	delete weaponEffects;
 	weaponEffects = NULL;
 
+	impactdecals::release();
 	if ( craterManager )
 	{
 		craterManager->destroy();

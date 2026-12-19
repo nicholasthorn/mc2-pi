@@ -119,4 +119,7 @@ typedef CraterManager *CraterManagerPtr;
 extern CraterManagerPtr craterManager;
 
 //---------------------------------------------------------------------
+// The light and fog of a mark on the ground (crater.cpp)
+void craterLightAndFog (const glm::vec3 &pos, float hazeFactor, DWORD &lightRGB, DWORD &fogRGB);
+
 #endif

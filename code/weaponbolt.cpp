@@ -47,6 +47,8 @@
 #include"missilemodels.h"
 #include "utils/mod_layers.h"
 #include <string_view>
+#include "impactdecals.h"
+#include <algorithm>
 
 //---------------------------------------------------------------------------
 // ProceduralBeams (render_options.h): the stock laser sprites (fx_laser01 to
@@ -410,6 +412,17 @@ static bool missEndsInAir (const glm::vec3& point)
 }
 
 //---------------------------------------------------------------------------
+// An impact decal where a shot hit the ground (render only, code/impactdecals.h):
+// missiles mark bigger the more damage they do
+static void impactDecal (const glm::vec3 &position, const WeaponShotInfo &shot, bool isBeam)
+{
+	const mc2::impact_decals::Kind kind = impactdecals::kindOf(shot.masterId, isBeam);
+	float strength = 0.0f;
+	if (kind == mc2::impact_decals::Kind::Missile)
+		strength = std::clamp((shot.damage - 3.0f) / 9.0f, 0.0f, 1.0f);
+	impactdecals::hit(position, kind, strength);
+}
+
 long WeaponBolt::update (void)
 {
 	glm::vec3 laserDirection;
@@ -884,7 +897,10 @@ long WeaponBolt::update (void)
 						randomCrater = 1;
 						
 					if (missEffect)		//We missed and hit land.  Otherwise, we hit water, do NOT add crater
+					{
 						craterManager->addCrater(CRATER_1+randomCrater,*targetPosition,RandomNumber(180));
+						impactDecal(*targetPosition, weaponShot, ((WeaponBoltTypePtr)getObjectType())->isBeam);
+					}
 		
 					//if (MasterComponentList[weaponShot.masterId].getWeaponAmmoType() != WEAPON_AMMO_NONE)	
 					// energy weapons don't set off mines
@@ -1153,7 +1169,10 @@ long WeaponBolt::update (void)
 						randomCrater = 1;
 						
  					if (missEffect)
+					{
 						craterManager->addCrater(CRATER_1+randomCrater,*targetPosition,RandomNumber(180));
+						impactDecal(*targetPosition, weaponShot, ((WeaponBoltTypePtr)getObjectType())->isBeam);
+					}
 		
 					//if (MasterComponentList[weaponShot.masterId].getWeaponAmmoType() != WEAPON_AMMO_NONE)	
 					// energy weapons don't set off mines
