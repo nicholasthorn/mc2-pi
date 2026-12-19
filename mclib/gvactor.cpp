@@ -70,6 +70,7 @@
 #endif
 
 #include "math/mc2_xform.h"
+#include "valleyfog.h"
 
 //******************************************************************************************
 extern float	worldUnitsPerMeter;
@@ -2343,7 +2344,7 @@ void GVAppearance::updateGeometry (void)
 		}
 	
 		if (useFog)
-			gvShape->SetFogRGB(fogRGB);
+			gvShape->SetFogRGB(fogRGB, valleyfog::at(position.x, position.y, position.z));
 		else
 			gvShape->SetFogRGB(0xffffffff);
 	

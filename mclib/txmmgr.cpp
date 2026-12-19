@@ -57,6 +57,10 @@
 #include "vr_edge_fade.h"
 #include "terrain.h"
 #include "groundcover.h"
+#include "ground_term.h"
+#include "gos_ground_term.h"
+#include "valleyfog.h"
+#include "render_options.h"
 
 //---------------------------------------------------------------------------
 // static globals
@@ -69,6 +73,7 @@ int				MC_TextureManager::iBufferRefCount = 0;
 
 bool MLRVertexLimitReached = false;
 extern bool useFog;
+extern bool useShadows;
 extern DWORD BaseVertexColor;
 
 DWORD actualTextureSize = 0;
@@ -910,7 +915,14 @@ public:
 		gos_SetRenderMaterialParameterMat4(world_, (const float*)world);
 		gos_SetRenderMaterialParameterMat4(wvp_, (const float*)wvp);
 
-		const float mesh_params[4] = { rs.alpha_, hud_element, vr_sky, 0.0f };
+		// w: the valley fog at the object (not on the HUD or the sky)
+		float valley = 0.0f;
+		if (hud_element == 0.0f && vr_sky == 0.0f && valleyfog::active())
+		{
+			const glm::vec3 t = mc2::math::getTranslation(rs.mw_);	// the camera's axes
+			valley = valleyfog::at(-t.x, t.z, t.y);
+		}
+		const float mesh_params[4] = { rs.alpha_, hud_element, vr_sky, valley };
 		gos_SetRenderMaterialParameterFloat4(mesh_params_, mesh_params);
 
 		gos_SetRenderMaterialParameterFloat4(sun_color_, rs.lights_.lightColor[HW_LIGHT_SUN]);
@@ -1107,6 +1119,63 @@ void MC_TextureManager::renderHardwareNodes (DWORD mustHave, DWORD mustNotHave)
 }
 
 //----------------------------------------------------------------------
+// The ground term (ground_term.h) for this frame's terrain, or this eye's:
+// the matrix that takes a projected vertex, (x, y, z, 1) / rhw, back to the
+// world, from the camera that projected it (Camera::projectZWith: the world
+// turned to the camera's axes, worldToClip as MultiplyPoint applies it, then
+// the viewport). False when there is none to draw with.
+static bool setGroundTerm (void)
+{
+	const mc2::ground_term::State &g = mc2::ground_term::state();
+	if (!g.on() || !eye || !eye->usePerspective)
+		return false;
+
+	// Camera::projectZWith is linear in homogeneous coordinates: a world point p
+	// goes to (x, y, z, 1) / w. Four points in front of the camera give that
+	// matrix's columns, whose inverse the vertex shader uses.
+	glm::dvec3 origin = glm::dvec3(eye->getCameraOrigin()) + glm::dvec3(eye->getLookVector()) * 1000.0;
+	glm::dvec4 image[4];
+	for (int i = 0; i < 4; i++)
+	{
+		glm::vec3 point = glm::vec3(origin);
+		if (i > 0)
+			point[i - 1] += 256.0f;
+		Stuff::Vector4D screen;
+		eye->projectZSigned(point, screen);
+		if (screen.w == 0.0f)
+			return false;
+		image[i] = glm::dvec4(screen.x, screen.y, screen.z, 1.0) / static_cast<double>(screen.w);
+	}
+	glm::dmat4 project(0.0);
+	for (int i = 0; i < 3; i++)
+		project[i] = (image[i + 1] - image[0]) / 256.0;
+	project[3] = image[0] - project * glm::dvec4(origin, 0.0);
+	if (fabs(glm::determinant(project)) < 1e-30)
+		return false;
+	// GameOS takes matrices row by row (it uploads them transposed)
+	const glm::mat4 unproject(glm::transpose(glm::inverse(project)));
+
+	// w: seconds for the shoreline's drift, wrapped so a float keeps its fraction
+	const float seconds = static_cast<float>(fmod(gos_GetElapsedTime(), 3600.0));
+	const float map[4] = { g.west, g.north, 1.0f / g.side, seconds };
+	// z: the baked object shadows, weighed out live when the Shadows option is off;
+	// w: the shoreline look (ShorelineLook, shaders/include/shoreline.hglsl)
+	const float shore = static_cast<float>(mc2::render_options::current().shorelineLook);
+	const float params[4] = { g.strength, g.relief, useShadows ? 1.0f : 0.0f, shore };
+	gos_SetGroundTerm(&unproject[0][0], map, params);
+	return true;
+}
+
+// Whether a node of the terrain lists draws with the ground term: all of the
+// terrain but the splat, which multiplies what is under it.
+static void groundTermFor (bool groundTerm, DWORD flags)
+{
+	const bool use = groundTerm && (flags & MC2_ISTERRAIN) && !(flags & MC2_ISSPLAT);
+	gos_SetRenderState( gos_State_Multitexture, use ? gos_Multitexture_GroundTerm : gos_Multitexture_None);
+	gos_SetRenderState( gos_State_Texture2, use ? mc2::ground_term::state().texture : 0);
+}
+
+//----------------------------------------------------------------------
 // The ground materials, over the colour map (quad.cpp queues them in place of
 // the detail texture): one node, the weights, with the materials on the
 // second unit. Modulate 2x keeps the colour map's colour and light.
@@ -1240,8 +1309,9 @@ void MC_TextureManager::renderLists (void)
         sceneData_->vr_edge[0] = sceneData_->vr_edge[1] = sceneData_->vr_edge[2] = sceneData_->vr_edge[3] = 0.0f;
     }
     gos_UpdateBuffer(sceneDataBuffer_, sceneData_, 0, sizeof(TG_HWSceneData));
-    
-    
+
+    // the terrain lists below draw with the ground term while it is on
+    const bool groundTerm = setGroundTerm();
 
 	renderHardwareNodes(MC2_DRAWSOLID, 0);
 
@@ -1255,6 +1325,7 @@ void MC_TextureManager::renderLists (void)
 				gos_SetRenderState( gos_State_TextureAddress, gos_TextureClamp );
 			else
 				gos_SetRenderState( gos_State_TextureAddress, gos_TextureWrap );
+			groundTermFor(groundTerm, masterVertexNodes[i].flags);
 
 			DWORD totalVertices = masterVertexNodes[i].numVertices;
 			if (masterVertexNodes[i].currentVertex != (masterVertexNodes[i].vertices + masterVertexNodes[i].numVertices))
@@ -1293,6 +1364,8 @@ void MC_TextureManager::renderLists (void)
 		}
 	}
 	
+	groundTermFor(false, 0);
+
 	if (Environment.Renderer == 3)
 	{
 		//Do NOT draw the water as transparent in software
@@ -1317,6 +1390,7 @@ void MC_TextureManager::renderLists (void)
                     (masterVertexNodes[i].flags & MC2_ALPHATEST)==states*MC2_ALPHATEST &&
                     (masterVertexNodes[i].vertices))
             {
+                groundTermFor(groundTerm, masterVertexNodes[i].flags);
                 DWORD totalVertices = masterVertexNodes[i].numVertices;
                 if (masterVertexNodes[i].currentVertex != (masterVertexNodes[i].vertices + masterVertexNodes[i].numVertices))
                 {
@@ -1356,6 +1430,7 @@ void MC_TextureManager::renderLists (void)
     }
     //reset alpha test at the end
     gos_SetRenderState( gos_State_AlphaTest, 0);
+    groundTermFor(false, 0);
 
 	renderTerrainSplat();
 
@@ -1377,6 +1452,7 @@ void MC_TextureManager::renderLists (void)
 			(masterVertexNodes[i].flags & MC2_ISCRATERS) && 
 			(masterVertexNodes[i].vertices))
 		{
+			groundTermFor(groundTerm, masterVertexNodes[i].flags);
 			DWORD totalVertices = masterVertexNodes[i].numVertices;
 			if (masterVertexNodes[i].currentVertex != (masterVertexNodes[i].vertices + masterVertexNodes[i].numVertices))
 			{
@@ -1413,6 +1489,7 @@ void MC_TextureManager::renderLists (void)
 			masterVertexNodes[i].currentVertex = masterVertexNodes[i].vertices;
 		}
 	}
+	groundTermFor(false, 0);
 	//<< sebi: end of added block
 
 	if (Environment.Renderer == 3)
@@ -1442,6 +1519,7 @@ void MC_TextureManager::renderLists (void)
                     (masterVertexNodes[i].flags & MC2_ALPHATEST)==states*MC2_ALPHATEST &&
                     (masterVertexNodes[i].vertices))
             {
+                groundTermFor(groundTerm, masterVertexNodes[i].flags);
                 DWORD totalVertices = masterVertexNodes[i].numVertices;
                 if (masterVertexNodes[i].currentVertex != (masterVertexNodes[i].vertices + masterVertexNodes[i].numVertices))
                 {
@@ -1481,6 +1559,7 @@ void MC_TextureManager::renderLists (void)
     }
     // reset alpha test at the end
     gos_SetRenderState( gos_State_AlphaTest, 0);
+    groundTermFor(false, 0);
 
 
 

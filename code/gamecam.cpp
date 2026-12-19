@@ -42,6 +42,9 @@
 #include "math/mc2_xform.h"
 #include<utils/str_bounded.h>
 #include "Gates/gate.h"
+#include "groundbake.h"
+#include "skydome.h"
+#include "valleyfog.h"
 
 //---------------------------------------------------------------------------
 CameraPtr eye = NULL;
@@ -62,6 +65,7 @@ GenericAppearance *theSky = NULL;
 //---------------------------------------------------------------------------
 void GameCamera::destroy (void)
 {
+	skydome::release();
 	if (theSky)
 	{
 		delete theSky;
@@ -94,6 +98,7 @@ void GameCamera::render (void)
 	// Get new viewport values to scale stuff.  No longer uses
 	// VFX stuff for this.  ALL GOS NOW!
 	gos_GetViewport(&viewMulX, &viewMulY, &viewAddX, &viewAddY);
+	valleyfog::beginFrame();
 
 	MidLevelRenderer::MLRState default_state;
 	default_state.SetBackFaceOn();
@@ -150,7 +155,13 @@ void GameCamera::render (void)
 		
 		//no sky on the tabletop (AR-TABLETOP.md): the room is round the battle
 		if (Environment.Renderer != 3 && !gos_GetVRTabletop())
+		{
+			// SkyDome: drawn at once, first, under everything; graded with the scene
+			gos_SetSceneDraws(true);
+			skydome::draw();
+			gos_SetSceneDraws(false);
 			BenchStage("world_sky",theSky->render(1));
+		}
 		
 		BenchStage("world_terrain",land->render());								//render the Terrain
 
@@ -160,6 +171,8 @@ void GameCamera::render (void)
 		BenchStage("world_objects",ObjectManager->render(true, true, true));	//render all other objects
 
 		BenchStage("world_water",land->renderWater());						//Draw Water Last!
+
+		groundbake::frame();		// casters that fell since the bake
 
 		if (useShadows && Environment.Renderer != 3)
 			BenchStage("world_shadows",ObjectManager->renderShadows(true, true, true));
@@ -444,6 +457,7 @@ long GameCamera::activate (void)
 	theSky->init((GenericAppearanceType*)genericAppearanceType, NULL);
 	
 	theSky->setSkyNumber(mission->theSkyNumber);
+	skydome::setSky(theSky, mission->theSkyNumber);
 			
  	return NO_ERR;
 }
