@@ -94,9 +94,10 @@ void main(void)
 
     if (gd_params.z > 1.5)
     {
-        // metres a pixel covers: relief fades in under about 0.25 m a pixel
+        // metres a pixel covers: relief fades in under about 0.25 m a pixel,
+        // times the reach (gd_params.w: 1, 2.5 or 5; GroundDetailReach)
         PREC float px = max(length(dFdx(m)), length(dFdy(m)));
-        PREC float near = 1.0 - smoothstep(0.08, 0.35, px);
+        PREC float near = 1.0 - smoothstep(0.08 * gd_params.w, 0.35 * gd_params.w, px);
         if (near > 0.0)
         {
             PREC float e = 0.12;

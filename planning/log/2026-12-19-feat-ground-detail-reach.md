@@ -1,0 +1,1 @@
+- 2026-12-19 feat/ground-detail-reach: GroundDetailReach (Near, Far, Farthest) scales how far High's relief reaches (1, 2.5, 5 times), for the headset's tabletop view, where the relief hardly showed. Near by default; no measurable cost under llvmpipe.

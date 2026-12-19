@@ -68,6 +68,16 @@ TEST_CASE("ground detail: stock, low or high; high on the desktop, stock on the 
     CHECK(ro::leanDefaults().groundDetail == 0);
 }
 
+TEST_CASE("ground detail reach: near, far or farthest; near by default") {
+    const ro::Def* reach = ro::find("GroundDetailReach");
+    REQUIRE(reach);
+    CHECK(reach->built);
+    CHECK(reach->kind() == ro::Kind::Choice);
+    CHECK(reach->choices.size() == 3);
+    CHECK(ro::Options{}.groundDetailReach == 0);
+    CHECK(ro::leanDefaults().groundDetailReach == 0);
+}
+
 TEST_CASE("desktop defaults are the remaster's; lean ones keep the hardware cost down") {
     const ro::Options desktop;
     CHECK(desktop.texAnisoTerrain == 4);

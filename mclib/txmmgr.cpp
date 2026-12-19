@@ -1264,8 +1264,12 @@ void MC_TextureManager::renderGroundDetail (void)
 	HGOSRENDERMATERIAL mat = gos_getRenderMaterial("gos_ground_detail");
 	if (mat)
 	{
-		// x: world units across the map, y: metres per world unit, z: the level
-		const float params[4] = { Terrain::worldUnitsMapSide, 1.0f / worldUnitsPerMeter, static_cast<float>(level), 0.0f };
+		// x: world units across the map, y: metres per world unit, z: the level,
+		// w: how far the relief reaches, as a scale on the ground a pixel covers
+		const float reach[3] = { 1.0f, 2.5f, 5.0f };
+		const int r = mc2::render_options::current().groundDetailReach;
+		const float params[4] = { Terrain::worldUnitsMapSide, 1.0f / worldUnitsPerMeter, static_cast<float>(level),
+			reach[r < 0 ? 0 : (r > 2 ? 2 : r)] };
 		// towards the sun in the shader's map frame (v runs south)
 		const glm::vec3 sun = eye->lightDirection;
 		const float sunParam[4] = { sun.x, -sun.y, sun.z, 0.0f };
