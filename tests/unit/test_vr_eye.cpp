@@ -323,6 +323,29 @@ TEST_CASE("a head pose given as text: yaw left then pitch up, in degrees")
 	CHECK_FALSE(vr_eye::parseHeadPose("left,up", q));
 }
 
+TEST_CASE("a head pose's angles: a third, the sway, is optional")
+{
+	const auto swaying = vr_eye::parseHeadAngles("0,-5,15");
+	REQUIRE(swaying);
+	CHECK(swaying->yaw == 0.0f);
+	CHECK(swaying->pitch == -5.0f);
+	CHECK(swaying->sway == 15.0f);
+	const auto still = vr_eye::parseHeadAngles("30,-40");
+	REQUIRE(still);
+	CHECK(still->yaw == 30.0f);
+	CHECK(still->sway == 0.0f);
+	CHECK_FALSE(vr_eye::parseHeadAngles("90"));
+}
+
+TEST_CASE("a list of frame counts")
+{
+	CHECK(vr_eye::parseFrameList("720,30") == std::vector<int>{720, 30});
+	CHECK(vr_eye::parseFrameList("30") == std::vector<int>{30});
+	CHECK(vr_eye::parseFrameList("-5,12") == std::vector<int>{0, 12});
+	CHECK(vr_eye::parseFrameList("40,x,9") == std::vector<int>{40});
+	CHECK(vr_eye::parseFrameList("").empty());
+}
+
 TEST_CASE("the game camera's field of view covers both eyes, at the window's aspect")
 {
 	const float deg = kPi / 180.0f;

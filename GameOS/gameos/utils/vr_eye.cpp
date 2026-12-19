@@ -4,7 +4,10 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <charconv>
 #include <cstdlib>
+#include <string>
+#include <system_error>
 
 namespace vr_eye {
 
@@ -270,11 +273,35 @@ float parseGameFov(const char* text)
 
 bool parseHeadPose(const char* text, float orientation[4])
 {
-    float yaw = 0.0f, pitch = 0.0f;
-    if(std::sscanf(text, "%f,%f", &yaw, &pitch) != 2)
+    const std::optional<HeadAngles> angles = parseHeadAngles(text);
+    if(!angles)
         return false;
-    headPose(yaw, pitch, orientation);
+    headPose(angles->yaw, angles->pitch, orientation);
     return true;
+}
+
+std::optional<HeadAngles> parseHeadAngles(std::string_view text)
+{
+    HeadAngles a;
+    if(std::sscanf(std::string(text).c_str(), "%f,%f,%f", &a.yaw, &a.pitch, &a.sway) < 2)
+        return std::nullopt;
+    return a;
+}
+
+std::vector<int> parseFrameList(std::string_view text)
+{
+    std::vector<int> frames;
+    while(!text.empty()) {
+        long n = 0;
+        const auto [end, error] = std::from_chars(text.data(), text.data() + text.size(), n);
+        if(error != std::errc())
+            break;
+        frames.push_back((int)std::clamp(n, 0L, 1000000L));
+        text.remove_prefix((size_t)(end - text.data()));
+        if(!text.empty() && (text.front() == ','))
+            text.remove_prefix(1);
+    }
+    return frames;
 }
 
 void headPose(float yaw, float pitch, float orientation[4])

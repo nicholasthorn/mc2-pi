@@ -40,10 +40,11 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
-#include <stdexcept>
+#include <optional>
 #include <string>
 #include <vector>
 #include "Gates/gate_cold.h"
+#include "mclib/mc2format.h"
 
 namespace gos_xr {
 
@@ -162,7 +163,6 @@ struct State {
     bool viewsValid = false;
     // debugging (MC2_XR_POSE, MC2_XR_SHOT)
     bool fixedPose = false;
-    XrQuaternionf fixedOrientation = {};
     float fixedYaw = 0.0f, fixedPitch = 0.0f;
     float sway = 0.0f;          // MC2_XR_POSE's third value: degrees of yaw, once a second
     int shotFrame = -1;
@@ -1187,14 +1187,12 @@ bool copyFrame(int width, int height)
 void readDebugSettings()
 {
     const char* pose = mc2::gate::raw<"MC2_XR_POSE">();
-    float fixed[4];
-    if(pose && vr_eye::parseHeadPose(pose, fixed)) {
-        g.fixedOrientation.x = fixed[0];
-        g.fixedOrientation.y = fixed[1];
-        g.fixedOrientation.z = fixed[2];
-        g.fixedOrientation.w = fixed[3];
+    const std::optional<vr_eye::HeadAngles> angles = pose ? vr_eye::parseHeadAngles(pose) : std::nullopt;
+    if(angles) {
+        g.fixedYaw = angles->yaw;
+        g.fixedPitch = angles->pitch;
+        g.sway = angles->sway;
         g.fixedPose = true;
-        std::sscanf(pose, "%f,%f,%f", &g.fixedYaw, &g.fixedPitch, &g.sway);
         printf("[XR] fixed head pose: %s degrees yaw, pitch, sway (MC2_XR_POSE)\n", pose);
     }
     // MC2_XR_SHOT=n: the left eye's image and the window frame as TGAs on
@@ -1202,20 +1200,9 @@ void readDebugSettings()
     if(mc2::gate::isSet<"MC2_XR_SHOT">())
         g.shotFrame = mc2::gate::get<"MC2_XR_SHOT">();
     g.shotCount = std::max(1, (int)mc2::gate::get<"MC2_XR_SHOT_COUNT">());
-    const std::string atCut = mc2::gate::str<"MC2_XR_SHOT_CUT">();
-    if(!atCut.empty()) {
-        for(size_t at = 0; at < atCut.size(); ) {
-            size_t used = 0;
-            try {
-                g.shotAtCut.push_back(std::max(0, std::stoi(atCut.substr(at), &used)));
-            } catch(const std::exception&) {
-                break;
-            }
-            at += used + 1;     // and the comma
-        }
-        if(g.shotCount < 2)
-            g.shotCount = 24;
-    }
+    g.shotAtCut = vr_eye::parseFrameList(mc2::gate::str<"MC2_XR_SHOT_CUT">());
+    if(!g.shotAtCut.empty() && (g.shotCount < 2))
+        g.shotCount = 24;
 }
 
 void saveImage(GLuint fbo, int width, int height, const char* path)
@@ -1232,57 +1219,71 @@ void saveImage(GLuint fbo, int width, int height, const char* path)
 // MC2_XR_SHOT_COUNT=n: both eyes at half size on n eye frames in a row from
 // MC2_XR_SHOT, kept on the GPU (a copy, no stall) and written after the last,
 // so the frames keep their timing: flicker shows as frame-to-frame change
+State::BurstFrame burstTarget(GLenum format, int width, int height)
+{
+    State::BurstFrame t;
+    glGenRenderbuffers(1, &t.colour);
+    glBindRenderbuffer(GL_RENDERBUFFER, t.colour);
+    glRenderbufferStorage(GL_RENDERBUFFER, format, width, height);
+    glGenFramebuffers(1, &t.fbo);
+    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, t.fbo);
+    glFramebufferRenderbuffer(GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_RENDERBUFFER, t.colour);
+    return t;
+}
+
+void burstFree(State::BurstFrame& t)
+{
+    glDeleteFramebuffers(1, &t.fbo);
+    glDeleteRenderbuffers(1, &t.colour);
+    t = {};
+}
+
+// every target made at once, before the first copy: no later frame allocates
+void burstBegin()
+{
+    // the eyes' format: a multisampled eye resolves only into its own
+    // format and size, and is scaled from there
+    g.burstResolve = burstTarget(GL_SRGB8_ALPHA8, g.eyes[0].width, g.eyes[0].height);
+    g.burst.resize((size_t)g.shotCount * 2);
+    for(State::BurstFrame& b : g.burst)
+        b = burstTarget(GL_RGBA8, g.eyes[0].width / 2, g.eyes[0].height / 2);
+    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
+    glBindRenderbuffer(GL_RENDERBUFFER, 0);
+}
+
 void burstCopy(int frame)
 {
     const int w = g.eyes[0].width / 2, h = g.eyes[0].height / 2;
-    State::BurstFrame& r = g.burstResolve;
-    if(!r.fbo) {
-        glGenRenderbuffers(1, &r.colour);
-        glBindRenderbuffer(GL_RENDERBUFFER, r.colour);
-        glRenderbufferStorage(GL_RENDERBUFFER, GL_SRGB8_ALPHA8, g.eyes[0].width, g.eyes[0].height);   // the eyes' format: a resolve needs it
-        glGenFramebuffers(1, &r.fbo);
-        glBindFramebuffer(GL_DRAW_FRAMEBUFFER, r.fbo);
-        glFramebufferRenderbuffer(GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_RENDERBUFFER, r.colour);
-    }
     for(int eye = 0; eye < 2; eye++) {
         glBindFramebuffer(GL_READ_FRAMEBUFFER, g.eyes[eye].fbo);
-        glBindFramebuffer(GL_DRAW_FRAMEBUFFER, r.fbo);
+        glBindFramebuffer(GL_DRAW_FRAMEBUFFER, g.burstResolve.fbo);
         glBlitFramebuffer(0, 0, g.eyes[eye].width, g.eyes[eye].height, 0, 0,
                 g.eyes[eye].width, g.eyes[eye].height, GL_COLOR_BUFFER_BIT, GL_NEAREST);
-        State::BurstFrame& b = g.burst[(size_t)frame * 2 + eye];
-        glGenRenderbuffers(1, &b.colour);
-        glBindRenderbuffer(GL_RENDERBUFFER, b.colour);
-        glRenderbufferStorage(GL_RENDERBUFFER, GL_RGBA8, w, h);
-        glGenFramebuffers(1, &b.fbo);
-        glBindFramebuffer(GL_DRAW_FRAMEBUFFER, b.fbo);
-        glFramebufferRenderbuffer(GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_RENDERBUFFER, b.colour);
-        glBindFramebuffer(GL_READ_FRAMEBUFFER, r.fbo);
+        glBindFramebuffer(GL_READ_FRAMEBUFFER, g.burstResolve.fbo);
+        glBindFramebuffer(GL_DRAW_FRAMEBUFFER, g.burst[(size_t)frame * 2 + eye].fbo);
         glBlitFramebuffer(0, 0, g.eyes[eye].width, g.eyes[eye].height, 0, 0, w, h,
                 GL_COLOR_BUFFER_BIT, GL_LINEAR);
     }
     glBindFramebuffer(GL_READ_FRAMEBUFFER, 0);
     glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
-    glBindRenderbuffer(GL_RENDERBUFFER, 0);
-    if(frame == 0)
-        printf("[XR] burst: GL error 0x%x after the first copy\n", glGetError());
+    if(frame == 0) {
+        const GLenum error = glGetError();
+        if(error != GL_NO_ERROR)
+            printf("[XR] burst: GL error 0x%x after the first copy\n", error);
+    }
 }
 
 void burstSave()
 {
     const int w = g.eyes[0].width / 2, h = g.eyes[0].height / 2;
+    const std::string cut = g.cuts ? mc2::fmt::format("c{}_", g.cuts) : std::string();
     for(size_t i = 0; i < g.burst.size(); i++) {
-        const size_t frame = i / 2;
-        const std::string cut = g.cuts ? "c" + std::to_string(g.cuts) + "_" : std::string();
-        const std::string path = "xr_burst_" + cut + (frame < 10 ? "0" : "") + std::to_string(frame)
-                + ((i % 2) ? "_r.tga" : "_l.tga");
+        const std::string path = mc2::fmt::format("xr_burst_{}{:02}_{}.tga", cut, i / 2, (i % 2) ? 'r' : 'l');
         saveImage(g.burst[i].fbo, w, h, path.c_str());
-        glDeleteFramebuffers(1, &g.burst[i].fbo);
-        glDeleteRenderbuffers(1, &g.burst[i].colour);
+        burstFree(g.burst[i]);
     }
     g.burst.clear();
-    glDeleteFramebuffers(1, &g.burstResolve.fbo);
-    glDeleteRenderbuffers(1, &g.burstResolve.colour);
-    g.burstResolve = {};
+    burstFree(g.burstResolve);
 }
 
 XrPosef quadPose()
@@ -1586,14 +1587,11 @@ void beginFrame()
         XrVector3f mid = {(g.views[0].pose.position.x + g.views[1].pose.position.x) * 0.5f,
                           (g.views[0].pose.position.y + g.views[1].pose.position.y) * 0.5f,
                           (g.views[0].pose.position.z + g.views[1].pose.position.z) * 0.5f};
-        if(g.sway != 0.0f) {
-            // a head that turns to and fro, as a worn one never keeps still
-            float q[4];
-            vr_eye::headPose(g.fixedYaw + g.sway * std::sin(g.eyeFrames * 6.2831853f / 72.0f), g.fixedPitch, q);
-            g.fixedOrientation = {q[0], q[1], q[2], q[3]};
-        }
+        // a sway turns the head to and fro, as a worn one never keeps still
+        float q[4];
+        vr_eye::headPose(g.fixedYaw + g.sway * std::sin(g.eyeFrames * 6.2831853f / 72.0f), g.fixedPitch, q);
         for(int eye = 0; eye < 2; ++eye) {
-            g.views[eye].pose.orientation = g.fixedOrientation;
+            g.views[eye].pose.orientation = {q[0], q[1], q[2], q[3]};
             g.views[eye].pose.position.x -= mid.x;
             g.views[eye].pose.position.y -= mid.y;
             g.views[eye].pose.position.z -= mid.z;
@@ -1689,18 +1687,22 @@ bool present(int width, int height)
     g.frameBegun = false;
 
     const bool eyesDrawn = g.eyes[0].acquired && g.eyes[1].acquired;
-    if(eyesDrawn && g.shotCount > 1 && g.shotFrame >= 0) {
+    if(eyesDrawn) {
         const int frame = g.eyeFrames++ - g.shotFrame;
-        if(frame >= 0 && frame < g.shotCount) {
-            if(frame == 0)
-                g.burst.resize((size_t)g.shotCount * 2);
-            burstCopy(frame);
-            if(frame == g.shotCount - 1)
-                burstSave();
+        if((g.shotFrame < 0) || (frame < 0)) {
+            // no shot due
+        } else if(g.shotCount > 1) {
+            if(frame < g.shotCount) {
+                if(g.burst.empty())
+                    burstBegin();
+                burstCopy(frame);
+                if(frame == g.shotCount - 1)
+                    burstSave();
+            }
+        } else if(frame == 0) {
+            saveImage(g.eyes[0].fbo, g.eyes[0].width, g.eyes[0].height, "xr_left_eye.tga");
+            saveImage(0, width, height, "xr_window.tga");
         }
-    } else if(eyesDrawn && g.eyeFrames++ == g.shotFrame) {
-        saveImage(g.eyes[0].fbo, g.eyes[0].width, g.eyes[0].height, "xr_left_eye.tga");
-        saveImage(0, width, height, "xr_window.tga");
     }
     if(eyesDrawn && passthroughOn()) {
         for(Image& eye : g.eyes) {
