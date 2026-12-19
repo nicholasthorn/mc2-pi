@@ -34,6 +34,7 @@ struct State {
     vf::Settings settings;
     gb::Field floor;
     // this frame's
+    bool active = false;
     int level = 0;
     float eyeX = 0.0f, eyeY = 0.0f, eyeZ = 0.0f;
     float driftX = 0.0f, driftY = 0.0f;
@@ -55,8 +56,7 @@ void readMission(FitIniFile* missionFile, std::string_view missionName)
     }
     if (!s) s = vf::stockSettings(missionName);
     if (!s || s->thickness <= 0.0f) return;
-    g_state = State{};
-    g_state->settings = *s;
+    g_state = State{*s};
 }
 
 void bake()
@@ -75,6 +75,7 @@ void beginFrame()
 {
     if (!g_state) return;
     g_state->level = mc2::render_options::current().valleyFog;
+    g_state->active = g_state->level > 0 && useFog && g_state->floor.side > 0;
     if (eye) {
         // the eye's origin, from the camera's axes into the game's
         const glm::vec3 o = eye->getCameraOrigin();
@@ -89,18 +90,22 @@ void beginFrame()
 
 bool active()
 {
-    return g_state && g_state->level > 0 && useFog && g_state->floor.side > 0;
+    return g_state && g_state->active;
 }
 
 float at(float x, float y, float z)
 {
     if (!active()) return 0.0f;
     const State& s = *g_state;
+    // cheapest first: none on the camera (the ground right under it is the
+    // busiest), none above the bank
+    const float dx = x - s.eyeX, dy = y - s.eyeY, dz = z - s.eyeZ;
+    const float d2 = dx * dx + dy * dy + dz * dz;
+    if (d2 <= vf::kNear * vf::kNear) return 0.0f;
     const float above = z - s.floor.sample(x, y);
     if (above >= s.settings.thickness) return 0.0f;
     const float cover = vf::noise((x + s.driftX) / kNoiseScale, (y + s.driftY) / kNoiseScale, s.level >= 2 ? 2 : 1);
-    const float dx = x - s.eyeX, dy = y - s.eyeY, dz = z - s.eyeZ;
-    return vf::amount(s.settings, s.level, above, cover, std::sqrt(dx * dx + dy * dy + dz * dz));
+    return vf::amount(s.settings, s.level, above, cover, std::sqrt(d2));
 }
 
 uint32_t frgb(uint32_t frgb, float x, float y, float z)

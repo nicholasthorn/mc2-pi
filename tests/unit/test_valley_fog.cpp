@@ -31,6 +31,7 @@ TEST_CASE("the floor is the lowest ground round each point")
     const gb::Field f = floorOf(h, 200.0f, 0);
     CHECK(f.at(4, 4) == doctest::Approx(-30.0f));
     CHECK(f.at(2, 4) == doctest::Approx(-30.0f));  // 200 wu from the pit
+    CHECK(f.at(2, 2) == doctest::Approx(-30.0f));  // a square: its corner too
     CHECK(f.at(1, 4) == doctest::Approx(50.0f));   // 300 wu: out of reach
     CHECK(f.at(0, 0) == doctest::Approx(50.0f));
 }

@@ -16,18 +16,11 @@ namespace gb = mc2::ground_bake;
 constexpr float kTopFade = 60.0f;
 // it falls off with height above the floor over 35% of its thickness
 constexpr float kFalloff = 0.35f;
-// nothing on the camera; full from this far on, so it sits in the distance
-constexpr float kNear = 150.0f;
+// full from this far from the camera on (none within kNear)
 constexpr float kFar = 700.0f;
 // never quite opaque: the ground shows through the thickest bank
 constexpr float kMaxOpacity = 0.85f;
 constexpr float kLowLevel = 0.7f;
-
-float smooth(float edge0, float edge1, float x)
-{
-    const float t = std::clamp((x - edge0) / (edge1 - edge0), 0.0f, 1.0f);
-    return t * t * (3.0f - 2.0f * t);
-}
 
 // 0..1 for a lattice point
 float lattice(int x, int y)
@@ -43,7 +36,7 @@ float valueNoise(float x, float y)
 {
     const float fx = std::floor(x), fy = std::floor(y);
     const int ix = static_cast<int>(fx), iy = static_cast<int>(fy);
-    const float tx = smooth(0.0f, 1.0f, x - fx), ty = smooth(0.0f, 1.0f, y - fy);
+    const float tx = glm::smoothstep(0.0f, 1.0f, x - fx), ty = glm::smoothstep(0.0f, 1.0f, y - fy);
     const float top = lattice(ix, iy) + (lattice(ix + 1, iy) - lattice(ix, iy)) * tx;
     const float bottom = lattice(ix, iy + 1) + (lattice(ix + 1, iy + 1) - lattice(ix, iy + 1)) * tx;
     return top + (bottom - top) * ty;
@@ -74,17 +67,21 @@ std::optional<Settings> stockSettings(std::string_view missionName)
 gb::Field floorOf(const gb::Field& heights, float radius, int smooth)
 {
     const int n = heights.side;
-    gb::Field low(n, heights.originX, heights.originY, heights.step, 0.0f);
+    // the lowest in a square of `reach` samples each way: along the rows, then
+    // the columns (the smoothing after it hides the square's corners)
     const int reach = heights.step > 0.0f ? static_cast<int>(std::floor(radius / heights.step + 1e-4f)) : 0;
+    gb::Field rows(n, heights.originX, heights.originY, heights.step, 0.0f);
+    gb::Field low(n, heights.originX, heights.originY, heights.step, 0.0f);
     for (int r = 0; r < n; r++)
         for (int c = 0; c < n; c++) {
             float m = heights.at(c, r);
-            for (int dr = -reach; dr <= reach; dr++)
-                for (int dc = -reach; dc <= reach; dc++) {
-                    const int rr = r + dr, cc = c + dc;
-                    if (rr < 0 || cc < 0 || rr >= n || cc >= n || dr * dr + dc * dc > reach * reach) continue;
-                    m = std::min(m, heights.at(cc, rr));
-                }
+            for (int cc = std::max(c - reach, 0); cc <= std::min(c + reach, n - 1); cc++) m = std::min(m, heights.at(cc, r));
+            rows.at(c, r) = m;
+        }
+    for (int r = 0; r < n; r++)
+        for (int c = 0; c < n; c++) {
+            float m = rows.at(c, r);
+            for (int rr = std::max(r - reach, 0); rr <= std::min(r + reach, n - 1); rr++) m = std::min(m, rows.at(c, rr));
             low.at(c, r) = m;
         }
     if (smooth <= 0) return low;
@@ -114,9 +111,9 @@ float amount(const Settings& s, int level, float above, float cover, float dista
 {
     if (level <= 0 || s.thickness <= 0.0f) return 0.0f;
     const float h = std::max(above, 0.0f);
-    const float density = std::exp(-h / (kFalloff * s.thickness)) * smooth(0.0f, kTopFade, s.thickness - h);
+    const float density = std::exp(-h / (kFalloff * s.thickness)) * glm::smoothstep(0.0f, kTopFade, s.thickness - h);
     const float coverage = 1.0f - std::clamp(s.coverage, 0.0f, 1.0f) * (1.0f - std::clamp(cover, 0.0f, 1.0f));
-    const float a = std::min(density * coverage * smooth(kNear, kFar, distance), 1.0f) * kMaxOpacity;
+    const float a = std::min(density * coverage * glm::smoothstep(kNear, kFar, distance), 1.0f) * kMaxOpacity;
     return level == 1 ? a * kLowLevel : a;
 }
 

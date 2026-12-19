@@ -16,6 +16,9 @@
 
 namespace mc2::valley_fog {
 
+// No valley fog within this distance of the camera, so it sits in the distance.
+inline constexpr float kNear = 150.0f;
+
 // A mission's valley fog. Thickness 0 is none.
 struct Settings {
     float thickness = 0.0f;  // world units above the floor
@@ -25,8 +28,9 @@ struct Settings {
 // The stock missions that have it, by the remaster's values: mc2_03.
 std::optional<Settings> stockSettings(std::string_view missionName);
 
-// The fog floor: at each sample of `heights`, the lowest height within
-// `radius` world units, then box-smoothed over `smooth` samples each way.
+// The fog floor: at each sample of `heights`, the lowest height within a
+// square `radius` world units each way, then box-smoothed over `smooth`
+// samples each way.
 mc2::ground_bake::Field floorOf(const mc2::ground_bake::Field& heights, float radius, int smooth);
 
 // Smooth value noise in 0..1 on a unit lattice; `octaves` 1 or 2.
