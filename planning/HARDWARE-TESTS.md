@@ -1040,6 +1040,20 @@ Run under Xvfb on Linux only: a clean end, `kill -9` and `kill -SEGV`.
       the GPU-lit meshes); the banks match between the eyes.
 - [ ] Pi 4, mc2_03, `ValleyFog` 2: frame time before and after.
 
+## Shoreline (`future-features/GRAPHICS-TERRAIN.md`, PR 5)
+
+- [ ] Desktop, a mission with water and `GroundAo` on, `ShorelineLook` 1: a
+      broken foam line just off the shore that drifts slowly, a darker, warmer
+      wet band on the land above the water line, and a greener tint over the
+      shallows; nothing on dry land away from water. Level 2 adds foam bands
+      running in to the shore. Level 0 is the stock water.
+- [ ] Desktop: `GroundAo` off: stock water at every `ShorelineLook` level
+      (the look needs the bake).
+- [ ] Quest 2, `ShorelineLook` 1 (off on GLES by default): frame time before
+      and after with water on screen (about 40 more instructions on terrain
+      pixels, no new fetch); the foam matches between the eyes.
+- [ ] Pi 4, `ShorelineLook` 1: frame time before and after.
+
 ## Stall dump (`future-features/STALL-DUMP.md`)
 
 Run under Xvfb on Linux only (GL and GLES): `MC2_STALL_TEST` stalling the
