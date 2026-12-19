@@ -1,7 +1,8 @@
 # A fixed 30 Hz simulation tick, and game speed
 
-Status: step 1 landed (PR #313, 2026-12-18); step 2 and steps 3a and 3b
-built (PR #318, one PR by the user's decision); 3c (VR every frame) to do. Its one question is decided (end). Item 15 of `REMASTER-ALIGNMENT.md`:
+Status: step 1 landed (PR #313, 2026-12-18); steps 2 and 3 (3a, 3b, 3c)
+built (PR #318, one PR by the user's decision); 3c is unchecked on the
+headset (`HARDWARE-TESTS.md`). Its one question is decided (end). Item 15 of `REMASTER-ALIGNMENT.md`:
 "Fixed 30 Hz simulation tick with 0.25x to 4x speed. We already have a fixed
 step for `-bench`, the VR path worker and multiplayer's game step; all three
 must keep working on it."
@@ -233,7 +234,18 @@ Built in three parts, each leaving every path working:
   - a frame that defers ticks (the catch-up budget) draws at alpha 1;
   - a speed off the steps (`MC2_SIM_SPEED=3`) steps differently on the
     button and on the keys.
-- **3c, VR every frame.** As below.
+- **3c, VR every frame.** *Built.* `DoGameLogic` runs every headset frame,
+  as on a flat screen: the frame part every frame, the ticks inside, and the
+  frames between ticks draw the units between them (3a, 3b). Input is read
+  every frame. `MC2_XR_LOGIC_HZ`, `gos_xr::logicStep` and the unused
+  `gos_SetGameStepHeldBack` are gone; the path worker's default is VR
+  (`gos_xr::active`). The interface panel is told it may have changed when
+  ticks ran or a tick's time (1/30 s) has passed, so menus and a paused
+  mission still redraw at that rate and the panel's cost stays as it was.
+  The interface timers that add `frameLength` while drawing now see the
+  frame's length. To measure on the headset: the frame rate against step
+  2's bench (every frame now transforms the units the replay draws), a
+  click and a held key, the speed button by ray.
 
 What 3b leaves for later: animation frames step at the tick (the engine
 samples whole frames, `msl.cpp`), effects and the camera's follow target

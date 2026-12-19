@@ -463,11 +463,10 @@ static void log_window_event(const SDL_Event& event)
     fflush(stdout);
 }
 
-// sample: the game steps this frame, so read the keys and buttons now. In VR
-// it steps at 30 Hz but frames come at 72: sampling on frames it skips would
-// turn a press into "held" before the game saw it, and the click is lost.
+// The game runs every frame, in VR too (its sim ticks at 30 Hz inside), so
+// the keys and buttons are read every frame.
 // reset: the last sample was used, start the mouse motion and wheel afresh.
-static void process_events( bool sample, bool reset ) {
+static void process_events( bool reset ) {
 
     if(reset)
         input::beginUpdateMouseState();
@@ -608,15 +607,13 @@ static void process_events( bool sample, bool reset ) {
     // the touch screen, the same way
     gos_touch::poll();
 
-    if(sample) {
-        input::updateMouseState();
-        // a press on the screen keyboard is its key, not a click
-        gos_screen_keyboard::sample(g_logic_since_sample);
-        g_logic_since_sample = false;
-        input::updateKeyboardState();
-        // an open overlay screen takes them all
-        gos_overlay::sample();
-    }
+    input::updateMouseState();
+    // a press on the screen keyboard is its key, not a click
+    gos_screen_keyboard::sample(g_logic_since_sample);
+    g_logic_since_sample = false;
+    input::updateKeyboardState();
+    // an open overlay screen takes them all
+    gos_overlay::sample();
 }
 
 extern bool g_disable_quads;
@@ -942,14 +939,15 @@ int main(int argc, char** argv)
 
     long frame_count = 0;
     double total_sec = 0.0;
-    // VR: the game steps at gos_xr::logicStep() while the headset draws
-    // every frame; the frames in between show the last state from the new
-    // head pose
-    double logic_wait = 0.0;    // seconds since the last game step
-    long frames_since_step = 0; // frames drawn since the last game step
+    // The game runs every frame, in VR every headset frame: its tick clock
+    // runs the sim at 30 Hz inside, and the frames between ticks draw the
+    // units between them (SIM-TICK.md step 3c)
     double last_dt = 0.0;
-    bool stepped = false;
-    bool input_used = true;     // the last input sample went to a game step
+    bool input_used = true;     // the last input sample went to the game
+    // VR: the interface panel redraws after ticks ran, and at least at the
+    // tick's rate for what changes without one (menus, a paused mission)
+    const double hud_floor = 1.0 / 30.0;
+    double hud_wait = 0.0;
 
     if(mc2::gate::get<"MC2_OVERLAY_TEST">())
         gos_overlay::openTest();
@@ -958,21 +956,8 @@ int main(int argc, char** argv)
 
 		uint64_t start_tick = timing::gettickcount();
 
-        const double logic_step = gos_xr::logicStep();
-        logic_wait += last_dt;
-        if(stepped)
-            ++frames_since_step;
-        bool run_logic = true;
-        if(logic_step > 0.0 && stepped) {
-            run_logic = logic_wait >= logic_step && !gos_GameStepHeldBack();
-            // the game's frameLength is 1 / frameRate: the time since its
-            // last step, not since the last frame
-            if(run_logic)
-                frameRate = (float)(1.0 / logic_wait);
-        }
-
-        process_events(run_logic, input_used);
-        input_used = run_logic;
+        process_events(input_used);
+        input_used = true;
         // not another frame: after a lost GL context it would draw with a
         // dead one
         if(g_exit)
@@ -986,26 +971,21 @@ int main(int argc, char** argv)
         }
 
 		uint64_t logic_tick = timing::gettickcount();
-        if(run_logic) {
-            // what the tick clock banks this step: with a fixed step, 1/30 s
-            // a frame on a flat screen and the display period a headset frame
-            // in VR (30 ticks for 72 frames, today's load), else real time
-            if(!g_fixed_step)
-                g_sim_frame_seconds = logic_wait;
-            else if(gos_xr::active())
-                g_sim_frame_seconds = static_cast<double>(frames_since_step) * gos_xr::displayPeriod();
-            else
-                g_sim_frame_seconds = BENCH_STEP_SECONDS;
-            logic_wait = 0.0;
-            frames_since_step = 0;
-            stepped = true;
-            if(gos_RenderGetEnableDebugDrawCalls()) {
-                gos_RenderUpdateDebugInput();
-            } else {
-                Environment.DoGameLogic();
-                gos_overlay::update();
-                g_logic_since_sample = true;
-            }
+        // what the tick clock banks this frame: with a fixed step, 1/30 s a
+        // frame on a flat screen and the display period a headset frame in
+        // VR (30 ticks for 72 frames), else real time
+        if(!g_fixed_step)
+            g_sim_frame_seconds = last_dt;
+        else if(gos_xr::active())
+            g_sim_frame_seconds = gos_xr::displayPeriod();
+        else
+            g_sim_frame_seconds = BENCH_STEP_SECONDS;
+        if(gos_RenderGetEnableDebugDrawCalls()) {
+            gos_RenderUpdateDebugInput();
+        } else {
+            Environment.DoGameLogic();
+            gos_overlay::update();
+            g_logic_since_sample = true;
         }
 
         win = gos_GetWindow();
@@ -1024,7 +1004,11 @@ int main(int argc, char** argv)
         if(g_bench && g_gameplay_started &&
            std::find(shot_frames.begin(), shot_frames.end(), frame_count) != shot_frames.end())
             g_bench_shot = shot_frames.size() == 1 ? std::string("shot") : "shot" + std::to_string(frame_count);
-        gos_xr::hudFrame(run_logic);
+        hud_wait += last_dt;
+        const bool hud_changed = g_frame_ticks > 0 || hud_wait >= hud_floor;
+        if(hud_changed)
+            hud_wait = 0.0;
+        gos_xr::hudFrame(hud_changed);
         draw_screen();
 		uint64_t capture_ticks = 0;
         if(!g_bench_shot.empty()) {

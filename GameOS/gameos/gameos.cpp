@@ -1,4 +1,3 @@
-#include <atomic>
 #include "gameos.hpp"
 #include "toolos.hpp"
 #include "memorymanager.hpp" // gos_Heap
@@ -311,18 +310,6 @@ void __stdcall gos_BenchStageStop(int id)
 {
     if(id >= 0 && id < (int)frame_stats::kMaxStages)
         g_bench_stage_ms[id] += timing::ticks2ms(timing::gettickcount() - g_bench_stage_start[id]);
-}
-
-static std::atomic<bool> g_game_step_held_back(false);
-
-void __stdcall gos_SetGameStepHeldBack(bool heldBack)
-{
-    g_game_step_held_back = heldBack;
-}
-
-bool __stdcall gos_GameStepHeldBack()
-{
-    return g_game_step_held_back;
 }
 
 float __stdcall gos_GetBenchFOV()

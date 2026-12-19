@@ -58,18 +58,16 @@ void setEyeClearColor(float red, float green, float blue);
 // or returns false when the caller should swap the window instead.
 bool present(int width, int height);
 // The interface need not redraw at the headset's rate: a mission's changes
-// only with a game step. hudFrame, before each frame's drawing, says whether the
-// game stepped. hudDue, for a mission about to draw it, says whether to, and
+// with its ticks. hudFrame, before each frame's drawing, says whether it may
+// have changed (ticks ran, or a tick's time passed). hudDue, for a mission
+// about to draw it, says whether to, and
 // lets later frames rest; present() then shows the quad's last image. hudResting:
 // nothing is to touch the window this frame. MC2_XR_HUD_EVERY_FRAME=1 turns it off.
-void hudFrame(bool gameStepped);
+void hudFrame(bool changed);
 bool hudDue();
 bool hudResting();
 // The runtime asked the app to quit (the session is exiting).
 bool exitRequested();
-// Seconds between game updates in VR (MC2_XR_LOGIC_HZ, default 30), or 0
-// when the game should step every frame (not in VR, or MC2_XR_LOGIC_HZ=0).
-double logicStep();
 // Seconds between headset frames (the runtime's predicted display period).
 double displayPeriod();
 // An OpenXR session exists (gos_IsVR).
@@ -119,7 +117,6 @@ inline void hudFrame(bool) {}
 inline bool hudDue() { return true; }
 inline bool hudResting() { return false; }
 inline bool exitRequested() { return false; }
-inline double logicStep() { return 0.0; }
 inline double displayPeriod() { return 0.0; }
 inline bool active() { return false; }
 inline bool tabletop() { return false; }

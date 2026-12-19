@@ -986,6 +986,14 @@ the multiplayer battle. Nobody has seen the button or pressed the keys.
       tick (their legs and torsos step at 30 Hz), shadows stay under them,
       bars stay over them; at 0.25x they glide. A mod model (MC2X) moves
       with its unit.
+- [ ] **VR every frame (step 3c)** on the Quest, against step 2's APK:
+      `scripts/android/run_bench.sh` mono and stereo, the frame rate and
+      the median frame (every headset frame now runs the frame part and
+      draws the units between ticks, where frames between 30 Hz steps only
+      redrew); units walk smoothly in the headset at 1x and glide at
+      0.25x; a trigger click and a held key (B for Ctrl) work on the map
+      and on the interface panel; the panel's hover and menus respond, also
+      with the mission paused; the speed button by ray.
 
 ## Crash bundle (`future-features/CRASH-BUNDLE.md`, item 19)
 

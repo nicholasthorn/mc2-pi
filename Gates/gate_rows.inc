@@ -57,7 +57,6 @@ G("MC2_XR_FOV", String, "", "vr", "", "VR game camera field of view: 0 or a numb
 G("MC2_XR_HUD", String, "", "vr", "", "VR interface panel: distance,degrees down,width (gos_xr.cpp).", verified),
 L(Lead1, "MC2_XR_HUD_EVERY_FRAME", Bool, false, "vr", "", "=1: redraw the VR interface panel every frame (gos_xr.cpp).", verified),
 L(Lead0Kill, "MC2_XR_HUD_MIPS", Bool, true, "vr", "", "=0: no mipmaps on the VR interface panel (gos_xr.cpp).", verified),
-P("MC2_XR_LOGIC_HZ", Int, 30, "vr", "", "VR game logic rate in Hz (gos_xr.cpp).", verified),
 P("MC2_XR_MSAA", Int, 4, "vr", "", "VR eye multisampling samples; 1 is off (gos_xr.cpp).", verified),
 L(Lead1, "MC2_XR_PICK_LOG", Bool, false, "vr", "", "=1: log VR picking (gameos_graphics.cpp).", verified),
 G("MC2_XR_POSE", String, "", "vr", "", "Fixed head orientation for tests, a quaternion (vr_eye::parseHeadPose).", verified),

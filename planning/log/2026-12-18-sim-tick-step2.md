@@ -74,3 +74,17 @@ never destroyed, as the shapes of a static array (`testShape`) forget
 themselves at exit after `msl.cpp`'s statics are gone (macOS crashed there);
 the legacy-idiom ratchet and the glm convention check pass again
 (`blendPose` returns an optional, `speedLabel` uses `std::to_chars`).
+
+A sanitized multiplayer run on CI found a replayed frame reading the
+camera's active lights past their live count, after an explosion's light
+had gone out and been freed: the replay now takes that list's live count.
+
+## Step 3c: VR every frame
+
+`DoGameLogic` runs every headset frame, as on a flat screen, with the ticks
+inside, so the frames between ticks draw the units between them; input is
+read every frame. `MC2_XR_LOGIC_HZ`, `gos_xr::logicStep` and the unused
+`gos_SetGameStepHeldBack` are gone, and the path worker's default is VR.
+The interface panel redraws when ticks ran or every 1/30 s, as before.
+Built and run on Linux desktop GL only; nothing has run on the headset
+(`HARDWARE-TESTS.md`, "VR every frame").
