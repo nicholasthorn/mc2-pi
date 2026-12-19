@@ -138,6 +138,7 @@
 #include "Gates/gate.h"
 #include "sim_tick_loop.h"
 #include "groundbake.h"
+#include "valleyfog.h"
 #include "sim_speed.h"
 #include "draw_replay.h"
 #include "missilemodels.h"
@@ -528,6 +529,7 @@ bool Mission::updatePass (bool runFrame, bool runSim)
 		{
 			// everything is on the map now: bake its ground term (render only)
 			groundbake::bake(missionFileName);
+			valleyfog::bake();
 			gos_MarkGameplayStarted(missionFileName);
 			gameplayMarked = true;
 			// For the map catalogue (scripts/map_catalogue.py): every building
@@ -2614,6 +2616,9 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, glm
 		if ((theSkyNumber < 1) || (theSkyNumber > 21))
 			theSkyNumber = DEFAULT_SKY;
 	}
+
+	// valley fog (render only): the mission's [ValleyFog], else the stock table
+	valleyfog::readMission(missionFile, missionName ? missionName : "");
 		
 	//-----------------------------------------
 	// Begin Setting up Teams and Commanders...
@@ -3751,6 +3756,7 @@ void Mission::initTGLForMission()
 void Mission::destroy (bool initLogistics)
 {
 	groundbake::release();
+	valleyfog::release();
 	// MissileModels: the rockets' shapes and textures go with the mission's
 	missile_models::releaseAll();
 

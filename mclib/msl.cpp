@@ -1266,11 +1266,11 @@ glm::vec3 TG_MultiShape::GetShapeVertexInWorld(long shapeNum, long vertexNum, fl
 
 //-------------------------------------------------------------------------------
 //This function sets the fog values for the shape.  Straight fog right now.
-void TG_MultiShape::SetFogRGB (DWORD fRGB)
+void TG_MultiShape::SetFogRGB (DWORD fRGB, float valley)
 {
 	for (long i=0;i<numTG_Shapes;i++)
 	{
-		listOfShapes[i].node->SetFogRGB(fRGB);
+		listOfShapes[i].node->SetFogRGB(fRGB, valley);
 	}
 }	
 

@@ -58,6 +58,7 @@
 #include "terrain.h"
 #include "ground_term.h"
 #include "gos_ground_term.h"
+#include "valleyfog.h"
 
 //---------------------------------------------------------------------------
 // static globals
@@ -912,7 +913,14 @@ public:
 		gos_SetRenderMaterialParameterMat4(world_, (const float*)world);
 		gos_SetRenderMaterialParameterMat4(wvp_, (const float*)wvp);
 
-		const float mesh_params[4] = { rs.alpha_, hud_element, vr_sky, 0.0f };
+		// w: the valley fog at the object (not on the HUD or the sky)
+		float valley = 0.0f;
+		if (hud_element == 0.0f && vr_sky == 0.0f && valleyfog::active())
+		{
+			const glm::vec3 t = mc2::math::getTranslation(rs.mw_);	// the camera's axes
+			valley = valleyfog::at(-t.x, t.z, t.y);
+		}
+		const float mesh_params[4] = { rs.alpha_, hud_element, vr_sky, valley };
 		gos_SetRenderMaterialParameterFloat4(mesh_params_, mesh_params);
 
 		gos_SetRenderMaterialParameterFloat4(sun_color_, rs.lights_.lightColor[HW_LIGHT_SUN]);

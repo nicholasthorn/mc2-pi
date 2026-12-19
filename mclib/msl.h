@@ -370,7 +370,7 @@ class TG_MultiShape
 		long SetLightList (TG_LightPtr *lightList, DWORD nLights);
 
 		//This function sets the fog values for the shape.  Straight fog right now.
-		void SetFogRGB (DWORD fRGB);
+		void SetFogRGB (DWORD fRGB, float valley = 0.0f);
 
 		//This function does the actual transform math, clip checks and lighting math.
 		//The matrices passed in are the translation/rotation matrix for the shape and

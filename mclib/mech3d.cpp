@@ -80,6 +80,7 @@
 #endif
 
 #include "math/mc2_xform.h"
+#include "valleyfog.h"
 
 //-------------------------------------------------------------------------------
 // Static Globals
@@ -3037,7 +3038,7 @@ void Mech3DAppearance::updateGeometry (void)
 		}
 	
 		if (useFog)
-			mechShape->SetFogRGB(fogRGB);
+			mechShape->SetFogRGB(fogRGB, valleyfog::at(position.x, position.y, position.z));
 		else
 			mechShape->SetFogRGB(0xffffffff);
 

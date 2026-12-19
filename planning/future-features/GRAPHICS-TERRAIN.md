@@ -219,23 +219,44 @@ is not needed to fix the black.
 
 ### 5. Valley fog (`ValleyFog` 0-2)
 
-A height term inside the fog we already compute, no extra pass:
+Built (PR 4). A height term added to the fog the game already computes, no
+extra pass, in the mission's own fog colour:
 
-- The fog floor is baked with the ground term: the lowest ground within
-  1024 wu, then smoothed, as the remaster's (`bakeFogFloor`), into the ground field.
-- In `calc_fog_factor`, for terrain and water (and objects, which have world
-  position): `h = z - floor(xy)`; density `exp(-h / (0.35 * thickness)) *
-  smoothstep(0, 60, thickness - h)`, times coverage noise (low frequency, on
-  world xy, drifting slowly), times a distance ramp so it builds up with range
-  instead of sitting on the camera. The result is folded into the fog factor
-  with the valley-fog colour.
-- Data: per mission `[Terrain] ValleyFogThickness`, `ValleyFogColor`,
-  `ValleyFogCoverage` in the mission FIT, absent (off) by default. Stock
-  mc2_03 gets the remaster's values (220 wu, (0.86, 0.90, 0.98), 0.45)
-  through a small built-in table keyed by mission name, since we do not
-  edit stock data.
-- Levels: 1 Low thins it (density times 0.7) and drops the noise to one
-  octave; 2 High is two octaves.
+- **Why not a shader term.** Only the GPU-lit meshes compute fog per pixel
+  (`calc_fog_factor`). The terrain's vertices (`quad.cpp`), the CPU-lit objects
+  (buildings, trees, vehicles, mechs: one fog value each, passed to their
+  shape with `SetFogRGB`), craters and missiles get theirs from the CPU, as a
+  byte in each vertex's `frgb`. A term in `gos_terrain` alone would fog the
+  ground and not what stands on it.
+- **One helper for all of them** (`mclib/valleyfog.h`): `valleyfog::frgb(frgb,
+  x, y, z)` adds the valley fog at a game-world point to that byte, called
+  where each path already sets it (the four terrain vertices of a quad, the
+  five `SetFogRGB` calls each frame, the crater and missile fog). The GPU-lit
+  meshes take `valleyfog::at` at the object's origin in `mesh_params_.w` and mix
+  toward the fog colour after `apply_fog`. Buildings and trees cache their
+  height fog after the first frame; the valley term is added at the
+  `SetFogRGB` call, every frame, so it follows the camera and the drift.
+- **The floor**: at the first gameplay frame, from the terrain's vertex
+  heights, the lowest ground within 1024 wu, then box-smoothed two samples
+  each way (`mc2::valley_fog::floorOf`). Milliseconds; only on a mission with
+  valley fog.
+- **The amount** (`mc2::valley_fog::amount`): `h` above the floor (below it
+  counts as on it); `exp(-h / (0.35 * thickness)) * smoothstep(0, 60,
+  thickness - h)`; times `1 - coverage * (1 - noise)`, value noise on world xy
+  in 900 wu blobs drifting at a few wu a second (render time, never the game's
+  random numbers); times `smoothstep(150, 700, distance from the eye)`, so it
+  sits in the distance and not on the camera; at most 0.85, so the ground
+  shows through. Added to the fog byte as `byte * (1 - amount)`.
+- **Colour.** Per-vertex fog has one colour, the fog render state, so the
+  banks are the mission's fog colour (mc2_03: a grey, `AFB1B2`), not the
+  remaster's pale blue.
+- **Data**: a `[ValleyFog]` block in the mission FIT (`f Thickness`, wu;
+  `f Coverage`, 0..1), absent (off) by default. Stock mc2_03 gets the
+  remaster's values (220 wu, coverage 0.45) from a built-in table keyed by
+  mission name, since we do not edit stock data.
+- **Levels**: 1 Low thins it (amount times 0.7) with one octave of noise; 2
+  High is two octaves. Not where `GenericAppearance` objects stand (the sky
+  ring is one; nothing else on the stock maps).
 
 ## Options and defaults
 
@@ -272,12 +293,9 @@ GLES defaults stay off until a person measures them on the Quest and the Pi
    (`mclib/ground_bake.{h,cpp}`) with unit tests: AO of a plane, a bowl and a
    ridge; a box's shadow length and direction; the multiplier formula; the
    re-bake rectangle.
-3. **Sky dome** (built, PR 3). **Valley fog** moves to its own PR: only the
-   GPU-lit mesh shader computes fog per pixel; terrain, water and CPU-lit objects
-   get it per vertex or per object from the CPU (`quad.cpp`, `bdactor.cpp` and
-   the other actors), so a shader term alone would fog the ground and not what
-   stands on it. Its design is redone there.
-4. **Impact decals and shoreline**: the decal ring (pool logic unit-tested)
+3. **Sky dome** (built, PR 3).
+4. **Valley fog** (built, PR 4): redesigned on the CPU fog paths (item 5).
+5. **Impact decals and shoreline**: the decal ring (pool logic unit-tested)
    and the foam terms.
 
 Each PR: `check.sh` on both renderers, before and after screenshots with

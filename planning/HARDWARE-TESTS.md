@@ -1071,6 +1071,19 @@ Run under Xvfb on Linux only: a clean end, `kill -9` and `kill -SEGV`.
 - [ ] Quest 2: a staged cut with a low camera shows the sky above the ring.
 - [ ] Quest 2, tabletop: no dome (the room is the sky).
 
+## Valley fog (`future-features/GRAPHICS-TERRAIN.md`, PR 4)
+
+- [ ] Desktop, mc2_03, `ValleyFog` 2: fog banks lie in the low ground away
+      from the camera, drift slowly, and cover the units and buildings in them
+      as much as the ground under them (no bright mech standing in a grey
+      bank). Nothing on the camera's own position when zoomed in close.
+- [ ] Desktop, mc2_03: turn `ValleyFog` 0, 1, 2 in MORE OPTIONS; the banks go,
+      thin, come back, at once. mc2_01 looks the same at every level.
+- [ ] Quest 2, mc2_03, `ValleyFog` 2 (off on GLES by default): note the frame
+      time before and after (per-vertex work on the CPU, one more uniform on
+      the GPU-lit meshes); the banks match between the eyes.
+- [ ] Pi 4, mc2_03, `ValleyFog` 2: frame time before and after.
+
 ## Stall dump (`future-features/STALL-DUMP.md`)
 
 Run under Xvfb on Linux only (GL and GLES): `MC2_STALL_TEST` stalling the

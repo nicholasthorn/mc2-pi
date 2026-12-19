@@ -1,5 +1,6 @@
 // code/missilemodels.cpp: see missilemodels.h.
 #include "missilemodels.h"
+#include "valleyfog.h"
 
 #include "mclib.h"
 #include "camera.h"
@@ -239,7 +240,7 @@ void update (const void* bolt, ms::Launcher launcher, const ms::Flight& flight, 
 			salvo.shapes[i] = type->CreateFrom();
 
 		TG_MultiShape* shape = salvo.shapes[i];
-		shape->SetFogRGB(fogAt(r.position));
+		shape->SetFogRGB(fogAt(r.position), valleyfog::at(r.position.x, r.position.y, r.position.z));
 		shape->SetLightList(eye->getWorldLights(), eye->getNumLights());
 		const glm::vec3 at(-r.position.x, r.position.z, r.position.y);
 		shape->TransformMultiShape(at, ms::noseAlong(r.heading));

@@ -305,7 +305,7 @@ or layout around it move towards theirs.
     `SunAxisFix` or `SunElevationFix` (they change every map, the user's
     call), nor anything needing compute shaders, ray tracing or HDR.
     *Status: group 1 in `GRAPHICS-OPTIONS.md`, group 2 in
-    `GRAPHICS-TERRAIN.md` (baked shadows and AO: #328); one options table
+    `GRAPHICS-TERRAIN.md` (baked shadows and AO: #328; sky dome: #332; valley fog); one options table
     (`render_options.h`) for both groups, under the remaster's keys.*
 
 ### Suggested order

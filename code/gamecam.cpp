@@ -44,6 +44,7 @@
 #include "Gates/gate.h"
 #include "groundbake.h"
 #include "skydome.h"
+#include "valleyfog.h"
 
 //---------------------------------------------------------------------------
 CameraPtr eye = NULL;
@@ -97,6 +98,7 @@ void GameCamera::render (void)
 	// Get new viewport values to scale stuff.  No longer uses
 	// VFX stuff for this.  ALL GOS NOW!
 	gos_GetViewport(&viewMulX, &viewMulY, &viewAddX, &viewAddY);
+	valleyfog::beginFrame();
 
 	MidLevelRenderer::MLRState default_state;
 	default_state.SetBackFaceOn();
