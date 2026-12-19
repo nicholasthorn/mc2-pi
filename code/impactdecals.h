@@ -11,15 +11,15 @@
 
 #include "math/glm_config.h"
 
-#include "impact_decals.h"
-
 namespace impactdecals {
 
-// a weapon's shot that hit the ground (not water); strength 0..1 within its class
-void hit(const glm::vec3& position, mc2::impact_decals::Kind kind, float strength);
-// the class of a weapon by its master component and whether its bolt is a beam
-mc2::impact_decals::Kind kindOf(long masterId, bool isBeam);
-// an explosion with a damage radius (deaths, mines, artillery, splash)
+// a weapon's shot that missed onto the ground: the mark's class comes from the
+// weapon (its master component, and whether its bolt is a beam), a missile's
+// size from its damage
+void shot(const glm::vec3& position, long masterId, bool isBeam, float damage);
+// an artillery strike: a full-size blast
+void blast(const glm::vec3& position);
+// an explosion with a damage radius (deaths, mines, splash)
 void explosion(const glm::vec3& position, float radius);
 
 // in the tick, after the craters' update: reserves the triangles render() sends

@@ -3,8 +3,12 @@
 
 #include <algorithm>
 #include <array>
+#include <bit>
 #include <cmath>
-#include <cstring>
+
+#include "math/glm_config.h"
+
+#include "ground_scatter.h"
 
 namespace mc2::impact_decals {
 namespace {
@@ -19,46 +23,23 @@ constexpr std::array<KindSpec, kKinds> kSpecs{{
     {40.0f, 80.0f, 1.0f, 120.0f},   // blast (deaths, mines, artillery), by radius
 }};
 
-uint32_t mix32(uint32_t h)
-{
-    h ^= h >> 16;
-    h *= 0x7feb352dU;
-    h ^= h >> 15;
-    h *= 0x846ca68bU;
-    h ^= h >> 16;
-    return h;
-}
-
-uint32_t bitsOf(float f)
-{
-    uint32_t u = 0;
-    std::memcpy(&u, &f, sizeof u);
-    return u;
-}
+using ground_scatter::hash32;
 
 // value noise on a lattice, 0..1, for the art
 float lattice(int x, int y, uint32_t seed)
 {
-    const uint32_t h = mix32(static_cast<uint32_t>(x) * 0x9e3779b9U ^ mix32(static_cast<uint32_t>(y) + seed));
-    return static_cast<float>(h & 0xffffU) / 65535.0f;
+    return static_cast<float>(ground_scatter::cellHash(x, y, seed) & 0xffffU) / 65535.0f;
 }
 
 float noise(float x, float y, uint32_t seed)
 {
     const float fx = std::floor(x), fy = std::floor(y);
     const int ix = static_cast<int>(fx), iy = static_cast<int>(fy);
-    float tx = x - fx, ty = y - fy;
-    tx = tx * tx * (3.0f - 2.0f * tx);
-    ty = ty * ty * (3.0f - 2.0f * ty);
+    const float tx = glm::smoothstep(0.0f, 1.0f, x - fx), ty = glm::smoothstep(0.0f, 1.0f, y - fy);
     const float a = lattice(ix, iy, seed), b = lattice(ix + 1, iy, seed);
     const float c = lattice(ix, iy + 1, seed), d = lattice(ix + 1, iy + 1, seed);
-    return (a + (b - a) * tx) + ((c + (d - c) * tx) - (a + (b - a) * tx)) * ty;
-}
-
-float smooth(float e0, float e1, float x)
-{
-    const float t = std::clamp((x - e0) / (e1 - e0), 0.0f, 1.0f);
-    return t * t * (3.0f - 2.0f * t);
+    const float top = a + (b - a) * tx;
+    return top + ((c + (d - c) * tx) - top) * ty;
 }
 
 // Noise round a circle of the given frequency: a value for an angle that
@@ -90,35 +71,35 @@ Texel mark(Kind k, int variant, float u, float v)
             const float along = std::max(std::fabs(u) - 0.45f, 0.0f) / 0.45f;
             const float across = std::fabs(v) / (0.7f + 0.2f * n - 0.15f * u);
             const float d = std::sqrt(along * along + across * across);
-            const float alpha = 1.0f - smooth(0.45f, 1.0f, d);
-            return {alpha * mottle * (0.8f + 0.2f * variant), 1.0f - smooth(0.0f, 0.6f, d)};
+            const float alpha = 1.0f - glm::smoothstep(0.45f, 1.0f, d);
+            return {alpha * mottle * (0.8f + 0.2f * variant), 1.0f - glm::smoothstep(0.0f, 0.6f, d)};
         }
         case Kind::Ballistic: {
             // a pock with a darker rim and a few chips round it
             const float rim = std::exp(-((r - 0.45f) * (r - 0.45f)) / 0.02f);
-            const float pit = 1.0f - smooth(0.3f, 0.6f, r + 0.2f * (n - 0.5f));
-            const float chips = smooth(0.72f, 0.8f, noise(u * 7.0f, v * 7.0f, seed + 5U)) * (1.0f - smooth(0.6f, 0.95f, r));
-            return {std::min(1.0f, pit * 0.7f + rim * 0.5f + chips * 0.6f), 1.0f - smooth(0.0f, 0.35f, r)};
+            const float pit = 1.0f - glm::smoothstep(0.3f, 0.6f, r + 0.2f * (n - 0.5f));
+            const float chips = glm::smoothstep(0.72f, 0.8f, noise(u * 7.0f, v * 7.0f, seed + 5U)) * (1.0f - glm::smoothstep(0.6f, 0.95f, r));
+            return {std::min(1.0f, pit * 0.7f + rim * 0.5f + chips * 0.6f), 1.0f - glm::smoothstep(0.0f, 0.35f, r)};
         }
         case Kind::Ppc: {
             // a splash: a round burn with short, uneven rays
-            const float rays = smooth(0.45f, 0.85f, around(a, 1.5f, seed + 7U));
+            const float rays = glm::smoothstep(0.45f, 0.85f, around(a, 1.5f, seed + 7U));
             const float edge = 0.5f + 0.25f * rays + 0.15f * n;
-            return {(1.0f - smooth(edge - 0.3f, edge, r)) * mottle, 1.0f - smooth(0.0f, 0.4f, r)};
+            return {(1.0f - glm::smoothstep(edge - 0.3f, edge, r)) * mottle, 1.0f - glm::smoothstep(0.0f, 0.4f, r)};
         }
         case Kind::Missile: {
             // a scorch blot, broken at its edge
             const float edge = 0.6f + 0.3f * (n - 0.5f) * 2.0f;
-            return {(1.0f - smooth(edge - 0.35f, edge, r)) * mottle, 1.0f - smooth(0.0f, 0.45f, r)};
+            return {(1.0f - glm::smoothstep(edge - 0.35f, edge, r)) * mottle, 1.0f - glm::smoothstep(0.0f, 0.45f, r)};
         }
         case Kind::Blast:
         default: {
             // a big scorch with long rays thrown out of it
             // (uneven ones: noise round the circle, not a cosine, which made a star)
-            const float rays = smooth(0.4f, 0.8f, around(a, 1.2f + 0.4f * variant, seed + 7U));
+            const float rays = glm::smoothstep(0.4f, 0.8f, around(a, 1.2f + 0.4f * variant, seed + 7U));
             const float edge = 0.55f + 0.35f * rays + 0.1f * n;
-            const float body = 1.0f - smooth(edge - 0.35f, edge, r);
-            return {body * mottle * (0.55f + 0.45f * (1.0f - smooth(0.0f, 0.9f, r))), 1.0f - smooth(0.0f, 0.3f, r)};
+            const float body = 1.0f - glm::smoothstep(edge - 0.35f, edge, r);
+            return {body * mottle * (0.55f + 0.45f * (1.0f - glm::smoothstep(0.0f, 0.9f, r))), 1.0f - glm::smoothstep(0.0f, 0.3f, r)};
         }
     }
 }
@@ -146,7 +127,7 @@ float heat(const Decal& d, float now)
 
 uint32_t hash(float x, float y, uint32_t n)
 {
-    return mix32(bitsOf(x) ^ mix32(bitsOf(y) ^ mix32(n + 0x9e3779b9U)));
+    return hash32(std::bit_cast<uint32_t>(x) ^ hash32(std::bit_cast<uint32_t>(y) ^ hash32(n + 0x9e3779b9U)));
 }
 
 void Pool::resize(int capacity)

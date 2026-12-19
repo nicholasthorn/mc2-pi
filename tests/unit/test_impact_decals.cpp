@@ -36,10 +36,10 @@ TEST_CASE("sizes and lives follow the remaster's table")
     CHECK(spec(Kind::Blast).life == doctest::Approx(120.0f));
 
     Pool p(4);
-    const int small = *p.add(at(0, 0, Kind::Missile, 0.0f), 0.0f);
+    const int weak = *p.add(at(0, 0, Kind::Missile, 0.0f), 0.0f);
     const int big = *p.add(at(500, 0, Kind::Missile, 1.0f), 0.0f);
     const int over = *p.add(at(1000, 0, Kind::Missile, 7.0f), 0.0f);  // clamped
-    CHECK(p.slots()[small].length == doctest::Approx(15.0f));
+    CHECK(p.slots()[weak].length == doctest::Approx(15.0f));
     CHECK(p.slots()[big].length == doctest::Approx(22.0f));
     CHECK(p.slots()[over].length == doctest::Approx(22.0f));
 }

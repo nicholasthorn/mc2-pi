@@ -1097,7 +1097,7 @@ long Artillery::update (void)
 		}
   	
 		// the strike's blast mark (render only, code/impactdecals.h)
-		impactdecals::hit(position, mc2::impact_decals::Kind::Blast, 1.0f);
+		impactdecals::blast(position);
 		setFlag(OBJECT_FLAG_BOOM, true);
 		setFlag(OBJECT_FLAG_TANGIBLE, true);
 	}
