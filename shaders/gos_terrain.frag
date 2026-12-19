@@ -51,16 +51,13 @@ void main(void)
     PREC vec4 g = texture(tex2, map_uv);
     PREC float light = mix(1.0, g.r, ground_params.z) * g.g * mix(1.0, g.b, ground_params.y);
     // off the map (the border, the horizon) there is nothing baked
-    PREC vec2 inside = step(vec2(0.0), map_uv) * step(map_uv, vec2(1.0));
-    c.rgb *= mix(1.0, light, ground_params.x * inside.x * inside.y);
+    PREC vec2 inside2 = step(vec2(0.0), map_uv) * step(map_uv, vec2(1.0));
+    PREC float on_map = inside2.x * inside2.y;
+    c.rgb *= mix(1.0, light, ground_params.x * on_map);
 
-    // the shoreline, from the signed depth (ground_bake.h: 0.5 wu steps round
-    // 128); the branch is on a uniform, so its derivatives are defined
+    // the shoreline; the branch is on a uniform, so its derivatives are defined
     if (ground_params.w > 0.5)
-    {
-        PREC float depth = (g.a * 255.0 - 128.0) * 0.5;
-        c = mix(c, shoreline(c, Color.bgr, depth, World.xy, ground_map.w, ground_params.w), inside.x * inside.y);
-    }
+        c = mix(c, shoreline(c, Color.bgr, shore_depth(g.a), World.xy, ground_map.w, ground_params.w), on_map);
 
     if(fog_color.x>0.0 || fog_color.y>0.0 || fog_color.z>0.0 || fog_color.w>0.0)
         c.rgb = mix(fog_color.rgb, c.rgb, FogValue);
