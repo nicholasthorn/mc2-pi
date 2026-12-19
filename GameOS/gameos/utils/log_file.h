@@ -23,7 +23,8 @@ std::string previousPath(const std::string& folder);
 // file name>+0x<offset>\n", cut to fit out and always terminated; they return
 // the length. Safe in a signal handler: no printf, no allocation.
 size_t formatCrash(char* out, size_t outSize, const char* what, uint32_t code, uint64_t address);
-size_t formatFrame(char* out, size_t outSize, int index, const char* module, uint64_t offset);
+size_t formatFrame(char* out, size_t outSize, int index, const char* module, uint64_t offset,
+                   std::string_view tag = "CRASH");     // "STALL" for a stalled main thread's stack
 
 // How a run ended, from what its log ends with (the crash bundle,
 // planning/future-features/CRASH-BUNDLE.md).
@@ -33,6 +34,7 @@ enum class RunEnd {
     stop,           // "STOP: exiting", or closed with another code
     background,     // closed by the system in the background (Android)
     killed,         // none of these: killed, hung and closed, or power lost
+    hung,           // a stall that never ended, and no closing line (STALL-DUMP.md)
 };
 
 // The line a run that ends normally writes last, and the one near the start
@@ -40,6 +42,11 @@ enum class RunEnd {
 // no closing line, so only a crash or a stop in it says how it ended.
 std::string closedLine(int exitCode);
 std::string closingPromise();
+
+// The watchdog's lines when the main thread stalls and when it moves again
+// (STALL-DUMP.md); the stack between them is formatFrame's, tagged "STALL".
+std::string stallLine(long seconds);
+std::string stallOverLine(long seconds);
 
 RunEnd classifyEnd(std::string_view log);
 bool keepsLog(RunEnd end);
@@ -56,6 +63,7 @@ std::string fileStamp(std::string_view printed);
 std::string crashesFolder(std::string_view folder);
 std::string keptName(std::string_view start, RunEnd end);
 std::string dumpName(std::string_view start);
+std::string stallDumpName(std::string_view start);     // Windows: every thread, at a stall
 
 // Of the names in the crashes folder, those to remove so that only the
 // newest keepRuns runs' files are left. Names that are not ours stay.
