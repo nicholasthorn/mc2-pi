@@ -137,7 +137,10 @@
 #include"mc2xunits.h"
 #include "Gates/gate.h"
 #include "sim_tick_loop.h"
+#include "sim_speed.h"
+#include "draw_replay.h"
 #include "missilemodels.h"
+#include "utils/mc2log.h"
 #include <algorithm>
 #include <chrono>
 
@@ -489,31 +492,27 @@ static void traceGates (void)
 //     waypoints, terrain geometry, frame rate; at the frame's length;
 //   sim part: ABL timers, mission clock, paths, objects, sensors,
 //     collisions, the mission script, the end of the mission; one tick.
-// Flat play (tickMode false) runs both under the frame's frameLength, as
-// before the tick. On the tick, frameLength is the tick's in the sim part and
-// the frame's in the frame part. Returns true when the mission script ended
-// the mission (terminationResult 9999).
-bool Mission::updatePass (bool tickMode, bool runFrame, bool runSim)
+// frameLength is the tick's in the sim part and the frame's in the frame
+// part. Returns true when the mission script ended the mission
+// (terminationResult 9999).
+bool Mission::updatePass (bool runFrame, bool runSim)
 {
 	const float renderLength = frameLength;
-	const auto simPart = [&] { if (tickMode) frameLength = mc2::sim::kTickSecondsF; };
-	const auto framePart = [&] { if (tickMode) frameLength = renderLength; };
-	// on the tick the frame's length is back when the pass returns, however
-	// it returns (flat play keeps the slow-motion key's change, as before)
+	const auto simPart = [&] { frameLength = mc2::sim::kTickSecondsF; };
+	const auto framePart = [&] { frameLength = renderLength; };
+	// the frame's length is back when the pass returns, however it returns
 	struct RestoreFrameLength
 	{
-		bool on;
 		float length;
-		~RestoreFrameLength () { if (on) frameLength = length; }
-	} restoreFrameLength = {tickMode, renderLength};
+		~RestoreFrameLength () { frameLength = length; }
+	} restoreFrameLength = {renderLength};
 
 	if (runSim)
 	{
 		simPart();
 		//----------------------------------------
-		// On the tick the ABL timers count down here, once a tick (flat
-		// play updates them every frame in DoGameLogic)
-		if (tickMode && timerManager)
+		// The ABL timers count down here, once a tick
+		if (timerManager)
 			timerManager->update();
 
 		turn++;
@@ -567,9 +566,7 @@ bool Mission::updatePass (bool tickMode, bool runFrame, bool runSim)
 	if (runFrame)
 	{
 		framePart();
-		// the dev slow motion key: on the tick it is a game speed (update)
-		if (!tickMode && (forcedFrameRate != -1.0f))
-			frameLength /= forcedFrameRate;
+		// (the dev slow motion key is a game speed: Mission::update)
 
 		if ((missionLineChanged + 50) < turn)
 		{
@@ -670,41 +667,21 @@ bool Mission::updatePass (bool tickMode, bool runFrame, bool runSim)
 			// wolfman-MC2X's airlift and supply carriers
 			mc2xunits::update(frameLength);
 
-			//First Frame we just set LastTimeGetTime.
-			// After that, it increments based on System Time.
-			// NOT the crazy GameOS frameRate.
-			DWORD currentTimeGetTime = timeGetTime();
-			if (tickMode)
-			{
-				// on the tick (VR, -bench, -deterministic) mission time is
-				// the ticks run: frameLength is the tick here
-				scenarioTime += frameLength;
-			}
-			else if (LastTimeGetTime != 0xffffffff)
-			{
-				float milliseconds = currentTimeGetTime - LastTimeGetTime;
-				scenarioTime += (milliseconds / 1000.0f);
-			}
-			LastTimeGetTime = currentTimeGetTime;
+			// mission time is the ticks run: frameLength is the tick here
+			scenarioTime += frameLength;
 
 			soundSystem->clearIsPaused();
 		}
 		else
 		{
-			//Keep track of system time.  Just don't add it to scenarioTime!!
-			DWORD currentTimeGetTime = timeGetTime();
 			if (!missionInterface->isPaused())
 			{
 				//held by a cut: its own clock (ABL getCutTime) and voices go on
-				if (tickMode)
-					heldTime += frameLength;
-				else if (LastTimeGetTime != 0xffffffff)
-					heldTime += (currentTimeGetTime - LastTimeGetTime) / 1000.0f;
+				heldTime += frameLength;
 				soundSystem->clearIsPaused();
 			}
 			else
 				soundSystem->setIsPaused();
-			LastTimeGetTime = currentTimeGetTime;
 		}
 
 		//--------------------------------------------------
@@ -823,11 +800,19 @@ bool Mission::updatePass (bool tickMode, bool runFrame, bool runSim)
 		BenchStage("terrain_geom",ProfileTime(MCTimeTerrainGeometry,land->geometry()));
 	}
 
+	// On the tick, a frame with no tick due draws what the last one drew,
+	// from this frame's camera: the frame part has just cleared the texture
+	// manager's counts, and on the CPU draw path the objects' screen vertices
+	// are made in their update (draw_replay.h, SIM-TICK.md step 3a)
+	if (runFrame && !runSim && mc2::sim::drawReplayRun(turn))
+		ObjectManager->appearancesFollowCamera();
+
 	if (runSim)
 	{
 		simPart();
 		static const int benchObjects = gos_BenchStageId("objects");
 		gos_BenchStageStart(benchObjects);
+		mc2::sim::drawReplayBegin(turn);
 		if (actionStopped())
 			ObjectManager->updateAppearancesOnly( true, true, true );
 		else
@@ -839,6 +824,7 @@ bool Mission::updatePass (bool tickMode, bool runFrame, bool runSim)
 		gos_BenchStageStop(benchObjects);
 
 		ProfileTime(MCTimeCraterUpdate,craterManager->update());
+		mc2::sim::drawReplayEnd();
 		
 		//Do not UPDATE the textures during a pause.  
 		//This uncaches things which only objectManager->update can cache back in!!!!!
@@ -1101,6 +1087,33 @@ static int simTickFresh = 2;	// updates left to the start's rules
 void Mission::resetSimTick (void)
 {
 	simTickFresh = 2;
+	mc2::sim::drawReplayClear();
+}
+
+//----------------------------------------------------------------------------------
+// Game speed (SIM-TICK.md step 2): the tick clock runs this many ticks of game
+// time per second. A mission starts at MC2_SIM_SPEED (1x unset), and it is
+// not saved; multiplayer is always 1x (code/sim_speed.h).
+static float simSpeedSet = 1.0f;
+
+void Mission::resetSimSpeed (void)
+{
+	simSpeedSet = mc2::sim::speedClamp(mc2::gate::get<"MC2_SIM_SPEED">());
+	if (simSpeed() != 1.0f)
+		MC2_LOG(Sim, Info, "[SIM-SPEED] the mission starts at {}x", static_cast<double>(simSpeed()));
+}
+
+float Mission::simSpeed (void)
+{
+	return mc2::sim::speedEffective(simSpeedSet, MPlayer != NULL);
+}
+
+void Mission::setSimSpeed (float speed)
+{
+	const float was = simSpeed();
+	simSpeedSet = mc2::sim::speedSet(simSpeedSet, speed, MPlayer != NULL);
+	if (simSpeed() != was)
+		MC2_LOG(Sim, Info, "[SIM-SPEED] {}x (was {}x)", static_cast<double>(simSpeed()), static_cast<double>(was));
 }
 
 long Mission::update (void)
@@ -1108,13 +1121,8 @@ long Mission::update (void)
 	if (!active)
 		return scenarioResult;
 
-	// Flat play: one pass a frame, as before the tick (SIM-TICK.md: step 3
-	// switches it once units are drawn between ticks)
-	if (!gos_SimTickOn())
-		return updatePass(false, true, true) ? terminationResult : scenarioResult;
-
-	// VR, -bench and -deterministic: the frame part once, the sim part once
-	// per 1/30 s tick due
+	// The frame part once, the sim part once per 1/30 s tick due, and units
+	// drawn between the last two ticks (SIM-TICK.md)
 	int due;
 	if (simTickFresh == 2)
 	{
@@ -1130,10 +1138,17 @@ long Mission::update (void)
 			seconds = std::min(seconds, mc2::sim::kTickSeconds);
 			simTickFresh = 0;
 		}
-		// the dev slow motion key (Ctrl+Alt+Shift+R) divides game speed
-		const double speed = (forcedFrameRate != -1.0f) ? 1.0 / forcedFrameRate : 1.0;
+		// the dev slow motion key (Ctrl+Alt+Shift+R) divides game speed; a
+		// cut that holds the action runs at 1x, as its clock (heldTime, ABL
+		// getCutTime) is timed against voices playing in real time
+		double speed = actionHeldByCut() ? 1.0 : simSpeed();
+		if (forcedFrameRate != -1.0f)
+			speed /= forcedFrameRate;
 		due = simTickClock.advance(seconds, speed);
 	}
+	// units are drawn this far from the tick before last to the last, the
+	// part of a tick banked (the remaster's alpha): at most a tick behind
+	mc2::sim::drawReplaySetAlpha(static_cast<float>(simTickClock.alpha()));
 
 	struct Host
 	{
@@ -1143,7 +1158,7 @@ long Mission::update (void)
 
 		bool pass (bool runFrame, bool runSim)
 		{
-			ended = mission->updatePass(true, runFrame, runSim);
+			ended = mission->updatePass(runFrame, runSim);
 			// the rest of the ticks wait while the game ends or loads
 			return ended || (scenarioResult != mis_PLAYING) || loadInMissionSave;
 		}
@@ -2046,10 +2061,10 @@ long Mission::addMover (MoverInitData* moveSpec, LogisticsMech* mechData)
 	//Now take the moverHandle and change the component data to match Heidi's passed logisticsMech.
 	// addMover fails (0 or -1) on a bad object type or a full mech pool: the
 	// mech is not dropped, and that is logged rather than a NULL dereference
-	MoverPtr mMech = (moverHandle > 0) ? (MoverPtr)ObjectManager->get(moverHandle) : NULL;
+	MoverPtr mMech = (moverHandle > 0) ? static_cast<MoverPtr>(ObjectManager->get(moverHandle)) : NULL;
 	if (!mMech)
 	{
-		PAUSE(("Mission.addMover: could not create %s; it is not dropped",(const char*)mechData->getName()));
+		PAUSE(("Mission.addMover: could not create %s; it is not dropped",static_cast<const char*>(mechData->getName())));
 		return(0);
 	}
 	if (mMech->getObjectClass() != BATTLEMECH)
@@ -3557,6 +3572,7 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, glm
 	// This tracks time since scenario started in seconds.
 	LastTimeGetTime = 0xffffffff;
 	resetSimTick();
+	resetSimSpeed();
 	scenarioTime = 0.0;
 	MissionStartTime = 0;
 	runningTime = 0.0;
@@ -3737,6 +3753,8 @@ void Mission::destroy (bool initLogistics)
 	// before anything goes: the worker reads it, and its radio messages need it
 	if (PathManager)
 		PathManager->finishWorker();
+	// it holds the shapes about to go
+	mc2::sim::drawReplayClear();
 
 	//---------------------------------------------------------------
 	// Shutdown the Mission Interface

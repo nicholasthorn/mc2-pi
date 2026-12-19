@@ -1097,9 +1097,9 @@ void LogisticsVehicle::init( FitIniFile& file )
 
 			LogisticsComponent* pComponent = LogisticsData::instance->getComponent( fitID );
 			// NumWeapons is a byte, components[] holds 54 (remaster 293d7d577, ac9c2ea1f)
-			if ( pComponent && componentCount >= (long)(sizeof( components ) / sizeof( components[0] )) )
+			if ( pComponent && componentCount >= static_cast<long>(sizeof( components ) / sizeof( components[0] )) )
 			{
-				PAUSE(( "Vehicle %s lists more than %d items; the rest are left out", (const char*)fileName, (int)(sizeof( components ) / sizeof( components[0] )) ));
+				PAUSE(( "Vehicle %s lists more than %d items; the rest are left out", static_cast<const char*>(fileName), static_cast<int>(sizeof( components ) / sizeof( components[0] )) ));
 				break;
 			}
 			if ( pComponent )

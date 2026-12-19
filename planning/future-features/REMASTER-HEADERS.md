@@ -36,7 +36,8 @@ header comment in each file.
 | `code/dropweight_rules.h` | buying extra drop weight: price curve and ledger | `test_dropweight_rules.cpp` (8) | 8 |
 | `code/attack_goal_rules.h` | attack goal choice by distance to the target (their mc2_02 kiting fix) | `test_attack_goal_rules.cpp` (6) | 6 |
 | `data/defs/rules/battle_value.fit`, `data/defs/ui/battle_value_tiers.fit` | the data the two Battle Value files read | | |
-| `code/sim_tick_clock.h` | the fixed 30 Hz tick's clock (item 15, `SIM-TICK.md` step 1), taken later on the same terms; `Mission::update` runs it | `test_sim_tick_clock.cpp` (10) | 8 word for word |
+| `code/sim_tick_clock.h` | the fixed 30 Hz tick's clock (item 15, `SIM-TICK.md` step 1), taken later on the same terms; `Mission::update` runs it | `test_sim_tick_clock.cpp` (10) | 10 word for word |
+| `code/sim_speed.h` | game speed's clamp, cycle and multiplayer 1x (`SIM-TICK.md` step 2), on the same terms; the speed button uses its cycle, our keys `game_speed.h` | (through `test_sim_tick_clock`) | 2 (in `test_sim_tick_clock.cpp`) |
 
 The data files live under `data/defs/`, their layout; the repository's
 `.gitignore` ignores `data`, so they are tracked with `git add -f`. The test
@@ -52,8 +53,8 @@ points their `MC2_REPO_ROOT` there (theirs finds the checkout at run time).
 - `test_heat_model.cpp`: the save round trip in "alpha arms once" is cut;
   it goes through their save v2 codec (`mech_value_codec.h`), which this
   port does not have (`SAVE-COMPAT.md`).
-- `test_sim_tick_clock.cpp`: the two game-speed cases are cut, with their
-  include of `sim_speed.h`; they come with game speed (`SIM-TICK.md` step 2).
+- `test_sim_tick_clock.cpp`: as theirs since game speed (`SIM-TICK.md`
+  step 2) brought `sim_speed.h`; step 1 had cut its two game-speed cases.
 - `test_game_rules.cpp`: the cases that need only the header are kept as
   they are. Not ported: the cases through `LogisticsMissionInfo`, their
   `Gates/` preferences, campaign add-on mounting
