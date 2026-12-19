@@ -46,6 +46,8 @@
 #include"render_options.h"
 #include"missilemodels.h"
 #include "utils/mod_layers.h"
+#include "draw_blend.h"
+#include "draw_replay.h"
 #include <string_view>
 
 //---------------------------------------------------------------------------
@@ -415,6 +417,11 @@ long WeaponBolt::update (void)
 	glm::vec3 laserDirection;
 	
 	bool moveThisFrame = true;
+	// where the head was on the last tick, which frames up to the next one
+	// draw it from; none yet for a shot made this tick
+	drawPrevPosition = laserPosition;
+	drawPrevTurn = getFlag(OBJECT_FLAG_JUSTCREATED) ? -1 : turn;
+
 	if (getFlag(OBJECT_FLAG_JUSTCREATED)) 
 	{
 		setFlag(OBJECT_FLAG_JUSTCREATED, false);
@@ -1722,9 +1729,18 @@ void WeaponBolt::render (void)
 
 		drawInfo.m_state = mlrState;
 		drawInfo.m_clippingFlags = 0x0;
+
+		// a shot in flight is drawn between its last two ticks' places;
+		// a beam stays at the tick, from the gun to the hit
+		const glm::vec3 drawShift = (drawPrevTurn == turn)
+			? mc2::sim::blendShift(drawPrevPosition, laserPosition, mc2::sim::drawReplayAlpha())
+			: glm::vec3(0.0f);
+		const glm::vec3 drawnHead = laserPosition + drawShift;
 			
 		if (!gosEffect && !hitTarget && !((WeaponBoltTypePtr)getObjectType())->isBeam)
 		{
+			const glm::vec3 drawnTail[4] = {laserVertices[0] + drawShift, laserVertices[1] + drawShift,
+											laserVertices[2] + drawShift, laserVertices[3] + drawShift};
 			//---------------------------
 			// Render the polygons here.
 			gos_VERTEX	lq1Vertices[3], lq2Vertices[3], lq3Vertices[3], lq4Vertices[3];
@@ -1736,7 +1752,7 @@ void WeaponBolt::render (void)
 			DWORD edgeMode = ((WeaponBoltTypePtr)getObjectType())->edgeAlpha;
 			edgeMode <<= 24;
 			
-			eye->projectZ(laserPosition,screenPos);
+			eye->projectZ(drawnHead,screenPos);
 			lq1Vertices[0].x		= screenPos.x;
 			lq1Vertices[0].y		= screenPos.y;
 			lq1Vertices[0].z		= 0.1f;
@@ -1753,7 +1769,7 @@ void WeaponBolt::render (void)
 			lq2Vertices[0].v		= 0.0f;
 			lq2Vertices[0].argb		= edgeMode + ((WeaponBoltTypePtr)getObjectType())->frontRGB;
 	
-			eye->projectZ(laserVertices[0],screenPos);
+			eye->projectZ(drawnTail[0],screenPos);
 			lq1Vertices[1].x		= screenPos.x;
 			lq1Vertices[1].y		= screenPos.y;
 			lq1Vertices[1].z		= 0.1f;
@@ -1770,7 +1786,7 @@ void WeaponBolt::render (void)
 			lq3Vertices[1].v		= 0.0f;
 			lq3Vertices[1].argb		= edgeMode + ((WeaponBoltTypePtr)getObjectType())->midEdgeRGB;
 			
-			eye->projectZ(laserVertices[3],screenPos);
+			eye->projectZ(drawnTail[3],screenPos);
 			lq1Vertices[2].x		= screenPos.x;
 			lq1Vertices[2].y		= screenPos.y;
 			lq1Vertices[2].z		= 0.1f;
@@ -1803,7 +1819,7 @@ void WeaponBolt::render (void)
 			lq4Vertices[0].v		= 0.0f;
 			lq4Vertices[0].argb		= alphaMode + ((WeaponBoltTypePtr)getObjectType())->middleRGB;
 			
-			eye->projectZ(laserVertices[2],screenPos);
+			eye->projectZ(drawnTail[2],screenPos);
 			lq3Vertices[2].x		= screenPos.x;
 			lq3Vertices[2].y		= screenPos.y;
 			lq3Vertices[2].z		= 0.1f;
@@ -1820,7 +1836,7 @@ void WeaponBolt::render (void)
 			lq4Vertices[2].v		= 0.0f;
 			lq4Vertices[2].argb		= edgeMode + ((WeaponBoltTypePtr)getObjectType())->backRGB;
 			
-			eye->projectZ(laserVertices[1],screenPos);
+			eye->projectZ(drawnTail[1],screenPos);
 			lq2Vertices[1].x		= screenPos.x;
 			lq2Vertices[1].y		= screenPos.y;
 			lq2Vertices[1].z		= 0.1f;
@@ -2261,9 +2277,9 @@ void WeaponBolt::render (void)
 		else if (gosEffect)
 		{
 			glm::vec3 actualPosition;
-			actualPosition.x = -laserPosition.x;
-			actualPosition.y = laserPosition.z;
-			actualPosition.z = laserPosition.y;
+			actualPosition.x = -drawnHead.x;
+			actualPosition.y = drawnHead.z;
+			actualPosition.z = drawnHead.y;
 			
 			glm::mat4 	shapeOrigin;
 			glm::mat4	localToWorld;
