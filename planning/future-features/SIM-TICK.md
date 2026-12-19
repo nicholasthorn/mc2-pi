@@ -236,12 +236,17 @@ Built in three parts, each leaving every path working:
     button and on the keys.
 - **3c, VR every frame.** *Built.* `DoGameLogic` runs every headset frame,
   as on a flat screen: the frame part every frame, the ticks inside, and the
-  frames between ticks draw the units between them (3a, 3b). Input is read
-  every frame. `MC2_XR_LOGIC_HZ`, `gos_xr::logicStep` and the unused
-  `gos_SetGameStepHeldBack` are gone; the path worker's default is VR
-  (`gos_xr::active`). The interface panel is told it may have changed when
-  ticks ran or a tick's time (1/30 s) has passed, so menus and a paused
-  mission still redraw at that rate and the panel's cost stays as it was.
+  frames between ticks draw the units between them (3a, 3b).
+  `MC2_XR_LOGIC_HZ` and `gos_xr::logicStep` are gone; the path worker's
+  default is VR (`gos_xr::active`). A frame that comes while the worker is
+  still on the last tick's paths skips the game, as frames between steps
+  did, and draws the last frame's lists from the new head pose:
+  `DoGameLogic` waits for the worker first, so without the skip the next
+  frame would hold for it. A fixed step (`-bench`, `-deterministic`) never
+  skips: it waits, so a run plays the same ticks whatever the worker's timing.
+  The interface panel is due at most once a tick's
+  time (1/30 s) whatever the game speed (at 4x a tick runs on nearly every
+  headset frame), so its cost stays as it was.
   The interface timers that add `frameLength` while drawing now see the
   frame's length. To measure on the headset: the frame rate against step
   2's bench (every frame now transforms the units the replay draws), a

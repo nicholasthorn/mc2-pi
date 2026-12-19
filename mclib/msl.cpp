@@ -60,6 +60,7 @@
 #include "draw_replay.h"
 #include "draw_replay_log.h"
 #include "draw_blend.h"
+#include <span>
 #include <unordered_map>
 using namespace Microsoft::Xna::Arm;
 
@@ -165,21 +166,9 @@ namespace
 		DrawBlendScope& operator= (const DrawBlendScope&) = delete;
 	};
 
-	// The lights a replayed transform runs under. The actors pass the
-	// camera's active lights, a list that shrinks when a light goes out (an
-	// explosion's, freed by Carnage::update): past the live count its
-	// entries are stale, so that list is read to its count now, not the
-	// tick's
-	DWORD replayNumLights (const ReplayTransform& t)
+	TG_LightPtr replayLight (std::span<TG_LightPtr> lights, DWORD index)
 	{
-		if (eye && t.lights && (t.lights == eye->getWorldLights()))
-			return std::min<DWORD>(t.numLights, eye->getNumLights());
-		return t.numLights;
-	}
-
-	TG_LightPtr replayLight (const ReplayTransform& t, DWORD numLights, DWORD index)
-	{
-		return (t.lights && (index < numLights)) ? t.lights[index] : nullptr;
+		return (index < lights.size()) ? lights[index] : nullptr;
 	}
 
 	void drawReplaySync (void)
@@ -200,7 +189,7 @@ namespace
 		t.haze = Camera::HazeFactor;
 		for (DWORD i = 0; i < 2; i++)
 		{
-			if (TG_LightPtr light = replayLight(t, t.numLights, i))
+			if (TG_LightPtr light = replayLight({t.lights, t.lights ? t.numLights : 0}, i))
 			{
 				t.lightRGB[i] = light->GetaRGB();
 				t.lightIntensity[i] = light->intensity;
@@ -281,10 +270,15 @@ bool mc2::sim::drawReplayRun (long turn)
 	drawReplayLog.replay(
 		[&](const ReplayTransform& t)
 		{
-			const DWORD numLights = replayNumLights(t);
+			// The actors light a shape by the camera's active lights or by
+			// none. That list is the camera's now: it shrinks when a light
+			// goes out (an explosion's, freed by Carnage::update), so the
+			// tick's pointer and count could reach a freed light
+			TG_LightPtr* const lights = (t.lights && eye) ? eye->getWorldLights() : nullptr;
+			const DWORD numLights = lights ? eye->getNumLights() : 0;
 			for (DWORD i = 0; i < 2; i++)
 			{
-				TG_LightPtr light = replayLight(t, numLights, i);
+				TG_LightPtr light = replayLight({lights, numLights}, i);
 				if (!light)
 					continue;
 				if (std::none_of(saved.begin(), saved.end(), [light](const SavedLight& s) { return s.light == light; }))
@@ -292,7 +286,7 @@ bool mc2::sim::drawReplayRun (long turn)
 				light->SetaRGB(t.lightRGB[i]);
 				light->intensity = t.lightIntensity[i];
 			}
-			TG_Shape::s_listOfLights = t.lights;
+			TG_Shape::s_listOfLights = lights;
 			TG_Shape::s_numLights = numLights;
 			Camera::HazeFactor = t.haze;
 			t.shape->TransformMultiShape(t.pos, t.rot);

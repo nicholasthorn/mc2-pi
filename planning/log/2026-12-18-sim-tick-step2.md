@@ -83,8 +83,15 @@ had gone out and been freed: the replay now takes that list's live count.
 
 `DoGameLogic` runs every headset frame, as on a flat screen, with the ticks
 inside, so the frames between ticks draw the units between them; input is
-read every frame. `MC2_XR_LOGIC_HZ`, `gos_xr::logicStep` and the unused
-`gos_SetGameStepHeldBack` are gone, and the path worker's default is VR.
-The interface panel redraws when ticks ran or every 1/30 s, as before.
+read on the frames the game runs. `MC2_XR_LOGIC_HZ` and `gos_xr::logicStep`
+are gone, and the path worker's default is VR. A frame that comes while the
+worker is busy skips the game and redraws (the `/simplify` efficiency
+review: without that, the frame after a tick waited for the worker); with a
+fixed step it waits instead, so `-deterministic` runs stay repeatable (the
+review). The
+interface panel redraws at most every 1/30 s. A replayed frame lights its
+shapes by the camera's live list (the altitude review). `pi-port` came in
+over the ratchet by three C casts; three in `gameosmain.cpp` are
+`static_cast` now.
 Built and run on Linux desktop GL only; nothing has run on the headset
 (`HARDWARE-TESTS.md`, "VR every frame").

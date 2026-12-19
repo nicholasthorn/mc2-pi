@@ -1684,11 +1684,11 @@ bool present(int width, int height)
     return true;
 }
 
-void hudFrame(bool changed)
+void hudFrame(bool due)
 {
-    g.hudChanged = g.hudChanged || changed;
+    g.hudChanged = g.hudChanged || due;
     const bool rest = vr_hud::rests({g.hudRestAllowed, g.useEyes, g.hudEveryFrame, g.quadHasImage,
-                                     g.hudChanged, changed, g.framesSinceHud});
+                                     g.hudChanged, due, g.framesSinceHud});
     g.hudRestAllowed = false;
     g.hudIsDue = !rest;
     if(g.hudIsDue)

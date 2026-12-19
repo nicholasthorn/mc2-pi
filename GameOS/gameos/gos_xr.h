@@ -57,13 +57,12 @@ void setEyeClearColor(float red, float green, float blue);
 // At the end of a frame: shows the frame in the headset and returns true,
 // or returns false when the caller should swap the window instead.
 bool present(int width, int height);
-// The interface need not redraw at the headset's rate: a mission's changes
-// with its ticks. hudFrame, before each frame's drawing, says whether it may
-// have changed (ticks ran, or a tick's time passed). hudDue, for a mission
-// about to draw it, says whether to, and
+// The interface need not redraw at the headset's rate. hudFrame, before each
+// frame's drawing, says whether it is due (the game ran, a tick's time after
+// it was last due). hudDue, for a mission about to draw it, says whether to, and
 // lets later frames rest; present() then shows the quad's last image. hudResting:
 // nothing is to touch the window this frame. MC2_XR_HUD_EVERY_FRAME=1 turns it off.
-void hudFrame(bool changed);
+void hudFrame(bool due);
 bool hudDue();
 bool hudResting();
 // The runtime asked the app to quit (the session is exiting).

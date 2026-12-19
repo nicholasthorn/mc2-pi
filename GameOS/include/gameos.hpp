@@ -2135,6 +2135,10 @@ bool __stdcall gos_VRHudDue();
 // headset's frames without a tick leave it time. MC2_PATH_WORKER=0 or 1
 // overrides that, for comparing and for testing on a desktop.
 bool __stdcall gos_PathsOnWorker();
+// The worker is still at it: a frame skips the game (which would wait for it)
+// and only draws, so the worker's time overlaps the frame's drawing.
+void __stdcall gos_SetGameStepHeldBack( bool heldBack );
+bool __stdcall gos_GameStepHeldBack();
 // This frame the interface is resting: nothing is to draw in the window.
 bool __stdcall gos_VRHudResting();
 //

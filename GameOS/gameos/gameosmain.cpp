@@ -82,6 +82,7 @@ static bool g_gameplay_started = false;
 // kTickSeconds): the float one ulp below 1.0f / 30.0f, as in the Vulkan remaster.
 static constexpr float BENCH_FRAME_LENGTH = 1000.0f / 30.0f / 1000.0f;
 static_assert(std::bit_cast<unsigned>(BENCH_FRAME_LENGTH) == 0x3D088888u, "the tick's bits");
+// (also the VR interface panel's longest rest, below)
 static constexpr double BENCH_STEP_SECONDS = 1.0 / 30.0;
 static const unsigned int BENCH_SEED = 1;
 static bool g_bench = false;
@@ -463,10 +464,11 @@ static void log_window_event(const SDL_Event& event)
     fflush(stdout);
 }
 
-// The game runs every frame, in VR too (its sim ticks at 30 Hz inside), so
-// the keys and buttons are read every frame.
+// sample: the game runs this frame, so read the keys and buttons now. A frame
+// that skips it (the path worker still busy, below) leaves them: sampling then
+// would turn a press into "held" before the game saw it, and the click is lost.
 // reset: the last sample was used, start the mouse motion and wheel afresh.
-static void process_events( bool reset ) {
+static void process_events( bool sample, bool reset ) {
 
     if(reset)
         input::beginUpdateMouseState();
@@ -607,13 +609,15 @@ static void process_events( bool reset ) {
     // the touch screen, the same way
     gos_touch::poll();
 
-    input::updateMouseState();
-    // a press on the screen keyboard is its key, not a click
-    gos_screen_keyboard::sample(g_logic_since_sample);
-    g_logic_since_sample = false;
-    input::updateKeyboardState();
-    // an open overlay screen takes them all
-    gos_overlay::sample();
+    if(sample) {
+        input::updateMouseState();
+        // a press on the screen keyboard is its key, not a click
+        gos_screen_keyboard::sample(g_logic_since_sample);
+        g_logic_since_sample = false;
+        input::updateKeyboardState();
+        // an open overlay screen takes them all
+        gos_overlay::sample();
+    }
 }
 
 extern bool g_disable_quads;
@@ -862,7 +866,7 @@ int main(int argc, char** argv)
         if(0 == strcmp(argv[i], "-benchscenario"))
             g_bench_scenario = argv[i+1];
         if(0 == strcmp(argv[i], "-benchfov"))
-            bench_fov = (float)atof(argv[i+1]);
+            bench_fov = static_cast<float>(atof(argv[i+1]));
         if(0 == strcmp(argv[i], "-uismoke"))
             g_uismoke_walk = argv[i+1];
         // -stereo <separation>: side-by-side stereo debug view, eye
@@ -943,12 +947,18 @@ int main(int argc, char** argv)
     double total_sec = 0.0;
     // The game runs every frame, in VR every headset frame: its tick clock
     // runs the sim at 30 Hz inside, and the frames between ticks draw the
-    // units between them (SIM-TICK.md step 3c)
+    // units between them (SIM-TICK.md step 3c). A frame that comes while the
+    // path worker is still on the last tick's paths skips it, and draws the
+    // last frame's lists from the new head pose: DoGameLogic waits for the
+    // worker first, so the worker has those frames to itself.
+    double logic_wait = 0.0;    // seconds since the game last ran
+    long frames_since_logic = 0;// frames drawn since the game last ran
     double last_dt = 0.0;
+    bool ran_logic = false;
     bool input_used = true;     // the last input sample went to the game
-    // VR: the interface panel redraws after ticks ran, and at least at the
-    // tick's rate for what changes without one (menus, a paused mission)
-    const double hud_floor = 1.0 / 30.0;
+    // VR: the interface panel redraws at most once a tick's time (menus and
+    // a paused mission change too, and a high game speed ticks nearly every
+    // headset frame)
     double hud_wait = 0.0;
 
     if(mc2::gate::get<"MC2_OVERLAY_TEST">())
@@ -969,8 +979,19 @@ int main(int argc, char** argv)
 
 		uint64_t start_tick = timing::gettickcount();
 
-        process_events(input_used);
-        input_used = true;
+        logic_wait += last_dt;
+        if(ran_logic)
+            ++frames_since_logic;
+        // a fixed step never skips: DoGameLogic waits for the worker, so
+        // the ticks a run plays do not depend on the worker's timing
+        const bool run_logic = !ran_logic || g_fixed_step || !gos_GameStepHeldBack();
+        // the game's frameLength is 1 / frameRate: the time since it last
+        // ran, not since the last frame
+        if(run_logic && frames_since_logic > 1)
+            frameRate = static_cast<float>(1.0 / logic_wait);
+
+        process_events(run_logic, input_used);
+        input_used = run_logic;
         // not another frame: after a lost GL context it would draw with a
         // dead one
         if(g_exit)
@@ -984,21 +1005,26 @@ int main(int argc, char** argv)
         }
 
 		uint64_t logic_tick = timing::gettickcount();
-        // what the tick clock banks this frame: with a fixed step, 1/30 s a
-        // frame on a flat screen and the display period a headset frame in
-        // VR (30 ticks for 72 frames), else real time
-        if(!g_fixed_step)
-            g_sim_frame_seconds = last_dt;
-        else if(gos_xr::active())
-            g_sim_frame_seconds = gos_xr::displayPeriod();
-        else
-            g_sim_frame_seconds = BENCH_STEP_SECONDS;
-        if(gos_RenderGetEnableDebugDrawCalls()) {
-            gos_RenderUpdateDebugInput();
-        } else {
-            Environment.DoGameLogic();
-            gos_overlay::update();
-            g_logic_since_sample = true;
+        if(run_logic) {
+            // what the tick clock banks this run: with a fixed step, 1/30 s
+            // a frame on a flat screen and the display period a headset frame
+            // in VR (30 ticks for 72 frames), else real time
+            if(!g_fixed_step)
+                g_sim_frame_seconds = logic_wait;
+            else if(gos_xr::active())
+                g_sim_frame_seconds = static_cast<double>(frames_since_logic) * gos_xr::displayPeriod();
+            else
+                g_sim_frame_seconds = BENCH_STEP_SECONDS;
+            logic_wait = 0.0;
+            frames_since_logic = 0;
+            ran_logic = true;
+            if(gos_RenderGetEnableDebugDrawCalls()) {
+                gos_RenderUpdateDebugInput();
+            } else {
+                Environment.DoGameLogic();
+                gos_overlay::update();
+                g_logic_since_sample = true;
+            }
         }
 
         win = gos_GetWindow();
@@ -1018,10 +1044,10 @@ int main(int argc, char** argv)
            std::find(shot_frames.begin(), shot_frames.end(), frame_count) != shot_frames.end())
             g_bench_shot = shot_frames.size() == 1 ? std::string("shot") : "shot" + std::to_string(frame_count);
         hud_wait += last_dt;
-        const bool hud_changed = g_frame_ticks > 0 || hud_wait >= hud_floor;
-        if(hud_changed)
+        const bool hud_due = run_logic && hud_wait >= BENCH_STEP_SECONDS;
+        if(hud_due)
             hud_wait = 0.0;
-        gos_xr::hudFrame(hud_changed);
+        gos_xr::hudFrame(hud_due);
         draw_screen();
 		uint64_t capture_ticks = 0;
         if(!g_bench_shot.empty()) {
@@ -1042,7 +1068,7 @@ int main(int argc, char** argv)
 
 		uint64_t end_tick = timing::gettickcount();
 		double dt_sec = timing::ticks2sec(end_tick - start_tick - capture_ticks);
-		frameRate = (float)(1.0 / dt_sec);
+		frameRate = static_cast<float>(1.0 / dt_sec);
 		last_dt = dt_sec;
 
         uint32_t draws = 0, tris = 0;
@@ -1089,7 +1115,7 @@ int main(int argc, char** argv)
             // the game-state checksum after the last frame (fixed step only:
             // otherwise it differs between runs anyway)
             if(g_fixed_step && g_have_state)
-                MC2_EVENT_NOVER_OUT(Smoke, "STATEHASH", "{:08x}", (unsigned)g_last_state);
+                MC2_EVENT_NOVER_OUT(Smoke, "STATEHASH", "{:08x}", static_cast<unsigned>(g_last_state));
             fflush(stdout);
             g_exit = true;
         }
@@ -1098,7 +1124,7 @@ int main(int argc, char** argv)
     // A game that quit before -autoexit's frames (a won -mission run) still
     // reports its end state, for smoke.sh --deterministic
     if(autoexit_frames > 0 && frame_count < autoexit_frames && g_fixed_step && g_have_state) {
-        MC2_EVENT_NOVER_OUT(Smoke, "STATEHASH", "{:08x}", (unsigned)g_last_state);
+        MC2_EVENT_NOVER_OUT(Smoke, "STATEHASH", "{:08x}", static_cast<unsigned>(g_last_state));
         fflush(stdout);
     }
 
