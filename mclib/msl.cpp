@@ -84,7 +84,8 @@ extern int ObjectTextureSize;
 // A frame with no tick draws again what the last tick drew (draw_replay.h,
 // SIM-TICK.md step 3a). A shape transform is recorded with the lighting it
 // ran under: the light list, lights 0 and 1, which the actors set for each
-// object, and the haze factor, which recalcBounds sets.
+// object (a tree also switches the sun off, TreeAppearance::update), and the
+// haze factor, which recalcBounds sets.
 namespace
 {
 	struct ReplayTransform
@@ -97,6 +98,7 @@ namespace
 		float haze = 0.0f;
 		DWORD lightRGB[2] = {0, 0};
 		float lightIntensity[2] = {0.0f, 0.0f};
+		bool lightActive[2] = {true, true};
 	};
 
 	// Kept to the end of the process: the shapes of static arrays
@@ -199,6 +201,7 @@ namespace
 			{
 				t.lightRGB[i] = light->GetaRGB();
 				t.lightIntensity[i] = light->intensity;
+				t.lightActive[i] = light->active;
 			}
 		}
 		drawReplayLog.noteTransform(t);
@@ -288,6 +291,7 @@ bool mc2::sim::drawReplayRun (long turn)
 		TG_LightPtr light;
 		DWORD rgb;
 		float intensity;
+		bool active;
 	};
 	// kept between frames, so a replay allocates nothing
 	static std::vector<SavedLight> saved;
@@ -308,9 +312,10 @@ bool mc2::sim::drawReplayRun (long turn)
 				if (!light)
 					continue;
 				if (std::none_of(saved.begin(), saved.end(), [light](const SavedLight& s) { return s.light == light; }))
-					saved.push_back({light, light->GetaRGB(), light->intensity});
+					saved.push_back({light, light->GetaRGB(), light->intensity, light->active});
 				light->SetaRGB(t.lightRGB[i]);
 				light->intensity = t.lightIntensity[i];
+				light->active = t.lightActive[i];
 			}
 			TG_Shape::s_listOfLights = lights;
 			TG_Shape::s_numLights = numLights;
@@ -323,6 +328,7 @@ bool mc2::sim::drawReplayRun (long turn)
 	{
 		s.light->SetaRGB(s.rgb);
 		s.light->intensity = s.intensity;
+		s.light->active = s.active;
 	}
 	TG_Shape::s_listOfLights = frameLights;
 	TG_Shape::s_numLights = frameNumLights;
