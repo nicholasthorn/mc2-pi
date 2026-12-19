@@ -121,44 +121,9 @@ namespace
 	NeverDestroyed<std::unordered_map<const TG_MultiShape*, mc2::sim::BlendPose>> drawTickPosesStore;
 	auto& drawTickPoses = drawTickPosesStore.value;
 	float drawBlendAlpha = -1.0f;
-	// alpha plus the frame's ticks still to run, for a camera following a
-	// shape before they run
-	float drawFollowAhead = -1.0f;
-
-	// each node's place in its shape on the tick before the last, so its
-	// animation frame and turns are drawn between ticks too
-	NeverDestroyed<std::unordered_map<const TG_MultiShape*, std::vector<mc2::sim::BlendPose>>> drawPrevNodesStore;
-	auto& drawPrevNodes = drawPrevNodesStore.value;
-
-	// Taken as a tick is about to compute a shape's nodes anew, while they
-	// still hold the last tick's; a shape not transformed on the last tick
-	// has none, and is drawn with its nodes at the tick
-	void drawNotePrevNodes (const TG_MultiShape* shape, std::span<const TG_ShapeRec> nodes)
-	{
-		if (nodes.empty() || (nodes[0].calcedThisFrame == turn))
-			return;
-		if (nodes[0].calcedThisFrame != (turn - 1))
-		{
-			drawPrevNodes.erase(shape);
-			return;
-		}
-		std::vector<mc2::sim::BlendPose>& poses = drawPrevNodes[shape];
-		poses.resize(nodes.size());
-		for (size_t i = 0; i < nodes.size(); i++)
-			poses[i] = mc2::sim::nodePose(nodes[i].localShapeToWorld);
-	}
-
-	// empty when it has none to blend from
-	std::span<const mc2::sim::BlendPose> drawPrevNodesFor (const TG_MultiShape* shape, size_t numNodes)
-	{
-		const auto prev = drawPrevNodes.find(shape);
-		if (prev == drawPrevNodes.end())
-			return {};
-		const auto& [prevShape, poses] = *prev;
-		if (poses.size() != numNodes)
-			return {};
-		return poses;
-	}
+	// the frame's ticks still to run, after a camera following a shape has
+	// followed it
+	int drawTicksDue = 0;
 
 	// Where a shape is drawn this frame: the offset that takes its tick pose
 	// to its blended one, and the blended place (for its shadow)
@@ -184,12 +149,8 @@ namespace
 			return std::nullopt;
 		const mc2::sim::BlendPose& now = *blended;
 		DrawBlend blend;
-		glm::mat4 tickOrigin;
-		mc2::math::buildRotation(tickOrigin, rot);
-		mc2::math::buildTranslation(tickOrigin, pos);
-		glm::mat4 drawOrigin;
-		mc2::math::buildRotation(drawOrigin, now.rot);
-		mc2::math::buildTranslation(drawOrigin, now.pos);
+		const glm::mat4 tickOrigin = mc2::sim::poseMatrix({pos, rot});
+		const glm::mat4 drawOrigin = mc2::sim::poseMatrix(now);
 		// both are rigid, and so is the offset
 		blend.offset = mc2::math::multiplyAffine(mc2::math::invertRigid(tickOrigin), drawOrigin);
 		blend.offsetInverse = mc2::math::invertRigid(blend.offset);
@@ -247,7 +208,6 @@ namespace
 	{
 		drawPrevPoses.erase(shape);
 		drawTickPoses.erase(shape);
-		drawPrevNodes.erase(shape);
 		drawReplayLog.forget([shape](const ReplayTransform& t) { return t.shape == shape; });
 	}
 
@@ -287,7 +247,6 @@ void mc2::sim::drawReplayClear (void)
 {
 	drawPrevPoses.clear();
 	drawTickPoses.clear();
-	drawPrevNodes.clear();
 	drawReplayLog.clear();
 	drawReplaySync();
 }
@@ -295,7 +254,7 @@ void mc2::sim::drawReplayClear (void)
 void mc2::sim::drawReplaySetAlpha (float alpha, int ticksDue)
 {
 	drawBlendAlpha = alpha;
-	drawFollowAhead = (alpha < 0.0f) ? alpha : (alpha + static_cast<float>(ticksDue));
+	drawTicksDue = ticksDue;
 }
 
 glm::vec3 mc2::sim::drawFollowShift (const TG_MultiShape* shape)
@@ -306,7 +265,8 @@ glm::vec3 mc2::sim::drawFollowShift (const TG_MultiShape* shape)
 		return glm::vec3(0.0f);
 	const auto& [prevShape, prevPose] = *prev;
 	const auto& [curShape, curPose] = *cur;
-	return mc2::sim::followShift(prevPose.pos, curPose.pos, drawFollowAhead);
+	const float ahead = (drawBlendAlpha < 0.0f) ? drawBlendAlpha : (drawBlendAlpha + static_cast<float>(drawTicksDue));
+	return mc2::sim::followShift(prevPose.pos, curPose.pos, ahead);
 }
 
 float mc2::sim::drawReplayAlpha (void)
@@ -424,6 +384,7 @@ TG_MultiShapePtr TG_TypeMultiShape::CreateFrom (void)
 		newShape->listOfShapes[i].worldToShape = glm::mat4(1.0f);
 		newShape->listOfShapes[i].drawToWorld = glm::mat4(1.0f);
 		newShape->listOfShapes[i].calcedThisFrame = -1;
+		newShape->listOfShapes[i].drawPrevCalced = -1;
 		newShape->listOfShapes[i].processMe = true;
 		newShape->listOfShapes[i].baseRotation.w = 1.0f;
 		newShape->listOfShapes[i].baseRotation.x = 
@@ -1554,19 +1515,28 @@ long TG_MultiShape::TransformMultiShape (const glm::vec3 &pos, const glm::quat &
 {
     // recorded on a tick, to draw again on a frame with no tick (draw_replay.h)
     drawReplayNoteTransform(this, pos, rot);
-    drawNotePrevNodes(this, {listOfShapes, listOfShapes ? static_cast<size_t>(numTG_Shapes) : 0});
     DrawReplayInside inside;
+
+    // each node's place on the last tick, kept as a tick is about to compute
+    // them anew, so the frames up to the next one draw it between the two
+    for (int n = 0; listOfShapes && (n < numTG_Shapes); n++)
+    {
+        if (listOfShapes[n].calcedThisFrame != turn)
+        {
+            listOfShapes[n].drawPrevLocal = listOfShapes[n].localShapeToWorld;
+            listOfShapes[n].drawPrevCalced = listOfShapes[n].calcedThisFrame;
+        }
+    }
 
     // drawn between ticks (draw_blend.h): the nodes' matrices stay the
     // game's, their drawn copies take the blend
     std::optional<DrawBlend> ownBlend;
+    // a mod's model drawn in a shape's place takes the shape's blend whole
+    const bool blendsNodes = !drawBlendOuter && (drawBlendAlpha >= 0.0f) && (drawBlendAlpha < 1.0f);
     const DrawBlend* blend = drawBlendOuter;
     if (!blend && (ownBlend = drawBlendFor(this, pos, rot)))
         blend = &*ownBlend;
     DrawBlendScope blendScope(blend);
-    // its nodes blend too when it has its own blend and their last poses
-    const std::span<const mc2::sim::BlendPose> prevNodes =
-        ownBlend ? drawPrevNodesFor(this, static_cast<size_t>(numTG_Shapes)) : std::span<const mc2::sim::BlendPose>();
 
     // a mod's model drawn in this shape's place goes where it goes; this one
     // is still transformed, as the game measures and picks it
@@ -1954,11 +1924,16 @@ long TG_MultiShape::TransformMultiShape (const glm::vec3 &pos, const glm::quat &
             }
         }
 
-        if (!prevNodes.empty())
+        // a node that moved in its shape since the tick before (an animation
+        // frame, a torso turn) is drawn between the two; the shape's scale
+        // is on its vertices, so its matrices are rigid
+        const TG_ShapeRec& rec = listOfShapes[i];
+        if (blendsNodes && (rec.calcedThisFrame == turn) && (rec.drawPrevCalced == (turn - 1)) &&
+            (rec.drawPrevLocal != rec.localShapeToWorld))
         {
-            const glm::mat4 local = mc2::sim::blendNode(prevNodes[i], listOfShapes[i].localShapeToWorld, drawBlendAlpha);
-            listOfShapes[i].drawToWorld = mc2::math::multiplyAffine(local, blend->drawOrigin);
-            backFacePoint = mc2::math::transformPoint(camPosition, glm::inverse(listOfShapes[i].drawToWorld));
+            const glm::mat4 local = mc2::sim::blendNode(rec.drawPrevLocal, rec.localShapeToWorld, drawBlendAlpha);
+            listOfShapes[i].drawToWorld = mc2::math::multiplyAffine(local, ownBlend ? ownBlend->drawOrigin : shapeOrigin);
+            backFacePoint = mc2::math::transformPoint(camPosition, mc2::math::invertRigid(listOfShapes[i].drawToWorld));
         }
         else
         {

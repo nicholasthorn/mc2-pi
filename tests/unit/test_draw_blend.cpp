@@ -70,10 +70,7 @@ namespace {
 
 glm::mat4 nodeAt(const BlendPose& pose)
 {
-    glm::mat4 m(1.0f);
-    mc2::math::buildRotation(m, pose.rot);
-    mc2::math::buildTranslation(m, pose.pos);
-    return m;
+    return mc2::sim::poseMatrix(pose);
 }
 
 // the turn about y, whichever sign the quaternion has
@@ -89,7 +86,7 @@ TEST_CASE("draw blend: a node's place in its shape blends as the shape does")
 {
     const BlendPose prev = at(0.0f, 0.0f);
     const BlendPose cur = at(4.0f, 60.0f);
-    const BlendPose half = mc2::sim::nodePose(mc2::sim::blendNode(prev, nodeAt(cur), 0.5f));
+    const BlendPose half = mc2::sim::nodePose(mc2::sim::blendNode(nodeAt(prev), nodeAt(cur), 0.5f));
     CHECK(half.pos.x == doctest::Approx(2.0f));
     CHECK(std::fabs(headingOf(half)) == doctest::Approx(30.0f).epsilon(0.001));
 
@@ -99,11 +96,12 @@ TEST_CASE("draw blend: a node's place in its shape blends as the shape does")
     CHECK(std::fabs(headingOf(same)) == doctest::Approx(60.0f).epsilon(0.001));
 }
 
-TEST_CASE("draw blend: a node at the tick, or one that jumped, is drawn as it is")
+TEST_CASE("draw blend: a node at the tick, one that jumped, or one that kept still is drawn as it is")
 {
     const glm::mat4 cur = nodeAt(at(4.0f, 60.0f));
-    CHECK(mc2::sim::blendNode(at(0.0f, 0.0f), cur, 1.0f) == cur);
-    CHECK(mc2::sim::blendNode(at(-100.0f, 0.0f), cur, 0.5f) == cur);
+    CHECK(mc2::sim::blendNode(cur, cur, 0.5f) == cur);
+    CHECK(mc2::sim::blendNode(nodeAt(at(0.0f, 0.0f)), cur, 1.0f) == cur);
+    CHECK(mc2::sim::blendNode(nodeAt(at(-100.0f, 0.0f)), cur, 0.5f) == cur);
 }
 
 TEST_CASE("draw blend: a shot is moved back from its tick place by the part of a tick left")

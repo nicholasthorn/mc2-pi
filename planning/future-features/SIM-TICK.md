@@ -258,12 +258,14 @@ Built in three parts, each leaving every path working:
 
 - **Nodes: animation frames, torso and turret turns.** Each node's place in
   its shape (`localShapeToWorld`, rigid) blends between the last two ticks
-  as the whole shape does (`mc2::sim::blendNode`, tested). The last tick's
-  node poses are taken as a tick is about to compute them anew, while they
-  still hold them (`drawNotePrevNodes`, `msl.cpp`); a shape not transformed
-  on the last tick, or whose node count changed, draws its nodes at the tick.
-  Each blended node finds its back-face point through its own drawn matrix.
-  The game's node matrices are untouched.
+  as the whole shape does (`mc2::sim::blendNode`, tested). Each node keeps
+  its matrix from the tick before (`TG_ShapeRec::drawPrevLocal`, taken in
+  `TransformMultiShape` as a tick is about to compute it anew); a node that
+  did not move, or a shape not transformed on the last tick, is drawn at the
+  tick, and a shape that did not move takes no blend at all. The matrices
+  are rigid (a shape's scale is on its vertices), so a blended node finds
+  its back-face point through a rigid inverse. The game's node matrices are
+  untouched.
 - **Shots in flight** (not beams) are drawn between their head's last two
   places (`blendShift`, tested; no jump limit, as a shot never jumps), with
   the effect drawn at the head (a PPC's glow, a missile's smoke). A shot

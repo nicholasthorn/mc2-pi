@@ -21,14 +21,28 @@ struct BlendPose
 // respawned): drawn where it is, not slid there
 inline constexpr float kMaxBlendStep = 64.0f;
 
+inline bool isJump(const glm::vec3& step)
+{
+    return glm::dot(step, step) > (kMaxBlendStep * kMaxBlendStep);
+}
+
+// The engine's matrix of a pose (its 3x3 and translation set on base)
+inline glm::mat4 poseMatrix(const BlendPose& pose, glm::mat4 base = glm::mat4(1.0f))
+{
+    mc2::math::buildRotation(base, pose.rot);
+    mc2::math::buildTranslation(base, pose.pos);
+    return base;
+}
+
 // The pose to draw at alpha (0: the last tick but one, 1: the last tick).
-// None when it is the last tick's own pose: alpha 1 or more, or a jump.
+// None when it is the last tick's own pose: alpha 1 or more, a jump, or the
+// same pose on both ticks.
 inline std::optional<BlendPose> blendPose(const BlendPose& prev, const BlendPose& cur, float alpha)
 {
     if (!(alpha < 1.0f))
         return std::nullopt;
     const glm::vec3 step = cur.pos - prev.pos;
-    if (glm::dot(step, step) > (kMaxBlendStep * kMaxBlendStep))
+    if (isJump(step) || (glm::all(glm::equal(prev.pos, cur.pos)) && (prev.rot == cur.rot)))
         return std::nullopt;
     if (alpha < 0.0f)
         alpha = 0.0f;
@@ -56,12 +70,13 @@ inline glm::vec3 blendShift(const glm::vec3& prev, const glm::vec3& cur, float a
 inline glm::vec3 followShift(const glm::vec3& prev, const glm::vec3& cur, float ahead)
 {
     const glm::vec3 step = cur - prev;
-    if (!(ahead >= 0.0f) || (glm::dot(step, step) > (kMaxBlendStep * kMaxBlendStep)))
+    if (!(ahead >= 0.0f) || isJump(step))
         return glm::vec3(0.0f);
     return step * (ahead - 1.0f);
 }
 
-// A node's place in its shape: rigid, its animation frame and any turn
+// A node's place in its shape: rigid (a shape's scale is on its vertices),
+// its animation frame and any turn
 inline BlendPose nodePose(const glm::mat4& local)
 {
     return {mc2::math::getTranslation(local), mc2::math::quatFromRotation(local)};
@@ -70,15 +85,10 @@ inline BlendPose nodePose(const glm::mat4& local)
 // A node's place in its shape drawn at alpha between the last two ticks;
 // at the tick when alpha is 1 or more, or the node jumped (a new gesture
 // that moves its root far)
-inline glm::mat4 blendNode(const BlendPose& prev, const glm::mat4& cur, float alpha)
+inline glm::mat4 blendNode(const glm::mat4& prev, const glm::mat4& cur, float alpha)
 {
-    const std::optional<BlendPose> blended = blendPose(prev, nodePose(cur), alpha);
-    if (!blended)
-        return cur;
-    glm::mat4 out = cur;
-    mc2::math::buildRotation(out, blended->rot);
-    mc2::math::buildTranslation(out, blended->pos);
-    return out;
+    const std::optional<BlendPose> blended = blendPose(nodePose(prev), nodePose(cur), alpha);
+    return blended ? poseMatrix(*blended, cur) : cur;
 }
 
 } // namespace mc2::sim

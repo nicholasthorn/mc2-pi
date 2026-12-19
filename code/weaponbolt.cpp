@@ -1735,10 +1735,10 @@ void WeaponBolt::render (void)
 		const glm::vec3 drawShift = (drawPrevTurn == turn)
 			? mc2::sim::blendShift(drawPrevPosition, laserPosition, mc2::sim::drawReplayAlpha())
 			: glm::vec3(0.0f);
+		const glm::vec3 drawnHead = laserPosition + drawShift;
 			
 		if (!gosEffect && !hitTarget && !((WeaponBoltTypePtr)getObjectType())->isBeam)
 		{
-			const glm::vec3 drawnHead = laserPosition + drawShift;
 			const glm::vec3 drawnTail[4] = {laserVertices[0] + drawShift, laserVertices[1] + drawShift,
 											laserVertices[2] + drawShift, laserVertices[3] + drawShift};
 			//---------------------------
@@ -2277,9 +2277,9 @@ void WeaponBolt::render (void)
 		else if (gosEffect)
 		{
 			glm::vec3 actualPosition;
-			actualPosition.x = -(laserPosition.x + drawShift.x);
-			actualPosition.y = laserPosition.z + drawShift.z;
-			actualPosition.z = laserPosition.y + drawShift.y;
+			actualPosition.x = -drawnHead.x;
+			actualPosition.y = drawnHead.z;
+			actualPosition.z = drawnHead.y;
 			
 			glm::mat4 	shapeOrigin;
 			glm::mat4	localToWorld;
