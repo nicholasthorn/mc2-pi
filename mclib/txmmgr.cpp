@@ -57,6 +57,8 @@
 #include "vr_edge_fade.h"
 #include "terrain.h"
 #include "groundcover.h"
+#include "ground_noise.h"
+#include "render_options.h"
 
 //---------------------------------------------------------------------------
 // static globals
@@ -1159,6 +1161,73 @@ void MC_TextureManager::renderTerrainSplat (void)
 }
 
 //----------------------------------------------------------------------
+// The ground detail pass (GROUND-DETAIL.md, layer b), where quad.cpp queued
+// it in place of the stock detail texture: the detail texture on the first
+// unit, a tiling noise texture (ground_noise.h) on the second, u and v the
+// place on the map. Modulate 2x over the colour map, as the splat.
+static DWORD groundNoiseTexture = 0;
+extern float worldUnitsPerMeter;	// mission.cpp
+
+void releaseGroundDetail()
+{
+	if (groundNoiseTexture)
+		gos_DestroyTexture(groundNoiseTexture);
+	groundNoiseTexture = 0;
+	groundDetailNode = 0xffffffff;
+}
+
+void MC_TextureManager::renderGroundDetail (void)
+{
+	const DWORD nodeId = groundDetailNode;
+	if (nodeId == 0xffffffff)
+		return;
+	MC_VertexArrayNode *node = masterTextureNodes[nodeId].vertexData;
+	if (!node || !node->vertices)
+		return;
+	const DWORD totalVertices = node->currentVertex - node->vertices;
+	HGOSRENDERMATERIAL mat = gos_getRenderMaterial("gos_ground_detail");
+	if (totalVertices && mat && eye)
+	{
+		if (!groundNoiseTexture)
+		{
+			std::vector<uint8_t> file = ground_noise::tga();
+			groundNoiseTexture = gos_NewTextureFromMemory(gos_Texture_Alpha, "ground_noise.tga", file.data(),
+														  static_cast<DWORD>(file.size()));
+		}
+
+		const int level = mc2::render_options::current().groundDetail;
+		// x: world units across the map, y: metres per world unit, z: the level,
+		// w: the mid detail's strength (half what the mockups showed, the user's choice)
+		const float params[4] = { Terrain::worldUnitsMapSide, 1.0f / worldUnitsPerMeter, static_cast<float>(level), 0.5f };
+		// towards the sun in the shader's map frame (v runs south), full strength
+		const glm::vec3 sun = eye->lightDirection;
+		const float sunParam[4] = { sun.x, -sun.y, sun.z, 1.0f };
+		gos_SetRenderMaterialParameterFloat4(mat, "gd_params", params);
+		gos_SetRenderMaterialParameterFloat4(mat, "gd_sun", sunParam);
+
+		gos_SetRenderState( gos_State_AlphaMode, gos_Alpha_Modulate2X);
+		gos_SetRenderState( gos_State_TextureAddress, gos_TextureWrap );
+		gos_SetRenderState( gos_State_Multitexture, gos_Multitexture_GroundDetail);
+		gos_SetRenderState( gos_State_Texture, masterTextureNodes[nodeId].get_gosTextureHandle());
+		gos_SetRenderState( gos_State_Texture2, groundNoiseTexture);
+
+		for (DWORD done = 0; done < totalVertices; done += MAX_SENDDOWN)
+		{
+			const DWORD n = (totalVertices - done < MAX_SENDDOWN) ? totalVertices - done : MAX_SENDDOWN;
+			gos_RenderIndexedArray( node->vertices + done, n, indexArray, n );
+		}
+
+		gos_SetRenderState( gos_State_Multitexture, gos_Multitexture_None);
+		gos_SetRenderState( gos_State_Texture2, 0);
+		gos_SetRenderState( gos_State_TextureAddress, gos_TextureClamp );
+		gos_SetRenderState( gos_State_AlphaMode, gos_Alpha_AlphaInvAlpha);
+	}
+
+	//drawn once: quad.cpp queues the triangles again for the next eye or frame
+	node->currentVertex = node->vertices;
+}
+
+//----------------------------------------------------------------------
 // Draws all textures with isTerrain set that are solid first,
 // then draws all alpha with isTerrain set.
 void MC_TextureManager::renderLists (void)
@@ -1358,6 +1427,7 @@ void MC_TextureManager::renderLists (void)
     gos_SetRenderState( gos_State_AlphaTest, 0);
 
 	renderTerrainSplat();
+	renderGroundDetail();
 
 	// stones, tufts and bushes on the ground just drawn (GROUND-DETAIL.md)
 	ground_cover::render();

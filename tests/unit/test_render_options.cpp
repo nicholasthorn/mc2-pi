@@ -58,6 +58,16 @@ TEST_CASE("ground cover: off, low or high; high on the desktop, low on the Pi an
     CHECK(o.groundCover == 0);
 }
 
+TEST_CASE("ground detail: stock, low or high; high on the desktop, stock on the Pi and the Quest") {
+    const ro::Def* detail = ro::find("GroundDetail");
+    REQUIRE(detail);
+    CHECK(detail->built);
+    CHECK(detail->kind() == ro::Kind::Choice);
+    CHECK(detail->choices.size() == 3);
+    CHECK(ro::Options{}.groundDetail == 2);
+    CHECK(ro::leanDefaults().groundDetail == 0);
+}
+
 TEST_CASE("desktop defaults are the remaster's; lean ones keep the hardware cost down") {
     const ro::Options desktop;
     CHECK(desktop.texAnisoTerrain == 4);

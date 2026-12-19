@@ -1,0 +1,1 @@
+- 2026-12-19 feat/ground-detail: GROUND-DETAIL.md layer (b), the terrain detail pass (variation across the map, hex-tiled detail, relief at High) in place of the stock detail texture; GroundDetail in render_options, Stock on GLES until measured.

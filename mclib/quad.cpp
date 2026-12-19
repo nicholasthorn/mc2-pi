@@ -40,6 +40,7 @@
 
 #include"vr_edge_fade.h"
 #include "math/mc2_xform.h"
+#include "render_options.h"
 
 #define SELECTION_COLOR 0xffff7fff
 #define HIGHLIGHT_COLOR	0xff00ff00
@@ -67,6 +68,17 @@ static const TerrainSplat* activeSplat (void)
 
 static const DWORD SPLAT_FLAGS = MC2_ISTERRAIN | MC2_DRAWALPHA | MC2_ISSPLAT;
 
+// The ground detail pass (render_options' GroundDetail): with no splat and the pass on, the
+// detail texture's triangles carry their place on the map, as the splat's
+// do, and MC_TextureManager::renderGroundDetail draws them. The node they go
+// to, set again each frame; none when the pass is off.
+DWORD groundDetailNode = 0xffffffff;
+
+static bool groundDetailOn (void)
+{
+	return mc2::render_options::current().groundDetail > 0;
+}
+
 // Room for a quad's two detail triangles, or for the ground materials that
 // take their place (drawSplat).
 static void reserveDetail (DWORD terrainDetailHandle)
@@ -75,18 +87,23 @@ static void reserveDetail (DWORD terrainDetailHandle)
 		return;
 	const TerrainSplat* splat = activeSplat();
 	const DWORD node = splat ? splat->weights : terrainDetailHandle;
-	const DWORD flags = splat ? SPLAT_FLAGS : (MC2_ISTERRAIN | MC2_DRAWALPHA);
+	const bool ground = !splat && groundDetailOn();
+	const DWORD flags = (splat || ground) ? SPLAT_FLAGS : (MC2_ISTERRAIN | MC2_DRAWALPHA);
+	if (ground)
+		groundDetailNode = terrainDetailHandle;
 	mcTextureManager->addTriangle(node,flags);
 	mcTextureManager->addTriangle(node,flags);
 }
 
 // The ground materials in place of the detail texture, when the map has them
-// (TerrainSplat): the triangle again, with its place on the map as u and v.
-// False when the map has none, and the detail texture is drawn.
+// (TerrainSplat), or the ground detail pass: the triangle again, with its
+// place on the map as u and v. False for neither, and the detail texture is
+// drawn.
 static bool drawSplat (const gos_VERTEX* g, const Vertex* a, const Vertex* b, const Vertex* c)
 {
 	const TerrainSplat* splat = activeSplat();
-	if (!splat)
+	const bool ground = !splat && groundDetailOn() && groundDetailNode != 0xffffffff;
+	if (!splat && !ground)
 		return false;
 
 	gos_VERTEX sVertex[3];
@@ -98,7 +115,7 @@ static bool drawSplat (const gos_VERTEX* g, const Vertex* a, const Vertex* b, co
 		sVertex[i].u = (v[i]->vx - Terrain::mapTopLeft3d.x) * perUnit;
 		sVertex[i].v = (Terrain::mapTopLeft3d.y - v[i]->vy) * perUnit;
 	}
-	mcTextureManager->addVertices(splat->weights,sVertex,SPLAT_FLAGS);
+	mcTextureManager->addVertices(ground ? groundDetailNode : splat->weights,sVertex,SPLAT_FLAGS);
 	return true;
 }
 

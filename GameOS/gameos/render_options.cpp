@@ -17,6 +17,7 @@ constexpr std::array<std::string_view, 3> kDecals{"Off", "Low", "Full"};
 constexpr std::array<std::string_view, 3> kShore{"Current", "Foam first", "Real waves"};
 constexpr std::array<std::string_view, 3> kValleyFog{"Off", "Low", "High"};
 constexpr std::array<std::string_view, 3> kGroundCover{"Off", "Low", "High"};
+constexpr std::array<std::string_view, 3> kGroundDetail{"Stock", "Low", "High"};
 
 Def boolDef(std::string_view key, Section s, std::string_view label, std::string_view help, bool Options::* m,
             bool built, Applies applies = Applies::AtOnce)
@@ -50,10 +51,10 @@ Def floatDef(std::string_view key, Section s, std::string_view label, std::strin
     return d;
 }
 
-const std::array<Def, 16>& defs()
+const std::array<Def, 17>& defs()
 {
     using S = Section;
-    static const std::array<Def, 16> t{
+    static const std::array<Def, 17> t{
         choiceDef("TexAnisoTerrain", S::Filtering, "Ground filtering",
                   "Keeps the ground, roads and water sharp when seen at a low angle, as on a tabletop. Higher takes more of the GPU.",
                   kAniso, &Options::texAnisoTerrain, true),
@@ -93,6 +94,9 @@ const std::array<Def, 16>& defs()
         choiceDef("GroundCover", S::Effects, "Ground cover",
                   "Stones, grass and bushes on the ground near the camera, which show how big the mechs are. High reaches further and places more.",
                   kGroundCover, &Options::groundCover, true),
+        choiceDef("GroundDetail", S::Effects, "Ground detail",
+                  "Varies the ground across the map and tiles its detail without a visible repeat. High adds relief near the camera, lit by the sun. Stock is the original detail texture.",
+                  kGroundDetail, &Options::groundDetail, true),
     };
     return t;
 }
@@ -114,6 +118,7 @@ Options leanDefaults()
     o.valleyFog = 0;
     o.skyDome = false;
     o.groundCover = 1;
+    o.groundDetail = 0;   // a second terrain pass's cost unmeasured on the hardware
     return o;
 }
 

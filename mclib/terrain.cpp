@@ -608,6 +608,7 @@ void Terrain::purgeTransitions (void)
 void Terrain::destroy (void)
 {
 	ground_cover::shutdown();	// its items are this map's
+	releaseGroundDetail();
 
 	if (terrainTextures)
 	{

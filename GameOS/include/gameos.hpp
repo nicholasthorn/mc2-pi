@@ -2335,6 +2335,7 @@ enum gos_MutitextureModes
 	gos_Multitexture_BumpDotMap=5,		// Tex0=base (u0,v0), Tex1=normalmap (u0,v0)
 	gos_Multitexture_TerrainSplat=6,	// Tex0=material weights (u0,v0 across the map), Tex1=four tiling materials, 2 x 2 (shader gos_terrain_splat)
 	gos_Multitexture_ProceduralBeam=7,	// a laser beam's ribbon drawn as a profile, no texture (shader gos_beam; ProceduralBeams)
+	gos_Multitexture_GroundDetail=8,	// Tex0=the map's detail texture, Tex1=ground noise; u0,v0 across the map (shader gos_ground_detail; GroundDetail)
 };
 
 

@@ -47,6 +47,11 @@ struct Options {
     // stones, grass tufts and bushes round the camera (GROUND-DETAIL.md,
     // layer a): 0 off, 1 low (shorter reach, fewer), 2 high
     int groundCover = 2;
+    // the terrain's detail pass in place of the stock detail texture
+    // (GROUND-DETAIL.md, layer b; stock on GLES until measured on the Pi and
+    // the Quest): 0 the stock texture, 1 low (variation
+    // across the map and hex-tiled detail), 2 high (and relief near the camera)
+    int groundDetail = 2;
 
     bool operator==(const Options&) const = default;
 };

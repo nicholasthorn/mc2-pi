@@ -441,6 +441,7 @@ class MC_TextureManager
 		//------------------------------------------------------
 		// The map's ground materials (TerrainColorMap::getSplat), over the colour map
 		void renderTerrainSplat (void);
+		void renderGroundDetail (void);
 
 		//------------------------------------------------------
 		// Frees up gos_VERTEX manager memory
@@ -1114,6 +1115,11 @@ class MC_TextureManager
 };
 
 void GatherLightsParameters(TG_HWLightsData* lights);
+
+// The ground detail pass's node this frame (quad.cpp), and the end of its
+// noise texture when the map goes (Terrain::destroy)
+extern DWORD groundDetailNode;
+void releaseGroundDetail();
 // the same from a list of lights other than the shapes' current one
 void GatherLightsParameters(TG_HWLightsData* lights, std::span<_TG_Light* const> listOfLights);
 
