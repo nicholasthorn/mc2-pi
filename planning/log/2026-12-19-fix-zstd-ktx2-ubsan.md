@@ -1,4 +1,4 @@
-# Zstd prefetch address without UB (2026-12-19)
+# Zstd prefetch address without UB (2026-12-19, #329)
 
 - The KTX2 fuzz target kept failing unrelated PRs now and then with UBSan at
   `zstddeclib.c:14512`: with corrupted input the decoder worked out a match's
