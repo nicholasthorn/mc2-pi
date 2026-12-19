@@ -82,6 +82,7 @@ public:
 	float	scrollSpeedMult;	// times the mission camera's own speed
 	float	zoomSpeedMult;
 	long	vsync;		// 0 off, else on
+	mc2::render_options::Options graphics;	// the remaster's graphics options, under its keys
 	long	groundCover;	// GroundCover: 0 off, 1 low, 2 high (ground_cover::Level)
 	char	bitDepth; // 0 == 16, 1 == 32
 

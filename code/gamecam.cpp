@@ -173,6 +173,10 @@ void GameCamera::render (void)
 				compass->render(-1);		//Force this to zBuffer in front of everything
 		}
 	
+		// The world's lists, effects and weather: ScreenBrightness and ScreenGamma
+		// grade them (gos_SetSceneDraws). Not what is drawn at once before them:
+		// health bars, selection brackets, the compass.
+		gos_SetSceneDraws(true);
 		if (!drawOldWay)
 			BenchStage("world_lists",mcTextureManager->renderLists());			//This sends triangles down to the card.  All "rendering" to this point has been setting up tri lists
 
@@ -183,11 +187,16 @@ void GameCamera::render (void)
 			gos_SetRenderState( gos_State_ShadeMode, gos_ShadeGouraud);
 		}
 
+		// VfxLitParticles: smoke and dust take the ambient light and half the sun
+		gos_SetEffectLight( true, (ambientRed + 0.5f * lightRed) / 255.0f,
+			(ambientGreen + 0.5f * lightGreen) / 255.0f, (ambientBlue + 0.5f * lightBlue) / 255.0f );
 		BenchStage("world_fx",theClipper->RenderNow());		//Draw the FX
+		gos_SetEffectLight( false, 1.0f, 1.0f, 1.0f );
 
 
 		if (useNonWeaponEffects)
 			BenchStage("world_weather",weather->render());				//Draw the weather
+		gos_SetSceneDraws(false);
 
 		//VR: the drag box lies on the ground, seen by each eye
 		if (mission && mission->missionInterface)

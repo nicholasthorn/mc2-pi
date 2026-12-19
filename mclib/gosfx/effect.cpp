@@ -561,6 +561,12 @@ bool gosFX::Effect::Execute(ExecuteInfo *info)
 				event->m_effectID,
 				flags
 			);
+		// an unknown effect id: skip the spawn, but use up the event
+		if (!effect)
+		{
+			m_event.Next();
+			continue;
+		}
 		Register_Object(effect);
 		m_children.Add(effect);
 		m_event.Next();

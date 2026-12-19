@@ -1000,6 +1000,66 @@ Run under Xvfb on Linux only: a clean end, `kill -9` and `kill -SEGV`.
 - [ ] Unlimited (the default): the mech lab works as before, and a stock
       campaign save has no `[WeaponSupply]` block.
 
+## Stall dump (`future-features/STALL-DUMP.md`)
+
+Run under Xvfb on Linux only (GL and GLES): `MC2_STALL_TEST` stalling the
+main loop, recovered and killed.
+
+- [ ] **Windows, a stall:** `MC2_STALL_SECONDS=3 MC2_STALL_TEST=10` and
+      `mc2.exe -mission mc2_01` (no `-autoexit`): the log has the STALL
+      line, then `STALL: minidump ...`, then `STALL: over after ...`, and
+      `crashes/<start>-stall.dmp` opens in Visual Studio or WinDbg with the
+      main thread in `SDL_Delay` under `gameosmain.cpp`.
+- [ ] **Quest:** `MC2_STALL_SECONDS=3 MC2_STALL_TEST=10` in `mc2args.txt`:
+      `mc2.log` has the STALL line, `STALL:   #n` frames naming
+      `libmain.so` (or the game's library) and `STALL: over after ...`.
+      With `MC2_STALL_TEST=120`, close the app from the system menu during
+      the stall: the next start keeps `crashes/<start>-hung.log`, or nothing
+      if the system's close is taken as a background end (note which).
+- [ ] **Quest, the headset taken off** for a minute in a mission, then put
+      back on: no STALL line in `mc2.log` (the app is in the background
+      while the headset sleeps). If there is one, the sleep needs to count
+      as background.
+- [ ] **Desktop, a debugger:** the same run under gdb or Visual Studio,
+      stopped at a breakpoint for longer than the limit, writes no STALL
+      line.
+
+## Graphics options, group 1 (`future-features/GRAPHICS-OPTIONS.md`)
+
+The Pi and the Quest start with these lean (`render_options.h`, `leanDefaults()`) until
+someone measures them; the numbers below decide whether a default goes up.
+
+- [ ] **Anisotropic filtering on the Pi 4** (GLES). `scripts/bench.sh --renderers gpu` on
+      mc2_01 with `TexAnisoTerrain`, `TexAnisoProps`, `TexAnisoMechs` at 0, 2 (the default,
+      4x) and 4 (16x, if the driver offers it: the log says `[GL] anisotropic filtering`).
+      Frame time p50 and p95 for each, and does the ground look sharper at a low camera?
+- [ ] **Anisotropic filtering on the Quest 2** (GLES, tabletop and all round). The same
+      three levels, with the frame timing overlay: does 8x or 16x hold 72 Hz, and how much
+      sharper is the table at its lowest angle?
+- [ ] **`TexMipBias` on the Quest** at -0.5 and +0.5: does -0.5 shimmer in the headset?
+- [ ] **Mipmaps on the flat desktop** (GL, Windows or Linux, a real display): the flat game
+      now has them as the headset has had. Trees, fences and other cut-out textures far off:
+      do they thin out or vanish? Compare `TexAnisoProps` 0 and 4.
+- [ ] **Brightness and gamma on a real display and in the headset** (GL and GLES).
+      `ScreenGamma` 1.3 and `ScreenBrightness` +0.5 on mc2_01 and a night mission: do
+      shadows and trees open up, do fire and laser glows still look right over the graded
+      ground, does the interface stay as it was? On the Quest, the frame time at both 1.0
+      and 1.3 (the grade is a `pow` per pixel).
+- [ ] **Missile models on a real display** (GL): a battle with LRM and SRM carriers
+      (mc2_19). Do the rockets point the way they fly, fan out and land with the hit, is
+      the trail at `MissileTrail` 0, 1 and 2 smoke rather than blocks, and does the game
+      hold its frame rate with several LRM 20 salvos at once? Is there a hitch at the
+      first shot of each launcher kind in a mission (its rocket mesh is cut then), and
+      with Omnitech, are its launchers' rockets a rocket and not a piece of the rack?
+- [ ] **Missile models and sharp beams on the Quest 2 and the Pi** (GLES, off by
+      default there): turn on `MissileModels` and `ProceduralBeams`. Frame time in a
+      missile-heavy fight, and in the headset: are the trail puffs (drawn as flat squares
+      facing the screen) right in both eyes?
+- [ ] **Lit particles at night** (GL and GLES): `VfxLitParticles` on a night mission and a
+      day one. Is smoke dark at night and unchanged by day, and are fire and sparks as
+      bright as before? Every blended (not additive) effect in the pass is tinted, so
+      look at explosions' flame cards too.
+
 ## Ground cover (`future-features/GROUND-DETAIL.md`, layer a)
 
 - [ ] Quest 2, mc2_01, full-size VR view and tabletop: stones, tufts and

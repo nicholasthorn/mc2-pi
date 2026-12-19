@@ -512,7 +512,9 @@ void MissionBriefingScreen::begin()
 			if ( (!pObjective->IsHiddenTrigger()) && (pObjective->IsActive()) )
 			{
 				
-				if ( pObjective->Priority() == j )
+				// the model arrays hold MAX_OBJECTIVES; the count check above is
+				// only asserted (remaster 49a3766ad)
+				if ( pObjective->Priority() == j && count < MAX_OBJECTIVES )
 				{
 					addObjectiveButton( pObjective->MarkerX(), pObjective->MarkerY(), buttonCount,pObjective->Priority(), fabs(terrainExtentX),
 									fabs(terrainExtentY), pObjective->DisplayMarker());

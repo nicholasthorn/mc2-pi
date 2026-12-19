@@ -5,6 +5,7 @@
 #define PREC highp
 
 #include <include/lighting.hglsl>
+#include <include/grade.hglsl>
 
 // x: the shape's alpha (it fades); y: 1 for a HUD element (the compass), at full
 // light and out of the fog, as the CPU path draws it
@@ -21,6 +22,8 @@ layout (location=0) out PREC vec4 FragColor;
 
 uniform sampler2D tex1;
 uniform PREC vec4 fog_color;
+// TexMipBias for a ground, prop or unit texture with mipmaps, else 0
+uniform PREC float mip_bias;
 
 in PREC float ModelHeight;
 
@@ -35,7 +38,7 @@ const PREC float SKY_HORIZON_FADE_END = 120.0;
 void main(void)
 {
     PREC vec4 c = vec4(1,1,1,1);//Color.bgra;
-    PREC vec4 tex_color = texture(tex1, Texcoord);
+    PREC vec4 tex_color = texture(tex1, Texcoord, mip_bias);
     c *= tex_color;
     
 #ifdef ALPHA_TEST
@@ -64,6 +67,6 @@ void main(void)
         }
     }
 
-	FragColor = vec4(c.xyz, c.a * mesh_params_.x);
+	FragColor = vec4(grade(c.xyz), c.a * mesh_params_.x);
 }
 

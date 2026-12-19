@@ -43,6 +43,28 @@
 #include"missaim.h"
 #include "math/mc2_xform.h"
 #include"cooked_texture.h"
+#include"render_options.h"
+#include"missilemodels.h"
+#include "utils/mod_layers.h"
+#include <string_view>
+
+//---------------------------------------------------------------------------
+// ProceduralBeams (render_options.h): the stock laser sprites (fx_laser01 to
+// 04, every stock beam's) are drawn as a profile by the gos_beam shader, sharp
+// at any distance. A mod's own sprite keeps its look. The same flags for the
+// triangles counted in update() and added in render().
+static DWORD beamListFlags (std::string_view textureName)
+{
+	DWORD flags = MC2_ISEFFECTS | MC2_DRAWONEIN;
+	if (mc2::render_options::current().proceduralBeams && !textureName.empty())
+	{
+		const std::string name = mod_layers::lower(std::string(textureName));
+		for (std::string_view stock : { "fx_laser01", "fx_laser02", "fx_laser03", "fx_laser04" })
+			if (name == stock)
+				flags |= MC2_ISBEAM;
+	}
+	return flags;
+}
 
 //---------------------------------------------------------------------------
 extern bool hasGuardBand;
@@ -524,6 +546,20 @@ long WeaponBolt::update (void)
 		
 		goalHeight = ((WeaponBoltTypePtr)getObjectType())->arcHeight;
 		goalHeight *= 10.0f;
+
+		//-------------------------------------------------------------------
+		// MissileModels: a missile's smoke trail drawn as its salvo's rockets.
+		// Render-only: nothing here feeds back into the game.
+		drawsRockets = gosEffect && !static_cast<WeaponBoltTypePtr>(getObjectType())->isBeam &&
+			missile_models::appliesTo(weaponShot.masterId, rocketLauncher, rocketCount);
+		if (drawsRockets)
+		{
+			launchPoint = ownerPosition;
+			rocketSeed = static_cast<uint32_t>(ownerWID) * 0x9e3779b9u + static_cast<uint32_t>(hotSpotNumber) * 0x85ebca6bu +
+				static_cast<uint32_t>(turn);
+			const float speed = static_cast<WeaponBoltTypePtr>(getObjectType())->velocity;
+			flightSeconds = (speed > 0.0f) ? static_cast<float>(sqrt(distance)) / speed : 1.0f;
+		}
 	}
 
 	//-------------------------------------------------------------
@@ -542,10 +578,12 @@ long WeaponBolt::update (void)
 		if (timeLeft >= 0.0f)
 		{
 			gosTextureHandle = mcTextureManager->get_gosTextureHandle(mcTextureHandle);
-   			mcTextureManager->addTriangle(mcTextureHandle,MC2_ISEFFECTS|MC2_DRAWONEIN);
-   			mcTextureManager->addTriangle(mcTextureHandle,MC2_ISEFFECTS|MC2_DRAWONEIN); 
-   			mcTextureManager->addTriangle(mcTextureHandle,MC2_ISEFFECTS|MC2_DRAWONEIN);
-   			mcTextureManager->addTriangle(mcTextureHandle,MC2_ISEFFECTS|MC2_DRAWONEIN); 
+			const char *textureName = static_cast<WeaponBoltTypePtr>(getObjectType())->textureName;
+			beamFlags = beamListFlags(textureName ? textureName : "");
+   			mcTextureManager->addTriangle(mcTextureHandle,beamFlags);
+   			mcTextureManager->addTriangle(mcTextureHandle,beamFlags); 
+   			mcTextureManager->addTriangle(mcTextureHandle,beamFlags);
+   			mcTextureManager->addTriangle(mcTextureHandle,beamFlags); 
 		}
 
 		startUV += ((WeaponBoltTypePtr)getObjectType())->uvAnimRate * frameLength;
@@ -1241,6 +1279,26 @@ long WeaponBolt::update (void)
 			gosEffect = NULL;
 		}
    	}
+
+	//------------------------------------------------
+	// MissileModels: the rockets fly until the bolt lands
+	if (drawsRockets)
+	{
+		if (!hitTarget && targetPosition)
+		{
+			mc2::missile_salvo::Flight flight;
+			flight.launch = launchPoint;
+			flight.aim = *targetPosition;
+			flight.bolt = laserPosition;
+			flight.seed = rocketSeed;
+			flight.rockets = rocketCount;
+			missile_models::update(this, rocketLauncher, flight, flightSeconds);
+		}
+		else
+		{
+			missile_models::release(this);
+		}
+	}
 	
    	if (muzzleEffect && muzzleEffect->IsExecuted())
    	{
@@ -2124,7 +2182,7 @@ void WeaponBolt::render (void)
 					(lq1Vertices[2].z >= 0.0f) &&  
 					(lq1Vertices[2].z < 1.0f))
 					{
-						mcTextureManager->addVertices(mcTextureHandle,lq1Vertices,MC2_ISEFFECTS|MC2_DRAWONEIN);
+						mcTextureManager->addVertices(mcTextureHandle,lq1Vertices,beamFlags);
 					}
 					
 				if ((lq2Vertices[0].z >= 0.0f) &&
@@ -2134,7 +2192,7 @@ void WeaponBolt::render (void)
 					(lq2Vertices[2].z >= 0.0f) &&  
 					(lq2Vertices[2].z < 1.0f))
 					{
-						mcTextureManager->addVertices(mcTextureHandle,lq2Vertices,MC2_ISEFFECTS|MC2_DRAWONEIN);
+						mcTextureManager->addVertices(mcTextureHandle,lq2Vertices,beamFlags);
 					}
 					
 				if ((lq3Vertices[0].z >= 0.0f) &&
@@ -2144,7 +2202,7 @@ void WeaponBolt::render (void)
 					(lq3Vertices[2].z >= 0.0f) &&  
 					(lq3Vertices[2].z < 1.0f))
 					{
-						mcTextureManager->addVertices(mcTextureHandle,lq3Vertices,MC2_ISEFFECTS|MC2_DRAWONEIN);
+						mcTextureManager->addVertices(mcTextureHandle,lq3Vertices,beamFlags);
 					}
 					
 				if ((lq4Vertices[0].z >= 0.0f) &&
@@ -2154,7 +2212,7 @@ void WeaponBolt::render (void)
 					(lq4Vertices[2].z >= 0.0f) &&  
 					(lq4Vertices[2].z < 1.0f))
 					{
-						mcTextureManager->addVertices(mcTextureHandle,lq4Vertices,MC2_ISEFFECTS|MC2_DRAWONEIN);
+						mcTextureManager->addVertices(mcTextureHandle,lq4Vertices,beamFlags);
 					}
 			}
 				
@@ -2221,7 +2279,10 @@ void WeaponBolt::render (void)
 			
  			drawInfo.m_parentToWorld = &localResult;
 	 
-			if (!MLRVertexLimitReached)
+			// MissileModels: the rockets and their trails stand in for the smoke
+			if (drawsRockets)
+				missile_models::render(this);
+			else if (!MLRVertexLimitReached)
 				gosEffect->Draw(&drawInfo);
 		}
 		
@@ -2378,6 +2439,9 @@ void WeaponBolt::destroy (void)
 		delete gosEffect;
 		gosEffect = NULL;
 	}
+
+	missile_models::release(this);
+	drawsRockets = false;
 
 	if (missEffect)
 	{
@@ -2737,8 +2801,9 @@ void WeaponBolt::finishNow (void)
 		{
 			//Create the explosion here.  HIT or MISS, its the same one!!
 			// Damage is done by explosion NOT by hit!
+			// a bolt restored from some saves has no target position (remaster 7b1a975aa)
 			ObjectManager->createExplosion(((WeaponBoltTypePtr)getObjectType())->hitEffectObjNum,
-											NULL,*targetPosition,
+											NULL,targetPosition ? *targetPosition : position,
 											((WeaponBoltTypePtr)getObjectType())->areaEffectDmg,
 											((WeaponBoltTypePtr)getObjectType())->areaEffectRad);
 		}

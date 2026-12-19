@@ -118,6 +118,7 @@
 #include"brain_library.h"
 #include"game_rules_save.h"
 #include"weapon_ranges.h"
+#include"movesavebounds.h"
 #include<optional>
 #ifndef LINUX_BUILD
 #include<ddraw.h>
@@ -1227,6 +1228,12 @@ void Mission::load (const char *loadFileName)
 		
 	result = missionFile.readIdULong("NumParts",numParts);
 	gosASSERT(result == NO_ERR);
+	// the count sizes the parts malloc below: a damaged save loads no parts
+	if (!savedListCountValid((long)numParts))
+	{
+		PAUSE(("Save has %lu mission parts, more than %ld. Loading none",numParts,MAX_SAVED_LIST_COUNT));
+		numParts = 0;
+	}
 
 	//--------------------------------------------------------------------------------
 	// IMPORTANT NOTE: mission parts should always start with Part 1.

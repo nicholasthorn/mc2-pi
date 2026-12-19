@@ -14,6 +14,10 @@ bool platform_crashdump_prepare(std::string_view path);
 // From the exception filter: writes the dump for its EXCEPTION_POINTERS.
 bool platform_crashdump_write(void* exceptionPointers);
 
+// From the stall watchdog's thread (STALL-DUMP.md): every thread, no
+// exception, to path. After platform_crashdump_prepare.
+bool platform_crashdump_stall(std::string_view path);
+
 // The path given to platform_crashdump_prepare, "" before it.
 const char* platform_crashdump_path();
 

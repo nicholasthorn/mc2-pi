@@ -50,6 +50,7 @@
 #endif
 
 #include<toolos.hpp>
+#include"msl_text.h"
 
 
 #include "../ARM/Microsoft.Xna.Arm.h"
@@ -74,24 +75,11 @@ extern int ObjectTextureSize;
 #endif
 
 //-------------------------------------------------------------------------------
+// stops at the terminator and cuts a long line to the 1024-byte buffer the
+// callers pass (remaster a72da200f)
 void GetNextLine (char *rawData, char *result)
 {
-	long startIndex = 0;
-	long endIndex = 0;
-	while (	(rawData[startIndex] != '\n') )
-	{
-		startIndex++;
-	}
-
-	startIndex++;
-	endIndex = startIndex;
-	while (	(rawData[endIndex] != '\n') )
-	{
-		endIndex++;
-	}
-
-	strncpy(result,&rawData[startIndex],endIndex - startIndex);
-	result[endIndex-startIndex] = 0;
+	mslNextLineAfterFirstNewline(rawData, result);
 }
 	
 //-------------------------------------------------------------------------------
@@ -1352,7 +1340,13 @@ long TG_MultiShape::TransformMultiShape (const glm::vec3 &pos, const glm::quat &
         {
             curChild++;
 
-            gosASSERT(curChild < MAX_NODES);
+            // parent links are model data: a cycle must not run past childChain
+            // (remaster 14ddd4cf0)
+            if (curChild >= MAX_NODES)
+            {
+            	curChild = MAX_NODES - 1;
+            	break;
+            }
 
             childChain[curChild] = childChain[curChild-1]->parentNode;
         }
@@ -1765,7 +1759,13 @@ void TG_MultiShape::StopUsing (const char *nodeName)
 		{
 			curChild++;
 
-			gosASSERT(curChild < MAX_NODES);
+			// parent links are model data: a cycle must not run past childChain
+			// (remaster 14ddd4cf0)
+			if (curChild >= MAX_NODES)
+			{
+				curChild = MAX_NODES - 1;
+				break;
+			}
 
 			childChain[curChild] = childChain[curChild-1]->parentNode;
 		}
@@ -1811,7 +1811,13 @@ TG_MultiShapePtr TG_MultiShape::Detach (const char *nodeName)
 		{
 			curChild++;
 
-			gosASSERT(curChild < MAX_NODES);
+			// parent links are model data: a cycle must not run past childChain
+			// (remaster 14ddd4cf0)
+			if (curChild >= MAX_NODES)
+			{
+				curChild = MAX_NODES - 1;
+				break;
+			}
 
 			childChain[curChild] = childChain[curChild-1]->parentNode;
 		}
@@ -1944,7 +1950,13 @@ bool TG_MultiShape::isChildOf (const char *nodeName, const char* parentName)
 		{
 			curChild++;
 
-			gosASSERT(curChild < MAX_NODES);
+			// parent links are model data: a cycle must not run past childChain
+			// (remaster 14ddd4cf0)
+			if (curChild >= MAX_NODES)
+			{
+				curChild = MAX_NODES - 1;
+				break;
+			}
 
 			childChain[curChild] = childChain[curChild-1]->parentNode;
 		}
