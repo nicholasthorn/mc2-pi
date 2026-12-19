@@ -86,8 +86,8 @@ const std::array<Def, 15>& defs()
                   &Options::impactDecals, false),
         choiceDef("ShorelineLook", S::Effects, "Shoreline", "How water meets the shore.", kShore, &Options::shorelineLook,
                   false),
-        boolDef("SkyDome", S::Effects, "Sky dome", "A painted sky over the battlefield instead of the flat backdrop.", &Options::skyDome,
-                false),
+        boolDef("SkyDome", S::Effects, "Sky dome", "Fills the sky above and below the backdrop, seen in a headset or a low camera, with colours from the mission's own sky.", &Options::skyDome,
+                true),
         choiceDef("ValleyFog", S::Effects, "Valley fog", "Low-lying fog on the missions that have it.", kValleyFog,
                   &Options::valleyFog, false),
     };

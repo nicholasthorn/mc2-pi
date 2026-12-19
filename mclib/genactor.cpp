@@ -503,24 +503,33 @@ void GenericAppearance::changeSkyToSkyNum (char *txmName, char *newName)
 }
 
 //-----------------------------------------------------------------------------
+bool GenericAppearance::skyTextureName (long i, char *newName)
+{
+	if (!genShape || (i < 0) || (i >= genShape->GetNumTextures()))
+		return false;
+
+	char txmName[1024];
+	if ((i == 0) && (appearType->textureName[0]))
+		strcpy(txmName,appearType->textureName);
+	else
+		genShape->GetTextureName(i,txmName,256);
+
+	//Make txmName into a SKY%02d texture
+	changeSkyToSkyNum(txmName,newName);
+	return true;
+}
+
+//-----------------------------------------------------------------------------
 void GenericAppearance::setSkyNumber (long skyNum)
 {
 	MC_TextureManager::ClassScope textureClass(gosHint_ClassProps);	// for the filtering options
 	//-------------------------------------------------
 	// Load the texture and store its handle.
+	skyNumber = skyNum;
 	for (long i=0;i<genShape->GetNumTextures();i++)
 	{
-		char txmName[1024];
 		char newName[1024];
-		if ((i == 0) && (appearType->textureName[0]))
-			strcpy(txmName,appearType->textureName);
-		else
-			genShape->GetTextureName(i,txmName,256);
-
-		//Make txmName into a SKY%02d texture and load it!!
-		skyNumber = skyNum;
-
-		changeSkyToSkyNum(txmName,newName);
+		skyTextureName(i,newName);
 
 		FullPathFileName textureName;
 		if (objectTextureName(textureName,newName))
