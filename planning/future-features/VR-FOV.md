@@ -225,7 +225,7 @@ line; `android/README.md` or the VR plan's controls section: `MC2_XR_FOV`.
     `GameObject::update`, not `refreshAppearanceOnly`; the render side does
     not change (it already draws the whole window). Phase 0's 8% was measured
     on the PC at 100; measure at 110 on the headset, where the 30 Hz step is
-    the budget (`gos_xr::logicStep`, `MC2_XR_LOGIC_HZ`). If it hurts, the
+    the budget (the sim's 30 Hz tick, `SIM-TICK.md`). If it hurts, the
     knob is `MC2_XR_FOV`, not a lower clamp.
 11. **The terrain window is the real edge.** Active blocks can now reach the
     window's edge (`GameVisibleVertices`, 30 to 60 vertices, the fog

@@ -76,6 +76,7 @@ void ControlGui::render( bool bPaused )
 		}
 
 		getButton( LAYMINES )->render();
+		renderSpeedButton();
 
 
 		RenderObjectives();

@@ -636,3 +636,20 @@ void Appearance::drawBars (void)
 }
 
 //---------------------------------------------------------------------------
+
+void Appearance::followCamera (const glm::vec3& worldPos)
+{
+	if (!inView || !eye)
+		return;
+	Stuff::Vector4D now;
+	eye->projectZ(worldPos, now);
+	const float dx = now.x - screenPos.x;
+	const float dy = now.y - screenPos.y;
+	upperLeft.x += dx;
+	upperLeft.y += dy;
+	lowerRight.x += dx;
+	lowerRight.y += dy;
+	screenPos = now;
+}
+
+//---------------------------------------------------------------------------

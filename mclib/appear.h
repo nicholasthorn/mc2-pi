@@ -158,6 +158,11 @@ class Appearance
 			return screenPos;
 		}
 
+		// A frame with no tick (SIM-TICK.md step 3): the select box, and so
+		// the bars, move with this frame's camera; their size waits for the
+		// next tick's recalcBounds
+		void followCamera (const glm::vec3& worldPos);
+
 		//-stereo: the overlay x shift for the eye being drawn (0 otherwise),
 		//and the screen position overlays are drawn at
 		float eyeShift (void);
