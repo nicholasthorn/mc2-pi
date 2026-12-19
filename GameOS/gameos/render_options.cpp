@@ -69,16 +69,16 @@ const std::array<Def, 15>& defs()
         floatDef("ScreenGamma", S::Display, "Gamma",
                  "Above 1 lifts the midtones and shadows without washing out the highlights. 1 is the original look.",
                  0.6f, 1.6f, 0.05f, &Options::screenGamma, true),
-        choiceDef("MissileTrail", S::Effects, "Missile smoke trail", "How thick the smoke behind a missile is.", kTrail,
-                  &Options::missileTrail, false),
+        choiceDef("MissileTrail", S::Effects, "Missile smoke trail",
+                  "How thick the smoke behind each rocket is, with missile models on.", kTrail, &Options::missileTrail, true),
         boolDef("MissileModels", S::Effects, "Missile models",
                 "Each missile of a salvo flies as a rocket with an exhaust glow, instead of one bolt.", &Options::missileModels,
-                false),
+                true),
         boolDef("ProceduralBeams", S::Effects, "Sharp laser beams",
                 "Laser beams drawn sharp at any resolution. Off uses the original sprite beams.", &Options::proceduralBeams,
-                false),
+                true),
         boolDef("VfxLitParticles", S::Effects, "Lit smoke and dust", "Smoke and dust take the colour of the scene's lights.",
-                &Options::vfxLitParticles, false),
+                &Options::vfxLitParticles, true),
         boolDef("GroundAo", S::Effects, "Ground shading",
                 "Darkens hollows and crevices in the ground, and lays the shadows of buildings and trees into it.",
                 &Options::groundAo, true, Applies::NextMission),
@@ -170,6 +170,14 @@ Grade sceneGrade(const Options& o, GradeBlend blend)
 {
     if (o.screenBrightness == 0.0f && o.screenGamma == 1.0f) return {};
     return {std::exp2(o.screenBrightness / 2.2f), 1.0f / o.screenGamma, static_cast<float>(blend), 0.0f};
+}
+
+Tint particleTint(const Options& o, Tint light, bool additive)
+{
+    if (!o.vfxLitParticles || additive) return {};
+    constexpr float strength = 0.7f;
+    const auto toward = [](float c) { return 1.0f + (std::clamp(c, 0.0f, 2.0f) - 1.0f) * strength; };
+    return {toward(light.r), toward(light.g), toward(light.b)};
 }
 
 float anisotropyFor(int level, float maxAniso)

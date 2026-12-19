@@ -146,6 +146,11 @@ class TG_TypeMultiShape
 		//(model_override_shape.cpp). False if it has no triangles.
 		bool LoadFromGltf (const gltf::Mesh& mesh);
 
+		//The other way: every shape node's triangles, where the model puts
+		//them, one primitive per texture, for LoadFromGltf to build a shape
+		//from part of this one (code/missilemodels.cpp).
+		void ExportMesh (gltf::Mesh& mesh) const;
+
 		//Function returns 0 if OK.  -1 if textureName is longer then nameLength-1.
 		//This function digs the texture name(s) out of the ASE file so that the
 		//User can load and manage them anyway they want to.

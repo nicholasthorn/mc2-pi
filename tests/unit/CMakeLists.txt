@@ -26,6 +26,7 @@ set(_mc2_new_code
     ${MC2_SRC}/code/battle_value_tiers.cpp
     ${MC2_SRC}/code/benchscenario.cpp
     ${MC2_SRC}/code/briefingpanes.cpp
+    ${MC2_SRC}/code/missile_salvo.cpp
     ${MC2_SRC}/code/campaignglobals.cpp
     ${MC2_SRC}/code/campaignstart.cpp
     ${MC2_SRC}/code/forcegroupcycle.cpp

@@ -10,9 +10,12 @@
 //    (the frame under it is graded already, so only the gamma, around the
 //    2x middle); 2 it adds to it, as fire and lasers do (the brightness only)
 uniform PREC vec4 scene_grade;
+// VfxLitParticles: the scene's light on smoke and dust, white elsewhere
+uniform PREC vec4 scene_tint;
 
 PREC vec3 grade(PREC vec3 c)
 {
+    c *= scene_tint.rgb;
     if(scene_grade.x == 1.0 && scene_grade.y == 1.0)
         return c;
     if(scene_grade.z == 1.0)
