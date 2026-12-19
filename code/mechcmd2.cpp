@@ -2319,12 +2319,7 @@ void __stdcall DoGameLogic()
 			// Update the Sound System for this frame
 			soundSystem->update();
 
-			//----------------------------------------
-			// Update all of the timers: every frame in flat play, as always
-			// (also while the options screen holds the mission); on the
-			// tick, once a tick in Mission::updatePass
-			if (!gos_SimTickOn())
-				timerManager->update();
+			// (the timers count down once a tick, in Mission::updatePass)
 	
 			//-----------------------------------------------------
 			// Update Mission and Logistics here.

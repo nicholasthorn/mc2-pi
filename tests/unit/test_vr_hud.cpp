@@ -1,7 +1,8 @@
 // tests/unit/test_vr_hud.cpp
 //
 // vr_hud: when the VR interface keeps showing its last image. It redraws the
-// frame after a game step, not with it, so that the step has the frame's time.
+// frame after it falls due (the game ran, a tick's time after it was last due),
+// not with it, so that the game has that frame's time.
 
 #include "doctest.h"
 
@@ -30,7 +31,7 @@ TEST_CASE("rests while nothing has changed") {
     CHECK(vr_hud::rests(steady()));
 }
 
-TEST_CASE("draws the frame after a game step, not with it") {
+TEST_CASE("draws the frame after it falls due, not with it") {
     vr_hud::Frame f = steady();
     f.changed = true;
     f.gameStepped = true;
@@ -41,7 +42,7 @@ TEST_CASE("draws the frame after a game step, not with it") {
     CHECK_FALSE(vr_hud::rests(f));
 }
 
-TEST_CASE("a run of game steps cannot keep it from drawing") {
+TEST_CASE("falling due every frame cannot keep it from drawing") {
     vr_hud::Frame f = steady();
     f.changed = true;
     f.gameStepped = true;

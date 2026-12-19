@@ -239,6 +239,7 @@ void ControlGui::update( bool bPaused, bool bLOS )
 
 	// MC2X's Formation button takes the same place, for any other units
 	updateFormationButtons( bMover && !bMineLayer && !bSalvage && !bRepair && !bGuardTower, mouseX, mouseY );
+	updateSpeedButton( !( bMover && ( bMineLayer || bSalvage || bRepair || bGuardTower ) ), mouseX, mouseY );
 	updateMC2XCommands( bPaused, mouseX, mouseY );
 	
 	if ( bMover && bJump )

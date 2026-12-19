@@ -951,6 +951,50 @@ only, headless, with `-deterministic` and `-bench`.
       the worker on (its default): units find their paths, no hitch at each
       order; with `MC2_PATH_WORKER=0` the same.
 
+## The 30 Hz tick, step 2: game speed (`future-features/SIM-TICK.md`, item 15)
+
+Run headless only: `-deterministic` at 0.25x, 1x and 2x, the UI walks and
+the multiplayer battle. Nobody has seen the button or pressed the keys.
+
+- [ ] **The button on a desktop** (desktop GL, 1920x1080 and 800x600): in a
+      mission with nothing selected, the minelayer's square shows "1x" on an
+      empty frame; a click goes 2x, 4x, 0.5x, 1x with a "Game speed" line
+      each time, a right-click goes back; at 2x and 4x units and shots move
+      faster, the music and voices do not; at 0.5x slower. Select a
+      minelayer: its button takes the square; select a mech: the speed
+      button is back.
+- [ ] **The keys**: `]` and `[` step 0.25x to 4x and stop at the ends; F1
+      lists them as Faster and Slower Game Speed; the hotkey options can
+      rebind them.
+- [ ] **Multiplayer**: the button is greyed at 1x, and a click or a key says
+      "Always 1x in multiplayer."
+- [ ] **The Quest**: the button by ray and trigger, at the bar's size, as
+      above; 4x in a big battle (mc2_19) keeps the headset frame rate (ticks
+      past 8 ms of a step wait for later steps, so the game may run slower
+      than 4x rather than drop frames).
+- [ ] **A Pi** (GLES): a big battle at 1x and at 4x; at 4x the game may run
+      below 4x where frames are slow, but the frame rate holds.
+- [ ] **A phone**: the button by touch.
+- [ ] **Frames with no tick (step 3a)** on a desktop at 60 Hz or more: at
+      0.5x and 0.25x, units, trees, buildings, shots and craters never
+      flicker, and scrolling or zooming the camera moves them, their bars
+      and select boxes smoothly; the units themselves move in steps until
+      step 3b. On the Quest (VR runs the tick at 1x): nothing flickers in a
+      big battle, against today's APK.
+- [ ] **Drawing between ticks (step 3b)** on a 60 Hz and a 144 Hz desktop,
+      flat play at 1x: units walk, turn and jump as smoothly as before the
+      tick (their legs and torsos step at 30 Hz), shadows stay under them,
+      bars stay over them; at 0.25x they glide. A mod model (MC2X) moves
+      with its unit.
+- [ ] **VR every frame (step 3c)** on the Quest, against step 2's APK:
+      `scripts/android/run_bench.sh` mono and stereo, the frame rate and
+      the median frame (every headset frame now runs the frame part and
+      draws the units between ticks, where frames between 30 Hz steps only
+      redrew); units walk smoothly in the headset at 1x and glide at
+      0.25x; a trigger click and a held key (B for Ctrl) work on the map
+      and on the interface panel; the panel's hover and menus respond, also
+      with the mission paused; the speed button by ray.
+
 ## Crash bundle (`future-features/CRASH-BUNDLE.md`, item 19)
 
 Run under Xvfb on Linux only: a clean end, `kill -9` and `kill -SEGV`.
