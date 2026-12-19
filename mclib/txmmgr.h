@@ -72,7 +72,7 @@ enum MC_TextureKey
 #define MC2_ISHUDLMNT				512
 #define MC2_ALPHATEST				1024
 #define MC2_ISMARKER				2048	//spinning marker: in front of the world, blended, no depth write
-#define MC2_ISSPLAT					4096	//terrain material splat: drawn over the colour map, see TerrainSplat
+#define MC2_ISSPLAT					4096	//drawn by a pass of its own over the colour map: the terrain splat or the ground detail (quad.cpp detailRoute)
 #define MC2_ISBEAM					8192	//with MC2_ISEFFECTS: a laser beam drawn as a profile (ProceduralBeams)
 
 //----------------------------------------------------------------------
@@ -441,7 +441,9 @@ class MC_TextureManager
 
 		//------------------------------------------------------
 		// The map's ground materials (TerrainColorMap::getSplat), over the colour map
+		void renderOverPass (DWORD nodeId, DWORD multitexture, DWORD tex1, DWORD tex2, DWORD address);
 		void renderTerrainSplat (void);
+		void renderGroundDetail (void);
 
 		//------------------------------------------------------
 		// Frees up gos_VERTEX manager memory
@@ -1120,6 +1122,9 @@ class MC_TextureManager
 };
 
 void GatherLightsParameters(TG_HWLightsData* lights);
+
+// The ground detail pass's noise texture, freed when the map goes (Terrain::destroy)
+void releaseGroundDetail();
 // the same from a list of lights other than the shapes' current one
 void GatherLightsParameters(TG_HWLightsData* lights, std::span<_TG_Light* const> listOfLights);
 

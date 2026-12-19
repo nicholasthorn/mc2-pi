@@ -1399,6 +1399,7 @@ class gosRenderer {
             terrain_ground_material_ = terrain_ground_alpha_material_ = NULL;
             beam_material_ = NULL;
             ground_cover_material_ = NULL;
+            ground_detail_material_ = NULL;
             num_draw_calls_ = num_draw_calls_to_draw_ = 0;
             break_on_draw_call_ = false;
             break_draw_call_num_ = 0;
@@ -1813,6 +1814,7 @@ class gosRenderer {
         gosRenderMaterial* terrain_ground_alpha_material_;   // its ALPHA_TEST variant
         gosRenderMaterial* beam_material_;
         gosRenderMaterial* ground_cover_material_;	// init()'s slot; groundcover.cpp finds it by name
+        gosRenderMaterial* ground_detail_material_;
         //
         uint32_t num_draw_calls_;
         uint32_t num_draw_calls_to_draw_;
@@ -1856,8 +1858,8 @@ void gosRenderer::init() {
     gosASSERT(text_);
 
 
-    const char* shader_list[] = {"gos_vertex", "gos_tex_vertex", "gos_text", "gos_vertex_lighted", "gos_tex_vertex_lighted", "gos_YCbCr", "gos_terrain_splat", "gos_terrain", "gos_beam", "gos_ground_cover"};
-    gosRenderMaterial** shader_ptr_list[] = { &basic_material_, &basic_tex_material_, &text_material_, &basic_lighted_material_, &basic_tex_lighted_material_, &YCbCr_material_, &terrain_splat_material_, &terrain_ground_material_, &beam_material_, &ground_cover_material_};
+    const char* shader_list[] = {"gos_vertex", "gos_tex_vertex", "gos_text", "gos_vertex_lighted", "gos_tex_vertex_lighted", "gos_YCbCr", "gos_terrain_splat", "gos_terrain", "gos_beam", "gos_ground_cover", "gos_ground_detail"};
+    gosRenderMaterial** shader_ptr_list[] = { &basic_material_, &basic_tex_material_, &text_material_, &basic_lighted_material_, &basic_tex_lighted_material_, &YCbCr_material_, &terrain_splat_material_, &terrain_ground_material_, &beam_material_, &ground_cover_material_, &ground_detail_material_};
 
     static_assert(COUNTOF(shader_list) == COUNTOF(shader_ptr_list), "Arrays myst have same size");
     uint32_t combinations[] = {0, SHADER_FLAG_INDEX_TO_MASK(gosGLOBAL_SHADER_FLAGS::ALPHA_TEST)};
@@ -2285,6 +2287,8 @@ gosRenderMaterial* gosRenderer::selectBasicRenderMaterial(const RenderState& rs)
 		return terrain_splat_material_;
 	if(rs[gos_State_Multitexture] == gos_Multitexture_ProceduralBeam && beam_material_)
 		return beam_material_;
+	if(rs[gos_State_Multitexture] == gos_Multitexture_GroundDetail && ground_detail_material_)
+		return ground_detail_material_;
 
     uint32_t flags = rs[gos_State_AlphaTest] ? SHADER_FLAG_INDEX_TO_MASK(gosGLOBAL_SHADER_FLAGS::ALPHA_TEST) : 0;
 

@@ -1,0 +1,21 @@
+// Integer hashes for world-space ground detail (GROUND-DETAIL.md), the same
+// as mclib/ground_scatter.h's. Valid as GLSL 4.20 and GLSL ES 3.10, and the
+// same on every GPU (no sin() hash, whose precision differs). The smooth
+// noises are a texture (mclib/ground_noise.h): cheaper than hashing per pixel.
+
+highp uint gd_hash_u(highp uint x)
+{
+    x ^= x >> 16;
+    x *= 0x7feb352du;
+    x ^= x >> 15;
+    x *= 0x846ca68bu;
+    x ^= x >> 16;
+    return x;
+}
+
+// two values 0..1 from a lattice point
+highp vec2 gd_hash22(highp ivec2 p)
+{
+    highp uint h = gd_hash_u(uint(p.x) * 0x9e3779b1u ^ gd_hash_u(uint(p.y) + 0x632be5abu));
+    return vec2(float(h & 0xffffu), float(h >> 16)) / 65535.0;
+}

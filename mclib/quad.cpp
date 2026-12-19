@@ -40,6 +40,7 @@
 
 #include"vr_edge_fade.h"
 #include "math/mc2_xform.h"
+#include "render_options.h"
 #include "valleyfog.h"
 
 #define SELECTION_COLOR 0xffff7fff
@@ -68,26 +69,47 @@ static const TerrainSplat* activeSplat (void)
 
 static const DWORD SPLAT_FLAGS = MC2_ISTERRAIN | MC2_DRAWALPHA | MC2_ISSPLAT;
 
+// Where a quad's detail triangles go. The ground materials (TerrainSplat), when
+// the map has them; else, with render_options' GroundDetail on and the colour
+// map's detail texture, the ground detail pass
+// (MC_TextureManager::renderGroundDetail); either takes them with their place
+// on the map as u and v, on a node flagged for its own pass. Else the stock
+// detail texture.
+struct DetailRoute
+{
+	DWORD node;
+	DWORD flags;
+	bool mapUV;
+};
+
+static DetailRoute detailRoute (DWORD terrainDetailHandle)
+{
+	if (const TerrainSplat* splat = activeSplat())
+		return { splat->weights, SPLAT_FLAGS, true };
+	if (mc2::render_options::current().groundDetail > 0 && Terrain::terrainTextures2 &&
+		terrainDetailHandle == Terrain::terrainTextures2->getDetailHandle())
+		return { terrainDetailHandle, SPLAT_FLAGS, true };
+	return { terrainDetailHandle, MC2_ISTERRAIN | MC2_DRAWALPHA, false };
+}
+
 // Room for a quad's two detail triangles, or for the ground materials that
 // take their place (drawSplat).
 static void reserveDetail (DWORD terrainDetailHandle)
 {
 	if (terrainDetailHandle == 0xffffffff)
 		return;
-	const TerrainSplat* splat = activeSplat();
-	const DWORD node = splat ? splat->weights : terrainDetailHandle;
-	const DWORD flags = splat ? SPLAT_FLAGS : (MC2_ISTERRAIN | MC2_DRAWALPHA);
-	mcTextureManager->addTriangle(node,flags);
-	mcTextureManager->addTriangle(node,flags);
+	const DetailRoute route = detailRoute(terrainDetailHandle);
+	mcTextureManager->addTriangle(route.node,route.flags);
+	mcTextureManager->addTriangle(route.node,route.flags);
 }
 
-// The ground materials in place of the detail texture, when the map has them
-// (TerrainSplat): the triangle again, with its place on the map as u and v.
-// False when the map has none, and the detail texture is drawn.
-static bool drawSplat (const gos_VERTEX* g, const Vertex* a, const Vertex* b, const Vertex* c)
+// The triangle again, with its place on the map as u and v, for the pass
+// detailRoute picked. False for the stock detail texture, which is drawn as it
+// was.
+static bool drawSplat (DWORD terrainDetailHandle, const gos_VERTEX* g, const Vertex* a, const Vertex* b, const Vertex* c)
 {
-	const TerrainSplat* splat = activeSplat();
-	if (!splat)
+	const DetailRoute route = detailRoute(terrainDetailHandle);
+	if (!route.mapUV)
 		return false;
 
 	gos_VERTEX sVertex[3];
@@ -99,7 +121,7 @@ static bool drawSplat (const gos_VERTEX* g, const Vertex* a, const Vertex* b, co
 		sVertex[i].u = (v[i]->vx - Terrain::mapTopLeft3d.x) * perUnit;
 		sVertex[i].v = (Terrain::mapTopLeft3d.y - v[i]->vy) * perUnit;
 	}
-	mcTextureManager->addVertices(splat->weights,sVertex,SPLAT_FLAGS);
+	mcTextureManager->addVertices(route.node,sVertex,route.flags);
 	return true;
 }
 
@@ -1607,7 +1629,7 @@ void TerrainQuad::draw (void)
 					//----------------------------------------------------
 					// Draw the detail Texture
 					if (useWaterInterestTexture && (terrainDetailHandle != 0xffffffff) &&
-						!drawSplat(gVertex, vertices[0], vertices[1], vertices[2]))
+						!drawSplat(terrainDetailHandle, gVertex, vertices[0], vertices[1], vertices[2]))
 					{
 						gos_VERTEX sVertex[3];
 						memcpy(sVertex,gVertex,sizeof(gos_VERTEX)*3);
@@ -1732,7 +1754,7 @@ void TerrainQuad::draw (void)
 					//----------------------------------------------------
 					// Draw the detail Texture
 					if (useWaterInterestTexture && (terrainDetailHandle != 0xffffffff) &&
-						!drawSplat(gVertex, vertices[0], vertices[2], vertices[3]))
+						!drawSplat(terrainDetailHandle, gVertex, vertices[0], vertices[2], vertices[3]))
 					{
 						gos_VERTEX sVertex[3];
 						memcpy(sVertex,gVertex,sizeof(gos_VERTEX)*3);
@@ -1845,7 +1867,7 @@ void TerrainQuad::draw (void)
 					//----------------------------------------------------
 					// Draw the detail Texture
 					if (useWaterInterestTexture && (terrainDetailHandle != 0xffffffff) &&
-						!drawSplat(gVertex, vertices[0], vertices[1], vertices[3]))
+						!drawSplat(terrainDetailHandle, gVertex, vertices[0], vertices[1], vertices[3]))
 					{
 						gos_VERTEX sVertex[3];
 						memcpy(sVertex,gVertex,sizeof(gos_VERTEX)*3);
@@ -1966,7 +1988,7 @@ void TerrainQuad::draw (void)
 					//----------------------------------------------------
 					// Draw the detail Texture
 					if (useWaterInterestTexture && (terrainDetailHandle != 0xffffffff) &&
-						!drawSplat(gVertex, vertices[1], vertices[2], vertices[3]))
+						!drawSplat(terrainDetailHandle, gVertex, vertices[1], vertices[2], vertices[3]))
 					{
 						gos_VERTEX sVertex[3];
 						memcpy(sVertex,gVertex,sizeof(gos_VERTEX)*3);
