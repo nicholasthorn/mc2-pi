@@ -30,7 +30,7 @@ Read from `../mc2-vulkan-remastered` at `043494543`; option names and ranges fro
 | Ground AO | `GroundAo` bool, on | CPU, once per mission, one texel per 128 wu vertex: 8 directions, horizon up to 16 cells; ambient only. Terrain shape only. |
 | Sun shadows | (no player key; `ShadowQuality`) | GPU bake to a 1-2 wu mask of the terrain: props, buildings and trees rasterised in light space, soft edges (sun 1.5 deg), terrain self-shadow; dirty tiles re-baked when a building falls. Receivers floor at 0.4. |
 | Impact decals | `ImpactDecals` 0-2, 2 | Procedural scorch and crater art; per-class size and life (laser 4.5 wu, 50 s; missile 15-22 wu, 90 s; artillery 40-80 wu, 120 s); full for 70% of life then fades; 96 (level 1, no unit scars) or 256 (level 2); least life left is evicted. Variation from a hash, not the game's RNG. |
-| Shoreline | `ShorelineLook` 0-2, 1 | Per pixel water depth over its gradient as distance to shore; foam line, wet band on the land side, lagoon tint; level 2 is FFT waves. |
+| Shoreline | `ShorelineLook` 0-2, 1 | Per pixel water depth over its gradient as distance to shore; foam line, wet band on the land side, lagoon tint; level 2 is FFT waves (ours: foam bands, shading only). |
 | Sky | `SkyWeather` bool, off | Off is an HDRI sky (ambientCG `DaySkyHDRI063B`, CC0, in their repo), chosen by the mission's sky number; on adds atmosphere, volumetric cloud shadows and weather. |
 | Valley fog | `ValleyFog` 0-2, 2 | Full-screen pass, 6 or 10 samples, over a "fog floor" (the lowest ground within 1024 wu, smoothed). Only mc2_03 has it: thickness 220 wu, colour (0.86, 0.90, 0.98). |
 
@@ -177,6 +177,18 @@ time calls for it.
 
 ### 3. Shoreline (`ShorelineLook` 0-2)
 
+Built (PR 5): `shaders/include/shoreline.hglsl`, called from `gos_terrain`
+for the water and the land beside and under it, which draw with the ground
+term already; `ShorelineLook` and the time reach it in the ground term's
+spare uniform slots. It needs the bake, so `GroundAo` off leaves stock water.
+Two findings from building it: the stock water is nearly clear (AlphaShallow)
+down to the mission's `AlphaDepth`, so the shore a player sees is there, not
+at the water plane, and the bake now stores the depth below that edge; and on
+wide shallow flats the depth stays small far from the shore, so the foam goes
+by distance (the depth over its screen-space slope), not by depth. The ground
+term is now always sampled bilinear, whatever filter the draw sets for its
+own texture (a smooth field read at the draw's filter could come out stepped).
+
 From the ground term's A channel (signed depth), in `gos_terrain` for water and land:
 
 - **0 Current:** stock water, nothing added.
@@ -295,8 +307,8 @@ GLES defaults stay off until a person measures them on the Quest and the Pi
    re-bake rectangle.
 3. **Sky dome** (built, PR 3).
 4. **Valley fog** (built, PR 4): redesigned on the CPU fog paths (item 5).
-5. **Impact decals and shoreline**: the decal ring (pool logic unit-tested)
-   and the foam terms.
+5. **Shoreline** (built, PR 5): the foam terms, in the terrain shader.
+6. **Impact decals**: the decal ring (pool logic unit-tested).
 
 Each PR: `check.sh` on both renderers, before and after screenshots with
 `-bench` under llvmpipe on desktop GL and GLES, `/simplify` and `/code-review

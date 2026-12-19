@@ -357,7 +357,10 @@ void bake(std::string_view missionName)
     b->scratch = b->raw;
     gb::tentBlur(b->raw, b->cover, b->scratch, kBlurRadius, gb::Rect{0, 0, b->side, b->side});
 
-    const float water = Terrain::waterElevation;
+    // the depth below the water line a player sees: the stock water is
+    // nearly clear (AlphaShallow) down to the mission's AlphaDepth
+    // (TerrainQuad::drawWater), so the shoreline is drawn from there
+    const float water = Terrain::waterElevation - MapData::alphaDepth;
     b->texels.resize(static_cast<size_t>(b->side) * static_cast<size_t>(b->side));
     for (int r = 0; r < b->side; r++)
         for (int c = 0; c < b->side; c++) {
