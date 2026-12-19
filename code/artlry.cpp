@@ -64,6 +64,7 @@
 #include"multplyr.h"
 #endif
 #include "math/mc2_xform.h"
+#include "impactdecals.h"
 
 //---------------------------------------------------------------------------
 
@@ -1095,6 +1096,8 @@ long Artillery::update (void)
 			}
 		}
   	
+		// the strike's blast mark (render only, code/impactdecals.h)
+		impactdecals::blast(position);
 		setFlag(OBJECT_FLAG_BOOM, true);
 		setFlag(OBJECT_FLAG_TANGIBLE, true);
 	}

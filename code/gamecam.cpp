@@ -45,6 +45,7 @@
 #include "groundbake.h"
 #include "skydome.h"
 #include "valleyfog.h"
+#include "impactdecals.h"
 
 //---------------------------------------------------------------------------
 CameraPtr eye = NULL;
@@ -166,7 +167,10 @@ void GameCamera::render (void)
 		BenchStage("world_terrain",land->render());								//render the Terrain
 
 		if (Environment.Renderer != 3)
+		{
 			BenchStage("world_craters",craterManager->render());					//render the craters and footprints
+			impactdecals::render();
+		}
 		
 		BenchStage("world_objects",ObjectManager->render(true, true, true));	//render all other objects
 

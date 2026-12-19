@@ -74,6 +74,11 @@ struct GameObjectManager
 		float damage, float radius);
 };
 
+// the impact decal hook (render only, code/impactdecals.h): nothing to draw here
+namespace impactdecals {
+void explosion(const glm::vec3&, float) {}
+}
+
 #include "create_explosion.inc"
 
 } // namespace

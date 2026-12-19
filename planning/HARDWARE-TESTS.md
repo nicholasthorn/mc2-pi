@@ -1108,6 +1108,22 @@ Run under Xvfb on Linux only: a clean end, `kill -9` and `kill -SEGV`.
       pixels, no new fetch); the foam matches between the eyes.
 - [ ] Pi 4, `ShorelineLook` 1: frame time before and after.
 
+## Impact decals (`future-features/GRAPHICS-TERRAIN.md`, PR 6)
+
+- [ ] Desktop, a fight on open ground, `ImpactDecals` 2: a dark mark where
+      each missed shot lands (thin streaks for lasers, small pocks for
+      autocannons, round burns for PPCs, bigger scorches for missiles), a
+      wide blast mark where a unit dies or artillery lands, a brief orange
+      glow while fresh; marks follow slopes, fade after one to two minutes,
+      and freeze while paused. Nothing on water.
+- [ ] Desktop: level 1 keeps fewer marks in a long fight; level 0 shows the
+      stock craters only.
+- [ ] Quest 2, `ImpactDecals` 2 (off on GLES by default): frame time before
+      and after in a long fight (up to 256 marks, cut 3 x 3 above 20 wu and 5 x 5 above 60 wu,
+      in the crater pass); the marks match between the eyes and do not
+      flicker against the ground.
+- [ ] Pi 4, `ImpactDecals` 1: frame time before and after in a fight.
+
 ## Stall dump (`future-features/STALL-DUMP.md`)
 
 Run under Xvfb on Linux only (GL and GLES): `MC2_STALL_TEST` stalling the

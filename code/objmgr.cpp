@@ -107,6 +107,7 @@
 #include"groundbake.h"
 #include<algorithm>
 #include<vector>
+#include "impactdecals.h"
 
 // Objects a mission script keeps out of the world render (a staged
 // cutscene shot hides a map's own marker); cleared with the object
@@ -2832,6 +2833,8 @@ CarnagePtr GameObjectManager::createExplosion (long effectId,
 			explosion->setExplDmg(damage);
 			explosion->setExists(true);
 			explosion->setOwner(owner);
+			// a scorch where it blew (render only, code/impactdecals.h)
+			impactdecals::explosion(position, radius);
 			return(explosion);
 		}
 		else

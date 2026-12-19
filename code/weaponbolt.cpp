@@ -49,6 +49,7 @@
 #include "draw_blend.h"
 #include "draw_replay.h"
 #include <string_view>
+#include "impactdecals.h"
 
 //---------------------------------------------------------------------------
 // ProceduralBeams (render_options.h): the stock laser sprites (fx_laser01 to
@@ -891,7 +892,10 @@ long WeaponBolt::update (void)
 						randomCrater = 1;
 						
 					if (missEffect)		//We missed and hit land.  Otherwise, we hit water, do NOT add crater
+					{
 						craterManager->addCrater(CRATER_1+randomCrater,*targetPosition,RandomNumber(180));
+						impactdecals::shot(*targetPosition, weaponShot.masterId, ((WeaponBoltTypePtr)getObjectType())->isBeam, weaponShot.damage);	// render only
+					}
 		
 					//if (MasterComponentList[weaponShot.masterId].getWeaponAmmoType() != WEAPON_AMMO_NONE)	
 					// energy weapons don't set off mines
@@ -1160,7 +1164,10 @@ long WeaponBolt::update (void)
 						randomCrater = 1;
 						
  					if (missEffect)
+					{
 						craterManager->addCrater(CRATER_1+randomCrater,*targetPosition,RandomNumber(180));
+						impactdecals::shot(*targetPosition, weaponShot.masterId, ((WeaponBoltTypePtr)getObjectType())->isBeam, weaponShot.damage);	// render only
+					}
 		
 					//if (MasterComponentList[weaponShot.masterId].getWeaponAmmoType() != WEAPON_AMMO_NONE)	
 					// energy weapons don't set off mines
