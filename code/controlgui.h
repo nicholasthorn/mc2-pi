@@ -298,9 +298,13 @@ class ControlGui
 
 		void	setChatText( const char* playerName, const char* message, unsigned long backgroundColor, 
 			unsigned long textColor );
-		// a line saying which force group was chosen: replaces the last line
-		// when that was one too, so stepping through groups adds one line
+		// a line saying which force group was chosen, or the game speed:
+		// replaces the last line when that was one too, so stepping through
+		// groups or speeds adds one line
 		void	setForceGroupText( const char* message );
+		// game speed from the speed button or keys (SIM-TICK.md step 2),
+		// with a line saying it; in multiplayer, a line that it stays at 1x
+		void	setGameSpeed( float speed );
 		void	toggleChat( bool setTeamOnly );
 		void eatChatKey();
 		void	cancelInfo();
@@ -355,6 +359,15 @@ class ControlGui
 		int					formationKind;
 		void				initFormationButtons( FitIniFile& buttonFile, bool mc2xHud );
 		void				updateFormationButtons( bool bShow, float mouseX, float mouseY );
+		// game speed's button (SIM-TICK.md step 2): the minelayer's square
+		// while no unit's own button is there, on the empty frame below the
+		// minelayer's in the stock art (not in the 640 layout's)
+		ControlButton		speedButton;
+		ButtonData			speedButtonData;
+		bool				speedButtonArt;
+		void				initSpeedButton();
+		void				updateSpeedButton( bool bSquareFree, float mouseX, float mouseY );
+		void				renderSpeedButton();
 		// wolfman-MC2X's own support units (mc2xsupport.h): its layout's
 		// [Vehicle7] to [Vehicle20] over two support tabs, and the second tab
 		// (Button49); NULL with other layouts

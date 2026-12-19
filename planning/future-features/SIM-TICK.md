@@ -1,7 +1,8 @@
 # A fixed 30 Hz simulation tick, and game speed
 
-Status: step 1 built (PR #313, 2026-12-18); steps 2 and 3
-to do. Its one question is decided (end). Item 15 of `REMASTER-ALIGNMENT.md`:
+Status: step 1 landed (PR #313, 2026-12-18); steps 2 and 3 (3a, 3b, 3c)
+built (PR #318, one PR by the user's decision); 3c is unchecked on the
+headset (`HARDWARE-TESTS.md`). Its one question is decided (end). Item 15 of `REMASTER-ALIGNMENT.md`:
 "Fixed 30 Hz simulation tick with 0.25x to 4x speed. We already have a fixed
 step for `-bench`, the VR path worker and multiplayer's game step; all three
 must keep working on it."
@@ -128,6 +129,26 @@ before it may have been the load.
 
 ### Step 2: game speed
 
+*Built (PR #318).* As below, with these choices. In flat play the tick
+runs at any speed but 1x (the user's decision, 2026-12-18): 1x keeps the
+single pass exactly, and until step 3 units at 0.5x and 0.25x move in visible
+steps. Moving between the single pass and the tick, mid-mission, resets the
+clock's bank (at most a tick from the frame that switched); this also covers
+a headset session lost and back, step 1's open review point. The button is a
+`ControlButton` on the stock art's empty frame below the minelayer's (rows
+800 wide and up; the 640 layout's art has none, so it has no button), in the
+minelayer's square whenever no minelayer, salvage, repair or tower unit is
+selected and MC2X's Formation button is not there; its label is the speed.
+Click: faster, round from 4x to 0.5x (the remaster's cycle); right-click or
+Shift and click: slower. The keys are `]` faster and `[` slower, over the
+whole range, stopping at the ends (`code/game_speed.h`, tested); hotkeys
+43261 and 43262 after the alpha strike key. A change says "Game speed 2x" in
+the message lines (as a group key's line, it replaces the last such line);
+in multiplayer the button is greyed and a click or key says it stays at 1x.
+`[SIM-SPEED]` log lines record each change. The ABL timers follow the same
+rule as the update: in `DoGameLogic` in flat play at 1x, once a tick
+otherwise.
+
 - 0.25x, 0.5x, 1x, 2x and 4x, seeded from `MC2_SIM_SPEED` as in the remaster;
   not saved in `options.cfg` (each mission starts at 1x).
 - A button in the mission control bar cycles 0.5x to 4x, as the remaster's;
@@ -141,6 +162,99 @@ before it may have been the load.
   speed.
 
 ### Step 3: drawing between ticks, and VR
+
+**Found building step 2 (2026-12-18): a frame with no tick draws no
+objects.** The frame part clears the texture manager's reservations
+(`clearArrays`), and only the objects' game update counts them again
+(`addTriangle` while transforming); on the CPU draw path (flat play) the
+objects' screen vertices are also made there, and the TGL pools are reset
+after each render. So a frame that runs no tick shows the terrain and the
+bars, and no units, buildings, trees or shots (screenshot, 0.5x). On a
+60 Hz screen that is most frames below 1x, and on a 144 Hz screen some at
+2x and 4x. In VR a game step always banks a tick (it comes at 30 Hz of wall
+clock), except under `-bench`, whose fixed step can bank none on a step:
+unchecked whether VR's GPU mesh path loses its meshes there too
+(`rsManager` is reset by `clearArrays`). The user's decision: step 2 does not
+merge alone; it ships with the redraw below.
+
+**Why not draw such a frame as a paused one** (`updateAppearancesOnly`):
+the appearance update is part of the game. A mech's speed comes from its
+gesture and frame; gesture transitions, `oncePerFrame`, jump velocity,
+weapon node recycling and a destroyed mech's dice all live in
+`Mech3DAppearance::update`, and even a call with `frameLength` 0 can move a
+pending transition. Node matrices, which the game reads for weapon, hit and
+line-of-sight positions, are cached per `turn`. `recalcBounds` swaps the LOD
+and moves `inView`, which withdrawal and the node getters read. Weapon bolts
+count their triangles in their own update.
+
+Built in three parts, each leaving every path working:
+
+- **3a, the redraw at the tick pose (with step 2, one PR).** *Built.* Each
+  tick records what its object update drew, in order
+  (`mclib/draw_replay_log.h`, tested; the engine side at the top of
+  `msl.cpp`): every outermost shape transform
+  (`TG_MultiShape::TransformMultiShape`) with the lighting it ran under (the
+  light list, lights 0 and 1, the haze factor), and every texture manager
+  count made outside one (weapon bolts, icons, craters). A frame with no
+  tick replays it from its own camera, after the frame part, and moves the
+  select boxes and bars with the camera (`Appearance::followCamera`). No
+  `update`, effects, dice, LOD or `inView` run; node matrices are kept per
+  `turn`, so the game reads the same pose. A shape that is destroyed leaves
+  the record. Checked: frames 300 (tick) and 301 (no tick) at 0.5x draw the
+  same units, trees and buildings; mc2_03's `-deterministic` hashes at 0.25x
+  (the replay on 3 frames of 4) and 2x are step 2's.
+- **3b, drawing between ticks.** *Built.* Every shape is drawn at its place
+  and heading blended between the last two ticks by the clock's alpha
+  (`mclib/draw_blend.h`, tested: the shorter way round, and a step over 64
+  units, a jump, is not slid), on tick frames and replayed ones alike, and
+  the game's pose untouched: node matrices are cached per `turn` with the shape's world
+  place in them (`msl.cpp`), so the blend is a render-only offset, the
+  blended place times the inverse of the tick's, applied to a drawn copy of
+  each node's matrix that the GPU path (`TG_Shape::Render`) and shadows use
+  too; a mod's model drawn in a shape's place takes the shape's blend. The torso and the
+  animation frame step at the tick; bars and select boxes stay at the
+  tick's place (up to a tick ahead of the unit). Flat play is on the tick at
+  every speed now (the user's decision, "Decided" below): the single pass,
+  `Mission::simTickOn` and `gos_SimTickOn` are gone, and the ABL timers no
+  longer count while the options screen holds the mission. Checked: the five
+  missions' `-deterministic` hashes are step 1's; a cut that holds the action
+  runs at 1x, as its clock is timed against voices in real time; plain flat runs at 1x and
+  the UI walks pass, and the multiplayer battle passes; whether it looks
+  smooth needs a display (`HARDWARE-TESTS.md`).
+  Known gaps after 3b (the branch review, 2026-12-18), for later:
+  - weapon bolts, effects, bars and select boxes stay at the tick, up to a
+    tick ahead of the drawn unit; a select box is moved by the projection of
+    the object's position, which can differ from the point its appearance
+    projected (a building drawn at an offset);
+  - a shape made new on the tick (an LOD switch) has no earlier pose, so its
+    unit is drawn at the tick for that tick;
+  - the haze replayed is the tick's, not this frame's camera's;
+  - objects in terrain blocks that a frame with no tick brings into view
+    wait for the next tick;
+  - a frame that defers ticks (the catch-up budget) draws at alpha 1;
+  - a speed off the steps (`MC2_SIM_SPEED=3`) steps differently on the
+    button and on the keys.
+- **3c, VR every frame.** *Built.* `DoGameLogic` runs every headset frame,
+  as on a flat screen: the frame part every frame, the ticks inside, and the
+  frames between ticks draw the units between them (3a, 3b).
+  `MC2_XR_LOGIC_HZ` and `gos_xr::logicStep` are gone; the path worker's
+  default is VR (`gos_xr::active`). A frame that comes while the worker is
+  still on the last tick's paths skips the game, as frames between steps
+  did, and draws the last frame's lists from the new head pose:
+  `DoGameLogic` waits for the worker first, so without the skip the next
+  frame would hold for it. A fixed step (`-bench`, `-deterministic`) never
+  skips: it waits, so a run plays the same ticks whatever the worker's timing.
+  The interface panel is due at most once a tick's
+  time (1/30 s) whatever the game speed (at 4x a tick runs on nearly every
+  headset frame), so its cost stays as it was.
+  The interface timers that add `frameLength` while drawing now see the
+  frame's length. To measure on the headset: the frame rate against step
+  2's bench (every frame now transforms the units the replay draws), a
+  click and a held key, the speed button by ray.
+
+What 3b leaves for later: animation frames step at the tick (the engine
+samples whole frames, `msl.cpp`), effects and the camera's follow target
+move at the tick.
 
 - Draw units between ticks with the remaster's alpha, so a 60 Hz or 144 Hz
   screen looks as smooth as today when the sim runs at 30 Hz.

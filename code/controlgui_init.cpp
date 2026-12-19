@@ -550,6 +550,7 @@ void ControlGui::swapResolutions( int resolutionX, int resolutionY )
 	}
 	
 	initFormationButtons( buttonFile, mc2xHud );
+	initSpeedButton();
 	initMC2XSupport( buttonFile, mc2xHud );
 	initMC2XCommands( buttonFile, mc2xHud );
 

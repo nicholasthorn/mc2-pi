@@ -479,6 +479,7 @@ class GameObjectManager {
 		void update (bool terrain, bool movers, bool other);
 		void updateAppearancesOnly( bool terrain, bool mover, bool other);
 		void updateDrawnAppearances (void);		// VR: terrain objects drawn but not seen by the game camera
+		void appearancesFollowCamera (void);	// a frame with no tick: select boxes and bars follow the camera
 
 		GameObjectPtr get (GameObjectHandle handle);
 
