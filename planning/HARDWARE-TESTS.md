@@ -1207,6 +1207,10 @@ mc2_01 about 3x (Low) and 4x (High) the stock detail texture's frame time.
       against Stock, `-bench` frame times. If Low fits the frame budget,
       make it the GLES default (`render_options` `leanDefaults()`).
 - [ ] Pi 4/400, GLES, mc2_01: the same three with `scripts/bench.sh`.
+- [ ] Quest 2, tabletop view, Ground detail High: "Ground detail reach"
+      Near, Far and Farthest. The relief reaches across the table at
+      Farthest without shimmer or crawling as the head moves; if it does
+      shimmer, Far is the setting to recommend.
 - [ ] Desktop, a display: High, a low camera at dawn or dusk: the relief
       near the camera is lit from the sun's side, and the ground shows no
       grid or seams in the hex-tiled detail.
