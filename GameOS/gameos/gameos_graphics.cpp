@@ -135,7 +135,9 @@ public:
 		delete vdecl;
 	}
 
-	void apply() {
+	// instanced: the attributes advance once a copy, read from base bytes into
+	// the bound buffer (GLES 3.1 has no base instance)
+	void apply(uint32_t base = 0, bool instanced = false) {
 
 		for (uint32_t i = 0; i < count_; ++i) {
 
@@ -144,14 +146,18 @@ public:
 			GLuint type = getGLVertexAttribType(rec->type);
 
 			glEnableVertexAttribArray(rec->index);
-			glVertexAttribPointer(rec->index, rec->num_components, type, rec->normalized ? GL_TRUE : GL_FALSE, rec->stride, BUFFER_OFFSET(rec->offset));
+			glVertexAttribPointer(rec->index, rec->num_components, type, rec->normalized ? GL_TRUE : GL_FALSE, rec->stride, BUFFER_OFFSET(base + rec->offset));
+			if (instanced)
+				glVertexAttribDivisor(rec->index, 1);
 		}
 	}
 
-	void end() {
+	void end(bool instanced = false) {
 
 		for (uint32_t i = 0; i < count_; ++i) {
 			gosVERTEX_FORMAT_RECORD* rec = vf_ + i;
+			if (instanced)
+				glVertexAttribDivisor(rec->index, 0);
 			glDisableVertexAttribArray(rec->index);
 		}
 	}
@@ -539,6 +545,8 @@ class gosMesh {
 		static void drawIndexed(HGOSBUFFER ib, HGOSBUFFER vb, HGOSVERTEXDECLARATION vdecl, gosRenderMaterial* material);
 		static void drawIndexed(HGOSBUFFER ib, HGOSBUFFER vb, HGOSVERTEXDECLARATION vdecl);
 		static void drawBatched(HGOSBUFFER ib, HGOSBUFFER vb, HGOSVERTEXDECLARATION vdecl);
+		static void drawInstanced(HGOSBUFFER ib, HGOSBUFFER vb, HGOSVERTEXDECLARATION vdecl,
+				HGOSBUFFER instances, HGOSVERTEXDECLARATION idecl, uint32_t instance_base, uint32_t instance_count);
 		static void endBatch();
 
 		static const std::string s_tex1;
@@ -844,6 +852,38 @@ void gosMesh::drawBatched(HGOSBUFFER ib, HGOSBUFFER vb, HGOSVERTEXDECLARATION vd
 	GLenum pt = GL_TRIANGLES;
 	countDraw(pt, ib->count_);
 	glDrawElements(pt, ib->count_, index_size == 2 ? GL_UNSIGNED_SHORT : GL_UNSIGNED_INT, NULL);
+}
+
+void gosMesh::drawInstanced(HGOSBUFFER ib, HGOSBUFFER vb, HGOSVERTEXDECLARATION vdecl,
+		HGOSBUFFER instances, HGOSVERTEXDECLARATION idecl, uint32_t instance_base, uint32_t instance_count)
+{
+	int index_size = ib->element_size_;
+	gosASSERT(index_size == 2 || index_size == 4);
+
+	if (ib->count_ == 0 || instance_count == 0)
+		return;
+
+	// binds its own buffers: what a batched draw left bound is not reused
+	if (s_batch_vdecl)
+		s_batch_vdecl->end();
+	s_batch_vdecl = nullptr;
+	s_batch_vb = nullptr;
+
+	if (ib != s_batch_ib) {
+		glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ib->buffer_);
+		s_batch_ib = ib;
+	}
+	glBindBuffer(GL_ARRAY_BUFFER, vb->buffer_);
+	vdecl->apply();
+	glBindBuffer(GL_ARRAY_BUFFER, instances->buffer_);
+	idecl->apply(instance_base, true);
+
+	GLenum pt = GL_TRIANGLES;
+	countDraw(pt, ib->count_ * instance_count);
+	glDrawElementsInstanced(pt, ib->count_, index_size == 2 ? GL_UNSIGNED_SHORT : GL_UNSIGNED_INT, NULL, (GLsizei)instance_count);
+
+	idecl->end(true);
+	vdecl->end();
 }
 
 void gosMesh::endBatch()
@@ -1358,6 +1398,7 @@ class gosRenderer {
             terrain_splat_material_ = NULL;
             terrain_ground_material_ = terrain_ground_alpha_material_ = NULL;
             beam_material_ = NULL;
+            ground_cover_material_ = NULL;
             num_draw_calls_ = num_draw_calls_to_draw_ = 0;
             break_on_draw_call_ = false;
             break_draw_call_num_ = 0;
@@ -1590,6 +1631,8 @@ class gosRenderer {
 		void drawIndexedTris(HGOSBUFFER ib, HGOSBUFFER vb, HGOSVERTEXDECLARATION vdecl, const float* mvp);
 		void drawIndexedTris(HGOSBUFFER ib, HGOSBUFFER vb, HGOSVERTEXDECLARATION vdecl);
 		void drawBatched(HGOSBUFFER ib, HGOSBUFFER vb, HGOSVERTEXDECLARATION vdecl);
+		void drawInstanced(HGOSBUFFER ib, HGOSBUFFER vb, HGOSVERTEXDECLARATION vdecl,
+				HGOSBUFFER instances, HGOSVERTEXDECLARATION idecl, uint32_t instance_base, uint32_t instance_count);
         void drawText(const char* text);
 
         void beginFrame();
@@ -1769,6 +1812,7 @@ class gosRenderer {
         gosRenderMaterial* terrain_ground_material_;   // gos_terrain, the ground term
         gosRenderMaterial* terrain_ground_alpha_material_;   // its ALPHA_TEST variant
         gosRenderMaterial* beam_material_;
+        gosRenderMaterial* ground_cover_material_;	// init()'s slot; groundcover.cpp finds it by name
         //
         uint32_t num_draw_calls_;
         uint32_t num_draw_calls_to_draw_;
@@ -1812,8 +1856,8 @@ void gosRenderer::init() {
     gosASSERT(text_);
 
 
-    const char* shader_list[] = {"gos_vertex", "gos_tex_vertex", "gos_text", "gos_vertex_lighted", "gos_tex_vertex_lighted", "gos_YCbCr", "gos_terrain_splat", "gos_terrain", "gos_beam"};
-    gosRenderMaterial** shader_ptr_list[] = { &basic_material_, &basic_tex_material_, &text_material_, &basic_lighted_material_, &basic_tex_lighted_material_, &YCbCr_material_, &terrain_splat_material_, &terrain_ground_material_, &beam_material_};
+    const char* shader_list[] = {"gos_vertex", "gos_tex_vertex", "gos_text", "gos_vertex_lighted", "gos_tex_vertex_lighted", "gos_YCbCr", "gos_terrain_splat", "gos_terrain", "gos_beam", "gos_ground_cover"};
+    gosRenderMaterial** shader_ptr_list[] = { &basic_material_, &basic_tex_material_, &text_material_, &basic_lighted_material_, &basic_tex_lighted_material_, &YCbCr_material_, &terrain_splat_material_, &terrain_ground_material_, &beam_material_, &ground_cover_material_};
 
     static_assert(COUNTOF(shader_list) == COUNTOF(shader_ptr_list), "Arrays myst have same size");
     uint32_t combinations[] = {0, SHADER_FLAG_INDEX_TO_MASK(gosGLOBAL_SHADER_FLAGS::ALPHA_TEST)};
@@ -2491,6 +2535,19 @@ void gosRenderer::drawIndexedTris(HGOSBUFFER ib, HGOSBUFFER vb, HGOSVERTEXDECLAR
 	//mat->getShader()->setMat4("projection_", projection_);
 
 	gosMesh::drawIndexed(ib, vb, vdecl);
+
+    afterDrawCall();
+}
+
+void gosRenderer::drawInstanced(HGOSBUFFER ib, HGOSBUFFER vb, HGOSVERTEXDECLARATION vdecl,
+		HGOSBUFFER instances, HGOSVERTEXDECLARATION idecl, uint32_t instance_base, uint32_t instance_count)
+{
+    gosASSERT(ib && vb && vdecl && instances && idecl);
+    gosASSERT((ib->count_ % 3) == 0);
+
+    if(beforeDrawCall()) return;
+
+    gosMesh::drawInstanced(ib, vb, vdecl, instances, idecl, instance_base, instance_count);
 
     afterDrawCall();
 }
@@ -3351,6 +3408,13 @@ void __stdcall gos_RenderIndexedArrayBatched(HGOSBUFFER ib, HGOSBUFFER vb, HGOSV
 {
     gosASSERT(g_gos_renderer);
     g_gos_renderer->drawBatched(ib, vb, vdecl);
+}
+
+void __stdcall gos_RenderIndexedArrayInstanced(HGOSBUFFER ib, HGOSBUFFER vb, HGOSVERTEXDECLARATION vdecl,
+		HGOSBUFFER instances, HGOSVERTEXDECLARATION idecl, uint32_t instance_base, uint32_t instance_count)
+{
+    gosASSERT(g_gos_renderer);
+    g_gos_renderer->drawInstanced(ib, vb, vdecl, instances, idecl, instance_base, instance_count);
 }
 
 void __stdcall gos_EndIndexedArrayBatch()

@@ -33,6 +33,7 @@
 #include<string.h>
 #include<string>
 #include<string_view>
+#include<span>
 #include<gameos.hpp>
 #include"draw_replay.h"
 //----------------------------------------------------------------------
@@ -291,6 +292,7 @@ class gos_VERTEXManager : public gos_RenderShapeManager<gos_VERTEX>
 };
 
 struct TG_HWLightsData;
+struct _TG_Light;	// TG_Light (tgl.h)
 
 struct TG_HWSceneData {
     float fog_start;
@@ -1118,6 +1120,8 @@ class MC_TextureManager
 };
 
 void GatherLightsParameters(TG_HWLightsData* lights);
+// the same from a list of lights other than the shapes' current one
+void GatherLightsParameters(TG_HWLightsData* lights, std::span<_TG_Light* const> listOfLights);
 
 //----------------------------------------------------------------------
 extern MC_TextureManager *mcTextureManager;

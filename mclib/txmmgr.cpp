@@ -56,6 +56,7 @@
 #include "render_heuristics.h"
 #include "vr_edge_fade.h"
 #include "terrain.h"
+#include "groundcover.h"
 #include "ground_term.h"
 #include "gos_ground_term.h"
 #include "valleyfog.h"
@@ -943,6 +944,11 @@ public:
 
 void GatherLightsParameters(TG_HWLightsData* lights)
 {
+	GatherLightsParameters(lights, std::span<TG_Light* const>(TG_Shape::s_listOfLights, TG_Shape::s_numLights));
+}
+
+void GatherLightsParameters(TG_HWLightsData* lights, std::span<TG_Light* const> listOfLights)
+{
 	gosASSERT(lights);
 
 	// from nothing: what was gathered last must not stay in a slot now off, and
@@ -951,10 +957,7 @@ void GatherLightsParameters(TG_HWLightsData* lights)
 
 	uint32_t num_lights = 0;
 
-	const TG_LightPtr* listOfLights = TG_Shape::s_listOfLights;
-	const DWORD numLights = TG_Shape::s_numLights;
-
-	for (uint32_t iLight = 0; iLight < numLights; iLight++)
+	for (size_t iLight = 0; iLight < listOfLights.size(); iLight++)
 	{
 		if ((listOfLights[iLight] != NULL) && (listOfLights[iLight]->active))
 		{
@@ -1430,6 +1433,9 @@ void MC_TextureManager::renderLists (void)
     groundTermFor(false, 0);
 
 	renderTerrainSplat();
+
+	// stones, tufts and bushes on the ground just drawn (GROUND-DETAIL.md)
+	ground_cover::render();
 
 
 	//<< sebi: added this section to draw objects which do not have terrain underlayer (those are added in quad.cpp, see (*) there )

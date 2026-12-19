@@ -43,6 +43,21 @@ TEST_CASE("the remaster's keys and ranges") {
     CHECK(ro::find("NoSuchKey") == nullptr);
 }
 
+TEST_CASE("ground cover: off, low or high; high on the desktop, low on the Pi and the Quest") {
+    const ro::Def* cover = ro::find("GroundCover");
+    REQUIRE(cover);
+    CHECK(cover->built);
+    CHECK(cover->kind() == ro::Kind::Choice);
+    CHECK(cover->choices.size() == 3);
+    CHECK(ro::Options{}.groundCover == 2);
+    CHECK(ro::leanDefaults().groundCover == 1);
+    ro::Options o;
+    ro::set(o, *cover, 7.0);
+    CHECK(o.groundCover == 2);
+    ro::set(o, *cover, -1.0);
+    CHECK(o.groundCover == 0);
+}
+
 TEST_CASE("desktop defaults are the remaster's; lean ones keep the hardware cost down") {
     const ro::Options desktop;
     CHECK(desktop.texAnisoTerrain == 4);

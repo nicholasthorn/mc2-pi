@@ -2549,6 +2549,11 @@ void __stdcall gos_RenderIndexedArray(HGOSBUFFER ib, HGOSBUFFER vb, HGOSVERTEXDE
 // draws by repeating the first steps.
 void __stdcall gos_ApplyRenderStates();
 void __stdcall gos_RenderIndexedArrayBatched(HGOSBUFFER ib, HGOSBUFFER vb, HGOSVERTEXDECLARATION vdecl);
+// In such a batch: instance_count copies of the mesh, each with the attributes
+// of idecl read from instances at instance_base bytes on, one record per copy
+// (glVertexAttribDivisor 1). A batched draw after it binds its buffers again.
+void __stdcall gos_RenderIndexedArrayInstanced(HGOSBUFFER ib, HGOSBUFFER vb, HGOSVERTEXDECLARATION vdecl,
+		HGOSBUFFER instances, HGOSVERTEXDECLARATION idecl, uint32_t instance_base, uint32_t instance_count);
 void __stdcall gos_EndIndexedArrayBatch();
 
 
