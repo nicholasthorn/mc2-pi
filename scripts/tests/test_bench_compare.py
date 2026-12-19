@@ -66,3 +66,43 @@ class Compare(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("all/cpu", result.stdout)
         self.assertIn("all/gl", result.stdout)
+
+    def test_changed_settings_and_counts(self):
+        self.rows(self.a, [10, 10])
+        self.rows(self.b, [15, 15])
+        data = self.b.read_text()
+        self.b.write_text(data.replace(",cfg,", ",high,"))
+        result = self.compare()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("options_cfg", result.stderr)
+        self.assertNotIn("slower", result.stdout)
+        self.b.write_text(data.replace(",600,", ",500,"))
+        self.assertIn("frame counts", self.compare().stderr)
+
+    def test_equal_to_spread_is_noise(self):
+        self.rows(self.a, [10.1, 10.2, 10.2])
+        self.rows(self.b, [10.3, 10.3, 10.3])
+        self.assertNotIn("slower", self.compare().stdout)
+
+    def test_plot_retains_spike_and_checks_alignment(self):
+        import xml.etree.ElementTree as ET
+        chart = self.a.with_suffix(".svg")
+        a = self.a.with_suffix(".frames.csv")
+        b = self.b.with_suffix(".frames.csv")
+        data = "frame,total_ms,segment,state\n0,10,0,a\n1,90,0,b\n2,10,1,c\n"
+        a.write_text(data)
+        b.write_text(data.replace("90", "15"))
+        self.a, self.b = a, b
+        args = ("--plot", chart)
+        result = self.compare(*args)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        root = ET.parse(chart).getroot()
+        self.assertEqual(len(root.findall(".//{*}polyline")), 2)
+        self.assertIn("90.00", chart.read_text())
+        chart.unlink()
+        b.write_text(data.replace("2,10,1", "2,10,0"))
+        self.assertNotEqual(self.compare(*args).returncode, 0)
+        self.assertFalse(chart.exists())
+        b.write_text(data.replace("90", "inf"))
+        self.assertNotEqual(self.compare(*args).returncode, 0)
+        self.assertFalse(chart.exists())

@@ -48,7 +48,6 @@ enemies and the player lance. One orbit lasts 1,800 frames at 30 Hz.
 | 600-1199 | streets | Descend to the fight alongside the buildings |
 | 1200-1799 | barrage | Pull back as artillery lands every 25 frames |
 
-
 ## Format
 
 FIT, read with the engine's own parser. Distances are world units, angles

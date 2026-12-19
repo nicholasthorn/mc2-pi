@@ -25,3 +25,21 @@ between the two medians divided by A's median (n/a for zero). Flags require
 at least two runs each and a difference larger than both ranges. This is a
 noise heuristic, not a significance test. More draws or triangles describe
 workload changes. Look at frame times to judge their cost.
+
+## Inspecting frame spikes
+
+Choose two successful runs of the same workload from the logs directories.
+Supply their frame traces directly. For example, with one CPU run per directory:
+
+```sh
+python3 scripts/bench_compare.py ../a/logs/*_cpu_run1.frames.csv ../b/logs/*_cpu_run1.frames.csv --plot timing.svg
+```
+
+Open the SVG in a browser. The top panel is A, the bottom is B. Both use the
+same square-root scale and keep every frame, including loading spikes. Dashed
+lines show segment boundaries. Compare the same frame in each panel, then
+check the stage columns in the CSV to see where time went.
+
+Trace files lack the status and settings columns. Verify those in the summaries
+first. The plot rejects different lengths or segment sequences and warns if
+simulation checksums differ. Plotting uses only the Python standard library.
