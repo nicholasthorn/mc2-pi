@@ -1004,6 +1004,17 @@ the multiplayer battle. Nobody has seen the button or pressed the keys.
       smoothly, with no shake; a unit that jumps or dies is drawn right.
       On the Quest, the frame time against step 3c's APK (every node now
       blends each frame).
+- [ ] **Nothing flickers between ticks** in the headset, at 1x, with the
+      user's options of 2026-12-19 (all the graphics options on): trees
+      keep one brightness (fixed: a replayed transform now keeps the sun
+      off for a tree); an enemy mech of a type the player's lance also has
+      (sm_03 from the Strikers campaign: the Falcon Vultures, in the
+      opening cut's last shot and in battle) stays drawn (fixed: a replayed
+      transform now keeps the mech's own paint); the compass (backslash) is
+      steady, which no capture has shown yet. To catch a flicker in frames:
+      `MC2_XR_SHOT=1500 MC2_XR_SHOT_COUNT=24` in `mc2args.txt` saves both
+      eyes on 24 frames in a row, and `MC2_XR_SHOT_CUT=720,30` does it that
+      many eye frames into each cut.
 
 ## Crash bundle (`future-features/CRASH-BUNDLE.md`, item 19)
 

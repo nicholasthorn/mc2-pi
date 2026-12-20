@@ -84,12 +84,27 @@ extern int ObjectTextureSize;
 // A frame with no tick draws again what the last tick drew (draw_replay.h,
 // SIM-TICK.md step 3a). A shape transform is recorded with the lighting it
 // ran under: the light list, lights 0 and 1, which the actors set for each
-// object, and the haze factor, which recalcBounds sets.
+// object (a tree also switches the sun off, TreeAppearance::update), and the
+// haze factor, which recalcBounds sets. And with its textures: they are its
+// type's, shared by every instance, and a mech or vehicle puts its own paint
+// in them before it transforms (Mech3DAppearance::updateGeometry). A GPU mesh
+// counts its draw under the texture it transforms with and is drawn under its
+// own paint, so a replay with the last-drawn one's paint would leave every
+// other instance of the type nowhere to go (MC_TextureManager::addRenderShape).
 namespace
 {
+	struct ReplayTexture
+	{
+		DWORD handle;
+		bool alpha;
+	};
+
 	struct ReplayTransform
 	{
 		TG_MultiShape* shape = nullptr;
+		// this tick's slice of drawReplayTextures
+		DWORD firstTexture = 0;
+		DWORD numTextures = 0;
 		glm::vec3 pos{0.0f};
 		glm::quat rot = mc2::math::quatXYZW(0.0f, 0.0f, 0.0f, 1.0f);
 		TG_LightPtr* lights = nullptr;
@@ -97,6 +112,7 @@ namespace
 		float haze = 0.0f;
 		DWORD lightRGB[2] = {0, 0};
 		float lightIntensity[2] = {0.0f, 0.0f};
+		bool lightActive[2] = {true, true};
 	};
 
 	// Kept to the end of the process: the shapes of static arrays
@@ -112,6 +128,8 @@ namespace
 
 	NeverDestroyed<mc2::sim::DrawReplayLog<ReplayTransform>> drawReplayLogStore;
 	auto& drawReplayLog = drawReplayLogStore.value;
+	NeverDestroyed<std::vector<ReplayTexture>> drawReplayTexturesStore;
+	auto& drawReplayTextures = drawReplayTexturesStore.value;
 
 	// Drawing between ticks (draw_blend.h): each shape's pose on the tick
 	// before the last, and the alpha to draw at (below 0: no blend)
@@ -193,12 +211,18 @@ namespace
 		t.lights = TG_Shape::s_listOfLights;
 		t.numLights = TG_Shape::s_numLights;
 		t.haze = Camera::HazeFactor;
+		TG_TypeMultiShapePtr type = shape->GetMultiType();
+		t.firstTexture = static_cast<DWORD>(drawReplayTextures.size());
+		t.numTextures = static_cast<DWORD>(type->GetNumTextures());
+		for (DWORD j = 0; j < t.numTextures; j++)
+			drawReplayTextures.push_back({type->GetTextureHandle(j), type->GetTextureAlpha(j)});
 		for (DWORD i = 0; i < 2; i++)
 		{
 			if (TG_LightPtr light = replayLight({t.lights, t.lights ? t.numLights : 0}, i))
 			{
 				t.lightRGB[i] = light->GetaRGB();
 				t.lightIntensity[i] = light->intensity;
+				t.lightActive[i] = light->active;
 			}
 		}
 		drawReplayLog.noteTransform(t);
@@ -233,6 +257,7 @@ void mc2::sim::drawReplayBegin (long turn)
 	// the last tick's poses are what this one blends from
 	drawPrevPoses.swap(drawTickPoses);
 	drawTickPoses.clear();
+	drawReplayTextures.clear();
 	drawReplayLog.begin(turn);
 	drawReplaySync();
 }
@@ -247,6 +272,7 @@ void mc2::sim::drawReplayClear (void)
 {
 	drawPrevPoses.clear();
 	drawTickPoses.clear();
+	drawReplayTextures.clear();
 	drawReplayLog.clear();
 	drawReplaySync();
 }
@@ -288,6 +314,7 @@ bool mc2::sim::drawReplayRun (long turn)
 		TG_LightPtr light;
 		DWORD rgb;
 		float intensity;
+		bool active;
 	};
 	// kept between frames, so a replay allocates nothing
 	static std::vector<SavedLight> saved;
@@ -308,13 +335,21 @@ bool mc2::sim::drawReplayRun (long turn)
 				if (!light)
 					continue;
 				if (std::none_of(saved.begin(), saved.end(), [light](const SavedLight& s) { return s.light == light; }))
-					saved.push_back({light, light->GetaRGB(), light->intensity});
+					saved.push_back({light, light->GetaRGB(), light->intensity, light->active});
 				light->SetaRGB(t.lightRGB[i]);
 				light->intensity = t.lightIntensity[i];
+				light->active = t.lightActive[i];
 			}
 			TG_Shape::s_listOfLights = lights;
 			TG_Shape::s_numLights = numLights;
 			Camera::HazeFactor = t.haze;
+			TG_TypeMultiShapePtr type = t.shape->GetMultiType();
+			for (DWORD j = 0; j < t.numTextures; j++)
+			{
+				const ReplayTexture& texture = drawReplayTextures[t.firstTexture + j];
+				type->SetTextureHandle(j, texture.handle);
+				type->SetTextureAlpha(j, texture.alpha);
+			}
 			t.shape->TransformMultiShape(t.pos, t.rot);
 		},
 		[](uint32_t nodeId, uint32_t flags) { mcTextureManager->addTriangle(nodeId, flags); });
@@ -323,6 +358,7 @@ bool mc2::sim::drawReplayRun (long turn)
 	{
 		s.light->SetaRGB(s.rgb);
 		s.light->intensity = s.intensity;
+		s.light->active = s.active;
 	}
 	TG_Shape::s_listOfLights = frameLights;
 	TG_Shape::s_numLights = frameNumLights;
