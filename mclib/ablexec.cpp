@@ -421,6 +421,9 @@ void pushByte (char value) {
 
 	if (valuePtr >= stackLimit)
 		runtimeError(ABL_ERR_RUNTIME_STACK_OVERFLOW);
+	// Clear the whole item first: a Boolean or Char is also read back through
+	// .integer, which saw the previous item's upper bytes (remaster beda729f7).
+	valuePtr->address = nullptr;
 	valuePtr->byte = value;
 }
 
