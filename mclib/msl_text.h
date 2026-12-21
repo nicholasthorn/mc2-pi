@@ -1,7 +1,7 @@
 // mclib/msl_text.h
 //
-// Text helper for the ASE parser in msl.cpp. Pure logic, for the unit tests.
-// Back-ported from the remaster (a72da200f).
+// Text and animation helpers for msl.cpp. Pure logic, for the unit tests.
+// Back-ported from the remaster (a72da200f, 53878137a).
 
 #ifndef MSL_TEXT_H
 #define MSL_TEXT_H
@@ -29,6 +29,17 @@ inline void mslNextLineAfterFirstNewline(const char* rawData, char* result,
 	const std::size_t length = std::min(end ? static_cast<std::size_t>(end - start) : std::strlen(start), resultSize - 1);
 	std::memcpy(result, start, length);
 	result[length] = 0;
+}
+
+// Index into an animation track of numFrames frames for a frame number: valid
+// frames pass through, others clamp to the track's ends (0 for an empty track).
+inline long mslClampFrameIndex(long frame, unsigned long numFrames)
+{
+	if (numFrames == 0 || frame < 0)
+		return 0;
+	if (static_cast<unsigned long>(frame) >= numFrames)
+		return static_cast<long>(numFrames) - 1;
+	return frame;
 }
 
 #endif

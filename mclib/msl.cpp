@@ -1696,7 +1696,7 @@ long TG_MultiShape::TransformMultiShape (const glm::vec3 &pos, const glm::quat &
                         slerpQuat.w = 1.0f;
 
                         if (childChain[j]->currentAnimation->quat)
-                            slerpQuat = childChain[j]->currentAnimation->quat[fNum];
+                            slerpQuat = childChain[j]->currentAnimation->quat[mslClampFrameIndex(fNum, childChain[j]->currentAnimation->numFrames)];
 
                         //--------------------------------------
                         //First Apply Animation to this local piece of heirarchy.
@@ -1717,7 +1717,7 @@ long TG_MultiShape::TransformMultiShape (const glm::vec3 &pos, const glm::quat &
                         mc2::math::buildRotation(localShapeOrigin, totalRotation);
 
                         if (childChain[j]->currentAnimation->pos)
-                            mc2::math::buildTranslation(localShapeOrigin, childChain[j]->currentAnimation->pos[fNum]);		//SPECIAL.  ROOT HAS ITS OWN OFFSETS!
+                            mc2::math::buildTranslation(localShapeOrigin, childChain[j]->currentAnimation->pos[mslClampFrameIndex(fNum, childChain[j]->currentAnimation->numFrames)]);		//SPECIAL.  ROOT HAS ITS OWN OFFSETS!
                         else
                             mc2::math::buildTranslation(localShapeOrigin, childChain[j]->node->myType->GetNodeCenter());
 
@@ -1756,7 +1756,7 @@ long TG_MultiShape::TransformMultiShape (const glm::vec3 &pos, const glm::quat &
                         slerpQuat.w = 1.0f;
 
                         if (childChain[j]->currentAnimation->quat)
-                            slerpQuat = childChain[j]->currentAnimation->quat[fNum];
+                            slerpQuat = childChain[j]->currentAnimation->quat[mslClampFrameIndex(fNum, childChain[j]->currentAnimation->numFrames)];
 
                         //--------------------------------------
                         //First Apply Animation to this local piece of heirarchy.
@@ -1777,7 +1777,7 @@ long TG_MultiShape::TransformMultiShape (const glm::vec3 &pos, const glm::quat &
                         mc2::math::buildRotation(localShapeOrigin, totalRotation);
 
                         if (childChain[j]->currentAnimation->pos)
-                            mc2::math::buildTranslation(localShapeOrigin, childChain[j]->currentAnimation->pos[fNum]);
+                            mc2::math::buildTranslation(localShapeOrigin, childChain[j]->currentAnimation->pos[mslClampFrameIndex(fNum, childChain[j]->currentAnimation->numFrames)]);
                         else
                             mc2::math::buildTranslation(localShapeOrigin, childChain[j]->node->myType->GetRelativeNodeCenter());
 
