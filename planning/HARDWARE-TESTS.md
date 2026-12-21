@@ -1226,6 +1226,16 @@ mc2_01 about 3x (Low) and 4x (High) the stock detail texture's frame time.
       near the camera is lit from the sun's side, and the ground shows no
       grid or seams in the hex-tiled detail.
 
+## Replay between ticks (PR 343, `planning/log/2026-12-21-replay-check.md`)
+
+- [ ] Quest 2, a stock mission with a salvage drop: call in the salvage
+      dropship; it flies in and out without flashing.
+- [ ] Quest 2, `MC2_REPLAY_CHECK=1` in `mc2args.txt`, a few minutes of
+      mc2_01 and a battle: `mc2.log` has no `[REPLAYCHECK]` or `[REPLAY]`
+      line (the GPU mesh path, which smoke runs never draw with).
+- [ ] Quest 2, a building destroyed in view: its wreck may flash for one
+      tick (a known gap, in the PR); note whether it can be seen.
+
 ## Done
 
 Move items here with the date, the machine and the result.
