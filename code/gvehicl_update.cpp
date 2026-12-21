@@ -971,10 +971,13 @@ void GroundVehicle::Load (GroundVehicleData *data)
 
 	if (data->sensorOK)
 	{
+		// null when the sensor pool is used up
 		sensorSystem = SensorManager->newSensor();
-		sensorSystem->setOwner(this);
-		sensorSystem->setRange(MasterComponent::masterList[inventory[sensor].masterID].getSensorRange());
-		SensorManager->addTeamSensor(teamId, sensorSystem);
+		if (sensorSystem) {
+			sensorSystem->setOwner(this);
+			sensorSystem->setRange(MasterComponent::masterList[inventory[sensor].masterID].getSensorRange());
+			SensorManager->addTeamSensor(teamId, sensorSystem);
+		}
 	}
 }
 

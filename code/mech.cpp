@@ -1333,7 +1333,11 @@ float BattleMech::getStatusRating (void) {
 
 	//-------------------------------
 	// calculate Weapon effectiveness
-	float weaponEffect = (float)weaponEffectiveness / (float)maxWeaponEffectiveness;
+	// An unarmed chassis has maxWeaponEffectiveness 0, and 0/0 made the rating
+	// NaN; GroundVehicle::getStatusRating has the same guard (remaster 952f2841f).
+	float weaponEffect = 1.0;
+	if (maxWeaponEffectiveness)
+		weaponEffect = static_cast<float>(weaponEffectiveness) / static_cast<float>(maxWeaponEffectiveness);
 
 	//----------------
 	// Calculate armor
@@ -1800,9 +1804,12 @@ long BattleMech::init (DWORD variantNum)
 
 					case COMPONENT_FORM_SENSOR:
 						sensor = spaceData;
+						// null when the sensor pool is used up (remaster cad7a17e3)
 						sensorSystem = SensorManager->newSensor();
-						sensorSystem->setOwner(this);
-						sensorSystem->setRange(MasterComponent::masterList[inventory[sensor].masterID].getSensorRange());
+						if (sensorSystem) {
+							sensorSystem->setOwner(this);
+							sensorSystem->setRange(MasterComponent::masterList[inventory[sensor].masterID].getSensorRange());
+						}
 						break;
 
 					case COMPONENT_FORM_HEATSINK:
@@ -3348,9 +3355,12 @@ long BattleMech::init (FitIniFile* mechFile) {
 
 					case COMPONENT_FORM_SENSOR:
 						sensor = spaceData[0];
+						// null when the sensor pool is used up (remaster cad7a17e3)
 						sensorSystem = SensorManager->newSensor();
-						sensorSystem->setOwner(this);
-						sensorSystem->setRange(MasterComponent::masterList[inventory[sensor].masterID].getSensorRange());
+						if (sensorSystem) {
+							sensorSystem->setOwner(this);
+							sensorSystem->setRange(MasterComponent::masterList[inventory[sensor].masterID].getSensorRange());
+						}
 						break;
 
 					case COMPONENT_FORM_HEATSINK:
@@ -6916,6 +6926,10 @@ long BattleMech::calcHitLocation (GameObjectPtr attacker, long weaponIndex, long
 			break;
 		locationRoll -= MechHitLocationTable[startEntry + armorLocation];
 	}
+	// A table row summing to under 100 runs off its end, one past every armor
+	// array: no hit instead, which handleWeaponHit ignores (remaster cad7a17e3).
+	if (armorLocation == NUM_MECH_ARMOR_LOCATIONS)
+		armorLocation = -1;
 	return(armorLocation);
 }
 
@@ -9356,13 +9370,15 @@ void BattleMech::Load (MechData *data)
 	if (appearance)
 		static_cast<Mech3DAppearance *>(appearance)->copyFrom(&(data->apData));
 
+	// null when the sensor pool is used up (remaster cad7a17e3)
 	sensorSystem = SensorManager->newSensor();
-	sensorSystem->setOwner(this);
-	sensorSystem->setRange(MasterComponent::masterList[inventory[sensor].masterID].getSensorRange());
-	SensorManager->addTeamSensor(teamId, sensorSystem);
-
-	if (!data->sensorOK)
-		sensorSystem->broken = true;
+	if (sensorSystem) {
+		sensorSystem->setOwner(this);
+		sensorSystem->setRange(MasterComponent::masterList[inventory[sensor].masterID].getSensorRange());
+		SensorManager->addTeamSensor(teamId, sensorSystem);
+		if (!data->sensorOK)
+			sensorSystem->broken = true;
+	}
 }
 
 //***************************************************************************
