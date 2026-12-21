@@ -1333,7 +1333,11 @@ float BattleMech::getStatusRating (void) {
 
 	//-------------------------------
 	// calculate Weapon effectiveness
-	float weaponEffect = (float)weaponEffectiveness / (float)maxWeaponEffectiveness;
+	// An unarmed chassis has maxWeaponEffectiveness 0, and 0/0 made the rating
+	// NaN; GroundVehicle::getStatusRating has the same guard (remaster 952f2841f).
+	float weaponEffect = 1.0;
+	if (maxWeaponEffectiveness)
+		weaponEffect = static_cast<float>(weaponEffectiveness) / static_cast<float>(maxWeaponEffectiveness);
 
 	//----------------
 	// Calculate armor
