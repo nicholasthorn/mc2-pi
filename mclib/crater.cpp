@@ -35,6 +35,8 @@
 #ifndef TXMMGR_H
 #include"txmmgr.h"
 #endif
+
+#include "valleyfog.h"
 //---------------------------------------------------------------------
 // Static Globals
 CraterManagerPtr craterManager = NULL;
@@ -284,6 +286,89 @@ long CraterManager::update (void)
 }
 
 //---------------------------------------------------------------------
+// The light and fog of a mark on the ground at pos (game world), hazeFactor
+// from its distance to the camera: the craters', and the impact decals'
+// (code/impactdecals.cpp)
+void craterLightAndFog (const glm::vec3 &pos, float hazeFactor, DWORD &lightRGB, DWORD &fogRGB)
+{
+	lightRGB = 0xffffffff;
+	DWORD specR = 0, specB = 0, specG = 0;
+	
+	unsigned char lightr = 0xff,lightg = 0xff,lightb = 0xff;
+	lightr = eye->ambientRed;
+	lightg = eye->ambientGreen;
+	lightb = eye->ambientBlue;
+			
+	lightRGB = lightb + (lightr<<16) + (lightg << 8) + (0xffu << 24);
+	
+	if (Terrain::terrainTextures2)
+	{
+		if (TerrainQuad::rainLightLevel < 1.0f)
+		{
+			lightr = (float)lightr * TerrainQuad::rainLightLevel;
+			lightb = (float)lightb * TerrainQuad::rainLightLevel;
+			lightg = (float)lightg * TerrainQuad::rainLightLevel;
+		}
+		
+		if (TerrainQuad::lighteningLevel > 0x0)
+		{
+			specR = specG = specB = TerrainQuad::lighteningLevel;
+		}
+		
+		lightRGB = lightb + (lightr<<16) + (lightg << 8) + (0xffu << 24);
+	}
+
+	fogRGB = (0xffu<<24) + (specR<<16) + (specG<<8) + specB;
+	
+	if (useFog)
+	{
+		DWORD fogValue = 0xff;
+		float fogStart = eye->fogStart;
+		float fogFull = eye->fogFull;
+
+		if (pos.z < fogStart)
+		{
+			float fogFactor = fogStart - pos.z;
+			if (fogFactor < 0.0)
+				fogRGB = (0xffu<<24) + (specR<<16) + (specG<<8) + specB; 
+			else
+			{
+				fogFactor /= (fogStart - fogFull);
+				if (fogFactor <= 1.0)
+				{
+					fogFactor *= fogFactor;
+					fogFactor = 1.0 - fogFactor;
+					fogFactor *= 256.0;
+				}
+				else
+				{
+					fogFactor = 256.0;
+				}
+
+				unsigned char fogResult = (unsigned char)(int)fogFactor;	// via int: fogFactor can be 256.0, out of range for a byte (x86 result: 0)
+				fogValue = fogFactor;
+				fogRGB = ((DWORD)fogResult << 24) + (specR<<16) + (specG<<8) + specB;
+			}
+		}
+		else
+		{
+			fogRGB = (0xffu<<24) + (specR<<16) + (specG<<8) + specB;
+		}
+		
+		if (hazeFactor != 0.0f)
+		{
+			float fogFactor = 1.0 - hazeFactor;
+			DWORD distFog = float2long(fogFactor * 255.0f);
+			
+			if (distFog < fogValue)
+				fogValue = distFog;
+				
+			fogRGB = (fogValue << 24) + (specR << 16) + (specG << 8) + (specB);
+		}
+	}
+	fogRGB = valleyfog::frgb(fogRGB, pos.x, pos.y, pos.z);
+}
+
 void CraterManager::render (void)
 {
 	if (!useNonWeaponEffects)
@@ -347,81 +432,8 @@ void CraterManager::render (void)
 			// Check clipping
 			if (onScreen1 || onScreen2 || onScreen3 || onScreen4)
 			{
-				DWORD lightRGB = 0xffffffff;
-				DWORD specR = 0, specB = 0, specG = 0;
-				
-				unsigned char lightr = 0xff,lightg = 0xff,lightb = 0xff;
-				lightr = eye->ambientRed;
-				lightg = eye->ambientGreen;
-				lightb = eye->ambientBlue;
-						
-				lightRGB = lightb + (lightr<<16) + (lightg << 8) + (0xffu << 24);
-				
-				if (Terrain::terrainTextures2)
-				{
-					if (TerrainQuad::rainLightLevel < 1.0f)
-					{
-						lightr = (float)lightr * TerrainQuad::rainLightLevel;
-						lightb = (float)lightb * TerrainQuad::rainLightLevel;
-						lightg = (float)lightg * TerrainQuad::rainLightLevel;
-					}
-					
-					if (TerrainQuad::lighteningLevel > 0x0)
-					{
-						specR = specG = specB = TerrainQuad::lighteningLevel;
-					}
-					
-					lightRGB = lightb + (lightr<<16) + (lightg << 8) + (0xffu << 24);
-				}
-
-				DWORD fogRGB = (0xffu<<24) + (specR<<16) + (specG<<8) + specB;
-				
-				if (useFog)
-				{
-					DWORD fogValue = 0xff;
-					float fogStart = eye->fogStart;
-					float fogFull = eye->fogFull;
-
-					if (currCrater->position[0].z < fogStart)
-					{
-						float fogFactor = fogStart - currCrater->position[0].z;
-						if (fogFactor < 0.0)
-							fogRGB = (0xffu<<24) + (specR<<16) + (specG<<8) + specB; 
-						else
-						{
-							fogFactor /= (fogStart - fogFull);
-							if (fogFactor <= 1.0)
-							{
-								fogFactor *= fogFactor;
-								fogFactor = 1.0 - fogFactor;
-								fogFactor *= 256.0;
-							}
-							else
-							{
-								fogFactor = 256.0;
-							}
-
-							unsigned char fogResult = (unsigned char)(int)fogFactor;	// via int: fogFactor can be 256.0, out of range for a byte (x86 result: 0)
-							fogValue = fogFactor;
-							fogRGB = ((DWORD)fogResult << 24) + (specR<<16) + (specG<<8) + specB;
-						}
-					}
-					else
-					{
-						fogRGB = (0xffu<<24) + (specR<<16) + (specG<<8) + specB;
-					}
-					
-					if (hazeFactor != 0.0f)
-					{
-						float fogFactor = 1.0 - hazeFactor;
-						DWORD distFog = float2long(fogFactor * 255.0f);
-						
-						if (distFog < fogValue)
-							fogValue = distFog;
-							
-						fogRGB = (fogValue << 24) + (specR << 16) + (specG << 8) + (specB);
-					}
-				}
+				DWORD lightRGB, fogRGB;
+				craterLightAndFog(currCrater->position[0], hazeFactor, lightRGB, fogRGB);
    
 				if (drawOldWay)
 				{

@@ -4,6 +4,7 @@
 #include <string>
 
 #include "gameos.hpp"
+#include "gos_ground_term.h"
 #include "font3d.hpp"
 #include "gos_font.h"
 #include "gos_ktx2.h"
@@ -31,6 +32,7 @@
 #include "utils/vr_eye.h"
 #include "utils/screen_fit.h"
 #include "Gates/gate_cold.h"
+#include "render_options.h"
 
 graphics::RenderWindowHandle g_win_h;
 
@@ -133,7 +135,9 @@ public:
 		delete vdecl;
 	}
 
-	void apply() {
+	// instanced: the attributes advance once a copy, read from base bytes into
+	// the bound buffer (GLES 3.1 has no base instance)
+	void apply(uint32_t base = 0, bool instanced = false) {
 
 		for (uint32_t i = 0; i < count_; ++i) {
 
@@ -142,14 +146,18 @@ public:
 			GLuint type = getGLVertexAttribType(rec->type);
 
 			glEnableVertexAttribArray(rec->index);
-			glVertexAttribPointer(rec->index, rec->num_components, type, rec->normalized ? GL_TRUE : GL_FALSE, rec->stride, BUFFER_OFFSET(rec->offset));
+			glVertexAttribPointer(rec->index, rec->num_components, type, rec->normalized ? GL_TRUE : GL_FALSE, rec->stride, BUFFER_OFFSET(base + rec->offset));
+			if (instanced)
+				glVertexAttribDivisor(rec->index, 1);
 		}
 	}
 
-	void end() {
+	void end(bool instanced = false) {
 
 		for (uint32_t i = 0; i < count_; ++i) {
 			gosVERTEX_FORMAT_RECORD* rec = vf_ + i;
+			if (instanced)
+				glVertexAttribDivisor(rec->index, 0);
 			glDisableVertexAttribArray(rec->index);
 		}
 	}
@@ -245,10 +253,18 @@ static const char* const g_shader_flags[] = {
 };
 
 
+// ScreenBrightness and ScreenGamma left alone (shaders/include/grade.hglsl)
+static const vec4 kNeutralGrade(1.0f, 1.0f, 0.0f, 0.0f);
+// and the particles' light left alone (VfxLitParticles)
+static const vec4 kNeutralTint(1.0f, 1.0f, 1.0f, 1.0f);
+
 class gosRenderMaterial {
 
 		static const std::string s_mvp;
 		static const std::string s_fog_color;
+		static const std::string s_mip_bias;
+		static const std::string s_scene_grade;
+		static const std::string s_scene_tint;
     public:
         static gosRenderMaterial* load(const char* shader, const gosMaterialVariation& mvar) {
             gosASSERT(shader);
@@ -284,6 +300,11 @@ class gosRenderMaterial {
             color_loc = program_->getAttribLocation("color");
             spec_color_and_fog_loc = program_->getAttribLocation("fog");
             texcoord_loc = program_->getAttribLocation("texcoord");
+
+            // Neutral until a draw sets them: a uniform never set reads 0,
+            // and a zero grade would draw black.
+            setMipBias(0.0f);
+            setSceneGrade(kNeutralGrade, kNeutralTint);
         }
 
         static void destroy(gosRenderMaterial* pmat) {
@@ -379,6 +400,20 @@ class gosRenderMaterial {
             return true;
 		}
 
+        // the shaders that sample the world's textures have it; the rest not
+        void setMipBias(float bias) {
+            if(program_->uniforms_.count(s_mip_bias))
+                program_->setFloat(s_mip_bias.c_str(), bias);
+        }
+
+        // the scene's shaders have them (shaders/include/grade.hglsl)
+        void setSceneGrade(const vec4& grade, const vec4& tint) {
+            if(program_->uniforms_.count(s_scene_grade))
+                program_->setFloat4(s_scene_grade, grade);
+            if(program_->uniforms_.count(s_scene_tint))
+                program_->setFloat4(s_scene_tint, tint);
+        }
+
         void apply() {
             gosASSERT(program_);
             program_->apply();
@@ -431,6 +466,9 @@ class gosRenderMaterial {
 
 const std::string gosRenderMaterial::s_mvp = std::string("mvp");
 const std::string gosRenderMaterial::s_fog_color = std::string("fog_color");
+const std::string gosRenderMaterial::s_mip_bias = std::string("mip_bias");
+const std::string gosRenderMaterial::s_scene_grade = std::string("scene_grade");
+const std::string gosRenderMaterial::s_scene_tint = std::string("scene_tint");
 
 class gosMesh {
     public:
@@ -507,6 +545,8 @@ class gosMesh {
 		static void drawIndexed(HGOSBUFFER ib, HGOSBUFFER vb, HGOSVERTEXDECLARATION vdecl, gosRenderMaterial* material);
 		static void drawIndexed(HGOSBUFFER ib, HGOSBUFFER vb, HGOSVERTEXDECLARATION vdecl);
 		static void drawBatched(HGOSBUFFER ib, HGOSBUFFER vb, HGOSVERTEXDECLARATION vdecl);
+		static void drawInstanced(HGOSBUFFER ib, HGOSBUFFER vb, HGOSVERTEXDECLARATION vdecl,
+				HGOSBUFFER instances, HGOSVERTEXDECLARATION idecl, uint32_t instance_base, uint32_t instance_count);
 		static void endBatch();
 
 		static const std::string s_tex1;
@@ -814,6 +854,38 @@ void gosMesh::drawBatched(HGOSBUFFER ib, HGOSBUFFER vb, HGOSVERTEXDECLARATION vd
 	glDrawElements(pt, ib->count_, index_size == 2 ? GL_UNSIGNED_SHORT : GL_UNSIGNED_INT, NULL);
 }
 
+void gosMesh::drawInstanced(HGOSBUFFER ib, HGOSBUFFER vb, HGOSVERTEXDECLARATION vdecl,
+		HGOSBUFFER instances, HGOSVERTEXDECLARATION idecl, uint32_t instance_base, uint32_t instance_count)
+{
+	int index_size = ib->element_size_;
+	gosASSERT(index_size == 2 || index_size == 4);
+
+	if (ib->count_ == 0 || instance_count == 0)
+		return;
+
+	// binds its own buffers: what a batched draw left bound is not reused
+	if (s_batch_vdecl)
+		s_batch_vdecl->end();
+	s_batch_vdecl = nullptr;
+	s_batch_vb = nullptr;
+
+	if (ib != s_batch_ib) {
+		glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ib->buffer_);
+		s_batch_ib = ib;
+	}
+	glBindBuffer(GL_ARRAY_BUFFER, vb->buffer_);
+	vdecl->apply();
+	glBindBuffer(GL_ARRAY_BUFFER, instances->buffer_);
+	idecl->apply(instance_base, true);
+
+	GLenum pt = GL_TRIANGLES;
+	countDraw(pt, ib->count_ * instance_count);
+	glDrawElementsInstanced(pt, ib->count_, index_size == 2 ? GL_UNSIGNED_SHORT : GL_UNSIGNED_INT, NULL, (GLsizei)instance_count);
+
+	idecl->end(true);
+	vdecl->end();
+}
+
 void gosMesh::endBatch()
 {
 	if (s_batch_vdecl)
@@ -988,18 +1060,50 @@ class gosTexture {
             updateTexture(tex_, data, TF_COUNT/*tex_.fmt_*/);
         }
 
+        bool UpdateRect(int x, int y, int w, int h, const BYTE* rgba) {
+            return updateTextureRect(tex_, x, y, w, h, rgba);
+        }
+
         // Sampler state belongs to the texture object, so only set it when it
         // changes. The texture must be bound.
+        // The filtering options (render_options.h) are set here too, so it is
+        // done again when they change.
         void applySamplerParams(TexAddressMode address_mode, TexFilterMode filter) {
-            if(sampler_address_ != address_mode || sampler_filter_ != filter) {
-                setSamplerParams(tex_, address_mode, filter);
+            const uint32_t options = mc2::render_options::generation();
+            if(sampler_address_ != address_mode || sampler_filter_ != filter || sampler_options_ != options) {
+                // the interface keeps its sharp base level on a flat screen;
+                // in a headset every texture is minified, so all use mipmaps
+                setSamplerParams(tex_, address_mode, filter, anisotropy(), textureClass() || gos_IsVR());
                 sampler_address_ = address_mode;
                 sampler_filter_ = filter;
+                sampler_options_ = options;
             }
+        }
+
+        // The level of detail the shaders add (mip_bias): TexMipBias on a
+        // classed texture with mipmaps, never on the interface's
+        float mipBias() const {
+            return textureClass() && tex_.mipmapped ? mc2::render_options::current().texMipBias : 0.0f;
         }
 
     private:
         bool createFromKtx2();
+
+        DWORD textureClass() const { return hints_ & gosHint_ClassMask; }
+
+        // The ground, props and units by their own option; the rest (the
+        // interface, effects) as the Quest has had them, 4x where it can
+        float anisotropy() const {
+            const auto& o = mc2::render_options::current();
+            int level = 2;
+            switch(textureClass()) {
+                case gosHint_ClassTerrain: level = o.texAnisoTerrain; break;
+                case gosHint_ClassProps: level = o.texAnisoProps; break;
+                case gosHint_ClassMechs: level = o.texAnisoMechs; break;
+                default: break;
+            }
+            return mc2::render_options::anisotropyFor(level, maxTextureAnisotropy());
+        }
 
         // the base level as RGBA8
         void readPixels(BYTE* rgba, uint32_t size) {
@@ -1051,6 +1155,7 @@ class gosTexture {
         Texture tex_;
         int sampler_address_ = -1;
         int sampler_filter_ = -1;
+        uint32_t sampler_options_ = 0;     // render_options::generation() when set
         bool opaque_swizzle_ = false;       // a solid KTX2: sampled with alpha 1
 
         gos_TextureFormat format_;
@@ -1291,6 +1396,10 @@ class gosRenderer {
             basic_lighted_material_ = basic_tex_lighted_material_ = NULL;
             YCbCr_material_ = NULL;
             terrain_splat_material_ = NULL;
+            terrain_ground_material_ = terrain_ground_alpha_material_ = NULL;
+            beam_material_ = NULL;
+            ground_cover_material_ = NULL;
+            ground_detail_material_ = NULL;
             num_draw_calls_ = num_draw_calls_to_draw_ = 0;
             break_on_draw_call_ = false;
             break_draw_call_num_ = 0;
@@ -1340,8 +1449,12 @@ class gosRenderer {
             if(it != fontList_.end())
             {
                 gosFont* font = *it;
-                if(0 == gosFont::destroy(font))
+                if(0 == gosFont::destroy(font)) {
                     fontList_.erase(it);
+                    // the text attributes must not keep the freed font (remaster 1da436b0c)
+                    if (curTextAttribs_.FontHandle == font)
+                        curTextAttribs_.FontHandle = NULL;
+                }
             }
         }
 
@@ -1391,6 +1504,8 @@ class gosRenderer {
                 return NULL;
             }
             gosASSERT(textureList_.size() > texture_id);
+            if(textureList_.size() <= texture_id) // a handle never made (remaster 1da436b0c)
+                return NULL;
             gosASSERT(textureList_[texture_id] != 0);
             return textureList_[texture_id];
         }
@@ -1399,6 +1514,8 @@ class gosRenderer {
             // FIXME: bad use object list, with stable ids
             // to not waste space
             gosASSERT(textureList_.size() > texture_id);
+            if(textureList_.size() <= texture_id)
+                return;
             delete textureList_[texture_id];
             textureList_[texture_id] = 0;
         }
@@ -1470,6 +1587,18 @@ class gosRenderer {
 
 		const mat4& getProj2Screen() { return projection_; }
 
+		// a batch still being merged is drawn first, as what it was
+		void setSceneDraws(bool on) {
+			if(on != scene_draws_)
+				drawMerged();
+			scene_draws_ = on;
+		}
+		void setEffectLight(bool on, const mc2::render_options::Tint& fill) {
+			drawMerged();
+			effect_light_ = on;
+			effect_fill_ = fill;
+		}
+
         void setRenderState(gos_RenderState RenderState, int Value) {
             renderStates_[RenderState] = Value;
         }
@@ -1503,6 +1632,8 @@ class gosRenderer {
 		void drawIndexedTris(HGOSBUFFER ib, HGOSBUFFER vb, HGOSVERTEXDECLARATION vdecl, const float* mvp);
 		void drawIndexedTris(HGOSBUFFER ib, HGOSBUFFER vb, HGOSVERTEXDECLARATION vdecl);
 		void drawBatched(HGOSBUFFER ib, HGOSBUFFER vb, HGOSVERTEXDECLARATION vdecl);
+		void drawInstanced(HGOSBUFFER ib, HGOSBUFFER vb, HGOSVERTEXDECLARATION vdecl,
+				HGOSBUFFER instances, HGOSVERTEXDECLARATION idecl, uint32_t instance_base, uint32_t instance_count);
         void drawText(const char* text);
 
         void beginFrame();
@@ -1526,6 +1657,11 @@ class gosRenderer {
         gosRenderMaterial* selectBasicRenderMaterial(const RenderState& rs) const ;
         gosRenderMaterial* selectLightedRenderMaterial(const RenderState& rs) const ;
 
+        // gos_SetGroundTerm: into both gos_terrain variants at once; a program
+        // keeps its uniforms, so no draw has to set them again
+        void setGroundTerm(const float* unproject, const float* map, const float* params);
+        bool groundTermAvailable() const { return terrain_ground_material_ && terrain_ground_alpha_material_; }
+
 		void handleEvents();
 
     private:
@@ -1545,6 +1681,52 @@ class gosRenderer {
         mat4 projection_;
 
 		vec4 fog_color_;
+		// the bound texture's TexMipBias (gosTexture::mipBias)
+		float mip_bias_ = 0.0f;
+
+		// draws of the world, not the interface (gos_SetSceneDraws)
+		bool scene_draws_ = false;
+
+		// ScreenBrightness and ScreenGamma for the draw about to be made
+		// (shaders/include/grade.hglsl); none outside the world's draws
+		vec4 sceneGrade() const {
+			using mc2::render_options::GradeBlend;
+			if(!scene_draws_)
+				return kNeutralGrade;
+			GradeBlend blend = GradeBlend::Over;
+			switch(curStates_[gos_State_AlphaMode]) {
+				case gos_Alpha_Modulate2X: blend = GradeBlend::Multiply; break;
+				case gos_Alpha_OneOne:
+				case gos_Alpha_AlphaOne: blend = GradeBlend::Add; break;
+				default: break;
+			}
+			const auto g = mc2::render_options::sceneGrade(mc2::render_options::current(), blend);
+			return vec4(g.x, g.y, g.z, g.w);
+		}
+
+		// the effects' light (gos_SetEffectLight), for VfxLitParticles
+		bool effect_light_ = false;
+		mc2::render_options::Tint effect_fill_;
+
+		vec4 sceneTint() const {
+			if(!effect_light_)
+				return kNeutralTint;
+			const int mode = curStates_[gos_State_AlphaMode];
+			const bool additive = mode == gos_Alpha_OneOne || mode == gos_Alpha_AlphaOne;
+			const auto t = mc2::render_options::particleTint(mc2::render_options::current(), effect_fill_, additive);
+			return vec4(t.r, t.g, t.b, 1.0f);
+		}
+
+		// what every draw of the scene's materials takes besides its states
+		void setSceneUniforms(gosRenderMaterial* mat) {
+			mat->setFogColor(fog_color_);
+			setGradeUniforms(mat);
+		}
+		// the mip bias and grade alone: the GPU mesh path sets no fog colour
+		void setGradeUniforms(gosRenderMaterial* mat) {
+			mat->setMipBias(mip_bias_);
+			mat->setSceneGrade(sceneGrade(), sceneTint());
+		}
 
         void initRenderStates();
 
@@ -1628,6 +1810,11 @@ class gosRenderer {
         gosRenderMaterial* basic_tex_lighted_material_;
         gosRenderMaterial* YCbCr_material_;
         gosRenderMaterial* terrain_splat_material_;
+        gosRenderMaterial* terrain_ground_material_;   // gos_terrain, the ground term
+        gosRenderMaterial* terrain_ground_alpha_material_;   // its ALPHA_TEST variant
+        gosRenderMaterial* beam_material_;
+        gosRenderMaterial* ground_cover_material_;	// init()'s slot; groundcover.cpp finds it by name
+        gosRenderMaterial* ground_detail_material_;
         //
         uint32_t num_draw_calls_;
         uint32_t num_draw_calls_to_draw_;
@@ -1671,8 +1858,8 @@ void gosRenderer::init() {
     gosASSERT(text_);
 
 
-    const char* shader_list[] = {"gos_vertex", "gos_tex_vertex", "gos_text", "gos_vertex_lighted", "gos_tex_vertex_lighted", "gos_YCbCr", "gos_terrain_splat"};
-    gosRenderMaterial** shader_ptr_list[] = { &basic_material_, &basic_tex_material_, &text_material_, &basic_lighted_material_, &basic_tex_lighted_material_, &YCbCr_material_, &terrain_splat_material_};
+    const char* shader_list[] = {"gos_vertex", "gos_tex_vertex", "gos_text", "gos_vertex_lighted", "gos_tex_vertex_lighted", "gos_YCbCr", "gos_terrain_splat", "gos_terrain", "gos_beam", "gos_ground_cover", "gos_ground_detail"};
+    gosRenderMaterial** shader_ptr_list[] = { &basic_material_, &basic_tex_material_, &text_material_, &basic_lighted_material_, &basic_tex_lighted_material_, &YCbCr_material_, &terrain_splat_material_, &terrain_ground_material_, &beam_material_, &ground_cover_material_, &ground_detail_material_};
 
     static_assert(COUNTOF(shader_list) == COUNTOF(shader_ptr_list), "Arrays myst have same size");
     uint32_t combinations[] = {0, SHADER_FLAG_INDEX_TO_MASK(gosGLOBAL_SHADER_FLAGS::ALPHA_TEST)};
@@ -1712,6 +1899,7 @@ void gosRenderer::init() {
             }
         }
     }
+    terrain_ground_alpha_material_ = materialDB_["gos_terrain"][combinations[1]];
 
 
     glGenVertexArrays(1, &gVAO);
@@ -1959,9 +2147,14 @@ void gosRenderer::applyRenderStates() {
        glActiveTexture(GL_TEXTURE0 + i);
 
        gosTexture* tex = gosTextureHandle == INVALID_TEXTURE_ID ? 0 : this->getTexture(gosTextureHandle);
+       if(i == 0)
+           mip_bias_ = tex ? tex->mipBias() : 0.0f;
        if(tex) {
            glBindTexture(GL_TEXTURE_2D, tex->getTextureId());
-           tex->applySamplerParams(address_mode, filter);
+           // the ground term is a smooth field (shadow, AO, water depth for
+           // the shoreline): always bilinear, whatever the draw's own filter
+           const bool groundTerm = i == 1 && renderStates_[gos_State_Multitexture] == gos_Multitexture_GroundTerm;
+           tex->applySamplerParams(address_mode, groundTerm ? TFM_LINEAR : filter);
 
            gosTextureInfo texinfo;
            tex->getTextureInfo(&texinfo);
@@ -2074,15 +2267,43 @@ void gosRenderer::afterDrawCall()
 {
 }
 
-gosRenderMaterial* gosRenderer::selectBasicRenderMaterial(const RenderState& rs) const 
+void gosRenderer::setGroundTerm(const float* unproject, const float* map, const float* params)
+{
+    static const std::string s_unproject("ground_unproject"), s_map("ground_map"), s_params("ground_params");
+    drawMerged();   // a pending draw keeps the values it was queued with
+    for(gosRenderMaterial* mat : {terrain_ground_material_, terrain_ground_alpha_material_})
+    {
+        if(!mat)
+            continue;
+        mat->getShader()->setMat4(s_unproject, unproject);
+        mat->getShader()->setFloat4(s_map, map);
+        mat->getShader()->setFloat4(s_params, params);
+    }
+}
+
+gosRenderMaterial* gosRenderer::selectBasicRenderMaterial(const RenderState& rs) const
 {
 	if(rs[gos_State_Multitexture] == gos_Multitexture_TerrainSplat && terrain_splat_material_)
 		return terrain_splat_material_;
+	if(rs[gos_State_Multitexture] == gos_Multitexture_ProceduralBeam && beam_material_)
+		return beam_material_;
+	if(rs[gos_State_Multitexture] == gos_Multitexture_GroundDetail && ground_detail_material_)
+		return ground_detail_material_;
+
+    uint32_t flags = rs[gos_State_AlphaTest] ? SHADER_FLAG_INDEX_TO_MASK(gosGLOBAL_SHADER_FLAGS::ALPHA_TEST) : 0;
+
+	// the terrain with its ground term; a variant that failed to load falls
+	// back to gos_tex_vertex (no ground term, nothing else lost)
+	if(rs[gos_State_Multitexture] == gos_Multitexture_GroundTerm && rs[gos_State_Texture] != 0)
+	{
+		gosRenderMaterial* ground = rs[gos_State_AlphaTest] ? terrain_ground_alpha_material_ : terrain_ground_material_;
+		if(ground)
+			return ground;
+	}
 
 	const auto& sh_var = rs[gos_State_Texture]!=0 ?
 		materialDB_.find("gos_tex_vertex")->second :
 		materialDB_.find("gos_vertex")->second;
-    uint32_t flags = rs[gos_State_AlphaTest] ? SHADER_FLAG_INDEX_TO_MASK(gosGLOBAL_SHADER_FLAGS::ALPHA_TEST) : 0;
 
     if(sh_var.count(flags))
         return sh_var.at(flags);
@@ -2137,7 +2358,7 @@ void gosRenderer::drawMerged()
     gosASSERT(mat);
 
     mat->setTransform(projection_);
-    mat->setFogColor(fog_color_);
+    setSceneUniforms(mat);
     mesh->draw(mat);
     mesh->rewind();
 }
@@ -2175,7 +2396,7 @@ void gosRenderer::drawLines(gos_VERTEX* vertices, int count) {
     if(lines_->getNumVertices() + count > lines_->getVertexCapacity()) {
         applyRenderStates();
         basic_material_->setTransform(projection_);
-        basic_material_->setFogColor(fog_color_);
+        setSceneUniforms(basic_material_);
         lines_->draw(basic_material_);
         lines_->rewind();
     }
@@ -2186,7 +2407,7 @@ void gosRenderer::drawLines(gos_VERTEX* vertices, int count) {
     // for now draw anyway because no render state saved for draw calls
     applyRenderStates();
     basic_material_->setTransform(projection_);
-    basic_material_->setFogColor(fog_color_);
+    setSceneUniforms(basic_material_);
     lines_->draw(basic_material_);
     lines_->rewind();
 
@@ -2201,7 +2422,7 @@ void gosRenderer::drawPoints(gos_VERTEX* vertices, int count) {
     if(points_->getNumVertices() + count > points_->getVertexCapacity()) {
         applyRenderStates();
         basic_material_->setTransform(projection_);
-		basic_material_->setFogColor(fog_color_);
+		setSceneUniforms(basic_material_);
         points_->draw(basic_material_);
         points_->rewind();
     } 
@@ -2248,7 +2469,7 @@ void gosRenderer::drawIndexedTris(gos_VERTEX* vertices, int num_vertices, WORD* 
         gosASSERT(mat);
 
         mat->setTransform(projection_);
-		mat->setFogColor(fog_color_);
+		setSceneUniforms(mat);
         indexed_tris_->drawIndexed(mat);
         indexed_tris_->rewind();
     } 
@@ -2265,7 +2486,7 @@ void gosRenderer::drawIndexedTris(gos_VERTEX* vertices, int num_vertices, WORD* 
     gosASSERT(mat);
 
     mat->setTransform(projection_);
-    mat->setFogColor(fog_color_);
+    setSceneUniforms(mat);
     indexed_tris_->drawIndexed(mat);
     indexed_tris_->rewind();
 
@@ -2296,6 +2517,7 @@ void gosRenderer::drawIndexedTris(HGOSBUFFER ib, HGOSBUFFER vb, HGOSVERTEXDECLAR
 
     mat->setTransform(transform);
     //mat->setFogColor(fog_color_);
+    setGradeUniforms(mat);
 
 	gosMesh::drawIndexed(ib, vb, vdecl, mat);
 
@@ -2317,6 +2539,19 @@ void gosRenderer::drawIndexedTris(HGOSBUFFER ib, HGOSBUFFER vb, HGOSVERTEXDECLAR
 	//mat->getShader()->setMat4("projection_", projection_);
 
 	gosMesh::drawIndexed(ib, vb, vdecl);
+
+    afterDrawCall();
+}
+
+void gosRenderer::drawInstanced(HGOSBUFFER ib, HGOSBUFFER vb, HGOSVERTEXDECLARATION vdecl,
+		HGOSBUFFER instances, HGOSVERTEXDECLARATION idecl, uint32_t instance_base, uint32_t instance_count)
+{
+    gosASSERT(ib && vb && vdecl && instances && idecl);
+    gosASSERT((ib->count_ % 3) == 0);
+
+    if(beforeDrawCall()) return;
+
+    gosMesh::drawInstanced(ib, vb, vdecl, instances, idecl, instance_base, instance_count);
 
     afterDrawCall();
 }
@@ -2484,11 +2719,15 @@ void gosRenderer::drawText(const char* text) {
 
     const gosTextAttribs& ta = g_gos_renderer->getTextAttributes();
     const gosFont* font = ta.FontHandle;
+    if(!font) // none set, or deleted
+        return;
 
     const DWORD tex_id = font->getTextureId();
     if(tex_id == INVALID_TEXTURE_ID) // font texture failed to load
         return;
     const gosTexture* tex = getTexture(tex_id);
+    if(!tex) // a handle getTexture refuses
+        return;
     gosTextureInfo ti;
     tex->getTextureInfo(&ti);
     const float oo_tex_width = 1.0f / (float)ti.width_;
@@ -2743,10 +2982,10 @@ bool gos_CreateRenderer(HGOSWINDOW win, int w, int h) {
     graphics::RenderContextHandle ctx = graphics::init_render_context(win);
     if(!ctx)
         return false;
-    // the VR render paths on a desktop (gos_IsVR): mipmaps too, as the
-    // headset build has them, so what they do to alpha textures shows here
-    if(mc2::gate::get<"MC2_VR_PATHS">())
-        setGenerateMipmaps(true);
+    // mipmaps everywhere, as the headset build has had them: the texture
+    // filtering options (TexAniso*, 0 is trilinear) need them, and distant
+    // ground and units shimmer without them
+    setGenerateMipmaps(true);
 
     graphics::make_current_context(ctx);
 
@@ -3085,6 +3324,10 @@ void __stdcall gos_LockTexture( DWORD Handle, DWORD MipMapSize, bool ReadOnly, T
     gosTextureInfo info;
     int pitch = 0;
     gosTexture* ptex = g_gos_renderer->getTexture(Handle);
+    if (!ptex) { // a handle getTexture refuses: the same empty texture
+        memset(TextureInfo, 0, sizeof(*TextureInfo));
+        return;
+    }
     ptex->getTextureInfo(&info);
     BYTE* pdata = ptex->Lock(mip_level, ReadOnly, &pitch);
 
@@ -3103,14 +3346,25 @@ void __stdcall gos_UnLockTexture( DWORD Handle )
     if (Handle == INVALID_TEXTURE_ID)
         return;
     gosTexture* ptex = g_gos_renderer->getTexture(Handle);
-    ptex->Unlock();
+    if (ptex)
+        ptex->Unlock();
 
     //gosASSERT(0 && "Not implemented");
 }
 
 void __stdcall gos_UpdateTexture( DWORD Handle, unsigned char* data, DWORD size) {
     gosTexture* ptex = g_gos_renderer->getTexture(Handle);
-    ptex->Update(data, size);
+    if (ptex)
+        ptex->Update(data, size);
+}
+
+bool __stdcall gos_UpdateTextureRect( DWORD Handle, int x, int y, int w, int h, const BYTE* rgba) {
+    gosASSERT(g_gos_renderer && rgba);
+    gosTexture* ptex = g_gos_renderer->getTexture(Handle);
+    if(!ptex)
+        return false;
+    g_gos_renderer->drawMerged();   // a pending draw reads the texture as it was
+    return ptex->UpdateRect(x, y, w, h, rgba);
 }
 
 void __stdcall gos_PushRenderStates()
@@ -3158,6 +3412,13 @@ void __stdcall gos_RenderIndexedArrayBatched(HGOSBUFFER ib, HGOSBUFFER vb, HGOSV
 {
     gosASSERT(g_gos_renderer);
     g_gos_renderer->drawBatched(ib, vb, vdecl);
+}
+
+void __stdcall gos_RenderIndexedArrayInstanced(HGOSBUFFER ib, HGOSBUFFER vb, HGOSVERTEXDECLARATION vdecl,
+		HGOSBUFFER instances, HGOSVERTEXDECLARATION idecl, uint32_t instance_base, uint32_t instance_count)
+{
+    gosASSERT(g_gos_renderer);
+    g_gos_renderer->drawInstanced(ib, vb, vdecl, instances, idecl, instance_base, instance_count);
 }
 
 void __stdcall gos_EndIndexedArrayBatch()
@@ -3312,6 +3573,18 @@ bool __stdcall gos_HasDesktopWindow()
 #endif
 }
 
+void __stdcall gos_SetEffectLight(bool on, float red, float green, float blue)
+{
+    if(g_gos_renderer)
+        g_gos_renderer->setEffectLight(on, {red, green, blue});
+}
+
+void __stdcall gos_SetSceneDraws(bool on)
+{
+    if(g_gos_renderer)
+        g_gos_renderer->setSceneDraws(on);
+}
+
 void __stdcall gos_SetVSync(bool on)
 {
     // a headset paces the game itself
@@ -3332,7 +3605,7 @@ bool __stdcall gos_PathsOnWorker()
 {
     if(mc2::gate::isSet<"MC2_PATH_WORKER">())
         return mc2::gate::get<"MC2_PATH_WORKER">();
-    return gos_xr::logicStep() > 0.0;
+    return gos_xr::active();
 }
 
 bool __stdcall gos_VRHudResting()
@@ -3621,6 +3894,11 @@ void __stdcall gos_TextStringLength( DWORD* Width, DWORD* Height, const char *fm
     const gosTextAttribs& ta = g_gos_renderer->getTextAttributes();
     const gosFont* font = ta.FontHandle;
     gosASSERT(font);
+    if(!font) { // none set, or deleted
+        *Width = 0;
+        *Height = 0;
+        return;
+    }
 
     int num_newlines = 0;
     int max_width = 0;
@@ -3849,6 +4127,17 @@ void __stdcall gos_SetRenderMaterialParameterMat4(HGOSRENDERMATERIAL material, c
 	gosASSERT(material);
 	gosASSERT(m);
 	material->getShader()->setMat4(name, m);
+}
+
+void __stdcall gos_SetGroundTerm(const float* unproject, const float* map, const float* params)
+{
+	gosASSERT(g_gos_renderer && unproject && map && params);
+	g_gos_renderer->setGroundTerm(unproject, map, params);
+}
+
+bool __stdcall gos_GroundTermAvailable()
+{
+	return g_gos_renderer && g_gos_renderer->groundTermAvailable();
 }
 
 HGOSMATERIALPARAM __stdcall gos_GetRenderMaterialParameter(HGOSRENDERMATERIAL material, const char* name)

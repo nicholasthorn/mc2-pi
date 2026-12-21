@@ -109,14 +109,22 @@ Texture create3DTextureF(int w, int h, int depth);
 // texture has to be binded before calling this
 void setSamplerParams(TexType tt, TexAddressMode address_mode, TexFilterMode filter);
 // as above, but a mipmapped texture is minified trilinearly where the game
-// asks for bilinear filtering
-void setSamplerParams(const Texture& t, TexAddressMode address_mode, TexFilterMode filter);
-// VR: 8-bit textures created from now on get mipmaps (distant objects shimmer
-// in the headset without them). Off by default: the flat game never had any.
+// asks for bilinear filtering, with this anisotropy (1: none), unless useMips
+// is false: then its base level only, as without mipmaps
+void setSamplerParams(const Texture& t, TexAddressMode address_mode, TexFilterMode filter, float anisotropy,
+                      bool useMips = true);
+// what the GPU allows (GL 4.6 or the anisotropic filtering extension), 1 without it
+float maxTextureAnisotropy();
+// 8-bit textures created from now on get mipmaps. gos_CreateRenderer turns
+// it on: the filtering options need them, and distant objects shimmer without.
 void setGenerateMipmaps(bool on);
 
 // pdata_format - specifies format of data provided in pdata
 void updateTexture(const Texture& t, void* pdata, TexFormat pdata_format = TF_COUNT);
+// A rectangle of an RGBA8 texture's base level from tightly packed RGBA8
+// pixels (rebuilds the mipmaps if it has them). False when it is not RGBA8 or
+// the rectangle does not fit.
+bool updateTextureRect(const Texture& t, int x, int y, int w, int h, const void* rgba);
 void destroyTexture(Texture* tex);
 // fmt - desired format of returned data
 void getTextureData(const Texture& t, int lod, unsigned char* poutdata, TexFormat fmt = TF_COUNT);

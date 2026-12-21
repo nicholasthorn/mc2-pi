@@ -104,8 +104,10 @@
 #include"mission.h"
 #endif
 
+#include"groundbake.h"
 #include<algorithm>
 #include<vector>
+#include "impactdecals.h"
 
 // Objects a mission script keeps out of the world render (a staged
 // cutscene shot hides a map's own marker); cleared with the object
@@ -1017,7 +1019,8 @@ void GameObjectManager::loadTerrainObjects (PacketFile* terrainFile,
 		if ((turrets[i]->parentId != 0xffffffff) && (turrets[i]->parentId != 0)) 
 		{
 			BuildingPtr controlBuilding = (BuildingPtr)ObjectManager->findByCellPosition((turrets[i]->parentId>>16),(turrets[i]->parentId & 0x0000ffff), BUILDING);
-			if (controlBuilding && !controlBuilding->getFlag(OBJECT_FLAG_CONTROLBUILDING)) 
+			// turretControls holds MAX_TURRET_CONTROLS (remaster 40df6299e)
+			if (controlBuilding && !controlBuilding->getFlag(OBJECT_FLAG_CONTROLBUILDING) && (numTurretControls < MAX_TURRET_CONTROLS)) 
 			{
 				controlBuilding->setFlag(OBJECT_FLAG_CAPTURABLE, true);
 				controlBuilding->setFlag(OBJECT_FLAG_CONTROLBUILDING, true);
@@ -1712,6 +1715,8 @@ void GameObjectManager::renderShadows (bool terrain, bool movers, bool other) {
 					{
 						if (objectLift(objList[objIndex]) > 0.0f)
 							continue;		// its shadow was laid where it stood
+						if (groundbake::castsBaked(objList[objIndex]))
+							continue;		// its shadow is in the ground term
 						objList[objIndex]->renderShadows();
 						if (MaxObjectsDrawn) {
 							//-----------------------------------------
@@ -2828,6 +2833,8 @@ CarnagePtr GameObjectManager::createExplosion (long effectId,
 			explosion->setExplDmg(damage);
 			explosion->setExists(true);
 			explosion->setOwner(owner);
+			// a scorch where it blew (render only, code/impactdecals.h)
+			impactdecals::explosion(position, radius);
 			return(explosion);
 		}
 		else
@@ -2971,6 +2978,46 @@ static void showHeldMover (MoverPtr obj)
 		obj->getAppearance()->setAlphaValue(0xff);
 		obj->getAppearance()->setSensorLevel(0);
 	}
+}
+
+// A frame with no tick draws the last tick's objects from this frame's camera
+// (SIM-TICK.md step 3): their select boxes and bars, made at the tick, move
+// with it. What the game updated last tick is what moves: terrain objects in
+// the active blocks, and the movers.
+void GameObjectManager::appearancesFollowCamera (void)
+{
+	if (!renderObjects)
+		return;
+
+	for (long terrainBlock = 0; terrainBlock < Terrain::numObjBlocks; terrainBlock++)
+	{
+		if (!Terrain::objBlockInfo[terrainBlock].active)
+			continue;
+		long numObjs = Terrain::objBlockInfo[terrainBlock].numObjects;
+		long objIndex = Terrain::objBlockInfo[terrainBlock].firstHandle;
+		for (long terrainObj = 0; terrainObj < numObjs; terrainObj++, objIndex++)
+		{
+			GameObjectPtr obj = objList[objIndex];
+			if (obj && obj->getExists() && obj->getAppearance())
+				obj->getAppearance()->followCamera(obj->getPosition());
+		}
+	}
+
+	// placed as the update places them: on the ground, vehicles on water
+	const auto followMover = [] (MoverPtr mover, bool onWater)
+	{
+		if (!mover || !mover->getExists() || !mover->getAppearance())
+			return;
+		glm::vec3 pos = mover->getPosition();
+		pos.z = land->getTerrainElevation(pos);
+		if (onWater && (pos.z < MapData::waterDepth))
+			pos.z = MapData::waterDepth;
+		mover->getAppearance()->followCamera(pos);
+	};
+	for (long i = 0; i < numMechs; i++)
+		followMover(mechs ? mechs[i] : NULL, false);
+	for (long i = 0; i < numVehicles; i++)
+		followMover(vehicles ? vehicles[i] : NULL, true);
 }
 
 void GameObjectManager::updateAppearancesOnly( bool terrain, bool movers, bool other)
@@ -3713,7 +3760,8 @@ long GameObjectManager::Load (PacketFilePtr file, long packetNum)
 		if ((turrets[i]->parentId != 0xffffffff) && (turrets[i]->parentId != 0)) 
 		{
 			BuildingPtr controlBuilding = (BuildingPtr)ObjectManager->findByCellPosition((turrets[i]->parentId>>16),(turrets[i]->parentId & 0x0000ffff), BUILDING);
-			if (controlBuilding && !controlBuilding->getFlag(OBJECT_FLAG_CONTROLBUILDING)) 
+			// turretControls holds MAX_TURRET_CONTROLS (remaster 40df6299e)
+			if (controlBuilding && !controlBuilding->getFlag(OBJECT_FLAG_CONTROLBUILDING) && (numTurretControls < MAX_TURRET_CONTROLS)) 
 			{
 				controlBuilding->setFlag(OBJECT_FLAG_CAPTURABLE, true);
 				controlBuilding->setFlag(OBJECT_FLAG_CONTROLBUILDING, true);

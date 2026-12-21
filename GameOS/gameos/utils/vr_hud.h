@@ -10,14 +10,14 @@ struct Frame {
     bool eyesInUse;                 // the world is in the eyes, not in that image
     bool everyFrame;                // MC2_XR_HUD_EVERY_FRAME=1
     bool hasImage;                  // an image has reached the headset
-    bool changed;                   // a game step since the interface last drew
-    bool gameStepped;               // this frame has a game step
+    bool changed;                   // due since the interface last drew
+    bool gameStepped;               // due this frame: the game ran, a tick's time after the last
     int framesSinceDrawn;
 };
 
-// Rest while nothing has changed. A game step's own frame rests too, so that the
-// step has the time, and the interface draws on the frame after it; but not
-// through a run of steps, or it would fall behind.
+// Rest while nothing is due. The frame it falls due rests too, so that the
+// game has that frame's time, and the interface draws on the frame after it;
+// but not through a run of them, or it would fall behind.
 inline bool rests(const Frame& f)
 {
     if(!f.missionAskedLastFrame || !f.eyesInUse || f.everyFrame || !f.hasImage)

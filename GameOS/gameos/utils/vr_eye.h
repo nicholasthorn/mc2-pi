@@ -1,6 +1,10 @@
 #ifndef VR_EYE_H
 #define VR_EYE_H
 
+#include <optional>
+#include <string_view>
+#include <vector>
+
 // The head-tracked eyes of the VR plan's Phase 2
 // (planning/future-features/VR-TABLETOP.md). GL-free so it can be unit
 // tested.
@@ -159,6 +163,16 @@ float panelWidth(float interfaceWidth, int layoutWidth);
 // about +y, left, then pitch about +x, up, in OpenXR's axes) as a quaternion
 // (x, y, z, w). False when the text is not two numbers.
 bool parseHeadPose(const char* text, float orientation[4]);
+// The same text's angles, with an optional third, a sway (degrees of yaw to
+// and fro); nothing when it does not start with two numbers.
+struct HeadAngles { float yaw = 0.0f, pitch = 0.0f, sway = 0.0f; };
+std::optional<HeadAngles> parseHeadAngles(std::string_view text);
+// A rotation from the angles, in degrees
+void headPose(float yaw, float pitch, float orientation[4]);
+
+// A list of frame counts, "720,30" (spaces allowed): each number up to the
+// first that is not one, those below 0 as 0.
+std::vector<int> parseFrameList(std::string_view text);
 
 }
 

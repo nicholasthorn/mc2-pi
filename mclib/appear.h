@@ -57,6 +57,7 @@ extern unsigned long currentFloatHelp;
 
 struct _ScenarioMapCellInfo;
 struct _GameObjectFootPrint;
+class TG_MultiShape;
 
 //---------------------------------------------------------------------------
 // Class definitions
@@ -157,6 +158,11 @@ class Appearance
 		{
 			return screenPos;
 		}
+
+		// A frame with no tick (SIM-TICK.md step 3): the select box, and so
+		// the bars, move with this frame's camera; their size waits for the
+		// next tick's recalcBounds
+		void followCamera (const glm::vec3& worldPos);
 
 		//-stereo: the overlay x shift for the eye being drawn (0 otherwise),
 		//and the screen position overlays are drawn at
@@ -333,6 +339,17 @@ class Appearance
 		{
 		}
 		
+		// The shape it is drawn as, drawn between ticks (draw_blend.h); none
+		// for one drawn otherwise
+		virtual TG_MultiShape* drawnShape (void)
+		{
+			return nullptr;
+		}
+
+		// A camera following it (SIM-TICK.md step 4): the way from its
+		// place on the last tick to where it is drawn
+		glm::vec3 drawnShift (void);
+
 		virtual glm::vec3 getSmokeNodePosition (long nodeId)
 		{
 			glm::vec3 position;

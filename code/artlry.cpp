@@ -64,6 +64,7 @@
 #include"multplyr.h"
 #endif
 #include "math/mc2_xform.h"
+#include "impactdecals.h"
 
 //---------------------------------------------------------------------------
 
@@ -466,6 +467,12 @@ long ArtilleryType::init (FilePtr objFile, unsigned long fileSize) {
 		result = miFile.readIdLong("NumExplosions",numExplosions);
 		if (result != NO_ERR)
 			return(result);
+		// type data: the count sizes three mallocs (remaster e71cbad67)
+		if ((numExplosions < 0) || (numExplosions > 1024))
+		{
+			PAUSE(("Artillery type has %ld explosions. None used",numExplosions));
+			numExplosions = 0;
+		}
 			
 		explosionOffsetX = (float *)malloc(sizeof(float)*numExplosions);
 		gosASSERT(explosionOffsetX != NULL);
@@ -819,9 +826,10 @@ void Artillery::setJustCreated (void)
 			}
 		}
 		
-		if (info.strike.sensorRange) 
+		// the sensor pool can be full: no sensor then (remaster e71cbad67)
+		SensorSystemPtr sensor = info.strike.sensorRange ? SensorManager->newSensor() : NULL;
+		if (sensor) 
 		{
-			SensorSystemPtr sensor = SensorManager->newSensor();
 			info.strike.sensorSystemIndex = sensor->id;
 			setSensorData(getTeam());
 			
@@ -1088,6 +1096,8 @@ long Artillery::update (void)
 			}
 		}
   	
+		// the strike's blast mark (render only, code/impactdecals.h)
+		impactdecals::blast(position);
 		setFlag(OBJECT_FLAG_BOOM, true);
 		setFlag(OBJECT_FLAG_TANGIBLE, true);
 	}
@@ -1100,9 +1110,10 @@ long Artillery::update (void)
 		info.strike.sensorRange = info.strike.timeToBlind / type->nominalSensorTime;
 		info.strike.sensorRange *= type->nominalSensorRange;
 		info.strike.sensorRange *= worldUnitsPerMeter;
-		SensorSystemPtr sensor = SensorManager->getSensor(info.strike.sensorSystemIndex);
-		Assert(sensor != NULL, 0, " Artillery.update: NULL sensor ");
-		sensor->setRange(info.strike.sensorRange * metersPerWorldUnit);
+		// -1 when the pool was full at the strike's start (getSensor STOPs on it)
+		SensorSystemPtr sensor = (info.strike.sensorSystemIndex >= 0) ? SensorManager->getSensor(info.strike.sensorSystemIndex) : NULL;
+		if (sensor)
+			sensor->setRange(info.strike.sensorRange * metersPerWorldUnit);
 
 		//--------------------------------------
 		// Actual scan is done in team update...
@@ -1111,9 +1122,14 @@ long Artillery::update (void)
 	{
 		//---------------------------------------------------
 		// All done, return FALSE;
-		SensorSystemPtr sensor = SensorManager->getSensor(info.strike.sensorSystemIndex);
-		SensorManager->removeTeamSensor(getTeam()->getId(), sensor);
-		SensorManager->freeSensor(sensor);
+		SensorSystemPtr sensor = (info.strike.sensorSystemIndex >= 0) ? SensorManager->getSensor(info.strike.sensorSystemIndex) : NULL;
+		if (sensor)
+		{
+			if (getTeam())
+				SensorManager->removeTeamSensor(getTeam()->getId(), sensor);
+			SensorManager->freeSensor(sensor);
+		}
+		info.strike.sensorSystemIndex = -1;
 		return(0);
 	}
 	
@@ -1292,6 +1308,8 @@ bool Artillery::isNeutral (TeamPtr team) {
 //---------------------------------------------------------------------------
 void Artillery::setSensorRange (float range) 
 {
+	if (info.strike.sensorSystemIndex < 0)	// no sensor (getSensor STOPs on -1)
+		return;
 	SensorSystemPtr sensor = SensorManager->getSensor(info.strike.sensorSystemIndex);
 	if (sensor)
 		sensor->setRange(range);
@@ -1306,8 +1324,10 @@ void Artillery::setSensorData (TeamPtr team, float sensorTime, float range)
 	if (range != -1.0)	
 		info.strike.sensorRange = range;
 
-	SensorSystemPtr sensor = SensorManager->getSensor(info.strike.sensorSystemIndex);
+	SensorSystemPtr sensor = (info.strike.sensorSystemIndex >= 0) ? SensorManager->getSensor(info.strike.sensorSystemIndex) : NULL;
 	Assert(sensor != NULL, info.strike.sensorSystemIndex, " Artillery.setSensorData: NULL sensor ");
+	if (!sensor || !team)
+		return;
 	sensor->setOwner(this);
 	SensorManager->addTeamSensor(team->getId(), sensor);
 	sensor->setRange(range);
@@ -1826,8 +1846,13 @@ void Artillery::Load (ArtilleryData *data)
 	if (data->info.strike.sensorSystemIndex != -1)
 	{
 		SensorSystemPtr sensor = SensorManager->newSensor();
-		info.strike.sensorSystemIndex = sensor->id;
-		setSensorData(getTeam());
+		if (sensor)
+		{
+			info.strike.sensorSystemIndex = sensor->id;
+			setSensorData(getTeam());
+		}
+		else
+			info.strike.sensorSystemIndex = -1;
 	}
 }
 

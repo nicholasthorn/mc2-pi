@@ -57,9 +57,8 @@ keeps no log file, and its output goes to the script that started it.
 - **A dialog.** The game runs in a headset and headless; the `[CRASH]` line
   and the `crashes/` folder are where to look. An in-game notice could come
   later, through the overlay.
-- **A dump when the main thread stalls.** Part 2 if it is wanted: a watchdog
-  thread that, on Linux and Android, signals the main thread to log its
-  backtrace, and on Windows writes a minidump of every thread.
+- **A dump when the main thread stalls.** Built as part 2:
+  `STALL-DUMP.md`.
 - **Uploading.** The remaster's Crashpad host sends reports to a server;
   there is none for this project.
 

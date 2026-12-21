@@ -26,6 +26,7 @@ set(_mc2_new_code
     ${MC2_SRC}/code/battle_value_tiers.cpp
     ${MC2_SRC}/code/benchscenario.cpp
     ${MC2_SRC}/code/briefingpanes.cpp
+    ${MC2_SRC}/code/missile_salvo.cpp
     ${MC2_SRC}/code/campaignglobals.cpp
     ${MC2_SRC}/code/campaignstart.cpp
     ${MC2_SRC}/code/forcegroupcycle.cpp
@@ -47,6 +48,7 @@ set(_mc2_new_code
     ${MC2_SRC}/GameOS/gameos/gos_mods.cpp
     ${MC2_SRC}/GameOS/gameos/gos_net.cpp
     ${MC2_SRC}/GameOS/gameos/gos_net_lan.cpp
+    ${MC2_SRC}/GameOS/gameos/render_options.cpp
     ${MC2_SRC}/GameOS/gameos/utils/ar_view.cpp
     ${MC2_SRC}/GameOS/gameos/utils/args_file.cpp
     ${MC2_SRC}/GameOS/gameos/utils/audio_pan.cpp
@@ -73,6 +75,10 @@ set(_mc2_new_code
     ${MC2_SRC}/GameOS/gameos/utils/vr_controls.cpp
     ${MC2_SRC}/GameOS/gameos/utils/vr_eye.cpp
     ${MC2_SRC}/mclib/gltf_mesh.cpp
+    ${MC2_SRC}/mclib/ground_bake.cpp
+    ${MC2_SRC}/mclib/sky_dome.cpp
+    ${MC2_SRC}/mclib/valley_fog.cpp
+    ${MC2_SRC}/mclib/impact_decals.cpp
     ${MC2_SRC}/mclib/json_value.cpp
     ${MC2_SRC}/mclib/model_overrides.cpp
 )

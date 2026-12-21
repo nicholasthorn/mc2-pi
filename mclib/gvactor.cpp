@@ -70,6 +70,7 @@
 #endif
 
 #include "math/mc2_xform.h"
+#include "valleyfog.h"
 
 //******************************************************************************************
 extern float	worldUnitsPerMeter;
@@ -640,6 +641,7 @@ float GVAppearance::getWeaponNodeRecycle (long node)
 //-----------------------------------------------------------------------------
 void GVAppearance::init (AppearanceTypePtr tree, GameObjectPtr obj)
 {
+	MC_TextureManager::ClassScope textureClass(gosHint_ClassMechs);	// for the filtering options
 	Appearance::init(tree,obj);
 	appearType = (GVAppearanceType *)tree;
 
@@ -976,6 +978,7 @@ void GVAppearance::init (AppearanceTypePtr tree, GameObjectPtr obj)
 //-----------------------------------------------------------------------------
 void GVAppearance::setObjStatus (long oStatus)
 {
+	MC_TextureManager::ClassScope textureClass(gosHint_ClassMechs);	// for the filtering options
 	if (status != oStatus)
 	{
 		if ((oStatus == OBJECT_STATUS_DESTROYED) || (oStatus == OBJECT_STATUS_DISABLED))
@@ -1207,6 +1210,7 @@ void GVAppearance::getPaintScheme( DWORD& red, DWORD& green, DWORD& blue )
 //-----------------------------------------------------------------------------
 void GVAppearance::resetPaintScheme (DWORD red, DWORD green, DWORD blue)
 {
+	MC_TextureManager::ClassScope textureClass(gosHint_ClassMechs);	// for the filtering options
 	//---------------------------------------------------------------------------------
 	// Simple really.  Toss the current texture, reload the RGB and reapply the colors
 	
@@ -1534,6 +1538,7 @@ bool GVAppearance::worldSelectBox (glm::vec3& corner0, glm::vec3& corner1)
 //-----------------------------------------------------------------------------
 bool GVAppearance::recalcBounds (void)
 {
+	MC_TextureManager::ClassScope textureClass(gosHint_ClassMechs);	// for the filtering options
 	Stuff::Vector4D tempPos;
 	inView = false;
 
@@ -2339,7 +2344,7 @@ void GVAppearance::updateGeometry (void)
 		}
 	
 		if (useFog)
-			gvShape->SetFogRGB(fogRGB);
+			gvShape->SetFogRGB(fogRGB, valleyfog::at(position.x, position.y, position.z));
 		else
 			gvShape->SetFogRGB(0xffffffff);
 	

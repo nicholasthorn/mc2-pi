@@ -5,9 +5,11 @@
 #define PREC highp
 
 #include <include/lighting.hglsl>
+#include <include/grade.hglsl>
 
 // x: the shape's alpha (it fades); y: 1 for a HUD element (the compass), at full
-// light and out of the fog, as the CPU path draws it
+// light and out of the fog, as the CPU path draws it; z: the VR sky ring; w: the
+// valley fog at the object (mclib/valleyfog.h), in the fog colour
 uniform PREC vec4 mesh_params_;
 
 in PREC vec3 Normal;
@@ -21,6 +23,8 @@ layout (location=0) out PREC vec4 FragColor;
 
 uniform sampler2D tex1;
 uniform PREC vec4 fog_color;
+// TexMipBias for a ground, prop or unit texture with mipmaps, else 0
+uniform PREC float mip_bias;
 
 in PREC float ModelHeight;
 
@@ -35,7 +39,7 @@ const PREC float SKY_HORIZON_FADE_END = 120.0;
 void main(void)
 {
     PREC vec4 c = vec4(1,1,1,1);//Color.bgra;
-    PREC vec4 tex_color = texture(tex1, Texcoord);
+    PREC vec4 tex_color = texture(tex1, Texcoord, mip_bias);
     c *= tex_color;
     
 #ifdef ALPHA_TEST
@@ -56,6 +60,7 @@ void main(void)
     {
         c.xyz = c.xyz * lighting;
         c.xyz = apply_fog(c.xyz, WorldPos.xyz, g_scene.cameraPos.xyz);
+        c.xyz = mix(c.xyz, g_scene.fogColor.rgb, mesh_params_.w);
         if(mesh_params_.z > 0.0)
         {
             PREC float sky_fade = max(smoothstep(SKY_TOP_FADE_START, SKY_TOP, ModelHeight),
@@ -64,6 +69,6 @@ void main(void)
         }
     }
 
-	FragColor = vec4(c.xyz, c.a * mesh_params_.x);
+	FragColor = vec4(grade(c.xyz), c.a * mesh_params_.x);
 }
 

@@ -14430,6 +14430,18 @@ ZSTD_updateFseStateWithDInfo(ZSTD_fseState* DStatePtr, BIT_DStream_t* bitD, ZSTD
 typedef enum { ZSTD_lo_isRegularOffset, ZSTD_lo_isLongOffset=1 } ZSTD_longOffset_e;
 typedef enum { ZSTD_p_noPrefetch=0, ZSTD_p_prefetch=1 } ZSTD_prefetch_e;
 
+/* MC2: the address a match is prefetched from, base + add - sub, worked out
+ * in uintptr_t. With corrupted input the offset can point before the start of
+ * the buffer, or the base can be a null dictEnd (no dictionary), and pointer
+ * arithmetic there is undefined (UBSan, found by the KTX2 fuzz target). The
+ * address is only prefetched, never read. zstd 1.5.6 computes it with
+ * ZSTD_wrappedPtrAdd / ZSTD_wrappedPtrSub, which only turn the sanitizer off;
+ * unsigned wraparound is defined. */
+MEM_STATIC const BYTE* ZSTD_prefetchAddress(const BYTE* base, size_t add, size_t sub)
+{
+    return (const BYTE*)((uintptr_t)base + add - sub);
+}
+
 FORCE_INLINE_TEMPLATE seq_t
 ZSTD_decodeSequence(seqState_t* seqState, const ZSTD_longOffset_e longOffsets, const ZSTD_prefetch_e prefetch)
 {
@@ -14509,7 +14521,7 @@ ZSTD_decodeSequence(seqState_t* seqState, const ZSTD_longOffset_e longOffsets, c
     if (prefetch == ZSTD_p_prefetch) {
         size_t const pos = seqState->pos + seq.litLength;
         const BYTE* const matchBase = (seq.offset > pos) ? seqState->dictEnd : seqState->prefixStart;
-        seq.match = matchBase + pos - seq.offset;  /* note : this operation can overflow when seq.offset is really too large, which can only happen when input is corrupted.
+        seq.match = ZSTD_prefetchAddress(matchBase, pos, seq.offset);  /* note : this operation can overflow when seq.offset is really too large, which can only happen when input is corrupted.
                                                     * No consequence though : no memory access will occur, offset is only used for prefetching */
         seqState->pos = pos + seq.matchLength;
     }
@@ -14772,7 +14784,7 @@ ZSTD_decompressSequencesLong_body(
         /* prepare in advance */
         for (seqNb=0; (BIT_reloadDStream(&seqState.DStream) <= BIT_DStream_completed) && (seqNb<seqAdvance); seqNb++) {
             sequences[seqNb] = ZSTD_decodeSequence(&seqState, isLongOffset, ZSTD_p_prefetch);
-            PREFETCH_L1(sequences[seqNb].match); PREFETCH_L1(sequences[seqNb].match + sequences[seqNb].matchLength - 1); /* note : it's safe to invoke PREFETCH() on any memory address, including invalid ones */
+            PREFETCH_L1(sequences[seqNb].match); PREFETCH_L1(ZSTD_prefetchAddress(sequences[seqNb].match, sequences[seqNb].matchLength, 1)); /* note : it's safe to invoke PREFETCH() on any memory address, including invalid ones */
         }
         RETURN_ERROR_IF(seqNb<seqAdvance, corruption_detected, "");
 
@@ -14785,7 +14797,7 @@ ZSTD_decompressSequencesLong_body(
             if (frame) ZSTD_assertValidSequence(dctx, op, oend, sequences[(seqNb-ADVANCED_SEQS) & STORED_SEQS_MASK], prefixStart, dictStart);
 #endif
             if (ZSTD_isError(oneSeqSize)) return oneSeqSize;
-            PREFETCH_L1(sequence.match); PREFETCH_L1(sequence.match + sequence.matchLength - 1); /* note : it's safe to invoke PREFETCH() on any memory address, including invalid ones */
+            PREFETCH_L1(sequence.match); PREFETCH_L1(ZSTD_prefetchAddress(sequence.match, sequence.matchLength, 1)); /* note : it's safe to invoke PREFETCH() on any memory address, including invalid ones */
             sequences[seqNb & STORED_SEQS_MASK] = sequence;
             op += oneSeqSize;
         }

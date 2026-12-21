@@ -33,7 +33,9 @@
 #include<string.h>
 #include<string>
 #include<string_view>
+#include<span>
 #include<gameos.hpp>
+#include"draw_replay.h"
 //----------------------------------------------------------------------
 enum MC_TextureKey
 {
@@ -70,7 +72,8 @@ enum MC_TextureKey
 #define MC2_ISHUDLMNT				512
 #define MC2_ALPHATEST				1024
 #define MC2_ISMARKER				2048	//spinning marker: in front of the world, blended, no depth write
-#define MC2_ISSPLAT					4096	//terrain material splat: drawn over the colour map, see TerrainSplat
+#define MC2_ISSPLAT					4096	//drawn by a pass of its own over the colour map: the terrain splat or the ground detail (quad.cpp detailRoute)
+#define MC2_ISBEAM					8192	//with MC2_ISEFFECTS: a laser beam drawn as a profile (ProceduralBeams)
 
 //----------------------------------------------------------------------
 // No More MC_BlockInfos.  gosTextureHandle is protected to enforce caching.
@@ -289,6 +292,7 @@ class gos_VERTEXManager : public gos_RenderShapeManager<gos_VERTEX>
 };
 
 struct TG_HWLightsData;
+struct _TG_Light;	// TG_Light (tgl.h)
 
 struct TG_HWSceneData {
     float fog_start;
@@ -408,6 +412,19 @@ class MC_TextureManager
 		// be returned. Used for Mech Coloration possibly, damage states, etc.
 		DWORD loadTexture (const char *textureFullPathName, gos_TextureFormat key, DWORD hints, DWORD uniqueInstance = 0x0, DWORD nFlush = 0x0);
 
+		// While one lives, the textures loadTexture loads without a class of their
+		// own get this one (gosHint_ClassTerrain, ...), which picks their filtering
+		// (TexAniso*, render_options.h). Set where terrain, props and units load theirs.
+		struct ClassScope
+		{
+			explicit ClassScope (DWORD hintClass) : previous(loadClass) { loadClass = hintClass; }
+			~ClassScope (void) { loadClass = previous; }
+			ClassScope (const ClassScope&) = delete;
+			ClassScope& operator= (const ClassScope&) = delete;
+			DWORD previous;
+		};
+		static DWORD loadClass;
+
 		long saveTexture (DWORD textureIndex, const char *textureFullPathName);
 
 		//-----------------------------------------------------------------------------
@@ -424,7 +441,9 @@ class MC_TextureManager
 
 		//------------------------------------------------------
 		// The map's ground materials (TerrainColorMap::getSplat), over the colour map
+		void renderOverPass (DWORD nodeId, DWORD multitexture, DWORD tex1, DWORD tex2, DWORD address);
 		void renderTerrainSplat (void);
+		void renderGroundDetail (void);
 
 		//------------------------------------------------------
 		// Frees up gos_VERTEX manager memory
@@ -630,6 +649,11 @@ class MC_TextureManager
 
 		void addTriangle (DWORD nodeId, DWORD flags)
 		{
+			// a count made outside a shape transform (an icon, a bolt, a
+			// crater) is drawn again on a frame with no tick (draw_replay.h)
+			if (mc2::sim::drawReplayCounting)
+				mc2::sim::drawReplayNoteTriangle(nodeId, flags);
+
 			if ((nodeId < MC_MAXTEXTURES) && (nextAvailableVertexNode < MC_MAXTEXTURES))
 			{
 				if (!masterTextureNodes[nodeId].vertexData)
@@ -1098,6 +1122,11 @@ class MC_TextureManager
 };
 
 void GatherLightsParameters(TG_HWLightsData* lights);
+
+// The ground detail pass's noise texture, freed when the map goes (Terrain::destroy)
+void releaseGroundDetail();
+// the same from a list of lights other than the shapes' current one
+void GatherLightsParameters(TG_HWLightsData* lights, std::span<_TG_Light* const> listOfLights);
 
 //----------------------------------------------------------------------
 extern MC_TextureManager *mcTextureManager;

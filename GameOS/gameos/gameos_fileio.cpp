@@ -67,9 +67,13 @@ gosFileStream::gosFileStream( const char *FileName, gosEnum_FileWriteStatus fwst
     }
 }
 
+// A failed open STOPs, but with MC2_STOP_EXITS=0 the stream lives on with no
+// file: every use is then a no-op rather than a NULL FILE* (remaster 1da436b0c).
 DWORD gosFileStream::Seek( int where, gosEnum_FileSeekType seek_type)
 {
     gosASSERT(m_hFile);
+    if (!m_hFile)
+        return static_cast<DWORD>(-1);
     int whence = 0;
     switch(seek_type) {
         case FROMSTART:
@@ -92,6 +96,8 @@ DWORD gosFileStream::Seek( int where, gosEnum_FileSeekType seek_type)
 DWORD gosFileStream::Read( void *buffer, DWORD length )
 {
     gosASSERT(m_hFile);
+    if (!m_hFile)
+        return 0;
     size_t size = 1;
     size_t nmemb = length;
     size_t num_items = fread(buffer, size, nmemb, (FILE*)m_hFile);
@@ -102,6 +108,8 @@ DWORD gosFileStream::Read( void *buffer, DWORD length )
 DWORD gosFileStream::Write( const void *buffer, DWORD length )
 {
     gosASSERT(m_hFile);
+    if (!m_hFile)
+        return 0;
     size_t size = 1;
     size_t nmemb = length;
     size_t num_items = fwrite(buffer, size, nmemb, (FILE*)m_hFile);
@@ -112,7 +120,8 @@ DWORD gosFileStream::Write( const void *buffer, DWORD length )
 gosFileStream::~gosFileStream()
 {
     gosASSERT(m_hFile);
-    fclose((FILE*)m_hFile);
+    if (m_hFile)
+        fclose((FILE*)m_hFile);
 }
 
 // toolos.hpp

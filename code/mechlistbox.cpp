@@ -481,8 +481,12 @@ void MechListBox::initIcon( LogisticsMech* pMech, aObject& mechIcon )
 
 long MechListBox::AddItem(aListItem* itemString)
 {
+	if ( !itemString )	// remaster b737014bd
+		return ITEM_OUT_OF_RANGE;
 	itemString->setID( ID );
 	MechListBoxItem* pItem = dynamic_cast<MechListBoxItem*>(itemString);
+	if ( pItem && !pItem->getMech() )	// the template item has no mech
+		return ITEM_OUT_OF_RANGE;
 
 	if ( pItem )
 	{

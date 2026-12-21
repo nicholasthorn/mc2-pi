@@ -951,6 +951,71 @@ only, headless, with `-deterministic` and `-bench`.
       the worker on (its default): units find their paths, no hitch at each
       order; with `MC2_PATH_WORKER=0` the same.
 
+## The 30 Hz tick, step 2: game speed (`future-features/SIM-TICK.md`, item 15)
+
+Run headless only: `-deterministic` at 0.25x, 1x and 2x, the UI walks and
+the multiplayer battle. Nobody has seen the button or pressed the keys.
+
+- [ ] **The button on a desktop** (desktop GL, 1920x1080 and 800x600): in a
+      mission with nothing selected, the minelayer's square shows "1x" on an
+      empty frame; a click goes 2x, 4x, 0.5x, 1x with a "Game speed" line
+      each time, a right-click goes back; at 2x and 4x units and shots move
+      faster, the music and voices do not; at 0.5x slower. Select a
+      minelayer: its button takes the square; select a mech: the speed
+      button is back.
+- [ ] **The keys**: `]` and `[` step 0.25x to 4x and stop at the ends; F1
+      lists them as Faster and Slower Game Speed; the hotkey options can
+      rebind them.
+- [ ] **Multiplayer**: the button is greyed at 1x, and a click or a key says
+      "Always 1x in multiplayer."
+- [ ] **The Quest**: the button by ray and trigger, at the bar's size, as
+      above; 4x in a big battle (mc2_19) keeps the headset frame rate (ticks
+      past 8 ms of a step wait for later steps, so the game may run slower
+      than 4x rather than drop frames).
+- [ ] **A Pi** (GLES): a big battle at 1x and at 4x; at 4x the game may run
+      below 4x where frames are slow, but the frame rate holds.
+- [ ] **A phone**: the button by touch.
+- [ ] **Frames with no tick (step 3a)** on a desktop at 60 Hz or more: at
+      0.5x and 0.25x, units, trees, buildings, shots and craters never
+      flicker, and scrolling or zooming the camera moves them, their bars
+      and select boxes smoothly; the units themselves move in steps until
+      step 3b. On the Quest (VR runs the tick at 1x): nothing flickers in a
+      big battle, against today's APK.
+- [ ] **Drawing between ticks (step 3b)** on a 60 Hz and a 144 Hz desktop,
+      flat play at 1x: units walk, turn and jump as smoothly as before the
+      tick (their legs and torsos step at 30 Hz), shadows stay under them,
+      bars stay over them; at 0.25x they glide. A mod model (MC2X) moves
+      with its unit.
+- [ ] **VR every frame (step 3c)** on the Quest, against step 2's APK:
+      `scripts/android/run_bench.sh` mono and stereo, the frame rate and
+      the median frame (every headset frame now runs the frame part and
+      draws the units between ticks, where frames between 30 Hz steps only
+      redrew); units walk smoothly in the headset at 1x and glide at
+      0.25x; a trigger click and a held key (B for Ctrl) work on the map
+      and on the interface panel; the panel's hover and menus respond, also
+      with the mission paused; the speed button by ray.
+- [ ] **The rest between ticks (step 4)** on a 60 Hz or faster display
+      (GL) and in the headset, at 1x and 0.25x: legs, arms and torsos
+      move without 30 Hz steps (a mech turning its torso, a walk cycle at
+      0.25x); a tank's turret turns smoothly; shots in flight (PPC,
+      autocannon, missiles) travel smoothly and still start at the gun
+      and end at the hit; with the camera following a unit (double-click
+      its icon), the unit stays still on screen and the ground slides
+      smoothly, with no shake; a unit that jumps or dies is drawn right.
+      On the Quest, the frame time against step 3c's APK (every node now
+      blends each frame).
+- [ ] **Nothing flickers between ticks** in the headset, at 1x, with the
+      user's options of 2026-12-19 (all the graphics options on): trees
+      keep one brightness (fixed: a replayed transform now keeps the sun
+      off for a tree); an enemy mech of a type the player's lance also has
+      (sm_03 from the Strikers campaign: the Falcon Vultures, in the
+      opening cut's last shot and in battle) stays drawn (fixed: a replayed
+      transform now keeps the mech's own paint); the compass (backslash) is
+      steady, which no capture has shown yet. To catch a flicker in frames:
+      `MC2_XR_SHOT=1500 MC2_XR_SHOT_COUNT=24` in `mc2args.txt` saves both
+      eyes on 24 frames in a row, and `MC2_XR_SHOT_CUT=720,30` does it that
+      many eye frames into each cut.
+
 ## Crash bundle (`future-features/CRASH-BUNDLE.md`, item 19)
 
 Run under Xvfb on Linux only: a clean end, `kill -9` and `kill -SEGV`.
@@ -999,6 +1064,167 @@ Run under Xvfb on Linux only: a clean end, `kill -9` and `kill -SEGV`.
       a mission: afterwards each weapon can be bought once again.
 - [ ] Unlimited (the default): the mech lab works as before, and a stock
       campaign save has no `[WeaponSupply]` block.
+
+## Baked ground shadows and AO (`future-features/GRAPHICS-TERRAIN.md`, PR 2)
+
+- [ ] Pi 4/400, GLES: the `[GROUNDBAKE] <mission> <ms>` line in the log for
+      mc2_01, mc2_03, mc2_17 and mc2_19. Over 2000 ms on a stock map means
+      the cache or a worker thread is needed.
+- [ ] Quest 2, mc2_03 and mc2_01, both eyes: building and tree shadows sit
+      under their objects in each eye (the unprojection is set per eye), and
+      do not swim when the head turns.
+- [ ] Quest 2 and Pi: frame time of `-bench` mc2_19 before and after; with
+      the bake on, static objects draw no projected shadow, so it should not
+      rise.
+- [ ] Desktop, a display: Shadows off in the options hides the baked
+      shadows too, at once; a building destroyed in mc2_01 loses its baked
+      shadow within a second.
+- [ ] Desktop: buildings drawn with an HD model keep the runtime shadow and
+      get no baked one twice over.
+
+## Sky dome (`future-features/GRAPHICS-TERRAIN.md`, PR 3)
+
+- [ ] Quest 2, mc2_01 and mc2_19, `SkyDome` on (it is off on GLES by
+      default): look straight up and straight down past the ring. No black;
+      the colour above the ring meets its top edge without a visible step,
+      and the night sky is dark blue. Note the frame time before and after
+      (one extra full-screen fill of flat colour per eye).
+- [ ] Quest 2: a staged cut with a low camera shows the sky above the ring.
+- [ ] Quest 2, tabletop: no dome (the room is the sky).
+
+## Valley fog (`future-features/GRAPHICS-TERRAIN.md`, PR 4)
+
+- [ ] Desktop, mc2_03, `ValleyFog` 2: fog banks lie in the low ground away
+      from the camera, drift slowly, and cover the units and buildings in them
+      as much as the ground under them (no bright mech standing in a grey
+      bank). Nothing on the camera's own position when zoomed in close.
+- [ ] Desktop, mc2_03: turn `ValleyFog` 0, 1, 2 in MORE OPTIONS; the banks go,
+      thin, come back, at once. mc2_01 looks the same at every level.
+- [ ] Quest 2, mc2_03, `ValleyFog` 2 (off on GLES by default): note the frame
+      time before and after (per-vertex work on the CPU, one more uniform on
+      the GPU-lit meshes); the banks match between the eyes.
+- [ ] Pi 4, mc2_03, `ValleyFog` 2: frame time before and after.
+
+## Shoreline (`future-features/GRAPHICS-TERRAIN.md`, PR 5)
+
+- [ ] Desktop, a mission with water and `GroundAo` on, `ShorelineLook` 1: a
+      broken foam line just off the shore that drifts slowly, a darker, warmer
+      wet band on the land above the water line, and a greener tint over the
+      shallows; nothing on dry land away from water. Level 2 adds foam bands
+      running in to the shore. Level 0 is the stock water.
+- [ ] Desktop: `GroundAo` off: stock water at every `ShorelineLook` level
+      (the look needs the bake).
+- [ ] Quest 2, `ShorelineLook` 1 (off on GLES by default): frame time before
+      and after with water on screen (about 40 more instructions on terrain
+      pixels, no new fetch); the foam matches between the eyes.
+- [ ] Pi 4, `ShorelineLook` 1: frame time before and after.
+
+## Impact decals (`future-features/GRAPHICS-TERRAIN.md`, PR 6)
+
+- [ ] Desktop, a fight on open ground, `ImpactDecals` 2: a dark mark where
+      each missed shot lands (thin streaks for lasers, small pocks for
+      autocannons, round burns for PPCs, bigger scorches for missiles), a
+      wide blast mark where a unit dies or artillery lands, a brief orange
+      glow while fresh; marks follow slopes, fade after one to two minutes,
+      and freeze while paused. Nothing on water.
+- [ ] Desktop: level 1 keeps fewer marks in a long fight; level 0 shows the
+      stock craters only.
+- [ ] Quest 2, `ImpactDecals` 2 (off on GLES by default): frame time before
+      and after in a long fight (up to 256 marks, cut 3 x 3 above 20 wu and 5 x 5 above 60 wu,
+      in the crater pass); the marks match between the eyes and do not
+      flicker against the ground.
+- [ ] Pi 4, `ImpactDecals` 1: frame time before and after in a fight.
+
+## Stall dump (`future-features/STALL-DUMP.md`)
+
+Run under Xvfb on Linux only (GL and GLES): `MC2_STALL_TEST` stalling the
+main loop, recovered and killed.
+
+- [ ] **Windows, a stall:** `MC2_STALL_SECONDS=3 MC2_STALL_TEST=10` and
+      `mc2.exe -mission mc2_01` (no `-autoexit`): the log has the STALL
+      line, then `STALL: minidump ...`, then `STALL: over after ...`, and
+      `crashes/<start>-stall.dmp` opens in Visual Studio or WinDbg with the
+      main thread in `SDL_Delay` under `gameosmain.cpp`.
+- [ ] **Quest:** `MC2_STALL_SECONDS=3 MC2_STALL_TEST=10` in `mc2args.txt`:
+      `mc2.log` has the STALL line, `STALL:   #n` frames naming
+      `libmain.so` (or the game's library) and `STALL: over after ...`.
+      With `MC2_STALL_TEST=120`, close the app from the system menu during
+      the stall: the next start keeps `crashes/<start>-hung.log`, or nothing
+      if the system's close is taken as a background end (note which).
+- [ ] **Quest, the headset taken off** for a minute in a mission, then put
+      back on: no STALL line in `mc2.log` (the app is in the background
+      while the headset sleeps). If there is one, the sleep needs to count
+      as background.
+- [ ] **Desktop, a debugger:** the same run under gdb or Visual Studio,
+      stopped at a breakpoint for longer than the limit, writes no STALL
+      line.
+
+## Graphics options, group 1 (`future-features/GRAPHICS-OPTIONS.md`)
+
+The Pi and the Quest start with these lean (`render_options.h`, `leanDefaults()`) until
+someone measures them; the numbers below decide whether a default goes up.
+
+- [ ] **Anisotropic filtering on the Pi 4** (GLES). `scripts/bench.sh --renderers gpu` on
+      mc2_01 with `TexAnisoTerrain`, `TexAnisoProps`, `TexAnisoMechs` at 0, 2 (the default,
+      4x) and 4 (16x, if the driver offers it: the log says `[GL] anisotropic filtering`).
+      Frame time p50 and p95 for each, and does the ground look sharper at a low camera?
+- [ ] **Anisotropic filtering on the Quest 2** (GLES, tabletop and all round). The same
+      three levels, with the frame timing overlay: does 8x or 16x hold 72 Hz, and how much
+      sharper is the table at its lowest angle?
+- [ ] **`TexMipBias` on the Quest** at -0.5 and +0.5: does -0.5 shimmer in the headset?
+- [ ] **Mipmaps on the flat desktop** (GL, Windows or Linux, a real display): the flat game
+      now has them as the headset has had. Trees, fences and other cut-out textures far off:
+      do they thin out or vanish? Compare `TexAnisoProps` 0 and 4.
+- [ ] **Brightness and gamma on a real display and in the headset** (GL and GLES).
+      `ScreenGamma` 1.3 and `ScreenBrightness` +0.5 on mc2_01 and a night mission: do
+      shadows and trees open up, do fire and laser glows still look right over the graded
+      ground, does the interface stay as it was? On the Quest, the frame time at both 1.0
+      and 1.3 (the grade is a `pow` per pixel).
+- [ ] **Missile models on a real display** (GL): a battle with LRM and SRM carriers
+      (mc2_19). Do the rockets point the way they fly, fan out and land with the hit, is
+      the trail at `MissileTrail` 0, 1 and 2 smoke rather than blocks, and does the game
+      hold its frame rate with several LRM 20 salvos at once? Is there a hitch at the
+      first shot of each launcher kind in a mission (its rocket mesh is cut then), and
+      with Omnitech, are its launchers' rockets a rocket and not a piece of the rack?
+- [ ] **Missile models and sharp beams on the Quest 2 and the Pi** (GLES, off by
+      default there): turn on `MissileModels` and `ProceduralBeams`. Frame time in a
+      missile-heavy fight, and in the headset: are the trail puffs (drawn as flat squares
+      facing the screen) right in both eyes?
+- [ ] **Lit particles at night** (GL and GLES): `VfxLitParticles` on a night mission and a
+      day one. Is smoke dark at night and unchanged by day, and are fire and sparks as
+      bright as before? Every blended (not additive) effect in the pass is tinted, so
+      look at explosions' flame cards too.
+
+## Ground cover (`future-features/GROUND-DETAIL.md`, layer a)
+
+- [ ] Quest 2, mc2_01, full-size VR view and tabletop: stones, tufts and
+      bushes stand on the ground in both eyes (no swimming between eyes),
+      fade into the ground at their reach without popping, and none sits
+      on a road, in water or inside a building. More Options "Ground
+      cover" Low (the GLES default) against Off: the frame-time cost
+      (`-bench`), which the spec budgets at about 1 ms.
+- [ ] Pi 4/400, GLES, mc2_01 at Low against Off: `scripts/bench.sh`
+      frame times.
+- [ ] Desktop, a display: High, scroll the camera fast across the map: no
+      hitch as new ground is gathered, and the cover keeps up.
+- [ ] A night or dusk map: the cover is lit as the mechs are, not bright.
+
+## Ground detail (`future-features/GROUND-DETAIL.md`, layer b)
+
+GLES defaults to Stock until these are run: under llvmpipe the pass cost
+mc2_01 about 3x (Low) and 4x (High) the stock detail texture's frame time.
+
+- [ ] Quest 2, mc2_01, stereo: More Options "Ground detail" Low and High
+      against Stock, `-bench` frame times. If Low fits the frame budget,
+      make it the GLES default (`render_options` `leanDefaults()`).
+- [ ] Pi 4/400, GLES, mc2_01: the same three with `scripts/bench.sh`.
+- [ ] Quest 2, tabletop view, Ground detail High: "Ground detail reach"
+      Near, Far and Farthest. The relief reaches across the table at
+      Farthest without shimmer or crawling as the head moves; if it does
+      shimmer, Far is the setting to recommend.
+- [ ] Desktop, a display: High, a low camera at dawn or dusk: the relief
+      near the camera is lit from the sun's side, and the ground shows no
+      grid or seams in the hex-tiled detail.
 
 ## Done
 

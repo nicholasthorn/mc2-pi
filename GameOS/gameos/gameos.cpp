@@ -251,8 +251,9 @@ bool __stdcall gos_IsAutomatedRun()
 }
 
 // here, not in gameosmain.cpp: the error box (gameos_debugging.cpp) reads it,
-// and the data tools link that file without the game's main loop
-static bool g_in_background = false;
+// and the data tools link that file without the game's main loop. Atomic: the
+// stall watchdog's thread reads it (gos_logfile.cpp)
+static std::atomic<bool> g_in_background{false};
 
 void gos_SetInBackground(bool background)
 {
@@ -313,6 +314,7 @@ void __stdcall gos_BenchStageStop(int id)
         g_bench_stage_ms[id] += timing::ticks2ms(timing::gettickcount() - g_bench_stage_start[id]);
 }
 
+// the path worker is still at it: a frame skips the game and only draws
 static std::atomic<bool> g_game_step_held_back(false);
 
 void __stdcall gos_SetGameStepHeldBack(bool heldBack)

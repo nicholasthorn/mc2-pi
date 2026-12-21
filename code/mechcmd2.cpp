@@ -2319,12 +2319,7 @@ void __stdcall DoGameLogic()
 			// Update the Sound System for this frame
 			soundSystem->update();
 
-			//----------------------------------------
-			// Update all of the timers: every frame in flat play, as always
-			// (also while the options screen holds the mission); on the
-			// tick, once a tick in Mission::updatePass
-			if (!gos_SimTickOn())
-				timerManager->update();
+			// (the timers count down once a tick, in Mission::updatePass)
 	
 			//-----------------------------------------------------
 			// Update Mission and Logistics here.
@@ -2651,40 +2646,10 @@ static long textToLong (char *num)
 	}
 	else
 	{
-		hexOffset += 2;
-		long numDigits = strlen(hexOffset)-1;
-		for (int i=0; i<=numDigits; i++)
-		{
-			if (!isalnum(hexOffset[i]) || (isalpha(hexOffset[i]) && toupper(hexOffset[i]) > 'F'))
-			{
-				hexOffset[i] = 0;	// we've reach a "wrong" character. Either start of a comment or something illegal. Either way, stop evaluation here.
-				break;
-			}
-		}
-		numDigits = strlen(hexOffset)-1;
-		long power = 0;
-		for (long count = numDigits;count >= 0;count--,power++)
-		{
-			unsigned char currentDigit = toupper(hexOffset[count]);
-			
-			if (currentDigit >= 'A' && currentDigit <= 'F')
-			{
-				result += (currentDigit - 'A' + 10)<<(4*power);
-			}
-			else if (currentDigit >= '0' && currentDigit <= '9')
-			{
-				result += (currentDigit - '0')<<(4*power);
-			}
-			else
-			{
-				//---------------------------------------------------------
-				// There is a digit in here I don't understand.  Return 0.
-				result = 0;
-				break;
-			}
-		}
+		// the FIT readers' hex rule, in unsigned arithmetic: shifting a digit
+		// into the sign bit, or by 32 or more, was undefined (remaster 9a5096e5f)
+		result = static_cast<long>(static_cast<int32_t>(wholeNumberLow32(num)));
 	}
-
 	
 	return(result);
 }

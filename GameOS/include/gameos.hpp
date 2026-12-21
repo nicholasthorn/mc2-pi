@@ -1942,15 +1942,13 @@ void __stdcall gos_MarkGameplayStarted( const char* missionName );
 //
 float __stdcall gos_GetFixedFrameLength();
 //
-// The fixed simulation tick (planning/future-features/SIM-TICK.md): whether
-// the mission runs its simulation in 1/30 s ticks (in VR, and with a fixed
-// step: "-bench", "-deterministic"; flat play keeps one pass a frame for now),
-// and the real seconds this game step stands for, which the tick clock banks:
+// The fixed simulation tick (planning/future-features/SIM-TICK.md): a mission
+// runs its simulation in 1/30 s ticks; the real seconds this game step stands
+// for, which the tick clock banks:
 // the time since the last step, or with a fixed step 1/30 s on a flat screen
 // and the headset frames since the last step times the display period in VR.
 // gos_NoteSimTicks counts the ticks a step ran, for the bench CSV.
 //
-bool __stdcall gos_SimTickOn();
 double __stdcall gos_GetSimFrameSeconds();
 void __stdcall gos_NoteSimTicks( int ticks );
 //
@@ -2073,6 +2071,13 @@ bool __stdcall gos_HasDesktopWindow();
 // Waiting for the display between frames. MC2_VSYNC=0 keeps it off whatever is
 // asked (gos_VSyncForcedOff); a headset leaves it on. May be set before the window exists.
 void __stdcall gos_SetVSync( bool on );
+// Draws from now on are of the world (on) or the interface (off): ScreenBrightness
+// and ScreenGamma (render_options.h) apply to the world's only.
+void __stdcall gos_SetSceneDraws( bool on );
+// The effects (gosFX) about to be drawn, with the light that falls on the
+// scene: ambient plus half the sun, 0..1 a channel (may pass 1). Their smoke
+// and dust take it when VfxLitParticles is on; off after them.
+void __stdcall gos_SetEffectLight( bool on, float red, float green, float blue );
 bool __stdcall gos_VSyncForcedOff();
 // Phones and tablets: the game resolution of the screen's shape, which a
 // mission should run at; false elsewhere (and before the window exists).
@@ -2130,12 +2135,12 @@ int __stdcall gos_GetScreenKeyboard( gosScreenKey* panel, gosScreenKey* keys, in
 // that interface is a layer of its own, which can rest between game steps;
 // otherwise always true.
 bool __stdcall gos_VRHudDue();
-// Whether path-finding runs on its worker, between game steps: in VR, where
-// frames without a step leave it time. MC2_PATH_WORKER=0 or 1 overrides that, for
-// comparing and for testing on a desktop.
+// Whether path-finding runs on its worker, between ticks: in VR, where the
+// headset's frames without a tick leave it time. MC2_PATH_WORKER=0 or 1
+// overrides that, for comparing and for testing on a desktop.
 bool __stdcall gos_PathsOnWorker();
-// The worker is still at it: a frame due a game step only draws. The step comes a
-// frame or two later instead of holding that frame up.
+// The worker is still at it: a frame skips the game (which would wait for it)
+// and only draws, so the worker's time overlaps the frame's drawing.
 void __stdcall gos_SetGameStepHeldBack( bool heldBack );
 bool __stdcall gos_GameStepHeldBack();
 // This frame the interface is resting: nothing is to draw in the window.
@@ -2327,6 +2332,8 @@ enum gos_MutitextureModes
 	gos_Multitexture_BumpEnvMap=4,		// Tex0=base (u0,v0), Tex1=bump (u0,v0), Tex2=envmap (u1,v1)
 	gos_Multitexture_BumpDotMap=5,		// Tex0=base (u0,v0), Tex1=normalmap (u0,v0)
 	gos_Multitexture_TerrainSplat=6,	// Tex0=material weights (u0,v0 across the map), Tex1=four tiling materials, 2 x 2 (shader gos_terrain_splat)
+	gos_Multitexture_ProceduralBeam=7,	// a laser beam's ribbon drawn as a profile, no texture (shader gos_beam; ProceduralBeams)
+	gos_Multitexture_GroundDetail=9,	// (8 is gos_Multitexture_GroundTerm, gos_ground_term.h) Tex0=the map's detail texture, Tex1=ground noise; u0,v0 across the map (shader gos_ground_detail; GroundDetail)
 };
 
 
@@ -2543,6 +2550,11 @@ void __stdcall gos_RenderIndexedArray(HGOSBUFFER ib, HGOSBUFFER vb, HGOSVERTEXDE
 // draws by repeating the first steps.
 void __stdcall gos_ApplyRenderStates();
 void __stdcall gos_RenderIndexedArrayBatched(HGOSBUFFER ib, HGOSBUFFER vb, HGOSVERTEXDECLARATION vdecl);
+// In such a batch: instance_count copies of the mesh, each with the attributes
+// of idecl read from instances at instance_base bytes on, one record per copy
+// (glVertexAttribDivisor 1). A batched draw after it binds its buffers again.
+void __stdcall gos_RenderIndexedArrayInstanced(HGOSBUFFER ib, HGOSBUFFER vb, HGOSVERTEXDECLARATION vdecl,
+		HGOSBUFFER instances, HGOSVERTEXDECLARATION idecl, uint32_t instance_base, uint32_t instance_count);
 void __stdcall gos_EndIndexedArrayBatch();
 
 
@@ -3075,6 +3087,12 @@ enum gos_TextureHints
 	gosHint_ForceAlpha=8192,		// When gos_Texture_Detect is specified as a format, an alpha texture (KEYED or ALPHA) will be returned. If a solid texture is loaded, the blue channel will be used as the alpha
 	gosHint_Compress0=16384,		// Bit 0 of compression
 	gosHint_Compress1=32768,		// Bit 1 of compression.  00=no compress, 01=some compress 10=very compressed
+	// What the texture is drawn on, for the filtering options (TexAniso*, TexMipBias in
+	// render_options.h); none for the interface, effects and anything else
+	gosHint_ClassTerrain=1<<16,
+	gosHint_ClassProps=2<<16,
+	gosHint_ClassMechs=3<<16,
+	gosHint_ClassMask=3<<16,
 };
 
 //

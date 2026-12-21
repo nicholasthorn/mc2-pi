@@ -10,7 +10,7 @@
 
 namespace mc2::gate::detail {
 
-inline constexpr std::size_t kGateCount = 59;
+inline constexpr std::size_t kGateCount = 63;
 
 inline constexpr IndexEntry kIndex[kGateCount] = {
     {"MC2_ACTIVE_MOD", Kind::String, Rule::Std, {}, {}},
@@ -45,6 +45,9 @@ inline constexpr IndexEntry kIndex[kGateCount] = {
     {"MC2_SHADER_HOT_RELOAD", Kind::Bool, Rule::Exact1, {}, {}},
     {"MC2_SHOT_DEPTH", Kind::Bool, Rule::Std, {}, {}},
     {"MC2_SHOT_FRAME", Kind::String, Rule::Std, {}, {}},
+    {"MC2_SIM_SPEED", Kind::Float, Rule::Prefix, {}, {}},
+    {"MC2_STALL_SECONDS", Kind::String, Rule::Std, {}, {}},
+    {"MC2_STALL_TEST", Kind::Int, Rule::Prefix, {}, {}},
     {"MC2_STOP_EXITS", Kind::Bool, Rule::Std, {}, {}},
     {"MC2_TABLE_PLACE", Kind::String, Rule::Std, {}, {}},
     {"MC2_TABLE_SCALE", Kind::String, Rule::Std, {}, {}},
@@ -65,11 +68,12 @@ inline constexpr IndexEntry kIndex[kGateCount] = {
     {"MC2_XR_HUD", Kind::String, Rule::Std, {}, {}},
     {"MC2_XR_HUD_EVERY_FRAME", Kind::Bool, Rule::Lead1, {}, {}},
     {"MC2_XR_HUD_MIPS", Kind::Bool, Rule::Lead0Kill, {}, {}},
-    {"MC2_XR_LOGIC_HZ", Kind::Int, Rule::Prefix, {}, {}},
     {"MC2_XR_MSAA", Kind::Int, Rule::Prefix, {}, {}},
     {"MC2_XR_PICK_LOG", Kind::Bool, Rule::Lead1, {}, {}},
     {"MC2_XR_POSE", Kind::String, Rule::Std, {}, {}},
     {"MC2_XR_SHOT", Kind::Int, Rule::Prefix, {}, {}},
+    {"MC2_XR_SHOT_COUNT", Kind::Int, Rule::Prefix, {}, {}},
+    {"MC2_XR_SHOT_CUT", Kind::String, Rule::Std, {}, {}},
     {"MC2_XR_STICK_LOG", Kind::Bool, Rule::Lead1, {}, {}},
     {"MC2_XR_TABLE", Kind::Bool, Rule::Lead1, {}, {}},
 };

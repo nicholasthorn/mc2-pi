@@ -40,8 +40,11 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <optional>
+#include <string>
 #include <vector>
 #include "Gates/gate_cold.h"
+#include "mclib/mc2format.h"
 
 namespace gos_xr {
 
@@ -75,8 +78,8 @@ const float kBeamWidth = 0.006f;
 const float kBeamLength = 1.5f;
 const float kDotSize = 0.025f;
 
-// How long after a mission's last game step its command keys still go through:
-// long enough for the 30 Hz step and a slow frame, at 72 frames a second.
+// How long after a mission last took orders its command keys still go through:
+// long enough for a few slow frames, at 72 frames a second.
 const int kOrdersFrames = 20;
 
 // the controllers' buttons that are not per hand
@@ -160,9 +163,16 @@ struct State {
     bool viewsValid = false;
     // debugging (MC2_XR_POSE, MC2_XR_SHOT)
     bool fixedPose = false;
-    XrQuaternionf fixedOrientation = {};
+    float fixedYaw = 0.0f, fixedPitch = 0.0f;
+    float sway = 0.0f;          // MC2_XR_POSE's third value: degrees of yaw, once a second
     int shotFrame = -1;
+    int shotCount = 1;          // MC2_XR_SHOT_COUNT: frames in a row
+    std::vector<int> shotAtCut; // MC2_XR_SHOT_CUT: a burst this many frames into each cut
+    int cuts = 0;               // cuts seen, to name their bursts
     int eyeFrames = 0;
+    struct BurstFrame { GLuint fbo = 0; GLuint colour = 0; };
+    std::vector<BurstFrame> burst;  // [frame * 2 + eye], half size
+    BurstFrame burstResolve;        // full size: a multisampled eye cannot be scaled
     // the quad: placed at hudYaw from hudOrigin (MC2_XR_HUD, button A)
     XrSpace viewSpace = XR_NULL_HANDLE;     // the head
     float hudOrigin[3] = {0.0f, 0.0f, 0.0f};
@@ -1164,31 +1174,36 @@ bool copyFrame(int width, int height)
     release(g.quad);
     g.quadHasImage = true;
     // the panel takes the size of the screen in its image, not of a screen
-    // switched to since (the image rests between game steps)
+    // switched to since (the image rests between changes)
     g.quadLayoutWidth = (int)Environment.screenWidth;
     g.quadLayoutHeight = (int)Environment.screenHeight;
     g.hudChanged = false;
     return true;
 }
 
-// MC2_XR_POSE=yaw,pitch (degrees): a fixed head rotation instead of the
-// tracked one, for checking directions with the headset on a desk
+// MC2_XR_POSE=yaw,pitch[,sway] (degrees): a fixed head rotation instead of the
+// tracked one, for checking directions with the headset on a desk; sway turns
+// it that far to and fro every 72 eye frames
 void readDebugSettings()
 {
     const char* pose = mc2::gate::raw<"MC2_XR_POSE">();
-    float fixed[4];
-    if(pose && vr_eye::parseHeadPose(pose, fixed)) {
-        g.fixedOrientation.x = fixed[0];
-        g.fixedOrientation.y = fixed[1];
-        g.fixedOrientation.z = fixed[2];
-        g.fixedOrientation.w = fixed[3];
+    const std::optional<vr_eye::HeadAngles> angles = pose ? vr_eye::parseHeadAngles(pose) : std::nullopt;
+    if(angles) {
+        g.fixedYaw = angles->yaw;
+        g.fixedPitch = angles->pitch;
+        g.sway = angles->sway;
         g.fixedPose = true;
-        printf("[XR] fixed head pose: %s degrees yaw, pitch (MC2_XR_POSE)\n", pose);
+        printf("[XR] fixed head pose: %s degrees yaw, pitch, sway (MC2_XR_POSE)\n", pose);
     }
     // MC2_XR_SHOT=n: the left eye's image and the window frame as TGAs on
     // the n-th frame with eyes drawn
     if(mc2::gate::isSet<"MC2_XR_SHOT">())
         g.shotFrame = mc2::gate::get<"MC2_XR_SHOT">();
+    g.shotCount = std::max(1, (int)mc2::gate::get<"MC2_XR_SHOT_COUNT">());
+    g.shotAtCut = vr_eye::parseFrameList(mc2::gate::str<"MC2_XR_SHOT_CUT">());
+    // a burst by default; MC2_XR_SHOT alone keeps its single shot
+    if(!g.shotAtCut.empty() && (g.shotCount < 2) && !mc2::gate::isSet<"MC2_XR_SHOT">())
+        g.shotCount = 24;
 }
 
 void saveImage(GLuint fbo, int width, int height, const char* path)
@@ -1200,6 +1215,76 @@ void saveImage(GLuint fbo, int width, int height, const char* path)
     glPixelStorei(GL_PACK_ALIGNMENT, 4);
     glBindFramebuffer(GL_READ_FRAMEBUFFER, 0);
     printf("[XR] %s %s\n", writeTGA24(path, width, height, pixels.data()) ? "saved" : "could not save", path);
+}
+
+// MC2_XR_SHOT_COUNT=n: both eyes at half size on n eye frames in a row from
+// MC2_XR_SHOT, kept on the GPU (a copy, no stall) and written after the last,
+// so the frames keep their timing: flicker shows as frame-to-frame change
+State::BurstFrame burstTarget(GLenum format, int width, int height)
+{
+    State::BurstFrame t;
+    glGenRenderbuffers(1, &t.colour);
+    glBindRenderbuffer(GL_RENDERBUFFER, t.colour);
+    glRenderbufferStorage(GL_RENDERBUFFER, format, width, height);
+    glGenFramebuffers(1, &t.fbo);
+    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, t.fbo);
+    glFramebufferRenderbuffer(GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_RENDERBUFFER, t.colour);
+    return t;
+}
+
+void burstFree(State::BurstFrame& t)
+{
+    glDeleteFramebuffers(1, &t.fbo);
+    glDeleteRenderbuffers(1, &t.colour);
+    t = {};
+}
+
+// every target made at once, before the first copy: no later frame allocates
+void burstBegin()
+{
+    // the eyes' format: a multisampled eye resolves only into its own
+    // format and size, and is scaled from there
+    g.burstResolve = burstTarget(GL_SRGB8_ALPHA8, g.eyes[0].width, g.eyes[0].height);
+    g.burst.resize((size_t)g.shotCount * 2);
+    for(State::BurstFrame& b : g.burst)
+        b = burstTarget(GL_RGBA8, g.eyes[0].width / 2, g.eyes[0].height / 2);
+    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
+    glBindRenderbuffer(GL_RENDERBUFFER, 0);
+}
+
+void burstCopy(int frame)
+{
+    const int w = g.eyes[0].width / 2, h = g.eyes[0].height / 2;
+    for(int eye = 0; eye < 2; eye++) {
+        glBindFramebuffer(GL_READ_FRAMEBUFFER, g.eyes[eye].fbo);
+        glBindFramebuffer(GL_DRAW_FRAMEBUFFER, g.burstResolve.fbo);
+        glBlitFramebuffer(0, 0, g.eyes[eye].width, g.eyes[eye].height, 0, 0,
+                g.eyes[eye].width, g.eyes[eye].height, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+        glBindFramebuffer(GL_READ_FRAMEBUFFER, g.burstResolve.fbo);
+        glBindFramebuffer(GL_DRAW_FRAMEBUFFER, g.burst[(size_t)frame * 2 + eye].fbo);
+        glBlitFramebuffer(0, 0, g.eyes[eye].width, g.eyes[eye].height, 0, 0, w, h,
+                GL_COLOR_BUFFER_BIT, GL_LINEAR);
+    }
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, 0);
+    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
+    if(frame == 0) {
+        const GLenum error = glGetError();
+        if(error != GL_NO_ERROR)
+            printf("[XR] burst: GL error 0x%x after the first copy\n", error);
+    }
+}
+
+void burstSave()
+{
+    const int w = g.eyes[0].width / 2, h = g.eyes[0].height / 2;
+    const std::string cut = g.cuts ? mc2::fmt::format("c{}_", g.cuts) : std::string();
+    for(size_t i = 0; i < g.burst.size(); i++) {
+        const std::string path = mc2::fmt::format("xr_burst_{}{:02}_{}.tga", cut, i / 2, (i % 2) ? 'r' : 'l');
+        saveImage(g.burst[i].fbo, w, h, path.c_str());
+        burstFree(g.burst[i]);
+    }
+    g.burst.clear();
+    burstFree(g.burstResolve);
 }
 
 XrPosef quadPose()
@@ -1503,8 +1588,12 @@ void beginFrame()
         XrVector3f mid = {(g.views[0].pose.position.x + g.views[1].pose.position.x) * 0.5f,
                           (g.views[0].pose.position.y + g.views[1].pose.position.y) * 0.5f,
                           (g.views[0].pose.position.z + g.views[1].pose.position.z) * 0.5f};
+        // a sway turns the head to and fro, as a worn one never keeps still:
+        // once every 72 eye frames (a second at the Quest's 72 Hz)
+        float q[4];
+        vr_eye::headPose(g.fixedYaw + g.sway * std::sin(g.eyeFrames * 6.2831853f / 72.0f), g.fixedPitch, q);
         for(int eye = 0; eye < 2; ++eye) {
-            g.views[eye].pose.orientation = g.fixedOrientation;
+            g.views[eye].pose.orientation = {q[0], q[1], q[2], q[3]};
             g.views[eye].pose.position.x -= mid.x;
             g.views[eye].pose.position.y -= mid.y;
             g.views[eye].pose.position.z -= mid.z;
@@ -1600,9 +1689,22 @@ bool present(int width, int height)
     g.frameBegun = false;
 
     const bool eyesDrawn = g.eyes[0].acquired && g.eyes[1].acquired;
-    if(eyesDrawn && g.eyeFrames++ == g.shotFrame) {
-        saveImage(g.eyes[0].fbo, g.eyes[0].width, g.eyes[0].height, "xr_left_eye.tga");
-        saveImage(0, width, height, "xr_window.tga");
+    if(eyesDrawn) {
+        const int frame = g.eyeFrames++ - g.shotFrame;
+        if((g.shotFrame < 0) || (frame < 0)) {
+            // no shot due
+        } else if(g.shotCount > 1) {
+            if(frame < g.shotCount) {
+                if(g.burst.empty())
+                    burstBegin();
+                burstCopy(frame);
+                if(frame == g.shotCount - 1)
+                    burstSave();
+            }
+        } else if(frame == 0) {
+            saveImage(g.eyes[0].fbo, g.eyes[0].width, g.eyes[0].height, "xr_left_eye.tga");
+            saveImage(0, width, height, "xr_window.tga");
+        }
     }
     if(eyesDrawn && passthroughOn()) {
         for(Image& eye : g.eyes) {
@@ -1684,11 +1786,11 @@ bool present(int width, int height)
     return true;
 }
 
-void hudFrame(bool gameStepped)
+void hudFrame(bool due)
 {
-    g.hudChanged = g.hudChanged || gameStepped;
+    g.hudChanged = g.hudChanged || due;
     const bool rest = vr_hud::rests({g.hudRestAllowed, g.useEyes, g.hudEveryFrame, g.quadHasImage,
-                                     g.hudChanged, gameStepped, g.framesSinceHud});
+                                     g.hudChanged, due, g.framesSinceHud});
     g.hudRestAllowed = false;
     g.hudIsDue = !rest;
     if(g.hudIsDue)
@@ -1763,6 +1865,11 @@ void setCutView(bool on)
         memcpy(g.cutFrame.position, head.position, sizeof(g.cutFrame.position));
         g.cutFrame.yaw = vr_controls::yawOf(head.orientation);
     }
+    // not while a burst is being taken: it would start again over it
+    if(on && !g.shotAtCut.empty() && g.burst.empty()) {
+        g.shotFrame = g.eyeFrames + g.shotAtCut[std::min<size_t>(g.cuts, g.shotAtCut.size() - 1)];
+        g.cuts++;
+    }
     printf("[XR] %s\n", on ? "a cut: full size, off the table" : "the cut is over: back on the table");
 }
 
@@ -1774,14 +1881,6 @@ float tableScale()
 bool active()
 {
     return g.session != XR_NULL_HANDLE;
-}
-
-double logicStep()
-{
-    if(g.session == XR_NULL_HANDLE)
-        return 0.0;
-    static const int hz = mc2::gate::get<"MC2_XR_LOGIC_HZ">();
-    return hz > 0 ? 1.0 / hz : 0.0;
 }
 
 double displayPeriod()

@@ -42,6 +42,10 @@
 #include "math/mc2_xform.h"
 #include<utils/str_bounded.h>
 #include "Gates/gate.h"
+#include "groundbake.h"
+#include "skydome.h"
+#include "valleyfog.h"
+#include "impactdecals.h"
 
 //---------------------------------------------------------------------------
 CameraPtr eye = NULL;
@@ -62,6 +66,7 @@ GenericAppearance *theSky = NULL;
 //---------------------------------------------------------------------------
 void GameCamera::destroy (void)
 {
+	skydome::release();
 	if (theSky)
 	{
 		delete theSky;
@@ -94,6 +99,7 @@ void GameCamera::render (void)
 	// Get new viewport values to scale stuff.  No longer uses
 	// VFX stuff for this.  ALL GOS NOW!
 	gos_GetViewport(&viewMulX, &viewMulY, &viewAddX, &viewAddY);
+	valleyfog::beginFrame();
 
 	MidLevelRenderer::MLRState default_state;
 	default_state.SetBackFaceOn();
@@ -150,16 +156,27 @@ void GameCamera::render (void)
 		
 		//no sky on the tabletop (AR-TABLETOP.md): the room is round the battle
 		if (Environment.Renderer != 3 && !gos_GetVRTabletop())
+		{
+			// SkyDome: drawn at once, first, under everything; graded with the scene
+			gos_SetSceneDraws(true);
+			skydome::draw();
+			gos_SetSceneDraws(false);
 			BenchStage("world_sky",theSky->render(1));
+		}
 		
 		BenchStage("world_terrain",land->render());								//render the Terrain
 
 		if (Environment.Renderer != 3)
+		{
 			BenchStage("world_craters",craterManager->render());					//render the craters and footprints
+			impactdecals::render();
+		}
 		
 		BenchStage("world_objects",ObjectManager->render(true, true, true));	//render all other objects
 
 		BenchStage("world_water",land->renderWater());						//Draw Water Last!
+
+		groundbake::frame();		// casters that fell since the bake
 
 		if (useShadows && Environment.Renderer != 3)
 			BenchStage("world_shadows",ObjectManager->renderShadows(true, true, true));
@@ -173,6 +190,10 @@ void GameCamera::render (void)
 				compass->render(-1);		//Force this to zBuffer in front of everything
 		}
 	
+		// The world's lists, effects and weather: ScreenBrightness and ScreenGamma
+		// grade them (gos_SetSceneDraws). Not what is drawn at once before them:
+		// health bars, selection brackets, the compass.
+		gos_SetSceneDraws(true);
 		if (!drawOldWay)
 			BenchStage("world_lists",mcTextureManager->renderLists());			//This sends triangles down to the card.  All "rendering" to this point has been setting up tri lists
 
@@ -183,11 +204,16 @@ void GameCamera::render (void)
 			gos_SetRenderState( gos_State_ShadeMode, gos_ShadeGouraud);
 		}
 
+		// VfxLitParticles: smoke and dust take the ambient light and half the sun
+		gos_SetEffectLight( true, (ambientRed + 0.5f * lightRed) / 255.0f,
+			(ambientGreen + 0.5f * lightGreen) / 255.0f, (ambientBlue + 0.5f * lightBlue) / 255.0f );
 		BenchStage("world_fx",theClipper->RenderNow());		//Draw the FX
+		gos_SetEffectLight( false, 1.0f, 1.0f, 1.0f );
 
 
 		if (useNonWeaponEffects)
 			BenchStage("world_weather",weather->render());				//Draw the weather
+		gos_SetSceneDraws(false);
 
 		//VR: the drag box lies on the ground, seen by each eye
 		if (mission && mission->missionInterface)
@@ -435,6 +461,7 @@ long GameCamera::activate (void)
 	theSky->init((GenericAppearanceType*)genericAppearanceType, NULL);
 	
 	theSky->setSkyNumber(mission->theSkyNumber);
+	skydome::setSky(theSky, mission->theSkyNumber);
 			
  	return NO_ERR;
 }
@@ -478,7 +505,12 @@ long GameCamera::update (void)
 		!targetObject->isMover() ||
 		(targetObject->isMover() && ((Mover *)targetObject)->conStat >= CONTACT_SENSOR_QUALITY_1) ))
 	{
-		setPosition(targetObject->getPosition(),false);
+		// where it is drawn between ticks, not its tick's place, so the
+		// view moves with it (SIM-TICK.md step 4)
+		glm::vec3 followAt = targetObject->getPosition();
+		if (targetObject->getAppearance())
+			followAt += targetObject->getAppearance()->drawnShift();
+		setPosition(followAt,false);
 	}
 	else
 	{

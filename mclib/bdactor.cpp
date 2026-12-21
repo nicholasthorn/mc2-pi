@@ -63,6 +63,7 @@
 
 #include "../code/unitdesg.h" /* just for definition of MIN_TERRAIN_PART_ID and MAX_MAP_CELL_WIDTH */
 #include "math/mc2_xform.h"
+#include "valleyfog.h"
 //******************************************************************************************
 extern float	worldUnitsPerMeter;
 extern bool 	drawTerrainGrid;
@@ -548,6 +549,7 @@ float BldgAppearance::getWeaponNodeRecycle (long node)
 //-----------------------------------------------------------------------------
 void BldgAppearance::init (AppearanceTypePtr tree, GameObjectPtr obj)
 {
+	MC_TextureManager::ClassScope textureClass(gosHint_ClassProps);	// for the filtering options
 	Appearance::init(tree,obj);
 	appearType = (BldgAppearanceType *)tree;
 
@@ -759,6 +761,7 @@ void BldgAppearance::init (AppearanceTypePtr tree, GameObjectPtr obj)
 //-----------------------------------------------------------------------------
 void BldgAppearance::setObjStatus (long oStatus)
 {
+	MC_TextureManager::ClassScope textureClass(gosHint_ClassProps);	// for the filtering options
 	if (status != oStatus)
 	{
 		if ((oStatus == OBJECT_STATUS_DESTROYED) || (oStatus == OBJECT_STATUS_DISABLED))
@@ -1099,6 +1102,7 @@ bool BldgAppearance::isMouseOver (float px, float py)
 //-----------------------------------------------------------------------------
 bool BldgAppearance::recalcBounds (void)
 {
+	MC_TextureManager::ClassScope textureClass(gosHint_ClassProps);	// for the filtering options
 	Stuff::Vector4D tempPos;
 	inView = false;
 
@@ -2042,7 +2046,7 @@ long BldgAppearance::update (bool animate)
 		eye->setLightIntensity(0,1.0);
 
 		if (useFog)
-			bldgShape->SetFogRGB(fogRGB);
+			bldgShape->SetFogRGB(fogRGB, valleyfog::at(position.x, position.y, position.z));
 		else
 			bldgShape->SetFogRGB(0xffffffff);
 	
@@ -3244,6 +3248,7 @@ void TreeAppearanceType::destroy (void)
 // class TreeAppearance
 void TreeAppearance::init (AppearanceTypePtr tree, GameObjectPtr obj)
 {
+	MC_TextureManager::ClassScope textureClass(gosHint_ClassProps);	// for the filtering options
 	Appearance::init(tree,obj);
 	appearType = (TreeAppearanceType *)tree;
 
@@ -3418,6 +3423,7 @@ void TreeAppearance::init (AppearanceTypePtr tree, GameObjectPtr obj)
 //-----------------------------------------------------------------------------
 void TreeAppearance::setObjStatus (long oStatus)
 {
+	MC_TextureManager::ClassScope textureClass(gosHint_ClassProps);	// for the filtering options
 	if (status != oStatus)
 	{
 		if ((oStatus == OBJECT_STATUS_DESTROYED) || (oStatus == OBJECT_STATUS_DISABLED))
@@ -3604,6 +3610,7 @@ bool TreeAppearance::isMouseOver (float px, float py)
 //-----------------------------------------------------------------------------
 bool TreeAppearance::recalcBounds (void)
 {
+	MC_TextureManager::ClassScope textureClass(gosHint_ClassProps);	// for the filtering options
 	Stuff::Vector4D tempPos;
 	inView = false;
 	
@@ -4138,7 +4145,7 @@ long TreeAppearance::update (bool animate)
 	}
 
 	if (useFog)
-		treeShape->SetFogRGB(fogRGB);
+		treeShape->SetFogRGB(fogRGB, valleyfog::at(position.x, position.y, position.z));
 	else
 		treeShape->SetFogRGB(0xffffffff);
 

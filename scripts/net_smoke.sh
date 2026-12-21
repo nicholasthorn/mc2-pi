@@ -80,6 +80,15 @@ if [ ! -f "$GAME_DIR/options.cfg" ]; then
     cp "$GAME_DIR/minprefs.cfg" "$GAME_DIR/options.cfg" || exit 2
     [ -f "$GAME_DIR/orgprefs.cfg" ] || cp "$GAME_DIR/minprefs.cfg" "$GAME_DIR/orgprefs.cfg"
 fi
+# The battles test the network, not the terrain: they play with the two
+# ground passes (GROUND-DETAIL.md) at their GLES levels, which keeps a
+# battle under ASan and llvmpipe inside its time. smoke.sh covers the
+# defaults. options.cfg is put back as it was when the script ends.
+cp "$GAME_DIR/options.cfg" "$GAME_DIR/options.cfg.net_smoke" || exit 2
+trap 'mv -f "$GAME_DIR/options.cfg.net_smoke" "$GAME_DIR/options.cfg"' EXIT
+awk '!/^l Ground(Cover|Detail) = / { print }
+     /^\[MechCommander2\]/ { print "l GroundCover = 1\r"; print "l GroundDetail = 0\r" }' \
+    "$GAME_DIR/options.cfg.net_smoke" > "$GAME_DIR/options.cfg" || exit 2
 mkdir -p "$LOG_DIR"
 LOG_DIR="$(cd "$LOG_DIR" && pwd)"
 

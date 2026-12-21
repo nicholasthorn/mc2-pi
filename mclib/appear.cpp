@@ -14,6 +14,7 @@
 
 #ifndef CAMERA_H
 #include"camera.h"
+#include "draw_replay.h"
 #endif
 
 #ifndef APPRTYPE_H
@@ -633,6 +634,35 @@ void Appearance::drawBars (void)
 	{
 		gos_SetRenderState( gos_State_Fog, fogColor);
 	}
+}
+
+//---------------------------------------------------------------------------
+
+glm::vec3 Appearance::drawnShift (void)
+{
+	const TG_MultiShape* shape = drawnShape();
+	if (!shape)
+		return glm::vec3(0.0f);
+	// shapes are placed at (-x, z, y) of the world
+	const glm::vec3 s = mc2::sim::drawFollowShift(shape);
+	return glm::vec3(-s.x, s.z, s.y);
+}
+
+//---------------------------------------------------------------------------
+
+void Appearance::followCamera (const glm::vec3& worldPos)
+{
+	if (!inView || !eye)
+		return;
+	Stuff::Vector4D now;
+	eye->projectZ(worldPos, now);
+	const float dx = now.x - screenPos.x;
+	const float dy = now.y - screenPos.y;
+	upperLeft.x += dx;
+	upperLeft.y += dy;
+	lowerRight.x += dx;
+	lowerRight.y += dy;
+	screenPos = now;
 }
 
 //---------------------------------------------------------------------------

@@ -353,7 +353,10 @@ typedef struct _TG_ShapeRec
 	glm::mat4		localShapeToWorld;		//Matrix to transform this TG_Shape.
 	glm::mat4		shapeToWorld;			//Matrix to transform this TG_Shape.
 	glm::mat4		worldToShape;			//Inverse of above Matrix.
+	glm::mat4		drawToWorld;			//Where it is drawn: shapeToWorld, blended between ticks (draw_blend.h)
+	glm::mat4		drawPrevLocal;			//localShapeToWorld before its last update, to draw between the two
 	int32_t                     calcedThisFrame;		//Turn number this matrix is current for.
+	int32_t                     drawPrevCalced;			//Turn number drawPrevLocal was current for, -1 for none
 	bool						processMe;				//Flag indicating if I should transform/draw this.  Used for arms off.
 	TG_AnimationPtr				currentAnimation;		//Animation data being applied to this shape.  OK if NULL
 	_TG_ShapeRec				*parentNode;			//Parent Node.  OK if NULL but only for ROOT node!
@@ -363,6 +366,7 @@ typedef struct _TG_ShapeRec
 	{
 		node 				= rec.node;
 		calcedThisFrame		= -1;
+		drawPrevCalced		= -1;
 		processMe			= true;
 		currentAnimation	= NULL;
 		parentNode			= rec.parentNode;
@@ -752,6 +756,7 @@ class TG_Shape
 
 		DWORD					aRGBHighlight;				//Color to add to vertices to make building stand out.
 		DWORD					fogRGB;						//Color to make fog.
+		float					valleyFog;					//Valley fog over the shape, 0..1 (mclib/valleyfog.h)
 		
 		float					shapeScalar;
 
@@ -824,6 +829,7 @@ class TG_Shape
 
             // sebi: init to not contain garbage
             fogRGB = 0xFFFFFFFF;
+            valleyFog = 0.0f;
             myType = NULL;
             numVisibleShadows = 0;
             listOfColors = NULL;
@@ -869,7 +875,9 @@ class TG_Shape
 		long SetLightList (TG_LightPtr *lightList, DWORD nLights);
 		
 		//This function sets the fog values for the shape.  Straight fog right now.
-		void SetFogRGB (DWORD fRGB);
+		//valley: the valley fog over it (mclib/valleyfog.h), added to every
+		//vertex after the height fog's ramp up the shape
+		void SetFogRGB (DWORD fRGB, float valley = 0.0f);
 
 		//This function does exactly what TranformShape does EXCEPT that the shapeToClip,
 		//Lighting and backface matrices have been calculated in the step above this one.

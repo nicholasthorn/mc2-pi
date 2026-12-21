@@ -464,17 +464,22 @@ MemoryStream&
    uint32_t string_length;
 
 	Read(stream, &string_length);
-	if (string_length > 0)
+	// the length is file data: the string and its terminator must be in the
+	// stream (0xFFFFFFFF wrapped the + 1 to nothing; remaster 1d850c507)
+	if (string_length > 0 && string_length < stream->GetBytesRemaining())
 	{
-		char *ptr = new char[string_length + 1];
+		char *ptr = new char[static_cast<size_t>(string_length) + 1];
 		Register_Pointer(ptr);
 		stream->ReadBytes(ptr, string_length + 1);
+		ptr[string_length] = 0;
 
 		*str = ptr;
 
 		Unregister_Pointer(ptr);
 		delete[] ptr;
 	}
+	else if (string_length > 0)
+		*str = "";		// refused: no stale text from an earlier read
 
 	Check_Object(str);
 	return *stream;

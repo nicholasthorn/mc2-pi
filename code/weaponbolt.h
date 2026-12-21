@@ -32,6 +32,7 @@
 
 #include<stuff/stuff.hpp>
 #include"math/mc2_xform.h"
+#include"missile_salvo.h"
 #include<gosfx/gosfxheaders.hpp>
 //---------------------------------------------------------------------------
 // Macro Definitions
@@ -200,6 +201,11 @@ class WeaponBolt : public GameObject
 			glm::vec3		laserVertices[4];
 			glm::vec3		laserSide[4];
 
+			// drawn between ticks: the head's place on the tick before the
+			// last, and the turn it was taken on (SIM-TICK.md step 4)
+			glm::vec3		drawPrevPosition{0.0f};
+			long			drawPrevTurn = -1;
+
 			TG_LightPtr			pointLight;
 			DWORD				lightId;
 			
@@ -221,6 +227,17 @@ class WeaponBolt : public GameObject
 			DWORD				gosTextureHandle;
 			float				startUV;
 			float				goalHeight;
+
+			// MissileModels (missilemodels.h): how the shot is drawn, never saved
+			bool				drawsRockets;
+			mc2::missile_salvo::Launcher	rocketLauncher;
+			int					rocketCount;
+			uint32_t			rocketSeed;
+			glm::vec3			launchPoint;
+			float				flightSeconds;
+			// a beam's texture list (ProceduralBeams): set in update, used by
+			// render, so its triangles are drawn under the flags they were counted under
+			DWORD				beamFlags;
 			
 	//Member Functions
 	//-----------------
@@ -267,6 +284,14 @@ class WeaponBolt : public GameObject
 			weaponShot.damage = 0.0f;
 			
 			goalHeight = 0.0f;
+
+			drawsRockets = false;
+			rocketLauncher = mc2::missile_salvo::Launcher::Lrm;
+			rocketCount = 1;
+			rocketSeed = 0;
+			launchPoint = glm::vec3(0.0f);
+			flightSeconds = 1.0f;
+			beamFlags = 0;
 		}
 
 		~WeaponBolt (void)

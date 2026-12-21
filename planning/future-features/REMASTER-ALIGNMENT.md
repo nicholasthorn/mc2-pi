@@ -21,11 +21,12 @@ Status: in progress; the table below is the summary (updated 2026-12-14). Writte
 | 12 Tests | landed: five batches, the MC2X map limit fix, the gameplay fixes (seven fixed, difficulty kept) and the capture-or-destroy failure conditions; no bugs left open (`REMASTER-TESTS.md`) | #220, #225, #233, #237, #248, #249, #266 | |
 | 13 File splits | landed: all five splits (`FILE-SPLITS.md`) | #272, #273, #275, #276, #277 | |
 | 14 Pure-logic headers | landed (taken as MIT under their `LICENSES.md`) | #232 | |
-| 15 30 Hz tick | spec landed (`SIM-TICK.md`); step 1 (the clock, the split update, the tick in VR, `-bench` and `-deterministic`) in review; game speed and drawing between ticks to do; headset checks not run | #308 | #313 |
+| 15 30 Hz tick | landed: the clock and the split update (step 1), game speed 0.25x to 4x (step 2), drawing between ticks with flat play on the tick (3a, 3b) and VR running the game every headset frame (3c), and nodes, shots and a followed unit drawn between ticks (step 4); headset checks not run | #308, #313, #318, #337 | |
 | 16 Battle Value, rules, Magic AI | Magic AI, spec, mech-bay Battle Value, the rules core, the live AI / C-Bill / salvage rules, the saved brain library, pilot skill weight, called shots, damage and weapon ranges landed; the GAME RULES screen landed; the alpha strike and its two heat knobs built (`ALPHA-STRIKE.md`); weapon supply built (`WEAPON-SUPPLY.md`) | #230, #231, #235, #250, #264, #269, #282, #286, #291 | |
 | 17 ImGui | landed: the overlay (`gos_overlay`), GAME RULES, MORE OPTIONS and the MODS window with each game's campaigns (`OPTIONS-AND-PICKER.md`); hardware checks not run | #288, #291, #300, #301 | |
 | 18 KTX2 and glTF | landed: spec (`KTX2-GLTF.md`), the KTX2 reader, cooked KTX2 textures on both renderers (`MOD-TEXTURES.md`) and glTF static props (`MOD-MODELS.md`); hardware checks not run | #299, #302, #305 | |
-| 19 Movies, crash reporter, editors | crash bundle built (`CRASH-BUNDLE.md`, #312); hardware checks not run; FFmpeg movies declined (ours play everywhere through `pl_mpeg`); editors deferred | | |
+| 19 Movies, crash reporter, editors | crash bundle built (`CRASH-BUNDLE.md`, #312), with a stall dump (`STALL-DUMP.md`); hardware checks not run; FFmpeg movies declined (ours play everywhere through `pl_mpeg`); editors deferred | | |
+| 20 Graphics options | group 1 (`GRAPHICS-OPTIONS.md`): the options table, anisotropic filtering and mip bias, brightness and gamma (#322, landed); procedural beams, lit particles, missile models and trails (#323); upscaled movies assessed and left out by the user (`HD-MOVIES.md`). Group 2 (`GRAPHICS-TERRAIN.md`) in its own session. Hardware checks not run | | #322, #323 |
 
 Related, not a numbered item: one Quest app for stock, Omnitech and MC2X,
 with a MODS picker and saves per mod (#224, landed). SDL3 has run on the
@@ -253,8 +254,10 @@ or layout around it move towards theirs.
     remaster's `sim_tick_clock.h`, `Mission::update` split into a frame and
     a sim part, ticks in VR, `-bench` and `-deterministic` only (flat play
     waits for step 3, the user's decision); `[STATEHASH]` baselines changed
-    once there. Steps 2 (game speed) and 3 (drawing between ticks, VR every
-    frame) to do.*
+    once there; landed. Step 2 in #318: game speed, 0.25x to 4x, from
+    a button in the minelayer's square, `[` and `]`, or `MC2_SIM_SPEED`;
+    always 1x in multiplayer; flat play ticks at any speed but 1x (the
+    user's decision). Step 3 (drawing between ticks, VR every frame) to do.*
 16. **Battle Value, the game-rules dialog, the Magic AI mod** (S to M; need
     items 4 and 14).
     *Status: the Magic AI mod landed (#230): it runs with
@@ -292,6 +295,18 @@ or layout around it move towards theirs.
     crash bundle on every platform: *spec `CRASH-BUNDLE.md`*. FFmpeg movies
     are declined (the data build's MPEG-1 already plays on every target);
     the editors (about 47,000 lines on their Vulkan renderer) are deferred.
+
+20. **The remaster's graphics options on our renderers** (S to M each),
+    chosen by the user (2026-12-18) in two groups. Group 1, the cheap one:
+    anisotropic filtering and mip bias, brightness and gamma, the weapon
+    visuals (missile trails and models, procedural beams), lit particles,
+    and an assessment of the upscaled movies. Group 2: baked terrain
+    shadows and ground AO, impact decals, shoreline, sky, valley fog. Not
+    `SunAxisFix` or `SunElevationFix` (they change every map, the user's
+    call), nor anything needing compute shaders, ray tracing or HDR.
+    *Status: group 1 in `GRAPHICS-OPTIONS.md`, group 2 in
+    `GRAPHICS-TERRAIN.md` (baked shadows and AO: #328; sky dome: #332; valley fog: #334; shoreline: #335; impact decals); one options table
+    (`render_options.h`) for both groups, under the remaster's keys.*
 
 ### Suggested order
 

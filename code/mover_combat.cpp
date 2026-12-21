@@ -198,7 +198,8 @@ void Mover::setPilotHandle (long _pilotHandle) {
 		pilot = NULL;
 	}
 	pilotHandle = _pilotHandle;
-	if (pilotHandle > 0) {
+	// the handle is mission data: it indexes warriorList (remaster d7776b5f9)
+	if ((pilotHandle > 0) && (pilotHandle < MAX_WARRIORS) && MechWarrior::warriorList[pilotHandle]) {
 		pilot = MechWarrior::warriorList[pilotHandle];
 		pilot->setVehicle((GameObjectPtr)this);
 	}
@@ -1054,6 +1055,12 @@ void Mover::calcAmmoTotals (void)
 
 		//---------------------------------------------------------------------------
 		// Since we now know the totals, create the actual total list for this mover...
+		// ammoTypeTotal holds MAX_AMMO_TYPES: a mod loadout can carry more types
+		if (numAmmoTypes > MAX_AMMO_TYPES)
+		{
+			PAUSE(("Mech %s has %ld ammo types, more than %d. Only the first are kept",name,static_cast<long>(numAmmoTypes),MAX_AMMO_TYPES));
+			numAmmoTypes = MAX_AMMO_TYPES;
+		}
 		memcpy(ammoTypeTotal, totalList, sizeof(AmmoTally) * numAmmoTypes);
 	}
 }

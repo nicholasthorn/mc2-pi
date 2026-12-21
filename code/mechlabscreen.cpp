@@ -23,6 +23,7 @@ extern bool useUnlimitedAmmo;
 #include"logisticserrors.h"
 #include"cooked_texture.h"
 #include<utils/str_bounded.h>
+#include<algorithm>
 
 MechLabScreen* MechLabScreen::s_instance = 0;
 LogisticsVariantDialog* MechLabScreen::saveDlg = 0;
@@ -1350,7 +1351,9 @@ void	MechLabScreen::setComponent( LogisticsComponent* pComponent, bool bMessageF
 
 			showJumpJetItems( 0 );
 			textObjects[7].setText( pCurComponent->getRangeType() + IDS_SHORT_RANGE );
-			textObjects[7].setColor( rangeColors[pCurComponent->getRangeType()] );
+			// a non-weapon that is not bulk, a jump jet or a heat sink (a mod's
+			// sensor or ECM) has NO_RANGE, past the colours (remaster fd3c166a9)
+			textObjects[7].setColor( rangeColors[std::clamp<int>( pCurComponent->getRangeType(), 0, 2 )] );
 
 
 			attributeMeters[0].showGUIWindow( true );

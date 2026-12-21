@@ -71,12 +71,16 @@ void MissionSelectionScreen::init( FitIniFile* file )
 
 	missionDescriptionListBox.setOrange(true);
 
-	getButton( MN_MSG_PLAY )->setPressFX( LOG_VIDEOBUTTONS );
-	getButton( MN_MSG_STOP )->setPressFX( LOG_VIDEOBUTTONS );
-	getButton( MN_MSG_PAUSE )->setPressFX( LOG_VIDEOBUTTONS );
-	getButton( MN_MSG_PLAY )->setHighlightFX( LOG_DIGITALHIGHLIGHT );
-	getButton( MN_MSG_STOP )->setHighlightFX( LOG_DIGITALHIGHLIGHT );
-	getButton( MN_MSG_PAUSE )->setHighlightFX( LOG_DIGITALHIGHLIGHT );
+	// a mod's layout may lack the video buttons (remaster d7776b5f9)
+	const int videoButtons[3] = { MN_MSG_PLAY, MN_MSG_STOP, MN_MSG_PAUSE };
+	for ( int i = 0; i < 3; i++ )
+	{
+		if ( getButton( videoButtons[i] ) )
+		{
+			getButton( videoButtons[i] )->setPressFX( LOG_VIDEOBUTTONS );
+			getButton( videoButtons[i] )->setHighlightFX( LOG_DIGITALHIGHLIGHT );
+		}
+	}
 
 
 }
@@ -365,8 +369,10 @@ int MissionSelectionScreen::handleMessage( unsigned long msg, unsigned long who 
 	case MN_MSG_PLAY:
 		if ( bMovie )
 			bMovie->restart();
-		getButton( MN_MSG_STOP )->press( 0 );
-		getButton( MN_MSG_PAUSE )->press( 0 );
+		if ( getButton( MN_MSG_STOP ) )
+			getButton( MN_MSG_STOP )->press( 0 );
+		if ( getButton( MN_MSG_PAUSE ) )
+			getButton( MN_MSG_PAUSE )->press( 0 );
 		break;
 	case MN_MSG_STOP:
 		if ( bMovie )
