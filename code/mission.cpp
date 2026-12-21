@@ -753,12 +753,6 @@ bool Mission::updatePass (bool runFrame, bool runSim)
 		BenchStage("camera",ProfileTime(MCTimeCameraUpdate,eye->update()));
 	}
 
-	if (runSim)
-	{
-		simPart();
-		missionInterface->updateVTol();
-	}
-
 	if (runFrame)
 	{
 		framePart();
@@ -811,7 +805,10 @@ bool Mission::updatePass (bool runFrame, bool runSim)
 	// manager's counts, and on the CPU draw path the objects' screen vertices
 	// are made in their update (draw_replay.h, SIM-TICK.md step 3a)
 	if (runFrame && !runSim && mc2::sim::drawReplayRun(turn))
+	{
 		ObjectManager->appearancesFollowCamera();
+		missionInterface->vtolsFollowCamera();
+	}
 
 	if (runSim)
 	{
@@ -819,6 +816,8 @@ bool Mission::updatePass (bool runFrame, bool runSim)
 		static const int benchObjects = gos_BenchStageId("objects");
 		gos_BenchStageStart(benchObjects);
 		mc2::sim::drawReplayBegin(turn);
+		// the dropships too: drawn again between ticks with the objects
+		missionInterface->updateVTol();
 		if (actionStopped())
 			ObjectManager->updateAppearancesOnly( true, true, true );
 		else
@@ -832,6 +831,8 @@ bool Mission::updatePass (bool runFrame, bool runSim)
 		ProfileTime(MCTimeCraterUpdate,craterManager->update());
 		impactdecals::update();
 		mc2::sim::drawReplayEnd();
+		// MC2_REPLAY_CHECK: would a frame with no tick draw this tick the same?
+		mc2::sim::drawReplayCheck(turn);
 		
 		//Do not UPDATE the textures during a pause.  
 		//This uncaches things which only objectManager->update can cache back in!!!!!
@@ -1156,6 +1157,7 @@ long Mission::update (void)
 	// units are drawn this far from the tick before last to the last, the
 	// part of a tick banked (the remaster's alpha): at most a tick behind
 	mc2::sim::drawReplaySetAlpha(static_cast<float>(simTickClock.alpha()), due);
+	mc2::sim::drawReplayFrameBegins(due > 0);
 
 	struct Host
 	{

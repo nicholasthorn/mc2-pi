@@ -164,6 +164,10 @@ export SDL_AUDIODRIVER=dummy
 export MC2_STOP_EXITS=1
 # and an MC2_LOG that turns categories off cannot hide the [MISSION] and [BENCH] lines
 unset MC2_LOG
+# every tick is replayed at once and compared (draw_replay.h): a shape a
+# frame with no tick would draw wrongly fails the run; =0 in the environment
+# turns it off
+export MC2_REPLAY_CHECK="${MC2_REPLAY_CHECK:-1}"
 
 RUN=()
 if [ "$USE_DISPLAY" = 1 ]; then
@@ -189,7 +193,7 @@ fi
 # Log lines that mean something went wrong even if the game kept running.
 # STOP is not anchored: stderr is unbuffered and stdout is not, so a STOP
 # can land in the middle of a line of buffered stdout output.
-BAD='OpenGL Error|: ERROR: |STOP: |FATAL|runtime error: |ERROR: AddressSanitizer|ERROR: LeakSanitizer'
+BAD='OpenGL Error|: ERROR: |STOP: |FATAL|runtime error: |ERROR: AddressSanitizer|ERROR: LeakSanitizer|\[REPLAYCHECK\]|\[REPLAY\] '
 
 # bad_lines LOG: the lines matching BAD, leaving out [OBJECTIVE] lines, which
 # quote mission text ("STOP: hold fire" is a briefing, not an error). The game

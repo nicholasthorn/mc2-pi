@@ -60,8 +60,14 @@
 #include "draw_replay.h"
 #include "draw_replay_log.h"
 #include "draw_blend.h"
+#include "Gates/gate.h"
+#include "mc2format.h"
+#include <utils/mc2log.h>
 #include <span>
+#include <string>
+#include <string_view>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 using namespace Microsoft::Xna::Arm;
 
@@ -91,6 +97,11 @@ extern int ObjectTextureSize;
 // counts its draw under the texture it transforms with and is drawn under its
 // own paint, so a replay with the last-drawn one's paint would leave every
 // other instance of the type nowhere to go (MC_TextureManager::addRenderShape).
+//
+// So that no further object has to be found by eye: MC2_REPLAY_CHECK replays
+// each tick at once and compares what every transform made (its texture
+// counts and its lighting) with the tick's, and a shape transformed on a tick
+// outside the record but not between ticks is logged ([REPLAY]).
 namespace
 {
 	struct ReplayTexture
@@ -113,6 +124,9 @@ namespace
 		DWORD lightRGB[2] = {0, 0};
 		float lightIntensity[2] = {0.0f, 0.0f};
 		bool lightActive[2] = {true, true};
+		// MC2_REPLAY_CHECK: what the tick's transform made
+		uint64_t countDigest = 0;
+		uint64_t lightDigest = 0;
 	};
 
 	// Kept to the end of the process: the shapes of static arrays
@@ -194,15 +208,86 @@ namespace
 		return (index < lights.size()) ? lights[index] : nullptr;
 	}
 
+	// a replay runs: its transforms are not the game's own
+	bool drawReplaying = false;
+
+	bool replayCheckOn (void)
+	{
+		static const bool on = mc2::gate::get<"MC2_REPLAY_CHECK">();
+		return on;
+	}
+
+	// what the outermost transform running now has made (FNV-1a)
+	struct ReplayDigest
+	{
+		uint64_t counts = 0;
+		uint64_t lights = 0;
+	};
+	ReplayDigest drawDigest;
+
+	void digestMix (uint64_t& h, const void* data, size_t size)
+	{
+		if (h == 0)
+			h = 14695981039346656037ull;
+		const unsigned char* p = static_cast<const unsigned char*>(data);
+		for (size_t i = 0; i < size; i++)
+			h = (h ^ p[i]) * 1099511628211ull;
+	}
+
+	// a shape named by its first texture (its file name is kept in debug
+	// builds only)
+	std::string shapeNameOf (const TG_MultiShape* shape)
+	{
+		TG_TypeMultiShape* type = shape ? const_cast<TG_MultiShape*>(shape)->GetMultiType() : nullptr;
+		char name[64] = {};
+		if (!type || (type->GetNumTextures() == 0) || (type->GetTextureName(0, name, sizeof(name)) != 0) || !name[0])
+			return "a shape with no texture";
+		return std::string("the shape with texture ") + name;
+	}
+
+	// says a thing once per shape type and kind of fault
+	void sayOnce (std::string_view key, std::string_view line)
+	{
+		static NeverDestroyed<std::unordered_set<std::string>> saidStore;
+		const auto [where, added] = saidStore.value.insert(std::string(key));
+		if (added)
+			MC2_LOG(Render, Warn, "{}", line);
+	}
+
+	// Shapes transformed outside the record on the frame's tick, and those
+	// transformed outside it on a frame with no tick, since the last tick
+	bool frameTicks = false;
+	bool framesBetween = false;
+	NeverDestroyed<std::unordered_map<const TG_MultiShape*, std::string>> tickOnlyStore;
+	auto& tickOnly = tickOnlyStore.value;
+	NeverDestroyed<std::unordered_set<const TG_MultiShape*>> seenBetweenStore;
+	auto& seenBetween = seenBetweenStore.value;
+
+	void noteOutsideRecord (const TG_MultiShape* shape)
+	{
+		if (frameTicks)
+		{
+			if (!tickOnly.count(shape))
+				tickOnly.emplace(shape, shapeNameOf(shape));
+		}
+		else
+			seenBetween.insert(shape);
+	}
+
 	void drawReplaySync (void)
 	{
 		mc2::sim::drawReplayCounting = drawReplayLog.countsTriangles();
+		mc2::sim::drawReplayDigesting = replayCheckOn() && drawReplayLog.inside();
 	}
 
 	void drawReplayNoteTransform (TG_MultiShape* shape, const glm::vec3& pos, const glm::quat& rot)
 	{
 		if (!drawReplayLog.countsTriangles())
+		{
+			if (!drawReplayLog.inside() && !drawReplaying)
+				noteOutsideRecord(shape);
 			return;
+		}
 		drawTickPoses[shape] = {pos, rot};
 		ReplayTransform t;
 		t.shape = shape;
@@ -232,8 +317,37 @@ namespace
 	{
 		drawPrevPoses.erase(shape);
 		drawTickPoses.erase(shape);
+		tickOnly.erase(shape);
+		seenBetween.erase(shape);
 		drawReplayLog.forget([shape](const ReplayTransform& t) { return t.shape == shape; });
 	}
+
+	// MC2_REPLAY_CHECK: the outermost transform's fingerprint, made while
+	// it runs (the texture manager's counts) and as it ends (each node's
+	// lighting, which TransformMultiShape mixes in); kept in its record on a
+	// tick
+	struct DrawReplayDigestScope
+	{
+		bool outer;
+		bool recorded;
+		DrawReplayDigestScope () : outer(replayCheckOn() && !drawReplayLog.inside()),
+			recorded(outer && drawReplayLog.countsTriangles())
+		{
+			if (outer)
+				drawDigest = ReplayDigest();
+		}
+		void finish (void)
+		{
+			if (outer && recorded)
+				drawReplayLog.amendLastTransform([](ReplayTransform& t)
+				{
+					t.countDigest = drawDigest.counts;
+					t.lightDigest = drawDigest.lights;
+				});
+		}
+		DrawReplayDigestScope (const DrawReplayDigestScope&) = delete;
+		DrawReplayDigestScope& operator= (const DrawReplayDigestScope&) = delete;
+	};
 
 	// what a transform counts or transforms inside it is its own
 	struct DrawReplayInside
@@ -246,6 +360,40 @@ namespace
 }
 
 bool mc2::sim::drawReplayCounting = false;
+bool mc2::sim::drawReplayDigesting = false;
+
+void mc2::sim::drawReplayDigestCount (uint32_t nodeId, uint32_t flags)
+{
+	const uint32_t v[2] = {nodeId, flags};
+	digestMix(drawDigest.counts, v, sizeof(v));
+}
+
+void mc2::sim::drawReplayFrameBegins (bool ticks)
+{
+	if (ticks)
+	{
+		if (framesBetween)
+		{
+			for (const auto& [shape, name] : tickOnly)
+			{
+				if (!seenBetween.count(shape))
+					sayOnce("outside:" + name, "[REPLAY] " + name + " is transformed on a tick outside the record, "
+						"so frames with no tick do not draw it (Mission::updatePass)");
+			}
+		}
+		tickOnly.clear();
+		seenBetween.clear();
+		framesBetween = false;
+	}
+	else
+		framesBetween = true;
+	frameTicks = ticks;
+}
+
+bool mc2::sim::drawReplayCheckOn (void)
+{
+	return replayCheckOn();
+}
 
 void mc2::sim::drawReplayNoteTriangle (uint32_t nodeId, uint32_t flags)
 {
@@ -300,10 +448,13 @@ float mc2::sim::drawReplayAlpha (void)
 	return drawBlendAlpha;
 }
 
-bool mc2::sim::drawReplayRun (long turn)
+// check: MC2_REPLAY_CHECK, right after the tick: compares each transform's
+// fingerprint with the tick's and adds no counts outside a transform
+static bool replayRecord (long turn, bool check)
 {
 	if (!drawReplayLog.validFor(turn))
 		return false;
+	drawReplaying = true;
 
 	// the frame's own lighting is put back afterwards
 	TG_LightPtr* const frameLights = TG_Shape::s_listOfLights;
@@ -351,8 +502,24 @@ bool mc2::sim::drawReplayRun (long turn)
 				type->SetTextureAlpha(j, texture.alpha);
 			}
 			t.shape->TransformMultiShape(t.pos, t.rot);
+			if (check)
+			{
+				const char* what = (drawDigest.counts != t.countDigest) ? "texture counts"
+					: (drawDigest.lights != t.lightDigest) ? "lighting" : nullptr;
+				if (what)
+				{
+					const std::string name = shapeNameOf(t.shape);
+					sayOnce(std::string("check:") + what + ":" + name, mc2::fmt::format(
+						"[REPLAYCHECK] turn {}: {} replayed with other {} than its tick: frames with no tick draw it wrongly",
+						turn, name, what));
+				}
+			}
 		},
-		[](uint32_t nodeId, uint32_t flags) { mcTextureManager->addTriangle(nodeId, flags); });
+		[check](uint32_t nodeId, uint32_t flags)
+		{
+			if (!check)
+				mcTextureManager->addTriangle(nodeId, flags);
+		});
 
 	for (const SavedLight& s : saved)
 	{
@@ -363,7 +530,19 @@ bool mc2::sim::drawReplayRun (long turn)
 	TG_Shape::s_listOfLights = frameLights;
 	TG_Shape::s_numLights = frameNumLights;
 	Camera::HazeFactor = frameHaze;
+	drawReplaying = false;
 	return true;
+}
+
+bool mc2::sim::drawReplayRun (long turn)
+{
+	return replayRecord(turn, false);
+}
+
+void mc2::sim::drawReplayCheck (long turn)
+{
+	if (replayCheckOn())
+		replayRecord(turn, true);
 }
 
 //-------------------------------------------------------------------------------
@@ -1551,6 +1730,33 @@ long TG_MultiShape::TransformMultiShape (const glm::vec3 &pos, const glm::quat &
 {
     // recorded on a tick, to draw again on a frame with no tick (draw_replay.h)
     drawReplayNoteTransform(this, pos, rot);
+    // made before inside, so it ends after it (draw_replay.h)
+    DrawReplayDigestScope digest;
+    struct DigestEnd
+    {
+        DrawReplayDigestScope& digest;
+        TG_MultiShape* shape;
+        ~DigestEnd ()
+        {
+            if (!digest.outer)
+                return;
+            // the lighting: a GPU mesh's light parameters (VR), and the
+            // colour and fog the CPU path lit each vertex with
+            for (int n = 0; shape->listOfShapes && (n < shape->numTG_Shapes); n++)
+            {
+                const TG_ShapePtr node = shape->listOfShapes[n].node;
+                if (!node)
+                    continue;
+                digestMix(drawDigest.lights, &node->lightData_, sizeof(node->lightData_));
+                for (DWORD v = 0; node->listOfVertices && (v < node->numVertices); v++)
+                {
+                    const DWORD colour[2] = {node->listOfVertices[v].argb, node->listOfVertices[v].frgb};
+                    digestMix(drawDigest.lights, colour, sizeof(colour));
+                }
+            }
+            digest.finish();
+        }
+    } digestEnd{digest, this};
     DrawReplayInside inside;
 
     // each node's place on the last tick, kept as a tick is about to compute

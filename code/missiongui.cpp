@@ -3134,6 +3134,16 @@ void HandlePlayerOrder (MoverPtr mover, TacticalOrderPtr tacOrder) {
 }
 						
 //--------------------------------------------------------------------------------------
+void MissionInterfaceManager::vtolsFollowCamera (void)
+{
+	for (long vtolNum = 0; vtolNum < MAX_TEAMS; vtolNum++)
+	{
+		if (paintingVtol[vtolNum] && vTol[vtolNum])
+			vTol[vtolNum]->followCamera(vTol[vtolNum]->position);
+	}
+}
+
+//--------------------------------------------------------------------------------------
 void MissionInterfaceManager::drawVTOL (void)
 {
 	for (long vtolNum = 0;vtolNum < MAX_TEAMS; vtolNum++)

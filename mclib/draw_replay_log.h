@@ -58,6 +58,17 @@ public:
     // True while a triangle count would be recorded
     bool countsTriangles() const { return recording_ && (depth_ == 0); }
 
+    // True inside a transform (its own counts and nested transforms)
+    bool inside() const { return depth_ > 0; }
+
+    // Changes the transform recorded last, once it has run (what it made)
+    template <class Fn>
+    void amendLastTransform(Fn fn)
+    {
+        if (!entries_.empty() && !entries_.back().triangle)
+            fn(entries_.back().transform);
+    }
+
     void noteTriangle(uint32_t node, uint32_t flags)
     {
         if (countsTriangles())

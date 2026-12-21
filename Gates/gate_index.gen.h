@@ -10,7 +10,7 @@
 
 namespace mc2::gate::detail {
 
-inline constexpr std::size_t kGateCount = 63;
+inline constexpr std::size_t kGateCount = 64;
 
 inline constexpr IndexEntry kIndex[kGateCount] = {
     {"MC2_ACTIVE_MOD", Kind::String, Rule::Std, {}, {}},
@@ -41,6 +41,7 @@ inline constexpr IndexEntry kIndex[kGateCount] = {
     {"MC2_PATH_WORKER", Kind::Bool, Rule::Lead1, {}, {}},
     {"MC2_PERF_ACK", Kind::String, Rule::Std, {}, {}},
     {"MC2_PERF_CTL", Kind::String, Rule::Std, {}, {}},
+    {"MC2_REPLAY_CHECK", Kind::Bool, Rule::Lead1, {}, {}},
     {"MC2_SCREEN_KEYBOARD", Kind::Bool, Rule::Lead1, {}, {}},
     {"MC2_SHADER_HOT_RELOAD", Kind::Bool, Rule::Exact1, {}, {}},
     {"MC2_SHOT_DEPTH", Kind::Bool, Rule::Std, {}, {}},

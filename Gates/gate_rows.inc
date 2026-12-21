@@ -32,6 +32,7 @@ L(Lead1, "MC2_OVERLAY_TEST", Bool, false, "gameos", "", "=1: open the overlay's 
 L(Lead1, "MC2_PATH_WORKER", Bool, false, "gameos", "", "When set: =1 forces the path worker thread on, anything else off; unset follows the VR logic step (gameos_graphics.cpp).", verified),
 G("MC2_PERF_ACK", String, "", "gameos", "", "bench.sh --perf: FIFO perf acknowledges control commands on (gameosmain.cpp).", verified),
 G("MC2_PERF_CTL", String, "", "gameos", "", "bench.sh --perf: perf's control FIFO; gameplay frames only are sampled (gameosmain.cpp).", verified),
+L(Lead1, "MC2_REPLAY_CHECK", Bool, false, "mclib", "", "=1: replay each tick at once and log shapes a frame with no tick would draw wrongly (draw_replay.h).", verified),
 L(Lead1, "MC2_SCREEN_KEYBOARD", Bool, false, "vr", "", "=1: the on-screen keyboard outside VR as well (gos_screen_keyboard.cpp).", verified),
 L(Exact1, "MC2_SHADER_HOT_RELOAD", Bool, false, "gameos", "", "Exactly 1: reload changed shaders every frame. The remaster's row is Lead1.", verified),
 G("MC2_SHOT_DEPTH", Bool, false, "gameos", "", "-bench screenshots also save the depth buffer (gameosmain.cpp).", verified),

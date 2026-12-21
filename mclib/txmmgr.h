@@ -483,6 +483,9 @@ class MC_TextureManager
 
 		void addRenderShape(DWORD nodeId, DWORD flags)
 		{
+			// a shape's fingerprint under MC2_REPLAY_CHECK (draw_replay.h)
+			if (mc2::sim::drawReplayDigesting)
+				mc2::sim::drawReplayDigestCount(nodeId, flags | 0x80000000u);
 			if ((nodeId < MC_MAXTEXTURES) && (nextAvailableHardwareVertexNode < MC_MAXTEXTURES))
 			{
 				if (!masterTextureNodes[nodeId].hardwareVertexData)
@@ -653,6 +656,8 @@ class MC_TextureManager
 			// crater) is drawn again on a frame with no tick (draw_replay.h)
 			if (mc2::sim::drawReplayCounting)
 				mc2::sim::drawReplayNoteTriangle(nodeId, flags);
+			if (mc2::sim::drawReplayDigesting)
+				mc2::sim::drawReplayDigestCount(nodeId, flags);
 
 			if ((nodeId < MC_MAXTEXTURES) && (nextAvailableVertexNode < MC_MAXTEXTURES))
 			{
