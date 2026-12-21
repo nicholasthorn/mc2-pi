@@ -221,7 +221,13 @@ void Team::addToRoster (MoverPtr mover) {
 		fprintf(stderr, "Team %ld: more than %d movers, one left off the roster\n", id, MAX_MOVERS_PER_TEAM);
 		return;
 	}
-	roster[rosterSize++] = mover->getWatchID();
+	// ABL natives and spawns can add a mover the roster already has: it would
+	// be counted twice (remaster e71cbad67)
+	const auto watchId = mover->getWatchID();
+	for (long i = 0; i < rosterSize; i++)
+		if (roster[i] == watchId)
+			return;
+	roster[rosterSize++] = watchId;
 }
 
 //---------------------------------------------------------------------------
