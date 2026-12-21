@@ -6920,6 +6920,10 @@ long BattleMech::calcHitLocation (GameObjectPtr attacker, long weaponIndex, long
 			break;
 		locationRoll -= MechHitLocationTable[startEntry + armorLocation];
 	}
+	// A table row summing to under 100 runs off its end, one past every armor
+	// array: no hit instead, which handleWeaponHit ignores (remaster cad7a17e3).
+	if (armorLocation == NUM_MECH_ARMOR_LOCATIONS)
+		armorLocation = -1;
 	return(armorLocation);
 }
 
