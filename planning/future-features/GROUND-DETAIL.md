@@ -1,10 +1,14 @@
 # Ground detail: making the mechs read as big machines
 
-Status: spec plus a look prototype (branch `proto/ground-detail`, not for
-merging). The user chose on 2026-12-18, after the mockups, to build layers
-(a) ground cover and (b) multi-scale detail first, the mid detail at about
-half the strength shown. Layer (c) waits for gfx-tier2's decals; layer (d)
-is not scheduled.
+Status: layers (a) and (b) built and merged (2026-12-19: #330 ground
+cover, #333 terrain detail, #342 the detail's reach for the tabletop view);
+layer (c) waits for gfx-tier2's decals; layer (d) is not scheduled. The
+user chose on 2026-12-18, after the mockups (branch `proto/ground-detail`,
+not for merging), to build (a) and (b) first, the mid detail at about half
+the strength shown. Each layer's "As built" note says where the build
+differs from the design below. Still to do on the hardware: the Quest and
+Pi costs (`planning/HARDWARE-TESTS.md`, "Ground cover" and "Ground
+detail").
 
 ## The problem
 
@@ -212,14 +216,24 @@ bush meshes generated; colours from the colour map. No new art files, no
 licence question. Optional later: a few CC0 rock scans (Poly Haven) baked
 down to 80 triangles, for a mod.
 
-**Options** (remaster names where they exist):
+**Options** (as built): one option, `GroundCover` (More Options, "Ground
+cover"): Off, Low, High; High on the desktop, Low on GLES (the Pi and the
+Quest). The separate rocks, cover and density options of the first design
+were folded into it: Low has shorter reaches and 0.6 times the items.
 
-- `GroundRocks`: off, low, high (the remaster's `rock-scatter-1` name;
-  its merged boolean is `GroundPebbles`). Default to be decided by the
-  user from the mockups.
-- `GroundCover` (tufts and bushes): off, on.
-- `GroundCoverDensity`: 0.25 to 2.
-- Gates for development: `MC2_GROUND_DETAIL` bit 8 in the prototype.
+**As built** (#330, `mclib/ground_scatter.h`, `mclib/groundcover.cpp`,
+`shaders/gos_ground_cover.*`):
+
+- Five kinds: pebble, rock, boulder, tuft, bush. Reaches in metres at High
+  60, 160, 300, 90, 250; at Low 35, 90, 180, 50, 140.
+- Placement per 3 m cell from a hash of the cell and the map's name, in
+  blocks of 8 x 8 cells, kept in two layers by reach (pebbles and tufts;
+  the rest) so the short-reach kinds are gathered over a small area only.
+  Gathered again after the camera's ground point moves 4 m, not per chunk
+  of 64 m.
+- Drawn instanced (`gos_RenderIndexedArrayInstanced`), lit through the
+  terrain's lights as the mechs are, fogged, after the terrain passes.
+- The prototype's development gate (`MC2_GROUND_DETAIL`) is gone.
 
 ## Layer (b): detail at several scales in the terrain shader
 
@@ -270,11 +284,29 @@ colour and baked light, and they average to no change at a distance.
 map, one generated tiling texture (or a CC0 one from Poly Haven, as the
 remaster used `aerial_grass_rock`).
 
-**Options:** `TerrainDetail`: off (stock detail texture), low (macro and
-plain detail), high (all three). The remaster spreads these over
-`TerrainLadder` bits (2: detail normals and turf) and `GroundRockLook`
-bits (8 flatter tone, 16 flatter relief); one three-step option is easier
-to choose. Prototype gate: `MC2_GROUND_DETAIL` bits 1, 2, 4.
+**Options** (as built): `GroundDetail` (More Options, "Ground detail"):
+Stock (the original detail texture), Low (macro and one hex-tiled copy),
+High (two copies and the relief); High on the desktop, Stock on GLES until
+the pass's cost is measured on the Pi and the Quest. `GroundDetailReach`
+("Ground detail reach"): Near, Far, Farthest scale the pixel size the
+relief fades by (1, 2.5, 5 times), for the headset's tabletop view, where
+the whole map is small; Near by default.
+
+**As built** (#333, #342, `mclib/quad.cpp` `detailRoute`,
+`MC_TextureManager::renderGroundDetail`, `shaders/gos_ground_detail.*`):
+
+- Noise from one generated 256 x 256 texture (`mclib/ground_noise.h`,
+  tested): macro, medium, hue and relief channels, not computed noise.
+- The relief is computed from that texture's relief channel by finite
+  differences, not a normal map; full under 8 cm a pixel, gone by 35 cm,
+  times the reach.
+- Not yet on splat maps: there the splat keeps the pass, as before.
+- The pass replaces the stock detail texture's pass; it adds none. Its
+  multitexture mode is 9 (`gos_Multitexture_GroundDetail`; tier 2's
+  ground term took 8).
+- Cost under llvmpipe, mc2_01, median frame: about 21 ms Stock, 56 to
+  64 ms Low, 86 ms High, with the ground term on; a desktop GPU does not
+  notice it, the Quest and the Pi are not measured.
 
 ## Layer (c): marks mechs leave
 
@@ -350,8 +382,9 @@ stock (2001 prints), full.
 - **Sun.** A uniform `sun_dir` (world space: x east, y north, z up, pointing
   to the sun), from tier 2's `groundbake::sunDirection()` in
   `code/groundbake.h` (`std::optional<glm::vec3>`, unit; `nullopt` at night
-  or with the sun under 0.05 z, when the relief term is off). The
-  prototype's `eye->lightDirection` is replaced by it.
+  or with the sun under 0.05 z, when the relief term is off). Not yet
+  done: the build still lights the relief by `eye->lightDirection`, the
+  light the bake takes its sun from.
 - **Shadow damping.** The detail normal's relief term is multiplied by
   `mix(1, R, ground_params.z)`, where R is the red channel of tier 2's
   ground term (RGBA8 in map UV: R object-shadow light 1 to 0.4, G AO,
@@ -362,7 +395,7 @@ stock (2001 prints), full.
   `gos_terrain` variants only, so this pass sets its own `ground_map` and
   `ground_params` copies; the Shadows weight is `useShadows`
   (`mclib/msl.cpp`). This pass already has map UV, so it needs no
-  unprojection.
+  unprojection. Not yet done.
 - **Decals.** Tier 2's decal PR (its step 4) takes world x, y, a yaw, a size
   in world units, an atlas cell and a lifetime or fade, with a cap that
   recycles the oldest; render-only, no shared random numbers. One atlas,
@@ -373,10 +406,11 @@ stock (2001 prints), full.
 
 ## Order of work, if all are chosen
 
-1. `ground_scatter.h` with unit tests (hash stability, exclusions, counts,
-   determinism across platforms), then instanced cover on GL and GLES,
-   then the Quest budget run.
-2. `gos_ground_detail` with texture-based noise, for stock and splat maps.
+1. Done (#330): `ground_scatter.h` with unit tests, then instanced cover
+   on GL and GLES. Still to do: the Quest budget run.
+2. Done (#333, #342): `gos_ground_detail` with texture-based noise, for
+   colour-map maps. Still to do: splat maps, tier 2's sun and shadow
+   damping, the hardware cost.
 3. Footprints and tracks on the tier-2 decal system.
 4. Camera options after the user's verdict on the mockups.
 
@@ -414,5 +448,5 @@ Notes from building it:
 - The hex-tiled mid detail is grainy on mc2_09 at the strength shown; about
   half is likely right.
 
-The contact sheet was sent to the user; the open question is which layers
-to build and whether the look is right.
+The contact sheet was sent to the user, who chose layers (a) and (b)
+(see Status).
