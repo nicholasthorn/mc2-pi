@@ -282,11 +282,21 @@ namespace
 	// a game step's sim part is running (Mission::updatePass): a shape
 	// transformed there outside the record is drawn on ticks only
 	bool simPartNow = false;
+	// the last tick each such shape was seen on: once is no fault (a
+	// building's wreck, made and transformed where it is destroyed, is in
+	// the record from the next tick on); on two ticks it never is
+	NeverDestroyed<std::unordered_map<const TG_MultiShape*, long>> outsideTurnStore;
+	auto& outsideTurn = outsideTurnStore.value;
 
 	void noteOutsideRecord (const TG_MultiShape* shape)
 	{
 		if (!simPartNow)
 			return;
+		const auto [seen, first] = outsideTurn.try_emplace(shape, turn);
+		auto& [seenShape, lastTurn] = *seen;
+		if (first || (lastTurn == turn))
+			return;
+		lastTurn = turn;
 		const std::string name = shapeNameOf(shape);
 		sayOnce("outside:" + name, "[REPLAY] " + name + " is transformed in the tick's update outside the record, "
 			"so frames with no tick do not draw it (Mission::updatePass)");
@@ -337,6 +347,7 @@ namespace
 	{
 		drawPrevPoses.erase(shape);
 		drawTickPoses.erase(shape);
+		outsideTurn.erase(shape);
 		drawReplayLog.forget([shape](const ReplayTransform& t) { return t.shape == shape; });
 	}
 
@@ -417,6 +428,7 @@ void mc2::sim::drawReplayClear (void)
 	drawPrevPoses.clear();
 	drawTickPoses.clear();
 	drawReplayTextures.clear();
+	outsideTurn.clear();
 	drawReplayLog.clear();
 	drawReplaySync();
 }
