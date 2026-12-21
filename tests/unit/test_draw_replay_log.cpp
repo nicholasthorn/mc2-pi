@@ -135,3 +135,34 @@ TEST_CASE("draw replay: only on the turn it was recorded in")
     CHECK_FALSE(log.validFor(5));
     CHECK(log.size() == 0);
 }
+
+TEST_CASE("draw replay: inside a transform, and its fingerprint kept as it ends")
+{
+    Log log;
+    log.begin(3);
+    CHECK_FALSE(log.inside());
+    log.noteTransform({1, 0});
+    log.enter();
+    CHECK(log.inside());
+    log.noteTransform({5, 5});      // nested: not recorded, so not amended
+    log.leave();
+    CHECK_FALSE(log.inside());
+    // MC2_REPLAY_CHECK keeps what the transform made in its own record
+    log.amendLastTransform([](Call& c) { c.pose = 42; });
+    log.end();
+    CHECK(replayed(log) == "T1@42 ");
+}
+
+TEST_CASE("draw replay: a count recorded last is not amended as a transform")
+{
+    Log log;
+    log.begin(4);
+    log.noteTransform({1, 1});
+    log.noteTriangle(7, 0);
+    log.amendLastTransform([](Call& c) { c.pose = 99; });
+    log.end();
+    CHECK(replayed(log) == "T1@1 t7/0 ");
+    Log empty;
+    empty.amendLastTransform([](Call& c) { c.pose = 99; });  // nothing to amend
+    CHECK(empty.size() == 0);
+}

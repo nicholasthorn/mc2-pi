@@ -634,6 +634,20 @@ void MC_TextureManager::logFullCache (void)
 		turn, s_turnRate.turnsPerSecond, inUse, thisTurn, lastSecond, unique, neverFlush);
 }
 
+//---------------------------------------------------------------------------
+// A mesh draw with no room counted for it this frame is not drawn: its shape
+// was counted under another texture or not at all (a frame with no tick
+// that replays a transform wrongly, draw_replay.h). Said once per texture.
+static void noteDroppedRenderShape (DWORD nodeId)
+{
+	static bool said[MC_MAXTEXTURES + 1] = {};
+	const size_t i = std::min<size_t>(nodeId, MC_MAXTEXTURES);
+	if (said[i])
+		return;
+	said[i] = true;
+	MC2_LOG(Render, Warn, "[TXM] a mesh draw on texture node {} had no room counted for it: not drawn (said once)", nodeId);
+}
+
 void MC_TextureManager::addRenderShape(DWORD nodeId, TG_RenderShape* render_shape, DWORD flags)
 {
 	//This function adds the actual vertex data to the texture Node.
@@ -656,6 +670,8 @@ void MC_TextureManager::addRenderShape(DWORD nodeId, TG_RenderShape* render_shap
 				*shapes = *render_shape;
 				shapes++;
 			}
+			else
+				noteDroppedRenderShape(nodeId);
 
 			masterTextureNodes[nodeId].hardwareVertexData->currentShape = shapes;
 		}
@@ -685,6 +701,8 @@ void MC_TextureManager::addRenderShape(DWORD nodeId, TG_RenderShape* render_shap
 				*shapes = *render_shape;
 				shapes++;
 			}
+			else
+				noteDroppedRenderShape(nodeId);
 
 			masterTextureNodes[nodeId].hardwareVertexData2->currentShape = shapes;
 		}
@@ -712,6 +730,8 @@ void MC_TextureManager::addRenderShape(DWORD nodeId, TG_RenderShape* render_shap
 				*shapes = *render_shape;
 				shapes++;
 			}
+			else
+				noteDroppedRenderShape(nodeId);
 
 			masterTextureNodes[nodeId].hardwareVertexData3->currentShape = shapes;
 		}
@@ -739,6 +759,8 @@ void MC_TextureManager::addRenderShape(DWORD nodeId, TG_RenderShape* render_shap
 				*shapes = *render_shape;
 				shapes++;
 			}
+			else
+				noteDroppedRenderShape(nodeId);
 
 			masterTextureNodes[nodeId].hardwareVertexData4->currentShape = shapes;
 		}
@@ -747,6 +769,7 @@ void MC_TextureManager::addRenderShape(DWORD nodeId, TG_RenderShape* render_shap
 #ifdef _DEBUG
 			SPEW(("GRAPHICS", "Flags do not match either set of render shapes Data\n"));
 #endif
+			noteDroppedRenderShape(nodeId);
 		}
 	}
 	else

@@ -225,6 +225,8 @@ public:
 		int update( bool bLeftClick, bool bRightClick, int mouseX, int mouseY, GameObject* pTarget, bool bLOS ); // check for each key in the list
 		
 		void	updateVTol();
+		// a frame with no tick: the dropships' screen places follow the camera
+		void	vtolsFollowCamera();
 		
 		ControlGui *getControlGui (void)
 		{
