@@ -237,6 +237,14 @@ namespace
 			h = (h ^ p[i]) * 1099511628211ull;
 	}
 
+	// a word at a time: one per vertex
+	void digestWord (uint64_t& h, uint64_t word)
+	{
+		if (h == 0)
+			h = 14695981039346656037ull;
+		h = (h ^ word) * 1099511628211ull;
+	}
+
 	// a shape named by its first texture (its file name is kept in debug
 	// builds only)
 	std::string shapeNameOf (const TG_MultiShape* shape)
@@ -272,7 +280,6 @@ namespace
 				l->position.x, l->position.y, l->position.z, l->active ? 1.0f : 0.0f,
 				static_cast<float>(l->lightType)};
 			const DWORD rgb = l->GetaRGB();
-			digestMix(h, &l, sizeof(l));
 			digestMix(h, f, sizeof(f));
 			digestMix(h, &rgb, sizeof(rgb));
 		}
@@ -290,7 +297,7 @@ namespace
 
 	void noteOutsideRecord (const TG_MultiShape* shape)
 	{
-		if (!simPartNow)
+		if (!simPartNow || !replayCheckOn())
 			return;
 		const auto [seen, first] = outsideTurn.try_emplace(shape, turn);
 		auto& [seenShape, lastTurn] = *seen;
@@ -351,32 +358,19 @@ namespace
 		drawReplayLog.forget([shape](const ReplayTransform& t) { return t.shape == shape; });
 	}
 
-	// MC2_REPLAY_CHECK: the outermost transform's fingerprint, made while
+	// MC2_REPLAY_CHECK: the outermost transform's fingerprint is made while
 	// it runs (the texture manager's counts) and as it ends (each node's
-	// lighting, which TransformMultiShape mixes in); kept in its record on a
-	// tick
-	struct DrawReplayDigestScope
+	// lighting, TransformMultiShape's DrawReplayDigest); kept in its record
+	// on a tick
+	void drawReplayDigestEnd (void)
 	{
-		bool outer;
-		bool recorded;
-		DrawReplayDigestScope () : outer(replayCheckOn() && !drawReplayLog.inside()),
-			recorded(outer && drawReplayLog.countsTriangles())
-		{
-			if (outer)
-				drawDigest = ReplayDigest();
-		}
-		void finish (void)
-		{
-			if (outer && recorded)
-				drawReplayLog.amendLastTransform([](ReplayTransform& t)
-				{
-					t.countDigest = drawDigest.counts;
-					t.lightDigest = drawDigest.lights;
-				});
-		}
-		DrawReplayDigestScope (const DrawReplayDigestScope&) = delete;
-		DrawReplayDigestScope& operator= (const DrawReplayDigestScope&) = delete;
-	};
+		if (drawReplayLog.countsTriangles())
+			drawReplayLog.amendLastTransform([](ReplayTransform& t)
+			{
+				t.countDigest = drawDigest.counts;
+				t.lightDigest = drawDigest.lights;
+			});
+	}
 
 	// what a transform counts or transforms inside it is its own
 	struct DrawReplayInside
@@ -1741,15 +1735,20 @@ long TG_MultiShape::TransformMultiShape (const glm::vec3 &pos, const glm::quat &
 {
     // recorded on a tick, to draw again on a frame with no tick (draw_replay.h)
     drawReplayNoteTransform(this, pos, rot);
-    // made before inside, so it ends after it (draw_replay.h)
-    DrawReplayDigestScope digest;
-    struct DigestEnd
+    // MC2_REPLAY_CHECK: the outermost transform's fingerprint (draw_replay.h);
+    // made before inside, so it ends after it
+    struct DrawReplayDigest
     {
-        DrawReplayDigestScope& digest;
         TG_MultiShape* shape;
-        ~DigestEnd ()
+        bool outer;
+        explicit DrawReplayDigest (TG_MultiShape* s) : shape(s), outer(replayCheckOn() && !drawReplayLog.inside())
         {
-            if (!digest.outer)
+            if (outer)
+                drawDigest = ReplayDigest();
+        }
+        ~DrawReplayDigest ()
+        {
+            if (!outer)
                 return;
             // the lighting: a GPU mesh's light parameters (VR), and the
             // colour and fog the CPU path lit each vertex with
@@ -1760,14 +1759,13 @@ long TG_MultiShape::TransformMultiShape (const glm::vec3 &pos, const glm::quat &
                     continue;
                 digestMix(drawDigest.lights, &node->lightData_, sizeof(node->lightData_));
                 for (DWORD v = 0; node->listOfVertices && (v < node->numVertices); v++)
-                {
-                    const DWORD colour[2] = {node->listOfVertices[v].argb, node->listOfVertices[v].frgb};
-                    digestMix(drawDigest.lights, colour, sizeof(colour));
-                }
+                    digestWord(drawDigest.lights, (static_cast<uint64_t>(node->listOfVertices[v].argb) << 32) | node->listOfVertices[v].frgb);
             }
-            digest.finish();
+            drawReplayDigestEnd();
         }
-    } digestEnd{digest, this};
+        DrawReplayDigest (const DrawReplayDigest&) = delete;
+        DrawReplayDigest& operator= (const DrawReplayDigest&) = delete;
+    } digest(this);
     DrawReplayInside inside;
 
     // each node's place on the last tick, kept as a tick is about to compute

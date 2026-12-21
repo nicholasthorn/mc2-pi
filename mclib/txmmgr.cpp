@@ -640,9 +640,7 @@ void MC_TextureManager::logFullCache (void)
 // that replays a transform wrongly, draw_replay.h). Said once per texture.
 static void noteDroppedRenderShape (DWORD nodeId)
 {
-	static std::vector<bool> said;
-	if (said.empty())
-		said.resize(MC_MAXTEXTURES + 1, false);
+	static bool said[MC_MAXTEXTURES + 1] = {};
 	const size_t i = std::min<size_t>(nodeId, MC_MAXTEXTURES);
 	if (said[i])
 		return;
