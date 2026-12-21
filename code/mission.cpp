@@ -501,13 +501,15 @@ static void traceGates (void)
 bool Mission::updatePass (bool runFrame, bool runSim)
 {
 	const float renderLength = frameLength;
-	const auto simPart = [&] { frameLength = mc2::sim::kTickSecondsF; };
-	const auto framePart = [&] { frameLength = renderLength; };
+	// a shape transformed in a sim part outside the record is logged
+	// (draw_replay.h)
+	const auto simPart = [&] { frameLength = mc2::sim::kTickSecondsF; mc2::sim::drawReplaySimPart(true); };
+	const auto framePart = [&] { frameLength = renderLength; mc2::sim::drawReplaySimPart(false); };
 	// the frame's length is back when the pass returns, however it returns
 	struct RestoreFrameLength
 	{
 		float length;
-		~RestoreFrameLength () { frameLength = length; }
+		~RestoreFrameLength () { frameLength = length; mc2::sim::drawReplaySimPart(false); }
 	} restoreFrameLength = {renderLength};
 
 	if (runSim)
@@ -1157,7 +1159,6 @@ long Mission::update (void)
 	// units are drawn this far from the tick before last to the last, the
 	// part of a tick banked (the remaster's alpha): at most a tick behind
 	mc2::sim::drawReplaySetAlpha(static_cast<float>(simTickClock.alpha()), due);
-	mc2::sim::drawReplayFrameBegins(due > 0);
 
 	struct Host
 	{

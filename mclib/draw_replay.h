@@ -22,10 +22,10 @@ void drawReplayNoteTriangle(uint32_t nodeId, uint32_t flags);
 extern bool drawReplayDigesting;
 void drawReplayDigestCount(uint32_t nodeId, uint32_t flags);
 
-// Once a frame, before its ticks: whether it runs one. A shape transformed
-// on a tick outside the record, and not on the frames between, is not drawn
-// on them: it is logged once ([REPLAY] ... outside the record)
-void drawReplayFrameBegins(bool ticks);
+// A game step's sim part starts (true) or ends: a shape transformed in it
+// outside the record is drawn on ticks only, and is logged once ([REPLAY]
+// ... outside the record)
+void drawReplaySimPart(bool on);
 
 void drawReplayBegin(long turn);
 void drawReplayEnd();
@@ -36,7 +36,6 @@ void drawReplayClear();
 // shape type the replay made other texture counts or lighting for than the
 // tick did ([REPLAYCHECK]); a frame with no tick would draw it wrongly.
 // Changes no game state; the replay's counts only add room to draw.
-bool drawReplayCheckOn();
 void drawReplayCheck(long turn);
 
 // Drawing between ticks (draw_blend.h, SIM-TICK.md step 3b): shapes drawn
