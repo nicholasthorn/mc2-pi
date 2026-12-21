@@ -30,6 +30,15 @@ inline constexpr long kMaxDoorsPerArea = 255;
 inline constexpr long kDoorScratchLinks = 2;
 inline constexpr long kMaxLinksPerDoorSide = kMaxDoorsPerArea + kDoorScratchLinks;
 
+// Cells a gate, wall or land bridge area records (MAX_CELLS_PER_SUB_AREA in
+// move.h); a cell past the last is left out (remaster e6c776256).
+inline constexpr long kMaxCellsPerSpecialArea = 49;
+
+inline bool specialAreaCellFits (long numCells)
+{
+	return numCells >= 0 && numCells < kMaxCellsPerSpecialArea;
+}
+
 // An area count the map's tables (and mover.cpp's per-area scratch) can hold.
 inline bool areaCountInRange (long count)
 {

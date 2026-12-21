@@ -117,3 +117,13 @@ TEST_CASE("globalmap: each header count out of range is named and refused")
 		CHECK(std::string(named) == tc.name);
 	}
 }
+
+TEST_CASE("a special area holds at most 49 cells")
+{
+	// the cells[] array of a gate, wall or land bridge (move.h); the old
+	// build wrote cell 50 on into the next area
+	CHECK(gm::specialAreaCellFits(0));
+	CHECK(gm::specialAreaCellFits(gm::kMaxCellsPerSpecialArea - 1));
+	CHECK_FALSE(gm::specialAreaCellFits(gm::kMaxCellsPerSpecialArea));
+	CHECK_FALSE(gm::specialAreaCellFits(-1));
+}

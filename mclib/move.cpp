@@ -1949,8 +1949,13 @@ long GlobalMap::write (PacketFilePtr packetFile, long whichPacket) {
 
 void GlobalMap::calcSpecialAreas (MissionMapCellInfo* mapData) {
 
+	static_assert(MAX_CELLS_PER_SUB_AREA == mc2::globalmap::kMaxCellsPerSpecialArea);
 	bool areaLogged[64000];
 	memset(areaLogged, false, 64000);
+	// A gate, wall or land bridge area bigger than its cells[] array: the rest
+	// of its cells are left out of it, where they used to be written into the
+	// next area (remaster e6c776256)
+	bool areaFull = false;
 	long biggestID = -1;
 	long smallestID = 99999;
 	for (long r = 0; r < height; r++)
@@ -1971,6 +1976,10 @@ void GlobalMap::calcSpecialAreas (MissionMapCellInfo* mapData) {
 						}
 						areaMap[r * width + c] = ID;
 						GameMap->setBuildGate(r, c, true);
+						if (!mc2::globalmap::specialAreaCellFits(specialAreas[ID].numCells)) {
+							areaFull = true;
+							break;
+						}
 						specialAreas[ID].cells[specialAreas[ID].numCells][0] = r;
 						specialAreas[ID].cells[specialAreas[ID].numCells][1] = c;
 						specialAreas[ID].numCells++;
@@ -1984,6 +1993,10 @@ void GlobalMap::calcSpecialAreas (MissionMapCellInfo* mapData) {
 						}
 						areaMap[r * width + c] = ID;
 						GameMap->setBuildWall(r, c, true);
+						if (!mc2::globalmap::specialAreaCellFits(specialAreas[ID].numCells)) {
+							areaFull = true;
+							break;
+						}
 						specialAreas[ID].cells[specialAreas[ID].numCells][0] = r;
 						specialAreas[ID].cells[specialAreas[ID].numCells][1] = c;
 						specialAreas[ID].numCells++;
@@ -1997,6 +2010,10 @@ void GlobalMap::calcSpecialAreas (MissionMapCellInfo* mapData) {
 						}
 						areaMap[r * width + c] = ID;
 						GameMap->setBuildLandBridge(r, c, true);
+						if (!mc2::globalmap::specialAreaCellFits(specialAreas[ID].numCells)) {
+							areaFull = true;
+							break;
+						}
 						specialAreas[ID].cells[specialAreas[ID].numCells][0] = r;
 						specialAreas[ID].cells[specialAreas[ID].numCells][1] = c;
 						specialAreas[ID].numCells++;
@@ -2014,6 +2031,8 @@ void GlobalMap::calcSpecialAreas (MissionMapCellInfo* mapData) {
 				}
 			}
 		}
+	if (areaFull)
+		fprintf(stderr, "GlobalMap: a special area has more than %d cells; the rest are left out\n", MAX_CELLS_PER_SUB_AREA);
 	if (biggestID > -1)
 		numSpecialAreas = (biggestID + 1);
 	for (long i = 0; i < numSpecialAreas; i++) {
