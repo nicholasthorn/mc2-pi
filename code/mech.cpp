@@ -1804,9 +1804,12 @@ long BattleMech::init (DWORD variantNum)
 
 					case COMPONENT_FORM_SENSOR:
 						sensor = spaceData;
+						// null when the sensor pool is used up (remaster cad7a17e3)
 						sensorSystem = SensorManager->newSensor();
-						sensorSystem->setOwner(this);
-						sensorSystem->setRange(MasterComponent::masterList[inventory[sensor].masterID].getSensorRange());
+						if (sensorSystem) {
+							sensorSystem->setOwner(this);
+							sensorSystem->setRange(MasterComponent::masterList[inventory[sensor].masterID].getSensorRange());
+						}
 						break;
 
 					case COMPONENT_FORM_HEATSINK:
@@ -3352,9 +3355,12 @@ long BattleMech::init (FitIniFile* mechFile) {
 
 					case COMPONENT_FORM_SENSOR:
 						sensor = spaceData[0];
+						// null when the sensor pool is used up (remaster cad7a17e3)
 						sensorSystem = SensorManager->newSensor();
-						sensorSystem->setOwner(this);
-						sensorSystem->setRange(MasterComponent::masterList[inventory[sensor].masterID].getSensorRange());
+						if (sensorSystem) {
+							sensorSystem->setOwner(this);
+							sensorSystem->setRange(MasterComponent::masterList[inventory[sensor].masterID].getSensorRange());
+						}
 						break;
 
 					case COMPONENT_FORM_HEATSINK:
@@ -9364,13 +9370,15 @@ void BattleMech::Load (MechData *data)
 	if (appearance)
 		static_cast<Mech3DAppearance *>(appearance)->copyFrom(&(data->apData));
 
+	// null when the sensor pool is used up (remaster cad7a17e3)
 	sensorSystem = SensorManager->newSensor();
-	sensorSystem->setOwner(this);
-	sensorSystem->setRange(MasterComponent::masterList[inventory[sensor].masterID].getSensorRange());
-	SensorManager->addTeamSensor(teamId, sensorSystem);
-
-	if (!data->sensorOK)
-		sensorSystem->broken = true;
+	if (sensorSystem) {
+		sensorSystem->setOwner(this);
+		sensorSystem->setRange(MasterComponent::masterList[inventory[sensor].masterID].getSensorRange());
+		SensorManager->addTeamSensor(teamId, sensorSystem);
+		if (!data->sensorOK)
+			sensorSystem->broken = true;
+	}
 }
 
 //***************************************************************************
