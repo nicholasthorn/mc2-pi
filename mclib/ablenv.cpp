@@ -149,7 +149,6 @@ long ProfileLogFunctionTimeLimit = 5;
 
 UserFilePtr			UserFile::files[MAX_USER_FILES];
 
-static int32_t ABL_ENV_MARK = 999;
 
 //***************************************************************************
 // PROFILING LOG routines

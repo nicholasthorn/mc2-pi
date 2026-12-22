@@ -19,6 +19,7 @@
 #include <comndr.h>
 #include <warrior.h>
 #include <move.h>
+#include <abl.h>
 #include <globalmapio.h>
 #include <globalmap_limits.h>
 #include <inifile.h>
@@ -105,7 +106,7 @@ bool walkGlobalMap(SaveWalk& walk)
 	std::array<int32_t, 10> numbers{};
 	for (int32_t& value : numbers)
 	{
-		const std::optional<int32_t> read = walk.number("movement data");
+		const std::optional<int32_t> read = walk.record<int32_t>("movement data");
 		if (!read)
 			return false;
 		value = *read;
@@ -158,9 +159,9 @@ bool walkGlobalMap(SaveWalk& walk)
 // As MOVE_readData.
 bool walkMovement(SaveWalk& walk)
 {
-	const int32_t height = walk.number("map height").value_or(0);
-	const int32_t width = walk.number("map width").value_or(0);
-	if (!walk.number("map planet") ||
+	const int32_t height = walk.record<int32_t>("map height").value_or(0);
+	const int32_t width = walk.record<int32_t>("map width").value_or(0);
+	if (!walk.record<int32_t>("map planet") ||
 		!walk.require("map size", height > 0 && height <= globalmap::kMaxCellsPerSide &&
 			width > 0 && width <= globalmap::kMaxCellsPerSide, "is out of range") ||
 		!walk.sized("map cells", sizeof(MapCell) * static_cast<size_t>(height) * static_cast<size_t>(width)))
@@ -180,7 +181,7 @@ bool walkMovement(SaveWalk& walk)
 }
 
 // The scripts' state (ABLi_saveEnvironment): three counts, then the name of
-// each script file, which the load compiles again.
+// each script file, which the load compiles again, then a mark.
 bool walkScripts(SaveWalk& walk, const Install& install)
 {
 	if (!walk.any("script state"))
@@ -190,7 +191,7 @@ bool walkScripts(SaveWalk& walk, const Install& install)
 	if (!walk.require("script state", data.size() > sizeof(counts), "is cut short"))
 		return false;
 	std::memcpy(counts, data.data(), sizeof(counts));
-	if (!walk.require("script state", counts[0] >= 0 && counts[1] >= counts[0], "has a count out of range"))
+	if (!walk.require("script state", counts[0] >= 0 && counts[1] >= counts[0] && counts[2] >= counts[0], "has a count out of range"))
 		return false;
 	size_t at = sizeof(counts);
 	for (int32_t i = 0; i < counts[1]; ++i)
@@ -203,7 +204,11 @@ bool walkScripts(SaveWalk& walk, const Install& install)
 			return false;
 		at += name.size() + 1;
 	}
-	return true;
+	int32_t mark = 0;
+	if (!walk.require("script state", data.size() - at >= sizeof(mark), "is cut short"))
+		return false;
+	std::memcpy(&mark, data.data() + at, sizeof(mark));
+	return walk.require("script state", mark == ABL_ENV_MARK, "does not have its mark after the script names");
 }
 
 // A header with a count, then that many records of one size.

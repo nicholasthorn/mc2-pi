@@ -12,6 +12,7 @@
 #include <inifile.h>
 #include <mech.h>
 #include <move.h>
+#include <abl.h>
 #include <objmgr.h>
 #include <packet.h>
 #include <team.h>
@@ -112,6 +113,8 @@ Bytes scriptState()
 	for (const char* name : {"data/missions/orders.abx", "data/missions/mc2_01.abl"})
 		for (unsigned char byte : textOf(name))
 			out.push_back(byte);
+	for (unsigned char byte : bytesOf(ABL_ENV_MARK))
+		out.push_back(byte);
 	out.push_back(1);
 	return out;
 }
@@ -309,14 +312,20 @@ TEST_CASE("counts that do not fit are refused") {
 		CHECK(withCount(at.movement + 4 + 6, 0, bad) != "");		// areas
 		CHECK(withCount(at.movement + 4 + 7, 0, bad) != "");		// doors
 		CHECK(withCount(at.scripts, 4, bad) != "");
+		CHECK(withCount(at.scripts, whole[at.scripts].size() - 1 - sizeof(int32_t), bad) != "");	// the mark
 		CHECK(withCount(at.pilots, offsetof(StaticMechWarriorData, numWarriors), bad) != "");
 		CHECK(withCount(at.teams, offsetof(TeamStaticData, numTeams), bad) != "");
 		CHECK(withCount(at.objects, offsetof(ObjectManagerData, numBuildings), bad) != "");
 		CHECK(withCount(at.objects, offsetof(ObjectManagerData, numLights), bad) != "");
 		CHECK(withCount(at.commanders, offsetof(StaticCommanderData, numCommanders), bad) != "");
 	}
-	// a building where the list says a turret
+	CHECK(withCount(at.scripts, 8, 0) != "");		// fewer modules than libraries
+	// a map number of 8 bytes, which its reader has no room for
 	Packets save = whole;
+	save[at.movement + 4 + 3] = bytesOf(int64_t{SECTOR_DIM});
+	CHECK(check(save).why.find("8 bytes") != std::string::npos);
+	// a building where the list says a turret
+	save = whole;
 	ObjectManagerData objects{};
 	objects.numTurrets = 1;
 	objects.numLights = 1;

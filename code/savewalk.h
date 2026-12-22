@@ -53,7 +53,8 @@ public:
 		return out;
 	}
 
-	// A number: 4 bytes, or the 8 of a `long` in an older Linux save.
+	// A number whose reader has room for the 8 bytes of a `long` in an older
+	// Linux save, too. (record<int32_t> where it has room for 4.)
 	std::optional<int32_t> number(std::string_view what)
 	{
 		if (!any(what))
