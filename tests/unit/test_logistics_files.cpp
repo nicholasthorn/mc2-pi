@@ -55,9 +55,10 @@ TEST_CASE("an inventory's mech sheets: mechs only, lower case")
 	CSVFile inventory;
 	REQUIRE(inventory.open((kFolder + "buildings.csv").c_str()) == NO_ERR);
 	const std::string objects = objectPath;
-	CHECK(mc2::mechSheetPath(inventory, 1) == objects + "bushwacker.csv");
-	CHECK(mc2::mechSheetPath(inventory, 2).empty());
-	CHECK(mc2::mechSheetPath(inventory, 3) == objects + "atlas.csv");
+	CHECK(mc2::mechSheetPath(inventory, 1).empty());	// the headings: rows count from the first line
+	CHECK(mc2::mechSheetPath(inventory, 2) == objects + "bushwacker.csv");
+	CHECK(mc2::mechSheetPath(inventory, 3).empty());
+	CHECK(mc2::mechSheetPath(inventory, 4) == objects + "atlas.csv");
 	CHECK(mc2::mechSheetPath(inventory, 99).empty());
 	inventory.close();
 }
