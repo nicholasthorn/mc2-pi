@@ -321,10 +321,13 @@ installation when available.
 by [LogisticsData](../code/logisticsdata.cpp). The lobby checks several data
 files, while the mission also loads separate ABL scripts.
 
-- [ ] **First change**. Extract the pilot and mech sheet enumeration used
+- [x] **First change** ([logistics_files.h](../code/logistics_files.h), same hash as before). Extract the pilot and mech sheet enumeration used
   by both paths. Preserve file order and existing compatibility results for
   identical installs. Compare the discovered files with what loaders open.
-- [ ] Inventory gameplay inputs, including scenario scripts, brain libraries,
+- [ ] (Inventory and the script test done, in
+  [NETWORKING.md](future-features/NETWORKING.md): only the mission script runs on
+  both ends. Whether the lobby refuses on it is the user's decision.)
+  Inventory gameplay inputs, including scenario scripts, brain libraries,
   rule policy and mapped filenames. Determine which run on the host alone
   and which peers must share. Test a script-only override before expanding
   the compatibility check.

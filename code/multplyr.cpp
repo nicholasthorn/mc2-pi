@@ -143,6 +143,7 @@ long cLoadString (HINSTANCE hInstance,  UINT uID, LPTSTR lpBuffer, int nBufferMa
 #include"netlan.h"
 #include"netlobby.h"
 #include"netforce.h"
+#include"logistics_files.h"
 #include"benchdirector.h"
 
 #include<algorithm>
@@ -477,43 +478,16 @@ static uint32_t netHashFile (uint32_t hash, const char* path, unsigned long& tot
 	return((size > 0) ? netwire::hashBytes(hash, bytes.data(), size) : hash);
 }
 
-// What the mech bay buys from, read as LogisticsData::initComponents, initPilots and
-// initVariants read it (a change to how they find their files belongs here too): the
-// components, each pilot, and each mech's sheet. A game without quickstart makes everyone's
-// units from these (MultiPlayer::addNetForces).
+// What the mech bay buys from (logistics_files.h): the components, each pilot, and each mech's
+// sheet. A game without quickstart makes everyone's units from these (MultiPlayer::addNetForces).
 static uint32_t netHashLogisticsFiles (uint32_t hash, unsigned long& total) {
 
-	char path[1024];
-	MasterComponent::tableFileName(path, sizeof(path));
-	hash = netHashFile(hash, path, total);
-
-	LogisticsData::pilotListFileName(path, sizeof(path));
-	hash = netHashFile(hash, path, total);
-	File pilotList;
-	if (pilotList.open(path) == NO_ERR) {
-		BYTE pilotName[256];
-		while (pilotList.readLine(pilotName, sizeof(pilotName) - 1) >= 2) {	// readLine terminates past maxLength
-			snprintf(path, sizeof(path), "%s%s.fit", warriorPath, (const char*)pilotName);
-			hash = netHashFile(hash, path, total);
-		}
-		pilotList.close();
-	}
-
-	LogisticsData::inventoryFileName(path, sizeof(path));
-	hash = netHashFile(hash, path, total);
-	CSVFile objects;
-	if (objects.open(path) == NO_ERR) {
-		char kind[256];
-		char sheet[256];
-		for (long row = 1; objects.readString(row, 4, kind, 256) == NO_ERR; row++) {
-			if ((S_stricmp(kind, "MECH") != 0) || (objects.readString(row, 1, sheet, 256) != NO_ERR))
-				continue;
-			snprintf(path, sizeof(path), "%s%s.csv", objectPath, sheet);
-			S_strlwr(path);
-			hash = netHashFile(hash, path, total);
-		}
-		objects.close();
-	}
+	char components[1024], pilots[1024], inventory[1024];
+	MasterComponent::tableFileName(components, sizeof(components));
+	LogisticsData::pilotListFileName(pilots, sizeof(pilots));
+	LogisticsData::inventoryFileName(inventory, sizeof(inventory));
+	for (const std::string& file : mc2::logisticsFiles(components, pilots, inventory))
+		hash = netHashFile(hash, file.c_str(), total);
 	return(hash);
 }
 
