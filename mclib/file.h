@@ -78,7 +78,6 @@ inline constexpr long FILE_RANK_GAME_FOLDER = 2;
 FoundFile findFile(std::string_view fName);
 long fileRank(std::string_view fName);		// findFile's rank alone
 long fileExistsOnCD(const char *fName);
-bool file1OlderThan2(const char *file1, const char* file2);
 
 //---------------------------------------------------------------------------
 // Macro Definitions

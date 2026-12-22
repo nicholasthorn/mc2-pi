@@ -275,7 +275,7 @@ class TG_TypeMultiShape
 		}
 
 		long LoadBinaryCopy (const char *fileName);
-		void SaveBinaryCopy (const char *fileName);
+		void SaveBinaryCopy (const char *fileName, const char *sourceName);
 };
 
 typedef TG_TypeMultiShape* TG_TypeMultiShapePtr;
@@ -698,7 +698,7 @@ class TG_AnimateShape
 		}
 
 		long LoadBinaryCopy (const char *fileName);
-		void SaveBinaryCopy (const char *fileName);
+		void SaveBinaryCopy (const char *fileName, const char *sourceName);
 
 		//This function frees all of the RAM allocated by this class and resets vars to initial state.
 		void destroy (void);

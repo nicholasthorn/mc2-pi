@@ -65,11 +65,15 @@ std::string gos_ResolveReadPath(const char* path);
 // layers for the active mod; 0 when no layer has it (the game folder's then).
 int gos_ReadLayer(std::string_view path);
 
-// Where to write a cache derived from game files (binary shapes, terrain
-// transition textures): with mods, mods/<top layer>/<path>, its folders made;
+// Where to write a cache derived from many game files (terrain transition
+// textures): with mods, mods/<top layer>/<path>, its folders made;
 // without, path unchanged. Keeps a cache built from a mod's data out of the
 // shared game folder.
 std::string gos_CachePath(const char* path);
+
+// Where to write a cache made from one source file (a binary shape from its
+// .ase): in the layer the source is read from, or the game folder.
+std::string gos_CachePathBeside(std::string_view path, std::string_view source);
 
 // The mod layers, highest priority first, as they would be in a run of the
 // game id ("" is the base game): the picker looks into games that are not
