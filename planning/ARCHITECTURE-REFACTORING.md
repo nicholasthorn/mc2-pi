@@ -266,10 +266,13 @@ from forced drawing paths. Several other values still follow the same
 `vrPaths` flag. The camera snapshot is being worked on in
 `refactor/one-view`. Reconcile those changes before adding another API.
 
-- [ ] Test rendering, input and text entry independently. Include flat
+- [x] Test rendering, input and text entry independently. Include flat
   desktop with a controller, forced desktop with a keyboard, phone AR and
   Quest. Group policy by responsibility where it helps. Avoid a shared
   assertion that every rendering flag requires stick panning.
+  Done: the picture (`gos_GetPresentation`) and the controls (`gos_GetControls`)
+  are separate, and [each value has its own test](../tests/unit/test_presentation.cpp).
+  A controller on a desktop is no part of the session, so it plays as flat.
 - [ ] **Diagnostic controls decision.** Record which of tracked view,
   ground overlays, script-visible VR state and Ctrl+arrow panning the
   forced desktop mode should simulate. Preserve intentional diagnostics.
