@@ -144,11 +144,11 @@ Start in [Mission::init](../code/mission.cpp), [Mission::load](../code/saveload.
 and the [Android resume caller](../code/mechcmd2.cpp). Resume currently
 starts a mission before loading over it, which can mask missing setup.
 
-- [ ] **First change**. Scope the mouse, asynchronous callback and progress
-  state changes in `Mission::load`. Restore prior state on open failure,
-  version rejection and success. Return an explicit outcome so the caller
-  can distinguish a restored mission from a failed load. Preserve the
-  existing protection against repeatedly trying a bad resume file.
+- [ ] **First change**. Return an explicit outcome from `Mission::load`, so
+  its callers can distinguish a restored mission from a failed load. The
+  mouse, callback and progress state are already put back on every early
+  return (`notLoaded()`). Preserve the existing protection against
+  repeatedly trying a bad resume file.
 - [ ] Extract one reader for the shared `gamesys.fit` settings and defaults.
   Begin with `MaxTreeLOSBlock` and `MaxUnitExtractDistance`. The new mission
   path reads both, while the restore path omits those reads. Test values
