@@ -7,8 +7,6 @@
 #include "paths.h"
 #include "platform_str.h"
 
-#include <utility>
-
 namespace mc2
 {
 
@@ -30,19 +28,9 @@ std::string pilotFilePath(std::string_view pilotName)
 	return std::string(warriorPath).append(pilotName).append(".fit");
 }
 
-// "MECH", in any case
-static bool isMech(CSVFile& inventory, long row)
+std::string mechSheetPath(std::string_view mechName)
 {
-	char kind[256];
-	return (inventory.readString(row, 4, kind, sizeof(kind)) == NO_ERR) && (S_stricmp(kind, "MECH") == 0);
-}
-
-std::string mechSheetPath(CSVFile& inventory, long row)
-{
-	char name[256];
-	if (!isMech(inventory, row) || (inventory.readString(row, 1, name, sizeof(name)) != NO_ERR))
-		return {};
-	std::string path = std::string(objectPath) + name + ".csv";
+	std::string path = std::string(objectPath).append(mechName).append(".csv");
 	S_strlwr(path.data());
 	return path;
 }
@@ -57,11 +45,10 @@ std::vector<std::string> logisticsFiles(std::string_view componentTablePath, std
 	CSVFile inventory;
 	if (inventory.open(files.back().c_str()) != NO_ERR)
 		return files;
-	char kind[256];
+	char kind[256], name[256];
 	for (long row = 1; inventory.readString(row, 4, kind, sizeof(kind)) == NO_ERR; row++) {
-		std::string sheet = mechSheetPath(inventory, row);
-		if (!sheet.empty())
-			files.push_back(std::move(sheet));
+		if ((S_stricmp(kind, "MECH") == 0) && (inventory.readString(row, 1, name, sizeof(name)) == NO_ERR))
+			files.push_back(mechSheetPath(name));
 	}
 	inventory.close();
 	return files;

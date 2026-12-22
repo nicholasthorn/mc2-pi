@@ -212,14 +212,14 @@ void LogisticsData::initPilots()
 
 	int id = 1;
 
-	for ( std::string& pilotName : mc2::pilotNames( pilotPath ) )
+	for ( const std::string& pilotName : mc2::pilotNames( pilotPath ) )
 	{
 		LogisticsPilot tmpPilot;
 		pilots.Append( tmpPilot );
 		LogisticsPilot& pilot = pilots.GetTail();
 		pilot.id = id;
 
-		if ( -1 == pilot.init( pilotName.data() ) )
+		if ( -1 == pilot.init( pilotName.c_str() ) )
 			pilots.DeleteTail();
 
 		id++;
@@ -314,7 +314,8 @@ void LogisticsData::initVariants()
 
 		variantFile.readLong( i, 5, fitID );
 
-		const std::string sheet = mc2::mechSheetPath( variantFile, i );
+		variantFile.readString( i, 1, tmpStr, 256 );
+		const std::string sheet = mc2::mechSheetPath( tmpStr );
 
 		CSVFile mechFile;
 		if ( NO_ERR != mechFile.open( sheet.c_str() ) )

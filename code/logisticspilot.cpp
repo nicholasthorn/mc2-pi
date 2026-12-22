@@ -62,7 +62,7 @@ LogisticsPilot::~LogisticsPilot()
 	
 }
 
-int LogisticsPilot::init( char* pilotFileName )
+int LogisticsPilot::init( const char* pilotFileName )
 {
 	fileName = pilotFileName;
 	

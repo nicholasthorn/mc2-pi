@@ -4,12 +4,10 @@
 
 #include "doctest.h"
 
-#include "csvfile.h"
 #include "logistics_files.h"
 #include "mod_scratch.h"
 #include "paths.h"
 
-#include <cstring>
 #include <string>
 #include <vector>
 
@@ -48,19 +46,10 @@ TEST_CASE("a pilot list's names: in order, to its first empty line")
 	CHECK(mc2::pilotNames(kFolder + "missing.csv").empty());
 }
 
-TEST_CASE("an inventory's mech sheets: mechs only, lower case")
+TEST_CASE("a pilot's file and a mech's sheet, by name")
 {
-	const Scratch scratch(kFolder, {});
-	write(kFolder + "buildings.csv", kInventory);
-	CSVFile inventory;
-	REQUIRE(inventory.open((kFolder + "buildings.csv").c_str()) == NO_ERR);
-	const std::string objects = objectPath;
-	CHECK(mc2::mechSheetPath(inventory, 1).empty());	// the headings: rows count from the first line
-	CHECK(mc2::mechSheetPath(inventory, 2) == objects + "bushwacker.csv");
-	CHECK(mc2::mechSheetPath(inventory, 3).empty());
-	CHECK(mc2::mechSheetPath(inventory, 4) == objects + "atlas.csv");
-	CHECK(mc2::mechSheetPath(inventory, 99).empty());
-	inventory.close();
+	CHECK(mc2::pilotFilePath("Worm") == std::string(warriorPath) + "Worm.fit");
+	CHECK(mc2::mechSheetPath("BushWacker") == std::string(objectPath) + "bushwacker.csv");
 }
 
 TEST_CASE("the whole list keeps the order the lobby's hash has always used")
