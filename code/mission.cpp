@@ -1250,21 +1250,6 @@ static float vrGroundHeight (void*, float x, float y)
 	return land->getTerrainElevation(position);
 }
 
-//VR: the point in the world the controller's ray picked this frame, for the
-//orders (vrWorldPickPoint): the mouse goes where it shows on the game
-//camera's screen, but finding the ground under the mouse again goes through
-//the terrain's tiles and can land elsewhere, far off on the tabletop
-static bool vrPickValid = false;
-static glm::vec3 vrPickPoint;
-
-bool vrWorldPickPoint (glm::vec3 &point)
-{
-	if (!vrPickValid)
-		return false;
-	point = vrPickPoint;
-	return true;
-}
-
 //VR on the tabletop: how much of the game's screen about its centre the
 //interface leaves clear, which the game camera keeps the table inside
 //(Camera::setCameraOrigin), so no point on the table shows under the panel,
@@ -1294,7 +1279,6 @@ static void vrMeasureTableClear (MissionInterfaceManager *missionGui)
 static void vrPickWorld (MissionInterfaceManager *missionGui)
 {
 	vrMeasureTableClear(missionGui);
-	vrPickValid = false;
 	float position[3], orientation[4];
 	if (!gos_GetVRPointerRay(position,orientation))
 		return;
@@ -1416,9 +1400,7 @@ static void vrPickWorld (MissionInterfaceManager *missionGui)
 		return;
 	}
 	gos_SetVRWorldPointer(true,screen.x / Environment.screenWidth,screen.y / Environment.screenHeight,
-		shown / unitsPerMetre);
-	vrPickValid = true;
-	vrPickPoint = target;
+		shown / unitsPerMetre,&target.x);
 }
 
 //----------------------------------------------------------------------------------
@@ -3725,6 +3707,7 @@ void Mission::destroy (bool initLogistics)
 	Camera::inMovieMode = false;
 	Camera::setCinematic(false);
 	gos_SetVRCutView(false);
+	gos_VRMissionOver();
 	actionHeld = false;
 
 	//Team::home->objectives.Clear();

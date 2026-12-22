@@ -130,7 +130,6 @@
 
 
 extern void testKeyStuff();
-extern bool vrWorldPickPoint (glm::vec3 &point);
 
 extern long helpTextHeaderID;
 extern long helpTextID;
@@ -823,10 +822,11 @@ void MissionInterfaceManager::update (void)
 	mouseXY.x = mouseX;
 	mouseXY.y = mouseY;
 	eye->inverseProject(mouseXY, wPos);
-	//VR: the point the controller's ray met, where the mouse was put; the
-	//ground found again under the mouse can be elsewhere (vrWorldPickPoint)
+	//VR: the point the controller's ray met, where the mouse was put. Finding the
+	//ground under the mouse again goes through the terrain's tiles and can land
+	//elsewhere, far off on the tabletop
 	glm::vec3 vrPoint;
-	if (!bGui && gos_VRPointerActive() && vrWorldPickPoint(vrPoint))
+	if (!bGui && gos_GetVRWorldPoint(&vrPoint.x))
 	{
 		if (gos_VRPickLog() && (userInput->isLeftClick() || userInput->isRightClick()))
 			printf("[VR] click at mouse %d %d: ground under the mouse (%.0f %.0f %.0f), the ray's point (%.0f %.0f %.0f)\n",

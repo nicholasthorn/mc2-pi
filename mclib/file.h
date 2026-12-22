@@ -85,7 +85,7 @@ struct FoundFile
 enum class Spelling { Folded, AsWritten };
 FoundFile findFile(std::string_view fName, Spelling spelling = Spelling::Folded);
 long fileExists(const char *fName, long destination_mask = FILE_ON_DISK|FILE_ON_FST);	// findFile's location alone, if in the mask
-bool fileExists(const char *fName, Spelling spelling);
+bool fileExists(std::string_view fName, Spelling spelling);
 long fileRank(std::string_view fName);		// findFile's rank alone
 long fileExistsOnCD(const char *fName);
 

@@ -1,5 +1,7 @@
 #pragma once
 
+#include "utils/pointer_latch.h"
+
 // The tabletop on a phone through ARCore (planning/future-features/
 // AR-TABLETOP.md, phones). Built with MC2_ARCORE (the Android phone build);
 // elsewhere these are no-ops.
@@ -52,7 +54,9 @@ bool pointerFor(float x, float y, float& mouseX, float& mouseY);
 // The finger, 0 to 1 across the game's screen (gos_GetVRTouchPoint).
 bool touchPoint(float& x, float& y);
 bool pointerRay(float position[3], float orientation[4]);
-void setWorldPointer(bool valid, float x, float y);
+void setWorldPointer(bool valid, float x, float y, const PointerWorldPoint& point);
+// What the mouse pointerFor gave is over in the game's world.
+PointerWorldPoint worldPoint();
 // The app goes into the background and comes back: ARCore lets go of the
 // camera and takes it again.
 void pause();
@@ -69,7 +73,8 @@ inline float tableScale() { return 1.0f; }
 inline bool pointerFor(float x, float y, float& mouseX, float& mouseY) { mouseX = x; mouseY = y; return true; }
 inline bool touchPoint(float&, float&) { return false; }
 inline bool pointerRay(float*, float*) { return false; }
-inline void setWorldPointer(bool, float, float) {}
+inline void setWorldPointer(bool, float, float, const PointerWorldPoint&) {}
+inline PointerWorldPoint worldPoint() { return PointerWorldPoint(); }
 inline void pause() {}
 inline void resume() {}
 inline void shutdown() {}
