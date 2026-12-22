@@ -117,7 +117,7 @@
 #include"mc2xunits.h"
 #include"brain_library.h"
 #include"game_rules_save.h"
-#include"weapon_ranges.h"
+#include"gamesystem.h"
 #include"movesavebounds.h"
 #include"utils/mc2log.h"
 #include<optional>
@@ -149,55 +149,12 @@ void closeABL (void);
 
 
 
-//--------------------------------------------------
-// Game System Constants -- Declarations here.
-extern float maxVisualRange;
-extern float MaxVisualRadius;
-extern float fireVisualRange;
-extern float WeaponRange[];		   
-extern float DefaultAttackRange;   
-extern float baseSensorRange;
-extern long visualRangeTable[];
-
-extern unsigned char godMode;	   
-extern unsigned char revealTacMap; 
-extern unsigned char footPrints;   
 extern bool CantTouchThis;
-
-extern long tonnageDivisor;		   
-extern long resourcesPerTonDivided;
-
 extern GameObjectPtr DebugGameObject[];
-
-extern float MineDamage;		   
-extern float MineSplashDamage;	   
-extern float MineSplashRange;	   
-extern long MineExplosion;		   
-extern long MineLayThrottle;	   
-extern long MineSweepThrottle;	   
-extern float StrikeWaitTime;	   
-extern float StrikeTimeToImpact;   
-extern float MineWaitTime;		   
-
-extern long totalSmokeSpheres;	   
-extern long totalSmokeShapeSize;   
-
-extern long maxFiresBurning;	   
-extern float maxFireBurnTime;	   
-
 extern bool force64MB;			   
 extern bool force32Mb;			   
-
 extern float InfluenceRadius;	   
 extern float InfluenceTime;		   
-
-extern float BaseHeadShotElevation;
-
-#ifndef FINAL
-extern float CheatHitDamage;
-#endif
-
-void InitDifficultySettings (FitIniFile *gameSystemFile);
 
 extern long GameVisibleVertices;
 
@@ -744,148 +701,7 @@ bool Mission::load (const char *loadFileName)
 	loadProgress = 4.0f;
 	initTGLForMission();
 	
-	//--------------------------
-	// Load Game System stuff...
-	FullPathFileName fullGameSystemName;
-	fullGameSystemName.init(missionPath, "gamesys", ".fit");
-	
-	FitIniFile* gameSystemFile = new FitIniFile;
-	gosASSERT(gameSystemFile != NULL);
-		
-	result = gameSystemFile->open(fullGameSystemName);
-	gosASSERT(result == NO_ERR);
-
-	loadWeaponRanges(*gameSystemFile);
-
-	result = gameSystemFile->seekBlock("General");
-	gosASSERT(result == NO_ERR);
-
-	result = gameSystemFile->readIdFloat("MaxVisualRange",maxVisualRange);
-	gosASSERT(result == NO_ERR);
-	MaxVisualRadius = maxVisualRange * 1.4142;
-
-	result = gameSystemFile->readIdFloat("FireVisualRange",fireVisualRange);
-	gosASSERT(result == NO_ERR);
-
-	result = gameSystemFile->readIdFloatArray("WeaponRange", WeaponRange, NUM_FIRERANGES);
-	gosASSERT(result == NO_ERR);
-
-	result = gameSystemFile->readIdFloat("DefaultAttackRange", DefaultAttackRange);
-	if (result != NO_ERR)
-		DefaultAttackRange = 75.0;
-
-	result = gameSystemFile->readIdFloat("BaseSensorRange",baseSensorRange);
-	gosASSERT(result == NO_ERR);
-
-	result = gameSystemFile->readIdLongArray("VisualRangeTable",visualRangeTable,256);
-	gosASSERT(result == NO_ERR);
-
-	result = gameSystemFile->readIdFloat("BaseHeadShotElevation",BaseHeadShotElevation);
-	if (result != NO_ERR)
-		BaseHeadShotElevation = 1.0f;
-
-	long forestMoveCost;
-	result = gameSystemFile->readIdLong("ForestMoveCost", forestMoveCost);
-	gosASSERT(result == NO_ERR);
-		
-	//----------------------------------------------------------------------
-	// Now that we have some base values, load the master component table...
-	if (!MasterComponent::masterList) {
-		char compFileName[1024];
-		MasterComponent::tableFileName(compFileName, sizeof(compFileName));
-		// without it every unit's weapons and ammo are garbage
-		if (MasterComponent::loadMasterList(compFileName, 255, baseSensorRange) != NO_ERR)
-			STOP(("cannot read the component table %s", compFileName));
-	}
-
-	result = gameSystemFile->readIdUChar("GodMode", godMode);
-	if (result != NO_ERR)
-		godMode = 0;
-
-	unsigned char revealTacMap;
-	result = gameSystemFile->readIdUChar("RevealTacMap", revealTacMap);
-	if (result != NO_ERR)
-		revealTacMap = 0;
-		
-	result = gameSystemFile->readIdUChar("FootPrints", footPrints);
-	if (result != NO_ERR)
-		footPrints = 1;
-
-	result = gameSystemFile->readIdLong("BonusTonnageDivisor",tonnageDivisor);
-	gosASSERT(result == NO_ERR);
-	
-	result = gameSystemFile->readIdLong("BonusPointsPerTon",resourcesPerTonDivided);
-	gosASSERT(result == NO_ERR);
-	
-#ifndef FINAL
- 	result = gameSystemFile->readIdFloat("CheatHitDamage",CheatHitDamage);
-	if (result != NO_ERR)
-		CheatHitDamage = 5.0f;
-#endif
-	
-	//---------------------------------------
-	// Read in difficulty here if it exits.
-	InitDifficultySettings(gameSystemFile);
-
-	result = Mover::loadGameSystem(gameSystemFile, maxVisualRange);
-	gosASSERT(result == NO_ERR);
-
-	result = BattleMech::loadGameSystem(gameSystemFile);
-	gosASSERT(result == NO_ERR);
-
-	//--------------------------------------------------------------------
-	result = GroundVehicle::loadGameSystem(gameSystemFile);
-	gosASSERT(result == NO_ERR);
-
-	result = gameSystemFile->seekBlock("Mine");
-	gosASSERT(result == NO_ERR);
-
-	result = gameSystemFile->readIdFloat("BaseDamage", MineDamage);
-	gosASSERT(result == NO_ERR);
-		
-	result = gameSystemFile->readIdFloat("SplashDamage", MineSplashDamage);
-	gosASSERT(result == NO_ERR);
-		
-	result = gameSystemFile->readIdFloat("SplashRange", MineSplashRange);
-	gosASSERT(result == NO_ERR);
-		
-	result = gameSystemFile->readIdLong("Explosion", MineExplosion);
-	gosASSERT(result == NO_ERR);
-
-	result = gameSystemFile->readIdLong("MineLayThrottle", MineLayThrottle);
-	if (result != NO_ERR)
-		MineLayThrottle = 50;
-
-	result = gameSystemFile->readIdLong("MineSweepThrottle", MineSweepThrottle);
-	if (result != NO_ERR)
-		MineSweepThrottle = 50;
-
-	result = gameSystemFile->readIdFloat("MineWaitTime", MineWaitTime);
-	gosASSERT(result == NO_ERR);
-
-	result = gameSystemFile->readIdFloat("StrikeWaitTime", StrikeWaitTime);
-	gosASSERT(result == NO_ERR);
-
-	result = gameSystemFile->readIdFloat("StrikeTimeToImpact", StrikeTimeToImpact);
-	gosASSERT(result == NO_ERR);
-
-	result = gameSystemFile->seekBlock("Smoke");
-	gosASSERT(result == NO_ERR);
-	
-	result = gameSystemFile->readIdLong("MaxSmokeSpheres",totalSmokeSpheres);
-	gosASSERT(result == NO_ERR);
-
-	result = gameSystemFile->readIdLong("TotalSmokeShapeSize",totalSmokeShapeSize);
-	gosASSERT(result == NO_ERR);
-
-	result = gameSystemFile->seekBlock("Fire");
-	gosASSERT(result == NO_ERR);
-	
-	result = gameSystemFile->readIdLong("MaxFiresBurning", maxFiresBurning);
-	gosASSERT(result == NO_ERR);
-	
-	result = gameSystemFile->readIdFloat("MaxFireBurnTime", maxFireBurnTime);
-	gosASSERT(result == NO_ERR);
+	const long forestMoveCost = loadGameSystem();
 
 	//---------------------------------------------------------------------------------
 	// OK, load up the in_mission Save mission data
@@ -1417,10 +1233,6 @@ bool Mission::load (const char *loadFileName)
 	//-----------------------------------------------------
 	// This tracks time since scenario started in seconds.
 	// ALREADY LOADED above.
-
-	gameSystemFile->close();
-	delete gameSystemFile;
-	gameSystemFile = NULL;
 
 	//----------------------------
 	// Create and load the Weather

@@ -133,7 +133,7 @@ not reachable:
 - `Mission::load` is only ever called over a mission that `Mission::init`
   started in the same process, and a process reads one `gamesys.fit` (a mod
   is picked at start). So the two values the restore path does not read are
-  the right ones today: a duplicated reader, not a bug in play.
+  the right ones today: a duplicated reader, not a bug in play. One reader now.
 - Comparing the two functions line by line found differences the review had
   not: sky 21 (the five tutorials) is accepted by a start and refused by a
   restore, which also reads no `[ValleyFog]` and leaves `gameplayMarked` set,
@@ -147,9 +147,10 @@ starts a mission before loading over it, which can mask missing setup.
   its callers can distinguish a restored mission from a failed load.
   Preserve the existing protection against repeatedly trying a bad resume
   file.
-- [ ] Extract one reader for the shared `gamesys.fit` settings and defaults.
-  Begin with `MaxTreeLOSBlock` and `MaxUnitExtractDistance`. Test values
-  present, absent and changed between two missions in the same process.
+- [x] Extract one reader for the shared `gamesys.fit` settings and defaults:
+  `readGameSystem` (`code/gamesystem.h`) reads, `loadGameSystem`
+  (`code/mission.cpp`) applies, for a new mission and a restored one. Tests
+  cover values present, absent and changed between two reads.
 - [ ] Move the remaining shared configuration and subsystem setup in small
   groups. Separate reading values from applying them to legacy globals.
   Keep new-world creation and restoration of serialized objects distinct.
