@@ -8,8 +8,26 @@ play: a suspected bug gets a failing test or run first, and is dropped if it
 does not fail. See [ARCHITECTURE.md](../ARCHITECTURE.md) for the ongoing
 design principles.
 
-Phases 0 and 1 are under way. Phases 1B and 2 to 6 and "Future directions"
-wait for the user's go-ahead.
+## Handoff after the follow-up review
+
+Baseline on 2026-12-22: `pi-port` at `6535ec103`. The phase 0 fixtures,
+phase 1 shared reader and load checks, and phase 4 mod fixes have landed.
+The remaining checks below cover gaps in those changes. Branch notes are
+a snapshot. Check the current branch and its [log](log/README.md) before
+starting work, and keep the existing implementation ticks when merging.
+
+| Priority | Pick up here | Evidence needed to close it |
+| --- | --- | --- |
+| P0 | [Phase 2](#phase-2---separate-presentation-decisions). Reconcile `refactor/presentation-values` and `refactor/one-view` | Independent input policy tests, consistent rendering through a mode change and the outstanding phase 0 device observations |
+| P0 | [Phase 5](#phase-5---share-content-discovery-with-multiplayer). Continue from `refactor/net-content-list` | Decide and test the lobby policy for a mission script that differs between peers |
+| P1 | [Phase 1](#phase-1---share-mission-initialization-and-restoration). Start with a rejected save, then compare restored state | A rejected load preserves the running battle. A valid load reproduces the saved gameplay state |
+| P1 | [Phase 3](#phase-3---make-world-interaction-independent-of-rendering-cadence). Trace a moving pointer through a skipped interface update | One click issues one order to the intended target, including after extra display frames |
+| P2 | [Phase 4](#phase-4---resolve-assets-and-derived-files-consistently) and [phase 6](#phase-6---enforce-ownership-and-dependencies-incrementally) | Consistent asset lookup, cache isolation, explicit state ownership and a build check for each migrated boundary |
+| When needed | Phase 1B before branching campaigns or persistent contracts | Applying the same outcome twice cannot duplicate campaign consequences |
+
+The priorities order the work. Decisions about changing saved data, lobby
+compatibility or desktop diagnostic controls are called out separately.
+Tests and measurements can proceed independently of those decisions.
 
 Three documents own subjects this plan touches, and it defers to them:
 [REMASTER-ALIGNMENT.md](future-features/REMASTER-ALIGNMENT.md) for file
@@ -94,9 +112,9 @@ phase 1 adds that check.
 
 | Fixture | What it verifies | Still to test |
 | --- | --- | --- |
-| [Game system FIT](../tests/unit/test_file_inifile.cpp) | Read overrides of 2 trees and 640.5 distance, then missing keys, then overrides again | Compare live start and restore defaults of 5 and 1280 in phase 1 |
+| [Game system FIT](../tests/unit/test_gamesystem.cpp) | The shared reader applies overrides and defaults of 5 trees and 1280 distance | Compare live start and restore under the same content in phase 1 |
 | [Button sequence](../tests/unit/test_input_latch.cpp) | A tap during a drag survives extra display updates and is consumed once | Pair the click with its original world hit in phase 3 |
-| [Dependency swap](../tests/unit/test_mod_layers.cpp) | Changing a dependency changes the selected ASE and falls back to the base TGL when absent | Decide whether the TGL is reusable in phase 4 |
+| [Dependency swap](../tests/unit/test_derived_file.cpp) | Layer precedence and warm shape caches across dependency changes | Exercise mixed model and animation sources in phase 4 |
 
 ### Target matrix
 
@@ -120,18 +138,12 @@ between the last two steps.
 
 ## Phase 1 - Share mission initialization and restoration
 
-**Checked and done 2026-12-22.** What was found is in the logs of
+**Shared setup landed 2026-12-22.** Results are in the logs of
 [the load's outcome](log/2026-12-22-fix-mission-load-outcome.md),
 [the shared reader](log/2026-12-22-refactor-shared-game-system.md) and
 [the restored mission's look](log/2026-12-22-fix-restored-mission-look.md).
-One thing is left open:
-
-- A save does not hold what a mission script switched on: the player's units
-  being invulnerable (`setinvulnerable`, tutorials) or the support units a
-  script allows or forbids (Omnitech). A load in the same mission keeps the
-  values of that moment; a resume or a load over another mission starts with
-  the defaults. Holding them needs new optional entries in the save, so it is
-  left for a decision.
+Failure handling after the initial checks, restore equivalence and
+script-controlled settings remain open.
 
 Start in [Mission::init](../code/mission.cpp), [Mission::load](../code/saveload.cpp)
 and the [Android resume caller](../code/mechcmd2.cpp). Resume currently
@@ -156,6 +168,49 @@ starts a mission before loading over it, which can mask missing setup.
   weapon range rule (a unit's shortest, longest and best range) is in the save.
 - [x] Retain the [save format](future-features/SAVE-COMPAT.md). Exercise
   ordinary start, quickstart, in-mission restore and suspend/resume.
+
+### P1 follow-up - Reject an unusable save before destroying the mission
+
+[`openSave`](../code/saveload.cpp) checks the version and known brain
+library. [`savedCampaign`](../code/game_rules_save.h) can return no value
+when the end marker or logistics packet is unreadable. The loader currently
+continues in that case. Some later checks call `STOP` after `destroy()`.
+Establish which failures are reachable with supported saves.
+
+- [ ] Extend [the restore smoke test](../scripts/smoke.sh) with disposable
+  copies of a valid save. Independently remove the end marker, damage the
+  logistics packet and omit a required mission packet. Include a supported
+  older save without a brain record as a positive control.
+- [ ] Check required packet structure, mission identity, readable logistics
+  and required content while the running mission is still intact. Distinguish
+  missing optional legacy metadata from invalid required data. Reuse the
+  same checks for manual load and Android resume.
+- [ ] Verify rejection leaves the original mission playable, with input,
+  progress position, timer and callback state restored. Use scoped cleanup
+  wherever temporary state can outlive a failed operation. A refused resume
+  must return to the menu without retrying on the next launch.
+
+### P1 follow-up - Compare gameplay after a restore
+
+- [ ] Run the same data, rules, seed and input for 200 simulation ticks.
+  Repeat, saving at tick 100, reloading and advancing another 100 ticks.
+  Compare immediately after load and at tick 200. Use simulation ticks
+  rather than displayed frames. Log the first differing field and tick.
+- [ ] Compare objective status, mission timers, pilot and unit condition,
+  AI state, script variables, support availability and published rules.
+  Check tree visibility and extraction behavior with default and overridden
+  FIT settings. Exclude transient rendering, UI and audio state. Document
+  any intentional differences before making this a CI check.
+- [ ] Save with a script override enabled, change it and reload. Compare
+  with loading over a different mission and with a fresh process resuming
+  the same save. Cover tutorial invulnerability, `neverEndingStory` and
+  salvage, repair, artillery and deployer overrides. Today the same mission
+  name can retain values from after the save.
+- [ ] **Save compatibility decision.** Classify which settings belong to
+  the mission and which are transient cheats. Decide whether to reconstruct
+  them or approve optional saved fields with explicit legacy defaults.
+  Keep positional IMS records unchanged. Test the chosen policy on all
+  three load paths before closing this item.
 
 **Exit check**. Given the same content and rules, fresh and restored
 missions agree on shared settings regardless of the previous mission.
@@ -203,6 +258,29 @@ A repeat contract on the same map can legitimately pay again. A final
 mission and a loss both work without assuming a normal results screen.
 
 ## Phase 2 - Separate presentation decisions
+
+### P0 follow-up - Verify the policies independently
+
+At `337b76f20`, `refactor/presentation-values` separates generated names
+from forced drawing paths. Several other values still follow the same
+`vrPaths` flag. The camera snapshot is being worked on in
+`refactor/one-view`. Reconcile those changes before adding another API.
+
+- [ ] Test rendering, input and text entry independently. Include flat
+  desktop with a controller, forced desktop with a keyboard, phone AR and
+  Quest. Group policy by responsibility where it helps. Avoid a shared
+  assertion that every rendering flag requires stick panning.
+- [ ] **Diagnostic controls decision.** Record which of tracked view,
+  ground overlays, script-visible VR state and Ctrl+arrow panning the
+  forced desktop mode should simulate. Preserve intentional diagnostics.
+  Verify ordinary keyboard naming in all three dialogs.
+- [ ] Change mode during a cut and between updates. Check that geometry
+  reservation and submission use the same camera view, interface cameras
+  use their own settings and late head poses still update. Test selection
+  against the game camera when the drawn terrain window is wider.
+- [ ] Record actual results against the phase 0 matrix, including HUD hit
+  testing and tabletop layout after a mode change. Mark hardware still
+  unavailable in [HARDWARE-TESTS.md](HARDWARE-TESTS.md).
 
 **Checked 2026-12-22.** Still true. `gos_IsVR` has about 40 uses in a dozen
 files. The save, variant and accept-variant dialogs all generate a name from
@@ -278,6 +356,12 @@ pose without running the game.
 - [ ] **First change**. Capture the existing click, hold, drag and release
   sequences in tests. Include a press and release between steps, a moving
   ray, HUD occlusion and tracking loss.
+- [ ] Press over A, skip an interface update while the path worker is busy,
+  move the preview to B and release. Trace the button edge, pick sample,
+  interface update and issued order. Repeat with zero, one and several
+  game ticks per display frame. Assert one click order to A and none to B.
+  Repeat across a mission change and verify the pending click is discarded.
+  The button latch test alone cannot distinguish the targets.
 - [ ] Extract ray intersection and HUD routing from the mission renderer.
   Give the picker explicit terrain, camera and object queries. Keep the
   latest pointer preview available at display frequency.
@@ -294,10 +378,8 @@ previous mission cannot issue a world order.
 
 ## Phase 4 - Resolve assets and derived files consistently
 
-**Checked 2026-12-22.** Still true: [msl.cpp](../mclib/msl.cpp) compares only
-the times of the ASE and TGL it finds, whatever layers they came from, and
-[mc2movie.cpp](../code/mc2movie.cpp) opens `./data/movies/<name>.mpg`
-itself. Since the review, KTX2 textures and glTF models joined the lookups
+**Original fixes landed 2026-12-22.** Shape precedence and movie playback
+now respect layers. KTX2 textures and glTF models joined the lookups
 ([MOD-TEXTURES.md](../MOD-TEXTURES.md), [MOD-MODELS.md](../MOD-MODELS.md)), and the campaign list is layered. The
 multiplayer maps, insignia and variants still list the game folder only, as
 `MOD-FORMAT.md` says.
@@ -333,6 +415,28 @@ distinction between replacement assets and merged game rules.
   list (`gos_ModLayersOf`). The base-only lists (multiplayer maps, insignia)
   are in [MOD-FORMAT.md](future-features/MOD-FORMAT.md); the maps are phase 5's.
 
+### P2 follow-up - Verify lookup and cache inputs
+
+- [ ] Compare `fileExists`, `findFile`, `fileRank` and actual opens on
+  case-sensitive and case-insensitive filesystems. Include mixed spelling,
+  separators, aliases, archive fallback and explicit disk-only queries.
+  [file.cpp](../mclib/file.cpp) tries the original spelling first for one
+  query and folds it first for another. Return location, path and rank from
+  one lookup and keep compatibility wrappers for existing callers.
+- [ ] Warm a terrain cache with an unchanged mod and change a contributing
+  stock tile or archive beneath it. Also replace a tile while preserving
+  size and modification time. Compare with a clean rebuild. The current
+  [cache key](../mclib/terrain_cache.cpp) uses mod file metadata and tile
+  size. If output differs, account for the missing inputs and measure the
+  impact on load time before adopting a wider invalidation policy.
+- [ ] [Animation conversion](../mclib/msl.cpp) reads model node IDs and
+  centres as well as the animation ASE. Test a mod model with stock
+  animation, the reverse and two models sharing an animation dependency.
+  Compare cold, warm and back-to-stock results, including files written
+  into lower layers. If model-dependent output leaks between runs, isolate
+  it by both inputs. Include the case where the loader regenerates the
+  animation every time because both files are in the same layer.
+
 **Exit check**. Stock, active mod, dependency and changed-dependency runs
 select the expected assets with cold and warm caches. Stock runs never
 consume mod-generated data. Test both synthetic fixtures and a real mod
@@ -359,20 +463,50 @@ files, while the mission also loads separate ABL scripts.
   play. Handle protocol changes separately under the
   [networking plan](future-features/NETWORKING.md).
 
+### P0 follow-up - Decide how the lobby handles different scripts
+
+`refactor/net-content-list` at `3aef10320` shares mech bay file discovery.
+Its two-process `mc2_m08` experiment admitted a client whose changed mission
+script then ended the mission locally. The branch reports that scenario
+scripts run on both peers, while warrior brains execute on the host. Use
+the branch's [networking notes](future-features/NETWORKING.md) when merging.
+
+- [ ] **Compatibility decision.** Decide whether to reject differing mission
+  scripts before play. Account for includes and reachable library functions.
+  Distinguish required local availability from identical content. Document
+  the behavior if peers are allowed to differ, including the observed exit.
+- [ ] Turn the experiment into a repeatable two-process test. Cover matching
+  content, a script-only change, an included-file change, a host-only brain
+  change and a cosmetic override. Run quickstart and a lobby map change.
+  Verify the chosen outcome and actionable diagnostics on both peers.
+  Keep any wire-format change separate from the discovery refactor.
+
 **Exit check**. Matching peers complete a battle. A difference in a required
 input is caught before play. A cosmetic-only change still permits joining.
 Cover quickstart and lobby map changes.
 
 ## Phase 6 - Enforce ownership and dependencies incrementally
 
-**Checked 2026-12-22.** The remaster-shaped file splits (`FILE-SPLITS.md`) and
-the pure-logic headers have landed, so this phase is about ownership only. New
-file moves follow `REMASTER-ALIGNMENT.md`.
+**P2 follow-up.** The file splits and pure helpers are in place. Track
+state ownership and build enforcement separately. New file moves follow
+[remaster alignment](future-features/REMASTER-ALIGNMENT.md).
 
 - [ ] **First change**. For each extracted module, document its owner,
-  inputs, lifetime and reset point. Remove the obsolete globals and
-  adapters once callers migrate. Start with mission configuration, picks
-  and tabletop layout.
+  inputs, lifetime and reset point. Remove obsolete globals and adapters
+  once callers migrate. Start with mission configuration, picks and
+  tabletop layout.
+- [ ] Keep the [GameSystem](../code/gamesystem.h) value on the mission for
+  its lifetime. Start with tree visibility and extraction distance. Migrate
+  one reader at a time from the globals populated by `loadGameSystem`.
+  Verify new, restored and consecutive missions before removing each copy.
+- [ ] Separate immutable mission settings, mutable script overrides,
+  campaign-owned roster and support entitlements, and per-frame input.
+  Test that ending a mission clears transient picks and overrides while
+  preserving campaign state.
+- [ ] Give a small existing helper such as `mod_layers` a CMake target with
+  only its declared includes. Build it independently in CI without game,
+  SDL, graphics or headset headers. Confirm an accidental game dependency
+  fails the check, then extend the pattern to the next isolated helper.
 - [ ] Keep SDK headers private to GameOS implementations. Move reusable
   helpers needed above GameOS behind public headers or small shared
   targets. Narrow include paths one target at a time in
