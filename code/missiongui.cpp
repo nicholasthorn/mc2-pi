@@ -1362,12 +1362,11 @@ GameObject* MissionInterfaceManager::objectPointedAt()
 	int unit = 0;
 	if ( gos_GetVRWorldPoint( &point.x, &unit ) )
 	{
-		if ( !unit )
-			return ObjectManager->findOtherByMouse( mouseX, mouseY );
-		GameObject* pointed = ObjectManager->get( unit );
+		GameObject* pointed = ObjectManager->get( unit );	//(0: none)
 		if ( pointed && pointed->getExists() && pointed->isOnGUI() )
 			return pointed;
-		//gone since
+		//no unit, or one that has gone since: never another in its place
+		return ObjectManager->findOtherByMouse( mouseX, mouseY );
 	}
 	return ObjectManager->findObjectByMouse( mouseX, mouseY );
 }

@@ -12,4 +12,6 @@ Phase 3 of `ARCHITECTURE-REFACTORING.md`, the last item but one.
 - `test_vr_pointer.cpp` plays the same hand with 1, 2, 3 and 6 drawn frames to a step
   and expects the same orders, each with its own unit: the phase's exit check.
 - On top of `fix/pick-between-ticks`, which this turned up.
+- A unit that has gone by the time the game takes the click is not replaced by another
+  that stands there: the click is then on the building or the ground.
 - Only for a VR controller and a phone's tabletop. The mouse is as it was.
