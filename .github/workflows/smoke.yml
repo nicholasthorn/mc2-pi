@@ -301,6 +301,16 @@ jobs:
         run: >
           scripts/smoke.sh --game-dir gamedata --missions "mc2_10" --frames 1000
           --ui "" --deterministic --timeout 1200 --log-dir smoke-logs/deterministic
+      - name: VR render paths, replay check
+        # the headset's way of drawing meshes (MC2_VR_PATHS), which no other
+        # run takes: smoke.sh replays each tick and fails on a shape a frame
+        # between ticks would draw wrongly
+        if: matrix.gles == 'OFF' && !matrix.sanitize
+        env:
+          MC2_VR_PATHS: "1"
+        run: |
+          scripts/smoke.sh --game-dir gamedata --missions "mc2_02 mc2_16" --frames 600 \
+            --ui "" --timeout 1200 --log-dir smoke-logs/vr-paths
       - name: Multiplayer host (no network)
         # The host's side of the multiplayer code on two-player maps. Units idle
         # on mc2_m09; the scenario makes them fight on mc2_m08, damage on.

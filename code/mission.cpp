@@ -3732,20 +3732,22 @@ void Mission::initTGLForMission()
 		// before the last mechs, which vanished. mc2_19's battle with shadows
 		// peaks at about a fifth of these (80% of four times, 85% at FogPos 100).
 		tglPoolsWarned = false;
+		// MC2_REPLAY_CHECK transforms every shape twice a tick (draw_replay.h)
+		const DWORD passes = mc2::gate::get<"MC2_REPLAY_CHECK">() ? 2 : 1;
 		colorPool 		= new TG_VertexPool;
-		colorPool->init(480000);
+		colorPool->init(480000 * passes);
 		
 		vertexPool 		= new TG_GOSVertexPool;
-		vertexPool->init(480000);
+		vertexPool->init(480000 * passes);
 		
 		facePool 		= new TG_DWORDPool;
-		facePool->init(640000);
+		facePool->init(640000 * passes);
 		
 		shadowPool 		= new TG_ShadowPool;
-		shadowPool->init(480000);
+		shadowPool->init(480000 * passes);
 		
 		trianglePool 	= new TG_TrianglePool;
-		trianglePool->init(320000);
+		trianglePool->init(320000 * passes);
 	}
 
 	loadProgress += 4.0f;
