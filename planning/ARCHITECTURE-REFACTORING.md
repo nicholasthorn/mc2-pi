@@ -36,7 +36,7 @@ before taking an item, especially when working in parallel.
   is merged. Old and new code settled the same two wins with identical saves,
   pay, 'Mechs and pilots. A 'Mech already in the inventory was compared by
   reading only. The persistence tasks stay open. Saving a win as soon as it is
-  counted is [#390](https://github.com/nicholasthorn/mc2-pi/pull/390), open.
+  counted is [#390](https://github.com/nicholasthorn/mc2-pi/pull/390), merged since.
 - [ ] **P1, phases 0, 2 and 4.** Finish the [target matrix](#target-matrix)
   and [hardware checks](HARDWARE-TESTS.md). Include both variant dialogs,
   Quest tracking, HUD and tabletop switching, phone AR, Pi and Quest terrain
