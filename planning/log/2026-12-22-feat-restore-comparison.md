@@ -29,9 +29,9 @@ gives them again from the first** (`script.*:ordersDone`).
 
 Compared on x64 desktop GL (llvmpipe), 100 ticks each: `mc2_10` and `mc2_16`
 have no other difference; `mc2_01` one, where the camera stood when its intro
-began. 60 ticks in the middle of the scripted battle of `mc2_19`: four units
-fire or take a path otherwise from 14 ticks after the load on, which the random
-numbers probably explain (not proved).
+began. In the middle of the scripted battle of `mc2_19`, 60 ticks: from 14
+ticks after the load on, some units fire at other times and one moves off
+earlier. The random numbers probably explain it (not proved).
 
 Script settings (invulnerability, `neverEndingStory`, the salvage, repair,
 artillery and deployer overrides) are not saved either: see the table and the
