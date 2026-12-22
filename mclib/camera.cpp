@@ -54,7 +54,6 @@
 #endif
 #include "Gates/gate.h"
 #include "math/mc2_xform.h"
-#include "gos_presentation.h"
 
 extern void AG_ellipse_draw(PANE *pane, LONG xc, LONG yc, LONG width, LONG height, LONG color);
 extern void AG_ellipse_fill(PANE *pane, LONG xc, LONG yc, LONG width, LONG height, LONG color);
@@ -908,7 +907,7 @@ unsigned long Camera::inverseProject (Stuff::Vector2DOf<long> &screenPos, glm::v
 		//VR: the point stays the last one found. Below would project the whole
 		//map every game step while the pointer rests off the terrain window, and
 		//could settle on a point behind the camera, mirrored onto the screen
-		if (gos_GetPresentation().trackedView)
+		if (view.trackedView)
 			return 0;
 
 		// not in any tile, must be off map.  We're going to return the coord of the
@@ -1521,6 +1520,8 @@ void Camera::updateLetterboxAndFade (void)
 //---------------------------------------------------------------------------
 long Camera::update (void)
 {
+	view = gos_GetPresentation();
+
 	//---------------------------------------------------------
 	// This is the guts.  This routine will be used to
 	// move the camera, cut to different shots, etc.
@@ -1706,7 +1707,7 @@ void Camera::renderWorld (void)
 	// means no fog to the shaders, and some missions' fog is black, so give it
 	// alpha while the world draws.
 	const DWORD gameFogColor = fogColor;
-	if (gos_GetPresentation().wholeWindow)
+	if (view.wholeWindow)
 		fogColor |= 0xff000000;
 
 	if ((separation <= 0.0f) && (vrEyes == 0))
@@ -1771,7 +1772,7 @@ void Camera::renderWorld (void)
 	// VR: the eyes were drawn into the headset's images. The window gets no
 	// world, only the interface drawn after this, which the headset shows as
 	// a see-through HUD (gos_xr). Meshes take the GPU path and the terrain
-	// draws its whole window (gos_GetPresentation, in tgl.cpp and terrain.cpp).
+	// draws its whole window (drawnView, in tgl.cpp and terrain.cpp).
 }
 
 //---------------------------------------------------------------------------
@@ -1816,7 +1817,7 @@ bool Camera::drawsAll (const glm::vec3& at)
 	static const bool forced = mc2::gate::get<"MC2_DRAW_ALL">();
 	//the cinematic camera sits low and close with its own lens: the bounds
 	//made for the play view drop what fills its frame
-	return forced || gos_GetPresentation().wholeWindow || (isCinematic() && isInFront(at));
+	return forced || view.wholeWindow || (isCinematic() && isInFront(at));
 }
 
 //---------------------------------------------------------------------------
@@ -2002,7 +2003,7 @@ void Camera::inverseProjectZ (Stuff::Vector4D &screen, glm::vec3 &point)
 	//VR: the depth guessed below assumes a camera pitched down at a narrow view:
 	//at the headset's, or with the head level, the corners of the screen land
 	//anywhere. Its one user is the minimap's wedge: meet the ground instead.
-	if (gos_GetPresentation().trackedView)
+	if (view.trackedView)
 	{
 		const float tanX = tan(camera_fov * 0.5f * DEGREES_TO_RADS);
 		const float tanY = tanX * screenResolution.y / screenResolution.x;

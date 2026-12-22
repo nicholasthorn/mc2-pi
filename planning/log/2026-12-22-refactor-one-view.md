@@ -1,0 +1,17 @@
+# 2026-12-22: one view for the whole frame (`refactor/one-view`)
+
+Phase 2, item 3 (`ARCHITECTURE-REFACTORING.md`). Terrain, objects and the texture
+manager each asked the session how to draw. A frame's geometry is made well
+before it is drawn, and a mission script (a cut) runs in between, so two of
+them could get different answers in one frame.
+
+- `Camera::view` is taken at the start of the camera's update and kept until the
+  next one; `drawnView()` gives it to what builds or draws the frame. The
+  interface's own cameras (mech lab, briefing) draw with theirs.
+- Not about the picture, so still asked of the session: the sticks, slow
+  typing, `isVR` for scripts.
+- Still taken live: the eyes' poses, and the camera's place over the table, which
+  has to match them.
+
+What a headset draws is still more than a player can select (`selectable` in
+`objmgr.cpp`). Only a frame in which the view changes can come out differently.

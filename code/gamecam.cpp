@@ -46,7 +46,6 @@
 #include "skydome.h"
 #include "valleyfog.h"
 #include "impactdecals.h"
-#include "gos_presentation.h"
 
 //---------------------------------------------------------------------------
 CameraPtr eye = NULL;
@@ -237,7 +236,7 @@ void GameCamera::render (void)
 	// VR: not in the headset, where they would sit on the player's face in
 	// each eye; a cut there is held views joined by the fade below
 	// (INGAME-CUTSCENES.md)
-	if (inMovieMode && (letterBoxPos != 0.0f) && !gos_GetPresentation().trackedView)
+	if (inMovieMode && (letterBoxPos != 0.0f) && !view.trackedView)
 	{
 		//Figure out the two faces we need to draw based on letterBox Pos and Alpha
 		float barTopX = screenResolution.y * letterBoxPos;
@@ -657,14 +656,13 @@ long GameCamera::update (void)
 		// so all of it is below the horizon. A flat screen looks down and never
 		// knows; a headset looks up, and so does a cut's low camera. Round the
 		// camera, the horizon is in the ring.
-		const bool trackedView = gos_GetPresentation().trackedView;
-		if (trackedView || Camera::isCinematic())
+		if (view.trackedView || Camera::isCinematic())
 		{
 			const glm::vec3 origin = getCameraOrigin();
 			pos.x = -origin.x;
 			pos.y = origin.z;
 			pos.z = origin.y;
-			if (!trackedView)
+			if (!view.trackedView)
 			{
 				// flat, what is behind the camera is culled (Camera::drawsAll):
 				// the centre goes a little ahead of it

@@ -44,7 +44,6 @@
 #include "Gates/gate.h"
 #include "math/mc2_xform.h"
 #include "valley_fog.h"
-#include "gos_presentation.h"
 
 #define USE_ASSEMBLY
 //-------------------------------------------------------------------------------
@@ -108,7 +107,7 @@ bool bShadersDrawPathEnabled = false;
 // window with the interface, through its own projection, as on a flat screen
 static inline bool vrMeshPath (void)
 {
-	return gos_GetPresentation().gpuMeshes && !(eye && eye->drawsToInterface());
+	return drawnView().gpuMeshes && !(eye && eye->drawsToInterface());
 }
 
 //-------------------------------------------------------------------------------
@@ -563,7 +562,7 @@ void TG_TypeShape::LoadBinaryCopy (File &binFile)
 // differ from the reservation is dropped.
 DWORD TG_TypeShape::GPUTextureFlags (DWORD t, DWORD addFlags, BYTE alphaValue)
 {
-	const bool vrAlpha = gos_GetPresentation().gpuMeshes && listOfTextures[t].textureAlpha;
+	const bool vrAlpha = drawnView().gpuMeshes && listOfTextures[t].textureAlpha;
 	// cut-outs are drawn with the solids, softened by alpha to coverage
 	// (renderHardwareNodes)
 	DWORD flags = addFlags;

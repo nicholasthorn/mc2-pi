@@ -62,7 +62,6 @@
 #include "gos_ground_term.h"
 #include "valleyfog.h"
 #include "render_options.h"
-#include "gos_presentation.h"
 
 //---------------------------------------------------------------------------
 // static globals
@@ -1045,7 +1044,7 @@ void MC_TextureManager::renderHardwareNodes (DWORD mustHave, DWORD mustNotHave)
 {
 	static bool bSkip = true;
 	ShapeRenderer shape_renderer;
-	const bool gpuMeshes = gos_GetPresentation().gpuMeshes;
+	const bool gpuMeshes = drawnView().gpuMeshes;
 	// -bench: the part of world_lists that is GPU meshes
 	static const int benchListsMesh = gos_BenchStageId("lists_mesh");
 	gos_BenchStageStart(benchListsMesh);
@@ -1379,7 +1378,7 @@ void MC_TextureManager::renderLists (void)
     sceneData_->fog_color[2] = fc.x;
     sceneData_->fog_color[3] = fc.w;
     sceneData_->baseVertexColor = uint32_to_vec4(BaseVertexColor).zyxw();
-    if (gos_GetPresentation().edgeFade && land)
+    if (drawnView().edgeFade && land)
     {
         const vr_edge_fade::Range edgeRange = vr_edge_fade::rangeFor(Terrain::visibleVerticesPerSide, Terrain::worldUnitsPerVertex);
         const glm::vec3 edgeCentre = eye->getPosition();
@@ -1871,7 +1870,7 @@ void MC_TextureManager::renderLists (void)
 
 	// VR: fading shapes on the GPU path, blended over everything solid. No depth
 	// write: unsorted, what they do not hide must still draw
-	if (gos_GetPresentation().gpuMeshes)
+	if (drawnView().gpuMeshes)
 	{
 		gos_SetRenderState( gos_State_ZWrite, 0);
 		renderHardwareNodes(MC2_DRAWALPHA, MC2_ISCOMPASS | MC2_ISMARKER);
@@ -2045,7 +2044,7 @@ void MC_TextureManager::renderLists (void)
 	}
 	
 	// VR: the compass on the GPU path, in the states above: over everything, blended
-	if (gos_GetPresentation().gpuMeshes)
+	if (drawnView().gpuMeshes)
 	{
 		renderHardwareNodes(MC2_DRAWALPHA | MC2_ISCOMPASS, 0);
 		gos_SetRenderState( gos_State_AlphaTest, 1);

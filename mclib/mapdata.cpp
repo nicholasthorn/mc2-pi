@@ -27,7 +27,6 @@
 #ifndef TIMING_H
 #include"timing.h"
 #endif
-#include "gos_presentation.h"
 
 //---------------------------------------------------------------------------
 // c'tors for postCompVertex
@@ -832,7 +831,7 @@ void MapData::makeLists (VertexPtr vertexList, long &numVerts, TerrainQuadPtr qu
 	maxX = maxY = Terrain::visibleVerticesPerSide-1;
 
 	//VR: the corners are past the fade; leave them out (vr_edge_fade.h)
-	const bool vrRound = gos_GetPresentation().wholeWindow;
+	const bool vrRound = drawnView().wholeWindow;
 
 	for (long y=0;y<maxY;y++)
 	{

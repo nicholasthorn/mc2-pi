@@ -108,7 +108,6 @@
 #include<algorithm>
 #include<vector>
 #include "impactdecals.h"
-#include "gos_presentation.h"
 
 // Objects a mission script keeps out of the world render (a staged
 // cutscene shot hides a map's own marker); cleared with the object
@@ -1565,7 +1564,7 @@ void GameObjectManager::render (bool terrain, bool movers, bool other) {
 
 	if (terrain && renderObjects) 
 	{
-		const bool wholeWindow = gos_GetPresentation().wholeWindow;
+		const bool wholeWindow = drawnView().wholeWindow;
 		for (long terrainBlock = 0; terrainBlock < Terrain::numObjBlocks; terrainBlock++) 
 		{
 			if (wholeWindow ? Terrain::objBlockInfo[terrainBlock].drawn : Terrain::objBlockInfo[terrainBlock].active) 
@@ -1704,7 +1703,7 @@ void GameObjectManager::renderShadows (bool terrain, bool movers, bool other) {
 
 	if (terrain && renderObjects) 
 	{
-		const bool wholeWindow = gos_GetPresentation().wholeWindow;
+		const bool wholeWindow = drawnView().wholeWindow;
 		for (long terrainBlock = 0; terrainBlock < Terrain::numObjBlocks; terrainBlock++) 
 		{
 			if (wholeWindow ? Terrain::objBlockInfo[terrainBlock].drawn : Terrain::objBlockInfo[terrainBlock].active) 
@@ -2306,7 +2305,7 @@ GameObjectPtr GameObjectManager::findByUnitInfo (long commander, long group, lon
 //game camera does not see; only those it sees can be picked
 static bool selectable (const glm::vec3 &position) {
 
-	return !gos_GetPresentation().wholeWindow || eye->seesForGame(position);
+	return !drawnView().wholeWindow || eye->seesForGame(position);
 }
 
 GameObjectPtr GameObjectManager::findObjectByMouse (long mouseX,

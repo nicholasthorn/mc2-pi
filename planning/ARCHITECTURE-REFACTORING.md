@@ -223,9 +223,16 @@ decisions about scrolling and selection.
   `gos_GetPresentation()` ([gos_presentation.h](../GameOS/include/gos_presentation.h))
   works them out from the session each time, so nothing can be out of date;
   `gos_IsVR` is gone.
-- [ ] Pass a consistent view description through camera, terrain, object
+- [x] Pass a consistent view description through camera, terrain, object
   drawing and texture submission. Preserve the distinction between what a
   headset can draw and what a player can select in [objmgr.cpp](../code/objmgr.cpp).
+  The camera takes the view at the start of its update and keeps it until the
+  next; everything that builds or draws the frame reads it there (`drawnView`,
+  [camera.h](../mclib/camera.h)). A frame's meshes are reserved while the
+  objects update and dropped if they are drawn with other flags, so the
+  answer must not change in between, as a script's cut could make it. The
+  eyes' poses and the camera's place over the table stay with the session:
+  they have to match what the headset gives at that moment.
 - [ ] Replace the shared `vrTableClearRadius` variable with an explicit
   measurement passed from UI layout to camera setup. Invalidate it on
   layout, resolution and mission changes.
