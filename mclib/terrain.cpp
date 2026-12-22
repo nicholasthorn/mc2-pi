@@ -960,11 +960,8 @@ void Terrain::geometry (void)
 	glm::vec3 boxMin(FLT_MAX, FLT_MAX, FLT_MAX);
 	glm::vec3 boxMax(-FLT_MAX, -FLT_MAX, -FLT_MAX);
 
-	//VR: the ground fades out before the window's edge (vr_edge_fade.h); on
-	//the tabletop it ends at the round window's tiles instead, as the fade
-	//goes to the fog colour, a misty ring over the room
+	//VR: the ground fades out before the window's edge (vr_edge_fade.h)
 	const mc2::presentation::View shown = drawnView();
-	const bool vrEdge = shown.edgeFade;
 	const vr_edge_fade::Range vrEdgeRange = vr_edge_fade::rangeFor(visibleVerticesPerSide, worldUnitsPerVertex);
 	const glm::vec3 vrEdgeCentre = eye->getPosition();
 
@@ -1067,7 +1064,7 @@ void Terrain::geometry (void)
 					currentVertex->hazeFactor = 0.0f;
 				}
 				
-				if (vrEdge)
+				if (shown.edgeFade)
 				{
 					const float edgeFade = vr_edge_fade::amount(vrEdgeRange, currentVertex->vx - vrEdgeCentre.x, currentVertex->vy - vrEdgeCentre.y);
 					if (edgeFade > currentVertex->hazeFactor)

@@ -506,7 +506,7 @@ void LogisticsSaveDialog::begin()
 	statics[MAP_STATIC].setTexture( ( unsigned long)0 );
 
 	aListItem* pItem = gameListBox.GetItem( 0 );
-	if ( gos_GetPresentation().typingIsSlow )
+	if ( gos_GetControls().typingIsSlow )
 	{
 		setUnusedName( edits[0], gameListBox, "Save", false );
 		selectedName = "";
@@ -1241,7 +1241,7 @@ void LogisticsVariantDialog::begin()
 
 
 	initVariantList();
-	if ( gos_GetPresentation().typingIsSlow )
+	if ( gos_GetControls().typingIsSlow )
 		setUnusedName( edits[0], gameListBox, "Variant", true );
 	status = RUNNING;
 	bPromptOverwrite = 0;
@@ -1623,7 +1623,7 @@ void LogisticsAcceptVariantDialog::begin()
 
 	edits[0].allowIME( false );
 	edits[0].setFocus(true);
-	if ( gos_GetPresentation().typingIsSlow )
+	if ( gos_GetControls().typingIsSlow )
 		setUnusedName( edits[0], gameListBox, "Variant", true );
 
 

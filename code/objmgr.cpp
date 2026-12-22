@@ -2301,8 +2301,7 @@ GameObjectPtr GameObjectManager::findByUnitInfo (long commander, long group, lon
 }
 
 //---------------------------------------------------------------------------
-//VR: the whole terrain window is drawn, so objects count as in view that the
-//game camera does not see; only those it sees can be picked
+//VR: more is drawn than can be picked, see Camera::seesForGame
 static bool selectable (const glm::vec3 &position) {
 
 	return !drawnView().wholeWindow || eye->seesForGame(position);
