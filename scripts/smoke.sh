@@ -24,9 +24,9 @@
 #                     code/uismokewalk.cpp; "campaign+pick" and, in MODS,
 #                     "mods+campaign" pick the campaign named in
 #                     MC2_UISMOKE_CAMPAIGN, see walk_campaigns.sh).
-#                     "" skips them. Default: the
-#                     walks below (walk 1 for MechCommander Omnitech data
-#                     when the game dir has it)
+#                     "" skips them. Default: the walks below (with
+#                     MechCommander Omnitech data, its own walk 1 and no
+#                     walk 4)
 #   --timeout S       seconds before a run counts as hung (default: 300)
 #   --screen WxH      Xvfb screen size (default: 800x600); larger for a game
 #                     dir whose options.cfg asks for more (wolfman-MC2X
