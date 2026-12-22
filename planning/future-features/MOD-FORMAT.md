@@ -111,7 +111,7 @@ game file by relative path:
 - `FastFile::open` (`mclib/ffile.cpp`), so `system.cfg`'s FST list resolves
   through the layers,
 - the string-table DLL lookup (`GameOS/gameos/gameos_res.cpp`),
-- films (`code/mc2movie.cpp`, through `loosePath`: the decoder streams the file
+- films (`code/mc2movie.cpp`, through `findFile`: the decoder streams the file
   from disk itself),
 - `gos_OpenFile` reads, `gos_FileSize`, `gos_FileExists` and the sound
   loader (`gosAudio_CreateResource` for a streamed file), which open by path.

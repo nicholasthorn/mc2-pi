@@ -5,57 +5,30 @@
 
 #include "cooked_texture.h"
 #include "file.h"
-#include "gos_mods.h"
-#include "Gates/gate.h"
+#include "mod_scratch.h"
 
 #include <filesystem>
-#include <fstream>
 #include <string>
 
 namespace fs = std::filesystem;
 
-namespace
-{
-
-void touch(const fs::path& path)
-{
-	fs::create_directories(path.parent_path());
-	std::ofstream(path) << "x";
-}
-
-// scratch files, removed however the test ends, and no mod left active
-struct Scratch
-{
-	~Scratch()
-	{
-		char prog[] = "mc2";
-		char* argv[] = { prog };
-		gos_ModsInit(1, argv);
-		std::error_code ec;
-		fs::remove_all("cooktest", ec);
-		fs::remove_all(fs::path("mods") / "cooklow", ec);
-		fs::remove_all(fs::path("mods") / "cooktop", ec);
-		fs::remove("mods", ec);     // only when empty
-	}
-};
-
-} // namespace
+using mod_scratch::write;
 
 TEST_SUITE("CookedTexture")
 {
 
 TEST_CASE("the cooked file is read when it hides the TGA or stands alone")
 {
-	if (mc2::gate::isSet<"MC2_ACTIVE_MOD">() || mc2::gate::isSet<"MC2_MOD_DEPS">())
-		return;     // the run's own mods would be read instead
-	Scratch scratch;
+	if (mod_scratch::runHasMods())
+		return;
+	const mod_scratch::Scratch scratch("cooktest", { "cooklow", "cooktop" });
 	const std::string none;
 	const fs::path low = fs::path("mods") / "cooklow", top = fs::path("mods") / "cooktop";
 
-	touch("cooktest/both.tga");
-	touch("cooktest/both.ktx2");
-	touch("cooktest/cooked.ktx2");
-	touch("cooktest/plain.tga");
+	write("cooktest/both.tga");
+	write("cooktest/both.ktx2");
+	write("cooktest/cooked.ktx2");
+	write("cooktest/plain.tga");
 	CHECK(cookedTextureFor("cooktest/both.tga") == none);
 	CHECK(cookedTextureFor("cooktest/cooked.tga") == "cooktest/cooked.ktx2");
 	CHECK(cookedTextureFor("cooktest/plain.tga") == none);
@@ -70,17 +43,13 @@ TEST_CASE("the cooked file is read when it hides the TGA or stands alone")
 	// a data file's own spelling, as File::open takes it
 	CHECK(cookedTextureFor("cooktest\\Cooked.TGA") == "cooktest\\Cooked.ktx2");
 
-	touch(top / "cooktest" / "plain.ktx2");         // over the game folder's TGA
-	touch(top / "cooktest" / "both.tga");           // and a TGA over its .ktx2
-	touch(low / "cooktest" / "edited.ktx2");
-	touch(top / "cooktest" / "edited.tga");
-	touch(top / "cooktest" / "shipped.ktx2");
-	touch(low / "cooktest" / "shipped.tga");
-	std::ofstream(low / "mod.json") << "{\"id\": \"cooklow\"}";
-	std::ofstream(top / "mod.json") << "{\"id\": \"cooktop\", \"dependencies\": [\"cooklow\"]}";
-	char prog[] = "mc2", flag[] = "-mod", id[] = "cooktop";
-	char* argv[] = { prog, flag, id };
-	REQUIRE(gos_ModsInit(3, argv));
+	write(top / "cooktest" / "plain.ktx2");         // over the game folder's TGA
+	write(top / "cooktest" / "both.tga");           // and a TGA over its .ktx2
+	write(low / "cooktest" / "edited.ktx2");
+	write(top / "cooktest" / "edited.tga");
+	write(top / "cooktest" / "shipped.ktx2");
+	write(low / "cooktest" / "shipped.tga");
+	mod_scratch::useMod("cooktop", "cooklow");
 
 	CHECK(fileRank("cooktest/missing.tga") == 0);
 	CHECK(fileRank("cooktest/cooked.ktx2") == 2);

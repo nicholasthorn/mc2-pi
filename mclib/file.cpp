@@ -105,27 +105,31 @@ static std::string foldedName (std::string_view fName)
 	return folded;
 }
 
-long fileRank (std::string_view fName)
+FoundFile findFile (std::string_view fName)
 {
 	const std::string folded = foldedName(fName);
-	const int layer = gos_ReadLayer(folded);
-	if (layer > 0)
-		return FILE_RANK_GAME_FOLDER + layer;
-	struct _stat st;
-	if (_stat(folded.c_str(),&st) != -1)
-		return FILE_RANK_GAME_FOLDER;
-	long fastFileHandle = -1;
-	return FastFileFind(folded.c_str(),fastFileHandle) ? 1 : 0;
+	FoundFile found;
+	found.path = gos_ResolveReadPath(folded.c_str());
+	if (found.path != folded)
+		found.rank = FILE_RANK_GAME_FOLDER + gos_ReadLayer(folded);
+	else
+	{
+		std::error_code ec;
+		long fastFileHandle = -1;
+		if (std::filesystem::is_regular_file(folded,ec))
+			found.rank = FILE_RANK_GAME_FOLDER;
+		else
+		{
+			found.path.clear();
+			found.rank = FastFileFind(folded.c_str(),fastFileHandle) ? 1 : 0;
+		}
+	}
+	return found;
 }
 
-//---------------------------------------------------------------------------
-std::string loosePath (std::string_view fName)
+long fileRank (std::string_view fName)
 {
-	std::string path = gos_ResolveReadPath(foldedName(fName).c_str());
-	std::error_code ec;
-	if (!std::filesystem::is_regular_file(path,ec))
-		path.clear();
-	return path;
+	return findFile(fName).rank;
 }
 
 //---------------------------------------------------------------------------
@@ -170,23 +174,6 @@ long fileExistsOnCD (const char* fName)
 	}
 
 	return 0;
-}
-
-//---------------------------------------------------------------------------
-bool file1OlderThan2 (const char* file1, const char* file2)
-{
-	if ((fileExists(file1) == 1) && (fileExists(file2) == 1))
-	{
-		// the copies fileExists found: an active mod's first (gos_mods.h)
-		struct _stat st1, st2;
-		if (_stat(gos_ResolveReadPath(file1).c_str(),&st1) != 0 || _stat(gos_ResolveReadPath(file2).c_str(),&st2) != 0)
-			return false;
-		
-		if (st1.st_mtime < st2.st_mtime)
-			return true;
-	}
-
-	return false;
 }
 
 //---------------------------------------------------------------------------

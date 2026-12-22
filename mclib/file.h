@@ -67,15 +67,17 @@ enum FileClass
 
 // Function Declarations
 long fileExists(const char *fName, long destination_mask = FILE_ON_DISK|FILE_ON_FST);
-// Where File::open would read it from, higher for what hides the rest: 0
-// nowhere, 1 an archive, 2 the game folder, 3 and up a mod's folder.
+// Where File::open would read a name from.
+struct FoundFile
+{
+	long rank = 0;			// higher for what hides the rest: 0 nowhere, 1 an archive,
+							// 2 the game folder, 3 and up a mod's folder
+	std::string path;		// on disk; empty in an archive or nowhere
+};
 inline constexpr long FILE_RANK_GAME_FOLDER = 2;
-long fileRank(std::string_view fName);
-// The path on disk of the loose file File::open would read, for what opens
-// files itself (the film decoder); empty when there is none.
-std::string loosePath(std::string_view fName);
+FoundFile findFile(std::string_view fName);
+long fileRank(std::string_view fName);		// findFile's rank alone
 long fileExistsOnCD(const char *fName);
-bool file1OlderThan2(const char *file1, const char* file2);
 
 //---------------------------------------------------------------------------
 // Macro Definitions
