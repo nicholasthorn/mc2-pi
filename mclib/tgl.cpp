@@ -2971,7 +2971,8 @@ bool TG_Shape::PerPolySelect (float mouseX, float mouseY)
 			!listOfTriangles ||
 			!listOfVisibleFaces ||
 			!listOfVisibleShadows)) ||
-			((lastTurnTransformed != (turn-1)) /*&& (lastTurnTransformed != turn)*/))
+			//this turn's on a frame with no tick
+			((lastTurnTransformed != (turn-1)) && (lastTurnTransformed != turn)))
 			return false;
 	}
 	else

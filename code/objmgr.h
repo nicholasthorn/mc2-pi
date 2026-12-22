@@ -247,6 +247,11 @@ class GameObjectManager {
 		unsigned long			nextWatchID;
 		GameObjectPtr			*watchList;
 
+		//The turn the objects were last updated on, which is what windowsVisible
+		//says of those in view. For the mouse, which looks before the update: the
+		//turn before this one on a frame with a tick, this one on a frame without
+		long					updatedOn = -1;
+
 		long					currentWeaponsIndex;			//points to next entry in rotating weapon array.
 		long					currentCarnageIndex;			//points to next entry in rotating carnage list		
 		long					currentLightIndex;
