@@ -607,7 +607,7 @@ static void process_events( bool sample, bool reset ) {
     // VR controllers: every frame, so a quick press is held until sampled
     gos_xr::pollInput();
     // the touch screen, the same way
-    gos_touch::poll();
+    gos_touch::poll(sample);
 
     if(sample) {
         input::updateMouseState();

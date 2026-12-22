@@ -122,26 +122,33 @@ Pose hudPose(const float origin[3], float yaw, float distance, float down)
     return pose;
 }
 
-void holdForClick(ClickHold& hold, float pull, float& u, float& v, float dragDistance)
+void holdForClick(ClickHold& hold, float pull, float& u, float& v, PointerWorldPoint& world,
+                  bool cameraMoves, float dragDistance)
 {
-    if(pull < 0.1f) {
-        hold.holding = hold.dragging = false;
-        return;
-    }
-    if(!hold.holding && !hold.dragging && pull > 0.15f) {
+    const bool letGo = pull < 0.1f;
+    if(!letGo && !hold.holding && !hold.dragging && pull > 0.15f) {
         hold.holding = true;
+        hold.cameraMoved = false;
         hold.u = u;
         hold.v = v;
+        hold.world = world;
     }
+    if(letGo)
+        hold.dragging = false;
     if(!hold.holding)
         return;
-    if(std::fabs(u - hold.u) > dragDistance || std::fabs(v - hold.v) > dragDistance) {
+    if(!letGo && (std::fabs(u - hold.u) > dragDistance || std::fabs(v - hold.v) > dragDistance)) {
         hold.holding = false;
         hold.dragging = true;
         return;
     }
     u = hold.u;
     v = hold.v;
+    hold.cameraMoved |= cameraMoves;
+    if(!hold.cameraMoved)
+        world = hold.world;
+    if(letGo)
+        hold.holding = false;
 }
 
 bool worldPickUsable(bool pickValid, bool alphaReadHere, float alpha, float interfaceAlpha, bool heldOnWorld)

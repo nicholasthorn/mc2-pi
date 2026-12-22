@@ -1,8 +1,8 @@
 #ifndef INPUT_LATCH_H
 #define INPUT_LATCH_H
 
-// Buttons set between input samples (the VR controllers' virtual mouse and
-// keys, gos_input). In VR the game reads input only on frames it steps, 30
+// Keys set between input samples (the VR controllers' virtual ones, gos_input;
+// the pointer's buttons are in pointer_latch.h). In VR the game reads input only on frames it steps, 30
 // times a second against the headset's 72, so a press that starts and ends
 // between two samples must still show as down at the next one, once.
 

@@ -106,9 +106,9 @@ static std::string foldedName (std::string_view fName, Spelling spelling)
 }
 
 // Linux opens a folder too, which findFile does not take for a file
-static long openToRead (const char* path)
+static long openToRead (std::string_view path)
 {
-	long handle = _open(path,_O_RDONLY | _O_BINARY);
+	long handle = _open(std::string(path).c_str(),_O_RDONLY | _O_BINARY);
 	struct _stat st;
 	if ((handle != INVALID_HANDLE_VALUE) && (_fstat(handle,&st) != -1) && ((st.st_mode & S_IFMT) == S_IFDIR))
 	{
@@ -144,7 +144,7 @@ long fileExists (const char* fName, long destination_mask)
 	return findFile(fName).location() & destination_mask;
 }
 
-bool fileExists (const char* fName, Spelling spelling)
+bool fileExists (std::string_view fName, Spelling spelling)
 {
 	return findFile(fName,spelling).rank > 0;
 }
@@ -287,7 +287,7 @@ long File::open (const char* fName, FileMode _mode, long numChild, bool doNotLow
 		//----------------------------------------------------------------
 		//-- First, see if file is in normal place.  Useful for patches!!
 		//-- An active mod's copy comes before the game folder's (gos_mods.h).
-		handle = openToRead(gos_ResolveReadPath(fileName).c_str());
+		handle = openToRead(gos_ResolveReadPath(fileName));
 
 		//------------------------------------------
 		//-- Next, see if file is in fastFile.

@@ -1,7 +1,7 @@
 // code/mission_script_files.h: the script files a mission runs
 //
 // Every machine in a network game runs the mission's script, so all must have
-// the same one (multplyr.cpp). The warriors' brains are not here: the host
+// the same one (netfiles.h). The warriors' brains are not here: the host
 // alone runs them (planning/future-features/NETWORKING.md).
 
 #ifndef MISSION_SCRIPT_FILES_H

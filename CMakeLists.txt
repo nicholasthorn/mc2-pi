@@ -239,6 +239,8 @@ endif()
 
 # the typed MC2_* environment switches (alignment step 11)
 add_subdirectory("./Gates" "./out/Gates")
+# helpers that cannot reach the game, SDL or GL (cmake/mc2_isolated_library.cmake)
+add_subdirectory("./GameOS/gameos/utils" "./out/GameOS/gameos/utils")
 add_subdirectory("./mclib/" "./out/mclib")
 add_subdirectory("./mclib/mlr" "./out/mclib/mlr")
 add_subdirectory("./mclib/gosfx" "./out/mclib/gosfx")
@@ -307,6 +309,7 @@ set(SOURCES
     "code/netlan.cpp"
     "code/netlobby.cpp"
     "code/netrules.cpp"
+    "code/netfiles.cpp"
     "code/netforce.cpp"
     "code/benchdirector.cpp"
     "code/groundbake.cpp"
@@ -446,7 +449,7 @@ endif()
 # "#pragma warning" lines; the unit tests see it as a SYSTEM header, the game
 # target cannot, so only that warning is relaxed here.
 if(MC2_STRICT_WARNINGS)
-    set_source_files_properties(code/benchscenario.cpp code/typename.cpp code/campaignglobals.cpp code/campaignstart.cpp code/gamesystem.cpp code/mission_script_files.cpp
+    set_source_files_properties(code/benchscenario.cpp code/typename.cpp code/campaignglobals.cpp code/campaignstart.cpp code/gamesystem.cpp code/mission_script_files.cpp code/netfiles.cpp
         PROPERTIES COMPILE_OPTIONS "${MC2_STRICT_WARNINGS};-Wno-unknown-pragmas")
     set_source_files_properties(code/uismokewalk.cpp code/gamerulesscreen.cpp code/moreoptionsscreen.cpp code/missile_salvo.cpp code/gamepickerscreen.cpp code/overlay_widgets.cpp code/netwire.cpp code/netsession.cpp code/netlan.cpp code/netlobby.cpp code/netrules.cpp code/netforce.cpp code/iconsheet.cpp code/forcegroupcycle.cpp code/briefingpanes.cpp code/msglines.cpp code/formation.cpp code/mc2xsupport.cpp code/missaim.cpp code/battle_value.cpp
         PROPERTIES COMPILE_OPTIONS "${MC2_STRICT_WARNINGS}")

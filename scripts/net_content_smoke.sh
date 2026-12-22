@@ -152,6 +152,11 @@ play() {
         wait "$client" "$host" 2>/dev/null
         grep -q "$why" "$clientlog" || reasons+=("the client was not told why")
         grep -q '^\[NET\] mission start' "$hostlog" "$clientlog" && reasons+=("the game started")
+        # the logs name the file: the only one that both looked at and that is not the same
+        local file differ
+        file=$(cd "$GAME_DIR/mods/$mod" && find data -type f)
+        differ=$(awk -F': ' '!/^\[NETFILE\]/ { next } FILENAME == ARGV[1] { host[$1] = $0; next } ($1 in host) && host[$1] != $0 { sub(/^\[NETFILE\] /, "", $1); print $1 }' "$hostlog" "$clientlog" | sort -u)
+        [ "$differ" = "$file" ] || reasons+=("the logs show other files than $file to differ: ${differ:-none}")
     else
         wait "$client"; client_rc=$?
         wait "$host"; host_rc=$?
