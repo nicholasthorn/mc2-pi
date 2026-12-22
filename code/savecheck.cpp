@@ -50,7 +50,7 @@ std::optional<MissionSettings> readSettings(SaveWalk& walk)
 
 	if (!walk.require("mission data", fit.seekBlock("MissionSettings") == NO_ERR, "has no MissionSettings"))
 		return std::nullopt;
-	auto need = [&walk](const char* key, long result) {
+	auto need = [&walk](std::string_view key, long result) {
 		return walk.require(key, result == NO_ERR, "is missing from the mission data");
 	};
 	MissionSettings s;
