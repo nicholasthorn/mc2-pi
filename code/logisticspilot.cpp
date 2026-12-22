@@ -17,6 +17,7 @@
 #include"objmgr.h"
 #include<utils/str_bounded.h>
 #include"pilotname.h"
+#include"logistics_files.h"
 
 char	LogisticsPilot::skillTexts[NUM_SPECIALTY_SKILLS][255] = {0};
 extern const char* SpecialtySkillsTable[NUM_SPECIALTY_SKILLS];
@@ -61,17 +62,12 @@ LogisticsPilot::~LogisticsPilot()
 	
 }
 
-int LogisticsPilot::init( char* pilotFileName )
+int LogisticsPilot::init( const char* pilotFileName )
 {
 	fileName = pilotFileName;
 	
-	char path[256];
-	copyBounded( path, warriorPath );
-	appendBounded( path, fileName );
-	appendBounded( path, ".fit" );
-
 	FitIniFile pilotFile;
-	if ( NO_ERR != pilotFile.open( path ) )
+	if ( NO_ERR != pilotFile.open( mc2::pilotFilePath( pilotFileName ).c_str() ) )
 	{
 		char errorString[256];
 		snprintf(errorString,sizeof(errorString), "Couldn't open file %s", (const char*)fileName);
@@ -87,6 +83,7 @@ int LogisticsPilot::init( char* pilotFileName )
 	result = pilotFile.readIdLong( "descIndex", tmp );
 	gosASSERT( result == NO_ERR );
 
+	char path[256] = {};
 	pilotDisplayName( pilotFile, tmp, path, 256 );
 
 	name = path;

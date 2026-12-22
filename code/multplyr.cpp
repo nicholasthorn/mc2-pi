@@ -143,6 +143,8 @@ long cLoadString (HINSTANCE hInstance,  UINT uID, LPTSTR lpBuffer, int nBufferMa
 #include"netlan.h"
 #include"netlobby.h"
 #include"netforce.h"
+#include"logistics_files.h"
+#include"mission_script_files.h"
 #include"benchdirector.h"
 
 #include<algorithm>
@@ -477,44 +479,33 @@ static uint32_t netHashFile (uint32_t hash, const char* path, unsigned long& tot
 	return((size > 0) ? netwire::hashBytes(hash, bytes.data(), size) : hash);
 }
 
-// What the mech bay buys from, read as LogisticsData::initComponents, initPilots and
-// initVariants read it (a change to how they find their files belongs here too): the
-// components, each pilot, and each mech's sheet. A game without quickstart makes everyone's
-// units from these (MultiPlayer::addNetForces).
+static uint32_t netHashFiles (uint32_t hash, const std::vector<std::string>& files, unsigned long& total) {
+
+	for (const std::string& file : files)
+		hash = netHashFile(hash, file.c_str(), total);
+	return(hash);
+}
+
+// What the mech bay buys from (logistics_files.h): the components, each pilot, and each mech's
+// sheet. A game without quickstart makes everyone's units from these (MultiPlayer::addNetForces).
 static uint32_t netHashLogisticsFiles (uint32_t hash, unsigned long& total) {
 
-	char path[1024];
-	MasterComponent::tableFileName(path, sizeof(path));
-	hash = netHashFile(hash, path, total);
+	char components[1024], pilots[1024], inventory[1024];
+	MasterComponent::tableFileName(components, sizeof(components));
+	LogisticsData::pilotListFileName(pilots, sizeof(pilots));
+	LogisticsData::inventoryFileName(inventory, sizeof(inventory));
+	return(netHashFiles(hash, mc2::logisticsFiles(components, pilots, inventory), total));
+}
 
-	LogisticsData::pilotListFileName(path, sizeof(path));
-	hash = netHashFile(hash, path, total);
-	File pilotList;
-	if (pilotList.open(path) == NO_ERR) {
-		BYTE pilotName[256];
-		while (pilotList.readLine(pilotName, sizeof(pilotName) - 1) >= 2) {	// readLine terminates past maxLength
-			snprintf(path, sizeof(path), "%s%s.fit", warriorPath, (const char*)pilotName);
-			hash = netHashFile(hash, path, total);
-		}
-		pilotList.close();
-	}
+// A mission's settings, its terrain and objects, and the script every machine runs.
+static uint32_t netHashMission (uint32_t hash, const char* mission, unsigned long& total) {
 
-	LogisticsData::inventoryFileName(path, sizeof(path));
+	FullPathFileName path;
+	path.init(missionPath, mission, ".fit");
 	hash = netHashFile(hash, path, total);
-	CSVFile objects;
-	if (objects.open(path) == NO_ERR) {
-		char kind[256];
-		char sheet[256];
-		for (long row = 1; objects.readString(row, 4, kind, 256) == NO_ERR; row++) {
-			if ((S_stricmp(kind, "MECH") != 0) || (objects.readString(row, 1, sheet, 256) != NO_ERR))
-				continue;
-			snprintf(path, sizeof(path), "%s%s.csv", objectPath, sheet);
-			S_strlwr(path);
-			hash = netHashFile(hash, path, total);
-		}
-		objects.close();
-	}
-	return(hash);
+	hash = netHashFiles(hash, mc2::missionScriptFiles((const char*)path), total);
+	path.init(missionPath, mission, ".pak");
+	return(netHashFile(hash, path, total));
 }
 
 // What two machines must agree on to play a mission: the mission, the units and their weapons,
@@ -525,12 +516,8 @@ static uint32_t netDataHash (const char* missionName) {
 	unsigned long total = 0;
 	FullPathFileName path;
 	// a lobby has no mission yet: each map is checked when it is chosen (netMapHash)
-	if (missionName) {
-		path.init(missionPath, missionName, ".fit");
-		hash = netHashFile(hash, path, total);
-		path.init(missionPath, missionName, ".pak");
-		hash = netHashFile(hash, path, total);
-	}
+	if (missionName)
+		hash = netHashMission(hash, missionName, total);
 	path.init(objectPath, "object2", ".pak");
 	hash = netHashFile(hash, path, total);
 	char gameSystemName[128];
@@ -543,20 +530,10 @@ static uint32_t netDataHash (const char* missionName) {
 	return(hash);
 }
 
-// Its settings and its terrain and objects.
-static uint32_t netMapHash (const char* map, unsigned long& total) {
-
-	FullPathFileName path;
-	path.init(missionPath, map, ".fit");
-	const uint32_t hash = netHashFile(netwire::HASH_START, path, total);
-	path.init(missionPath, map, ".pak");
-	return(netHashFile(hash, path, total));
-}
-
 static uint32_t netMapHash (const char* map) {
 
 	unsigned long total = 0;
-	return(netMapHash(map, total));
+	return(netHashMission(netwire::HASH_START, map, total));
 }
 
 //---------------------------------------------------------------------------
@@ -1061,7 +1038,7 @@ void MultiPlayer::joinNetLobby (const char* address, unsigned short port, char* 
 			mapHash = state.map.empty() ? 0 : netMapHash(state.map.c_str());
 			// the host would never take this one's ready, and neither would know why
 			if (!state.map.empty() && (mapHash != state.mapHash))
-				Fatal(0, (std::string(" -netjoin: this machine has no copy of ") + state.map + ", or another version of it ").c_str());
+				Fatal(0, (std::string(" -netjoin: this machine has no copy of ") + state.map + ", or another version of it or its script ").c_str());
 		}
 		// as soon as it can be: this is the lobby with nobody at the screen
 		for (const netwire::LobbyPlayer& me : state.players)
@@ -1255,7 +1232,7 @@ static void netLobbyTickClient (MultiPlayer* player) {
 		else
 			netReadLobbyMap(player, state.map.c_str());
 		if (!state.map.empty() && (netLobbyMapHash != state.mapHash)) {
-			printf("[NET] this machine has no copy of %s, or another version of it\n", state.map.c_str());
+			printf("[NET] this machine has no copy of %s, or another version of it or its script\n", state.map.c_str());
 			fflush(stdout);
 			// what the parameters screen compares with its own copy: it says so, and turns Ready off
 			player->missionSettings.mapGuid.Data1 ^= 1;

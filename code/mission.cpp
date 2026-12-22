@@ -135,6 +135,7 @@
 #include "utils/vr_eye.h"
 #include<utils/str_bounded.h>
 #include"mc2xunits.h"
+#include"mission_script_files.h"
 #include "Gates/gate.h"
 #include "sim_tick_loop.h"
 #include "gamesystem.h"
@@ -2872,15 +2873,14 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, glm
 	result = missionFile->readIdString("ScenarioScript",missionScriptName,79);
 	gosASSERT(result == NO_ERR);
 
-	FullPathFileName brainFileName;
-	brainFileName.init(missionPath, missionScriptName, ".abl");
+	const std::string brainFileName = mc2::missionScriptPath(missionScriptName);
 	
-	missionScriptHandle = ABLi_preProcess(brainFileName, &numErrors, &numLinesProcessed);
+	missionScriptHandle = ABLi_preProcess(brainFileName.c_str(), &numErrors, &numLinesProcessed);
 	gosASSERT(missionScriptHandle >= 0);
 	// -1: the script is missing or not ABL. The mission brain is left
 	// uninitialised, so say so here rather than fail later in its first run.
 	if (missionScriptHandle < 0)
-		STOP(("Mission::init: cannot load mission script %s", (const char*)brainFileName));
+		STOP(("Mission::init: cannot load mission script %s", brainFileName.c_str()));
 	
 	missionBrain = new ABLModule;
 	gosASSERT(missionBrain != NULL);
