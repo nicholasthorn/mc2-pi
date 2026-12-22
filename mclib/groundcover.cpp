@@ -501,8 +501,9 @@ void render ()
 	GatherLightsParameters(&lights, std::span<TG_Light* const>(eye->getWorldLights(), static_cast<size_t>(eye->getNumLights())));
 	// but not the sun's colour: each unit and building sets that to the light
 	// where it stands and leaves it, so the cover flashed with whichever
-	// updated last. The sun as a unit on level ground gets it (terrainLight).
-	const float levelGround = std::max(eye->lightDirection.z, 0.0f);
+	// updated last. The sun as a unit on level ground gets it (terrainLight);
+	// below the horizon the getters give the ambient alone.
+	const float levelGround = eye->lightDirection.z;
 	lights.lightColor[HW_LIGHT_SUN][0] = eye->getLightRed(levelGround) / 255.0f;
 	lights.lightColor[HW_LIGHT_SUN][1] = eye->getLightGreen(levelGround) / 255.0f;
 	lights.lightColor[HW_LIGHT_SUN][2] = eye->getLightBlue(levelGround) / 255.0f;
