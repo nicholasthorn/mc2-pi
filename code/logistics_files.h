@@ -10,8 +10,6 @@
 #include <string_view>
 #include <vector>
 
-class CSVFile;
-
 namespace mc2
 {
 
@@ -20,9 +18,8 @@ namespace mc2
 std::vector<std::string> pilotNames(std::string_view pilotListPath);
 std::string pilotFilePath(std::string_view pilotName);
 
-// The sheet of the mech in this row of the open inventory (rows from 1);
-// empty for a row that is no mech.
-std::string mechSheetPath(CSVFile& inventory, long row);
+// The sheet of a mech, by its name in the inventory; in lower case.
+std::string mechSheetPath(std::string_view mechName);
 
 // All of them, in the order a network game's hash takes them: the component
 // table, the pilot list, each pilot's file, the inventory, each mech's sheet.

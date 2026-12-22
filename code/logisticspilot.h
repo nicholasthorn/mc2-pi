@@ -48,7 +48,7 @@ class LogisticsPilot
 {
 	public:
 
-		int init( char* fileName );
+		int init( const char* fileName );
 		LogisticsPilot();
 		~LogisticsPilot();
 
