@@ -1279,6 +1279,11 @@ Checked by file names and state hashes only: nobody has watched or listened.
 - [ ] Desktop or Quest 2, a mod that replaces a terrain texture (cement, for
       example), then stock again: the ground's edges between textures match the
       mod's tiles with it, and stock's without it.
+- [ ] **Load time with a mod on the Quest** (`fix/terrain-cache-inputs`, 2026-12-22). The terrain
+      cache now also lists the game folder's tiles, and asks the disk for each file's last change.
+      Time a mission's load with Omnitech twice in a row, before and after the update (the first
+      load after it paints the transitions once more; compare the second). Should be the same
+      within a second. If it is longer, how much is the user's decision.
 
 ## Done
 
