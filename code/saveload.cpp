@@ -118,6 +118,7 @@
 #include"brain_library.h"
 #include"game_rules_save.h"
 #include"gamesystem.h"
+#include"valleyfog.h"
 #include"movesavebounds.h"
 #include"utils/mc2log.h"
 #include<optional>
@@ -130,7 +131,6 @@ struct DDSURFACEDESC2 {
 
 //----------------------------------------------------------------------------------------------------
 // Globals
-#define DEFAULT_SKY			1
 extern float loadProgress;
 
 void MouseTimerInit();
@@ -686,10 +686,7 @@ bool Mission::load (const char *loadFileName)
 	//-------------------------------------------
 	//Relationships saved with TEAMs!
 				
-	//-------------------------------------------
-	// Always reset turn at scenario start
-	turn = 0;
-	terminationCounterStarted = 0;
+	resetPerMission();
 
 	//-----------------------
 	// Init the ABL system...
@@ -800,22 +797,14 @@ bool Mission::load (const char *loadFileName)
 	if (result != NO_ERR)
 		STOP(("DropZoneZ missing from IN-Mission Save"));
 
-	//-----------------------------------
-	// Find the SKY Number and save it.
-	// If no number, i.e. an old mission file,
-	// simply make it 1 until its written out
-	// in the magical editor (tm)
-	result = missionFile.seekBlock("TheSky");
-	if (result != NO_ERR)
-		theSkyNumber = DEFAULT_SKY;
-	else
+	readSky(missionFile);
+
+	// valley fog (render only): from the mission's own file, a save has none
 	{
-		result = missionFile.readIdLong("SkyNumber",theSkyNumber);
-		if (result != NO_ERR)
-			theSkyNumber = DEFAULT_SKY;
-			
-		if ((theSkyNumber < 1) || (theSkyNumber > 20))
-			theSkyNumber = DEFAULT_SKY;
+		FullPathFileName ownFileName;
+		ownFileName.init(missionPath, missionFileName, ".fit");
+		FitIniFile ownFile;
+		valleyfog::readMission((ownFile.open(ownFileName) == NO_ERR) ? &ownFile : nullptr, missionFileName);
 	}
 		
 	result = missionFile.seekBlock( "Script" );
