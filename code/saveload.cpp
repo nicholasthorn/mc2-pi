@@ -643,9 +643,9 @@ struct SaveHeader
 };
 
 // Opens an in-mission save. Returns why this install cannot load it, empty when it can.
-static std::string openSave (PacketFile &file, const char *fileName, SaveHeader &header)
+static std::string openSave (PacketFile &file, std::string_view fileName, SaveHeader &header)
 {
-	if (file.open(fileName) != NO_ERR)
+	if (file.open(std::string(fileName).c_str()) != NO_ERR)
 		return "it cannot be opened";
 
 	char version[1024] = {0};
@@ -662,7 +662,7 @@ static std::string openSave (PacketFile &file, const char *fileName, SaveHeader 
 	header.campaign = mc2::rules::savedCampaign(file);
 	if (header.campaign && !header.campaign->brainLibrary.empty() && !MPlayer)
 	{
-		const std::string &name = header.campaign->brainLibrary;
+		const auto &name = header.campaign->brainLibrary;
 		header.brains = mc2::brainpolicy::libraryNamed(name.c_str());
 		const std::string why = header.brains ? ABL_BrainLibraryUnavailable(*header.brains) : std::string("this build does not have it");
 		if (!why.empty())
@@ -671,7 +671,7 @@ static std::string openSave (PacketFile &file, const char *fileName, SaveHeader 
 	return {};
 }
 
-std::string Mission::saveRefused (const char *fileName)
+std::string Mission::saveRefused (std::string_view fileName)
 {
 	PacketFile file;
 	SaveHeader header;

@@ -29,6 +29,7 @@
 #endif
 
 #include<string>
+#include<string_view>
 
 #ifndef LOGISTICSMECH_H
 #include"logisticsmech.h"
@@ -412,7 +413,7 @@ class Mission
 		//before anything was torn down, and the mission is as it was
 		[[nodiscard]] bool load (const char *filename);
 		//why load would refuse the save, empty when it would not. Needs no mission
-		static std::string saveRefused (const char *filename);
+		static std::string saveRefused (std::string_view filename);
 		void save (const char *filename);
 
 		bool isActive (void)
