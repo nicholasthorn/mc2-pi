@@ -33,13 +33,7 @@ set(SOURCES ${SOURCES}
     render_options.cpp
     gos_mods.cpp
     utils/str_bounded.cpp
-    utils/stereo.cpp
-    utils/vr_eye.cpp
-    utils/vr_controls.cpp
-    utils/table_anchor.cpp
-    utils/ar_view.cpp
     utils/args_file.cpp
-    utils/screen_fit.cpp
     utils/gl_render_constants.cpp
     utils/Image.cpp
     utils/logging.cpp
@@ -65,8 +59,8 @@ endif()
 # used by the main loop. The link line lists gameos before gameos_main, so in
 # gameos they would never be pulled in.
 set(MAIN_SRC gameosmain.cpp gos_logfile.cpp utils/log_file.cpp utils/frame_stats.cpp utils/tga_writer.cpp
-    gos_touch.cpp utils/touch_gestures.cpp utils/touch_bar.cpp android_data.cpp utils/data_manifest.cpp
-    gos_screen_keyboard.cpp utils/screen_keyboard.cpp gos_overlay_test.cpp)
+    gos_touch.cpp android_data.cpp utils/data_manifest.cpp
+    gos_screen_keyboard.cpp gos_overlay_test.cpp)
 
 include_directories("../include"  ".")
 # thirdparty/stb (this directory is added before the top level adds thirdparty)
@@ -120,7 +114,7 @@ target_link_libraries(gameos PUBLIC mc2_imgui)
 target_link_libraries(gameos PRIVATE mc2_basisu)
 target_link_libraries(gameos PUBLIC SDL3::SDL3 SDL3_mixer::SDL3_mixer)
 target_link_libraries(gameos PUBLIC mc2_gate mc2_log)	# Gates/: the MC2_* switches
-target_link_libraries(gameos PUBLIC mc2_mod_layers)	# utils/CMakeLists.txt
+target_link_libraries(gameos PUBLIC mc2_mod_layers mc2_view_input)	# utils/CMakeLists.txt
 if(MSVC)
     target_link_libraries(gameos PRIVATE ws2_32)	# gos_net_lan.cpp, in a build without MC2_NET too
 endif()
@@ -129,13 +123,13 @@ if(MC2_NET)
 endif()
 add_library(gameos_main ${MAIN_SRC})
 target_link_libraries(gameos_main PUBLIC SDL3::SDL3 mc2_imgui)
-target_link_libraries(gameos_main PUBLIC mc2_gate mc2_log)
+target_link_libraries(gameos_main PUBLIC mc2_gate mc2_log mc2_view_input)
 
 # new, GL-free code: strict warnings (see MC2_STRICT_WARNINGS)
 set_source_files_properties(utils/pixel_repack.cpp utils/audio_pan.cpp utils/frame_stats.cpp utils/tga_writer.cpp
-    utils/jpeg_decode.cpp utils/pe_strings.cpp utils/str_bounded.cpp utils/stereo.cpp utils/vr_eye.cpp utils/vr_controls.cpp utils/table_anchor.cpp utils/ar_view.cpp utils/touch_gestures.cpp utils/touch_bar.cpp utils/args_file.cpp utils/data_manifest.cpp utils/screen_fit.cpp gos_mods.cpp
+    utils/jpeg_decode.cpp utils/pe_strings.cpp utils/str_bounded.cpp utils/args_file.cpp utils/data_manifest.cpp gos_mods.cpp
     utils/log_file.cpp android_data.cpp gos_logfile.cpp gos_net.cpp gos_net_lan.cpp gos_touch.cpp
-    gos_screen_keyboard.cpp utils/screen_keyboard.cpp gos_overlay.cpp gos_overlay_test.cpp utils/overlay_layout.cpp
+    gos_screen_keyboard.cpp gos_overlay.cpp gos_overlay_test.cpp utils/overlay_layout.cpp
     utils/ktx2.cpp utils/ktx2_decode.cpp utils/ktx2_basis.cpp render_options.cpp
     PROPERTIES COMPILE_OPTIONS "${MC2_STRICT_WARNINGS}")
 if(MC2_NET)
