@@ -423,6 +423,29 @@ TEST_CASE("a client hears when the host goes")
 	for (int i = 0; i < 8; i++)
 		a.update();
 	CHECK(a.hostLost());
+	CHECK(a.hostLostInPlay());
+}
+
+TEST_CASE("a host that goes after the game is over has not left the game")
+{
+	Game game;
+	REQUIRE(game.host.host(PORT, 2, HASH));
+	Session& a = game.addClient();
+	game.pump();
+	game.host.setRosterHash(ROSTER);
+	CHECK(a.sendReady(ROSTER));
+	game.pump();
+	CHECK(game.host.start());
+	game.pump();
+	game.host.endGame(1);
+	// both reach the client in one update, as they do when it is slow
+	game.hostTransport.reset();
+	for (int i = 0; i < 8; i++)
+		a.update();
+	CHECK(a.hostLost());
+	CHECK(a.gameOver());
+	CHECK(a.winningTeam() == 1);
+	CHECK_FALSE(a.hostLostInPlay());
 }
 
 }
