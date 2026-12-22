@@ -5225,6 +5225,9 @@ void	MissionInterfaceManager::swapResolutions()
 	resolutionY = Environment.screenHeight;
     //
 	keyboardRef->init();
+	//what it leaves clear of the table was measured on the old layout
+	if (eye)
+		eye->vrTableClear = {};
 }
 
 int MissionInterfaceManager::switchTab()

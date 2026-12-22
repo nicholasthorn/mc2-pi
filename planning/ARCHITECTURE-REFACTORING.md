@@ -340,9 +340,9 @@ decisions about scrolling and selection.
   measurement passed from UI layout to camera setup. Invalidate it on
   layout, resolution and mission changes.
   The mission hands the camera a `vr_eye::TableClear`: the radius and the screen
-  it was measured on. A new mission's camera has none and another resolution
-  voids it, and both are measured at the end of that frame. Buttons that come
-  and go are caught within a second, as before.
+  it was measured on. A new mission's camera has none; another resolution,
+  or the interface laid out again, voids it. Each is measured at the end of that
+  frame. Buttons that come and go are caught within a second, as before.
 
 ### What the callers of `gos_IsVR` needed
 

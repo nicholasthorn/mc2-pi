@@ -8,7 +8,13 @@ the old measurement for up to a second.
 - `vr_eye::TableClear` holds the radius with the size of the screen it was measured
   on. The mission measures it and gives it to its camera; a new camera has none.
 - `vr_eye::tableShape` is the camera's formula, moved out as it was and tested.
-- Measured once a second as before, and at once for a new mission's camera or
-  another resolution.
+- Measured once a second as before, and at once for a new mission's camera,
+  another resolution or an interface laid out again.
 
 Within one mission at one resolution the framing is what it was.
+
+Checked on a PC against the code before phase 2, mc2_19, 480 frames, flat, `-stereo`,
+`MC2_VR_PATHS=1` and that with a turned head, on desktop GL and GLES (llvmpipe): the
+same game state every frame, and screenshots identical on GLES. So with the tabletop
+forced on a desktop, and switched on and off in mid-mission (desktop GL only). Those
+runs came before "laid out again" was added, which was only built and unit tested. Not run on a headset, a phone or the Pi.

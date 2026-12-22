@@ -1259,7 +1259,7 @@ a phone with `MC2_AR_TABLE=1`:
 - [ ] Drag a selection box: it lies on the ground, over what it selects.
 - [ ] Tabletop framing: every point at the table's near edge can be ordered to,
       none clicks the panel. The same after a second mission in one session, and
-      after More Options changes the interface size. `MC2_XR_PICK_LOG=1` logs
+      after another resolution is chosen and a mission started. `MC2_XR_PICK_LOG=1` logs
       "the interface leaves N pixels clear" when it changes.
 - [ ] HUD placement: the panel, its buttons and the minimap answer where they are
       drawn, before and after "Tabletop view" is switched.
