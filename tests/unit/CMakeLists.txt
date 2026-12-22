@@ -17,6 +17,9 @@ set(MC2_SRC "${CMAKE_SOURCE_DIR}")
 # other. The directory is checked again on every build (CONFIGURE_DEPENDS).
 file(GLOB _mc2_test_files CONFIGURE_DEPENDS RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}"
      "${CMAKE_CURRENT_SOURCE_DIR}/test_*.cpp")
+# ... but for these, which run without the game (mc2_mod_layers_tests, below)
+set(_mc2_mod_layers_tests test_mod_layers.cpp test_mod_picker.cpp)
+list(REMOVE_ITEM _mc2_test_files ${_mc2_mod_layers_tests})
 
 # New engine and game code the tests link, held to the strict warnings below.
 # In alphabetical order: add a file in its place, not at the end, so that two
@@ -62,8 +65,6 @@ set(_mc2_new_code
     ${MC2_SRC}/GameOS/gameos/utils/ktx2_basis.cpp
     ${MC2_SRC}/GameOS/gameos/utils/ktx2_decode.cpp
     ${MC2_SRC}/GameOS/gameos/utils/log_file.cpp
-    ${MC2_SRC}/GameOS/gameos/utils/mod_layers.cpp
-    ${MC2_SRC}/GameOS/gameos/utils/mod_picker.cpp
     ${MC2_SRC}/GameOS/gameos/utils/overlay_layout.cpp
     ${MC2_SRC}/GameOS/gameos/utils/pe_strings.cpp
     ${MC2_SRC}/GameOS/gameos/utils/pixel_repack.cpp
@@ -273,12 +274,27 @@ add_dependencies(mc2_tests mc2_test_fixtures)
 target_compile_definitions(mc2_tests PRIVATE MC2_TEST_FIXTURE_DIR="fixtures")
 
 # windows = GameOS/src Win32 emulation (S_strlwr, _filelength, MessageBoxA...)
-target_link_libraries(mc2_tests PRIVATE mc2_gate mc2_log mc2_basisu windows ZLIB::ZLIB ${ADDITIONAL_LIBS})
+target_link_libraries(mc2_tests PRIVATE mc2_gate mc2_log mc2_mod_layers mc2_basisu windows ZLIB::ZLIB ${ADDITIONAL_LIBS})
 if(MSVC)
     target_link_libraries(mc2_tests PRIVATE ws2_32)	# gos_net_lan.cpp
 endif()
 
 add_test(NAME mc2_tests COMMAND mc2_tests WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+
+# The tests of mc2_mod_layers (GameOS/gameos/utils/CMakeLists.txt), linked with it
+# and nothing of the game's: a call into the game would not link here. Built with
+# mc2_tests, which CI asks for by name.
+add_executable(mc2_mod_layers_tests test_main.cpp ${_mc2_mod_layers_tests})
+set_target_properties(mc2_mod_layers_tests PROPERTIES INCLUDE_DIRECTORIES
+    "${CMAKE_CURRENT_SOURCE_DIR};${MC2_SRC}/GameOS/gameos")
+target_compile_options(mc2_mod_layers_tests PRIVATE ${MC2_STRICT_WARNINGS})
+target_link_libraries(mc2_mod_layers_tests PRIVATE mc2_mod_layers)
+add_dependencies(mc2_tests mc2_mod_layers_tests)
+add_test(NAME mc2_mod_layers_tests COMMAND mc2_mod_layers_tests)
+# ... and which includes stop its build
+add_test(NAME mc2_isolated_includes
+    COMMAND ${CMAKE_COMMAND} -DMC2_SRC=${MC2_SRC} -DWORK=${CMAKE_CURRENT_BINARY_DIR}/isolated_includes
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/isolated_includes.cmake)
 
 if(MC2_NET)
     target_sources(mc2_tests PRIVATE ${MC2_SRC}/GameOS/gameos/gos_net_gns.cpp)
@@ -313,7 +329,7 @@ if(MC2_FUZZ)
         mc2_test_includes(mc2_fuzz_${_target})
         target_compile_definitions(mc2_fuzz_${_target} PRIVATE MC2_FUZZ_TARGET=${_fn})
         target_link_options(mc2_fuzz_${_target} PRIVATE -fsanitize=fuzzer)
-        target_link_libraries(mc2_fuzz_${_target} PRIVATE mc2_gate mc2_log mc2_basisu windows ZLIB::ZLIB ${ADDITIONAL_LIBS})
+        target_link_libraries(mc2_fuzz_${_target} PRIVATE mc2_gate mc2_log mc2_mod_layers mc2_basisu windows ZLIB::ZLIB ${ADDITIONAL_LIBS})
     endforeach()
 endif()
 

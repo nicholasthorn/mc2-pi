@@ -453,25 +453,31 @@ distinction between replacement assets and merged game rules.
 
 ### P2 follow-up - Verify lookup and cache inputs
 
-- [ ] Compare `fileExists`, `findFile`, `fileRank` and actual opens on
+- [x] Compare `fileExists`, `findFile`, `fileRank` and actual opens on
   case-sensitive and case-insensitive filesystems. Include mixed spelling,
   separators, aliases, archive fallback and explicit disk-only queries.
   [file.cpp](../mclib/file.cpp) tries the original spelling first for one
   query and folds it first for another. Return location, path and rank from
   one lookup and keep compatibility wrappers for existing callers.
-- [ ] Warm a terrain cache with an unchanged mod and change a contributing
+  Done 2026-12-22 (PR 367): they disagreed, and share `findFile` now.
+- [x] Warm a terrain cache with an unchanged mod and change a contributing
   stock tile or archive beneath it. Also replace a tile while preserving
   size and modification time. Compare with a clean rebuild. The current
   [cache key](../mclib/terrain_cache.cpp) uses mod file metadata and tile
   size. If output differs, account for the missing inputs and measure the
   impact on load time before adopting a wider invalidation policy.
-- [ ] [Animation conversion](../mclib/msl.cpp) reads model node IDs and
+  Done 2026-12-22 (PR 373): both went wrong, and the key now covers the game
+  folder and each file's change time. Load time on the Quest is still to be
+  measured ([hardware tests](HARDWARE-TESTS.md)).
+- [x] [Animation conversion](../mclib/msl.cpp) reads model node IDs and
   centres as well as the animation ASE. Test a mod model with stock
   animation, the reverse and two models sharing an animation dependency.
   Compare cold, warm and back-to-stock results, including files written
   into lower layers. If model-dependent output leaks between runs, isolate
   it by both inputs. Include the case where the loader regenerates the
   animation every time because both files are in the same layer.
+  Did not reproduce 2026-12-22 (PR 376, a test only): a binary is read only
+  from a higher layer than its source.
 
 **Exit check**. Stock, active mod, dependency and changed-dependency runs
 select the expected assets with cold and warm caches. Stock runs never
@@ -544,10 +550,12 @@ state ownership and build enforcement separately. New file moves follow
   campaign-owned roster and support entitlements, and per-frame input.
   Test that ending a mission clears transient picks and overrides while
   preserving campaign state.
-- [ ] Give a small existing helper such as `mod_layers` a CMake target with
+- [x] Give a small existing helper such as `mod_layers` a CMake target with
   only its declared includes. Build it independently in CI without game,
   SDL, graphics or headset headers. Confirm an accidental game dependency
   fails the check, then extend the pattern to the next isolated helper.
+  Done 2026-12-22 for `mod_layers` and `mod_picker` (`mc2_mod_layers`,
+  [the rule](../cmake/mc2_isolated_library.cmake)). No other helper yet.
 - [ ] Keep SDK headers private to GameOS implementations. Move reusable
   helpers needed above GameOS behind public headers or small shared
   targets. Narrow include paths one target at a time in
