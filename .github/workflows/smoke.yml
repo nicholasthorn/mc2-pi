@@ -358,7 +358,7 @@ jobs:
         # A player with another mission script is refused, one with other art or brains is
         # not. No renderer or platform in it, so one job is enough.
         if: matrix.part == 'net'
-        run: scripts/net_content_smoke.sh --game-dir gamedata --log-dir smoke-logs/net-content
+        run: scripts/net_content_smoke.sh --game-dir gamedata --timeout 900 --log-dir smoke-logs/net-content
       - name: Multiplayer, the game modes
         # Each of the stock maps' modes, on a map of that mode. Where an HQ decides it,
         # the host's team takes one partway in, so it must win.
