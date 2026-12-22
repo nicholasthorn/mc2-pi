@@ -304,8 +304,10 @@ distinction between replacement assets and merged game rules.
 - [x] **Independent media fix**. A film goes through the layers, and a `.wav`
   from below the film's mod plays only when the film has no sound of its own
   ([film_source.h](../mclib/film_source.h), [MOD-FORMAT.md](future-features/MOD-FORMAT.md)).
-- [ ] Share listing and lookup rules where layered discovery is supported.
-  Preserve player-file exclusions and document any base-only lists.
+- [x] Share listing and lookup rules where layered discovery is supported:
+  the campaign list, the game rules and the terrain caches walk the same layer
+  list (`gos_ModLayersOf`). The base-only lists (multiplayer maps, insignia)
+  are in [MOD-FORMAT.md](future-features/MOD-FORMAT.md); the maps are phase 5's.
 
 **Exit check**. Stock, active mod, dependency and changed-dependency runs
 select the expected assets with cold and warm caches. Stock runs never
