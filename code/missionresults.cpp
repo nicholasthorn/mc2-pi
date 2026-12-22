@@ -45,6 +45,11 @@ void MissionResults::begin()
 		soundSystem->stopSupportSample();
 
 
+	// the win is counted: keep it if the game is closed on the screens that
+	// follow, as Android may in the background. end() saves again, over this,
+	// with what the player chose there
+	autosave();
+
 	if ( !MPlayer )
 	{
 		char path[256];
@@ -121,7 +126,11 @@ void MissionResults::init()
 void MissionResults::end()
 {
 	//Need to save the game here so salvage and pilot promotion get saved as well!
-	// Pity we never call ::end!
+	autosave();
+}
+
+void MissionResults::autosave()
+{
 	const char* pMissionName = LogisticsData::instance->getLastMission();
 
 	if ( pMissionName && !LogisticsData::instance->isSingleMission() && !LogisticsData::instance->campaignOver() && !MPlayer )

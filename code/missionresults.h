@@ -51,6 +51,8 @@ class MissionResults
 
 	private:
 
+		void autosave();	// a campaign, under the last mission's name
+
 		SalvageMechScreen*		pSalvageScreen;
 		PilotReviewScreen*		pPilotScreen;
 		MPStats					mpStats;

@@ -24,7 +24,7 @@
 #                     code/uismokewalk.cpp; "campaign+pick" and, in MODS,
 #                     "mods+campaign" pick the campaign named in
 #                     MC2_UISMOKE_CAMPAIGN, see walk_campaigns.sh).
-#                     "" skips them. Default: the three
+#                     "" skips them. Default: the
 #                     walks below (walk 1 for MechCommander Omnitech data
 #                     when the game dir has it)
 #   --timeout S       seconds before a run counts as hung (default: 300)
