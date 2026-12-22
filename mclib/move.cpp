@@ -1510,8 +1510,6 @@ void GlobalMap::init (long w, long h) {
 
 //------------------------------------------------------------------------------------------
 
-#define	GLOBALMAP_VERSION_NUMBER	0x022523	// My 51st birthday:)
-
 static_assert(mc2::globalmap::kMaxAreas == MAX_GLOBALMAP_AREAS, "globalmap_limits.h: areas");
 static_assert(mc2::globalmap::kMaxDoors == MAX_GLOBALMAP_DOORS, "globalmap_limits.h: doors");
 static_assert(mc2::globalmap::kDoorScratchLinks == NUM_EXTRA_DOOR_LINKS, "globalmap_limits.h: scratch links");

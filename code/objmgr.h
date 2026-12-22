@@ -588,6 +588,8 @@ class GameObjectManager {
 
 		long Save (PacketFilePtr file, long packetNum);
 		long Load (PacketFilePtr file, long packetNum);
+
+		void buildControlLists (void);
 };
 
 extern GameObjectManagerPtr ObjectManager;

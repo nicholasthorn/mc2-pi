@@ -336,6 +336,23 @@ void ObjectTypeManager::destroy(void)
 
 //---------------------------------------------------------------------------
 
+bool ObjectTypeManager::canLoad (long objTypeNum, PacketFile& types) {
+
+	// the places load looks, below: the five made up in init, object2.pak,
+	// and Omnitech's list
+	if ((objTypeNum < 0) || (objTypeNum >= MAX_OBJECT_TYPES))
+		return(false);
+	if ((objTypeNum >= MC1_TYPE_HANDLE_END - 5) && (objTypeNum < MC1_TYPE_HANDLE_END))
+		return(true);
+	if ((objTypeNum < types.getNumPackets()) && (types.seekPacket(objTypeNum) == NO_ERR))
+		return(types.getPacketSize() > 0);
+	long typeClass = 0;
+	char name[64];
+	return(findMovObjType(objTypeNum, typeClass, name, sizeof(name)));
+}
+
+//---------------------------------------------------------------------------
+
 ObjectTypePtr ObjectTypeManager::load (ObjectTypeNumber objTypeNum, bool noCacheOut, bool forceLoad) {
 
 	//-----------------------------------------------------------------------

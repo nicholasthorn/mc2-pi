@@ -43,7 +43,9 @@
 #                     menu does, then sent to the background after the last
 #                     frame and closed, as Android may. The next start must
 #                     resume it, and one whose save is refused must show the
-#                     main menu. The saves go in a temporary config directory.
+#                     main menu. Damaged copies of the save are then loaded
+#                     into the battle, which must go on as if they were not.
+#                     The saves go in a temporary config directory.
 #   --nethost N       run each mission with -nethost N (multiplayer host code
 #                     for N players, no network, no clients); for the mc2_m*
 #                     multiplayer maps.
@@ -346,6 +348,7 @@ new_config() {
 # (Mission::load prints "[RESTORE] <mission> loaded")
 restored() {
     grep -q '^\[RESTORE\] .* loaded$' "$1" || reasons+=("no in-mission save loaded")
+    ! grep '^\[RESTORE\] .* but checked to ' "$1" || reasons+=("the save was not read as it was checked")
 }
 
 # walk_checks LOG: add to reasons why a -uismoke walk failed, if it did
@@ -383,14 +386,51 @@ if [ "$RESTORE" = 1 ]; then
         restored "$log"
         report "$m resume" "$log" "$(grep -m1 '^\[RESUME\]' "$log")"
 
-        # the same save, naming AI brains this build does not have
-        log="$LOG_DIR/$m.refused.log"
-        mv "$cfg/resume.ims" "$cfg/resume.txt" "$saves/" \
-            && python3 "$SRC_DIR/tests/smoke/unknown_brains.py" "$saves/resume.ims"
-        XDG_CONFIG_HOME="$cfg" run_game "$log" -uismoke "mainmenu"
-        grep -q '^\[RESUME\] .* not loaded: ' "$log" || reasons+=("the save was not refused")
-        walk_checks "$log"
-        report "$m refused resume" "$log" "$(grep -m1 '^\[UISMOKE\] done' "$log")"
+        # the same save, damaged (tests/smoke/damage_save.py): the main menu
+        # shows, and the save is gone, so the next start does not try it again
+        # (other-name: the mission's name beside it is cut short)
+        for damage in unknown-brains other-name; do
+            log="$LOG_DIR/$m.refused.$damage.log"
+            cp "$cfg/resume.ims" "$cfg/resume.txt" "$saves/"
+            if [ "$damage" = other-name ]; then
+                printf 'mc2' > "$saves/resume.txt"
+            else
+                python3 "$SRC_DIR/tests/smoke/damage_save.py" "$damage" "$saves/resume.ims" || failed=1
+            fi
+            XDG_CONFIG_HOME="$cfg" run_game "$log" -uismoke "mainmenu"
+            grep -q '^\[RESUME\] .* not loaded: ' "$log" || reasons+=("the save was not refused")
+            ! ls "$saves"/resume.* >/dev/null 2>&1 || reasons+=("the refused save was left for the next start")
+            walk_checks "$log"
+            report "$m refused resume $damage" "$log" "$(grep -m1 '^\[RESUME\]' "$log")"
+        done
+
+        # The quick save, loaded into the battle from its start. Damaged, it is
+        # refused and the battle ends as one nothing was loaded into does. One
+        # from before the brain record loads, and ends as the whole one does.
+        quick="$saves/testgame.ims"
+        mv "$quick" "$cfg/whole.ims" 2>/dev/null || reasons+=("no quick save written")
+        for damage in none whole old-brains no-end logistics no-warrior empty; do
+            log="$LOG_DIR/$m.load.$damage.log"
+            cp "$cfg/whole.ims" "$quick"
+            case "$damage" in
+                none|whole) ;;
+                *) python3 "$SRC_DIR/tests/smoke/damage_save.py" "$damage" "$quick" || failed=1 ;;
+            esac
+            load_at=25; [ "$damage" = none ] && load_at=0
+            XDG_CONFIG_HOME="$cfg" MC2_LOAD_AT=$load_at run_game "$log" \
+                -mission "$(mission_arg "$m")" -deterministic -autoexit 60
+            hash=$(grep -m1 '^\[STATEHASH\]' "$log" | cut -d' ' -f2)
+            case "$damage" in
+                none)  undisturbed=$hash; want=$hash ;;
+                whole) loaded=$hash; want=$hash; restored "$log" ;;
+                old-brains) want=$loaded; restored "$log" ;;
+                *) want=$undisturbed
+                   grep -q '^\[RESTORE\] .* not loaded: ' "$log" || reasons+=("the save was not refused") ;;
+            esac
+            [ -n "$hash" ] || reasons+=("no [STATEHASH] line")
+            [ "$hash" = "$want" ] || reasons+=("the battle ended as $hash, not $want")
+            report "$m load $damage" "$log" "$(grep -m1 '^\[RESTORE\]' "$log")"
+        done
         rm -rf "$cfg"
     done
 fi
