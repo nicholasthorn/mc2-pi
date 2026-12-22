@@ -1275,7 +1275,13 @@ a phone with `MC2_AR_TABLE=1`:
       where the trigger was pulled and end where it was let go, also when the hand
       is still and the left stick pans the map under it. With
       `MC2_XR_PICK_LOG=1` the ray's point in "click at mouse" is the one under the dot.
+- [ ] Units under the pointer between ticks (`fix/pick-between-ticks`), on a PC at 60 Hz
+      or more and on the headset: the cursor over an enemy holds still, with no flicker,
+      and each of twenty quick clicks on units selects or attacks, never moves.
 - [ ] Pull the trigger as a mission ends: nothing in the next one is ordered.
+- [ ] The picking code moved (`refactor/world-picker`), to behave as before: units,
+      walls, ground and the control panel are all pointed at and clicked as they were,
+      the beam and dot end on them, and a phone's finger still selects and orders.
 
 ## Mod files by layer (PRs 359 to 363, `ARCHITECTURE-REFACTORING.md` phase 4)
 

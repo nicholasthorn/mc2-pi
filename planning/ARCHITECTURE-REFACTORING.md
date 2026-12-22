@@ -301,19 +301,20 @@ The capture and stock settlement work is in PR #387. Its first consumer
 handles wins. Test the existing loss and retry paths independently. The
 remaining tasks apply before persistent contracts or branching outcomes.
 
-[LogisticsData::setMissionCompleted](../code/logisticsdata.cpp) advances
-the current group, pays for successful objectives and rebuilds the roster
-from live movers. [Logistics](../code/logistics.cpp) can destroy the mission
+[LogisticsData::settleMission](../code/logisticsdata.cpp) (`setMissionCompleted`
+until the first change below) advances the current group, pays for successful
+objectives and rebuilds the roster, which it did from live movers. [Logistics](../code/logistics.cpp) can destroy the mission
 immediately on a campaign finale. On the ordinary results path, salvage
 and pilot choices come later, before [MissionResults::end](../code/missionresults.cpp)
 autosaves. Preserve those distinctions.
 
-- [ ] **First change**. Capture a plain mission outcome before advancing
+- [x] ([missionoutcome.h](../code/missionoutcome.h). Read for a win only so far,
+  as a loss settles nothing.) **First change**. Capture a plain mission outcome before advancing
   the group or destroying the world. Include the originating mission or
   contract instance, result, objective outcomes and deployed unit outcomes.
   Copy the needed facts while movers exist. Compare against stock rewards
   and roster changes before switching any consumer.
-- [ ] Keep [stock group progression](../code/logisticsmissioninfo.cpp) as
+- [x] (`LogisticsData::settleMission`.) Keep [stock group progression](../code/logisticsmissioninfo.cpp) as
   the first consumer. Preserve mandatory missions, hidden unlocks, small
   wins, losses, retries and the finale. Keep single missions and LAN games
   outside campaign settlement.
@@ -459,9 +460,12 @@ fixed by PR #375. See the [timing audit](future-features/LOGIC-RENDER-SPLIT.md).
 [main loop](../GameOS/gameos/gameosmain.cpp) can draw a frame from a new head
 pose without running the game.
 
-- [ ] **First change**. Capture the existing click, hold, drag and release
+- [x] **First change**. Capture the existing click, hold, drag and release
   sequences in tests. Include a press and release between steps, a moving
   ray, HUD occlusion and tracking loss.
+  What a controller points at and what the mouse makes of it is
+  [vr_pointer](../GameOS/gameos/utils/vr_pointer.h), out of `gos_xr`, with
+  [each sequence tested](../tests/unit/test_vr_pointer.cpp).
 - [x] Press over A, skip an interface update while the path worker is busy,
   move the preview to B and release. Trace the button edge, pick sample,
   interface update and issued order. Repeat with zero, one and several
@@ -476,9 +480,13 @@ pose without running the game.
   gives each press and release to one sample with its position and world point,
   and a click hold keeps its point ([tests](../tests/unit/test_pointer_latch.cpp)).
   Game ticks run inside an interface update, so their number changes nothing.
-- [ ] Extract ray intersection and HUD routing from the mission renderer.
+- [x] Extract ray intersection and HUD routing from the mission renderer.
   Give the picker explicit terrain, camera and object queries. Keep the
   latest pointer preview available at display frequency.
+  [vr_world_pick](../code/vr_world_pick.h) is given the camera, the map, the
+  objects and the interface; what the ray meets first is
+  [world_pick](../GameOS/gameos/utils/world_pick.h), unit tested. It still runs once
+  a drawn frame, after the world.
 - [ ] Hand off button edges with their corresponding screen position,
   world hit, target, validity and sample identifier. Preserve held input
   across steps. Clear pending samples on mission exit and focus loss.

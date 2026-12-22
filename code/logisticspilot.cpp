@@ -10,6 +10,7 @@
 #include"logisticspilot.h"
 #include"logisticserrors.h"
 #include"logisticsdata.h"
+#include"missionoutcome.h"
 
 #include"warrior.h"
 #include"../resource.h"
@@ -246,21 +247,42 @@ void LogisticsPilot::clearIcons()
 	killedIcons.Clear();
 }
 
-long LogisticsPilot::update( MechWarrior* pWarrior )
+void LogisticsPilot::showKills( const std::vector<long>& kills )
 {
 #ifndef VIEWER
-	
-	// clear out the old ones
-	for ( EList<ForceGroupIcon*, ForceGroupIcon*>::EIterator iter = 
-		killedIcons.Begin(); !iter.IsDone(); iter++ )
+	clearIcons();	// a pilot with two units shows the last one's
+	for ( long killed : kills )
 	{
-		delete (*iter);
-	}
+		GameObject* pDead = ObjectManager->getByWatchID( killed );
+		if ( !pDead )	// removed from the world
+			continue;
 
-	killedIcons.Clear();
+		if ( pDead->getObjectClass() == BATTLEMECH )
+		{
+			MechIcon* pIcon = new MechIcon();
+			pIcon->swapResolutions(0);
+			killedIcons.Append( pIcon );
+			pIcon->init( (Mover*)pDead );
+			pIcon->update();
+		}
+		else if ( pDead->getObjectClass() == GROUNDVEHICLE )
+		{
+			VehicleIcon* pIcon = new VehicleIcon();
+			pIcon->swapResolutions(0);
+			killedIcons.Append( pIcon );
+			pIcon->init( (Mover*)pDead );
+			pIcon->update();
+		}
+	}
+#endif
+}
+
+long LogisticsPilot::update( const mc2::PilotOutcome& outcome, long missionJustPlayed )
+{
+#ifndef VIEWER
+	clearIcons();
 
 	missionsCompleted++;
-	long missionJustPlayed = LogisticsData::instance->getCurrentMissionId();
 	// ids run on through a campaign's groups, so a mod's can pass MAX_MISSIONS:
 	// the pilot just has no record of that mission
 	if ((missionJustPlayed < 0) || (missionJustPlayed >= MAX_MISSIONS))
@@ -268,7 +290,7 @@ long LogisticsPilot::update( MechWarrior* pWarrior )
 	else
 		missionsPlayed[missionJustPlayed] = 1;
 
-	if ( pWarrior->getStatus() == WARRIOR_STATUS_DEAD )
+	if ( outcome.dead )
 	{
 		bDead = true;
 		bJustDied = true;
@@ -276,14 +298,12 @@ long LogisticsPilot::update( MechWarrior* pWarrior )
 
 	setUsed( 1 );
 
+	const mc2::PilotSkills learned = mc2::skillsAfterMission( outcome.skills, outcome.skillPoints );
+	newGunnery =  learned.gunnery - gunnery;
+	newPiloting =  learned.piloting - piloting;
 
-	pWarrior->updateMissionSkills();
-
-	newGunnery =  pWarrior->skillRank[MWS_GUNNERY] - gunnery;
-	newPiloting =  pWarrior->skillRank[MWS_PILOTING] - piloting;
-
-	gunnery = pWarrior->skillRank[MWS_GUNNERY];
-	piloting = pWarrior->skillRank[MWS_PILOTING];
+	gunnery = learned.gunnery;
+	piloting = learned.piloting;
 
 	// make sure no more than 4 points per mission
 	if ( newGunnery > 4.f)
@@ -300,59 +320,27 @@ long LogisticsPilot::update( MechWarrior* pWarrior )
 		piloting += newPiloting;
 	}
 
-	infantryKills += pWarrior->numMechKills[VEHICLE_CLASS_ELEMENTAL][COMBAT_STAT_MISSION];
+	infantryKills += outcome.infantryKills;
+	mechKills += outcome.mechKills;
+	vehicleKills += outcome.vehicleKills;
 
-	mechKills += pWarrior->numMechKills[VEHICLE_CLASS_LIGHTMECH][COMBAT_STAT_MISSION];
-	mechKills += pWarrior->numMechKills[VEHICLE_CLASS_MEDIUMMECH][COMBAT_STAT_MISSION];
-	mechKills += pWarrior->numMechKills[VEHICLE_CLASS_HEAVYMECH][COMBAT_STAT_MISSION];
-	mechKills += pWarrior->numMechKills[VEHICLE_CLASS_ASSAULTMECH][COMBAT_STAT_MISSION];
-
-	vehicleKills += pWarrior->numMechKills[VEHICLE_CLASS_GROUND][COMBAT_STAT_MISSION];
-
-	rank = pWarrior->getRank();
-
-	long deadMechCount = 0;
-	for ( int i = 0; i < pWarrior->numKilled; i++ )
-	{
-		GameObject* pDead = ObjectManager->getByWatchID(pWarrior->killed[i]);
-		if ( !pDead )	// the kill has since been removed from the world
-			continue;
-
-		if ( pDead->getObjectClass() == BATTLEMECH )
-		{
-			MechIcon* pIcon = new MechIcon();
-			pIcon->swapResolutions(0);
-			killedIcons.Append( pIcon );
-			pIcon->init( (Mover*)pDead );
-			pIcon->update();
-			if (((MoverPtr)pDead)->getMoveType() != MOVETYPE_AIR)
-				deadMechCount++;
-		}
-		else if ( pDead->getObjectClass() == GROUNDVEHICLE )
-		{
-			VehicleIcon* pIcon = new VehicleIcon();
-			pIcon->swapResolutions(0);
-			killedIcons.Append( pIcon );
-			pIcon->init( (Mover*)pDead );
-			pIcon->update();
-		}
-	}
+	rank = outcome.rank;
 
 	memset( medalsLastMission, 0, sizeof( bool ) * MAX_MEDAL );
 
-	if ( deadMechCount >= 7 )
+	if ( outcome.mechsDown >= 7 )
 	{
 		medalsLastMission[UNCOMMON_VALOR] = true;
 		medals[UNCOMMON_VALOR] = true;
 	}
 
-	if ( (deadMechCount >= 3) && (deadMechCount < 7) ) 
+	if ( (outcome.mechsDown >= 3) && (outcome.mechsDown < 7) )
 	{
 		medalsLastMission[VALOR] = true;
 		medals[VALOR] = true;
 	}
 
-	if ( pWarrior->getWounds()  )
+	if ( outcome.wounded )
 	{
 		if ( !medals[PURPLE_HEART] )
 			medalsLastMission[PURPLE_HEART] = true;
@@ -466,14 +454,8 @@ long LogisticsPilot::update( MechWarrior* pWarrior )
 		medals[DAVION_MEDAL] = true;
 	}
 
-	for (int i = 0; i < NUM_SPECIALTY_SKILLS; i++ )
-	{
-		if ( pWarrior->specialtySkills[i] )
-		{
-			specialtySkills[i] = true;
-		}
-
-	}
+	for ( int skill : outcome.specialtySkills )
+		specialtySkills[skill] = true;
 
 #endif
 	return 0;

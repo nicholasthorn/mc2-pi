@@ -8,15 +8,17 @@
 //===========================================================================//
 
 class FitIniFile;
-class MechWarrior;
 class ForceGroupIcon;
 /**************************************************************************************************
 CLASS DESCRIPTION
 LogisticsPilot:
 **************************************************************************************************/
+#include<vector>
 #include"estring.h"
 #include"elist.h"
 #include"warrior.h"
+
+namespace mc2 { struct PilotOutcome; }
 
 #define MAX_MISSIONS		50
 
@@ -98,7 +100,10 @@ class LogisticsPilot
 		long		save( FitIniFile& file, long count );
 		long		load( FitIniFile& file );
 
-		long		update( MechWarrior* pWarrior );
+		// after a mission that was won
+		long		update( const mc2::PilotOutcome& outcome, long missionJustPlayed );
+		// pictures of what it killed, for pilot review; while the mission is still loaded
+		void		showKills( const std::vector<long>& kills );
 
 		int			getSpecialtySkillCount() const;
 		int			getSpecialtySkills( const char** array, int& count );

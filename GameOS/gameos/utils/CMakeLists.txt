@@ -35,4 +35,8 @@ mc2_isolated_library(mc2_view_input
     vr_eye.cpp
     vr_eye.h
     vr_hud.h
-    vr_math.h)
+    vr_math.h
+    vr_pointer.cpp
+    vr_pointer.h
+    world_pick.cpp
+    world_pick.h)
