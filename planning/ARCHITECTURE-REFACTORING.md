@@ -585,6 +585,9 @@ state ownership and build enforcement separately. New file moves follow
   its lifetime. Start with tree visibility and extraction distance. Migrate
   one reader at a time from the globals populated by `loadGameSystem`.
   Verify new, restored and consecutive missions before removing each copy.
+  **2026-12-22:** `Mission::gameSystem` holds it. Tree visibility, extraction
+  distance and `ForestMoveCost` are read from it, and their globals are gone.
+  The other settings still go to globals too.
 - [ ] Separate immutable mission settings, mutable script overrides,
   campaign-owned roster and support entitlements, and per-frame input.
   Test that ending a mission clears transient picks and overrides while

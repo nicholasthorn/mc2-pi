@@ -33,8 +33,6 @@
 extern bool neverEndingStory;
 extern bool invulnerableON;
 extern bool GeneralAlarm;
-extern unsigned long MaxTreeLOSCellBlock;
-extern float MaxExtractUnitDistance;
 extern float scenarioTime;
 
 namespace mc2::statelog {
@@ -119,7 +117,7 @@ void missionState(std::string_view point, int chance)
 		("terminationResult", Mission::terminationResult)
 		("terminationCounterStarted", Mission::terminationCounterStarted)
 		("generalAlarm", GeneralAlarm)("nextWatchID", ObjectManager->nextWatchID)
-		("chance", chance)("treeBlocks", MaxTreeLOSCellBlock)("extractDistance", MaxExtractUnitDistance);
+		("chance", chance)("treeBlocks", mission->gameSystem.maxTreeLOSCellBlock)("extractDistance", mission->gameSystem.maxExtractUnitDistance);
 
 	const LogisticsData* campaign = LogisticsData::instance;
 	Line script(point, "script");

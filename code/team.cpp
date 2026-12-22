@@ -97,7 +97,6 @@ extern LineElement *debugLines[];
 
 extern float maxVisualRange;
 extern long	visualRangeTable[];
-extern unsigned long MaxTreeLOSCellBlock;
 
 //***************************************************************************
 // TEAM class
@@ -1126,7 +1125,7 @@ bool Team::lineOfSight (float startLocal, long mCellRow, long mCellCol, float en
 						isTree = true;
 					}
 
-					if (!isTree || (maxTrees >= MaxTreeLOSCellBlock))
+					if (!isTree || (maxTrees >= mission->gameSystem.maxTreeLOSCellBlock))
 					{
 #ifdef LAB_ONLY
 						x=GetCycles()-x;
