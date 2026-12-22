@@ -33,6 +33,7 @@
 
 #include<stuff/stuff.hpp>
 #include "math/mc2_math.h"
+#include "gos_presentation.h"
 
 struct gosVREyeView;
 namespace vr_eye { struct Basis; }
@@ -247,6 +248,7 @@ class Camera
 		float					gameClipX, gameClipY;	//VR: the game camera's cameraToClip scale on x and y (overlayToEye)
 		bool					vrFollowsHead;			//VR: the game camera looks where the head does (setVRHead)
 		bool					vrTable;				//VR: the camera the tabletop places over the table (GameCamera), not a model view
+		mc2::presentation::View	view;					//what this frame is drawn as, see drawnView
 		float					vrHead[4];				//VR: the head's orientation it follows, one game step's worth
 		glm::mat4	vrGameOrigin;			//VR: cameraOrigin before following the head, what the eyes and rays start from
 
@@ -341,6 +343,7 @@ class Camera
 			gameClipX = gameClipY = 1.0f;
 			vrFollowsHead = false;
 			vrTable = false;
+			view = gos_GetPresentation();
 			vrHead[0] = vrHead[1] = vrHead[2] = 0.0f;
 			vrHead[3] = 1.0f;
 	
@@ -1132,6 +1135,18 @@ class Camera
 
 //---------------------------------------------------------------------------
 extern CameraPtr eye;
+
+//---------------------------------------------------------------------------
+// How this frame is drawn: the terrain, the objects and what they hand to the
+// texture manager have to agree. The camera takes it from the session at the start
+// of its update and keeps it until the next, as a frame's geometry is made well
+// before it is drawn, and a script or a menu can put the battle on the table
+// in between. The interface's cameras draw with their own. What is not about
+// the picture asks gos_GetPresentation.
+inline mc2::presentation::View drawnView (void)
+{
+	return eye ? eye->view : gos_GetPresentation();
+}
 
 //---------------------------------------------------------------------------
 #endif

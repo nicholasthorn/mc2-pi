@@ -1257,6 +1257,9 @@ a phone with `MC2_AR_TABLE=1`:
 - [ ] Point at a unit you can see but which is behind where the game camera looks:
       it is not picked. One in front is.
 - [ ] Drag a selection box: it lies on the ground, over what it selects.
+- [ ] Change of view: "Tabletop view" off and on in the middle of a mission, and a
+      cut played from the tabletop (`INGAME-CUTSCENES.md`). When the picture comes
+      back nothing is missing, and the ground's edge belongs to the view shown.
 - [ ] B held with the left stick pans. The compass and tree edges look as before.
 - [ ] Frame time in the same scene (`scripts/android/run_bench.sh`), before and after.
 

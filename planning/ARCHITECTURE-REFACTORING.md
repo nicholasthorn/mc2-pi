@@ -281,6 +281,10 @@ from forced drawing paths. Several other values still follow the same
   reservation and submission use the same camera view, interface cameras
   use their own settings and late head poses still update. Test selection
   against the game camera when the drawn terrain window is wider.
+  The change of mode is done: switched between the ground being built and drawn,
+  no frame mixes two views (two did before). The rest is only read, not run:
+  interface cameras keep their own view, the eyes' poses are still taken as they
+  are drawn, and selection asks `Camera::seesForGame`. It needs a headset.
 - [ ] Record actual results against the phase 0 matrix, including HUD hit
   testing and tabletop layout after a mode change. Mark hardware still
   unavailable in [HARDWARE-TESTS.md](HARDWARE-TESTS.md).
@@ -305,9 +309,16 @@ decisions about scrolling and selection.
   works them out from the session each time, so nothing can be out of date.
   What the controls do is apart from the picture, in `gos_GetControls()`;
   `gos_IsVR` is gone.
-- [ ] Pass a consistent view description through camera, terrain, object
+- [x] Pass a consistent view description through camera, terrain, object
   drawing and texture submission. Preserve the distinction between what a
   headset can draw and what a player can select in [objmgr.cpp](../code/objmgr.cpp).
+  The camera takes the view at the start of its update and keeps it until the
+  next; everything that builds or draws the frame reads it there (`drawnView`,
+  [camera.h](../mclib/camera.h)). A frame's meshes are reserved while the
+  objects update and dropped if they are drawn with other flags, so the
+  answer must not change in between, as a script's cut could make it. The
+  eyes' poses and the camera's place over the table stay with the session:
+  they have to match what the headset gives at that moment.
 - [ ] Replace the shared `vrTableClearRadius` variable with an explicit
   measurement passed from UI layout to camera setup. Invalidate it on
   layout, resolution and mission changes.
@@ -322,6 +333,7 @@ Every use at `2f5569fd2`, by what it needs and the value it asks for now. "Force
 | `interfaceMipmaps`: every texture is minified, the interface's too | the samplers (`gameos_graphics.cpp`) | Yes |
 | `wholeWindow`, culling: the whole round window is drawn, whatever the game camera sees | `Camera::drawsAll`, and fog that works where a mission's is black (`Camera::renderWorld`; on the tabletop too, where nothing fades, as before); `Terrain::geometry`, `Terrain::isInWindow`, the quad list (`mapdata.cpp`); `updateDrawnAppearances` (`mission.cpp`); the block and vertex tests in `GameObjectManager::render` and `renderShadows` | Yes |
 | `edgeFade`: that window ends in fog, except on the tabletop | `Terrain::geometry`, the scene data in `txmmgr.cpp` | Yes |
+| `sky`: drawn, except on the tabletop | `GameCamera::render`, which asked for the tabletop itself | Yes, as flat |
 | `wholeWindow`, selection: more is drawn than the game camera sees, so a pick also asks `Camera::seesForGame` | the four searches in `objmgr.cpp` | Yes, it goes with the culling |
 | `trackedView`: the player looks from their own eyes | field of view and head (`gos_GetVRFieldOfView`, `gos_GetVRHead`); the sky's centre and no letterbox (`gamecam.cpp`); `isVR` for mission scripts (`ablmc2_roster.cpp`); the ground under a screen point and no search off the window (`camera.cpp`) | Yes today: it is how these are tested on a desktop |
 | `groundOverlays`: the drag box lies on the ground | `render`, `updateVRDragOutline`, `drawVRDragBox` (`missiongui.cpp`) | Yes today |
