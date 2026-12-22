@@ -600,6 +600,8 @@ void skipBlanks (void) {
 
 //***************************************************************************
 
+// code/mission_script_files.cpp finds the files a script includes without
+// compiling it: a change to these two directives belongs there too.
 void languageDirective (void) {
 
 	DumbGetCharOn = true;

@@ -3,10 +3,13 @@
 
 #include "doctest.h"
 
+#include "ablenv.h"
+#include "fuzz/fuzz_targets.h"
 #include "mission_script_files.h"
 #include "mod_scratch.h"
 #include "paths.h"
 
+#include <algorithm>
 #include <cstring>
 #include <string>
 #include <vector>
@@ -14,6 +17,8 @@
 using mod_scratch::Scratch;
 using mod_scratch::write;
 using Names = std::vector<std::string>;
+
+extern ModuleEntryPtr ModuleRegistry;
 
 namespace
 {
@@ -57,6 +62,49 @@ TEST_CASE("the script, then what it includes, each once")
 	CHECK(mc2::missionScriptFiles(kFolder + "map.fit") ==
 	      Names{ kFolder + "multiplayer.abl", kFolder + "misconst.abi", kFolder + "sound.abi",
 	             "data/other.abi", kFolder + "deep.abi" });
+}
+
+// what the compiler opens is what must match: the scan is a second reader of
+// the same directives (languageDirective in ablscan.cpp)
+TEST_CASE("the files are the ones the ABL compiler opens")
+{
+	const Scratch scratch(kFolder, {});
+	const MissionFolder folder;
+	write(kFolder + "map.fit", mission("main"));
+	write(kFolder + "main.abl",
+	      "module Main : integer;\n"
+	      "\tconst\n"
+	      "\t\t#include_ \"numbers.abi\"\n"
+	      "//\t\t#include_ \"gone.abi\"\n"
+	      "\t\t#INCLUDE_ \"More.abi\"\n"
+	      "\t\t#include \"missionscript/whole.abi\"\n"
+	      "\tcode\n"
+	      "\t\treturn(ONE);\n"
+	      "endmodule.\n");
+	write(kFolder + "numbers.abi", "\t\tONE = 1;\n\t\t#include_ \"deep.abi\"\n");
+	write(kFolder + "deep.abi", "\t\tTWO = 2;\n");
+	write(kFolder + "more.abi", "\t\tTHREE = 3;\n");
+	write(kFolder + "whole.abi", "\t\tFOUR = 4;\n");
+
+	Names scanned = mc2::missionScriptFiles(kFolder + "map.fit");
+	Names compiled;
+	const long handle = ablTestCompileFile(scanned.at(0).c_str());
+	REQUIRE(handle >= 0);
+	for (long i = 0; i < ModuleRegistry[handle].numSourceFiles; i++)
+		compiled.emplace_back(ModuleRegistry[handle].sourceFiles[i]);
+	ablTestClose();
+	CHECK(compiled.size() == 5);
+	std::sort(scanned.begin(), scanned.end());
+	std::sort(compiled.begin(), compiled.end());
+	CHECK(scanned == compiled);
+}
+
+TEST_CASE("a name with its folder or extension already on it gets neither twice")
+{
+	const MissionFolder folder;
+	CHECK(mc2::missionScriptPath("Main") == kFolder + "main.abl");
+	CHECK(mc2::missionScriptPath("main.abl") == kFolder + "main.abl");
+	CHECK(mc2::missionScriptPath("missionscript/main") == kFolder + "main.abl");
 }
 
 TEST_CASE("a missing script is still on the list, a missing mission has none")

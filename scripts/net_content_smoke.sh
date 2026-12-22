@@ -71,7 +71,6 @@ def stock(archive, wanted):
     path = os.path.join(game, archive)
     with open(path, "rb") as f:
         for name, offset, size, packed in fst_files(path):
-            name = name.lower().replace("\\", "/")
             if wanted(name):
                 return name, fst_data(f, offset, size, packed)
     raise SystemExit(f"nothing suitable in {archive}")
@@ -109,15 +108,15 @@ unset MC2_LOG WAYLAND_DISPLAY MC2_ACTIVE_MOD MC2_MOD_DEPS
 
 WHY_LOBBY="has no copy of $MISSION, or another version of it or its script"
 WHY_DIRECT="another mission, or other game data"
-BAD='OpenGL Error|: ERROR: |STOP: |FATAL|runtime error: |ERROR: AddressSanitizer'
+BAD='OpenGL Error|: ERROR: |STOP: |FATAL|runtime error: |ERROR: AddressSanitizer|ERROR: LeakSanitizer'
 
-# side <log name> <mod or ""> <mc2 arguments...>: one player, in a process group of its own
+# side <log name> <mod, or -> <mc2 arguments...>: one player, in a process group of its own
 side() {
     local name="$1" mod="$2"
     shift 2
     mkdir -p "$CONFIG/$name"
     export XDG_CONFIG_HOME="$CONFIG/$name"
-    if [ -n "$mod" ]; then export MC2_ACTIVE_MOD="$mod"; fi
+    if [ "$mod" != - ]; then export MC2_ACTIVE_MOD="$mod"; fi
     cd "$GAME_DIR" || exit 2
     exec setsid -w xvfb-run -a -s "-screen 0 800x600x24" timeout -k 5 "$TIMEOUT" ./mc2 "$@" -autoexit 200 > "$LOG_DIR/$name.log" 2>&1
 }
@@ -128,7 +127,7 @@ stop_side() {
     for child in $(pgrep -P "$1"); do kill -TERM -- "-$child" 2>/dev/null; done
 }
 
-# play <case> <client's mod> <in|out> <direct|lobby|screens> <port>
+# play <case> <client's mod, or -> <in|out> <direct|lobby|screens> <port>
 play() {
     local name="$1" mod="$2" expect="$3" way="$4" port="$5" why="$WHY_LOBBY" host client host_rc=0 client_rc=0 start reasons=()
     local host_args=(-mission "$MISSION" -nethost 2 -netlisten "$port") client_args=(-netjoin "127.0.0.1:$port")
@@ -143,7 +142,7 @@ play() {
     local hostlog="$LOG_DIR/$name-host.log" clientlog="$LOG_DIR/$name-client.log"
     : > "$clientlog"
     start=$(date +%s)
-    side "$name-host" "" "${host_args[@]}" & host=$!
+    side "$name-host" - "${host_args[@]}" & host=$!
     side "$name-client" "$mod" "${client_args[@]}" & client=$!
     if [ "$expect" = out ]; then
         # the refusal is the result: the host would wait on for a player it can take
@@ -173,27 +172,30 @@ play() {
     return 1
 }
 
+# case, client's mod (-: none), outcome, way in. The long ones, which play on, are side by side.
 CASES=(
-    "same '' in lobby"
-    "script netcheck-script out lobby"
-    "include netcheck-include out lobby"
+    "same - in lobby"
     "brain netcheck-brain in lobby"
     "art netcheck-art in lobby"
-    "direct-same '' in direct"
+    "direct-same - in direct"
+    "script netcheck-script out lobby"
+    "include netcheck-include out lobby"
     "direct-script netcheck-script out direct"
 )
 failed=0
 pids=()
+wait_all() {
+    local pid
+    for pid in "${pids[@]}"; do wait "$pid" || failed=$((failed + 1)); done
+    pids=()
+}
 for i in "${!CASES[@]}"; do
-    eval "set -- ${CASES[$i]}"
-    play "$@" $((PORT + i)) &
+    read -r -a words <<<"${CASES[$i]}"
+    play "${words[@]}" $((PORT + i)) &
     pids+=($!)
-    if [ ${#pids[@]} -ge "$JOBS" ]; then
-        for pid in "${pids[@]}"; do wait "$pid" || failed=$((failed + 1)); done
-        pids=()
-    fi
+    [ ${#pids[@]} -lt "$JOBS" ] || wait_all
 done
-for pid in "${pids[@]}"; do wait "$pid" || failed=$((failed + 1)); done
+wait_all
 if [ "$SCREENS" = yes ]; then
     play map-change netcheck-script out screens 0 || failed=$((failed + 1))
 fi

@@ -2,12 +2,13 @@
 
 #include "mission_script_files.h"
 
+#include "cident.h"
 #include "file.h"
 #include "inifile.h"
 #include "paths.h"
+#include "utils/mod_layers.h"
 
 #include <algorithm>
-#include <cctype>
 #include <cstddef>
 
 namespace mc2
@@ -30,14 +31,6 @@ std::string textOf(const std::string& path)
 	return text;
 }
 
-std::string lower(std::string_view text)
-{
-	std::string out(text);
-	for (char& c : out)
-		c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-	return out;
-}
-
 // The file a line includes, as the ABL compiler opens it (languageDirective in
 // ablscan.cpp): #include_ "x" from the script's folder, #include "x" as written.
 std::string includedBy(std::string_view line, std::string_view folder)
@@ -53,13 +46,20 @@ std::string includedBy(std::string_view line, std::string_view folder)
 	const std::string_view name = line.substr(open + 1, line.find('"', open + 1) - open - 1);
 	if (name.empty())
 		return {};
-	const std::string directive = lower(line.substr(0, open));
+	const std::string directive = mod_layers::lower(std::string(line.substr(0, open)));
 	if (directive == "include_ ")
 		return std::string(folder).append(name);
 	return (directive == "include ") ? std::string(name) : std::string();
 }
 
 } // namespace
+
+std::string missionScriptPath(const char* scriptName)
+{
+	FullPathFileName path;
+	path.init(missionPath, scriptName, ".abl");
+	return static_cast<const char*>(path);
+}
 
 std::vector<std::string> missionScriptFiles(std::string_view missionFitPath)
 {
@@ -69,10 +69,12 @@ std::vector<std::string> missionScriptFiles(std::string_view missionFitPath)
 		return files;
 	char script[80] = {};
 	if ((mission.seekBlock("Script") == NO_ERR) && (mission.readIdString("ScenarioScript", script, sizeof(script) - 1) == NO_ERR) && script[0])
-		files.push_back(std::string(missionPath) + script + ".abl");
+		files.push_back(missionScriptPath(script));
 	mission.close();
+	if (files.empty())
+		return files;
 
-	const std::string folder = files.empty() ? std::string() : files[0].substr(0, files[0].rfind(PATH_SEPARATOR_AS_CHAR) + 1);
+	const std::string folder = files[0].substr(0, files[0].rfind(PATH_SEPARATOR_AS_CHAR) + 1);
 	for (std::size_t i = 0; i < files.size(); i++) {
 		const std::string text = textOf(files[i]);
 		for (std::size_t start = 0; start < text.size() && files.size() < kMostFiles;) {

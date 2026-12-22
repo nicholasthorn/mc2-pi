@@ -14,6 +14,10 @@
 namespace mc2
 {
 
+// The file of the script a mission names, for its loaders too: with the folder
+// and the extension once, even if the name has them.
+std::string missionScriptPath(const char* scriptName);
+
 // The script the mission at this path (its .fit) names, then the files it
 // includes, each once, in the order they are met. The paths are as the ABL
 // compiler opens them. A file on the list need not exist. Empty when the

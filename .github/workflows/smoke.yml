@@ -354,8 +354,11 @@ jobs:
           scripts/net_smoke.sh --game-dir gamedata --screens --host-quits --log-dir smoke-logs/net-host-quits
           # quickstart off: each player buys a mech, gives it a pilot and launches from the pilot screen
           scripts/net_smoke.sh --game-dir gamedata --mechs --log-dir smoke-logs/net-mechs
-          # who is refused: a player with another mission script is, one with other art or brains is not
-          scripts/net_content_smoke.sh --game-dir gamedata --log-dir smoke-logs/net-content
+      - name: Multiplayer, who is let in
+        # A player with another mission script is refused, one with other art or brains is
+        # not. No renderer or platform in it, so one job is enough.
+        if: matrix.part == 'net'
+        run: scripts/net_content_smoke.sh --game-dir gamedata --log-dir smoke-logs/net-content
       - name: Multiplayer, the game modes
         # Each of the stock maps' modes, on a map of that mode. Where an HQ decides it,
         # the host's team takes one partway in, so it must win.

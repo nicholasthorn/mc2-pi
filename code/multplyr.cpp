@@ -479,6 +479,13 @@ static uint32_t netHashFile (uint32_t hash, const char* path, unsigned long& tot
 	return((size > 0) ? netwire::hashBytes(hash, bytes.data(), size) : hash);
 }
 
+static uint32_t netHashFiles (uint32_t hash, const std::vector<std::string>& files, unsigned long& total) {
+
+	for (const std::string& file : files)
+		hash = netHashFile(hash, file.c_str(), total);
+	return(hash);
+}
+
 // What the mech bay buys from (logistics_files.h): the components, each pilot, and each mech's
 // sheet. A game without quickstart makes everyone's units from these (MultiPlayer::addNetForces).
 static uint32_t netHashLogisticsFiles (uint32_t hash, unsigned long& total) {
@@ -487,9 +494,7 @@ static uint32_t netHashLogisticsFiles (uint32_t hash, unsigned long& total) {
 	MasterComponent::tableFileName(components, sizeof(components));
 	LogisticsData::pilotListFileName(pilots, sizeof(pilots));
 	LogisticsData::inventoryFileName(inventory, sizeof(inventory));
-	for (const std::string& file : mc2::logisticsFiles(components, pilots, inventory))
-		hash = netHashFile(hash, file.c_str(), total);
-	return(hash);
+	return(netHashFiles(hash, mc2::logisticsFiles(components, pilots, inventory), total));
 }
 
 // A mission's settings, its terrain and objects, and the script every machine runs.
@@ -498,8 +503,7 @@ static uint32_t netHashMission (uint32_t hash, const char* mission, unsigned lon
 	FullPathFileName path;
 	path.init(missionPath, mission, ".fit");
 	hash = netHashFile(hash, path, total);
-	for (const std::string& script : mc2::missionScriptFiles((const char*)path))
-		hash = netHashFile(hash, script.c_str(), total);
+	hash = netHashFiles(hash, mc2::missionScriptFiles((const char*)path), total);
 	path.init(missionPath, mission, ".pak");
 	return(netHashFile(hash, path, total));
 }
