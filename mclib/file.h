@@ -69,7 +69,7 @@ enum FileClass
 long fileExists(const char *fName, long destination_mask = FILE_ON_DISK|FILE_ON_FST);
 // Where File::open would read it from, higher for what hides the rest: 0
 // nowhere, 1 an archive, 2 the game folder, 3 and up a mod's folder.
-#define FILE_RANK_GAME_FOLDER	2
+inline constexpr long FILE_RANK_GAME_FOLDER = 2;
 long fileRank(std::string_view fName);
 // The path on disk of the loose file File::open would read, for what opens
 // files itself (the film decoder); empty when there is none.

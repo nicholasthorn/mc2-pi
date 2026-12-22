@@ -58,6 +58,7 @@
 
 #include "platform_str.h"
 #include<utils/str_bounded.h>
+#include<filesystem>
 
 //-----------------
 // Static Variables
@@ -121,8 +122,8 @@ long fileRank (std::string_view fName)
 std::string loosePath (std::string_view fName)
 {
 	std::string path = gos_ResolveReadPath(foldedName(fName).c_str());
-	struct _stat st;
-	if ((_stat(path.c_str(),&st) == -1) || ((st.st_mode & S_IFMT) != S_IFREG))
+	std::error_code ec;
+	if (!std::filesystem::is_regular_file(path,ec))
 		path.clear();
 	return path;
 }
