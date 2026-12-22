@@ -1,6 +1,10 @@
 #ifndef GOS_INPUT_H
 #define GOS_INPUT_H
 
+#include "utils/pointer_latch.h"
+
+union SDL_Event;
+
 namespace input {
 
 enum KeyState {
@@ -24,6 +28,8 @@ struct MouseInfo {
     float wheel_vert_;
     float wheel_hor_;
     KeyState button_state_[NUM_BUTTONS];
+    // the virtual pointer's: what it was over in the world, at x_, y_
+    PointerWorldPoint world_;
 };
 
 struct KeyboardInfo {
@@ -53,11 +59,14 @@ void updateKeyboardState();
 // drawable pixels with the buttons held (bit 0 left, 1 middle, 2 right, as
 // gos_GetMouseInfo reports them), and keys held by SDL scancode.
 // updateMouseState and updateKeyboardState put them over SDL's own state.
-// A press that starts and ends between two samples still counts once.
-void setVirtualPointer(float x, float y, uint32_t buttons);
+// A press that starts and ends between two samples still counts once, where it
+// was made. world: what the pointer is over there, when that is the battle.
+void setVirtualPointer(float x, float y, uint32_t buttons, const PointerWorldPoint& world = PointerWorldPoint());
 // moves an active pointer (the game placing the cursor), buttons as they are;
 // false when there is none, and SDL's mouse is the cursor
-bool moveVirtualPointer(float x, float y);
+bool moveVirtualPointer(float x, float y, const PointerWorldPoint& world = PointerWorldPoint());
+// drops the pointer's clicks the game has not sampled yet: their mission is over
+void discardPendingClicks();
 // the pointer is off the interface: the cursor stays, the buttons go up
 void clearVirtualPointer();
 void setVirtualKey(int scancode, bool down);

@@ -1,5 +1,7 @@
 #pragma once
 
+#include "utils/pointer_latch.h"
+
 // OpenXR presentation (VR plan, Phase 2). Built with MC2_OPENXR (the Meta
 // Quest build); elsewhere these are no-ops and the window is swapped as
 // before.
@@ -97,7 +99,9 @@ bool pointerActive();
 // World picking (gos_GetVRPointerRay, gos_SetVRWorldPointer): the pointing
 // hand's aim pose when the pointer is on the world, and the game's answer.
 bool pointerRay(float position[3], float orientation[4]);
-void setWorldPointer(bool valid, float x, float y, float metres);
+void setWorldPointer(bool valid, float x, float y, float metres, const PointerWorldPoint& point);
+// The mission is over (gos_VRMissionOver): a click under way goes with it.
+void missionOver();
 // A game step of a mission taking orders (gos_VRMissionTakesOrders).
 void missionTakesOrders();
 // A trigger on the pointing hand is being pulled, or a button of the virtual
@@ -127,7 +131,8 @@ inline void pollInput() {}
 inline bool pointerActive() { return false; }
 inline void missionTakesOrders() {}
 inline bool pointerRay(float*, float*) { return false; }
-inline void setWorldPointer(bool, float, float, float) {}
+inline void setWorldPointer(bool, float, float, float, const PointerWorldPoint&) {}
+inline void missionOver() {}
 inline bool pointerPulled() { return false; }
 inline void shutdown() {}
 #endif

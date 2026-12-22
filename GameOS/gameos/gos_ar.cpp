@@ -74,6 +74,7 @@ struct State {
     // finger's screen pixel
     bool haveMouse = false;
     float mouseX = 0.0f, mouseY = 0.0f;
+    PointerWorldPoint mouseWorld;
 };
 State g;
 
@@ -543,8 +544,7 @@ bool touchPoint(float& x, float& y)
 
 bool pointerRay(float position[3], float orientation[4])
 {
-    // every frame, answered or not: an order goes to the point the last pick
-    // met (vrWorldPickPoint), which a skipped pick would forget
+    // every frame, answered or not: the phone moves under a still finger
     if(!g.running || !g.tracking || !g.haveFinger || Environment.drawableWidth <= 0 || Environment.drawableHeight <= 0)
         return false;
     // the camera image fills the window, as the projection does
@@ -555,7 +555,7 @@ bool pointerRay(float position[3], float orientation[4])
     return true;
 }
 
-void setWorldPointer(bool valid, float x, float y)
+void setWorldPointer(bool valid, float x, float y, const PointerWorldPoint& point)
 {
     // the answer to pointerRay, in the same pick: the mouse goes to the
     // battle's point on the game's screen, or stays under the finger on the
@@ -565,6 +565,7 @@ void setWorldPointer(bool valid, float x, float y)
     g.answered = true;
     g.mouseX = g.fingerX;
     g.mouseY = g.fingerY;
+    g.mouseWorld = point;
     if(valid) {
         int vp[4];
         gos_GetWindowViewport(vp);
@@ -573,6 +574,11 @@ void setWorldPointer(bool valid, float x, float y)
         g.mouseY = (float)top + y * (float)vp[3];
     }
     g.haveMouse = true;
+}
+
+PointerWorldPoint worldPoint()
+{
+    return g.haveMouse ? g.mouseWorld : PointerWorldPoint();
 }
 
 void pause()
