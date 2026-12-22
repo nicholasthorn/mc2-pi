@@ -994,9 +994,7 @@ SensorSystemPtr TeamSensorSystem::findBestSpotter (MoverPtr contact, long* statu
 
 	ContactInfoPtr contactInfo = contact->getContactInfo();
 	if (!contactInfo) {
-		char s[256];
-		sprintf(s, "TeamSensorSystem.findBestSpotter: NULL contactInfo for objClass %d partID %ld team %ld", contact->getObjectClass(), contact->getPartId(), contact->getTeamId());
-		STOP(("%s", s));
+		STOP(("TeamSensorSystem.findBestSpotter: NULL contactInfo for objClass %d partID %ld team %ld", contact->getObjectClass(), contact->getPartId(), contact->getTeamId()));
 		if (status)	// STOP returns under MC2_STOP_EXITS=0
 			*status = CONTACT_NONE;
 		return(NULL);
