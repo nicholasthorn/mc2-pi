@@ -116,6 +116,26 @@ class NativeSource(unittest.TestCase):
             self.assertEqual(done.returncode, 2)
             self.assertIn("is for " + str(self.repo), done.stderr)
 
+    def test_a_build_directory_configured_by_hand_is_left_alone(self):
+        # beside a folder that only happens to be called src
+        self.src.mkdir()
+        (self.src / "mine").write_text("mine")
+        build = self.tree / "gl"
+        build.mkdir()
+        cache = build / "CMakeCache.txt"
+        args = ["bash", str(SCRIPT), str(self.repo), "--build-dir", str(build)]
+        env = {**self.env, "MC2_NATIVE_SOURCE": "1"}
+        cache.write_text("CMAKE_HOME_DIRECTORY:INTERNAL=%s\n" % self.repo)
+        done = subprocess.run(args, env=env, capture_output=True, text=True)
+        self.assertEqual((done.returncode, done.stdout.strip()), (0, str(self.repo)))
+        self.assertEqual((self.src / "mine").read_text(), "mine")
+        # and one whose source is that src is brought up to date
+        shutil.rmtree(self.src)
+        cache.write_text("CMAKE_HOME_DIRECTORY:INTERNAL=%s\n" % self.src)
+        done = subprocess.run(args, env=env, capture_output=True, text=True)
+        self.assertEqual((done.returncode, done.stdout.strip()), (0, str(self.src)), done.stderr)
+        self.assertIn("a.cpp", self.files())
+
     def test_a_folder_it_did_not_make_is_refused(self):
         self.src.mkdir()
         (self.src / "mine").write_text("mine")

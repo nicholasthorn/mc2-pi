@@ -6,7 +6,8 @@
 #
 # Use this, not "cmake --build": for a checkout on a Windows disk the build reads
 # a copy on Linux's disk (scripts/native_source.sh), and this brings the copy up
-# to date first. "cmake --build" alone would build the source of the last time.
+# to date first. "cmake --build" alone would build the source of the last time,
+# so for a copy it fails (mc2_source_is_current in CMakeLists.txt).
 #
 # It is also polite. A session is one of several on the machine, and with no
 # limit ninja runs as many jobs as there are processors plus two, and so does
@@ -29,12 +30,13 @@ SRC_DIR="$(cd "$(dirname "$0")/.." && pwd -P)"
 case "${1:-}" in
     --build-dir) DIR="$(cd "${2:-}" 2>/dev/null && pwd -P)" || { echo "build: no such directory: ${2:-}" >&2; exit 2; }
                  shift 2 ;;
-    -h|--help)   sed -n '2,25p' "$0"; exit 0 ;;
+    -h|--help)   sed -n '2,26p' "$0"; exit 0 ;;
     *)           echo "build: the first argument is --build-dir DIR" >&2; exit 2 ;;
 esac
-if [ -z "${MC2_SOURCE_READY:-}" ] && [ -e "$DIR/../src" ]; then
-    bash "$SRC_DIR/scripts/native_source.sh" "$SRC_DIR" "$DIR/.." >/dev/null || exit 2
+if [ -z "${MC2_SOURCE_READY:-}" ]; then
+    bash "$SRC_DIR/scripts/native_source.sh" "$SRC_DIR" --build-dir "$DIR" >/dev/null || exit 2
 fi
+export MC2_SOURCE_READY=1    # the build looks for it
 
 NPROC=$(nproc 2>/dev/null || echo 4)
 if [ -z "${CMAKE_BUILD_PARALLEL_LEVEL:-}" ]; then

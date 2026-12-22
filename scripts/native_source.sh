@@ -2,6 +2,10 @@
 # Gives a Linux / WSL build a source folder on Linux's own disk.
 #
 # usage: scripts/native_source.sh CHECKOUT TREE
+#        scripts/native_source.sh CHECKOUT --build-dir DIR
+#
+# The second form is for a build directory that may not be in such a tree: it
+# does nothing for one configured by hand, and prints CHECKOUT.
 #
 # TREE is a build tree of scripts/configure_build.sh (ROOT/NAME). It makes
 # TREE/src up to date with CHECKOUT and prints the folder that the checks should
@@ -33,8 +37,27 @@ set -o pipefail
 
 die() { echo "native_source: $*" >&2; exit 2; }
 
-[ $# -eq 2 ] || die "usage: native_source.sh CHECKOUT TREE"
-CHECKOUT="$(cd "$1" 2>/dev/null && pwd -P)" || die "no such checkout: $1"
+on_windows_disk() {
+    case "$(stat -f -c %T "$1" 2>/dev/null)" in
+        v9fs|9p|drvfs|virtiofs) return 0 ;;
+    esac
+    return 1
+}
+
+CHECKOUT="$(cd "${1:-}" 2>/dev/null && pwd -P)" || die "no such checkout: ${1:-}"
+if [ $# -eq 3 ] && [ "$2" = --build-dir ]; then
+    dir="$(cd "$3" 2>/dev/null && pwd -P)" || die "no such build directory: $3"
+    tree="$(dirname "$dir")"
+    # what the build itself reads, not whether some folder called src is there
+    if ! grep -qxF "CMAKE_HOME_DIRECTORY:INTERNAL=$tree/src" "$dir/CMakeCache.txt" 2>/dev/null; then
+        on_windows_disk "$CHECKOUT" && ! on_windows_disk "$dir" &&
+            echo "warn  $dir reads its source from a Windows disk, which is very slow: use scripts/configure_build.sh" >&2
+        echo "$CHECKOUT"
+        exit 0
+    fi
+    set -- "$1" "$tree"
+fi
+[ $# -eq 2 ] || die "usage: native_source.sh CHECKOUT TREE, or CHECKOUT --build-dir DIR"
 TREE="$(cd "$2" 2>/dev/null && pwd -P)" || die "no such build tree: $2"
 FROM="$TREE/.src-from"      # which checkout a copy is of
 
@@ -52,10 +75,7 @@ fi
 
 copy="${MC2_NATIVE_SOURCE:-}"
 if [ -z "$copy" ]; then
-    case "$(stat -f -c %T "$CHECKOUT")" in
-        v9fs|9p|drvfs|virtiofs) copy=1 ;;
-        *)                      copy=0 ;;
-    esac
+    if on_windows_disk "$CHECKOUT"; then copy=1; else copy=0; fi
 fi
 
 if [ "$copy" = 0 ]; then
@@ -97,7 +117,8 @@ id="$(GIT_INDEX_FILE="$snapshot" $GIT write-tree | tr -d '\r')" || die "git coul
 rm -rf "$new" && mkdir "$new" || exit 2
 $GIT archive --format=tar "$id" -- . ':(exclude,glob)**/*.zip' | tar -x -C "$new" \
     || die "could not copy $CHECKOUT"
-# the copy has no .git to ask: GameOS/gameos/CMakeLists.txt reads this instead
+# the copy has no .git to ask: GameOS/gameos/CMakeLists.txt reads this instead,
+# and it tells the top-level CMakeLists.txt that the source is a copy
 $GIT describe --tags --always --dirty 2>/dev/null | tr -d '\r' > "$new/.mc2-version"
 
 if [ -L "$TREE/src" ]; then rm "$TREE/src" || exit 2; fi

@@ -87,12 +87,8 @@ fi
 # brings up to date (scripts/native_source.sh). Git runs here, in the checkout.
 WORK="$SRC_DIR"
 for d in "${BUILD_DIRS[@]}"; do
-    if [ -e "$d/../src" ]; then
-        w=$(bash scripts/native_source.sh "$SRC_DIR" "$d/..") || exit 2
-        [ "$d" = "${BUILD_DIRS[0]}" ] && WORK="$w"
-    elif [ "$(stat -f -c %T "$SRC_DIR" 2>/dev/null)" = v9fs ]; then
-        echo "warn  $d reads its source from a Windows disk, which is very slow: use scripts/configure_build.sh"
-    fi
+    w=$(bash scripts/native_source.sh "$SRC_DIR" --build-dir "$d") || exit 2
+    [ "$d" = "${BUILD_DIRS[0]}" ] && WORK="$w"
 done
 in_work() { ( cd "$WORK" && "$@" ); }
 

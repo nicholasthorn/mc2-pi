@@ -28,7 +28,8 @@ recompiles only what differs from that worktree's last branch.
   the worktree on WSL's disk, `~/mc2-build/<name>/src`, bring it up to date in
   a second or two each time, and build that (`scripts/native_source.sh`). Edit
   only the worktree, as before: edits in the copy are undone. `cmake --build`
-  alone skips the update and builds old source without saying so.
+  alone would build old source, so it fails there. So does the `check.sh` of a
+  branch from before this: merge `pi-port` into that branch.
 - **Keep other heavy file work off `/mnt/c` too:** game directories, logs,
   sanitizer and scratch builds, and searches run inside WSL. A build directory
   configured by hand from `/mnt/c` is the slow case; `check.sh` warns about it.

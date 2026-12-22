@@ -496,3 +496,18 @@ if(MC2_BUILD_TESTS)
     enable_testing()
     add_subdirectory("./tests/unit" "./out/tests/unit")
 endif()
+
+# A copy made by scripts/native_source.sh is only as new as its last update.
+# scripts/build.sh updates it and says so; anything else (cmake --build by hand,
+# or the check.sh of a branch from before the copy) would build old source and
+# report it as fine, so it fails here instead.
+if(EXISTS "${CMAKE_SOURCE_DIR}/.mc2-version")
+    add_custom_target(mc2_source_is_current ALL
+        COMMAND sh -c "test -n \"$MC2_SOURCE_READY\" || { echo 'This build reads a copy of the source that was not updated: use scripts/build.sh or scripts/check.sh. If this branch does not have build.sh, merge pi-port into it.' >&2; exit 1; }"
+        VERBATIM)
+    foreach(_target mc2 mc2_tests)
+        if(TARGET ${_target})
+            add_dependencies(${_target} mc2_source_is_current)
+        endif()
+    endforeach()
+endif()
