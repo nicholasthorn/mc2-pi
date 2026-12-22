@@ -250,6 +250,7 @@ void LogisticsPilot::clearIcons()
 void LogisticsPilot::showKills( const std::vector<long>& kills )
 {
 #ifndef VIEWER
+	clearIcons();	// a pilot with two units shows the last one's
 	for ( long killed : kills )
 	{
 		GameObject* pDead = ObjectManager->getByWatchID( killed );
