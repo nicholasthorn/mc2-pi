@@ -233,7 +233,7 @@ float tableShape(const TableClear& clear, int width, int height)
     if(clear.radius <= 0.0f || !clear.measuredOn(width, height))
         return shape;
     const float clearShape = 2.0f * clear.radius / (float)width;
-    return std::min(shape, std::max(clearShape, 0.4f * shape));
+    return std::clamp(clearShape, 0.4f * shape, shape);
 }
 
 bool groundForScreen(GroundOnScreen onScreen, void* context, float targetX, float targetY,
