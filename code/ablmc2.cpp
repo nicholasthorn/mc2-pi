@@ -168,7 +168,7 @@ long ablFileOpenCB (void** file, const char* fName) {
 
 	//Filenames MUST be all lowercase or Hash won't find 'em!
     char* tmpstr = strdup(fName);
-	CharLower(tmpstr);
+	CharLower(foldedPart(tmpstr));
 	const std::string ruled = ruledBrainFile(tmpstr);
 	if (((FilePtr)*file)->open(ruled.empty() ? tmpstr : ruled.c_str()) != NO_ERR)
 		STOP((" unable to open ABL File %s",fName));

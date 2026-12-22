@@ -801,7 +801,8 @@ void LogisticsSaveDialog::update()
 			}
 			else
 			{
-				name.init( savePath, selectedName, ".fit" );
+				const bool do_not_make_lower = true;
+				name.init( savePath, selectedName, ".fit", do_not_make_lower );
 			}
 				// delete the file
 				DeleteFile( name );
@@ -908,10 +909,11 @@ void LogisticsSaveDialog::updateMissionInfo()
 
 
 	FullPathFileName fileName;
-	fileName.init( savePath, selectedName, ".fit" );
+	const bool do_not_make_lower = true;
+	fileName.init( savePath, selectedName, ".fit", do_not_make_lower );
 
 	FitIniFile file;
-	if ( NO_ERR == file.open( fileName ) )
+	if ( NO_ERR == file.open( fileName, READ, 50, do_not_make_lower ) )
 	{
 		char tmp[256];
 		char tmp2[256];
@@ -1148,15 +1150,25 @@ int	LogisticsSaveDialog::handleMessage( unsigned long what, unsigned long who )
 		{
 			EString tmpName;
 			edits[0].getEntry(tmpName);
+			// "Save 1" and "save 1" can be two files: the one spelled as in the
+			// box, or else the first that differs only in case (Compare ignores
+			// case even when asked not to)
+			int found = -1;
 			for ( int i = 0; i < gameListBox.GetItemCount(); i++ )
 			{
 				const char* pFileName = ((aLocalizedListItem*)gameListBox.GetItem(i))->getHiddenText();
-				if ( tmpName.Compare( pFileName, 0  ) == 0 )
-				{
-					selectedName = pFileName;
+				if ( tmpName.Compare( pFileName, false ) != 0 )
+					continue;
+				const bool exact = strcmp( pFileName, tmpName.Data() ) == 0;
+				if ( exact || found < 0 )
+					found = i;
+				if ( exact )
 					break;
-				}
 			}
+			if ( found >= 0 )
+				selectedName = ((aLocalizedListItem*)gameListBox.GetItem(found))->getHiddenText();
+			else if ( !bCampaign )
+				return 0;	// not the save picked before: the prompt would name another
 			char str[256];
 			cLoadString( IDS_DIALOG_DELETE_PROMPT, str, 255 );
 			char promptString[256];
