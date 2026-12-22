@@ -20,14 +20,23 @@ recompiles only what differs from that worktree's last branch.
   `scripts/configure_build.sh --name wt<N>a` (and again with `--gles`). The
   script prints the build directory, and sets it up to share compiled objects
   (ccache), the SDL3 build and the source archives with every other worktree,
-  so even a new pair's first build is mostly cache hits. A build directory
-  configured by hand (`~/build-wt<N>a-gl`) still works; it just shares nothing.
+  so even a new pair's first build is mostly cache hits.
+- **In WSL, build with `scripts/build.sh`, never `cmake --build`.** Slow builds
+  here were not short of processors: they were waiting for files. WSL reads a
+  Windows disk (`/mnt/c`) about 50 times slower than its own, and more jobs do
+  not help. So `configure_build.sh`, `build.sh` and `check.sh` keep a copy of
+  the worktree on WSL's disk, `~/mc2-build/<name>/src`, bring it up to date in
+  a second or two each time, and build that (`scripts/native_source.sh`). Edit
+  only the worktree, as before: edits in the copy are undone. `cmake --build`
+  alone would build old source, so it fails there. So does the `check.sh` of a
+  branch from before this: merge `pi-port` into that branch.
+- **Keep other heavy file work off `/mnt/c` too:** game directories, logs,
+  sanitizer and scratch builds, and searches run inside WSL. A build directory
+  configured by hand from `/mnt/c` is the slow case; `check.sh` warns about it.
 - **Build narrow.** WSL's processors and 8 GB are shared by every session.
-  `scripts/check.sh` limits itself (half the processors, and it waits while
-  the machine is loaded). When you run `cmake --build` yourself, always pass
-  `-j`, no more than half the processors: without it ninja starts 18 jobs on
-  this machine and each network library's build 18 more, which stalls every
-  other session.
+  `scripts/build.sh` and `scripts/check.sh` limit themselves (half the
+  processors, and they wait while the machine is loaded); set
+  `CMAKE_BUILD_PARALLEL_LEVEL=4` when several sessions are building.
 - **Claim a pair when the session starts.** `git worktree list` shows which
   worktrees are locked. Take the lowest `N` whose two worktrees are both
   unlocked, and lock them with the session's name:

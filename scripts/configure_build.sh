@@ -19,8 +19,10 @@
 #                 --dir san -- -DMC2_SANITIZE=address,undefined
 #   --root DIR    where builds live; default $MC2_BUILD_ROOT, else ~/mc2-build
 #
-# The layout is ROOT/NAME/src (a link to this checkout) and ROOT/NAME/SUBDIR
-# (the build directory, printed at the end; pass it to check.sh --build-dir).
+# The layout is ROOT/NAME/src (a link to this checkout, or for one on a Windows
+# disk a copy: scripts/native_source.sh) and ROOT/NAME/SUBDIR
+# (the build directory, printed at the end; pass it to --build-dir of check.sh
+# or build.sh, and do not run "cmake --build" yourself).
 # It is what makes the sharing work: ccache finds an object by the compiler's
 # command line and the files it read, so two checkouts share only if neither
 # shows its own path. Both are built as "../src" from a directory beside it,
@@ -50,7 +52,7 @@ while [ $# -gt 0 ]; do
         --gles)    GLES=ON; shift ;;
         --dir)     SUBDIR="$2"; shift 2 ;;
         --root)    ROOT="$2"; shift 2 ;;
-        -h|--help) sed -n '2,37p' "$0"; exit 0 ;;
+        -h|--help) sed -n '2,39p' "$0"; exit 0 ;;
         --)        shift; break ;;
         *) echo "configure_build: unknown option $1" >&2; exit 2 ;;
     esac
@@ -71,19 +73,8 @@ ROOT="$(cd "$ROOT" && pwd -P)"
 TREE="$ROOT/$NAME"
 mkdir -p "$TREE" || exit 2
 
-# One checkout per NAME: objects in TREE's build directories came from it.
-if [ -L "$TREE/src" ]; then
-    have="$(cd "$TREE/src" 2>/dev/null && pwd -P)"
-    if [ "$have" != "$SRC_DIR" ]; then
-        echo "configure_build: $TREE is for ${have:-a checkout that is gone}, not $SRC_DIR:" >&2
-        echo "                 pick another --name, or remove $TREE" >&2
-        exit 2
-    fi
-elif [ -e "$TREE/src" ]; then
-    echo "configure_build: $TREE/src exists and is not a link" >&2; exit 2
-else
-    ln -s "$SRC_DIR" "$TREE/src" || exit 2
-fi
+# TREE/src: a link to this checkout, or a copy when it is on a Windows disk
+SRC_DIR="$(bash "$SRC_DIR/scripts/native_source.sh" "$SRC_DIR" "$TREE")" || exit 2
 
 # Shared by every tree under ROOT. Names start with _ so no tree can take them.
 export MC2_DOWNLOAD_DIR="${MC2_DOWNLOAD_DIR:-$ROOT/_downloads}"
