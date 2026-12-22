@@ -1197,6 +1197,9 @@ someone measures them; the numbers below decide whether a default goes up.
 
 ## Ground cover (`future-features/GROUND-DETAIL.md`, layer a)
 
+- [ ] **No brightness flash** (headset). mc2_17, looking at stones and tufts while waving
+      the pointer about and turning the head, with units moving: the cover's brightness holds
+      still. It used to follow whichever unit or building was updated last.
 - [ ] Quest 2, mc2_01, full-size VR view and tabletop: stones, tufts and
       bushes stand on the ground in both eyes (no swimming between eyes),
       fade into the ground at their reach without popping, and none sits
