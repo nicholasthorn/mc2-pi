@@ -6,13 +6,15 @@
 // mcui_keyref<x> is mc2x_keyref<x>; in the camera folder cameras.fit is
 // mc2xcams.fit and colors.fit mc2xcols.fit; in the missions folder gamesys.fit
 // is mc2xgsys.fit. FitIniFile::open tries MC2X's
-// name when a file in those folders is not there, so stock and Omnitech data
-// never reach it. Names only, so it can be unit tested.
+// name when a file in those folders is not there, or when a mod has MC2X's
+// name in a higher layer (mc2xNameIsHigher), so stock and Omnitech data
+// never reach it.
 
 #ifndef MC2XART_H
 #define MC2XART_H
 
 #include <cstddef>
+#include <string_view>
 
 // MC2X's name for a stock art layout name (no folder, no extension) into
 // out; false if MC2X has no rename for it or it does not fit.
@@ -25,9 +27,14 @@ bool mc2xArtName(const char* stockName, char* out, size_t outSize);
 // none or it does not fit.
 bool mc2xDataFileName(const char* stockFile, char* out, size_t outSize);
 
+// Whether a mod has the file under MC2X's name in a higher layer than any that
+// has it under stock's: then it is the mod's word on that file. In one layer,
+// and always without mods, stock's name comes first.
+bool mc2xNameIsHigher(std::string_view stockPath, std::string_view mc2xPath);
+
 // The file name (no folder) to open in folder: stockFile, or MC2X's name for
-// it when only that is there (on disk or in a fast file). Stock and Omnitech
-// always have theirs.
+// it when only that is there (on disk or in a fast file) or it is a higher
+// mod's. Stock and Omnitech always have theirs.
 void stockOrMC2XFileName(const char* folder, const char* stockFile, char* name, size_t nameSize);
 
 // MC2X's name for a stock block in the file at mc2xPath, one MC2X renamed
