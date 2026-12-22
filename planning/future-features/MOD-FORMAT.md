@@ -111,6 +111,8 @@ game file by relative path:
 - `FastFile::open` (`mclib/ffile.cpp`), so `system.cfg`'s FST list resolves
   through the layers,
 - the string-table DLL lookup (`GameOS/gameos/gameos_res.cpp`),
+- films (`code/mc2movie.cpp`, through `findFile`: the decoder streams the file
+  from disk itself),
 - `gos_OpenFile` reads, `gos_FileSize`, `gos_FileExists` and the sound
   loader (`gosAudio_CreateResource` for a streamed file), which open by path.
 
@@ -124,6 +126,13 @@ are written, in a run with mods, under the top layer's folder
 `mods/omnitech/` and is read first next time, and a stock run never sees it.
 (The remaster only logs such writes.) Other writes go to the game folder as
 before.
+
+**A film and its sound.** A film (`data/movies/<name>.mpg`) plays the separate
+`data/sound/<name>.wav` when there is one, else its own sound. In a mod, a
+`.wav` in the film's own layer or a higher one is played as before, so a mod can
+also replace the sound of a stock film alone. A `.wav` from below the film's
+layer was made for the film the mod replaces: it is played only when the mod's
+film has no sound of its own (`mclib/film_source.h`).
 
 Directory listings (`FindFirstFile`) are not layered, with one exception:
 the campaign list (`campaigncatalog.cpp`) also lists `data/campaign/` in each

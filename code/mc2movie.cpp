@@ -22,6 +22,9 @@
 #include"prefs.h"
 #endif
 
+#include "film_source.h"
+#include "paths.h"
+#include <utils/mc2log.h>
 #include "../resource.h"
 #include"gameos.hpp"
 
@@ -160,19 +163,23 @@ void MC2Movie::init (const char *MC2Name, RECT mRect, bool useWaveFile)
 
     pimpl = (MoviePlayerImpl*)gos_Malloc(sizeof(MoviePlayerImpl));
     pimpl->plm = NULL;
-    char buf[1024];
-    snprintf(buf,sizeof(buf), "./data/movies/%s.mpg", MOVIEName);
-    plm_t* plm = plm_create_with_filename(buf);
+    // the decoder opens the file itself: an active mod's copy first
+    FullPathFileName filmName, soundName;
+    filmName.init(moviePath, m_MC2Name, ".mpg");
+    soundName.init(soundPath, m_MC2Name, ".wav");
+    const FilmSource film = filmSource(static_cast<const char*>(filmName), static_cast<const char*>(soundName));
+    plm_t* plm = plm_create_with_filename(film.path.c_str());
 
     if(!plm) {
         // e.g. data built without movies: play nothing (update() reports the
         // movie as finished) instead of decoding through an unset pointer
-        SPEW(("[MOVIE]", "Could not create movie: %s\n", buf));
+        SPEW(("[MOVIE]", "Could not create movie: %s\n", (const char*)filmName));
         stillPlaying = false;
         return;
     }
 
     pimpl->plm = plm;
+    MC2_LOG(Audio, Info, "[MOVIE] playing {}", film.path);
 
     if (!plm_probe(pimpl->plm, 5000 * 1024)) {
         STOP(("No MPEG video or audio streams found in %s", MOVIEName));
@@ -207,6 +214,14 @@ void MC2Movie::init (const char *MC2Name, RECT mRect, bool useWaveFile)
         const int audio_dev_sample_frame_buffer_size = 4096; // TODO: get from audio engine
 		plm_set_audio_lead_time(pimpl->plm, 
             (double)audio_dev_sample_frame_buffer_size/ (double)fmt.nSamplesPerSec);
+    }
+
+    // a .wav from below the film's mod is for the film it replaces: only
+    // when this one has no sound
+    if (separateWAVE && film.ownSoundFirst && audio_res_)
+    {
+        separateWAVE = false;
+        useWaveFile = false;
     }
 
     stillPlaying = true;

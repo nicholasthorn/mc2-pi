@@ -58,6 +58,7 @@
 
 #include "platform_str.h"
 #include<utils/str_bounded.h>
+#include<filesystem>
 
 //-----------------
 // Static Variables
@@ -104,17 +105,31 @@ static std::string foldedName (std::string_view fName)
 	return folded;
 }
 
-long fileRank (std::string_view fName)
+FoundFile findFile (std::string_view fName)
 {
 	const std::string folded = foldedName(fName);
-	const int layer = gos_ReadLayer(folded);
-	if (layer > 0)
-		return 2 + layer;
-	struct _stat st;
-	if (_stat(folded.c_str(),&st) != -1)
-		return 2;
-	long fastFileHandle = -1;
-	return FastFileFind(folded.c_str(),fastFileHandle) ? 1 : 0;
+	FoundFile found;
+	found.path = gos_ResolveReadPath(folded.c_str());
+	if (found.path != folded)
+		found.rank = FILE_RANK_GAME_FOLDER + gos_ReadLayer(folded);
+	else
+	{
+		std::error_code ec;
+		long fastFileHandle = -1;
+		if (std::filesystem::is_regular_file(folded,ec))
+			found.rank = FILE_RANK_GAME_FOLDER;
+		else
+		{
+			found.path.clear();
+			found.rank = FastFileFind(folded.c_str(),fastFileHandle) ? 1 : 0;
+		}
+	}
+	return found;
+}
+
+long fileRank (std::string_view fName)
+{
+	return findFile(fName).rank;
 }
 
 //---------------------------------------------------------------------------

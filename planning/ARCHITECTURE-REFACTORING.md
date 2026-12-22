@@ -297,12 +297,9 @@ distinction between replacement assets and merged game rules.
   shapes and terrain transitions against their source, relevant dependency
   order and converter version. Test switching dependencies under an
   unchanged top mod, then returning to stock.
-- [ ] **Independent media fix**. [MC2Movie::init](../code/mc2movie.cpp)
-  passes a base `data/movies/<name>.mpg` path directly to the MPEG decoder.
-  Resolve the logical path before opening it. Test a mod-only clip, a
-  same-name override and stock fallback. Check separate WAV and embedded
-  audio, including whether an unrelated lower-layer WAV can mask the new
-  soundtrack. Define the pairing rule before changing existing behavior.
+- [x] **Independent media fix**. A film goes through the layers, and a `.wav`
+  from below the film's mod plays only when the film has no sound of its own
+  ([film_source.h](../mclib/film_source.h), [MOD-FORMAT.md](future-features/MOD-FORMAT.md)).
 - [ ] Share listing and lookup rules where layered discovery is supported.
   Preserve player-file exclusions and document any base-only lists.
 

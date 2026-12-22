@@ -147,6 +147,7 @@ add_executable(mc2_tests
     ${MC2_SRC}/GameOS/gameos/utils/Image.cpp
     ${MC2_SRC}/GameOS/gameos/utils/vec.cpp
     ${MC2_SRC}/mclib/cooked_texture.cpp
+    ${MC2_SRC}/mclib/film_source.cpp
     ${MC2_SRC}/mclib/mc2xart.cpp
     ${MC2_SRC}/code/logisticsmissioninfo.cpp
 )
@@ -229,7 +230,7 @@ set_source_files_properties(${_mc2_slice_tests} PROPERTIES
 # These include file.h from their own folder, so not as a SYSTEM header:
 # dstd.h's MSVC "#pragma warning" lines are allowed, as in mclib/CMakeLists.txt
 if(MC2_STRICT_WARNINGS)
-    set_source_files_properties(${MC2_SRC}/mclib/cooked_texture.cpp ${MC2_SRC}/mclib/mc2xart.cpp
+    set_source_files_properties(${MC2_SRC}/mclib/cooked_texture.cpp ${MC2_SRC}/mclib/film_source.cpp ${MC2_SRC}/mclib/mc2xart.cpp
         PROPERTIES COMPILE_OPTIONS "${MC2_STRICT_WARNINGS};-Wno-unknown-pragmas")
 endif()
 
