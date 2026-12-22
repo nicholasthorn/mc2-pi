@@ -74,14 +74,9 @@ GOSImage::~GOSImage()
 //		gos_UnLockTexture(imageHandle);
 	}
 
-	if((flags & Loaded) != 0)
-	{
-		if (mcTextureManager)
-		{
-			mcTextureManager->removeTexture(mcTextureNodeIndex);
-			mcTextureNodeIndex = 0xffffffff;
-		}
-	}
+	// The texture is not this image's to release: MC_TextureManager::flush frees it with the
+	// mission's, before the pool that holds the images goes, and its slot may be another's by
+	// now. (removeTexture takes a gos handle, not mcTextureNodeIndex.)
 	flags = 0;
 }
 

@@ -35,6 +35,20 @@ struct Game {
 		return *clients.back();
 	}
 
+	// a game of two, started
+	Session& startWithOneClient()
+	{
+		REQUIRE(host.host(PORT, 2, HASH));
+		Session& client = addClient();
+		pump();
+		host.setRosterHash(ROSTER);
+		CHECK(client.sendReady(ROSTER));
+		pump();
+		CHECK(host.start());
+		pump();
+		return client;
+	}
+
 	void pump()
 	{
 		for (int i = 0; i < 8; i++) {
@@ -310,14 +324,7 @@ TEST_CASE("a client that breaks the order is dropped, and the host survives")
 TEST_CASE("a client may only send orders, and only after the start")
 {
 	Game game;
-	REQUIRE(game.host.host(PORT, 2, HASH));
-	Session& a = game.addClient();
-	game.pump();
-	game.host.setRosterHash(ROSTER);
-	CHECK(a.sendReady(ROSTER));
-	game.pump();
-	CHECK(game.host.start());
-	game.pump();
+	Session& a = game.startWithOneClient();
 
 	ChunkBatch forged;
 	forged.kind = ChunkKind::WeaponHit;
@@ -389,14 +396,7 @@ TEST_CASE("ranks: higher is better, level players share, and the next skips")
 TEST_CASE("a client takes no batches after the game is over")
 {
 	Game game;
-	REQUIRE(game.host.host(PORT, 2, HASH));
-	Session& a = game.addClient();
-	game.pump();
-	game.host.setRosterHash(ROSTER);
-	CHECK(a.sendReady(ROSTER));
-	game.pump();
-	CHECK(game.host.start());
-	game.pump();
+	Session& a = game.startWithOneClient();
 
 	ChunkBatch batch;
 	batch.kind = ChunkKind::World;
@@ -423,6 +423,22 @@ TEST_CASE("a client hears when the host goes")
 	for (int i = 0; i < 8; i++)
 		a.update();
 	CHECK(a.hostLost());
+	CHECK(a.hostLostInPlay());
+}
+
+TEST_CASE("a host that goes after the game is over has not left the game")
+{
+	Game game;
+	Session& a = game.startWithOneClient();
+	game.host.endGame(1);
+	// both reach the client in one update, as they do when it is slow
+	game.hostTransport.reset();
+	for (int i = 0; i < 8; i++)
+		a.update();
+	CHECK(a.hostLost());
+	CHECK(a.gameOver());
+	CHECK(a.winningTeam() == 1);
+	CHECK_FALSE(a.hostLostInPlay());
 }
 
 }

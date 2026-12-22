@@ -139,6 +139,24 @@ TEST_CASE("a dependency's own dependencies come right below it") {
           std::vector<std::string>{"camp", "mco-compat", "compat-core", "tweaks"});
 }
 
+TEST_CASE("swapping a dependency moves each file to its own layer: a source may have no binary there") {
+    const std::set<std::string> files = {
+        "mods/first/data/tgl/atlas.ase", "mods/second/data/tgl/atlas.ase",
+        "mods/first/data/tgl/atlas.tgl"
+    };
+    const auto exists = [&](const std::string& path) { return files.count(path) != 0; };
+    DepTable t;
+    t.deps["camp"] = {"first"};
+    const auto first = mod_layers::layerOrder("camp", t, {});
+    CHECK(mod_layers::resolve("data/tgl/atlas.ase", first, exists) == "mods/first/data/tgl/atlas.ase");
+    CHECK(mod_layers::resolve("data/tgl/atlas.tgl", first, exists) == "mods/first/data/tgl/atlas.tgl");
+
+    t.deps["camp"] = {"second"};
+    const auto second = mod_layers::layerOrder("camp", t, {});
+    CHECK(mod_layers::resolve("data/tgl/atlas.ase", second, exists) == "mods/second/data/tgl/atlas.ase");
+    CHECK(mod_layers::resolve("data/tgl/atlas.tgl", second, exists) == "data/tgl/atlas.tgl");
+}
+
 TEST_CASE("a shared dependency ends below every mod that needs it") {
     DepTable t;
     t.deps["camp"] = {"core", "units"};

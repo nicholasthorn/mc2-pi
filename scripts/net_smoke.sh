@@ -17,7 +17,7 @@ SRC_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 GAME_DIR=""
 BUILD_DIR=""
 MISSION="mc2_m08"
-SCENARIO="$SRC_DIR/bench/net_m08.fit"
+SCENARIO=""	# net_m08.fit, or net_mechs.fit with --mechs
 FRAMES=200000	# a game ends by its result: frames go by at any speed, so this is only a backstop
 TIMEOUT=900
 LOG_DIR="net-smoke-logs"
@@ -67,6 +67,10 @@ while [ $# -gt 0 ]; do
     esac
 done
 
+if [ -z "$SCENARIO" ]; then
+    SCENARIO="$SRC_DIR/bench/net_m08.fit"
+    [ "$MECHS" = 1 ] && SCENARIO="$SRC_DIR/bench/net_mechs.fit"
+fi
 if [ -z "$GAME_DIR" ] || [ ! -d "$GAME_DIR" ]; then
     echo "net_smoke: --game-dir <built game data> is needed" >&2
     exit 2
@@ -203,8 +207,8 @@ for side in host client; do
     grep -q '^\[NET\] results closed' "$log" || reasons+=("$side: the results screen never finished")
     if [ "$AGAIN" = 1 ]; then
         [ "$(grep -c '^\[NET\] results closed' "$log")" -eq 2 ] || reasons+=("$side: did not play two games")
-        # what the first game's results loaded went with its mission
-        grep -q 'Bad texture handle' "$log" && reasons+=("$side: a texture from the first game was used in the second")
+        # what a game's results loaded went with its mission, and nothing freed what a screen still holds
+        grep -q 'Bad texture handle' "$log" && reasons+=("$side: a screen used or released a texture that was already freed")
     fi
 done
 if [ "$WORLD_EVENTS" = yes ]; then

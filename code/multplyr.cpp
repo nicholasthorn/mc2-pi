@@ -3834,7 +3834,9 @@ void MultiPlayer::processMessages (void) {
 		else
 			applyHostBatch(this, received.batch);
 	}
-	if (!iAmHost && netSession->hostLost() && !hostLeft) {
+	// not once the game is decided: the mission's last seconds and the results need no host,
+	// and one that closes its results first would take this player's away
+	if (!iAmHost && netSession->hostLostInPlay() && !hostLeft) {
 		hostLeft = true;
 		printf("[NET] the host has gone\n");
 		fflush(stdout);
