@@ -25,6 +25,12 @@ late; scans come a tick or two apart. One is a bug that needs a saved field:
 **the orders a script's state has finished are not saved, so a unit's script
 gives them again from the first** (`script.*:ordersDone`).
 
+Compared on x64 desktop GL (llvmpipe), 100 ticks each: `mc2_10` and `mc2_16`
+have no other difference; `mc2_01` one, where the camera stood when its intro
+began. 60 ticks in the middle of the scripted battle of `mc2_19`: four units
+fire or take a path otherwise from 14 ticks after the load on, which the random
+numbers probably explain (not proved).
+
 Script settings (invulnerability, `neverEndingStory`, the salvage, repair,
 artillery and deployer overrides) are not saved either: see the table and the
 open "Save compatibility decision" in `planning/ARCHITECTURE-REFACTORING.md`.

@@ -1,7 +1,8 @@
 # What a restored mission may do otherwise than the one that was saved, and
 # why: scripts/restore_compare.py --expect. A field that is not here must be
 # the same, but for rounding: the mission clock is saved as text with six
-# decimals. Patterns are matched against "<what>:<field>", numbers as "*".
+# decimals. Patterns are matched against "<what>:<field>", numbers as "*";
+# a number after one is the most ticks it may differ, and not at the load.
 
 # Smoke, explosions and other effects are not saved, and draw from the same
 # random numbers as the game: from here on, chance goes its own way.
@@ -20,8 +21,11 @@ turret.*:flags
 
 # The save opens the ground under every gate (GlobalMap::write). A gate puts
 # it back from its fourth tick on, as at a mission's start.
-gate.*:areaOpen
+gate.*:areaOpen 4
 
 # One team scans for contacts each tick, and a load starts again at the first:
 # a contact made or lost after the load can come a tick or two apart.
-mover.*.sensor:contacts
+mover.*.sensor:contacts 6
+teamSensors.*:contacts 6
+mover.*.seen:status 6
+mover.*:conStat 6

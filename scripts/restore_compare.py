@@ -15,7 +15,9 @@ the last tick it does, and both values at the first.
 A field is "<what>:<name>" (mover.3:pos.x, script.12:state). Numbers of units
 and scripts are dropped from the summary, so one cause shows as one line.
 --expect names a file of patterns, one a line with a reason after "#", for
-differences that are known and meant. Exit status 1 when any other is found.
+differences that are known and meant. A number after a pattern is the most
+ticks a field may differ, none of them the load itself. Exit status 1 when any
+other difference is found.
 """
 
 import argparse
@@ -86,8 +88,8 @@ def kind(field):
 
 
 def first_differences(straight, restored, ticks):
-    """{field: [first, last, before, after]}: when each field first and last
-    differs ("load", or a tick), and its values the first time."""
+    """{field: [first, last, before, after, times]}: when each field first and
+    last differs ("load", or a tick), its values the first time, and how often."""
     save_tick = next((tick for point, tick in restored if point == "loaded"), None)
     if save_tick is None:
         raise SystemExit("restore_compare: nothing was loaded")
@@ -102,13 +104,22 @@ def first_differences(straight, restored, ticks):
     found = {}
     for when, a, b in pairs:
         for field, before, after in differences(a, b):
-            found.setdefault(field, [when, when, before, after])[1] = when
+            entry = found.setdefault(field, [when, when, before, after, 0])
+            entry[1] = when
+            entry[4] += 1
     return found
 
 
 def read_expected(path):
+    """[(pattern, most ticks or None)]"""
     with open(path, encoding="utf-8") as lines:
-        return [p for p in (line.split("#")[0].strip() for line in lines) if p]
+        rows = [line.split("#")[0].split() for line in lines]
+    return [(row[0], int(row[1]) if len(row) > 1 else None) for row in rows if row]
+
+
+def is_known(field, first, times, known):
+    return any(fnmatch.fnmatchcase(kind(field), pattern) and (most is None or (first != "load" and times <= most))
+               for pattern, most in known)
 
 
 def shorten(before, after, width=60):
@@ -140,10 +151,10 @@ def main():
     if args.restored:
         restored = read_log(args.restored)[1]
     found = first_differences(straight, restored, args.ticks)
-    known = args.ignore + (read_expected(args.expect) if args.expect else [])
+    known = [(p, None) for p in args.ignore] + (read_expected(args.expect) if args.expect else [])
     kinds = {}
-    for field, (first, last, before, after) in found.items():
-        if not any(fnmatch.fnmatchcase(kind(field), p) for p in known):
+    for field, (first, last, before, after, times) in found.items():
+        if not is_known(field, first, times, known):
             kinds.setdefault(kind(field), []).append((moment(first), moment(last), field, before, after))
 
     listed = sorted(kinds.items(), key=lambda item: min(item[1]))
