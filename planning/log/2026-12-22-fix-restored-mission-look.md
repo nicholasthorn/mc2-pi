@@ -15,10 +15,11 @@ first (saved at turn 20, loaded at turn 40, headless):
 - **Left from the battle before the load** (found by reading): brains queued
   by `setbrain`, wolfman-MC2X's cargo and supply state, and the last mission
   result. `Mission::resetPerMission` clears them for a start and a load.
-- **Left from another mission** (found by reading): there is one quick-save
-  slot, so a save can be loaded over a different mission. That mission's
-  script settings (`setinvulnerable`, Omnitech's support overrides) stayed
-  on; `Mission::resetScriptSettings` clears them then.
+- **Left from another mission.** There is one quick-save slot, so a save can
+  be loaded over a different mission. That mission's script settings stayed
+  on: an `mc2_01` save loaded in the first tutorial kept the player's units
+  invulnerable. `Mission::resetScriptSettings` clears them then (also
+  Omnitech's support overrides).
 
 Not changed: a resume still loses those script settings, as a save does not
 hold them; and when the saved campaign rules are published. Both are in `ARCHITECTURE-REFACTORING.md`,

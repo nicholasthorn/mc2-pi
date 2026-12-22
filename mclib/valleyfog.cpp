@@ -8,6 +8,7 @@
 #include "valley_fog.h"
 
 #include <camera.h>
+#include <cident.h>
 #include <inifile.h>
 #include <paths.h>
 #include <terrain.h>
