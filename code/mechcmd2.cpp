@@ -1981,7 +1981,7 @@ static bool takeResumeSave(char* name, size_t nameSize, char* loadPath, size_t p
 	if (!found)
 		return false;
 
-	const std::string refused = Mission::saveRefused(loadPath);
+	const std::string refused = Mission::saveRefused(loadPath, name);
 	if (!refused.empty())
 	{
 		printf("[RESUME] %s not loaded: %s\n", loadPath, refused.c_str());

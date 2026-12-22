@@ -316,6 +316,7 @@ set(SOURCES
     "code/uismokewalk.cpp"
     "code/uismokedriver.cpp"
     "code/objective.cpp"
+    "code/savecheck.cpp"
     "code/saveload.cpp"
     "code/statelog.cpp"
     "code/trigger.cpp"
@@ -459,7 +460,7 @@ if(MC2_STRICT_WARNINGS)
         list(APPEND _mc2_legacy_isystem "-isystem" "${CMAKE_CURRENT_SOURCE_DIR}/${_dir}")
     endforeach()
     set_source_files_properties(code/uismokedriver.cpp code/groundbake.cpp code/skydome.cpp code/impactdecals.cpp code/campaigncatalog.cpp code/ondisksizes.cpp code/mechtypefit.cpp code/pilotname.cpp code/mc2xunits.cpp
-        code/missilemodels.cpp code/logistics_files.cpp code/statelog.cpp
+        code/missilemodels.cpp code/logistics_files.cpp code/savecheck.cpp code/statelog.cpp
         PROPERTIES COMPILE_OPTIONS
         "${MC2_STRICT_WARNINGS};-Wno-unknown-pragmas;${_mc2_legacy_isystem}")
 endif()
