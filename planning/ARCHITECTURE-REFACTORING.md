@@ -418,7 +418,7 @@ installation when available.
 
 ## Phase 5 - Share content discovery with multiplayer
 
-**Checked 2026-12-22.** Still true: the lobby's hash covers no ABL script
+**Checked 2026-12-22.** Was true then: the lobby's hash covered no ABL script. It now covers the mission's
 (what it does cover is in [NETWORKING.md](future-features/NETWORKING.md)). A networked game plays stock rules, so rules need no check today.
 
 [netHashLogisticsFiles](../code/multplyr.cpp) repeats discovery performed
@@ -447,11 +447,14 @@ script then ended the mission locally. The branch reports that scenario
 scripts run on both peers, while warrior brains execute on the host. Use
 the branch's [networking notes](future-features/NETWORKING.md) when merging.
 
-- [ ] **Compatibility decision.** Decide whether to reject differing mission
+- [x] **Compatibility decision.** (The user, 2026-12-22: refuse them. The map's
+  hash covers the script and its includes, protocol 14. No stock or Omnitech
+  multiplayer script calls a library function, so the libraries are left out.)
+  Decide whether to reject differing mission
   scripts before play. Account for includes and reachable library functions.
   Distinguish required local availability from identical content. Document
   the behavior if peers are allowed to differ, including the observed exit.
-- [ ] Turn the experiment into a repeatable two-process test. Cover matching
+- [x] (`scripts/net_content_smoke.sh`, in `smoke.yml`.) Turn the experiment into a repeatable two-process test. Cover matching
   content, a script-only change, an included-file change, a host-only brain
   change and a cosmetic override. Run quickstart and a lobby map change.
   Verify the chosen outcome and actionable diagnostics on both peers.
