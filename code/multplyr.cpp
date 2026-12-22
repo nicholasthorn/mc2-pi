@@ -144,6 +144,7 @@ long cLoadString (HINSTANCE hInstance,  UINT uID, LPTSTR lpBuffer, int nBufferMa
 #include"netlobby.h"
 #include"netforce.h"
 #include"logistics_files.h"
+#include"mission_script_files.h"
 #include"benchdirector.h"
 
 #include<algorithm>
@@ -491,6 +492,18 @@ static uint32_t netHashLogisticsFiles (uint32_t hash, unsigned long& total) {
 	return(hash);
 }
 
+// A mission's settings, its terrain and objects, and the script every machine runs.
+static uint32_t netHashMission (uint32_t hash, const char* mission, unsigned long& total) {
+
+	FullPathFileName path;
+	path.init(missionPath, mission, ".fit");
+	hash = netHashFile(hash, path, total);
+	for (const std::string& script : mc2::missionScriptFiles((const char*)path))
+		hash = netHashFile(hash, script.c_str(), total);
+	path.init(missionPath, mission, ".pak");
+	return(netHashFile(hash, path, total));
+}
+
 // What two machines must agree on to play a mission: the mission, the units and their weapons,
 // and the rules. So a mod, or another version of the data, is refused in the lobby, not found in play.
 static uint32_t netDataHash (const char* missionName) {
@@ -499,12 +512,8 @@ static uint32_t netDataHash (const char* missionName) {
 	unsigned long total = 0;
 	FullPathFileName path;
 	// a lobby has no mission yet: each map is checked when it is chosen (netMapHash)
-	if (missionName) {
-		path.init(missionPath, missionName, ".fit");
-		hash = netHashFile(hash, path, total);
-		path.init(missionPath, missionName, ".pak");
-		hash = netHashFile(hash, path, total);
-	}
+	if (missionName)
+		hash = netHashMission(hash, missionName, total);
 	path.init(objectPath, "object2", ".pak");
 	hash = netHashFile(hash, path, total);
 	char gameSystemName[128];
@@ -517,20 +526,10 @@ static uint32_t netDataHash (const char* missionName) {
 	return(hash);
 }
 
-// Its settings and its terrain and objects.
-static uint32_t netMapHash (const char* map, unsigned long& total) {
-
-	FullPathFileName path;
-	path.init(missionPath, map, ".fit");
-	const uint32_t hash = netHashFile(netwire::HASH_START, path, total);
-	path.init(missionPath, map, ".pak");
-	return(netHashFile(hash, path, total));
-}
-
 static uint32_t netMapHash (const char* map) {
 
 	unsigned long total = 0;
-	return(netMapHash(map, total));
+	return(netHashMission(netwire::HASH_START, map, total));
 }
 
 //---------------------------------------------------------------------------

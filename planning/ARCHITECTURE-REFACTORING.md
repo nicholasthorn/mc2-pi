@@ -324,10 +324,9 @@ files, while the mission also loads separate ABL scripts.
 - [x] **First change** ([logistics_files.h](../code/logistics_files.h), same hash as before). Extract the pilot and mech sheet enumeration used
   by both paths. Preserve file order and existing compatibility results for
   identical installs. Compare the discovered files with what loaders open.
-- [ ] (Inventory and the script test done, in
-  [NETWORKING.md](future-features/NETWORKING.md): only the mission script runs on
-  both ends. Whether the lobby refuses on it is the user's decision.)
-  Inventory gameplay inputs, including scenario scripts, brain libraries,
+- [x] (In [NETWORKING.md](future-features/NETWORKING.md): of the scripts, only
+  the mission's runs on both ends, and the lobby now refuses another one, decided
+  2026-12-22.) Inventory gameplay inputs, including scenario scripts, brain libraries,
   rule policy and mapped filenames. Determine which run on the host alone
   and which peers must share. Test a script-only override before expanding
   the compatibility check.
