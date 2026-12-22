@@ -2065,6 +2065,10 @@ bool __stdcall gos_GetVRKeepGamePitch();
 bool __stdcall gos_IsVR();
 // A real OpenXR session, unlike gos_IsVR(), which MC2_VR_PATHS also turns on.
 bool __stdcall gos_VRHeadset();
+// Whether a new save or variant starts with an unused name, so that OK works
+// without typing: in the headset and on a phone's tabletop. Not with
+// MC2_VR_PATHS, which only changes how a flat game is drawn.
+bool __stdcall gos_SuggestsNames();
 // A window of its own, which can be full screen or not: neither a phone's
 // screen nor a headset's.
 bool __stdcall gos_HasDesktopWindow();

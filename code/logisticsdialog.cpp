@@ -24,11 +24,11 @@ LogisticsDialog.cpp			: Implementation of the LogisticsDialog component.
 #include<string>
 #include"gos_mods.h"
 
-// A headset has no keyboard, so a save or a variant starts with a name nobody
+// In a headset typing is slow (gos_SuggestsNames), so a save or a variant starts with a name nobody
 // has used, and OK works straight away. A name in the list can still be picked
 // to replace it. Not by the list alone: it can leave out a save of another
 // version or a variant the player would then silently replace.
-static void setUnusedNameForVR( aEdit& edit, aListBox& list, const char* base, bool variantName )
+static void setUnusedName( aEdit& edit, aListBox& list, const char* base, bool variantName )
 {
 	char name[32];
 	for ( int n = 1; n < 1000; n++ )
@@ -505,9 +505,9 @@ void LogisticsSaveDialog::begin()
 	statics[MAP_STATIC].setTexture( ( unsigned long)0 );
 
 	aListItem* pItem = gameListBox.GetItem( 0 );
-	if ( gos_IsVR() )
+	if ( gos_SuggestsNames() )
 	{
-		setUnusedNameForVR( edits[0], gameListBox, "Save", false );
+		setUnusedName( edits[0], gameListBox, "Save", false );
 		selectedName = "";
 	}
 	else if ( pItem )
@@ -1240,8 +1240,8 @@ void LogisticsVariantDialog::begin()
 
 
 	initVariantList();
-	if ( gos_IsVR() )
-		setUnusedNameForVR( edits[0], gameListBox, "Variant", true );
+	if ( gos_SuggestsNames() )
+		setUnusedName( edits[0], gameListBox, "Variant", true );
 	status = RUNNING;
 	bPromptOverwrite = 0;
 	bDeletePrompt = 0;
@@ -1622,8 +1622,8 @@ void LogisticsAcceptVariantDialog::begin()
 
 	edits[0].allowIME( false );
 	edits[0].setFocus(true);
-	if ( gos_IsVR() )
-		setUnusedNameForVR( edits[0], gameListBox, "Variant", true );
+	if ( gos_SuggestsNames() )
+		setUnusedName( edits[0], gameListBox, "Variant", true );
 
 
 	LogisticsDialog::begin();

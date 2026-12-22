@@ -28,6 +28,7 @@
 #include "gos_render.h"
 #include "gos_ar.h"
 #include "gos_overlay.h"
+#include "gos_presentation.h"
 #include "gos_xr.h"
 #include "utils/vr_eye.h"
 #include "utils/screen_fit.h"
@@ -3509,14 +3510,24 @@ int __stdcall gos_GetVREyeViews(gosVREyeView views[2])
     return eyes ? eyes : gos_ar::eyeViews(views);
 }
 
-bool __stdcall gos_IsVR()
+static mc2::presentation::Session presentationSession()
 {
     // MC2_VR_PATHS=1: a flat game takes the VR render paths too (GPU meshes,
     // distance-only culling, the whole terrain window), to compare them with
     // the flat paths on a desktop; not for playing
     static const bool forced = mc2::gate::get<"MC2_VR_PATHS">();
-    // a phone's tabletop takes them too: the camera goes anywhere
-    return forced || gos_xr::active() || gos_ar::active();
+    return {gos_xr::active(), gos_ar::active(), forced};
+}
+
+bool __stdcall gos_IsVR()
+{
+    // a phone's tabletop takes the VR render paths too: the camera goes anywhere
+    return mc2::presentation::drawsVRPaths(presentationSession());
+}
+
+bool __stdcall gos_SuggestsNames()
+{
+    return mc2::presentation::suggestsNames(presentationSession());
 }
 
 // Phones and tablets (MOBILE.md, aspect ratio): the window is the whole

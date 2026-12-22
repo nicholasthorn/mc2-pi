@@ -1243,6 +1243,12 @@ mc2_01 about 3x (Low) and 4x (High) the stock detail texture's frame time.
 - [ ] Quest 2, a building destroyed in view: its wreck may flash for one
       tick (a known gap, in the PR); note whether it can be seen.
 
+## Presentation decisions (`ARCHITECTURE-REFACTORING.md`, phase 2)
+
+- [ ] Quest 2 and a phone's tabletop, suggested names: Save from the main menu,
+      and save a variant in the mech lab, both ways to it. Each starts with an unused
+      name ("Save 1", "Variant 1") and OK works without typing.
+
 ## Done
 
 Move items here with the date, the machine and the result.
