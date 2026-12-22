@@ -225,5 +225,27 @@ class Includers(unittest.TestCase):
                          (["code/prefs.cpp", "code/b.cpp", "code/a.cpp"], 3, "#include lines"))
 
 
+class DefaultJobs(unittest.TestCase):
+    def jobs(self, level, processors=16):
+        env = {} if level is None else {"CMAKE_BUILD_PARALLEL_LEVEL": level}
+        with mock.patch.dict(os.environ, env), \
+                mock.patch.object(gate.os, "cpu_count", return_value=processors):
+            if level is None:
+                os.environ.pop("CMAKE_BUILD_PARALLEL_LEVEL", None)
+            return gate.default_jobs()
+
+    def test_the_builds_limit_is_cppchecks_too(self):
+        self.assertEqual(self.jobs("3"), 3)
+
+    def test_half_the_processors_without_one(self):
+        self.assertEqual(self.jobs(None), 8)
+        self.assertEqual(self.jobs(None, processors=1), 1)
+        self.assertEqual(self.jobs(None, processors=None), 1)
+
+    def test_a_limit_that_is_no_number_is_ignored(self):
+        for level in ("", "0", "many", "-2"):
+            self.assertEqual(self.jobs(level), 8, level)
+
+
 if __name__ == "__main__":
     unittest.main()
