@@ -100,6 +100,12 @@ def configure(raw, settings):
     return "".join(result).encode("latin1")
 
 
+def trial_config(raw, settings):
+    # Despite the name useWaterInterestTexture, quad.cpp checks this flag
+    # for the terrain detail pass too. Keep the same prerequisite in history.
+    return configure(raw, dict(settings, DetailTexture=True))
+
+
 def build_info(build):
     cache = (build / "CMakeCache.txt").read_text().splitlines()
 
@@ -170,13 +176,14 @@ def run(args):
                     control = "history"
                 dest = out / scenario.stem / name / f"run-{n:02}"
                 dest.mkdir(parents=True)
-                cfg = configure(original, settings)
+                cfg = trial_config(original, settings)
                 (game / "options.cfg").write_bytes(cfg)
                 (dest / "options.cfg").write_bytes(cfg)
                 env["XDG_CONFIG_HOME"] = str(dest / "config")
                 Path(env["XDG_CONFIG_HOME"]).mkdir()
                 meta = dict(profile=name, control=control, api=api, build_type=info[index][2],
                             scenario=scenario.stem, run=n, settings=settings, fov=args.fov,
+                            detail_texture=True,
                             binary_sha256=binaries[index],
                             scenario_sha256=hashlib.sha256(scenario.read_bytes()).hexdigest())
                 command = ["bash", "scripts/bench.sh", "--game-dir", str(game), "--build-dir",

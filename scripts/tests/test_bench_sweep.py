@@ -40,3 +40,10 @@ class SweepTests(unittest.TestCase):
             sweep.audit_fields("[AUDIT] GroundCover=0", {"GroundCover": 1})
         with self.assertRaises(ValueError):
             sweep.audit_fields("", {})
+
+    def test_detail_pass_active_even_with_minprefs(self):
+        raw = b"FITini\n[MechCommander2]\nb DetailTexture = FALSE\nFITend\n"
+        for settings in ({}, {"GroundDetail": 0}, {"GroundDetail": 2}):
+            cfg = sweep.trial_config(raw, settings)
+            self.assertIn(b"b DetailTexture = TRUE", cfg)
+            self.assertNotIn(b"FALSE", cfg)

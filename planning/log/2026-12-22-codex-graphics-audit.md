@@ -1,0 +1,1 @@
+- #346: Compare graphics costs against a historical build and individual controls with headless camera passes, optional GL/GLES timer queries and a standalone HTML report. Hardware measurements remain separate.
