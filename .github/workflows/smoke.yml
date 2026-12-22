@@ -49,6 +49,7 @@ on:
       - "**/CMakeLists.txt"
       - "scripts/smoke.sh"
       - "scripts/net_smoke.sh"
+      - "scripts/net_content_smoke.sh"
       - "scripts/ci_multiplayer.sh"
       - "scripts/ci_last_green.sh"
       - "scripts/ci_smoke_report.sh"
@@ -146,7 +147,7 @@ jobs:
           [ "$GITHUB_EVENT_NAME" = pull_request ] || skip false "not a pull request"
           # what only this workflow tests: itself, its scripts, the game data
           OWN='^(\.github/workflows/smoke\.yml|data_tools/|text_tool/'
-          OWN+='|scripts/(smoke|net_smoke|build_gamedata|ci_last_green|ci_smoke_report)\.sh)'
+          OWN+='|scripts/(smoke|net_smoke|net_content_smoke|build_gamedata|ci_last_green|ci_smoke_report)\.sh)'
           changed=$(git diff --name-only --no-renames "$BASE...$AFTER")
           if [ "$LABELLED" != true ] && [ "$MULTIPLAYER" != true ] && ! grep -qE "$OWN" <<<"$changed"; then
             skip true "runs after the merge; add the label smoke to run it here"
@@ -353,6 +354,8 @@ jobs:
           scripts/net_smoke.sh --game-dir gamedata --screens --host-quits --log-dir smoke-logs/net-host-quits
           # quickstart off: each player buys a mech, gives it a pilot and launches from the pilot screen
           scripts/net_smoke.sh --game-dir gamedata --mechs --log-dir smoke-logs/net-mechs
+          # who is refused: a player with another mission script is, one with other art or brains is not
+          scripts/net_content_smoke.sh --game-dir gamedata --log-dir smoke-logs/net-content
       - name: Multiplayer, the game modes
         # Each of the stock maps' modes, on a map of that mode. Where an HQ decides it,
         # the host's team takes one partway in, so it must win.

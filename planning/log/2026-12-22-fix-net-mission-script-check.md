@@ -9,3 +9,7 @@ script the mission names and the files it includes (`code/mission_script_files.h
 so the refusal is the one a different copy of the map already gets. The warriors'
 brains run on the host only and may still differ. The protocol goes to 14, so an
 older build is told it is another version, not that its files differ.
+
+`scripts/net_content_smoke.sh` plays it out with two processes, in CI too: the
+same files, another script, another included file, another brain, other art, with
+and without a lobby, and a map the host picks after the client has joined.

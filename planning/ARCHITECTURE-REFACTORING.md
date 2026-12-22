@@ -326,7 +326,7 @@ files, while the mission also loads separate ABL scripts.
   identical installs. Compare the discovered files with what loaders open.
 - [x] (In [NETWORKING.md](future-features/NETWORKING.md): of the scripts, only
   the mission's runs on both ends, and the lobby now refuses another one, decided
-  2026-12-22.) Inventory gameplay inputs, including scenario scripts, brain libraries,
+  2026-12-22. `scripts/net_content_smoke.sh` tests who is let in.) Inventory gameplay inputs, including scenario scripts, brain libraries,
   rule policy and mapped filenames. Determine which run on the host alone
   and which peers must share. Test a script-only override before expanding
   the compatibility check.

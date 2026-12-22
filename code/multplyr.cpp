@@ -1034,7 +1034,7 @@ void MultiPlayer::joinNetLobby (const char* address, unsigned short port, char* 
 			mapHash = state.map.empty() ? 0 : netMapHash(state.map.c_str());
 			// the host would never take this one's ready, and neither would know why
 			if (!state.map.empty() && (mapHash != state.mapHash))
-				Fatal(0, (std::string(" -netjoin: this machine has no copy of ") + state.map + ", or another version of it ").c_str());
+				Fatal(0, (std::string(" -netjoin: this machine has no copy of ") + state.map + ", or another version of it or its script ").c_str());
 		}
 		// as soon as it can be: this is the lobby with nobody at the screen
 		for (const netwire::LobbyPlayer& me : state.players)
@@ -1228,7 +1228,7 @@ static void netLobbyTickClient (MultiPlayer* player) {
 		else
 			netReadLobbyMap(player, state.map.c_str());
 		if (!state.map.empty() && (netLobbyMapHash != state.mapHash)) {
-			printf("[NET] this machine has no copy of %s, or another version of it\n", state.map.c_str());
+			printf("[NET] this machine has no copy of %s, or another version of it or its script\n", state.map.c_str());
 			fflush(stdout);
 			// what the parameters screen compares with its own copy: it says so, and turns Ready off
 			player->missionSettings.mapGuid.Data1 ^= 1;
