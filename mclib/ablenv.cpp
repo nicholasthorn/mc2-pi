@@ -1491,7 +1491,9 @@ std::vector<ABLOrdersDone> ABLi_getOrdersDone (void) {
 
 void ABLi_setOrdersDone (const ABLOrdersDone& done) {
 
-	ABLModulePtr module = ABLi_getModule(done.script);
+	if ((done.script < 0) || (done.script >= NumModules))
+		return;
+	ABLModulePtr module = ModuleInstanceRegistry[done.script];
 	if (module && (done.word >= 0) && (done.word < module->getNumOrderWords()))
 		module->getOrderCallFlags()[done.word] = done.flags;
 }
