@@ -218,15 +218,6 @@ struct PayingCampaign
 	}
 };
 
-void saveTo(const char* path, LogisticsMissionInfo& info)
-{
-	FitIniFile file;
-	REQUIRE(file.create(path) == NO_ERR);
-	file.writeBlock("General");
-	info.save(file);
-	file.close();
-}
-
 void loadFrom(const char* path, LogisticsMissionInfo& info)
 {
 	FitIniFile file;
@@ -238,7 +229,11 @@ void loadFrom(const char* path, LogisticsMissionInfo& info)
 
 void reload(LogisticsMissionInfo& from, LogisticsMissionInfo& to)
 {
-	saveTo("lmi_save.fit", from);
+	FitIniFile file;
+	REQUIRE(file.create("lmi_save.fit") == NO_ERR);
+	file.writeBlock("General");
+	from.save(file);
+	file.close();
 	loadFrom("lmi_save.fit", to);
 }
 

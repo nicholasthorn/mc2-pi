@@ -428,9 +428,6 @@ long LogisticsMissionInfo::load( FitIniFile& file )
 	}
 	currentMission = 0;
 
-	// reset rp
-	file.readIdLong( "CBills", CBills );
-
 	// set the current mission group
 	file.readIdLong( "Group", currentStage );
 
@@ -482,33 +479,22 @@ long LogisticsMissionInfo::load( FitIniFile& file )
 		
 	
 
-	// The mission that was picked when the game was saved, by name; else the one at
-	// the completed count, else the first still open (remaster c73db5d08)
-	char savedMission[1024];
-	if ( NO_ERR != file.readIdString( "MissionFileName", savedMission, 1023 ) )
-		savedMission[0] = 0;
+	// The mission that was picked when the game was saved; else the one at the
+	// completed count, else the first still open (remaster c73db5d08)
+	char savedMission[1024] = "";
+	file.readIdString( "MissionFileName", savedMission, 1023 );
 
-	MissionInfo* pNext = NULL;
-	for ( MISSION_LIST::EIterator iter = pGroup->infos.Begin(); !iter.IsDone() && !pNext; iter++ )
+	bool picked = setNextMission( savedMission ) == 0;
+	if ( !picked && count >= 0 && count < pGroup->infos.Count() )
+		picked = setNextMission( pGroup->infos[count]->fileName ) == 0;
+	for ( long i = 0; !picked && i < pGroup->infos.Count(); i++ )
 	{
-		if ( !(*iter)->completed && S_stricmp( (*iter)->fileName, savedMission ) == 0 )
-			pNext = *iter;
-	}
-	if ( !pNext && count >= 0 && count < pGroup->infos.Count() && !pGroup->infos[count]->completed )
-		pNext = pGroup->infos[count];
-	for ( MISSION_LIST::EIterator iter = pGroup->infos.Begin(); !iter.IsDone() && !pNext; iter++ )
-	{
-		if ( !(*iter)->completed && !(*iter)->hidden )
-			pNext = *iter;
+		if ( !pGroup->infos[i]->hidden )
+			picked = setNextMission( pGroup->infos[i]->fileName ) == 0;
 	}
 
-	if ( pNext )
-	{
-		// The saved balance already holds what picking this mission paid
-		const long savedCBills = CBills;
-		setNextMission( pNext->fileName );
-		CBills = savedCBills;
-	}
+	// reset rp: after the pick, which pays the mission's AdditionalCBills
+	file.readIdLong( "CBills", CBills );
 
 
 	char tmpPlayerName[64];
