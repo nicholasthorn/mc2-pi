@@ -52,3 +52,28 @@ Each scored pass has a screenshot at its midpoint.
 | bench/mc2_19_heavy.fit | models beams particles trail-1 trail-2 decals-1 decals-2 | Weapons, smoke and impacts |
 
 The daylight town scenario from #341 can be supplied by path if available.
+
+## Timing
+
+For a separate GPU pass add `--gpu-timing` to bench_sweep.py or bench.sh
+(`-benchgpu 1` alongside `-bench` directly). Leave it off for history, which
+has no equivalent instrumentation. Repeat the same current-build workload
+without queries to gauge their overhead. No new switches are needed for the
+existing CPU stages.
+
+Desktop GL uses elapsed queries. GLES needs EXT_disjoint_timer_query.
+The trace adds gpu_ms (draw_screen, before capture and swap), gpu_world_ms
+and gpu_ui_ms. A sequence of non-overlapping queries partitions the draw.
+World and UI refer to the existing world_render and ui_render sections.
+They do not account for every command. A deferred draw counts where the GPU
+executes it. GPU and CPU work can overlap. Do not add their durations.
+
+The query ring checks availability before reading results. Unsupported,
+disjoint, over-capacity, implausibly long or missing samples have empty fields. The final
+drain runs after the measured loop. Query boundaries may change batching
+on tile renderers. Check real hardware before making decisions.
+
+The [AUDIT] line records in-use graphics options, time from engine initialization
+to the first gameplay draw (init_ms) and Linux process peak resident memory
+(rss_kib). These are whole-run diagnostics. Initialization includes loading
+and startup work. The sweep rejects mismatched option values.

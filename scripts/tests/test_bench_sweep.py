@@ -32,3 +32,11 @@ class SweepTests(unittest.TestCase):
     def test_order(self):
         self.assertEqual(list(sweep.schedule(["a", "b"], 2)),
                          [(1, "a"), (1, "b"), (2, "b"), (2, "a")])
+
+    def test_validate_effective_options(self):
+        fields = sweep.audit_fields("[AUDIT] GroundCover=1 gpu=unsupported", {"GroundCover": 1})
+        self.assertEqual(fields["gpu"], "unsupported")
+        with self.assertRaisesRegex(ValueError, "GroundCover"):
+            sweep.audit_fields("[AUDIT] GroundCover=0", {"GroundCover": 1})
+        with self.assertRaises(ValueError):
+            sweep.audit_fields("", {})

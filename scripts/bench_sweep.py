@@ -4,6 +4,7 @@ import argparse
 import csv
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -115,7 +116,20 @@ def build_info(build):
     return source, api, setting("CMAKE_BUILD_TYPE")
 
 
+def audit_fields(log, settings):
+    lines = [line for line in log.splitlines() if line.startswith("[AUDIT] ")]
+    if not lines:
+        raise ValueError("missing [AUDIT] record, rebuild the current engine")
+    values = dict(pair.split("=", 1) for pair in lines[-1].split()[1:])
+    for key, expected in settings.items():
+        if key not in values or not math.isclose(float(values[key]), expected, abs_tol=1e-5):
+            raise ValueError(f"{key}: requested {expected}, renderer got {values.get(key)}")
+    return values
+
+
 def run(args):
+    if args.gpu_timing and args.baseline_build:
+        raise ValueError("collect historical comparisons without GPU instrumentation")
     builds = [args.build_dir.resolve()]
     if args.baseline_build:
         builds.append(args.baseline_build.resolve())
@@ -168,6 +182,8 @@ def run(args):
                 command = ["bash", "scripts/bench.sh", "--game-dir", str(game), "--build-dir",
                            str(builds[index]), "--renderers", args.renderer, "--runs", "1",
                            "--scenario", str(scenario), "--label", name, "--out", str(dest)]
+                if args.gpu_timing:
+                    command.append("--gpu-timing")
                 if args.fov:
                     command += ["--fov", str(args.fov)]
                 print(f"{scenario.stem} {name} repeat {n}", flush=True)
@@ -178,6 +194,9 @@ def run(args):
                     row, = csv.DictReader(stream)
                 if row["status"] != "PASS":
                     raise ValueError(f"failed run: {dest}")
+                if not index:
+                    log, = (dest / "logs").glob("*.log")
+                    meta["effective"] = audit_fields(log.read_text(errors="replace"), settings)
                 (dest / "trial.json").write_text(json.dumps(meta, indent=2) + "\n")
 
 
@@ -190,6 +209,7 @@ def main():
     parser.add_argument("--profiles", nargs="+", default=["default"], help="all or: " + " ".join(profiles("gl")))
     parser.add_argument("--renderer", choices=("gpu", "cpu"), default="gpu")
     parser.add_argument("--runs", type=int, default=5)
+    parser.add_argument("--gpu-timing", action="store_true", help="request asynchronous GPU queries")
     parser.add_argument("--fov", type=float)
     args = parser.parse_args()
     if args.runs < 1 or (args.fov is not None and not 0 < args.fov < 170):
