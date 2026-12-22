@@ -3,7 +3,9 @@
 
 #include <algorithm>
 #include <array>
+#include <charconv>
 #include <cmath>
+#include <system_error>
 
 namespace mc2::render_options {
 namespace {
@@ -201,6 +203,22 @@ float anisotropyFor(int level, float maxAniso)
     if (level <= 0 || maxAniso <= 1.0f) return 1.0f;
     const float wanted = std::ldexp(1.0f, std::min(level, 4));   // 2, 4, 8, 16
     return std::min(wanted, maxAniso);
+}
+
+bool anisotropyUnlimited(std::string_view renderer, std::string_view version)
+{
+    if (renderer.find("llvmpipe") == std::string_view::npos) return false;
+    constexpr std::string_view kMesa = "Mesa ";
+    const size_t at = version.find(kMesa);
+    if (at == std::string_view::npos) return false;
+    const char* const end = version.data() + version.size();
+    int major = 0;
+    int minor = 0;
+    const auto a = std::from_chars(version.data() + at + kMesa.size(), end, major);
+    if (a.ec != std::errc{} || a.ptr == end || *a.ptr != '.') return false;
+    if (std::from_chars(a.ptr + 1, end, minor).ec != std::errc{}) return false;
+    // lp_build_pmin (gallivm/lp_bld_sample.c) compared the wrong axis with the limit
+    return major < 24 || (major == 24 && minor < 3);
 }
 
 }  // namespace mc2::render_options

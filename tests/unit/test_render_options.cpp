@@ -138,6 +138,25 @@ TEST_CASE("anisotropy levels and the GPU's limit") {
     CHECK(ro::anisotropyFor(7, 16.0f) == 16.0f);
 }
 
+TEST_CASE("llvmpipe before Mesa 24.3 does not limit anisotropy") {
+    constexpr std::string_view cpu = "llvmpipe (LLVM 15.0.7, 256 bits)";
+    // Ubuntu 22.04, where the release's smoke run hung; Debian bookworm on ES
+    CHECK(ro::anisotropyUnlimited(cpu, "4.5 (Core Profile) Mesa 23.2.1-1ubuntu3.1~22.04.4"));
+    CHECK(ro::anisotropyUnlimited(cpu, "OpenGL ES 3.2 Mesa 22.3.6"));
+    CHECK(ro::anisotropyUnlimited(cpu, "4.5 (Compatibility Profile) Mesa 24.2.8"));
+    // fixed in 24.3.0
+    CHECK_FALSE(ro::anisotropyUnlimited(cpu, "4.5 (Core Profile) Mesa 24.3.0"));
+    CHECK_FALSE(ro::anisotropyUnlimited(cpu, "4.5 (Core Profile) Mesa 25.0.7-0ubuntu0.24.04.2"));
+    CHECK_FALSE(ro::anisotropyUnlimited(cpu, "OpenGL ES 3.2 Mesa 26.0.8"));
+    // a GPU does its own filtering, whatever the Mesa
+    CHECK_FALSE(ro::anisotropyUnlimited("AMD Radeon RX 6600 (radeonsi, navi23, LLVM 15.0.7)", "4.6 (Core Profile) Mesa 23.2.1"));
+    CHECK_FALSE(ro::anisotropyUnlimited("V3D 4.2", "OpenGL ES 3.1 Mesa 23.2.1"));
+    // no version to read: leave the driver alone
+    CHECK_FALSE(ro::anisotropyUnlimited(cpu, "4.5"));
+    CHECK_FALSE(ro::anisotropyUnlimited(cpu, "Mesa "));
+    CHECK_FALSE(ro::anisotropyUnlimited("", ""));
+}
+
 TEST_CASE("an option applied at the next mission says so") {
     CHECK(ro::appliesNote(*ro::find("GroundAo")) == "Applies at the next mission.");
     CHECK(ro::appliesNote(*ro::find("TexMipBias")).empty());

@@ -5,8 +5,10 @@
 #include <initializer_list>
 #include <cstring>
 #include <string>
+#include <string_view>
 #include <vector>
 #include "Gates/gate.h"
+#include "render_options.h"
 #include "utils/graphics.h"
 #include "utils/mc2log.h"
 #include "utils/pixel_repack.h"
@@ -545,6 +547,14 @@ float maxTextureAnisotropy()
         if(has)
             glGetFloatv(GL_MAX_TEXTURE_MAX_ANISOTROPY_EXT, &value);
         CHECK_GL_ERROR
+        const auto str = [](GLenum name) {
+            const char* s = reinterpret_cast<const char*>(glGetString(name));
+            return std::string_view(s ? s : "");
+        };
+        if(has && mc2::render_options::anisotropyUnlimited(str(GL_RENDERER), str(GL_VERSION))) {
+            MC2_LOG_OUT(Gl, Info, "[GL] anisotropic filtering: off, llvmpipe before Mesa 24.3 does not limit it");
+            return 1.0f;
+        }
         MC2_LOG_OUT(Gl, Info, "[GL] anisotropic filtering: {}", has ? "up to " + std::to_string(value) + "x" : std::string("none"));
         return has ? value : 1.0f;
     }();
