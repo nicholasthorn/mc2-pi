@@ -47,6 +47,13 @@ recompiles only what differs from that worktree's last branch.
 - Never edit, build or run in a worktree or build directory locked by another
   session. The main checkout is the user's. A lock whose session has ended is
   cleared by the user, not by another session.
+- **The main checkout stays on the latest `pi-port`, with no work in it.**
+  Sessions read `CLAUDE.md` and these rules from it, so an old one gives every
+  session old rules. `scripts/update_main_checkout.sh` fast-forwards it when a
+  session starts (`.claude/settings.json`); run it again after a merge. If it
+  says NOT UPDATED, tell the user the reason it gives, and offer to move what is
+  in the way to a branch. Never leave commits or edits there, plans and docs
+  included: those go on a branch in your worktree and to a PR.
 - **When the session ends:** leave both worktrees clean (work is committed and
   pushed, or dropped only with the user's say-so), detach them with
   `git switch --detach pi/pi-port` so they hold no branch, and
