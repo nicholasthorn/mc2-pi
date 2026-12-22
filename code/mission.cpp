@@ -1266,8 +1266,7 @@ bool vrWorldPickPoint (glm::vec3 &point)
 //interface leaves clear, which the game camera keeps the table inside
 //(Camera::setCameraOrigin), so no point on the table shows under the panel,
 //where picking it would click the panel; measured once a second, as buttons
-//come and go
-extern float vrTableClearRadius;
+//come and go, and at once for a new mission's camera or another resolution
 
 static bool vrPanelAt (int x, int y, void *missionGui)
 {
@@ -1277,13 +1276,16 @@ static bool vrPanelAt (int x, int y, void *missionGui)
 static void vrMeasureTableClear (MissionInterfaceManager *missionGui)
 {
 	static long framesToMeasure = 0;
-	if (!gos_GetVRTabletop() || !missionGui || --framesToMeasure > 0)
+	if (!gos_GetVRTabletop() || !missionGui || !eye)
+		return;
+	const int width = Environment.screenWidth, height = Environment.screenHeight;
+	if (--framesToMeasure > 0 && eye->vrTableClear.measuredOn(width,height))
 		return;
 	framesToMeasure = 60;
-	const float radius = vr_eye::clearRadius(Environment.screenWidth,Environment.screenHeight,vrPanelAt,missionGui);
-	if (radius != vrTableClearRadius && gos_VRPickLog())
+	const float radius = vr_eye::clearRadius(width,height,vrPanelAt,missionGui);
+	if (radius != eye->vrTableClear.radius && gos_VRPickLog())
 		printf("[VR] the interface leaves %.0f pixels clear about the screen's centre\n",radius);
-	vrTableClearRadius = radius;
+	eye->vrTableClear = {radius, width, height};
 }
 
 static void vrPickWorld (MissionInterfaceManager *missionGui)

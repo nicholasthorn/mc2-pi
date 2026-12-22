@@ -277,6 +277,17 @@ from forced drawing paths. Several other values still follow the same
   ground overlays, script-visible VR state and Ctrl+arrow panning the
   forced desktop mode should simulate. Preserve intentional diagnostics.
   Verify ordinary keyboard naming in all three dialogs.
+  **Waiting for the user.** Today forced mode simulates all four, and an
+  ordinary save name. The options:
+  1. Keep the first three, drop the panning (recommended). They are what the
+     diagnostic is for: the picture, and scripts that ask `isVR`. Ctrl+arrow
+     then turns the light as on any desktop, and one test changes with it.
+  2. Keep all four, and say so in the exit check below.
+  3. Drop everything but the drawing. Then the head pose, the drag box on the
+     ground and `isVR` scripts can only be tested on a device.
+
+  Naming: the save dialog was run (it waits for a name). The two variant
+  dialogs ask the same tested value and were not run.
 - [ ] Change mode during a cut and between updates. Check that geometry
   reservation and submission use the same camera view, interface cameras
   use their own settings and late head poses still update. Test selection
@@ -284,6 +295,12 @@ from forced drawing paths. Several other values still follow the same
 - [ ] Record actual results against the phase 0 matrix, including HUD hit
   testing and tabletop layout after a mode change. Mark hardware still
   unavailable in [HARDWARE-TESTS.md](HARDWARE-TESTS.md).
+  **On a PC, 2026-12-22** (llvmpipe, mc2_19, 480 frames, desktop GL and GLES):
+  flat, `-stereo` and `MC2_VR_PATHS=1`, with and without a turned head, play and
+  look as they did before phase 2. So does the tabletop forced on a desktop, and
+  switched on and off in mid-mission. HUD hit testing, the framing over a real
+  table and all of Quest, phone AR and the Pi are unavailable here, and listed
+  in `HARDWARE-TESTS.md` ("Presentation decisions").
 
 **Checked 2026-12-22.** Still true. `gos_IsVR` has about 40 uses in a dozen
 files. The save, variant and accept-variant dialogs all generate a name from
@@ -315,9 +332,13 @@ decisions about scrolling and selection.
   answer must not change in between, as a script's cut could make it. The
   eyes' poses and the camera's place over the table stay with the session:
   they have to match what the headset gives at that moment.
-- [ ] Replace the shared `vrTableClearRadius` variable with an explicit
+- [x] Replace the shared `vrTableClearRadius` variable with an explicit
   measurement passed from UI layout to camera setup. Invalidate it on
   layout, resolution and mission changes.
+  The mission hands the camera a `vr_eye::TableClear`: the radius and the screen
+  it was measured on. A new mission's camera has none and another resolution
+  voids it, and both are measured at the end of that frame. Buttons that come
+  and go are caught within a second, as before.
 
 ### What the callers of `gos_IsVR` needed
 

@@ -103,6 +103,23 @@ float tableCameraAltitude(float windowRadius, float horizontalFov, float heightO
 // centre; 0 when the centre itself is covered or there is no screen.
 typedef bool (*ScreenCovered)(int x, int y, void* context);
 float clearRadius(int width, int height, ScreenCovered covered, void* context);
+
+// That radius with the screen it was measured on, passed from the interface to
+// the game camera. It counts only on a screen of that size, and a camera starts
+// with none.
+struct TableClear {
+    float radius = 0.0f;    // 0: not known, or the interface covers the centre
+    int width = 0, height = 0;
+
+    bool measuredOn(int screenWidth, int screenHeight) const
+    {
+        return width > 0 && width == screenWidth && height == screenHeight;
+    }
+};
+// The height over width to give tableCameraAltitude on this screen: smaller
+// than the screen's where the interface leaves less, which puts the camera
+// higher, at most two and a half times.
+float tableShape(const TableClear& clear, int width, int height);
 // VR: the point of the ground (x, y; its height is the ground's there) that
 // shows at (targetX, targetY) on the game camera's screen, found through the
 // projection the game picks by, so the drag box drawn on the ground holds

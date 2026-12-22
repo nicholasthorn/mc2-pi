@@ -227,6 +227,15 @@ float clearRadius(int width, int height, ScreenCovered covered, void* context)
     return best;
 }
 
+float tableShape(const TableClear& clear, int width, int height)
+{
+    const float shape = (width > 0) ? (float)height / (float)width : 0.0f;
+    if(clear.radius <= 0.0f || !clear.measuredOn(width, height))
+        return shape;
+    const float clearShape = 2.0f * clear.radius / (float)width;
+    return std::min(shape, std::max(clearShape, 0.4f * shape));
+}
+
 bool groundForScreen(GroundOnScreen onScreen, void* context, float targetX, float targetY,
         float& x, float& y, float step)
 {
