@@ -9381,6 +9381,9 @@ void BattleMech::Load (MechData *data)
 		SensorManager->addTeamSensor(teamId, sensorSystem);
 		if (!data->sensorOK)
 			sensorSystem->broken = true;
+		// a shut-down mech's sensors are off (startShutDown), which is not saved
+		if (status == OBJECT_STATUS_SHUTDOWN)
+			sensorSystem->setShutdown(true);
 	}
 }
 

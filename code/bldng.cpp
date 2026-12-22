@@ -1657,6 +1657,12 @@ void Building::Load (BuildingData *data)
 {
 	TerrainObject::Load(data);
 
+	// init gave the sensor to the team the type starts on
+	if (sensorSystem)
+	{
+		SensorManager->removeTeamSensor(teamId, sensorSystem);
+		SensorManager->addTeamSensor(data->teamId, sensorSystem);
+	}
 	teamId = data->teamId;
 	baseTileId = 0;
 	commanderId = data->commanderId;

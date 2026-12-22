@@ -3388,6 +3388,7 @@ long GameObjectManager::Load (PacketFilePtr file, long packetNum)
 	moverLineOfSightTable = (char*)malloc(maxMovers * maxMovers);
 	if (!moverLineOfSightTable)
 		Fatal(numGates, " GameObjectManager.setNumObjects: cannot malloc moverLineOfSightTable ");
+	memset(moverLineOfSightTable, -1, maxMovers * maxMovers);	// nothing looked up yet, as each tick starts
 
 	long curTerrObjNum = 0;
 	long curBuildingNum = 0;
@@ -3755,6 +3756,11 @@ long GameObjectManager::Load (PacketFilePtr file, long packetNum)
 
 	//---------------------------------------------------
 	// Finally, let's build the control building lists...
+	// The save keeps which buildings are control buildings but not the lists,
+	// and the flag also says "listed already": without this the lists stayed
+	// empty, and units no longer saw turrets and gates behind their controls.
+	for (i = 0; i < numBuildings; i++)
+		buildings[i]->setFlag(OBJECT_FLAG_CONTROLBUILDING, false);
 	for (i = 0; i < numTurrets; i++) 
 	{
 		if ((turrets[i]->parentId != 0xffffffff) && (turrets[i]->parentId != 0)) 
@@ -3763,7 +3769,7 @@ long GameObjectManager::Load (PacketFilePtr file, long packetNum)
 			// turretControls holds MAX_TURRET_CONTROLS (remaster 40df6299e)
 			if (controlBuilding && !controlBuilding->getFlag(OBJECT_FLAG_CONTROLBUILDING) && (numTurretControls < MAX_TURRET_CONTROLS)) 
 			{
-				controlBuilding->setFlag(OBJECT_FLAG_CAPTURABLE, true);
+				// (whether it can be captured is as saved)
 				controlBuilding->setFlag(OBJECT_FLAG_CONTROLBUILDING, true);
 				controlBuilding->listID = numTurretControls;
 				turretControls[numTurretControls++] = controlBuilding;

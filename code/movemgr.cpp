@@ -301,6 +301,14 @@ void MovePathManager::finishWorker (void) {
 	deferredRadio.clear();
 }
 
+void MovePathManager::finishQueue (void) {
+
+	finishWorker();
+	// a path that asks for another one waits, as it would for the next update
+	for (long left = numPaths; (left > 0) && queueFront; left--)
+		calcPath();
+}
+
 //----------------------------------------------------------------------------------
 void DEBUGWINS_print (char* s, long window);
 #ifdef LAB_ONLY
