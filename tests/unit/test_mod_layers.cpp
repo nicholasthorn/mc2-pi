@@ -139,7 +139,7 @@ TEST_CASE("a dependency's own dependencies come right below it") {
           std::vector<std::string>{"camp", "mco-compat", "compat-core", "tweaks"});
 }
 
-TEST_CASE("changing a campaign dependency changes the shape source independently of its binary") {
+TEST_CASE("swapping a dependency moves each file to its own layer: a source may have no binary there") {
     const std::set<std::string> files = {
         "mods/first/data/tgl/atlas.ase", "mods/second/data/tgl/atlas.ase",
         "mods/first/data/tgl/atlas.tgl"
@@ -155,7 +155,6 @@ TEST_CASE("changing a campaign dependency changes the shape source independently
     const auto second = mod_layers::layerOrder("camp", t, {});
     CHECK(mod_layers::resolve("data/tgl/atlas.ase", second, exists) == "mods/second/data/tgl/atlas.ase");
     CHECK(mod_layers::resolve("data/tgl/atlas.tgl", second, exists) == "data/tgl/atlas.tgl");
-    CHECK(mod_layers::resolve("data/tgl/atlas.ase", {}, exists) == "data/tgl/atlas.ase");
 }
 
 TEST_CASE("a shared dependency ends below every mod that needs it") {

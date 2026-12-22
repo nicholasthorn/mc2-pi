@@ -52,19 +52,18 @@ std::string scratchPath (const char *name)
 TEST_SUITE("FileStack")
 {
 
-// Small gamesys.fit inputs for both mission start and restore. Exercise the
-// real reader here. Defaults belong to the caller, not the FIT parser.
-TEST_CASE("Game system overrides can disappear on the next mission")
+// The parser only: the defaults for missing keys belong to its callers.
+TEST_CASE("A reopened FIT file does not keep the keys of the one before")
 {
 	FitIniFile fit;
-	DWORD trees = 0;
-	float distance = 0.0f;
 	for (const bool overrides : {true, false, true})
 	{
 		const auto path = fixturePath(overrides ? "gamesys_override.fit" : "gamesys_missing.fit");
 		CAPTURE(path);
 		REQUIRE(fit.open(path.c_str()) == NO_ERR);
 		REQUIRE(fit.seekBlock("General") == NO_ERR);
+		DWORD trees = 0;
+		float distance = 0.0f;
 		float range = 0.0f;
 		REQUIRE(fit.readIdFloat("MaxVisualRange", range) == NO_ERR);
 		CHECK(range == 900.0f);

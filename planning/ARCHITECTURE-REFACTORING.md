@@ -95,7 +95,7 @@ phase 1 adds that check.
 | Fixture | What it verifies | Still to test |
 | --- | --- | --- |
 | [Game system FIT](../tests/unit/test_file_inifile.cpp) | Read overrides of 2 trees and 640.5 distance, then missing keys, then overrides again | Compare live start and restore defaults of 5 and 1280 in phase 1 |
-| [Button sequence](../tests/unit/test_input_latch.cpp) | A tap during a drag survives one to four extra display updates and is consumed once | Pair the click with its original world hit in phase 3 |
+| [Button sequence](../tests/unit/test_input_latch.cpp) | A tap during a drag survives extra display updates and is consumed once | Pair the click with its original world hit in phase 3 |
 | [Dependency swap](../tests/unit/test_mod_layers.cpp) | Changing a dependency changes the selected ASE and falls back to the base TGL when absent | Decide whether the TGL is reusable in phase 4 |
 
 ### Target matrix
@@ -123,9 +123,8 @@ between the last two steps.
 **Checked 2026-12-22.** Partly done since the plan was written, and partly
 not reachable:
 
-- `Mission::load` has a `notLoaded()` path. It puts the mouse, the timer
-  callback and the progress position back when the file does not open, its
-  version is wrong or its AI brains cannot be loaded. What is left is the
+- `Mission::load` puts the mouse, the timer callback and the progress
+  position back on every early return (`notLoaded()`). What is left is the
   outcome: `load` returns nothing, and both callers go on as if it had worked.
 - The save's rules are read before anything is torn down
   (`rules::savedCampaign`), but only the AI rule is published then. The rest
@@ -145,13 +144,11 @@ and the [Android resume caller](../code/mechcmd2.cpp). Resume currently
 starts a mission before loading over it, which can mask missing setup.
 
 - [ ] **First change**. Return an explicit outcome from `Mission::load`, so
-  its callers can distinguish a restored mission from a failed load. The
-  mouse, callback and progress state are already put back on every early
-  return (`notLoaded()`). Preserve the existing protection against
-  repeatedly trying a bad resume file.
+  its callers can distinguish a restored mission from a failed load.
+  Preserve the existing protection against repeatedly trying a bad resume
+  file.
 - [ ] Extract one reader for the shared `gamesys.fit` settings and defaults.
-  Begin with `MaxTreeLOSBlock` and `MaxUnitExtractDistance`. The new mission
-  path reads both, while the restore path omits those reads. Test values
+  Begin with `MaxTreeLOSBlock` and `MaxUnitExtractDistance`. Test values
   present, absent and changed between two missions in the same process.
 - [ ] Move the remaining shared configuration and subsystem setup in small
   groups. Separate reading values from applying them to legacy globals.
@@ -244,7 +241,8 @@ edges on device. Record frame-time changes against the same scene.
 the game steps inside, so a click is no longer sampled only on some frames.
 What is left: the pick is still made while drawing and read by the next
 frame's interface, and a headset frame that finds the path worker busy skips
-the interface, so a pick can be newer than the click it is paired with. The
+the interface, so a pick can be newer than the click it is paired with
+([LOGIC-RENDER-SPLIT.md](future-features/LOGIC-RENDER-SPLIT.md) has the audit). The
 globals (`vrPickPoint`, `vrPickValid`) are still file-static and are not
 cleared on a mission change. Reproduce the mismatch first; if it cannot be
 made to happen, only the clean-up below is worth doing.
@@ -318,9 +316,8 @@ installation when available.
 
 ## Phase 5 - Share content discovery with multiplayer
 
-**Checked 2026-12-22.** Still true: the lobby's hash covers the component
-table, pilots, mech sheets, `object2.pak`, `gamesys.fit` and the map, and no
-ABL script. A networked game plays stock rules, so rules need no check today.
+**Checked 2026-12-22.** Still true: the lobby's hash covers no ABL script
+(what it does cover is in [NETWORKING.md](future-features/NETWORKING.md)). A networked game plays stock rules, so rules need no check today.
 
 [netHashLogisticsFiles](../code/multplyr.cpp) repeats discovery performed
 by [LogisticsData](../code/logisticsdata.cpp). The lobby checks several data
@@ -421,15 +418,8 @@ until uninterrupted traversal is a firm gameplay requirement.
 ## Verification during rollout
 
 Use the existing [quality roadmap](QUALITY-ROADMAP.md) and CI matrix.
-Run the relevant commands from a configured checkout with the game data
-available for smoke tests.
-
-```sh
-cmake --build build --target mc2 mc2_tests
-ctest --test-dir build --output-on-failure
-scripts/smoke.sh --game-dir ../mc2game --build-dir build --ui "" --deterministic
-scripts/net_smoke.sh --game-dir ../mc2game --build-dir build
-```
+The commands are in [CLAUDE.md](../CLAUDE.md), and phase 0 has the baseline
+run.
 
 Check desktop GL and GLES for graphics changes, and Windows MSVC, Linux
 x64 GCC and Clang, and Linux arm64 for platform changes. Run affected
