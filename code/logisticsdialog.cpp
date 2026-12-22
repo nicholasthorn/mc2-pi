@@ -42,7 +42,7 @@ static void setUnusedName( aEdit& edit, aListBox& list, const char* base, bool v
 		{
 			FullPathFileName path;
 			path.init( savePath, name, ".fit", true );
-			used = fileExists( path ) != 0;
+			used = fileExists( path, Spelling::AsWritten );
 		}
 		for ( int i = 0; i < list.GetItemCount() && !used; i++ )
 			used = S_stricmp( static_cast<aTextListItem*>( list.GetItem( i ) )->getText(), name ) == 0;
@@ -758,7 +758,8 @@ void LogisticsSaveDialog::update()
 		const bool do_not_lower = true;
 		path.init( bCampaign ? campaignPath : savePath, fileName, ".fit" , do_not_lower);
 
-		if ( fileExists( path ) )
+		// a save is opened as it is spelled, a campaign as any data file
+		if ( fileExists( path, bCampaign ? Spelling::Folded : Spelling::AsWritten ) )
 			getButton( YES )->disable( false );
 		else
 			getButton( YES )->disable( true );
