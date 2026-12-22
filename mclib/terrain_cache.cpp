@@ -27,15 +27,17 @@ std::string tilesOf (const fs::path& textures, long tileSize)
 			return;
 		const auto size = entry.file_size(ec);
 		const auto time = static_cast<int64_t>(entry.last_write_time(ec).time_since_epoch().count());
-		found.push_back(mc2::fmt::format("{} {} {}\n", entry.path().lexically_relative(textures).generic_string(), size, time));
+		// UTF-8: on Windows a name the system code page cannot hold would throw
+		const std::u8string name = entry.path().lexically_relative(textures).generic_u8string();
+		found.push_back(std::string(name.begin(), name.end()) + mc2::fmt::format(" {} {}\n", size, time));
 	};
 	std::error_code ec;
 	add(fs::directory_entry(textures / "textures.fit", ec));
 	add(fs::directory_entry(textures / ".." / ".." / "textures.fst", ec));
 	for (long mip = 0; mip < 4; mip++)
 		for (const char* kind : { "", "mask", "overlays" })
-			for (const fs::directory_entry& entry : fs::directory_iterator(textures / (std::to_string(tileSize >> mip) + kind), ec))
-				add(entry);
+			for (fs::directory_iterator it(textures / (std::to_string(tileSize >> mip) + kind), ec), end; !ec && it != end; it.increment(ec))
+				add(*it);
 	std::sort(found.begin(), found.end());
 	std::string all;
 	for (const std::string& line : found)

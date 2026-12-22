@@ -71,6 +71,8 @@ TEST_CASE("terrain transitions are kept apart by the mods' tiles they come from"
 	write(in("terrred") / "64" / "cement_1.tga", "dark red");
 	const TerrainCache edited = cacheNow();
 	CHECK(edited.folder != red.folder);
+	write(in("terrred") / "64" / fs::path(u8"\u043a\u043e\u043f\u0438\u044f \u5730.tga"), "x");  // in no one code page
+	CHECK(cacheNow().folder != edited.folder);
 	write(in("terrtop") / "textures.fit", "FITini");
 	CHECK(cacheNow().folder != edited.folder);
 
