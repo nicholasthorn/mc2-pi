@@ -23,7 +23,7 @@ set(_mc2_isolated mc2_mod_layers mc2_view_input)
 set(_mc2_mod_layers_tests test_mod_layers.cpp test_mod_picker.cpp)
 set(_mc2_view_input_tests test_ar_view.cpp test_input_latch.cpp test_pointer_latch.cpp test_screen_fit.cpp
     test_screen_keyboard.cpp test_stereo.cpp test_table_anchor.cpp test_touch_bar.cpp
-    test_touch_gestures.cpp test_vr_controls.cpp test_vr_eye.cpp test_vr_hud.cpp)
+    test_touch_gestures.cpp test_vr_controls.cpp test_vr_eye.cpp test_vr_hud.cpp test_vr_pointer.cpp test_world_pick.cpp)
 foreach(_lib ${_mc2_isolated})
     list(REMOVE_ITEM _mc2_test_files ${_${_lib}_tests})
 endforeach()
