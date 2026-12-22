@@ -1272,7 +1272,8 @@ a phone with `MC2_AR_TABLE=1`:
       tabletop: pull the trigger on open ground while the hand drifts. One move
       order, to where the dot was when the pull began. Quick taps while many units
       find a path: each is one order, where it was made. Drag boxes still start
-      where the trigger was pulled and end where it was let go. With
+      where the trigger was pulled and end where it was let go, also when the hand
+      is still and the left stick pans the map under it. With
       `MC2_XR_PICK_LOG=1` the ray's point in "click at mouse" is the one under the dot.
 - [ ] Pull the trigger as a mission ends: nothing in the next one is ordered.
 

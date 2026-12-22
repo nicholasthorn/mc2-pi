@@ -12,9 +12,18 @@ cursor's position and the world point under the ray (both always the newest).
 - `PointerLatch` keeps each press and release with its position and world point and
   gives them to the interface one sample at a time. A click hold keeps its world
   point too, so a box dragged out starts where the trigger was pulled.
+- A trigger let go within one headset frame still lets go at the held point. While
+  the player moves the camera with the trigger held, the point is the ground under
+  the beam, as before: that is how a box is drawn wider than the view.
+- On a phone's tabletop, three skipped frames in a row made the touch code think the
+  mission was over, and a finger lifted then missed the battle under it. It now
+  counts only the frames the game runs.
 - `vrWorldPickPoint` and its file-static state are gone: the game asks
   `gos_GetVRWorldPoint` for the point that belongs to the cursor it was given.
 - A mission that ends takes the clicks it has not seen with it (`gos_VRMissionOver`).
 
 The mouse on a flat screen does not go through any of this. Touch uses the same
 latch.
+
+Left for later (phase 3's sample hand-off): the unit under a click is still found
+by its screen position when the game samples it, not kept with the click.

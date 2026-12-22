@@ -3729,7 +3729,7 @@ void __stdcall gos_SetVRWorldPointer(bool valid, float x, float y, float metres,
 bool __stdcall gos_GetVRWorldPoint(float point[3])
 {
     const PointerWorldPoint& world = input::getMouseInfo()->world_;
-    if(!world.valid || !gos_VRPointerActive())
+    if(!world.valid)
         return false;
     point[0] = world.x;
     point[1] = world.y;

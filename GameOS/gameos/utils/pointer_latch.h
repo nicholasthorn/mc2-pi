@@ -52,8 +52,6 @@ public:
         live_.world = world;
     }
 
-    const PointerSample& live() const { return live_; }
-
     // What waits was for a mission that has gone. The buttons stay as they are.
     void discard()
     {

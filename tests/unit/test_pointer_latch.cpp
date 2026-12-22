@@ -122,7 +122,7 @@ TEST_CASE("a click waiting when the mission changes is dropped")
     latch.set(over(A, 1));
     latch.set(over(A, 0));
     latch.discard();
-    CHECK_FALSE(latch.live().world.valid);
+    CHECK_FALSE(latch.sample().world.valid);
     for(int i = 0; i < 3; ++i)
         game.update(latch);
     CHECK(game.orders.empty());

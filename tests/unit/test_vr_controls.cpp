@@ -300,39 +300,87 @@ TEST_CASE("click hold: the pointer stays put while the trigger is pulled") {
 	vr_controls::ClickHold hold;
 	float u = 0.40f, v = 0.50f;
 	// trigger at rest: the pointer follows the hand
-	vr_controls::holdForClick(hold, 0.0f, u, v, world);
+	vr_controls::holdForClick(hold, 0.0f, u, v, world, false);
 	CHECK(u == doctest::Approx(0.40f));
 	// the pull starts: held from here
 	u = 0.41f;
-	vr_controls::holdForClick(hold, 0.3f, u, v, world);
+	vr_controls::holdForClick(hold, 0.3f, u, v, world, false);
 	CHECK(u == doctest::Approx(0.41f));
 	// the hand wobbles as the trigger goes down: still held
 	u = 0.425f; v = 0.515f;
-	vr_controls::holdForClick(hold, 1.0f, u, v, world);
+	vr_controls::holdForClick(hold, 1.0f, u, v, world, false);
 	CHECK(u == doctest::Approx(0.41f));
 	CHECK(v == doctest::Approx(0.50f));
-	// let go: follows again
+	// let go in one frame: that one is still the click's, then it follows again
 	u = 0.43f;
-	vr_controls::holdForClick(hold, 0.05f, u, v, world);
+	vr_controls::holdForClick(hold, 0.0f, u, v, world, false);
+	CHECK(u == doctest::Approx(0.41f));
+	u = 0.43f;
+	vr_controls::holdForClick(hold, 0.0f, u, v, world, false);
 	CHECK(u == doctest::Approx(0.43f));
+}
+
+TEST_CASE("click hold: a quick release keeps the click's world point, a drag's is where it ends") {
+	vr_controls::ClickHold hold;
+	const PointerWorldPoint a = {true, 100.0f, 200.0f, 5.0f}, b = {true, 130.0f, 260.0f, 7.0f};
+	float u = 0.40f, v = 0.50f;
+	PointerWorldPoint world = a;
+	vr_controls::holdForClick(hold, 1.0f, u, v, world, false);
+	u = 0.42f; world = b;
+	vr_controls::holdForClick(hold, 0.0f, u, v, world, false);
+	CHECK(u == doctest::Approx(0.40f));
+	CHECK(world.x == a.x);
+	CHECK_FALSE(hold.holding);
+	// the same after a sweep
+	u = 0.40f; world = a;
+	vr_controls::holdForClick(hold, 1.0f, u, v, world, false);
+	u = 0.60f; world = b;
+	vr_controls::holdForClick(hold, 1.0f, u, v, world, false);
+	u = 0.61f; world = b;
+	vr_controls::holdForClick(hold, 0.0f, u, v, world, false);
+	CHECK(u == doctest::Approx(0.61f));
+	CHECK(world.x == b.x);
+	CHECK_FALSE(hold.dragging);
+}
+
+TEST_CASE("click hold: with the camera moved under a held trigger, the point is the ground there now") {
+	vr_controls::ClickHold hold;
+	float u = 0.40f, v = 0.50f;
+	PointerWorldPoint world = {true, 100.0f, 200.0f, 5.0f};
+	vr_controls::holdForClick(hold, 1.0f, u, v, world, false);
+	world.x = 300.0f;
+	vr_controls::holdForClick(hold, 1.0f, u, v, world, true);
+	CHECK(u == doctest::Approx(0.40f));
+	CHECK(world.x == 300.0f);
+	// the stick let go: the last of the camera's move still counts
+	world.x = 310.0f;
+	vr_controls::holdForClick(hold, 1.0f, u, v, world, false);
+	CHECK(world.x == 310.0f);
+	vr_controls::holdForClick(hold, 0.0f, u, v, world, false);
+	CHECK(world.x == 310.0f);
+	// the next click is held again
+	vr_controls::holdForClick(hold, 1.0f, u, v, world, false);
+	world.x = 400.0f;
+	vr_controls::holdForClick(hold, 1.0f, u, v, world, false);
+	CHECK(world.x == 310.0f);
 }
 
 TEST_CASE("click hold: a click keeps the world point it was made on") {
 	vr_controls::ClickHold hold;
 	float u = 0.40f, v = 0.50f;
 	PointerWorldPoint world = {true, 100.0f, 200.0f, 5.0f};
-	vr_controls::holdForClick(hold, 0.3f, u, v, world);
+	vr_controls::holdForClick(hold, 0.3f, u, v, world, false);
 	// the ray drifts while the trigger is down: neither the pointer nor the point move
 	u = 0.42f;
 	world = {true, 130.0f, 260.0f, 7.0f};
-	vr_controls::holdForClick(hold, 1.0f, u, v, world);
+	vr_controls::holdForClick(hold, 1.0f, u, v, world, false);
 	CHECK(u == doctest::Approx(0.40f));
 	CHECK(world.x == 100.0f);
 	CHECK(world.y == 200.0f);
 	// pulled well away it is a drag, and both follow
 	u = 0.60f;
 	world = {true, 300.0f, 400.0f, 7.0f};
-	vr_controls::holdForClick(hold, 1.0f, u, v, world);
+	vr_controls::holdForClick(hold, 1.0f, u, v, world, false);
 	CHECK(world.x == 300.0f);
 }
 
@@ -340,19 +388,19 @@ TEST_CASE("click hold: moving well away is a drag, and then the pointer follows"
 	PointerWorldPoint world;
 	vr_controls::ClickHold hold;
 	float u = 0.40f, v = 0.50f;
-	vr_controls::holdForClick(hold, 1.0f, u, v, world);
+	vr_controls::holdForClick(hold, 1.0f, u, v, world, false);
 	u = 0.50f;
-	vr_controls::holdForClick(hold, 1.0f, u, v, world);
+	vr_controls::holdForClick(hold, 1.0f, u, v, world, false);
 	CHECK(u == doctest::Approx(0.50f));
 	// coming back near the start does not hold it again until let go
 	u = 0.41f;
-	vr_controls::holdForClick(hold, 1.0f, u, v, world);
+	vr_controls::holdForClick(hold, 1.0f, u, v, world, false);
 	CHECK(u == doctest::Approx(0.41f));
-	vr_controls::holdForClick(hold, 0.0f, u, v, world);
+	vr_controls::holdForClick(hold, 0.0f, u, v, world, false);
 	u = 0.45f;
-	vr_controls::holdForClick(hold, 0.5f, u, v, world);
+	vr_controls::holdForClick(hold, 0.5f, u, v, world, false);
 	u = 0.46f;
-	vr_controls::holdForClick(hold, 1.0f, u, v, world);
+	vr_controls::holdForClick(hold, 1.0f, u, v, world, false);
 	CHECK(u == doctest::Approx(0.45f));
 }
 

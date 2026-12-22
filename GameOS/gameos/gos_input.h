@@ -3,6 +3,8 @@
 
 #include "utils/pointer_latch.h"
 
+union SDL_Event;
+
 namespace input {
 
 enum KeyState {

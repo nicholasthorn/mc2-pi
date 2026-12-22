@@ -215,11 +215,12 @@ void missionTakesOrders()
     g_ordersAge = 0;
 }
 
-void poll()
+void poll(bool gameSteps)
 {
-    // every frame, so a mission left with the mouse is not still current when
-    // a finger comes back
-    if(g_ordersAge < kOrdersFrames)
+    // whoever has the cursor, so a mission left with the mouse is not still
+    // current when a finger comes back. Not on the frames the game skips: a
+    // release then would miss the battle under the finger
+    if(gameSteps && g_ordersAge < kOrdersFrames)
         ++g_ordersAge;
     // in VR the controllers have the virtual mouse and keys
     if(!g_owns || gos_xr::active())

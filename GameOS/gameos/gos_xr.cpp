@@ -2093,7 +2093,7 @@ void pollInput()
     PointerWorldPoint world = target == TARGET_WORLD ? g.worldPoint : PointerWorldPoint();
     const bool wasHolding = g.clickHold.holding;
     if(valid)
-        vr_controls::holdForClick(g.clickHold, pull[hand], u, v, world);
+        vr_controls::holdForClick(g.clickHold, pull[hand], u, v, world, g.stickActions != 0 || g.tableZooming);
     else if(!g.pointerHeld)
         g.clickHold = vr_controls::ClickHold();
     // in the world, where the hold started, for the beam and dot to show
