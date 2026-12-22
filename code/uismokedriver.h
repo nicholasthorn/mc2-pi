@@ -2,6 +2,7 @@
 #define UISMOKEDRIVER_H
 
 #include "uismokewalk.h"
+#include <optional>
 
 class LogisticsScreen;
 class MissionBegin;
@@ -29,6 +30,8 @@ private:
 	static OptionsXScreen* optionsScreen (MainMenu* menu);
 	static UiScreen optionsTab (OptionsXScreen* options);
 	static const char* pickCampaign (const char* fileName);
+	static std::optional<long> listedSave ();
+	static const char* pickSave ();
 	static const char* pickMod ();
 	static const char* pickVariant (LogisticsScreen* screen, bool other);
 	static UiScreen currentScreen ();

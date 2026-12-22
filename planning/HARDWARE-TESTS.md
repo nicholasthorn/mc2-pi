@@ -1275,6 +1275,9 @@ a phone with `MC2_AR_TABLE=1`:
       where the trigger was pulled and end where it was let go, also when the hand
       is still and the left stick pans the map under it. With
       `MC2_XR_PICK_LOG=1` the ray's point in "click at mouse" is the one under the dot.
+- [ ] Units under the pointer between ticks (`fix/pick-between-ticks`), on a PC at 60 Hz
+      or more and on the headset: the cursor over an enemy holds still, with no flicker,
+      and each of twenty quick clicks on units selects or attacks, never moves.
 - [ ] Pull the trigger as a mission ends: nothing in the next one is ordered.
 - [ ] Click a unit that is moving, full size and on the tabletop: a slow pull of the
       trigger selects or attacks it, though it has walked on by the time the trigger

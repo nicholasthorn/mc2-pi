@@ -289,7 +289,9 @@ void MPLoadMap::seedFromCampaign()
 		EString finalStr;
 		finalStr =  "*.fit";
 		FullPathFileName findPath;
-		findPath.init( savePath, finalStr, ".fit" );
+		// saves are listed and opened as they are spelled
+		const bool do_not_make_lower = true;
+		findPath.init( savePath, finalStr, ".fit", do_not_make_lower );
 
 		EString newestFile;
 		long	groupCount = -1;
@@ -305,8 +307,8 @@ void MPLoadMap::seedFromCampaign()
 				if ((findResult.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) == 0)
 				{
 					FullPathFileName path;
-					path.init( savePath, findResult.cFileName, ".fit" );
- 					tmpFile.open( path  );
+					path.init( savePath, findResult.cFileName, ".fit", do_not_make_lower );
+ 					tmpFile.open( path, READ, 50, do_not_make_lower );
 
 					 if ( NO_ERR == tmpFile.seekBlock( "General" ) )
 					 {
@@ -340,13 +342,13 @@ void MPLoadMap::seedFromCampaign()
 
 		 if ( newestFile.Length() )
 		 {
-			 findPath.init( savePath, newestFile, ".fit" );
+			 findPath.init( savePath, newestFile, ".fit", do_not_make_lower );
 			 FitIniFile file;
 			 long group = 0;		// stay 0 if the file or block is missing
 			 long missions = 0;
 			 char campaignFileName[256];
 			 campaignFileName[0] = 0;
-			 if ( NO_ERR == file.open( findPath ) )
+			 if ( NO_ERR == file.open( findPath, READ, 50, do_not_make_lower ) )
 			 {
 				 if ( NO_ERR == file.seekBlock( "General" ) )
 				 {

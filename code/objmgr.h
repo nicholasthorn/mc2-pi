@@ -247,6 +247,11 @@ class GameObjectManager {
 		unsigned long			nextWatchID;
 		GameObjectPtr			*watchList;
 
+		//The turn the objects were last updated on, which is what windowsVisible
+		//says of those in view. For the mouse, which looks before the update: the
+		//turn before this one on a frame with a tick, this one on a frame without
+		long					updatedOn = -1;
+
 		long					currentWeaponsIndex;			//points to next entry in rotating weapon array.
 		long					currentCarnageIndex;			//points to next entry in rotating carnage list		
 		long					currentLightIndex;
@@ -272,8 +277,7 @@ class GameObjectManager {
 		GameObjectPtr findMoverByMouse (long mouseX,
 										long mouseY,
 										long teamId,
-										bool skipDisabled,
-										long drawnOn);
+										bool skipDisabled = false);
 
 		GameObjectPtr findTerrainObjectByMouse (long mouseX,
 												long mouseY,
@@ -521,11 +525,8 @@ class GameObjectManager {
 
 		GameObjectPtr findObjectByMouse (long mouseX, long mouseY);
 
-		//findObjectByMouse's two halves. The unit there, of those in view on turn
-		//drawnOn: turn - 1 for the interface, which is updated before the units
-		//are, and turn once they have been
-		MoverPtr findUnitByMouse (long mouseX, long mouseY, long drawnOn);
-		//...and what else is there, when no unit is
+		//findObjectByMouse's two halves: the unit there, and what is there when no unit is
+		MoverPtr findUnitByMouse (long mouseX, long mouseY);
 		GameObjectPtr findOtherByMouse (long mouseX, long mouseY);
 		
 		bool moverInRect(long index, glm::vec3 &dStart, glm::vec3 &dEnd);

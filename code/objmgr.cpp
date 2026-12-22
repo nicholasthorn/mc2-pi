@@ -164,7 +164,6 @@ ObjectQueueNodePtr iconList = NULL;
 ObjectQueueNodePtr weaponList = NULL;
 */
 
-#define	VISIBLE_THRESHOLD	1
 
 GameObjectManagerPtr ObjectManager = NULL;
 GameObjectPtr* collisionList = NULL;
@@ -1787,6 +1786,7 @@ unsigned long bldgCount = 0;
 
 void GameObjectManager::update (bool terrain, bool movers, bool other) 
 {
+	updatedOn = turn;
 	//----------------------------
 	// Now, update game objects...
 	#ifdef LAB_ONLY
@@ -2325,7 +2325,7 @@ GameObjectPtr GameObjectManager::findObjectByMouse (long mouseX,
 			AppearancePtr objAppearance = obj->getAppearance();
 			if (objAppearance && objAppearance->canBeSeen() && selectable(obj->getPosition())) 
 			{
-				if (obj->getWindowsVisible() == (turn - VISIBLE_THRESHOLD))
+				if (obj->getWindowsVisible() == updatedOn)
 				{
 					//-----------------------------------------------------
 					float tlx = objAppearance->upperLeft.x;
@@ -2374,8 +2374,7 @@ GameObjectPtr GameObjectManager::findObjectByMouse (long mouseX,
 GameObjectPtr GameObjectManager::findMoverByMouse (long mouseX,
 												   long mouseY,
 												   long commanderId,
-												   bool skipDisabled,
-												   long drawnOn) {
+												   bool skipDisabled) {
 
 	GameObjectPtr* searchList = NULL;
 	long numMovers = getMaxMovers();
@@ -2395,7 +2394,7 @@ GameObjectPtr GameObjectManager::findMoverByMouse (long mouseX,
 				AppearancePtr objAppearance = obj->getAppearance();
 				if (objAppearance && objAppearance->canBeSeen() && selectable(obj->getPosition())) 
 				{
-					if (obj->getWindowsVisible() == drawnOn) 
+					if (obj->getWindowsVisible() == updatedOn) 
 					{
 						//-----------------------------------------------------
 						float tlx = objAppearance->upperLeft.x;
@@ -2438,7 +2437,7 @@ GameObjectPtr GameObjectManager::findMoverByMouse (long mouseX,
 				AppearancePtr objAppearance = obj->getAppearance();
 				if (objAppearance && objAppearance->canBeSeen() && selectable(obj->getPosition())) 
 				{
-					if (obj->getWindowsVisible() == drawnOn) 
+					if (obj->getWindowsVisible() == updatedOn) 
 					{
 						//-----------------------------------------------------
 						float tlx = objAppearance->upperLeft.x;
@@ -2495,18 +2494,18 @@ GameObjectPtr GameObjectManager::findTerrainObjectByMouse (long mouseX,
 
 //---------------------------------------------------------------------------
 
-MoverPtr GameObjectManager::findUnitByMouse (long mouseX, long mouseY, long drawnOn) {
+MoverPtr GameObjectManager::findUnitByMouse (long mouseX, long mouseY) {
 
 	//-------------------------------------------------------------
 	// Mitch wants to find live ones before dead ones
 	long homeCommanderId = Commander::home->getId();
-	GameObjectPtr obj = findMoverByMouse(mouseX, mouseY, homeCommanderId, true, drawnOn);
+	GameObjectPtr obj = findMoverByMouse(mouseX, mouseY, homeCommanderId, true);
 	if (!obj)
-		obj = findMoverByMouse(mouseX, mouseY, homeCommanderId, false, drawnOn);
+		obj = findMoverByMouse(mouseX, mouseY, homeCommanderId, false);
 	if (!obj)
-		obj = findMoverByMouse(mouseX, mouseY, -1, true, drawnOn);
+		obj = findMoverByMouse(mouseX, mouseY, -1, true);
 	if (!obj)
-		obj = findMoverByMouse(mouseX, mouseY, -1, false, drawnOn);
+		obj = findMoverByMouse(mouseX, mouseY, -1, false);
 	return((MoverPtr)obj);
 }
 
@@ -2534,7 +2533,7 @@ GameObjectPtr GameObjectManager::findObjectByMouse (long mouseX, long mouseY) {
 	//-------------------------------------------------------------
 	// This function will search movers first. If we find an object
 	// near the mouse, we're done...
-	GameObjectPtr obj = findUnitByMouse(mouseX, mouseY, turn - VISIBLE_THRESHOLD);
+	GameObjectPtr obj = findUnitByMouse(mouseX, mouseY);
 	if (obj)
 		return(obj);
 
@@ -2557,7 +2556,7 @@ bool GameObjectManager::moverInRect(long index, glm::vec3 &dStart, glm::vec3 &dE
 		AppearancePtr objAppearance = checkMover->getAppearance();
 		if (objAppearance /*&& objAppearance->canBeSeen() */ && selectable(checkMover->getPosition())) 
 		{
-//			if (checkMover->getWindowsVisible() > (turn - VISIBLE_THRESHOLD)) 
+//			if (checkMover->getWindowsVisible() == updatedOn) 
 			{
 				//-----------------------------------------------------
 				// Note that this effectively tests inTransport, since
@@ -3036,6 +3035,7 @@ void GameObjectManager::appearancesFollowCamera (void)
 
 void GameObjectManager::updateAppearancesOnly( bool terrain, bool movers, bool other)
 {
+	updatedOn = turn;
 
 	if (terrain && renderObjects) 
 	{

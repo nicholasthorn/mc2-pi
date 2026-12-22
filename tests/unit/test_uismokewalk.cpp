@@ -125,6 +125,7 @@ TEST_CASE("Mechlopedia, main menu from logistics, save and load") {
 	// the tutorials launch from mission selection
 	CHECK(uiRoute(UiScreen::MissionSelection, UiScreen::Mission) == UiAction::Next);
 	CHECK(uiScreenAction(UiScreen::Load, "pick", 4) == UiAction::PickSave);
+	CHECK(uiScreenAction(UiScreen::Load, "delete", 6) == UiAction::DeleteSave);
 }
 
 TEST_CASE("the start menu's MODS window: opened from the main menu, Cancel goes back, play picks a game") {
