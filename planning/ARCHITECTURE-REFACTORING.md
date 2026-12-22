@@ -137,7 +137,12 @@ not reachable:
 - Comparing the two functions line by line found differences the review had
   not: sky 21 (the five tutorials) is accepted by a start and refused by a
   restore, which also reads no `[ValleyFog]` and leaves `gameplayMarked` set,
-  so the ground bake may not run again. To be reproduced before any fix.
+  so the ground bake may not run again. All three reproduced and fixed.
+- A save does not hold what a mission script switched on: the player's units
+  being invulnerable (`setinvulnerable`, tutorials) or the support units a
+  script allows or forbids (Omnitech). A load in the same mission keeps the
+  values of that moment; a resume starts with the defaults. Holding them
+  needs new optional entries in the save, so it is left for a decision.
 
 Start in [Mission::init](../code/mission.cpp), [Mission::load](../code/saveload.cpp)
 and the [Android resume caller](../code/mechcmd2.cpp). Resume currently
@@ -151,14 +156,16 @@ starts a mission before loading over it, which can mask missing setup.
   `readGameSystem` (`code/gamesystem.h`) reads, `loadGameSystem`
   (`code/mission.cpp`) applies, for a new mission and a restored one. Tests
   cover values present, absent and changed between two reads.
-- [ ] Move the remaining shared configuration and subsystem setup in small
-  groups. Separate reading values from applying them to legacy globals.
-  Keep new-world creation and restoration of serialized objects distinct.
-- [ ] Trace the first use of rules during startup and restore. Ensure saved
-  campaign rules are available to their consumers before derived state is
-  built. Preserve the stock network rules policy in
-  [LogisticsData::publishRules](../code/logisticsdata.cpp).
-- [ ] Retain the [save format](future-features/SAVE-COMPAT.md). Exercise
+- [x] Move the remaining shared configuration and subsystem setup in small
+  groups: the sky (`Mission::readSky`), what the last mission leaves behind
+  (`Mission::resetPerMission`), valley fog and the ground bake. The rest of
+  the two functions creates a world or restores one, and stays apart.
+- [x] Trace the first use of rules during startup and restore. **No change
+  needed.** The AI rule is the only one used while a save's objects are
+  rebuilt, and it is published first. Every other rule is read where it is
+  used, during play, by when all are published. What is derived from the
+  weapon range rule (a unit's shortest, longest and best range) is in the save.
+- [x] Retain the [save format](future-features/SAVE-COMPAT.md). Exercise
   ordinary start, quickstart, in-mission restore and suspend/resume.
 
 **Exit check**. Given the same content and rules, fresh and restored
