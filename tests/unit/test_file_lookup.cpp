@@ -64,11 +64,10 @@ std::string opened(const std::string& name, Spelling spelling = Spelling::Folded
 	}
 
 	const FoundFile found = findFile(name, spelling);
-	CHECK((found.location != FILE_NOT_FOUND) == opens);
-	CHECK((found.rank > 0) == opens);
-	CHECK((found.location == FILE_ON_DISK) == (found.rank >= FILE_RANK_GAME_FOLDER));
-	CHECK((found.location == FILE_ON_DISK) == !found.path.empty());
-	CHECK((found.location == FILE_ON_FST) == (text == "archive"));
+	CHECK((found.location() != FILE_NOT_FOUND) == opens);
+	CHECK(fileExists(name.c_str(), spelling) == opens);
+	CHECK((found.location() == FILE_ON_DISK) == !found.path.empty());
+	CHECK((found.location() == FILE_ON_FST) == (text == "archive"));
 	if (!found.path.empty())
 	{
 		// what it names is the very file
@@ -79,9 +78,9 @@ std::string opened(const std::string& name, Spelling spelling = Spelling::Folded
 	}
 	if (spelling == Spelling::Folded)
 	{
-		CHECK(fileExists(name.c_str()) == found.location);
-		CHECK(fileExists(name.c_str(), FILE_ON_DISK) == (found.location & FILE_ON_DISK));
-		CHECK(fileExists(name.c_str(), FILE_ON_FST) == (found.location & FILE_ON_FST));
+		CHECK(fileExists(name.c_str()) == found.location());
+		CHECK(fileExists(name.c_str(), FILE_ON_DISK) == (found.location() & FILE_ON_DISK));
+		CHECK(fileExists(name.c_str(), FILE_ON_FST) == (found.location() & FILE_ON_FST));
 		CHECK(fileRank(name) == found.rank);
 	}
 	return text;
@@ -128,6 +127,9 @@ TEST_CASE("the lookups and File::open agree on every spelling")
 
 	// a folder is no file, and hides none
 	CHECK(opened("lookuptest/folder.txt").empty());
+	Environment.checkCDForFiles = true;     // as the game runs: a second open, from "./"
+	CHECK(opened("lookuptest/folder.txt").empty());
+	Environment.checkCDForFiles = false;
 	CHECK(opened("lookuptest/packedfolder.txt") == "archive");
 
 	write(low / "loose.txt", "low mod");

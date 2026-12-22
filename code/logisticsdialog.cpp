@@ -41,7 +41,7 @@ static void setUnusedNameForVR( aEdit& edit, aListBox& list, const char* base, b
 		{
 			FullPathFileName path;
 			path.init( savePath, name, ".fit", true );
-			used = findFile( static_cast<const char*>( path ), Spelling::AsWritten ).location != FILE_NOT_FOUND;
+			used = fileExists( path, Spelling::AsWritten );
 		}
 		for ( int i = 0; i < list.GetItemCount() && !used; i++ )
 			used = S_stricmp( static_cast<aTextListItem*>( list.GetItem( i ) )->getText(), name ) == 0;
@@ -758,7 +758,7 @@ void LogisticsSaveDialog::update()
 		path.init( bCampaign ? campaignPath : savePath, fileName, ".fit" , do_not_lower);
 
 		// a save is opened as it is spelled, a campaign as any data file
-		if ( findFile( static_cast<const char*>( path ), bCampaign ? Spelling::Folded : Spelling::AsWritten ).location != FILE_NOT_FOUND )
+		if ( fileExists( path, bCampaign ? Spelling::Folded : Spelling::AsWritten ) )
 			getButton( YES )->disable( false );
 		else
 			getButton( YES )->disable( true );

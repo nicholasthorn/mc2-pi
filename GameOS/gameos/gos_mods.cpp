@@ -226,10 +226,9 @@ std::string gos_ResolveReadPath(const char* path)
     return mod_layers::resolve(path, g_layers, isFile);
 }
 
-gosReadPath gos_FindReadPath(std::string_view path)
+mod_layers::Found gos_FindReadPath(std::string_view path)
 {
-    mod_layers::Found found = mod_layers::find(path, g_layers, isFile);
-    return { std::move(found.path), found.layer };
+    return mod_layers::find(path, g_layers, isFile);
 }
 
 std::vector<std::pair<std::string, std::string>> gos_ModLayerTexts(std::string_view path)

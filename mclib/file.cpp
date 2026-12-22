@@ -92,7 +92,7 @@ void createTrafficLog (void)
 // Global Functions
 
 // File::open folds '\\' to '/' and, unless told not to, lowercases the name
-static std::string foldedName (std::string_view fName, Spelling spelling = Spelling::Folded)
+static std::string foldedName (std::string_view fName, Spelling spelling)
 {
 	std::string folded(fName);
 	for (size_t i = 0; i < folded.size(); i++)
@@ -105,17 +105,31 @@ static std::string foldedName (std::string_view fName, Spelling spelling = Spell
 	return folded;
 }
 
+// Linux opens a folder too, which findFile does not take for a file
+static long openToRead (const char* path)
+{
+	long handle = _open(path,_O_RDONLY | _O_BINARY);
+	struct _stat st;
+	if ((handle != INVALID_HANDLE_VALUE) && (_fstat(handle,&st) != -1) && ((st.st_mode & S_IFMT) == S_IFDIR))
+	{
+		_close(handle);
+		handle = INVALID_HANDLE_VALUE;
+		errno = EISDIR;
+	}
+	return handle;
+}
+
 FoundFile findFile (std::string_view fName, Spelling spelling)
 {
 	const std::string name = foldedName(fName,spelling);
-	gosReadPath read = gos_FindReadPath(name);
+	mod_layers::Found read = gos_FindReadPath(name);
 	// _stat, not std::filesystem: a name no code page holds must not throw on Windows
 	struct _stat st;
 	if ((read.layer > 0) || ((_stat(read.path.c_str(),&st) != -1) && ((st.st_mode & S_IFMT) != S_IFDIR)))
-		return { FILE_ON_DISK, FILE_RANK_GAME_FOLDER + read.layer, std::move(read.path) };
+		return { FILE_RANK_GAME_FOLDER + read.layer, std::move(read.path) };
 	long fastFileHandle = -1;
 	if (FastFileFind(name.c_str(),fastFileHandle))
-		return { FILE_ON_FST, 1, {} };
+		return { 1, {} };
 	return {};
 }
 
@@ -127,7 +141,12 @@ long fileRank (std::string_view fName)
 //---------------------------------------------------------------------------
 long fileExists (const char* fName, long destination_mask)
 {
-	return findFile(fName).location & destination_mask;
+	return findFile(fName).location() & destination_mask;
+}
+
+bool fileExists (const char* fName, Spelling spelling)
+{
+	return findFile(fName,spelling).rank > 0;
 }
 
 //---------------------------------------------------------------------------
@@ -268,16 +287,7 @@ long File::open (const char* fName, FileMode _mode, long numChild, bool doNotLow
 		//----------------------------------------------------------------
 		//-- First, see if file is in normal place.  Useful for patches!!
 		//-- An active mod's copy comes before the game folder's (gos_mods.h).
-		handle = _open(gos_ResolveReadPath(fileName).c_str(),_O_RDONLY | _O_BINARY);
-
-		// Linux opens a folder too, which findFile does not take for a file
-		struct _stat st;
-		if ((handle != INVALID_HANDLE_VALUE) && (_fstat(handle,&st) != -1) && ((st.st_mode & S_IFMT) == S_IFDIR))
-		{
-			_close(handle);
-			handle = INVALID_HANDLE_VALUE;
-			errno = EISDIR;
-		}
+		handle = openToRead(gos_ResolveReadPath(fileName).c_str());
 
 		//------------------------------------------
 		//-- Next, see if file is in fastFile.
@@ -296,7 +306,7 @@ long File::open (const char* fName, FileMode _mode, long numChild, bool doNotLow
 				char actualPath[2048];
 				copyBounded(actualPath,CDInstallPath);
 				appendBounded(actualPath,fileName);
-				handle = _open(actualPath,_O_RDONLY);
+				handle = openToRead(actualPath);
 				if (handle == INVALID_HANDLE_VALUE)
 				{
 					bool openFailed = false;
@@ -310,16 +320,11 @@ long File::open (const char* fName, FileMode _mode, long numChild, bool doNotLow
 						// If its there, the CD is present BUT the file is missing.
 						// MANY files in MechCommander 2 are LEGALLY missing!
 						// Tell it to the art staff.
-						char testCDPath[2048];
-						strcpy(testCDPath,CDInstallPath);
-						strcat(testCDPath,"tgl.fst");
-
-						// the CD's own spelling, as actualPath is opened
-						if (findFile(testCDPath,Spelling::AsWritten).location == FILE_ON_DISK) { //File exists. CD is in drive.  Return 2 to indicate file not found.
+						if (fileExistsOnCD("tgl.fst")) { //File exists. CD is in drive.  Return 2 to indicate file not found.
 							return 2;
                         } else {
-                            SPEW(("[FILE]", "Test file: %s is not found at CD Install Path (%s), assming no CD present", 
-                                testCDPath, CDInstallPath));
+                            SPEW(("[FILE]", "Test file: tgl.fst is not found at CD Install Path (%s), assming no CD present",
+                                CDInstallPath));
                         }
 
 						EnterWindowMode();
@@ -340,7 +345,7 @@ long File::open (const char* fName, FileMode _mode, long numChild, bool doNotLow
 							return (2);
 						}
 		
-						handle = _open(actualPath,_O_RDONLY);
+						handle = openToRead(actualPath);
 					}
 		
 					if (openFailed && (Environment.fullScreen == 0) && alreadyFullScreen)
