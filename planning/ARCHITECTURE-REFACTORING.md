@@ -289,11 +289,13 @@ through their own overlay ([OPTIONS-AND-PICKER.md](future-features/OPTIONS-AND-P
 
 [gos_IsVR](../GameOS/gameos/gameos_graphics.cpp) combines active OpenXR,
 active ARCore and forced desktop render paths. Its callers also make
-decisions about scrolling, selection and save names.
+decisions about scrolling and selection.
 
-- [ ] **First change**. Extract the generated-name decision from
+- [x] **First change**. Extract the generated-name decision from
   [logistics dialogs](../code/logisticsdialog.cpp). Test that forcing
   desktop rendering paths leaves ordinary desktop text entry intact.
+  The dialogs ask `gos_TypingIsSlow()`, decided in
+  [gos_presentation.h](../GameOS/include/gos_presentation.h).
 - [ ] Group remaining callers by what they need. Distinguish tracked views,
   tabletop projection, pointer source, UI policy, culling and render cadence.
   Derive the values from the active session and refresh on mode changes.
@@ -303,6 +305,26 @@ decisions about scrolling, selection and save names.
 - [ ] Replace the shared `vrTableClearRadius` variable with an explicit
   measurement passed from UI layout to camera setup. Invalidate it on
   layout, resolution and mission changes.
+
+### Callers of `gos_IsVR`
+
+Every use at `2f5569fd2`, less the three dialogs the first change moved, by
+what it needs. "Forced" is `MC2_VR_PATHS=1` on a desktop.
+
+| Need | Callers | Forced should have it |
+| --- | --- | --- |
+| Mesh path: shapes transformed when drawn, on the GPU | `vrMeshPath` and `GPUTextureFlags` (`tgl.cpp`); in `txmmgr.cpp` alpha to coverage, the sky's fade, the fading shapes and the compass; mipmaps for the interface too (`gameos_graphics.cpp`) | Yes, what it is for |
+| Culling: the whole round window is drawn, whatever the game camera sees | `Camera::drawsAll`, and the fog that hides where the window ends (`Camera::renderWorld`); `Terrain::geometry`, `Terrain::isInWindow`, the quad list (`mapdata.cpp`); `updateDrawnAppearances` (`mission.cpp`); the block and vertex tests in `GameObjectManager::render` and `renderShadows` | Yes |
+| Edge fade: that window ends in fog, except on the tabletop | `Terrain::geometry`, the scene data in `txmmgr.cpp` | Yes |
+| Selection: more is drawn than the game camera sees, so a pick also asks `Camera::seesForGame` | the four searches in `objmgr.cpp` | Yes, it goes with the culling |
+| Tracked view: the player's head is the camera | field of view and head (`gos_GetVRFieldOfView`, `gos_GetVRHead`); the sky's centre and no letterbox (`gamecam.cpp`); `isVR` for mission scripts (`ablmc2_roster.cpp`); the ground under a screen point and no search off the window (`camera.cpp`) | Yes today: it is how these are tested on a desktop |
+| World interface: the drag box lies on the ground | `render`, `updateVRDragOutline`, `drawVRDragBox` (`missiongui.cpp`) | Yes today |
+| Controls: Ctrl with the stick pans | the four `rotateLight` commands (`missiongui.cpp`) | Yes today, though a keyboard's Ctrl + arrow should turn the light: a decision for the user |
+
+These ask something narrower already and need no change: tabletop projection
+(`gos_GetVRTabletop`), pointer source (`gos_VRPointerActive`,
+`gos_GetVRPointerRay`, `gos_GetVRTouchPoint`), device (`gos_VRHeadset`,
+`gos_HasDesktopWindow`) and render cadence (`gos_VRHudDue`, `gos_PathsOnWorker`).
 
 **Exit check**. Run the phase 0 target matrix. Verify the desktop diagnostic
 mode exercises the desired geometry paths without changing controls or save

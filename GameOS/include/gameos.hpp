@@ -2065,6 +2065,8 @@ bool __stdcall gos_GetVRKeepGamePitch();
 bool __stdcall gos_IsVR();
 // A real OpenXR session, unlike gos_IsVR(), which MC2_VR_PATHS also turns on.
 bool __stdcall gos_VRHeadset();
+// In the headset and on a phone's tabletop (presentation::typingIsSlow).
+bool __stdcall gos_TypingIsSlow();
 // A window of its own, which can be full screen or not: neither a phone's
 // screen nor a headset's.
 bool __stdcall gos_HasDesktopWindow();

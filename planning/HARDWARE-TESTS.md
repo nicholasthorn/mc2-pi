@@ -533,8 +533,9 @@ Omnitech's menus run at 1280x1024, so try this with PR 96's frame size change in
       the headset off and on, which the log did not bear out.
 - [ ] **Mech lab drags on the Quest:** drag 1x1 and 2x2 components out of the
       diagram and from the list; drag with the other hand's trigger brushed.
-- [ ] **Saving with no keyboard:** a new save and a new variant start with an
-      unused name, OK works, and the save loads.
+- [ ] **Saving with no keyboard** (Quest, and a phone's tabletop): a new save and
+      a new variant, from Save and from leaving the mech lab, start with an unused
+      name, OK works, and the save loads.
 - [ ] **Flat mech lab:** drag a component by mouse from its edge, and flick it
       within the diagram; it should still pick up what was pressed. A flick that
       leaves the diagram before the drag counts picks up nothing, and a component
