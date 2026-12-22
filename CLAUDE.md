@@ -67,6 +67,8 @@ cmake --build build-gles
 
 # Linux / WSL, one of several worktrees: builds that share ccache and SDL3 (prints the build dir)
 scripts/configure_build.sh --name <worktree> [--gles]
+# ... and build there with this, not cmake --build: in WSL it builds a copy on WSL's own disk (/mnt/c is ~50x slower)
+scripts/build.sh --build-dir <dir> [--target mc2_tests]
 
 # Windows MSVC (extract 3rdparty.zip first)
 cmake -S . -B build64 -G "Visual Studio 17 2022" -A x64 -DCMAKE_PREFIX_PATH=<abs path>/3rdparty -DCMAKE_LIBRARY_ARCHITECTURE=x64
