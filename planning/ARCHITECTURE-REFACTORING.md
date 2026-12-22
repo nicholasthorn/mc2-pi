@@ -284,10 +284,10 @@ Extend [mod_layers](../GameOS/gameos/utils/mod_layers.h) and the
 Preserve the [mod format](future-features/MOD-FORMAT.md), including the
 distinction between replacement assets and merged game rules.
 
-- [ ] **First change**. Reproduce an older mod ASE beside a newer base TGL
-  in [the shape loader](../mclib/msl.cpp). Include a binary-only mod and a
-  base FST case. Establish precedence by layer before applying freshness
-  checks within a layer.
+- [x] **First change**. A mod's ASE or TGL is used over the other one below it,
+  whatever their times; times count only within a layer
+  ([derived_file.h](../mclib/derived_file.h)). A TGL made from an ASE is saved
+  in the ASE's layer.
 - [ ] Return the logical name, selected layer and physical or archive source
   from lookup where needed. Make existence checks, opening and timestamp
   comparisons agree in [file.cpp](../mclib/file.cpp). Cover case folding

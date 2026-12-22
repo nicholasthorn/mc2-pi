@@ -119,13 +119,22 @@ game file by relative path:
 Each lookup is one `stat` per layer; nothing is indexed or cached, so a file
 added to a mod while the game runs is seen at its next open.
 
-Caches the game derives from what it read (binary shapes and animations
-from `msl.cpp`, terrain transition textures and lists from `terrtxm.cpp`)
-are written, in a run with mods, under the top layer's folder
-(`gos_CachePath`): a cache made from Omnitech's data stays in
-`mods/omnitech/` and is read first next time, and a stock run never sees it.
+Caches the game derives from what it read stay out of the game folder in a run
+with mods, so a stock run never sees them. Terrain transition textures and
+lists (`terrtxm.cpp`) go under the top layer's folder (`gos_CachePath`) and are
+read first next time. A binary shape or animation (`msl.cpp`) goes beside the
+`.ase` it was made from, in that file's layer (`gos_CachePathBeside`): two mods
+that share a dependency share it, and a change of dependency leaves none
+behind. One made from the game folder's own `.ase` goes to the game folder.
 (The remaster only logs such writes.) Other writes go to the game folder as
 before.
+
+**A model's `.ase` and `.tgl`.** The one in the higher layer is used, whichever
+is newer (`mclib/derived_file.h`): a mod may ship either. Within one layer a
+`.tgl` older than its `.ase` is made again, as in the game folder; for
+animations (`.agl`) the `.ase` in the same layer is always read. Builds before
+2026-12-22 saved the `.tgl` of a dependency's `.ase` in the active mod's own
+`data/tgl/`; it now counts as that mod's, so delete it after editing the `.ase`.
 
 **A film and its sound.** A film (`data/movies/<name>.mpg`) plays the separate
 `data/sound/<name>.wav` when there is one, else its own sound. In a mod, a
