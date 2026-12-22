@@ -15,8 +15,8 @@
 # or not an ancestor of AFTER (force push), or when nothing changed (re-run).
 # With --workflow FILE (in .github/workflows), also false unless that workflow's
 # newest run on BEFORE succeeded, so a skip never covers up a cancelled or failed
-# run. The newest, because smoke.yml can pass on a commit with nothing to do and
-# be asked to run on it later, by a label. A run skipped whole does not count.
+# run. The newest, because a commit can be run again with another result. A run
+# skipped whole does not count.
 # That check calls the GitHub API through gh (GH_TOKEN, GITHUB_REPOSITORY);
 # without it the script is git only.
 #

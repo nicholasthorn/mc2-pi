@@ -11,9 +11,9 @@ name: Smoke
 #     passes the same steps closes it (scripts/ci_smoke_report.sh).
 #   - nightly and on demand.
 #   - on a PR only when it changes multiplayer code (scripts/ci_multiplayer.sh)
-#     or what this workflow itself runs, or has the label "smoke". Until
-#     2026-12-15 every code PR waited for it, and a sync with pi-port often
-#     started it again, though no mission had failed on a PR since 2026-11-12.
+#     or what this workflow itself runs. Until 2026-12-15 every code PR waited
+#     for it, though no mission had failed on a PR since 2026-11-12; until
+#     2026-12-22 the label "smoke" asked for it, and most PRs came to have it.
 #
 # What a run covers:
 #   - nightly, on demand, and when multiplayer code changed (in the PR, or since
@@ -56,7 +56,7 @@ on:
       - "scripts/build_gamedata.sh"
       - ".github/workflows/smoke.yml"
   pull_request:
-    types: [opened, synchronize, reopened, labeled]
+    types: [opened, synchronize, reopened]
     paths: *code
 
 permissions:
@@ -65,10 +65,9 @@ permissions:
 # One run per PR (a new push cancels the PR's previous run), one after merges
 # and one nightly or manual; those two are never cancelled once started. GitHub
 # keeps only the newest run waiting in a group, so merges batch up by
-# themselves. A label other than "smoke" gets a group of its own: its run does
-# nothing, and must not cancel one that does.
+# themselves.
 concurrency:
-  group: smoke-${{ github.event_name == 'push' && 'merge' || github.event.pull_request.number || github.ref }}${{ github.event.action == 'labeled' && github.event.label.name != 'smoke' && format('-{0}', github.run_id) || '' }}
+  group: smoke-${{ github.event_name == 'push' && 'merge' || github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
@@ -97,7 +96,6 @@ jobs:
   # skips with the data job. Runs on pi-port never skip.
   changes:
     name: Smoke needed?
-    if: github.event.action != 'labeled' || github.event.label.name == 'smoke'
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -139,7 +137,6 @@ jobs:
           BASE: origin/${{ github.base_ref }}
           BEFORE: ${{ github.event.before }}
           AFTER: ${{ github.event.pull_request.head.sha }}
-          LABELLED: ${{ contains(github.event.pull_request.labels.*.name, 'smoke') }}
           MULTIPLAYER: ${{ steps.multiplayer.outputs.multiplayer }}
         run: |
           skip() { echo "skip=$1 ($2)"; echo "skip=$1" >> "$GITHUB_OUTPUT"; exit 0; }
@@ -148,15 +145,15 @@ jobs:
           OWN='^(\.github/workflows/smoke\.yml|data_tools/|text_tool/'
           OWN+='|scripts/(smoke|net_smoke|build_gamedata|ci_last_green|ci_smoke_report)\.sh)'
           changed=$(git diff --name-only --no-renames "$BASE...$AFTER")
-          if [ "$LABELLED" != true ] && [ "$MULTIPLAYER" != true ] && ! grep -qE "$OWN" <<<"$changed"; then
-            skip true "runs after the merge; add the label smoke to run it here"
+          if [ "$MULTIPLAYER" != true ] && ! grep -qE "$OWN" <<<"$changed"; then
+            skip true "runs after the merge"
           fi
           if [ "${{ github.event.action }}" = synchronize ]; then
             git fetch -q --no-tags origin "$BEFORE" "$AFTER" 2>/dev/null || true
             bash scripts/ci_skip.sh "$BEFORE" "$AFTER" --base "$BASE" --workflow smoke.yml |
               tee -a "$GITHUB_OUTPUT"
           else
-            skip false "first run for this pull request or label"
+            skip false "first run for this pull request"
           fi
 
   data:
