@@ -83,6 +83,7 @@ int LogisticsPilot::init( char* pilotFileName )
 	result = pilotFile.readIdLong( "descIndex", tmp );
 	gosASSERT( result == NO_ERR );
 
+	char path[256] = {};
 	pilotDisplayName( pilotFile, tmp, path, 256 );
 
 	name = path;
