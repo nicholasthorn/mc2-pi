@@ -12,6 +12,8 @@
 #include"paths.h"
 #endif
 
+#include<string.h>
+
 //---------------------------------------------------------------------------
 // Macro Definitions
 #ifndef NO_ERR
@@ -55,6 +57,12 @@ char transcriptsPath[80]	= "data" PATH_SEPARATOR "multiplayer" PATH_SEPARATOR "t
 
 //---------------------------------------------------------------------------
 // Free Functions
+
+char* foldedPart (char* path)
+{
+	const size_t length = strlen(savePath);
+	return (strncmp(path,savePath,length) == 0) ? path + length : path;
+}
 
 //---------------------------------------------------------------------------
 //

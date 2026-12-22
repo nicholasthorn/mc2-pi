@@ -60,9 +60,10 @@ set -u
 #    mission's options (Ctrl+O, two tabs, Cancel), then the walk wins it
 #    (the driver's win, not a fight): pilot review (mc2_01 skips salvage),
 #    mission selection. The main menu from there: save the campaign (as
-#    "uismoke", in the temporary config directory), back, main menu again,
+#    "UiSmoke 1", in the temporary config directory), back, main menu again,
 #    load that save. Launch mc2_02 and win it too: salvage, a pilot
-#    promotion (pick a skill), pilot review, back to mission selection.
+#    promotion (pick a skill), pilot review, back to mission selection. Delete
+#    the save.
 # 2: a single mission (mc2_02), which starts with no mechs: buy one, put it
 #    in the force, open the mech lab (Cancel; then again, swap to another
 #    variant and back, Accept), back to the briefing, give the mech a pilot
@@ -81,7 +82,7 @@ UI_SAVE_LOAD="mainmenu,save+name,missionselection,mainmenu,load+pick,missionsele
 UI_OPTIONS="$UI_OPTIONS,campaign,mission,options-graphics,moreoptions+defaults,options-graphics,options-hotkeys,mission"
 UI_OPTIONS="$UI_OPTIONS,pilotreview,missionselection,$UI_SAVE_LOAD"
 UI_OPTIONS="$UI_OPTIONS,briefing,mechbay,pilotready,mission"
-UI_OPTIONS="$UI_OPTIONS,salvage,promotion+skill,pilotreview,missionselection"
+UI_OPTIONS="$UI_OPTIONS,salvage,promotion+skill,pilotreview,missionselection,mainmenu,load+delete"
 # MechCommander Omnitech's new campaign opens mission selection instead, with
 # no mechs: save and load there, buy a mech, put it in the force, give it a
 # pilot, launch, the mission's options, win: salvage, pilot review, mission
@@ -89,7 +90,7 @@ UI_OPTIONS="$UI_OPTIONS,salvage,promotion+skill,pilotreview,missionselection"
 UI_OPTIONS_MCO="$UI_OPTIONS_MCO,campaign,missionselection,$UI_SAVE_LOAD,briefing,mechbay"
 UI_OPTIONS_MCO="$UI_OPTIONS_MCO,mechpurchase+buy,mechbay+add,pilotready+pilot,mission"
 UI_OPTIONS_MCO="$UI_OPTIONS_MCO,options-graphics,options-hotkeys,mission"
-UI_OPTIONS_MCO="$UI_OPTIONS_MCO,salvage,pilotreview,missionselection"
+UI_OPTIONS_MCO="$UI_OPTIONS_MCO,salvage,pilotreview,missionselection,mainmenu,load+delete"
 UI_LOGISTICS="mainmenu,singlemission,briefing,mechbay,mechpurchase+buy,mechbay+add,mechlab"
 UI_LOGISTICS="$UI_LOGISTICS,mechbay,mechlab+swap,mechlab+own,mechlab+accept,mechbay"
 UI_LOGISTICS="$UI_LOGISTICS,briefing,mechbay,pilotready+mech,mechbay,pilotready+pilot,mission"
@@ -328,15 +329,13 @@ for m in "${MISSION_LIST[@]}"; do
     report "$m" "$log" "$summary"
 done
 
-# The path must be lower case: the game lowercases the save path
-# (FullPathFileName), so a TMPDIR with capitals falls back to /tmp.
 CFG_BASE="${TMPDIR:-/tmp}"
-case "$CFG_BASE" in *[A-Z]*) CFG_BASE=/tmp ;; esac
 
 # new_config NAME: a fresh config directory with an empty savegame folder, for
-# runs that save. Sets cfg and saves; fails when it cannot be made.
+# runs that save. Its name has capitals, as a player's home folder may. Sets
+# cfg and saves; fails when it cannot be made.
 new_config() {
-    cfg="$CFG_BASE/mc2-uismoke-$$-$1"
+    cfg="$CFG_BASE/MC2-UiSmoke-$$-$1"
     saves="$cfg/.mechcommander2/savegame"
     [ -n "${MC2_ACTIVE_MOD:-}" ] && saves="$cfg/.mechcommander2/mods/$MC2_ACTIVE_MOD/savegame"
     rm -rf "$cfg"
@@ -400,8 +399,8 @@ fi
 # each screen settles, then "[UISMOKE] done" (or "[UISMOKE] FAIL: <why>")
 # and quits. Each walk gets a fresh config directory (XDG_CONFIG_HOME) holding
 # only tests/smoke/campaign-save.fit, so the "Single Mission" list has a
-# mission in it, and nothing the walk saves reaches the real one. With
-# MC2_ACTIVE_MOD the game keeps saves in mods/<id>/savegame there
+# mission in it, and nothing the walk saves reaches the real one. The name has
+# capitals, as a save a player names may. With MC2_ACTIVE_MOD the game keeps saves in mods/<id>/savegame there
 # (planning/future-features/QUEST-ONE-APP.md), so the save goes there.
 # MC2_UISMOKE_SAVES tells the driver it may save there: without it, a walk
 # that saves fails rather than write into a player's config.
@@ -409,7 +408,7 @@ n=0
 for w in $UI_WALKS; do
     n=$((n + 1))
     log="$LOG_DIR/ui$n.log"
-    if ! new_config "$n" || ! cp "$SRC_DIR/tests/smoke/campaign-save.fit" "$saves/"; then
+    if ! new_config "$n" || ! cp "$SRC_DIR/tests/smoke/campaign-save.fit" "$saves/Campaign Save.fit"; then
         failed=1
         echo "FAIL ui$n: cannot set up a config directory in $CFG_BASE"
         continue

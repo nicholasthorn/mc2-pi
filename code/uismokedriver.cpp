@@ -42,6 +42,7 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 #include <chrono>
 #include "Gates/gate_cold.h"
@@ -65,6 +66,7 @@ bool g_playOut = false;		// mission+play: the mission's own script ends it
 UiAction g_retry = UiAction::None;	// a step that waits on another player: tried each frame, with the walk held
 float g_retryWaited = 0.0f;
 bool g_sawHostGone = false;
+bool g_deleting = false;	// load+delete: said yes, waiting for the dialog to do it
 float g_playWaited = -1.0f;	// mods+play pressed: seconds since, waiting for the restart
 
 // what press() says of a step that cannot happen yet, but will
@@ -89,8 +91,12 @@ const long MECHLOPEDIA_FIRST_TAB = 130;
 const long MECHLOPEDIA_EXIT = 136;
 
 // the save game the walk writes (in smoke.sh's temporary config directory)
-// and loads again
-const char* const WALK_SAVE = "uismoke";
+// and loads again. Capitals, as a player types them: on Linux "uismoke 1" is
+// another file.
+const char* const WALK_SAVE = "UiSmoke 1";
+
+// the save dialog's Delete button (DELETE_BUTTON in logisticsdialog.cpp)
+const long DELETE_SAVE_BUTTON = 40;
 
 // Press a button the way a click does (aButton::update sends its parent the
 // same message), but only if a player could: it must exist and be enabled.
@@ -175,6 +181,34 @@ const char* UiSmokeDriver::pickCampaign(const char* fileName)
 	list.SelectItem(found);
 	dialog->edits[0].setEntry(displayName);
 	return NULL;
+}
+
+// Where the save dialog lists the walk's save, if it does.
+std::optional<long> UiSmokeDriver::listedSave()
+{
+	aListBox& list = LogisticsSaveDialog::instance()->gameListBox;
+	for (long i = 0; i < list.GetItemCount(); i++)
+		if (0 == strcmp(((aLocalizedListItem*)list.GetItem(i))->getHiddenText(), WALK_SAVE))
+			return i;
+	return std::nullopt;
+}
+
+// Selects the walk's save as a click would: its name goes in the box and its
+// details beside the list. Load is enabled for it from the next update() on.
+// Returns NULL, or why it could not.
+const char* UiSmokeDriver::pickSave()
+{
+	LogisticsSaveDialog* dialog = LogisticsSaveDialog::instance();
+	if (!dialog)
+		return "screen is gone";
+	const std::optional<long> found = listedSave();
+	if (!found)
+		return "the walk's save is not in the list (save+name first)";
+	dialog->gameListBox.SelectItem(*found);
+	dialog->edits[0].setEntry(WALK_SAVE);
+	dialog->selectedName = WALK_SAVE;
+	dialog->updateMissionInfo();
+	return dialog->textObjects[2].text.Length() ? NULL : "the save's details are not shown";
 }
 
 // The campaign smoke runs name in the environment: a walk cannot carry its
@@ -708,22 +742,23 @@ const char* UiSmokeDriver::press(UiAction action)
 		}
 		return "screen is gone";
 	case UiAction::PickSave:
-		// the list holds every save in the config directory: pick the walk's
-		// own as a click would (selected, its name in the box, as listed: the
-		// file name). Load is enabled for it from the next update() on.
-		if (LogisticsSaveDialog* dialog = LogisticsSaveDialog::instance()) {
-			aListBox& list = dialog->gameListBox;
-			for (long i = 0; i < list.GetItemCount(); i++) {
-				const char* name = ((aTextListItem*)list.GetItem(i))->getText();
-				if (0 == S_stricmp(name, WALK_SAVE)) {
-					list.SelectItem(i);
-					dialog->edits[0].setEntry(name);
-					return NULL;
-				}
-			}
-			return "the walk's save is not in the list (save+name first)";
+		return pickSave();
+	case UiAction::DeleteSave:
+		if (!g_deleting) {
+			const char* why = pickSave();
+			if (!why)
+				why = pressButton(LogisticsSaveDialog::instance(), DELETE_SAVE_BUTTON);
+			if (why)
+				return why;
+			LogisticsOKDialog::instance()->handleMessage(aMSG_LEFTMOUSEDOWN, LogisticsScreen::YES);
+			g_deleting = true;
+			return NOT_YET;
 		}
-		return "screen is gone";
+		if (LogisticsSaveDialog::instance()->bDeletePrompt)
+			return NOT_YET;
+		g_deleting = false;
+		// the dialog has read the folder again
+		return listedSave() ? "the save is still there" : NULL;
 	case UiAction::PickTutorial:
 		return pickCampaign("tutorial");
 	case UiAction::PickCampaign: {
