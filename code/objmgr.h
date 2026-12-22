@@ -272,7 +272,8 @@ class GameObjectManager {
 		GameObjectPtr findMoverByMouse (long mouseX,
 										long mouseY,
 										long teamId,
-										bool skipDisabled = false);
+										bool skipDisabled,
+										long drawnOn);
 
 		GameObjectPtr findTerrainObjectByMouse (long mouseX,
 												long mouseY,
@@ -519,6 +520,13 @@ class GameObjectManager {
 		GameObjectPtr findObjectByTypeHandle (long typeHandle);
 
 		GameObjectPtr findObjectByMouse (long mouseX, long mouseY);
+
+		//findObjectByMouse's two halves. The unit there, of those in view on turn
+		//drawnOn: turn - 1 for the interface, which is updated before the units
+		//are, and turn once they have been
+		MoverPtr findUnitByMouse (long mouseX, long mouseY, long drawnOn);
+		//...and what else is there, when no unit is
+		GameObjectPtr findOtherByMouse (long mouseX, long mouseY);
 		
 		bool moverInRect(long index, glm::vec3 &dStart, glm::vec3 &dEnd);
 

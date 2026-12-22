@@ -46,6 +46,23 @@ struct Interface {
 
 TEST_SUITE("PointerLatch") {
 
+TEST_CASE("a click keeps the unit it was made on, as another walks under the pointer")
+{
+    PointerLatch latch;
+    PointerSample s = over(A, 1);
+    s.world.unit = 7;
+    latch.set(s);
+    s.buttons = 0;
+    latch.set(s);
+    s.world.unit = 8;       // later frames, before the game looks
+    latch.set(s);
+    CHECK(latch.sample().world.unit == 7);
+    CHECK(latch.sample().world.unit == 7);
+    CHECK(latch.sample().world.unit == 8);
+    latch.discard();
+    CHECK(latch.sample().world.unit == 0);
+}
+
 TEST_CASE("a click made while the interface is skipped is one order, to where it was made")
 {
     // display frames drawn between the release and the next interface update

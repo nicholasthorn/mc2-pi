@@ -3717,16 +3717,16 @@ bool __stdcall gos_GetVRPointerRay(float position[3], float orientation[4])
     return gos_xr::pointerRay(position, orientation) || gos_ar::pointerRay(position, orientation);
 }
 
-void __stdcall gos_SetVRWorldPointer(bool valid, float x, float y, float metres, const float* point)
+void __stdcall gos_SetVRWorldPointer(bool valid, float x, float y, float metres, const float* point, int unit)
 {
     PointerWorldPoint world;
     if(valid && point)
-        world = {true, point[0], point[1], point[2]};
+        world = {true, point[0], point[1], point[2], unit};
     gos_xr::setWorldPointer(valid, x, y, metres, world);
     gos_ar::setWorldPointer(valid, x, y, world);
 }
 
-bool __stdcall gos_GetVRWorldPoint(float point[3])
+bool __stdcall gos_GetVRWorldPoint(float point[3], int* unit)
 {
     const PointerWorldPoint& world = input::getMouseInfo()->world_;
     if(!world.valid)
@@ -3734,6 +3734,8 @@ bool __stdcall gos_GetVRWorldPoint(float point[3])
     point[0] = world.x;
     point[1] = world.y;
     point[2] = world.z;
+    if(unit)
+        *unit = world.unit;
     return true;
 }
 

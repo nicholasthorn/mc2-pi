@@ -15,6 +15,7 @@
 struct PointerWorldPoint {
     bool valid = false;
     float x = 0.0f, y = 0.0f, z = 0.0f;
+    int32_t unit = 0;       // the game's handle of the unit there, 0 for none
 };
 
 struct PointerSample {

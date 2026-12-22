@@ -412,9 +412,16 @@ pose without running the game.
   objects and the interface; what the ray meets first is
   [world_pick](../GameOS/gameos/utils/world_pick.h), unit tested. It still runs once
   a drawn frame, after the world.
-- [ ] Hand off button edges with their corresponding screen position,
-  world hit, target, validity and sample identifier. Preserve held input
-  across steps. Clear pending samples on mission exit and focus loss.
+- [x] Hand off button edges with their corresponding screen position,
+  world hit, target and validity. Preserve held input across steps. Clear
+  pending samples on mission exit.
+  The target is the unit: found as the frame is drawn, by the interface's own
+  rule, and carried with the point (`PointerWorldPoint::unit`). Buildings stand
+  still and are looked for as before. A sample needs no identifier:
+  [PointerLatch](../GameOS/gameos/utils/pointer_latch.h) gives each to one step,
+  in order.
+- [ ] Decide what a click held as the headset's own menu opens does. It is let go
+  there, so it still counts, as it always has.
 - [x] Replace `vrWorldPickPoint` and its file-static state once all callers
   consume the explicit sample. Keep mouse and touch behavior covered.
 
