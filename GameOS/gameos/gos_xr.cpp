@@ -22,6 +22,7 @@
 #include "utils/table_anchor.h"
 #include "utils/tga_writer.h"
 #include "utils/vr_controls.h"
+#include "utils/vr_pointer.h"
 #include "utils/vr_eye.h"
 #include "utils/vr_hud.h"
 
@@ -84,16 +85,6 @@ const int kOrdersFrames = 20;
 
 // the controllers' buttons that are not per hand
 enum Button { BUTTON_A, BUTTON_B, BUTTON_X, BUTTON_Y, BUTTON_MENU, BUTTON_LEFT_STICK, BUTTON_RIGHT_STICK, BUTTON_COUNT };
-
-// What the pointer is on: the interface on the quad (where its alpha shows
-// something drawn), the world (through the quad's see-through parts, or
-// beside it), or nothing (no controller pose).
-enum PointerTarget { TARGET_NONE, TARGET_HUD, TARGET_WORLD };
-// the window's alpha above which the quad shows interface
-const float kInterfaceAlpha = 0.1f;
-// how near (on the game's screen, 0 to 1) the alpha's reading must be to the
-// world pick for it to count
-const float kAlphaNear = 0.01f;
 
 // The window frame's alpha at up to two points (the quad under the ray, and
 // where the world pick lands on the game's screen), read back without
@@ -195,7 +186,7 @@ struct State {
     bool selectDown[2] = {false, false};
     bool contextDown[2] = {false, false};
     bool pulling[2] = {false, false};   // trigger or grip on its way down
-    vr_controls::ClickHold clickHold;
+    vr_pointer::Pointer pointer;    // what it is on, and what the mouse makes of it
     bool buttonDown[BUTTON_COUNT] = {};
     // the right stick click's patterns (click: select visible, double click:
     // next force group, long press: new group) and its chord with X (previous
@@ -209,11 +200,6 @@ struct State {
     // (numpad 8, 2, 4, 6: head, legs, left and right arm)
     vr_controls::StickAim stickAim;
     vr_controls::StickScroll stickScroll;   // the right stick scrolling a list on the interface
-    bool pointerHeld = false;       // a button went down with the pointer on a target
-    uint32_t heldButtons = 0;       // the pointing hand's, as mouse button bits
-    uint32_t ignoredButtons = 0;    // pressed with no target, not yet let go
-    PointerTarget target = TARGET_NONE;
-    PointerTarget pressTarget = TARGET_NONE;    // kept while a button is held
     float hudU = 0.5f, hudV = 0.5f; // the quad under the ray, when on it
     bool onQuad = false;
     // the game's world pick (gos_SetVRWorldPointer): where on its screen
@@ -223,7 +209,6 @@ struct State {
     float worldX = 0.0f, worldY = 0.0f, worldMetres = 0.0f;
     int worldAge = 0;
     PointerWorldPoint worldPoint;       // in the game's world
-    PointerWorldPoint pointerWorld;     // what pointerX, pointerY is over
     int ordersAge = kOrdersFrames;  // headset frames since a mission took orders
     // the window's alpha at the quad point and at the world pick
     AlphaProbe probe;
@@ -902,14 +887,13 @@ void setKeys(uint32_t camera, const bool buttons[BUTTON_COUNT], const vr_control
 // (at first the screen's centre), with no buttons. Never back to SDL's own
 // mouse, which on the Quest sits at 0, 0, where the game scrolls the map up
 // and left every frame (the camera flew to the map's corner).
-void parkPointer()
+void parkPointer(const PointerWorldPoint& world)
 {
     if(g.pointerX <= 0.0f && g.pointerY <= 0.0f) {
         g.pointerX = 0.5f * (float)Environment.drawableWidth;
         g.pointerY = 0.5f * (float)Environment.drawableHeight;
     }
-    // letting go off its target still lets go of what was pressed
-    input::setVirtualPointer(g.pointerX, g.pointerY, 0, g.pointerHeld ? g.pointerWorld : PointerWorldPoint());
+    input::setVirtualPointer(g.pointerX, g.pointerY, 0, world);
 }
 
 // Everything up: the session lost focus (system menu, Guardian) or ended.
@@ -922,15 +906,11 @@ void releaseInput()
     g.groupChord = vr_controls::Chord();
     g.chatChord = vr_controls::Chord();
     g.taps = vr_controls::TapQueue();
-    parkPointer();
+    parkPointer(g.pointer.release().world);
     g.stickActions = 0;
-    g.pointerHeld = false;
-    g.heldButtons = g.ignoredButtons = 0;
     g.pointerVisible = false;
-    g.target = g.pressTarget = TARGET_NONE;
     for(int hand = 0; hand < 2; ++hand)
         g.selectDown[hand] = g.contextDown[hand] = g.pulling[hand] = false;
-    g.clickHold = vr_controls::ClickHold();
     memset(g.buttonDown, 0, sizeof(g.buttonDown));
 }
 
@@ -1352,17 +1332,17 @@ int pointerLayers(XrCompositionLayerQuad& beam, XrCompositionLayerQuad& dot)
     bool hit = false;
     vr_controls::Pose at = g.hud;
     float dotSize = kDotSize;
-    if(g.target == TARGET_HUD) {
+    if(g.pointer.target() == vr_pointer::TARGET_HUD) {
         float u = 0.0f, v = 0.0f, distance = 0.0f;
-        hit = g.clickHold.holding
+        hit = g.pointer.hold().holding
                 || vr_controls::rayHitsQuad(aim, g.hud, quadWidth(), quadHeight(), u, v, &distance);
-        if(g.clickHold.holding)     // the beam ends where the click goes
-            vr_controls::quadPoint(g.hud, quadWidth(), quadHeight(), g.clickHold.u, g.clickHold.v, end);
+        if(g.pointer.hold().holding)     // the beam ends where the click goes
+            vr_controls::quadPoint(g.hud, quadWidth(), quadHeight(), g.pointer.hold().u, g.pointer.hold().v, end);
         else
             vr_controls::rayPoint(aim, hit ? distance : kBeamLength, end);
     } else {
-        const bool held = g.target == TARGET_WORLD && g.clickHold.holding;
-        hit = held || (g.target == TARGET_WORLD && g.worldValid);
+        const bool held = g.pointer.target() == vr_pointer::TARGET_WORLD && g.pointer.hold().holding;
+        hit = held || (g.pointer.target() == vr_pointer::TARGET_WORLD && g.worldValid);
         if(held)        // the beam ends where the click goes
             memcpy(end, g.heldWorldPoint, sizeof(end));
         else
@@ -1928,9 +1908,9 @@ void pollInput()
         // not while the game sees a button held: the other hand brushing its
         // trigger would end a drag in mid-air. A press with nothing to click
         // (ignored) is no drag, and must not keep the pointer.
-        if(pulling && !g.pulling[hand] && hand != g.pointingHand && !(g.heldButtons & ~g.ignoredButtons)) {
+        if(pulling && !g.pulling[hand] && hand != g.pointingHand && !g.pointer.clicking()) {
             g.pointingHand = hand;
-            g.clickHold = vr_controls::ClickHold();
+            g.pointer.changeHand();
         }
         g.pulling[hand] = pulling;
     }
@@ -1961,7 +1941,7 @@ void pollInput()
         // (aListBox), and turns and zooms nothing while it does. Not while a
         // mission takes orders: its panel has no lists, and there the wheel
         // would zoom in steps where the stick zooms smoothly.
-        if(g.target == TARGET_HUD && g.ordersAge >= kOrdersFrames) {
+        if(g.pointer.target() == vr_pointer::TARGET_HUD && g.ordersAge >= kOrdersFrames) {
             const int steps = vr_controls::scrollSteps(g.stickScroll, right[1],
                     (double)g.frame.predictedDisplayTime * 1e-9);
             if(steps != 0)
@@ -2058,92 +2038,56 @@ void pollInput()
         g.hudU = u;
         g.hudV = v;
     }
-    // without eyes the quad is the whole game, the world included
-    PointerTarget target = !located ? TARGET_NONE
-            : (g.onQuad && (!g.useEyes || g.hudAlpha > kInterfaceAlpha)) ? TARGET_HUD : TARGET_WORLD;
-    // a press stays with what it started on until it is let go
-    if(g.heldButtons && g.pressTarget != TARGET_NONE)
-        target = g.pressTarget;
-    if(target != g.target)
-        g.clickHold = vr_controls::ClickHold();
-    g.target = target;
-    bool valid = target == TARGET_HUD && g.onQuad;
-    // the world pick, where the window's alpha read there says no interface
-    // covers it on the game's screen (the click would go to the panel). The
-    // alpha comes a frame or two late: until it is read near this point, the
-    // pick is not clickable. A press held on the world (a drag) follows the
-    // pick without it (vr_controls::worldPickUsable), and so does a pull
-    // whose click hold started there: the hold began on a checked point and
-    // the click goes to it, while the hand's wobble moves the live pick. That
-    // pull may already be a drag (moved past the hold) before the trigger is
-    // far enough down to press: a sweep started on a checked point too
-    const bool alphaHere = std::fabs(g.worldX - g.worldAlphaX) < kAlphaNear
-            && std::fabs(g.worldY - g.worldAlphaY) < kAlphaNear;
-    const bool heldOnWorld = target == TARGET_WORLD
-            && ((g.pointerHeld && g.pressTarget == TARGET_WORLD) || g.clickHold.holding || g.clickHold.dragging);
-    if(target == TARGET_WORLD
-            && vr_controls::worldPickUsable(g.worldValid, alphaHere, g.worldAlpha, kInterfaceAlpha, heldOnWorld)) {
-        u = g.worldX;
-        v = g.worldY;
-        valid = true;
-    }
+    vr_pointer::Input in;
+    in.located = located;
+    in.onQuad = g.onQuad;
+    in.hudU = u;
+    in.hudV = v;
+    in.hudAlpha = g.hudAlpha;
+    in.quadIsAll = !g.useEyes;
+    in.worldValid = g.worldValid;
+    in.worldX = g.worldX;
+    in.worldY = g.worldY;
+    in.worldPoint = g.worldPoint;
+    in.worldAlpha = g.worldAlpha;
+    in.worldAlphaX = g.worldAlphaX;
+    in.worldAlphaY = g.worldAlphaY;
+    in.pull = pull[hand];
+    in.buttons = held;
+    in.cameraMoves = g.stickActions != 0 || g.tableZooming;
+    const vr_pointer::Output out = g.pointer.update(in);
 
-    // the pointer stays still through a click (pulling a trigger moves the
-    // hand, and the game takes a press that moves for a drag)
-    PointerWorldPoint world = target == TARGET_WORLD ? g.worldPoint : PointerWorldPoint();
-    const bool wasHolding = g.clickHold.holding;
-    if(valid)
-        vr_controls::holdForClick(g.clickHold, pull[hand], u, v, world, g.stickActions != 0 || g.tableZooming);
-    else if(!g.pointerHeld)
-        g.clickHold = vr_controls::ClickHold();
     // in the world, where the hold started, for the beam and dot to show
-    if(g.clickHold.holding && !wasHolding && target == TARGET_WORLD)
+    if(out.worldHoldBegan)
         vr_controls::rayPoint(aim, g.worldMetres, g.heldWorldPoint);
-    // a button pressed with nothing to click stays ignored until it is let
-    // go: else sweeping onto a target with the trigger held would click there
-    if(!valid && !g.pointerHeld)
-        g.ignoredButtons |= held & ~g.heldButtons;
-    g.ignoredButtons &= held;
-    if(held && !g.heldButtons) {
-        g.pressTarget = valid ? target : TARGET_NONE;
-        if(gos_VRPickLog())     // what each press went to
-            printf("[XR] press: target %d, valid %d (on quad %d, alpha %.2f; world %d at %.3f %.3f, alpha %.2f, %.1f m)\n",
-                    (int)target, (int)valid, (int)g.onQuad, g.hudAlpha, (int)g.worldValid, g.worldX, g.worldY,
-                    g.worldAlpha, g.worldMetres);
-    } else if(!held) {
-        g.pressTarget = TARGET_NONE;
+    if(out.pressBegan && gos_VRPickLog())     // what each press went to
+        printf("[XR] press: target %d, valid %d (on quad %d, alpha %.2f; world %d at %.3f %.3f, alpha %.2f, %.1f m)\n",
+                (int)g.pointer.target(), (int)(out.place == vr_pointer::Output::MOVE), (int)g.onQuad, g.hudAlpha,
+                (int)g.worldValid, g.worldX, g.worldY, g.worldAlpha, g.worldMetres);
+    if(out.place == vr_pointer::Output::PARK) {
+        // nothing to point at (the sky, outside the game camera's view)
+        parkPointer(out.world);
+        return;
     }
-    g.heldButtons = held;
-    const uint32_t mouseButtons = held & ~g.ignoredButtons;
-    if(valid) {
+    if(out.place == vr_pointer::Output::MOVE) {
         const float w = (float)Environment.drawableWidth, h = (float)Environment.drawableHeight;
         const float marginX = kPointerMargin * w / (float)Environment.screenWidth;
         const float marginY = kPointerMargin * h / (float)Environment.screenHeight;
-        g.pointerX = std::min(w - marginX, std::max(marginX, u * w));
-        g.pointerY = std::min(h - marginY, std::max(marginY, v * h));
-        g.pointerWorld = world;
-        input::setVirtualPointer(g.pointerX, g.pointerY, mouseButtons, world);
-        g.pointerHeld = mouseButtons != 0;
-    } else if(g.pointerHeld && mouseButtons) {
-        // dragged off its target: the cursor stays where it was until the
-        // button is let go
-        input::setVirtualPointer(g.pointerX, g.pointerY, mouseButtons, g.pointerWorld);
-    } else {
-        // nothing to point at (the sky, outside the game camera's view)
-        parkPointer();
-        g.pointerHeld = false;
+        g.pointerX = std::min(w - marginX, std::max(marginX, out.u * w));
+        g.pointerY = std::min(h - marginY, std::max(marginY, out.v * h));
     }
+    input::setVirtualPointer(g.pointerX, g.pointerY, out.buttons, out.world);
 }
 
 bool pointerPulled()
 {
-    return g.pulling[g.pointingHand] || g.heldButtons != 0;
+    return g.pulling[g.pointingHand] || g.pointer.buttonHeld();
 }
 
 bool pointerRay(float position[3], float orientation[4])
 {
     vr_controls::Pose aim;
-    if(g.target != TARGET_WORLD || !locate(g.aimSpaces[g.pointingHand], aim))
+    if(g.pointer.target() != vr_pointer::TARGET_WORLD || !locate(g.aimSpaces[g.pointingHand], aim))
         return false;
     forGame(aim.position, aim.orientation, position, orientation);
     return true;
@@ -2167,11 +2111,8 @@ void setWorldPointer(bool valid, float x, float y, float metres, const PointerWo
 void missionOver()
 {
     g.worldValid = false;
-    g.worldPoint = g.pointerWorld = PointerWorldPoint();
-    g.clickHold = vr_controls::ClickHold();
-    // a button still down was pressed in that mission
-    g.ignoredButtons |= g.heldButtons;
-    g.pointerHeld = false;
+    g.worldPoint = PointerWorldPoint();
+    g.pointer.missionOver();
 }
 
 void shutdown()

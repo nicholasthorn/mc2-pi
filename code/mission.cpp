@@ -131,8 +131,7 @@
 
 #include<gameos.hpp>
 #include "benchdirector.h"
-#include "utils/vr_controls.h"
-#include "utils/vr_eye.h"
+#include "vr_world_pick.h"
 #include<utils/str_bounded.h>
 #include"mc2xunits.h"
 #include"mission_script_files.h"
@@ -1230,178 +1229,6 @@ long Mission::getStatus (void) {
 }
 
 //----------------------------------------------------------------------------------
-// VR: the controller's ray picks in the world (VR plan, Phase 3). The ray
-// meets a unit (a sphere about each mover, so pointing at a mech's body picks
-// it) or else the ground; that point, projected through the game camera, is
-// where the mouse goes, so the game's own picking and orders work as they
-// are. Points the game camera does not see cannot be picked, nor can ground
-// outside the terrain window: nothing is drawn there, and the game only knows
-// the window's tiles (Camera::inverseProject). Units out there are drawn, and
-// picking one goes by its screen bounds, so they can.
-static float vrGroundHeight (void*, float x, float y)
-{
-	// off the map there is no ground: getTerrainElevation would say 0 there,
-	// and the ray would meet a flat plane beyond the edge
-	const glm::vec3 position(x,y,0.0f);
-	if (!Terrain::IsValidTerrainPosition(position) || !land->isInWindow(position))
-		return -1.0e6f;
-	return land->getTerrainElevation(position);
-}
-
-//VR on the tabletop: how much of the game's screen about its centre the
-//interface leaves clear, which the game camera keeps the table inside
-//(Camera::setCameraOrigin), so no point on the table shows under the panel,
-//where picking it would click the panel; measured once a second, as buttons
-//come and go, and at once for a new mission's camera or another resolution
-
-static bool vrPanelAt (int x, int y, void *missionGui)
-{
-	return ((MissionInterfaceManager *)missionGui)->isOverPanel(x,y);
-}
-
-static void vrMeasureTableClear (MissionInterfaceManager *missionGui)
-{
-	static long framesToMeasure = 0;
-	if (!gos_GetVRTabletop() || !missionGui || !eye)
-		return;
-	const int width = Environment.screenWidth, height = Environment.screenHeight;
-	if (--framesToMeasure > 0 && eye->vrTableClear.measuredOn(width,height))
-		return;
-	framesToMeasure = 60;
-	const float radius = vr_eye::clearRadius(width,height,vrPanelAt,missionGui);
-	if (radius != eye->vrTableClear.radius && gos_VRPickLog())
-		printf("[VR] the interface leaves %.0f pixels clear about the screen's centre\n",radius);
-	eye->vrTableClear = {radius, width, height};
-}
-
-static void vrPickWorld (MissionInterfaceManager *missionGui)
-{
-	vrMeasureTableClear(missionGui);
-	float position[3], orientation[4];
-	if (!gos_GetVRPointerRay(position,orientation))
-		return;
-	//a phone's tabletop: a finger on the interface drawn over the battle
-	//picks nothing, and the mouse stays under it
-	float touchX = 0.0f, touchY = 0.0f;
-	if (gos_GetVRTouchPoint(&touchX,&touchY) && missionGui &&
-		missionGui->isOverInterface((long)(touchX * Environment.screenWidth),(long)(touchY * Environment.screenHeight)))
-	{
-		gos_SetVRWorldPointer(false,0.0f,0.0f,0.0f);
-		return;
-	}
-	glm::vec3 origin, direction;
-	float unitsPerMetre = 1.0f;
-	if (!eye || !land || !eye->vrRayToWorld(position,orientation,origin,direction,unitsPerMetre))
-	{
-		gos_SetVRWorldPointer(false,0.0f,0.0f,0.0f);
-		return;
-	}
-	const float o[3] = {origin.x, origin.y, origin.z};
-	const float d[3] = {direction.x, direction.y, direction.z};
-
-	float best = 0.0f;
-	bool hit = vr_controls::rayHitsGround(o,d,vrGroundHeight,NULL,32.0f,8000.0f,best);
-	glm::vec3 target(o[0] + best * d[0], o[1] + best * d[1], o[2] + best * d[2]);
-	// how far along the ray the pointer's dot is drawn: where it hit, except
-	// on a unit, where it is level with the unit's centre (the ray's nearest
-	// point to it), not on the pick sphere up to 7 m in front of it
-	float shown = best;
-	// the smallest unit sphere: a medium mech's (half of 10 to 12 m, times
-	// 1.2), about 7 m. Small units at their own size were hard to hit. The
-	// nearest sphere along the ray wins, so a big one does not hide a unit
-	// in front of it.
-	const float kMinPickRadius = 30.0f * 1.2f;
-	for (long i=0;i<ObjectManager->getNumMovers();i++)
-	{
-		MoverPtr mover = ObjectManager->getMover(i);
-		if (!mover || !mover->getExists() || mover->isDestroyed())
-			continue;
-		// a sphere about the box the unit's selection box is projected from,
-		// so the point the game's picking gets is on the unit whatever its
-		// size or height: power armour, a copter in flight. Without a box: a
-		// mech is 10 to 12 m tall, a vehicle about 4 m (0.2 m a world unit).
-		float c[3] = {0.0f, 0.0f, 0.0f};
-		float radius = 0.0f;
-		AppearancePtr appearance = mover->getAppearance();
-		glm::vec3 corner0, corner1;
-		// (an empty box, never filled from a shape, would aim at the feet)
-		if (appearance && appearance->worldSelectBox(corner0,corner1) && (corner0.z != corner1.z))
-		{
-			const float lo[3] = {corner0.x, corner0.y, corner0.z};
-			const float hi[3] = {corner1.x, corner1.y, corner1.z};
-			// no smaller than a mech's sphere (below): infantry, power armour
-			// and light vehicles are as easy to point at as a medium mech,
-			// and the aim point is still the box's centre
-			vr_controls::boxPickSphere(lo,hi,kMinPickRadius,c,radius);
-		}
-		else
-		{
-			const float halfHeight = mover->isMech() ? 30.0f : 12.0f;
-			const glm::vec3 position = mover->getPosition();
-			c[0] = position.x;
-			c[1] = position.y;
-			c[2] = position.z + halfHeight;
-			radius = halfHeight * 1.2f;
-			if (radius < kMinPickRadius)
-				radius = kMinPickRadius;
-		}
-		float distance = 0.0f;
-		if (vr_controls::rayHitsSphere(o,d,c,radius,distance) && (!hit || (distance < best)))
-		{
-			hit = true;
-			best = distance;
-			target = glm::vec3(c[0],c[1],c[2]);
-			const float alongToCentre = (c[0] - o[0]) * d[0] + (c[1] - o[1]) * d[1] + (c[2] - o[2]) * d[2];
-			shown = (alongToCentre > distance) ? alongToCentre : distance;
-		}
-	}
-	// buildings: a ray meeting a wall must stop there, or the point it picks is
-	// the ground behind, off the building on the game camera's screen. What the
-	// game's picking skips (trees, rock clumps) does not stop it either.
-	const glm::vec3 rayOrigin(o[0],o[1],o[2]), rayDirection(d[0],d[1],d[2]);
-	const long maxObjects = ObjectManager->getMaxObjects();
-	for (long handle=1;handle<=maxObjects;handle++)
-	{
-		GameObjectPtr obj = ObjectManager->get(handle);
-		if (!obj || !obj->getExists() || obj->isMover() || obj->isDestroyed() ||
-			(obj->getObjectClass() == TREE) || (obj->getDamageLevel() == 36000000))
-			continue;
-		AppearancePtr appearance = obj->getAppearance();
-		float distance = 0.0f;
-		glm::vec3 aimAt;
-		if (appearance && appearance->canBeSeen() && appearance->worldRayHit(rayOrigin,rayDirection,distance,aimAt) &&
-			(!hit || (distance < best)))
-		{
-			hit = true;
-			best = distance;
-			shown = distance;
-			target = aimAt;
-		}
-	}
-
-	Stuff::Vector4D screen(0.0f,0.0f,0.0f,0.0f);
-	// in front: a hand pointing away from where the head looks would mirror
-	const bool onScreen = hit && eye->isInFront(target) && eye->projectZ(target,screen);
-	// the pick about once a second (gos_VRPickLog: MC2_XR_PICK_LOG=1)
-	static int logCount = 0;
-	if (gos_VRPickLog() && ((logCount++ % 72) == 0))
-	{
-		glm::vec3 camera = eye->getPosition();
-		printf("[VR] pick: ray (%.0f %.0f %.0f) dir (%.2f %.2f %.2f), %s at %.0f -> (%.0f %.0f %.0f), screen %s (%.0f %.0f z %.3f w %.5f of %ld x %ld), camera looks at (%.0f %.0f %.0f)\n",
-			o[0],o[1],o[2],d[0],d[1],d[2],hit ? "hit" : "no hit",best,target.x,target.y,target.z,
-			onScreen ? "on" : "off",screen.x,screen.y,screen.z,screen.w,
-			(long)Environment.screenWidth,(long)Environment.screenHeight,camera.x,camera.y,camera.z);
-	}
-	if (!onScreen)
-	{
-		gos_SetVRWorldPointer(false,0.0f,0.0f,0.0f);
-		return;
-	}
-	gos_SetVRWorldPointer(true,screen.x / Environment.screenWidth,screen.y / Environment.screenHeight,
-		shown / unitsPerMetre,&target.x);
-}
-
-//----------------------------------------------------------------------------------
 
 long Mission::render (void)
 {
@@ -1417,7 +1244,7 @@ long Mission::render (void)
 			eye->ambientBlue = 0xFF;
 		}
 		BenchStage("world_render",eye->renderWorld());
-		vrPickWorld(missionInterface);
+		vr_world_pick::pick({eye,land,ObjectManager,missionInterface});
 	
 		//-----------------------------------------------------
 		// FOG time.  Set Render state to FOG on!

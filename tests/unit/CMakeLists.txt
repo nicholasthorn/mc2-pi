@@ -79,6 +79,8 @@ set(_mc2_new_code
     ${MC2_SRC}/GameOS/gameos/utils/touch_gestures.cpp
     ${MC2_SRC}/GameOS/gameos/utils/vr_controls.cpp
     ${MC2_SRC}/GameOS/gameos/utils/vr_eye.cpp
+    ${MC2_SRC}/GameOS/gameos/utils/vr_pointer.cpp
+    ${MC2_SRC}/GameOS/gameos/utils/world_pick.cpp
     ${MC2_SRC}/mclib/gltf_mesh.cpp
     ${MC2_SRC}/mclib/ground_bake.cpp
     ${MC2_SRC}/mclib/sky_dome.cpp
