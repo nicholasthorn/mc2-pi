@@ -328,7 +328,7 @@ long LogisticsPilot::update( const mc2::PilotOutcome& outcome )
 		medals[UNCOMMON_VALOR] = true;
 	}
 
-	if ( (outcome.mechsDown >= 3) && (outcome.mechsDown < 7) ) 
+	if ( (outcome.mechsDown >= 3) && (outcome.mechsDown < 7) )
 	{
 		medalsLastMission[VALOR] = true;
 		medals[VALOR] = true;

@@ -2,17 +2,18 @@
 
 #include "missionoutcome.h"
 
-#include "mclib.h"
-#include "comndr.h"
-#include "logisticsdata.h"
-#include "mech.h"
-#include "mech3d.h"
-#include "mission.h"
-#include "mover.h"
-#include "objective.h"
-#include "objmgr.h"
-#include "team.h"
-#include "warrior.h"
+// the 2001 headers in angle brackets: the strict warnings then skip them
+#include <mclib.h>
+#include <comndr.h>
+#include <logisticsdata.h>
+#include <mech.h>
+#include <mech3d.h>
+#include <mission.h>
+#include <mover.h>
+#include <objective.h>
+#include <objmgr.h>
+#include <team.h>
+#include <warrior.h>
 
 namespace mc2 {
 
