@@ -26,8 +26,8 @@
 
 #ifndef TIMING_H
 #include"timing.h"
-#include "gos_presentation.h"
 #endif
+#include "gos_presentation.h"
 
 //---------------------------------------------------------------------------
 // c'tors for postCompVertex
