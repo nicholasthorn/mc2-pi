@@ -707,7 +707,7 @@ bool Mission::load (const char *loadFileName)
 	loadProgress = 4.0f;
 	initTGLForMission();
 	
-	const long forestMoveCost = loadGameSystem();
+	gameSystem = loadGameSystem();
 
 	//---------------------------------------------------------------------------------
 	// OK, load up the in_mission Save mission data
@@ -943,8 +943,8 @@ bool Mission::load (const char *loadFileName)
 	PathFindMap[SECTOR_PATHMAP]->blockedDoorCallback = GetBlockedDoorCells;
 	PathFindMap[SECTOR_PATHMAP]->placeStationaryMoversCallback = PlaceStationaryMovers;
 	PathFindMap[SIMPLE_PATHMAP]->placeStationaryMoversCallback = PlaceStationaryMovers;
-	PathFindMap[SECTOR_PATHMAP]->forestCost = forestMoveCost;
-	PathFindMap[SIMPLE_PATHMAP]->forestCost = forestMoveCost;
+	PathFindMap[SECTOR_PATHMAP]->forestCost = gameSystem.forestMoveCost;
+	PathFindMap[SIMPLE_PATHMAP]->forestCost = gameSystem.forestMoveCost;
 	PathManager = new MovePathManager;
 
 	loadProgress = 40.0f;

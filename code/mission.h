@@ -39,6 +39,8 @@
 #include"multplyr.h"
 #endif
 
+#include"gamesystem.h"
+
 //----------------------------------------------------------------------------------
 // Macro Definitions
 #define mis_PLAYING						0
@@ -220,6 +222,9 @@ class Mission
 		long							theSkyNumber;
 
 		static bool						statisticsInitialized;
+
+		//gamesys.fit as this mission read it when it started or was restored
+		mc2::GameSystem					gameSystem;
 
 	//Member Functions
 	//-----------------
