@@ -32,7 +32,7 @@ inline void write(const std::filesystem::path& path, std::string_view text = "x"
 {
 	namespace fs = std::filesystem;
 	fs::create_directories(path.parent_path());
-	std::ofstream(path) << text;
+	std::ofstream(path, std::ios::binary) << text;	// as given: Windows would make \r\n of each \n
 	if (hoursOld != 0)
 		fs::last_write_time(path, fs::file_time_type::clock::now() - std::chrono::hours(hoursOld));
 }

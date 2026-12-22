@@ -164,8 +164,7 @@ refactoring, and only for code you are changing.
   `agent-workflow.md`. Agents run them themselves and report the result.
 - Agents **do** run headless smoke missions (`scripts/smoke.sh`, llvmpipe)
   when debugging a crash or when CI's round trip is the slower path
-  (`agent-workflow.md`, Tier 2); otherwise `smoke.yml` runs them after the merge, or on
-  the PR with the label `smoke`.
+  (`agent-workflow.md`, Tier 2); otherwise `smoke.yml` runs them after the merge.
 - Agents **do not** launch the game in a window, or run anything on the Pi,
   without asking: these need a display or the hardware. Say which command to
   run and what it would verify.

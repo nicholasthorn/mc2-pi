@@ -533,8 +533,9 @@ Omnitech's menus run at 1280x1024, so try this with PR 96's frame size change in
       the headset off and on, which the log did not bear out.
 - [ ] **Mech lab drags on the Quest:** drag 1x1 and 2x2 components out of the
       diagram and from the list; drag with the other hand's trigger brushed.
-- [ ] **Saving with no keyboard:** a new save and a new variant start with an
-      unused name, OK works, and the save loads.
+- [ ] **Saving with no keyboard** (Quest, and a phone's tabletop): a new save and
+      a new variant, from Save and from leaving the mech lab, start with an unused
+      name, OK works, and the save loads.
 - [ ] **Flat mech lab:** drag a component by mouse from its edge, and flick it
       within the diagram; it should still pick up what was pressed. A flick that
       leaves the diagram before the drag counts picks up nothing, and a component
@@ -1243,6 +1244,31 @@ mc2_01 about 3x (Low) and 4x (High) the stock detail texture's frame time.
 - [ ] Quest 2, a building destroyed in view: its wreck may flash for one
       tick (a known gap, in the PR); note whether it can be seen.
 
+## Presentation decisions (`ARCHITECTURE-REFACTORING.md`, phase 2)
+
+Nothing here should look or play differently from the build before it. mc2_01 on
+the Quest 2, full size, then again after More Options "Tabletop view" on, and on
+a phone with `MC2_AR_TABLE=1`:
+
+- [ ] Turn all the way round: units, trees and buildings are there wherever you look,
+      none missing or popping in at the edge of view.
+- [ ] Terrain edges: full size, the ground fades into the fog on every side; on the
+      table it ends in a clean round edge, with no misty ring and no sky.
+- [ ] Point at a unit you can see but which is behind where the game camera looks:
+      it is not picked. One in front is.
+- [ ] Drag a selection box: it lies on the ground, over what it selects.
+- [ ] Tabletop framing: every point at the table's near edge can be ordered to,
+      none clicks the panel. The same after a second mission in one session, and
+      after another resolution is chosen and a mission started. `MC2_XR_PICK_LOG=1` logs
+      "the interface leaves N pixels clear" when it changes.
+- [ ] HUD placement: the panel, its buttons and the minimap answer where they are
+      drawn, before and after "Tabletop view" is switched.
+- [ ] Change of view: "Tabletop view" off and on in the middle of a mission, and a
+      cut played from the tabletop (`INGAME-CUTSCENES.md`). When the picture comes
+      back nothing is missing, and the ground's edge belongs to the view shown.
+- [ ] B held with the left stick pans. The compass and tree edges look as before.
+- [ ] Frame time in the same scene (`scripts/android/run_bench.sh`), before and after.
+
 ## Mod files by layer (PRs 359 to 363, `ARCHITECTURE-REFACTORING.md` phase 4)
 
 Checked by file names and state hashes only: nobody has watched or listened.
@@ -1253,6 +1279,11 @@ Checked by file names and state hashes only: nobody has watched or listened.
 - [ ] Desktop or Quest 2, a mod that replaces a terrain texture (cement, for
       example), then stock again: the ground's edges between textures match the
       mod's tiles with it, and stock's without it.
+- [ ] **Load time with a mod on the Quest** (`fix/terrain-cache-inputs`, 2026-12-22). The terrain
+      cache now also lists the game folder's tiles, and asks the disk for each file's last change.
+      Time a mission's load with Omnitech twice in a row, before and after the update (the first
+      load after it paints the transitions once more; compare the second). Should be the same
+      within a second. If it is longer, how much is the user's decision.
 
 ## Done
 

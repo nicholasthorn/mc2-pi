@@ -31,6 +31,8 @@ int fuzzAblScript(const uint8_t* data, size_t size);
 // functions) and leave the module loaded. Returns its handle, or -1 when the
 // script is rejected (cleaned up then). ablTestClose tears ABL down again.
 long ablTestCompile(const char* source);
+// The same for a file on disk, and what it includes.
+long ablTestCompileFile(const char* path);
 void ablTestClose();
 
 #endif // MC2_FUZZ_TARGETS_H

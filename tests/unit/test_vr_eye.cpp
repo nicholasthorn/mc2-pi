@@ -528,6 +528,32 @@ TEST_CASE("the tabletop's table stays clear of the interface on the game's scree
 	CHECK(vr_eye::clearRadius(0, 600, nothing, nullptr) == 0.0f);
 }
 
+TEST_CASE("the tabletop's camera goes higher where the interface leaves less clear")
+{
+	const vr_eye::TableClear none;
+	CHECK(vr_eye::tableShape(none, 1000, 600) == doctest::Approx(0.6f));
+	// as much as the screen is high: no change
+	CHECK(vr_eye::tableShape({300.0f, 1000, 600}, 1000, 600) == doctest::Approx(0.6f));
+	CHECK(vr_eye::tableShape({200.0f, 1000, 600}, 1000, 600) == doctest::Approx(0.4f));
+	// at most two and a half times as high
+	CHECK(vr_eye::tableShape({50.0f, 1000, 600}, 1000, 600) == doctest::Approx(0.24f));
+	// the interface over the centre (a menu): as if not known
+	CHECK(vr_eye::tableShape({0.0f, 1000, 600}, 1000, 600) == doctest::Approx(0.6f));
+	CHECK(vr_eye::tableShape(none, 0, 600) == 0.0f);
+}
+
+TEST_CASE("what the interface leaves clear counts only on the screen it was measured on")
+{
+	const vr_eye::TableClear clear = {200.0f, 1000, 600};
+	CHECK(clear.measuredOn(1000, 600));
+	CHECK_FALSE(clear.measuredOn(1280, 600));
+	CHECK_FALSE(clear.measuredOn(1000, 720));
+	CHECK(vr_eye::tableShape(clear, 1280, 960) == doctest::Approx(0.75f));
+	// a new camera has none, on any screen
+	CHECK_FALSE(vr_eye::TableClear().measuredOn(1000, 600));
+	CHECK_FALSE(vr_eye::TableClear().measuredOn(0, 0));
+}
+
 namespace {
 
 // a camera 100 above the origin looking straight down, 500 pixels per unit

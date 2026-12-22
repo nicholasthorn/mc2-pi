@@ -638,7 +638,7 @@ In slices, as it is large: finding a game and the data check first, then the lob
   has a lobby mode: players come and go up to a limit, and launch renumbers them from 0, as a gap left by someone leaving is more than the game takes.
   A client reports the hash of the chosen map as it has it, and cannot be ready on another; the state says the host's, so a client can tell at once. A ready
   answers one revision of the state, so one on its way as the host changes the settings does not count for the new ones. A map's name holds only letters, digits, `_`, `-` and inner spaces, which every stock mission fits; the Omnitech set is not checked. The hash covers
-  the map's `.fit` and `.pak`, but not its art or scripts. Someone who leaves while loading is not waited for: their units stay, as for someone who leaves in play, unless nobody
+  the map's `.fit` and `.pak` and its script, but not its art. Someone who leaves while loading is not waited for: their units stay, as for someone who leaves in play, unless nobody
   is left, when the host stops. A client follows only a launch of the players the state said. An announcement says whether it is a lobby, as each kind of game can be joined
   only by its own: a plain game's data hash has its mission in it. Unit tested on the loopback.
 - **A lobby with nobody at the screen:** `-netlobby` on both ends goes through it for real. The host takes `-mission` and `-nethost N`, a client needs
@@ -686,7 +686,16 @@ In slices, as it is large: finding a game and the data check first, then the lob
 - **Known and left:** ammo is not in the state a host sends after a repair, so a client's ammo display can differ from the host's. The host decides all firing.
 - **The data check:** `Hello` now carries a hash of the mission, `object2.pak` and `gamesys.fit`, where it had only the mission's name, so other
   data is refused when joining. It also covers what the mech bay buys from, as `LogisticsData` reads it: `compbas.csv`, `pilots.csv` and each pilot's
-  file, and `buildings.csv` and each mech's sheet. It does not cover the whole mod set, as the mission's art and scripts are not in it.
+  file, and `buildings.csv` and each mech's sheet. It does not cover the whole mod set, as the mission's art and the warriors' brains are not in it.
+  The list of those files is `code/logistics_files.h`, which `LogisticsData` loads from too.
+- **Which scripts matter to both players** (two processes, `mc2_m08`, 2026-12-22, one end with a mod that changes one script; the lobby let all
+  of them in then):
+  - the mission script (`ScenarioScript`, `multiplayer.abl` on every stock map) **runs on every machine**. A client whose copy ended the mission
+    dropped out alone. Stock's only plays music and sounds, but a mod's can do more. So the map's hash now
+    covers it and the files it includes (`code/mission_script_files.h`, protocol 14), and another copy is refused as another copy of the map is.
+  - a warrior's brain (always `pbrain` here) and its alarms run **on the host only**. A client loads them, so it needs one, but never runs it.
+  - `corebrain`, `orders` and `miscfunc` are loaded everywhere and matter on a client only through a mission script
+    that calls them. The hash leaves them out: no stock map's script does, and the brain mods that change them are otherwise harmless.
 
 ### On a Quest 2 (2026-11-05)
 

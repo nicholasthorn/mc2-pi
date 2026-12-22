@@ -284,43 +284,105 @@ from forced drawing paths. Several other values still follow the same
 `vrPaths` flag. The camera snapshot is being worked on in
 `refactor/one-view`. Reconcile those changes before adding another API.
 
-- [ ] Test rendering, input and text entry independently. Include flat
+- [x] Test rendering, input and text entry independently. Include flat
   desktop with a controller, forced desktop with a keyboard, phone AR and
   Quest. Group policy by responsibility where it helps. Avoid a shared
   assertion that every rendering flag requires stick panning.
+  Done: the picture (`gos_GetPresentation`) and the controls (`gos_GetControls`)
+  are separate, and [each value has its own test](../tests/unit/test_presentation.cpp).
+  A controller on a desktop is no part of the session, so it plays as flat.
 - [ ] **Diagnostic controls decision.** Record which of tracked view,
   ground overlays, script-visible VR state and Ctrl+arrow panning the
   forced desktop mode should simulate. Preserve intentional diagnostics.
   Verify ordinary keyboard naming in all three dialogs.
+  **Waiting for the user.** Today forced mode simulates all four, and an
+  ordinary save name. The options:
+  1. Keep the first three, drop the panning (recommended). They are what the
+     diagnostic is for: the picture, and scripts that ask `isVR`. Ctrl+arrow
+     then turns the light as on any desktop, and one test changes with it.
+  2. Keep all four, and say so in the exit check below.
+  3. Drop everything but the drawing. Then the head pose, the drag box on the
+     ground and `isVR` scripts can only be tested on a device.
+
+  Naming: the save dialog was run (it waits for a name). The two variant
+  dialogs ask the same tested value and were not run.
 - [ ] Change mode during a cut and between updates. Check that geometry
   reservation and submission use the same camera view, interface cameras
   use their own settings and late head poses still update. Test selection
   against the game camera when the drawn terrain window is wider.
+  The change of mode is done: switched between the ground being built and drawn,
+  no frame mixes two views (two did before). The rest is only read, not run:
+  interface cameras keep their own view, the eyes' poses are still taken as they
+  are drawn, and selection asks `Camera::seesForGame`. It needs a headset.
 - [ ] Record actual results against the phase 0 matrix, including HUD hit
   testing and tabletop layout after a mode change. Mark hardware still
   unavailable in [HARDWARE-TESTS.md](HARDWARE-TESTS.md).
+  **On a PC, 2026-12-22** (llvmpipe, mc2_19, 480 frames, desktop GL and GLES):
+  flat, `-stereo` and `MC2_VR_PATHS=1`, with and without a turned head, play and
+  look as they did before phase 2. So does the tabletop forced on a desktop, and
+  switched on and off in mid-mission. HUD hit testing, the framing over a real
+  table and all of Quest, phone AR and the Pi are unavailable here, and listed
+  in `HARDWARE-TESTS.md` ("Presentation decisions").
 
 **Checked 2026-12-22.** Still true. `gos_IsVR` has about 40 uses in a dozen
 files. The save, variant and accept-variant dialogs all generate a name from
 it, so all three need the first change. ImGui screens now take the pointer
 through their own overlay ([OPTIONS-AND-PICKER.md](future-features/OPTIONS-AND-PICKER.md)).
 
-[gos_IsVR](../GameOS/gameos/gameos_graphics.cpp) combines active OpenXR,
-active ARCore and forced desktop render paths. Its callers also make
-decisions about scrolling, selection and save names.
+`gos_IsVR` combined active OpenXR, active ARCore and forced desktop
+render paths. Its callers also made
+decisions about scrolling and selection.
 
-- [ ] **First change**. Extract the generated-name decision from
+- [x] **First change**. Extract the generated-name decision from
   [logistics dialogs](../code/logisticsdialog.cpp). Test that forcing
   desktop rendering paths leaves ordinary desktop text entry intact.
-- [ ] Group remaining callers by what they need. Distinguish tracked views,
+  The dialogs ask `typingIsSlow`, below.
+- [x] Group remaining callers by what they need. Distinguish tracked views,
   tabletop projection, pointer source, UI policy, culling and render cadence.
   Derive the values from the active session and refresh on mode changes.
-- [ ] Pass a consistent view description through camera, terrain, object
+  `gos_GetPresentation()` ([gos_presentation.h](../GameOS/include/gos_presentation.h))
+  works them out from the session each time, so nothing can be out of date.
+  What the controls do is apart from the picture, in `gos_GetControls()`;
+  `gos_IsVR` is gone.
+- [x] Pass a consistent view description through camera, terrain, object
   drawing and texture submission. Preserve the distinction between what a
   headset can draw and what a player can select in [objmgr.cpp](../code/objmgr.cpp).
-- [ ] Replace the shared `vrTableClearRadius` variable with an explicit
+  The camera takes the view at the start of its update and keeps it until the
+  next; everything that builds or draws the frame reads it there (`drawnView`,
+  [camera.h](../mclib/camera.h)). A frame's meshes are reserved while the
+  objects update and dropped if they are drawn with other flags, so the
+  answer must not change in between, as a script's cut could make it. The
+  eyes' poses and the camera's place over the table stay with the session:
+  they have to match what the headset gives at that moment.
+- [x] Replace the shared `vrTableClearRadius` variable with an explicit
   measurement passed from UI layout to camera setup. Invalidate it on
   layout, resolution and mission changes.
+  The mission hands the camera a `vr_eye::TableClear`: the radius and the screen
+  it was measured on. A new mission's camera has none; another resolution,
+  or the interface laid out again, voids it. Each is measured at the end of that
+  frame. Buttons that come and go are caught within a second, as before.
+
+### What the callers of `gos_IsVR` needed
+
+Every use at `2f5569fd2`, by what it needs and the value it asks for now. "Forced" is `MC2_VR_PATHS=1` on a desktop.
+
+| Need, value | Callers | Forced should have it |
+| --- | --- | --- |
+| `gpuMeshes`: shapes transformed when drawn, on the GPU | `vrMeshPath` and `GPUTextureFlags` (`tgl.cpp`); in `txmmgr.cpp` alpha to coverage, the sky's fade, the fading shapes and the compass | Yes, what it is for |
+| `interfaceMipmaps`: every texture is minified, the interface's too | the samplers (`gameos_graphics.cpp`) | Yes |
+| `wholeWindow`, culling: the whole round window is drawn, whatever the game camera sees | `Camera::drawsAll`, and fog that works where a mission's is black (`Camera::renderWorld`; on the tabletop too, where nothing fades, as before); `Terrain::geometry`, `Terrain::isInWindow`, the quad list (`mapdata.cpp`); `updateDrawnAppearances` (`mission.cpp`); the block and vertex tests in `GameObjectManager::render` and `renderShadows` | Yes |
+| `edgeFade`: that window ends in fog, except on the tabletop | `Terrain::geometry`, the scene data in `txmmgr.cpp` | Yes |
+| `sky`: drawn, except on the tabletop | `GameCamera::render`, which asked for the tabletop itself | Yes, as flat |
+| `wholeWindow`, selection: more is drawn than the game camera sees, so a pick also asks `Camera::seesForGame` | the four searches in `objmgr.cpp` | Yes, it goes with the culling |
+| `trackedView`: the player looks from their own eyes | field of view and head (`gos_GetVRFieldOfView`, `gos_GetVRHead`); the sky's centre and no letterbox (`gamecam.cpp`); `isVR` for mission scripts (`ablmc2_roster.cpp`); the ground under a screen point and no search off the window (`camera.cpp`) | Yes today: it is how these are tested on a desktop |
+| `groundOverlays`: the drag box lies on the ground | `render`, `updateVRDragOutline`, `drawVRDragBox` (`missiongui.cpp`) | Yes today |
+| `Controls::stickPans`: Ctrl with the stick pans | the four `rotateLight` commands (`missiongui.cpp`) | Yes today, though a keyboard's Ctrl + arrow should turn the light: a decision for the user |
+| `Controls::typingIsSlow`: a save starts with a name | the save, variant and accept-variant dialogs (`logisticsdialog.cpp`) | No |
+
+These ask something narrower already and need no change: tabletop projection
+(`gos_GetVRTabletop`), pointer source (`gos_VRPointerActive`,
+`gos_GetVRPointerRay`, `gos_GetVRTouchPoint`), device (`gos_VRHeadset`,
+`gos_HasDesktopWindow`) and render cadence (`gos_VRHudDue`, `gos_PathsOnWorker`).
 
 **Exit check**. Run the phase 0 target matrix. Verify the desktop diagnostic
 mode exercises the desired geometry paths without changing controls or save
@@ -436,17 +498,19 @@ installation when available.
 
 ## Phase 5 - Share content discovery with multiplayer
 
-**Checked 2026-12-22.** Still true: the lobby's hash covers no ABL script
+**Checked 2026-12-22.** Was true then: the lobby's hash covered no ABL script. It now covers the mission's
 (what it does cover is in [NETWORKING.md](future-features/NETWORKING.md)). A networked game plays stock rules, so rules need no check today.
 
 [netHashLogisticsFiles](../code/multplyr.cpp) repeats discovery performed
 by [LogisticsData](../code/logisticsdata.cpp). The lobby checks several data
 files, while the mission also loads separate ABL scripts.
 
-- [ ] **First change**. Extract the pilot and mech sheet enumeration used
+- [x] **First change** ([logistics_files.h](../code/logistics_files.h), same hash as before). Extract the pilot and mech sheet enumeration used
   by both paths. Preserve file order and existing compatibility results for
   identical installs. Compare the discovered files with what loaders open.
-- [ ] Inventory gameplay inputs, including scenario scripts, brain libraries,
+- [x] (In [NETWORKING.md](future-features/NETWORKING.md): of the scripts, only
+  the mission's runs on both ends, and the lobby now refuses another one, decided
+  2026-12-22. `scripts/net_content_smoke.sh` tests who is let in.) Inventory gameplay inputs, including scenario scripts, brain libraries,
   rule policy and mapped filenames. Determine which run on the host alone
   and which peers must share. Test a script-only override before expanding
   the compatibility check.
@@ -463,11 +527,14 @@ script then ended the mission locally. The branch reports that scenario
 scripts run on both peers, while warrior brains execute on the host. Use
 the branch's [networking notes](future-features/NETWORKING.md) when merging.
 
-- [ ] **Compatibility decision.** Decide whether to reject differing mission
+- [x] **Compatibility decision.** (The user, 2026-12-22: refuse them. The map's
+  hash covers the script and its includes, protocol 14. No stock or Omnitech
+  multiplayer script calls a library function, so the libraries are left out.)
+  Decide whether to reject differing mission
   scripts before play. Account for includes and reachable library functions.
   Distinguish required local availability from identical content. Document
   the behavior if peers are allowed to differ, including the observed exit.
-- [ ] Turn the experiment into a repeatable two-process test. Cover matching
+- [x] (`scripts/net_content_smoke.sh`, in `smoke.yml`.) Turn the experiment into a repeatable two-process test. Cover matching
   content, a script-only change, an included-file change, a host-only brain
   change and a cosmetic override. Run quickstart and a lobby map change.
   Verify the chosen outcome and actionable diagnostics on both peers.
