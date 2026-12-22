@@ -22,7 +22,8 @@ void mouseUsed(const SDL_Event* event);
 // the window lost focus: let go of everything, with no click
 void cancel();
 // every frame, after the events and before the input is sampled
-void poll();
+// gameSteps: the game runs this frame (gos_GameStepHeldBack)
+void poll(bool gameSteps);
 // a game step of a mission taking orders (gos_VRMissionTakesOrders): the
 // command bar shows, and two fingers scroll the camera, only then
 void missionTakesOrders();

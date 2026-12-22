@@ -273,18 +273,14 @@ from forced drawing paths. Several other values still follow the same
   Done: the picture (`gos_GetPresentation`) and the controls (`gos_GetControls`)
   are separate, and [each value has its own test](../tests/unit/test_presentation.cpp).
   A controller on a desktop is no part of the session, so it plays as flat.
-- [ ] **Diagnostic controls decision.** Record which of tracked view,
+- [x] **Diagnostic controls decision.** Record which of tracked view,
   ground overlays, script-visible VR state and Ctrl+arrow panning the
   forced desktop mode should simulate. Preserve intentional diagnostics.
   Verify ordinary keyboard naming in all three dialogs.
-  **Waiting for the user.** Today forced mode simulates all four, and an
-  ordinary save name. The options:
-  1. Keep the first three, drop the panning (recommended). They are what the
-     diagnostic is for: the picture, and scripts that ask `isVR`. Ctrl+arrow
-     then turns the light as on any desktop, and one test changes with it.
-  2. Keep all four, and say so in the exit check below.
-  3. Drop everything but the drawing. Then the head pose, the drag box on the
-     ground and `isVR` scripts can only be tested on a device.
+  **Decided by the user, 2026-12-22:** forced mode keeps the first three and
+  drops the panning. They are what the diagnostic is for: the picture, and
+  scripts that ask `isVR`. Ctrl+arrow turns the light as on any desktop. The
+  Quest and the phone's tabletop keep their panning.
 
   Naming: the save dialog was run (it waits for a name). The two variant
   dialogs ask the same tested value and were not run.
@@ -358,7 +354,7 @@ Every use at `2f5569fd2`, by what it needs and the value it asks for now. "Force
 | `wholeWindow`, selection: more is drawn than the game camera sees, so a pick also asks `Camera::seesForGame` | the four searches in `objmgr.cpp` | Yes, it goes with the culling |
 | `trackedView`: the player looks from their own eyes | field of view and head (`gos_GetVRFieldOfView`, `gos_GetVRHead`); the sky's centre and no letterbox (`gamecam.cpp`); `isVR` for mission scripts (`ablmc2_roster.cpp`); the ground under a screen point and no search off the window (`camera.cpp`) | Yes today: it is how these are tested on a desktop |
 | `groundOverlays`: the drag box lies on the ground | `render`, `updateVRDragOutline`, `drawVRDragBox` (`missiongui.cpp`) | Yes today |
-| `Controls::stickPans`: Ctrl with the stick pans | the four `rotateLight` commands (`missiongui.cpp`) | Yes today, though a keyboard's Ctrl + arrow should turn the light: a decision for the user |
+| `Controls::stickPans`: Ctrl with the stick pans | the four `rotateLight` commands (`missiongui.cpp`) | No: a keyboard's Ctrl + arrow turns the light |
 | `Controls::typingIsSlow`: a save starts with a name | the save, variant and accept-variant dialogs (`logisticsdialog.cpp`) | No |
 
 These ask something narrower already and need no change: tabletop projection
@@ -392,19 +388,27 @@ pose without running the game.
 - [ ] **First change**. Capture the existing click, hold, drag and release
   sequences in tests. Include a press and release between steps, a moving
   ray, HUD occlusion and tracking loss.
-- [ ] Press over A, skip an interface update while the path worker is busy,
+- [x] Press over A, skip an interface update while the path worker is busy,
   move the preview to B and release. Trace the button edge, pick sample,
   interface update and issued order. Repeat with zero, one and several
   game ticks per display frame. Assert one click order to A and none to B.
   Repeat across a mission change and verify the pending click is discarded.
   The button latch test alone cannot distinguish the targets.
+  It happened, in two ways. The latch kept a press for the next sample, but its
+  position and the world point were the newest ones, so a click made while the
+  interface was skipped went to B, or was no order at all. And with nothing
+  skipped, the cursor was held still through a click while the order went to the
+  live ray. `PointerLatch` ([pointer_latch.h](../GameOS/gameos/utils/pointer_latch.h))
+  gives each press and release to one sample with its position and world point,
+  and a click hold keeps its point ([tests](../tests/unit/test_pointer_latch.cpp)).
+  Game ticks run inside an interface update, so their number changes nothing.
 - [ ] Extract ray intersection and HUD routing from the mission renderer.
   Give the picker explicit terrain, camera and object queries. Keep the
   latest pointer preview available at display frequency.
 - [ ] Hand off button edges with their corresponding screen position,
   world hit, target, validity and sample identifier. Preserve held input
   across steps. Clear pending samples on mission exit and focus loss.
-- [ ] Replace `vrWorldPickPoint` and its file-static state once all callers
+- [x] Replace `vrWorldPickPoint` and its file-static state once all callers
   consume the explicit sample. Keep mouse and touch behavior covered.
 
 **Exit check**. Replay the same input with one and several display frames
@@ -453,25 +457,31 @@ distinction between replacement assets and merged game rules.
 
 ### P2 follow-up - Verify lookup and cache inputs
 
-- [ ] Compare `fileExists`, `findFile`, `fileRank` and actual opens on
+- [x] Compare `fileExists`, `findFile`, `fileRank` and actual opens on
   case-sensitive and case-insensitive filesystems. Include mixed spelling,
   separators, aliases, archive fallback and explicit disk-only queries.
   [file.cpp](../mclib/file.cpp) tries the original spelling first for one
   query and folds it first for another. Return location, path and rank from
   one lookup and keep compatibility wrappers for existing callers.
-- [ ] Warm a terrain cache with an unchanged mod and change a contributing
+  Done 2026-12-22 (PR 367): they disagreed, and share `findFile` now.
+- [x] Warm a terrain cache with an unchanged mod and change a contributing
   stock tile or archive beneath it. Also replace a tile while preserving
   size and modification time. Compare with a clean rebuild. The current
   [cache key](../mclib/terrain_cache.cpp) uses mod file metadata and tile
   size. If output differs, account for the missing inputs and measure the
   impact on load time before adopting a wider invalidation policy.
-- [ ] [Animation conversion](../mclib/msl.cpp) reads model node IDs and
+  Done 2026-12-22 (PR 373): both went wrong, and the key now covers the game
+  folder and each file's change time. Load time on the Quest is still to be
+  measured ([hardware tests](HARDWARE-TESTS.md)).
+- [x] [Animation conversion](../mclib/msl.cpp) reads model node IDs and
   centres as well as the animation ASE. Test a mod model with stock
   animation, the reverse and two models sharing an animation dependency.
   Compare cold, warm and back-to-stock results, including files written
   into lower layers. If model-dependent output leaks between runs, isolate
   it by both inputs. Include the case where the loader regenerates the
   animation every time because both files are in the same layer.
+  Did not reproduce 2026-12-22 (PR 376, a test only): a binary is read only
+  from a higher layer than its source.
 
 **Exit check**. Stock, active mod, dependency and changed-dependency runs
 select the expected assets with cold and warm caches. Stock runs never
@@ -483,9 +493,9 @@ installation when available.
 **Checked 2026-12-22.** Was true then: the lobby's hash covered no ABL script. It now covers the mission's
 (what it does cover is in [NETWORKING.md](future-features/NETWORKING.md)). A networked game plays stock rules, so rules need no check today.
 
-[netHashLogisticsFiles](../code/multplyr.cpp) repeats discovery performed
-by [LogisticsData](../code/logisticsdata.cpp). The lobby checks several data
-files, while the mission also loads separate ABL scripts.
+Before this phase, `netHashLogisticsFiles` in [multplyr.cpp](../code/multplyr.cpp) repeated discovery performed
+by [LogisticsData](../code/logisticsdata.cpp). The lobby checked several data
+files, while the mission also loaded separate ABL scripts.
 
 - [x] **First change** ([logistics_files.h](../code/logistics_files.h), same hash as before). Extract the pilot and mech sheet enumeration used
   by both paths. Preserve file order and existing compatibility results for
@@ -496,7 +506,8 @@ files, while the mission also loads separate ABL scripts.
   rule policy and mapped filenames. Determine which run on the host alone
   and which peers must share. Test a script-only override before expanding
   the compatibility check.
-- [ ] Use one ordered list of required inputs for compatibility checks and
+- [x] ([netfiles.h](../code/netfiles.h), same hash and protocol as before; the log
+  has a `[NETFILE]` line for each file.) Use one ordered list of required inputs for compatibility checks and
   diagnostics. Keep cosmetic differences allowed when they cannot change
   play. Handle protocol changes separately under the
   [networking plan](future-features/NETWORKING.md).
@@ -544,10 +555,12 @@ state ownership and build enforcement separately. New file moves follow
   campaign-owned roster and support entitlements, and per-frame input.
   Test that ending a mission clears transient picks and overrides while
   preserving campaign state.
-- [ ] Give a small existing helper such as `mod_layers` a CMake target with
+- [x] Give a small existing helper such as `mod_layers` a CMake target with
   only its declared includes. Build it independently in CI without game,
   SDL, graphics or headset headers. Confirm an accidental game dependency
   fails the check, then extend the pattern to the next isolated helper.
+  Done 2026-12-22 for `mod_layers` and `mod_picker` (`mc2_mod_layers`,
+  [the rule](../cmake/mc2_isolated_library.cmake)). No other helper yet.
 - [ ] Keep SDK headers private to GameOS implementations. Move reusable
   helpers needed above GameOS behind public headers or small shared
   targets. Narrow include paths one target at a time in

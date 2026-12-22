@@ -7,6 +7,8 @@
 
 #include <cstdint>
 
+#include "pointer_latch.h"
+
 namespace vr_controls {
 
 // A position and an orientation quaternion (x, y, z, w).
@@ -42,16 +44,23 @@ Pose hudPose(const float origin[3], float yaw, float distance, float down);
 // Holding the pointer still through a click. Pulling a trigger moves the
 // hand, and the game takes a press that moves more than 1.7% of the screen
 // for a drag (a selection box instead of a move order). From when a trigger
-// or grip starts to move (pull past 0.15) until it is let go (below 0.1),
+// or grip starts to move (pull past 0.15) until it is let go (below 0.1; that
+// frame is still the click's, as a quick one lets go of the button there),
 // the pointer stays where the pull started, unless it moves more than
 // dragDistance from there (in u, v units): that is a drag, and the pointer
-// follows the hand until it is let go.
+// follows the hand until it is let go. What it is over in the world stays with
+// it: an order goes to that point, not to where the ray has drifted since. Once
+// the player moves the camera (cameraMoves) the ground slides under the still
+// pointer, and the point is what is there now: that drags out a box.
 struct ClickHold {
     bool holding = false;
     bool dragging = false;
+    bool cameraMoved = false;
     float u = 0.0f, v = 0.0f;
+    PointerWorldPoint world;
 };
-void holdForClick(ClickHold& hold, float pull, float& u, float& v, float dragDistance = 0.05f);
+void holdForClick(ClickHold& hold, float pull, float& u, float& v, PointerWorldPoint& world,
+                  bool cameraMoves, float dragDistance = 0.05f);
 
 // Whether the game's world pick (pickValid) can take the pointer. A press
 // needs the window's alpha read at the pick to say no interface covers it

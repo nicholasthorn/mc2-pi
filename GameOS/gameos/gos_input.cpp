@@ -13,8 +13,7 @@ static input::KeyboardInfo g_keyboard_info;
 static struct {
     bool active;
     bool was_active;    // at the last sample
-    float x, y;
-    InputLatch buttons;
+    PointerLatch pointer;
 } g_virtual_mouse;
 static const int NUM_VIRTUAL_KEYS = 512;
 static InputLatch g_virtual_keys[NUM_VIRTUAL_KEYS];
@@ -131,15 +130,18 @@ void updateMouseState() {
     MouseInfo* mi = &g_mouse_info;
 
     Uint32 button_state = SDL_GetMouseState(NULL, NULL);
-    const uint32_t virtual_buttons = g_virtual_mouse.buttons.sample();
+    const PointerSample virtual_pointer = g_virtual_mouse.pointer.sample();
+    const uint32_t virtual_buttons = virtual_pointer.buttons;
+    mi->world_ = PointerWorldPoint();
     if(g_virtual_mouse.active) {
         // no jump from wherever the cursor was when the pointer comes back
         if(g_virtual_mouse.was_active) {
-            mi->rel_x_ += g_virtual_mouse.x - mi->x_;
-            mi->rel_y_ += g_virtual_mouse.y - mi->y_;
+            mi->rel_x_ += virtual_pointer.x - mi->x_;
+            mi->rel_y_ += virtual_pointer.y - mi->y_;
         }
-        mi->x_ = g_virtual_mouse.x;
-        mi->y_ = g_virtual_mouse.y;
+        mi->x_ = virtual_pointer.x;
+        mi->y_ = virtual_pointer.y;
+        mi->world_ = virtual_pointer.world;
     }
     g_virtual_mouse.was_active = g_virtual_mouse.active;
     mi->wheel_vert_ += g_virtual_wheel;
@@ -221,24 +223,25 @@ void updateKeyboardState() {
 // VR controllers and the touch screen
 //
 
-void setVirtualPointer(float x, float y, uint32_t buttons) {
+void setVirtualPointer(float x, float y, uint32_t buttons, const PointerWorldPoint& world) {
     g_virtual_mouse.active = true;
-    g_virtual_mouse.x = x;
-    g_virtual_mouse.y = y;
-    g_virtual_mouse.buttons.set(buttons);
+    g_virtual_mouse.pointer.set({x, y, buttons, world});
 }
 
-bool moveVirtualPointer(float x, float y) {
+bool moveVirtualPointer(float x, float y, const PointerWorldPoint& world) {
     if(!g_virtual_mouse.active)
         return false;
-    g_virtual_mouse.x = x;
-    g_virtual_mouse.y = y;
+    g_virtual_mouse.pointer.move(x, y, world);
     return true;
+}
+
+void discardPendingClicks() {
+    g_virtual_mouse.pointer.discard();
 }
 
 void clearVirtualPointer() {
     g_virtual_mouse.active = false;
-    g_virtual_mouse.buttons.set(0);
+    g_virtual_mouse.pointer = PointerLatch();
 }
 
 void hideButton(int index) {

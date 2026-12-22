@@ -27,6 +27,7 @@
 #include "utils/timing.h"
 #include "gos_render.h"
 #include "gos_ar.h"
+#include "gos_input.h"
 #include "gos_overlay.h"
 #include "gos_presentation.h"
 #include "gos_xr.h"
@@ -3716,10 +3717,31 @@ bool __stdcall gos_GetVRPointerRay(float position[3], float orientation[4])
     return gos_xr::pointerRay(position, orientation) || gos_ar::pointerRay(position, orientation);
 }
 
-void __stdcall gos_SetVRWorldPointer(bool valid, float x, float y, float metres)
+void __stdcall gos_SetVRWorldPointer(bool valid, float x, float y, float metres, const float* point)
 {
-    gos_xr::setWorldPointer(valid, x, y, metres);
-    gos_ar::setWorldPointer(valid, x, y);
+    PointerWorldPoint world;
+    if(valid && point)
+        world = {true, point[0], point[1], point[2]};
+    gos_xr::setWorldPointer(valid, x, y, metres, world);
+    gos_ar::setWorldPointer(valid, x, y, world);
+}
+
+bool __stdcall gos_GetVRWorldPoint(float point[3])
+{
+    const PointerWorldPoint& world = input::getMouseInfo()->world_;
+    if(!world.valid)
+        return false;
+    point[0] = world.x;
+    point[1] = world.y;
+    point[2] = world.z;
+    return true;
+}
+
+void __stdcall gos_VRMissionOver()
+{
+    input::discardPendingClicks();
+    gos_xr::missionOver();
+    gos_ar::setWorldPointer(false, 0.0f, 0.0f, PointerWorldPoint());
 }
 
 bool __stdcall gos_GetVRTouchPoint(float* x, float* y)

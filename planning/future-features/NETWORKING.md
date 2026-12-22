@@ -688,6 +688,9 @@ In slices, as it is large: finding a game and the data check first, then the lob
   data is refused when joining. It also covers what the mech bay buys from, as `LogisticsData` reads it: `compbas.csv`, `pilots.csv` and each pilot's
   file, and `buildings.csv` and each mech's sheet. It does not cover the whole mod set, as the mission's art and the warriors' brains are not in it.
   The list of those files is `code/logistics_files.h`, which `LogisticsData` loads from too.
+- **Finding the file that differs:** everything the check covers is one ordered list, `code/netfiles.h`. Each player's log has a `[NETFILE]` line for
+  every file on it (path, hash, size, or `missing`), and a refused player's log says to compare them with the host's. The two never send each other
+  the list, so the screen still only says that the data or the map differs.
 - **Which scripts matter to both players** (two processes, `mc2_m08`, 2026-12-22, one end with a mod that changes one script; the lobby let all
   of them in then):
   - the mission script (`ScenarioScript`, `multiplayer.abl` on every stock map) **runs on every machine**. A client whose copy ended the mission

@@ -67,9 +67,8 @@ constexpr View viewFor(const Session& s)
 constexpr Controls controlsFor(const Session& s)
 {
     Controls controls;
-    // forced too, for now: a decision for the user (ARCHITECTURE-REFACTORING.md)
-    controls.stickPans = s.headset || s.phoneTable || s.forcedPaths;
-    // not forced: that player still sits at a keyboard
+    // not forced, either of them: that player still sits at a keyboard
+    controls.stickPans = s.headset || s.phoneTable;
     controls.typingIsSlow = s.headset || s.phoneTable;
     return controls;
 }
