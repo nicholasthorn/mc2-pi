@@ -67,8 +67,8 @@ int layerOf(std::string_view path, const std::vector<std::string>& layers,
 std::string resolve(const std::string& path, const std::vector<std::string>& layers,
                     const std::function<bool(const std::string&)>& exists);
 
-// Where to write a cache the game derives from what it read (binary shapes,
-// terrain transition textures): mods/<top layer>/<path>, so a cache made in a
+// Where to write a cache the game derives from many files (terrain transition
+// textures): mods/<top layer>/<path>, so a cache made in a
 // run with mods stays with them and is read first next time, and a run
 // without them never sees it. path unchanged when there are no layers or it
 // is not layerable.

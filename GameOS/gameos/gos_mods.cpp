@@ -12,9 +12,6 @@
 #include <string>
 #include <sys/stat.h>
 #include <utility>
-#ifdef PLATFORM_WINDOWS
-#include <direct.h>
-#endif
 #include <vector>
 #include "Gates/gate_cold.h"
 #include "utils/mc2log.h"
@@ -251,17 +248,8 @@ std::vector<std::pair<std::string, std::string>> gos_ModLayerTexts(std::string_v
 // a mod's path to write to, its folders made
 static std::string withFolders(std::string out)
 {
-    // make the folders: mods/<id>/ exists, those below it may not
-    for (size_t i = out.find('/', 5); i != std::string::npos; i = out.find('/', i + 1)) {
-        const std::string dir = out.substr(0, i);
-        if (isDir(dir))
-            continue;
-#ifdef PLATFORM_WINDOWS
-        _mkdir(dir.c_str());
-#else
-        mkdir(dir.c_str(), 0755);
-#endif
-    }
+    std::error_code ec;
+    std::filesystem::create_directories(std::filesystem::path(out).parent_path(), ec);
     return out;
 }
 

@@ -177,23 +177,6 @@ long fileExistsOnCD (const char* fName)
 }
 
 //---------------------------------------------------------------------------
-bool file1OlderThan2 (const char* file1, const char* file2)
-{
-	if ((fileExists(file1) == 1) && (fileExists(file2) == 1))
-	{
-		// the copies fileExists found: an active mod's first (gos_mods.h)
-		struct _stat st1, st2;
-		if (_stat(gos_ResolveReadPath(file1).c_str(),&st1) != 0 || _stat(gos_ResolveReadPath(file2).c_str(),&st2) != 0)
-			return false;
-		
-		if (st1.st_mtime < st2.st_mtime)
-			return true;
-	}
-
-	return false;
-}
-
-//---------------------------------------------------------------------------
 //	class File member functions
 //---------------------------------------------------------------------------
 File::File (void)
