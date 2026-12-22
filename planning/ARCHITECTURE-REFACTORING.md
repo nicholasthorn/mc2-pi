@@ -273,18 +273,14 @@ from forced drawing paths. Several other values still follow the same
   Done: the picture (`gos_GetPresentation`) and the controls (`gos_GetControls`)
   are separate, and [each value has its own test](../tests/unit/test_presentation.cpp).
   A controller on a desktop is no part of the session, so it plays as flat.
-- [ ] **Diagnostic controls decision.** Record which of tracked view,
+- [x] **Diagnostic controls decision.** Record which of tracked view,
   ground overlays, script-visible VR state and Ctrl+arrow panning the
   forced desktop mode should simulate. Preserve intentional diagnostics.
   Verify ordinary keyboard naming in all three dialogs.
-  **Waiting for the user.** Today forced mode simulates all four, and an
-  ordinary save name. The options:
-  1. Keep the first three, drop the panning (recommended). They are what the
-     diagnostic is for: the picture, and scripts that ask `isVR`. Ctrl+arrow
-     then turns the light as on any desktop, and one test changes with it.
-  2. Keep all four, and say so in the exit check below.
-  3. Drop everything but the drawing. Then the head pose, the drag box on the
-     ground and `isVR` scripts can only be tested on a device.
+  **Decided by the user, 2026-12-22:** forced mode keeps the first three and
+  drops the panning. They are what the diagnostic is for: the picture, and
+  scripts that ask `isVR`. Ctrl+arrow turns the light as on any desktop. The
+  Quest and the phone's tabletop keep their panning.
 
   Naming: the save dialog was run (it waits for a name). The two variant
   dialogs ask the same tested value and were not run.
@@ -358,7 +354,7 @@ Every use at `2f5569fd2`, by what it needs and the value it asks for now. "Force
 | `wholeWindow`, selection: more is drawn than the game camera sees, so a pick also asks `Camera::seesForGame` | the four searches in `objmgr.cpp` | Yes, it goes with the culling |
 | `trackedView`: the player looks from their own eyes | field of view and head (`gos_GetVRFieldOfView`, `gos_GetVRHead`); the sky's centre and no letterbox (`gamecam.cpp`); `isVR` for mission scripts (`ablmc2_roster.cpp`); the ground under a screen point and no search off the window (`camera.cpp`) | Yes today: it is how these are tested on a desktop |
 | `groundOverlays`: the drag box lies on the ground | `render`, `updateVRDragOutline`, `drawVRDragBox` (`missiongui.cpp`) | Yes today |
-| `Controls::stickPans`: Ctrl with the stick pans | the four `rotateLight` commands (`missiongui.cpp`) | Yes today, though a keyboard's Ctrl + arrow should turn the light: a decision for the user |
+| `Controls::stickPans`: Ctrl with the stick pans | the four `rotateLight` commands (`missiongui.cpp`) | No: a keyboard's Ctrl + arrow turns the light |
 | `Controls::typingIsSlow`: a save starts with a name | the save, variant and accept-variant dialogs (`logisticsdialog.cpp`) | No |
 
 These ask something narrower already and need no change: tabletop projection

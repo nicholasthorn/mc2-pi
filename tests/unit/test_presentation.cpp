@@ -89,10 +89,10 @@ TEST_CASE("Ctrl with the stick pans in a headset, and turns the light on a deskt
     CHECK(controlsFor(kPhoneTable).stickPans);
 }
 
-// As it is, not as it has to be: whether the diagnostic should change a
-// keyboard's controls is the user's decision (ARCHITECTURE-REFACTORING.md)
-TEST_CASE("forced paths pan too, for now") {
-    CHECK(controlsFor(kForcedPaths).stickPans);
+TEST_CASE("forcing the VR render paths leaves a keyboard's Ctrl alone") {
+    CHECK_FALSE(controlsFor(kForcedPaths).stickPans);
+    // nor does it change a headset that also has it set
+    CHECK(controlsFor({.headset = true, .forcedPaths = true}).stickPans);
 }
 
 }
