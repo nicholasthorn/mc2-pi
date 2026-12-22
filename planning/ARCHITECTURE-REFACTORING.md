@@ -306,9 +306,10 @@ remaining tasks apply before persistent contracts or branching outcomes.
 [LogisticsData::settleMission](../code/logisticsdata.cpp) (`setMissionCompleted`
 until the first change below) advances the current group, pays for successful
 objectives and rebuilds the roster, which it did from live movers. [Logistics](../code/logistics.cpp) can destroy the mission
-immediately on a campaign finale. On the ordinary results path, salvage
-and pilot choices come later, before [MissionResults::end](../code/missionresults.cpp)
-autosaves. Preserve those distinctions.
+immediately on a campaign finale. On the ordinary results path,
+[MissionResults::begin](../code/missionresults.cpp) autosaves the settled
+win, salvage and pilot choices follow, and `end` saves over it with them.
+Preserve those distinctions.
 
 - [x] ([missionoutcome.h](../code/missionoutcome.h). Read for a win only so far,
   as a loss settles nothing.) **First change**. Capture a plain mission outcome before advancing
@@ -320,10 +321,14 @@ autosaves. Preserve those distinctions.
   the first consumer. Preserve mandatory missions, hidden unlocks, small
   wins, losses, retries and the finale. Keep single missions and LAN games
   outside campaign settlement.
-- [ ] Separate automatic consequences from later salvage and promotion
+- [x] Separate automatic consequences from later salvage and promotion
   choices. Identify the accepted attempt so reopening results or resuming
   cannot apply a reward twice. Define what can be saved at each step.
-- [ ] Before adding lasting damage, carry an owned unit's campaign ID
+  Outcome (2026-12-22): no attempt ID was built, as no way was found to pay
+  a win twice: a mission's end is settled once and every save carries its own
+  money. The campaign is saved when a win is settled, and again, over it,
+  after the player's choices.
+- [ ] (Parked until lasting damage is wanted.) Before adding lasting damage, carry an owned unit's campaign ID
   through deployment, recovery and save/load. Test two identical variants
   with pilots swapped and one destroyed. Inventory reconstruction currently
   allocates instance IDs, so verify continuity before reusing them.
