@@ -1243,6 +1243,17 @@ mc2_01 about 3x (Low) and 4x (High) the stock detail texture's frame time.
 - [ ] Quest 2, a building destroyed in view: its wreck may flash for one
       tick (a known gap, in the PR); note whether it can be seen.
 
+## Mod files by layer (PRs 359 to 363, `ARCHITECTURE-REFACTORING.md` phase 4)
+
+Checked by file names and state hashes only: nobody has watched or listened.
+
+- [ ] Desktop, a display and speakers, a mod that replaces a stock film and
+      its sound: the mod's film plays with the mod's sound, and with the mod
+      off the stock film is back.
+- [ ] Desktop or Quest 2, a mod that replaces a terrain texture (cement, for
+      example), then stock again: the ground's edges between textures match the
+      mod's tiles with it, and stock's without it.
+
 ## Done
 
 Move items here with the date, the machine and the result.

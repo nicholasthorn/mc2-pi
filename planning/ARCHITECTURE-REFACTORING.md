@@ -289,10 +289,11 @@ distinction between replacement assets and merged game rules.
   ([file.h](../mclib/file.h)) gives both for any spelling, for the film player,
   the shape loader, cooked textures and terrain caches. No case needed the
   archive's name.
-- [ ] Define whether a higher-layer MC2X alias overrides a lower-layer
-  stock name. Test mixed installations and document the decision before
-  changing [alias lookup](../mclib/mc2xart.cpp). Keep layout and block
-  translation at the loader boundary.
+- [x] Define whether a higher-layer MC2X alias overrides a lower-layer
+  stock name. It does (decided 2026-12-22): `mc2xNameIsHigher`
+  ([mc2xart.h](../mclib/mc2xart.h)), for data files and layouts alike, with
+  the rule in [MOD-FORMAT.md](future-features/MOD-FORMAT.md). Runs without mods
+  are as before.
 - [x] Distinguish shipped binaries from generated caches. A shape's binary goes
   beside its source; terrain transitions go in a cache folder named after the
   mods' tiles ([terrain_cache.h](../mclib/terrain_cache.h)). Switching a

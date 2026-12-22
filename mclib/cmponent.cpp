@@ -622,8 +622,8 @@ bool MasterComponent::isDefensiveWeapon (void) {
 
 //---------------------------------------------------------------------------
 
-// The master component table: compbas.csv, or mc2xcomp.csv when only that
-// is there (wolfman-MC2X renamed it; same columns).
+// The master component table: compbas.csv, or wolfman-MC2X's
+// mc2xcomp.csv (stockOrMC2XFileName; same columns).
 void MasterComponent::tableFileName (char* path, size_t pathSize) {
 
 	char name[128];
