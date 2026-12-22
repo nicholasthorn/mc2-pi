@@ -127,9 +127,11 @@ TEST_CASE("the lookups and File::open agree on every spelling")
 
 	// a folder is no file, and hides none
 	CHECK(opened("lookuptest/folder.txt").empty());
+#ifndef PLATFORM_WINDOWS                    // there a real dialog asks for the CD, and nobody answers
 	Environment.checkCDForFiles = true;     // as the game runs: a second open, from "./"
 	CHECK(opened("lookuptest/folder.txt").empty());
 	Environment.checkCDForFiles = false;
+#endif
 	CHECK(opened("lookuptest/packedfolder.txt") == "archive");
 
 	write(low / "loose.txt", "low mod");
