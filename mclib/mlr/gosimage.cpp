@@ -76,9 +76,7 @@ GOSImage::~GOSImage()
 
 	// The texture is not this image's to release: MC_TextureManager::flush frees it with the
 	// mission's, before the pool that holds the images goes, and its slot may be another's by
-	// now. This passed the slot to removeTexture, which takes a gos handle, so it took a user
-	// from whichever texture had that number: menu art, gone while a screen still held it.
-	mcTextureNodeIndex = 0xffffffff;
+	// now. (removeTexture takes a gos handle, not mcTextureNodeIndex.)
 	flags = 0;
 }
 
