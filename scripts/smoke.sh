@@ -38,6 +38,12 @@
 #                     in a different game state ([STATEHASH] lines differ).
 #                     Off by default: it drops sound, which the plain runs
 #                     cover.
+#   --restore         also save and load each mission: in a run of its own,
+#                     saved at turn 50 and loaded at turn 100, as the pause
+#                     menu does, then sent to the background after the last
+#                     frame and closed, as Android may. The next start must
+#                     resume it, and one whose save is refused must show the
+#                     main menu. The saves go in a temporary config directory.
 #   --nethost N       run each mission with -nethost N (multiplayer host code
 #                     for N players, no network, no clients); for the mc2_m*
 #                     multiplayer maps.
@@ -102,6 +108,7 @@ SCREEN=800x600
 LOG_DIR="$PWD/smoke-logs"
 USE_DISPLAY=0
 DETERMINISTIC=0
+RESTORE=0
 SRC_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 
 while [ $# -gt 0 ]; do
@@ -116,6 +123,7 @@ while [ $# -gt 0 ]; do
         --log-dir)   LOG_DIR="$2"; shift 2 ;;
         --display)   USE_DISPLAY=1; shift ;;
         --deterministic) DETERMINISTIC=1; shift ;;
+        --restore) RESTORE=1; shift ;;
         --nethost) NETHOST="$2"; shift 2 ;;
         --scenario) SCENARIO="$2"; shift 2 ;;
         -h|--help)   sed -n '2,/^$/p' "$0"; exit 0 ;;
@@ -276,6 +284,9 @@ mission_checks() {
 # Mission names with spaces (some fan campaigns: "azure sea"): --missions
 # separated by "|" instead of spaces. The game splits its command line at
 # spaces and keeps a quoted name whole (ParseCommandLine, mechcmd2.cpp).
+mission_arg() {
+    case "$1" in *" "*) echo "\"$1\"" ;; *) echo "$1" ;; esac
+}
 if [[ "$MISSIONS" == *"|"* ]]; then
     IFS='|' read -ra MISSION_LIST <<< "$MISSIONS"
 else
@@ -284,8 +295,7 @@ fi
 
 for m in "${MISSION_LIST[@]}"; do
     log="$LOG_DIR/$m.log"
-    arg="$m"
-    case "$m" in *" "*) arg="\"$m\"" ;; esac
+    arg="$(mission_arg "$m")"
     run_game "$log" -mission "$arg" -autoexit "$FRAMES" "${EXTRA[@]}"
     mission_checks "$log" "$m"
     summary="$(grep -m1 -e '^\[AUTOEXIT\]' -e '^\[MISSION\] ended:' "$log")"
@@ -318,6 +328,72 @@ for m in "${MISSION_LIST[@]}"; do
     report "$m" "$log" "$summary"
 done
 
+# The path must be lower case: the game lowercases the save path
+# (FullPathFileName), so a TMPDIR with capitals falls back to /tmp.
+CFG_BASE="${TMPDIR:-/tmp}"
+case "$CFG_BASE" in *[A-Z]*) CFG_BASE=/tmp ;; esac
+
+# new_config NAME: a fresh config directory with an empty savegame folder, for
+# runs that save. Sets cfg and saves; fails when it cannot be made.
+new_config() {
+    cfg="$CFG_BASE/mc2-uismoke-$$-$1"
+    saves="$cfg/.mechcommander2/savegame"
+    [ -n "${MC2_ACTIVE_MOD:-}" ] && saves="$cfg/.mechcommander2/mods/$MC2_ACTIVE_MOD/savegame"
+    rm -rf "$cfg"
+    mkdir -p "$saves"
+}
+
+# restored LOG: add to reasons unless the run loaded an in-mission save
+# (Mission::load prints "[RESTORE] <mission> loaded")
+restored() {
+    grep -q '^\[RESTORE\] .* loaded$' "$1" || reasons+=("no in-mission save loaded")
+}
+
+# walk_checks LOG: add to reasons why a -uismoke walk failed, if it did
+walk_checks() {
+    local why
+    why=$(grep -m1 '^\[UISMOKE\] FAIL' "$1" | sed 's/^\[UISMOKE\] FAIL: //')
+    [ -n "$why" ] && reasons+=("$why")
+    grep -q '^\[UISMOKE\] done' "$1" || [ -n "$why" ] || reasons+=("walk never finished")
+}
+
+if [ "$RESTORE" = 1 ]; then
+    n=0
+    for m in "${MISSION_LIST[@]}"; do
+        n=$((n + 1))
+        if ! new_config "restore$n"; then
+            failed=1
+            echo "FAIL $m restore: cannot set up a config directory in $CFG_BASE"
+            continue
+        fi
+        # fixed step: the turns to save and load at come after the same battle
+        log="$LOG_DIR/$m.restore.log"
+        XDG_CONFIG_HOME="$cfg" MC2_SAVE_AT=50 MC2_LOAD_AT=100 run_game "$log" \
+            -mission "$(mission_arg "$m")" -deterministic -suspendexit "$FRAMES" -autoexit "$FRAMES"
+        mission_checks "$log" "$m"
+        restored "$log"
+        cp "$saves/resume.ims" "$saves/resume.txt" "$cfg/" 2>/dev/null || reasons+=("no resume save written")
+        report "$m restore" "$log" "$(grep -m1 '^\[AUTOEXIT\]' "$log")"
+
+        # (a resumed mission is paused, but its frames count)
+        log="$LOG_DIR/$m.resume.log"
+        XDG_CONFIG_HOME="$cfg" run_game "$log" -deterministic -autoexit 60
+        mission_checks "$log" "$m"
+        restored "$log"
+        report "$m resume" "$log" "$(grep -m1 '^\[RESUME\]' "$log")"
+
+        # the same save, naming AI brains this build does not have
+        log="$LOG_DIR/$m.refused.log"
+        mv "$cfg/resume.ims" "$cfg/resume.txt" "$saves/" \
+            && python3 "$SRC_DIR/tests/smoke/unknown_brains.py" "$saves/resume.ims"
+        XDG_CONFIG_HOME="$cfg" run_game "$log" -uismoke "mainmenu"
+        grep -q '^\[RESUME\] .* not loaded: ' "$log" || reasons+=("the save was not refused")
+        walk_checks "$log"
+        report "$m refused resume" "$log" "$(grep -m1 '^\[UISMOKE\] done' "$log")"
+        rm -rf "$cfg"
+    done
+fi
+
 # Front-end walks: code/uismokedriver.cpp prints "[SCREEN] <name> shown" as
 # each screen settles, then "[UISMOKE] done" (or "[UISMOKE] FAIL: <why>")
 # and quits. Each walk gets a fresh config directory (XDG_CONFIG_HOME) holding
@@ -327,28 +403,18 @@ done
 # (planning/future-features/QUEST-ONE-APP.md), so the save goes there.
 # MC2_UISMOKE_SAVES tells the driver it may save there: without it, a walk
 # that saves fails rather than write into a player's config.
-# The path must be lower case: the game lowercases the save path
-# (FullPathFileName), so a TMPDIR with capitals falls back to /tmp.
-CFG_BASE="${TMPDIR:-/tmp}"
-case "$CFG_BASE" in *[A-Z]*) CFG_BASE=/tmp ;; esac
 n=0
 for w in $UI_WALKS; do
     n=$((n + 1))
     log="$LOG_DIR/ui$n.log"
-    cfg="$CFG_BASE/mc2-uismoke-$$-$n"
-    rm -rf "$cfg"
-    saves="$cfg/.mechcommander2/savegame"
-    [ -n "${MC2_ACTIVE_MOD:-}" ] && saves="$cfg/.mechcommander2/mods/$MC2_ACTIVE_MOD/savegame"
-    if ! mkdir -p "$saves" || ! cp "$SRC_DIR/tests/smoke/campaign-save.fit" "$saves/"; then
+    if ! new_config "$n" || ! cp "$SRC_DIR/tests/smoke/campaign-save.fit" "$saves/"; then
         failed=1
         echo "FAIL ui$n: cannot set up a config directory in $CFG_BASE"
         continue
     fi
     XDG_CONFIG_HOME="$cfg" MC2_UISMOKE_SAVES=1 run_game "$log" -uismoke "$w"
     rm -rf "$cfg"
-    why=$(grep -m1 '^\[UISMOKE\] FAIL' "$log" | sed 's/^\[UISMOKE\] FAIL: //')
-    [ -n "$why" ] && reasons+=("$why")
-    grep -q '^\[UISMOKE\] done' "$log" || [ -n "$why" ] || reasons+=("walk never finished")
+    walk_checks "$log"
     # every screen of the walk, in order
     # ("<screen>+<action>" steps show as "<screen>"; the driver fails the walk
     # itself if an action's button cannot be pressed)

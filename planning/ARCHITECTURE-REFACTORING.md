@@ -143,7 +143,7 @@ Start in [Mission::init](../code/mission.cpp), [Mission::load](../code/saveload.
 and the [Android resume caller](../code/mechcmd2.cpp). Resume currently
 starts a mission before loading over it, which can mask missing setup.
 
-- [ ] **First change**. Return an explicit outcome from `Mission::load`, so
+- [x] **First change**. Return an explicit outcome from `Mission::load`, so
   its callers can distinguish a restored mission from a failed load.
   Preserve the existing protection against repeatedly trying a bad resume
   file.
