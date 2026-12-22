@@ -7,6 +7,8 @@
 
 #include <cstdint>
 
+#include "pointer_latch.h"
+
 namespace vr_controls {
 
 // A position and an orientation quaternion (x, y, z, w).
@@ -45,13 +47,16 @@ Pose hudPose(const float origin[3], float yaw, float distance, float down);
 // or grip starts to move (pull past 0.15) until it is let go (below 0.1),
 // the pointer stays where the pull started, unless it moves more than
 // dragDistance from there (in u, v units): that is a drag, and the pointer
-// follows the hand until it is let go.
+// follows the hand until it is let go. What it is over in the world stays with
+// it: an order goes to that point, not to where the ray has drifted since.
 struct ClickHold {
     bool holding = false;
     bool dragging = false;
     float u = 0.0f, v = 0.0f;
+    PointerWorldPoint world;
 };
-void holdForClick(ClickHold& hold, float pull, float& u, float& v, float dragDistance = 0.05f);
+void holdForClick(ClickHold& hold, float pull, float& u, float& v, PointerWorldPoint& world,
+                  float dragDistance = 0.05f);
 
 // Whether the game's world pick (pickValid) can take the pointer. A press
 // needs the window's alpha read at the pick to say no interface covers it

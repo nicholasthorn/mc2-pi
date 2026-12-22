@@ -122,7 +122,8 @@ Pose hudPose(const float origin[3], float yaw, float distance, float down)
     return pose;
 }
 
-void holdForClick(ClickHold& hold, float pull, float& u, float& v, float dragDistance)
+void holdForClick(ClickHold& hold, float pull, float& u, float& v, PointerWorldPoint& world,
+                  float dragDistance)
 {
     if(pull < 0.1f) {
         hold.holding = hold.dragging = false;
@@ -132,6 +133,7 @@ void holdForClick(ClickHold& hold, float pull, float& u, float& v, float dragDis
         hold.holding = true;
         hold.u = u;
         hold.v = v;
+        hold.world = world;
     }
     if(!hold.holding)
         return;
@@ -142,6 +144,7 @@ void holdForClick(ClickHold& hold, float pull, float& u, float& v, float dragDis
     }
     u = hold.u;
     v = hold.v;
+    world = hold.world;
 }
 
 bool worldPickUsable(bool pickValid, bool alphaReadHere, float alpha, float interfaceAlpha, bool heldOnWorld)

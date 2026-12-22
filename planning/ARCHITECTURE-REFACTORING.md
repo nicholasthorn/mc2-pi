@@ -392,19 +392,27 @@ pose without running the game.
 - [ ] **First change**. Capture the existing click, hold, drag and release
   sequences in tests. Include a press and release between steps, a moving
   ray, HUD occlusion and tracking loss.
-- [ ] Press over A, skip an interface update while the path worker is busy,
+- [x] Press over A, skip an interface update while the path worker is busy,
   move the preview to B and release. Trace the button edge, pick sample,
   interface update and issued order. Repeat with zero, one and several
   game ticks per display frame. Assert one click order to A and none to B.
   Repeat across a mission change and verify the pending click is discarded.
   The button latch test alone cannot distinguish the targets.
+  It happened, in two ways. The latch kept a press for the next sample, but its
+  position and the world point were the newest ones, so a click made while the
+  interface was skipped went to B, or was no order at all. And with nothing
+  skipped, the cursor was held still through a click while the order went to the
+  live ray. `PointerLatch` ([pointer_latch.h](../GameOS/gameos/utils/pointer_latch.h))
+  gives each press and release to one sample with its position and world point,
+  and a click hold keeps its point ([tests](../tests/unit/test_pointer_latch.cpp)).
+  Game ticks run inside an interface update, so their number changes nothing.
 - [ ] Extract ray intersection and HUD routing from the mission renderer.
   Give the picker explicit terrain, camera and object queries. Keep the
   latest pointer preview available at display frequency.
 - [ ] Hand off button edges with their corresponding screen position,
   world hit, target, validity and sample identifier. Preserve held input
   across steps. Clear pending samples on mission exit and focus loss.
-- [ ] Replace `vrWorldPickPoint` and its file-static state once all callers
+- [x] Replace `vrWorldPickPoint` and its file-static state once all callers
   consume the explicit sample. Keep mouse and touch behavior covered.
 
 **Exit check**. Replay the same input with one and several display frames

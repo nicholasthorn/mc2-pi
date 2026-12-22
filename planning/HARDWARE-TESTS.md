@@ -1268,6 +1268,13 @@ a phone with `MC2_AR_TABLE=1`:
       back nothing is missing, and the ground's edge belongs to the view shown.
 - [ ] B held with the left stick pans. The compass and tree edges look as before.
 - [ ] Frame time in the same scene (`scripts/android/run_bench.sh`), before and after.
+- [ ] Clicks (`refactor` phase 3), full size, on the tabletop and on a phone's
+      tabletop: pull the trigger on open ground while the hand drifts. One move
+      order, to where the dot was when the pull began. Quick taps while many units
+      find a path: each is one order, where it was made. Drag boxes still start
+      where the trigger was pulled and end where it was let go. With
+      `MC2_XR_PICK_LOG=1` the ray's point in "click at mouse" is the one under the dot.
+- [ ] Pull the trigger as a mission ends: nothing in the next one is ordered.
 
 ## Mod files by layer (PRs 359 to 363, `ARCHITECTURE-REFACTORING.md` phase 4)
 

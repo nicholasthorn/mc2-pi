@@ -243,13 +243,14 @@ void poll()
         const touch::PointerEvent& e = g_waiting[done];
         float x = e.x, y = e.y;
         const bool ready = !inMission() || gos_ar::pointerFor(e.x, e.y, x, y);
+        const PointerWorldPoint world = inMission() ? gos_ar::worldPoint() : PointerWorldPoint();
         const bool buttons = e.left != g_pointerLeft || e.right != g_pointerRight;
         if(buttons && !ready) {
-            input::moveVirtualPointer(x, y);
+            input::moveVirtualPointer(x, y, world);
             break;
         }
         // bit 0 left, bit 2 right, as gos_GetMouseInfo reports them
-        input::setVirtualPointer(x, y, (e.left ? 1u : 0u) | (e.right ? 4u : 0u));
+        input::setVirtualPointer(x, y, (e.left ? 1u : 0u) | (e.right ? 4u : 0u), world);
         if(g_pointerLeft && !e.left)    // a click or a drag ended: an order
             g_bar.ordered();
         g_pointerLeft = e.left;

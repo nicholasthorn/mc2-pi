@@ -222,6 +222,8 @@ struct State {
     bool worldValid = false;
     float worldX = 0.0f, worldY = 0.0f, worldMetres = 0.0f;
     int worldAge = 0;
+    PointerWorldPoint worldPoint;       // in the game's world
+    PointerWorldPoint pointerWorld;     // what pointerX, pointerY is over
     int ordersAge = kOrdersFrames;  // headset frames since a mission took orders
     // the window's alpha at the quad point and at the world pick
     AlphaProbe probe;
@@ -906,7 +908,8 @@ void parkPointer()
         g.pointerX = 0.5f * (float)Environment.drawableWidth;
         g.pointerY = 0.5f * (float)Environment.drawableHeight;
     }
-    input::setVirtualPointer(g.pointerX, g.pointerY, 0);
+    // letting go off its target still lets go of what was pressed
+    input::setVirtualPointer(g.pointerX, g.pointerY, 0, g.pointerHeld ? g.pointerWorld : PointerWorldPoint());
 }
 
 // Everything up: the session lost focus (system menu, Guardian) or ended.
@@ -2087,9 +2090,10 @@ void pollInput()
 
     // the pointer stays still through a click (pulling a trigger moves the
     // hand, and the game takes a press that moves for a drag)
+    PointerWorldPoint world = target == TARGET_WORLD ? g.worldPoint : PointerWorldPoint();
     const bool wasHolding = g.clickHold.holding;
     if(valid)
-        vr_controls::holdForClick(g.clickHold, pull[hand], u, v);
+        vr_controls::holdForClick(g.clickHold, pull[hand], u, v, world);
     else if(!g.pointerHeld)
         g.clickHold = vr_controls::ClickHold();
     // in the world, where the hold started, for the beam and dot to show
@@ -2117,12 +2121,13 @@ void pollInput()
         const float marginY = kPointerMargin * h / (float)Environment.screenHeight;
         g.pointerX = std::min(w - marginX, std::max(marginX, u * w));
         g.pointerY = std::min(h - marginY, std::max(marginY, v * h));
-        input::setVirtualPointer(g.pointerX, g.pointerY, mouseButtons);
+        g.pointerWorld = world;
+        input::setVirtualPointer(g.pointerX, g.pointerY, mouseButtons, world);
         g.pointerHeld = mouseButtons != 0;
     } else if(g.pointerHeld && mouseButtons) {
         // dragged off its target: the cursor stays where it was until the
         // button is let go
-        input::setVirtualPointer(g.pointerX, g.pointerY, mouseButtons);
+        input::setVirtualPointer(g.pointerX, g.pointerY, mouseButtons, g.pointerWorld);
     } else {
         // nothing to point at (the sky, outside the game camera's view)
         parkPointer();
@@ -2149,8 +2154,9 @@ void missionTakesOrders()
     g.ordersAge = 0;
 }
 
-void setWorldPointer(bool valid, float x, float y, float metres)
+void setWorldPointer(bool valid, float x, float y, float metres, const PointerWorldPoint& point)
 {
+    g.worldPoint = point;
     g.worldValid = valid;
     g.worldX = x;
     g.worldY = y;
@@ -2158,6 +2164,15 @@ void setWorldPointer(bool valid, float x, float y, float metres)
     g.worldAge = 0;
 }
 
+void missionOver()
+{
+    g.worldValid = false;
+    g.worldPoint = g.pointerWorld = PointerWorldPoint();
+    g.clickHold = vr_controls::ClickHold();
+    // a button still down was pressed in that mission
+    g.ignoredButtons |= g.heldButtons;
+    g.pointerHeld = false;
+}
 
 void shutdown()
 {
