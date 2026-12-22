@@ -20,9 +20,11 @@ namespace netfiles {
 // terrain and objects (.pak).
 std::vector<std::string> missionFiles(std::string_view mission);
 
-// What every mission plays by: the units, the rules, and what the mech bay buys
-// from, by way of its three tables (logistics_files.h).
-std::vector<std::string> commonFiles(std::string_view componentTable, std::string_view pilotList, std::string_view inventory);
+// Everything: the mission's files, then what every mission plays by: the units,
+// the rules, and what the mech bay buys from, by way of its three tables
+// (logistics_files.h). A lobby with no map chosen has an empty mission.
+std::vector<std::string> gameFiles(std::string_view mission, std::string_view componentTable, std::string_view pilotList,
+                                   std::string_view inventory);
 
 struct File {
 	std::string path;

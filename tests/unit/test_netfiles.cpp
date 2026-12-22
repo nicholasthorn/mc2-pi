@@ -59,13 +59,15 @@ TEST_CASE("a mission's files: settings, script and its includes, then the terrai
 	CHECK(netfiles::missionFiles("gone") == Names{ kFolder + "gone.fit", kFolder + "gone.pak" });
 }
 
-TEST_CASE("the common files: units, rules, then the mech bay's tables")
+TEST_CASE("the whole list: the mission's, units, rules, then the mech bay's tables")
 {
 	const Scratch scratch(kFolder, {});
 	const Folders folders;
 	write(kFolder + "gamesys.fit", "x");
-	CHECK(netfiles::commonFiles("parts.csv", "pilots.csv", "units.csv") ==
+	CHECK(netfiles::gameFiles("", "parts.csv", "pilots.csv", "units.csv") ==
 	      Names{ kFolder + "object2.pak", kFolder + "gamesys.fit", "parts.csv", "pilots.csv", "units.csv" });
+	CHECK(netfiles::gameFiles("map", "parts.csv", "pilots.csv", "units.csv") ==
+	      Names{ kFolder + "map.fit", kFolder + "map.pak", kFolder + "object2.pak", kFolder + "gamesys.fit", "parts.csv", "pilots.csv", "units.csv" });
 }
 
 TEST_CASE("the hash runs on from file to file, and a missing one counts")

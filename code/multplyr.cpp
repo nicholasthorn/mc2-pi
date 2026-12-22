@@ -145,6 +145,7 @@ long cLoadString (HINSTANCE hInstance,  UINT uID, LPTSTR lpBuffer, int nBufferMa
 #include"netforce.h"
 #include"netfiles.h"
 #include"benchdirector.h"
+#include"GameOS/gameos/utils/mc2log.h"
 
 #include<algorithm>
 #include<cctype>
@@ -469,16 +470,17 @@ static uint32_t netCheckFiles (const char* what, const std::vector<std::string>&
 
 	const netfiles::Check check = netfiles::check(files);
 	for (const netfiles::File& file : check.files)
-		printf("[NETFILE] %s\n", netfiles::describe(file).c_str());
+		MC2_EVENT_NOVER_OUT(Net, "NETFILE", "{}", netfiles::describe(file));
 	printf("[NET] %s: %lu bytes, hash %08x\n", what, check.size, (unsigned)check.hash);
 	fflush(stdout);
 	return(check.hash);
 }
 
-static void netSayWhereToLook (void) {
+#define NET_COMPARE_LOGS "compare the [NETFILE] lines in both players' logs"
 
-	printf("[NET] the players' files differ: compare the [NETFILE] lines in both players' logs\n");
-	fflush(stdout);
+static std::string netOtherMap (std::string_view map) {
+
+	return("this machine has no copy of " + std::string(map) + ", or another version of it or its script: " NET_COMPARE_LOGS);
 }
 
 // To play a mission: the mission, the units and their weapons, and the rules. So a mod, or another
@@ -489,13 +491,8 @@ static uint32_t netDataHash (const char* missionName) {
 	MasterComponent::tableFileName(components, sizeof(components));
 	LogisticsData::pilotListFileName(pilots, sizeof(pilots));
 	LogisticsData::inventoryFileName(inventory, sizeof(inventory));
-	std::vector<std::string> files;
 	// a lobby has no mission yet: each map is checked when it is chosen (netMapHash)
-	if (missionName)
-		files = netfiles::missionFiles(missionName);
-	for (const std::string& file : netfiles::commonFiles(components, pilots, inventory))
-		files.push_back(file);
-	return(netCheckFiles("game data", files));
+	return(netCheckFiles("game data", netfiles::gameFiles(missionName ? missionName : "", components, pilots, inventory)));
 }
 
 static uint32_t netMapHash (const char* map) {
@@ -584,7 +581,7 @@ static const char* netRejectName (netwire::RejectReason reason) {
 
 	switch (reason) {
 		case netwire::RejectReason::WrongVersion: return("another version of the game");
-		case netwire::RejectReason::WrongData: return("another mission, or other game data");
+		case netwire::RejectReason::WrongData: return("another mission, or other game data: " NET_COMPARE_LOGS);
 		case netwire::RejectReason::GameFull: return("the game is full");
 		case netwire::RejectReason::WrongRoster: return("other units in the mission");
 		default: return("unknown");
@@ -730,8 +727,6 @@ void MultiPlayer::hostNetGame (long numPlayers, unsigned short port, const char*
 
 static void netFatalIfRefused (void) {
 
-	if (netSession->rejected() == netwire::RejectReason::WrongData)
-		netSayWhereToLook();
 	if (netSession->rejected() != netwire::RejectReason::None)
 		Fatal(0, (std::string(" -netjoin: refused: ") + netRejectName(netSession->rejected())).c_str());
 }
@@ -1006,10 +1001,8 @@ void MultiPlayer::joinNetLobby (const char* address, unsigned short port, char* 
 			hashedMap = state.map;
 			mapHash = state.map.empty() ? 0 : netMapHash(state.map.c_str());
 			// the host would never take this one's ready, and neither would know why
-			if (!state.map.empty() && (mapHash != state.mapHash)) {
-				netSayWhereToLook();
-				Fatal(0, (std::string(" -netjoin: this machine has no copy of ") + state.map + ", or another version of it or its script ").c_str());
-			}
+			if (!state.map.empty() && (mapHash != state.mapHash))
+				Fatal(0, (" -netjoin: " + netOtherMap(state.map)).c_str());
 		}
 		// as soon as it can be: this is the lobby with nobody at the screen
 		for (const netwire::LobbyPlayer& me : state.players)
@@ -1203,8 +1196,8 @@ static void netLobbyTickClient (MultiPlayer* player) {
 		else
 			netReadLobbyMap(player, state.map.c_str());
 		if (!state.map.empty() && (netLobbyMapHash != state.mapHash)) {
-			printf("[NET] this machine has no copy of %s, or another version of it or its script\n", state.map.c_str());
-			netSayWhereToLook();
+			printf("[NET] %s\n", netOtherMap(state.map).c_str());
+			fflush(stdout);
 			// what the parameters screen compares with its own copy: it says so, and turns Ready off
 			player->missionSettings.mapGuid.Data1 ^= 1;
 		}
@@ -1845,11 +1838,8 @@ long MultiPlayer::joinSession (MC2Session* session, char* playerName) {
 	if (!netSession->hasLobbyState()) {
 		long result = MPLAYER_ERR_HOST_NOT_FOUND;
 		switch (netSession->rejected()) {
-			case netwire::RejectReason::WrongData:
-				netSayWhereToLook();
-				result = MPLAYER_ERR_BAD_VERSION;
-				break;
 			case netwire::RejectReason::WrongVersion:
+			case netwire::RejectReason::WrongData:
 				result = MPLAYER_ERR_BAD_VERSION;
 				break;
 			case netwire::RejectReason::GameFull:
