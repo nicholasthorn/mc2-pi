@@ -413,9 +413,12 @@ made to happen, only the clean-up below is worth doing.
 [main loop](../GameOS/gameos/gameosmain.cpp) can draw a frame from a new head
 pose without running the game.
 
-- [ ] **First change**. Capture the existing click, hold, drag and release
+- [x] **First change**. Capture the existing click, hold, drag and release
   sequences in tests. Include a press and release between steps, a moving
   ray, HUD occlusion and tracking loss.
+  What a controller points at and what the mouse makes of it is
+  [vr_pointer](../GameOS/gameos/utils/vr_pointer.h), out of `gos_xr`, with
+  [each sequence tested](../tests/unit/test_vr_pointer.cpp).
 - [x] Press over A, skip an interface update while the path worker is busy,
   move the preview to B and release. Trace the button edge, pick sample,
   interface update and issued order. Repeat with zero, one and several
@@ -430,9 +433,13 @@ pose without running the game.
   gives each press and release to one sample with its position and world point,
   and a click hold keeps its point ([tests](../tests/unit/test_pointer_latch.cpp)).
   Game ticks run inside an interface update, so their number changes nothing.
-- [ ] Extract ray intersection and HUD routing from the mission renderer.
+- [x] Extract ray intersection and HUD routing from the mission renderer.
   Give the picker explicit terrain, camera and object queries. Keep the
   latest pointer preview available at display frequency.
+  [vr_world_pick](../code/vr_world_pick.h) is given the camera, the map, the
+  objects and the interface; what the ray meets first is
+  [world_pick](../GameOS/gameos/utils/world_pick.h), unit tested. It still runs once
+  a drawn frame, after the world.
 - [ ] Hand off button edges with their corresponding screen position,
   world hit, target, validity and sample identifier. Preserve held input
   across steps. Clear pending samples on mission exit and focus loss.

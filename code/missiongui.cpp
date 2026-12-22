@@ -227,6 +227,32 @@ bool MissionInterfaceManager::isOverPanel( long x, long y )
 {
 	return controlGui.inRegion( x, y, false ) || overTouchBar( x, y );
 }
+
+static bool panelAt( int x, int y, void* missionGui )
+{
+	return ((MissionInterfaceManager*)missionGui)->isOverPanel( x, y );
+}
+
+//VR on the tabletop: how much of the game's screen about its centre the
+//interface leaves clear, which the game camera keeps the table inside
+//(Camera::setCameraOrigin), so no point on the table shows under the panel,
+//where picking it would click the panel; measured once a second, as buttons
+//come and go, and at once for a new mission's camera or another resolution
+void MissionInterfaceManager::measureTableClear( Camera* camera )
+{
+	static long framesToMeasure = 0;
+	if ( !gos_GetVRTabletop() || !camera )
+		return;
+	const int width = Environment.screenWidth, height = Environment.screenHeight;
+	if ( --framesToMeasure > 0 && camera->vrTableClear.measuredOn( width, height ) )
+		return;
+	framesToMeasure = 60;
+	const float radius = vr_eye::clearRadius( width, height, panelAt, this );
+	if ( radius != camera->vrTableClear.radius && gos_VRPickLog() )
+		printf( "[VR] the interface leaves %.0f pixels clear about the screen's centre\n", radius );
+	camera->vrTableClear = {radius, width, height};
+}
+
 bool drawGUIOn = true;				//Used to shut off GUI for Screen Shots and Movie Mode
 bool toggledGUI = true;				//Used to tell if I shut the GUI off or if its in movieMode
 long lightState = 0;
