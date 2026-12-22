@@ -301,14 +301,20 @@ jobs:
         run: >
           scripts/smoke.sh --game-dir gamedata --missions "mc2_10" --frames 1000
           --ui "" --deterministic --timeout 1200 --log-dir smoke-logs/deterministic
-      - name: VR render paths, replay check
-        # the headset's way of drawing meshes (MC2_VR_PATHS), which no other
+      - name: Smoke, VR render paths
+        # The headset's way of drawing meshes (MC2_VR_PATHS), which no other
         # run takes: smoke.sh replays each tick and fails on a shape a frame
-        # between ticks would draw wrongly
+        # between ticks would draw wrongly. Shadows on, as the headset plays
+        # and minprefs.cfg does not: without them a VR mesh uses no TGL pool.
+        # The name starts with "Smoke" for scripts/ci_smoke_report.sh.
         if: matrix.gles == 'OFF' && !matrix.sanitize
         env:
           MC2_VR_PATHS: "1"
         run: |
+          cp gamedata/options.cfg options.keep
+          trap 'mv options.keep gamedata/options.cfg' EXIT
+          sed -i 's/^b Shadows = .*/b Shadows = TRUE/' gamedata/options.cfg
+          grep -q '^b Shadows = TRUE' gamedata/options.cfg
           scripts/smoke.sh --game-dir gamedata --missions "mc2_02 mc2_16" --frames 600 \
             --ui "" --timeout 1200 --log-dir smoke-logs/vr-paths
       - name: Multiplayer host (no network)
