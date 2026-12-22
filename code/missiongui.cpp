@@ -1352,6 +1352,25 @@ void MissionInterfaceManager::updateVTol()
 }
 
 	
+//What the mouse is on. A VR controller's ray or a finger found the unit there as
+//the frame was drawn, and a click keeps the one it was made on: looked for again
+//at the click's place, one that has walked on since would be missed, and one that
+//has walked in would be taken for it
+GameObject* MissionInterfaceManager::objectPointedAt()
+{
+	glm::vec3 point;
+	int unit = 0;
+	if ( gos_GetVRWorldPoint( &point.x, &unit ) )
+	{
+		GameObject* pointed = ObjectManager->get( unit );	//(0: none)
+		if ( pointed && pointed->getExists() && pointed->isOnGUI() )
+			return pointed;
+		//no unit, or one that has gone since: never another in its place
+		return ObjectManager->findOtherByMouse( mouseX, mouseY );
+	}
+	return ObjectManager->findObjectByMouse( mouseX, mouseY );
+}
+
 void MissionInterfaceManager::updateTarget( bool bGui)
 {
 	
@@ -1373,7 +1392,7 @@ void MissionInterfaceManager::updateTarget( bool bGui)
 	// Get Any object we are over.  Change cursor if appropriate.  Set selected if necessary.
 	// Clear the target pointer if we have done all we need to do here.  Otherwise, leave it
 	// set and issue an order below based on who is in the myForce pointers.
-	target = ObjectManager->findObjectByMouse(mouseX, mouseY);
+	target = objectPointedAt();
 	if ( target )
 	{
 		if ( bGui )

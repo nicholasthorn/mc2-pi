@@ -5,6 +5,10 @@
 
 #include "doctest.h"
 
+#include <initializer_list>
+#include <vector>
+
+#include "utils/pointer_latch.h"
 #include "utils/vr_pointer.h"
 
 using vr_pointer::Input;
@@ -12,6 +16,48 @@ using vr_pointer::Output;
 using vr_pointer::Pointer;
 
 namespace {
+
+// a click as the game sees it: where and on what the button went down and up
+struct Order {
+    float downX, upX, worldX;
+    int32_t unit;
+    bool operator==(const Order&) const = default;
+};
+
+// plays display frames into the latch the game's mouse is behind, with the game
+// looking once every framesPerStep of them
+std::vector<Order> play(const std::vector<Input>& frames, int framesPerStep)
+{
+    Pointer pointer;
+    PointerLatch latch;
+    std::vector<Order> orders;
+    PointerSample mouse;
+    bool down = false;
+    float downX = 0.0f;
+    auto step = [&] {
+        mouse = latch.sample();
+        if(mouse.buttons && !down)
+            downX = mouse.x;
+        if(!mouse.buttons && down && mouse.world.valid)
+            orders.push_back({downX, mouse.x, mouse.world.x, mouse.world.unit});
+        down = mouse.buttons != 0;
+    };
+    PointerSample now;
+    int frame = 0;
+    for(const Input& in : frames) {
+        const Output out = pointer.update(in);
+        if(out.moves)
+            now.x = out.u;
+        now.buttons = out.buttons;
+        now.world = out.world;
+        latch.set(now);
+        if(++frame % framesPerStep == 0)
+            step();
+    }
+    for(int i = 0; i < 4; ++i)      // what still waits
+        step();
+    return orders;
+}
 
 const uint32_t kLeft = 1u, kRight = 4u;
 
@@ -205,6 +251,38 @@ TEST_CASE("a trigger still down when a mission ends is no click in the next") {
     CHECK(p.update(onWorld(0.40f, 1.0f, kLeft)).buttons == 0u);
     p.update(onWorld(0.40f));
     CHECK(p.update(onWorld(0.40f, 1.0f, kLeft)).buttons == kLeft);
+}
+
+TEST_CASE("the same hand gives the same orders, however many frames are drawn in a step") {
+    auto on = [](Input in, int32_t unit) {
+        in.worldPoint.unit = unit;
+        return in;
+    };
+    std::vector<Input> frames;
+    // a click on unit 7, which walks on as the trigger comes down; unit 8 walks in
+    frames.push_back(on(onWorld(0.30f), 7));
+    frames.push_back(on(onWorld(0.30f, 0.3f), 7));
+    frames.push_back(on(onWorld(0.31f, 0.8f, kLeft), 0));
+    frames.push_back(on(onWorld(0.32f, 0.9f, kLeft), 8));
+    frames.push_back(on(onWorld(0.32f), 8));
+    for(int i = 0; i < 7; ++i)      // the ray goes elsewhere before the game looks
+        frames.push_back(on(onWorld(0.60f), 9));
+    // a click on the interface, and one on nothing: no order in the world
+    frames.push_back(onHud(0.60f, 1.0f, kLeft));
+    frames.push_back(onHud(0.60f));
+    frames.push_back(onSky(1.0f, kLeft));
+    frames.push_back(on(onWorld(0.40f, 1.0f, kLeft), 9));
+    frames.push_back(on(onWorld(0.40f), 9));
+    // a drag, from 0.40 to 0.70
+    frames.push_back(on(onWorld(0.40f, 1.0f, kLeft), 0));
+    frames.push_back(on(onWorld(0.70f, 1.0f, kLeft), 0));
+    frames.push_back(on(onWorld(0.70f), 0));
+
+    const std::vector<Order> expected = {{0.30f, 0.30f, 300.0f, 7}, {0.40f, 0.70f, 700.0f, 0}};
+    for(int framesPerStep : {1, 2, 3, 6}) {
+        CAPTURE(framesPerStep);
+        CHECK(play(frames, framesPerStep) == expected);
+    }
 }
 
 }

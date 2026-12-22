@@ -2177,12 +2177,13 @@ bool __stdcall gos_VRPointerActive();
 // point is the pick in the game's world. The answer becomes the mouse position on
 // the next input sample, and gos_GetVRWorldPoint() gives the point that belongs to
 // that position: a click keeps the one it was made on, wherever the ray has gone
-// since. False when the pointer is not on the world. gos_VRMissionOver(): the
+// since. unit is the game's own number for the unit it picked (0: none), kept
+// with the point. False when the pointer is not on the world. gos_VRMissionOver(): the
 // mission has gone, and with it any click it has not seen yet.
 //
 bool __stdcall gos_GetVRPointerRay( float position[3], float orientation[4] );
-void __stdcall gos_SetVRWorldPointer( bool valid, float x, float y, float metres, const float* point = nullptr );
-bool __stdcall gos_GetVRWorldPoint( float point[3] );
+void __stdcall gos_SetVRWorldPointer( bool valid, float x, float y, float metres, const float* point = nullptr, int unit = 0 );
+bool __stdcall gos_GetVRWorldPoint( float point[3], int* unit = nullptr );
 void __stdcall gos_VRMissionOver();
 //
 // A phone's tabletop: the ray is from the phone through the finger, which can

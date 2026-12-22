@@ -149,8 +149,13 @@ void pick(const Scene& scene)
         gos_SetVRWorldPointer(false, 0.0f, 0.0f, 0.0f);
         return;
     }
+    // the unit a click here is on, found by the game's own rule on its screen, from
+    // where the units have just been drawn: the same one as the interface would
+    // find on its next step, and still it when the click comes later than that
+    const GameObjectPtr unit = scene.objects->findUnitByMouse(float2long(screen.x), float2long(screen.y));
     gos_SetVRWorldPointer(true, screen.x / static_cast<float>(Environment.screenWidth),
-            screen.y / static_cast<float>(Environment.screenHeight), hit.shown / unitsPerMetre, &target.x);
+            screen.y / static_cast<float>(Environment.screenHeight), hit.shown / unitsPerMetre, &target.x,
+            unit ? static_cast<int>(unit->getHandle()) : 0);
 }
 
 }  // namespace vr_world_pick

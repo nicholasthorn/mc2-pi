@@ -492,6 +492,7 @@ public:
 		void	addAirstrike();
 		void	addVehicle( const glm::vec3& pos );
 		void	updateTarget(bool bCursorIsInGui);
+		GameObject* objectPointedAt();
 		void	drawWayPointPaths();
 
 		long	calcRotation();

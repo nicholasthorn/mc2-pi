@@ -2455,40 +2455,50 @@ GameObjectPtr GameObjectManager::findTerrainObjectByMouse (long mouseX,
 
 //---------------------------------------------------------------------------
 
-GameObjectPtr GameObjectManager::findObjectByMouse (long mouseX, long mouseY) {
-
-	GameObjectPtr obj = NULL;
+GameObjectPtr GameObjectManager::findUnitByMouse (long mouseX, long mouseY) {
 
 	//-------------------------------------------------------------
-	// This function will search movers first. If we find an object
-	// near the mouse, we're done...
 	// Mitch wants to find live ones before dead ones
 	long homeCommanderId = Commander::home->getId();
-	obj = findMoverByMouse(mouseX, mouseY, homeCommanderId, true);
-	if (obj)
-		return(obj);
-	obj = findMoverByMouse(mouseX, mouseY, homeCommanderId, false);
-	if (obj)
-		return(obj);
-	
-	obj = findMoverByMouse(mouseX, mouseY, -1, true);
-	if (obj)
-		return(obj);
-	obj = findMoverByMouse(mouseX, mouseY, -1, false);
-	if (obj)
-		return(obj);
-	
+	GameObjectPtr obj = findMoverByMouse(mouseX, mouseY, homeCommanderId, true);
+	if (!obj)
+		obj = findMoverByMouse(mouseX, mouseY, homeCommanderId, false);
+	if (!obj)
+		obj = findMoverByMouse(mouseX, mouseY, -1, true);
+	if (!obj)
+		obj = findMoverByMouse(mouseX, mouseY, -1, false);
+	return(obj);
+}
+
+//---------------------------------------------------------------------------
+
+GameObjectPtr GameObjectManager::findOtherByMouse (long mouseX, long mouseY) {
 
 	//-------------------------------------------------------------------------
 	// If we still haven't found anything, check everything (including terrain)
 	// with disregard to disabled status...
 	// Skip disabled should be on.  I have Spoken! -fs
 	// Frank -- I need to find the nav markers so I can get their little highlight text.... HKG
-	obj = findObjectByMouse(mouseX, mouseY, &objList[1], getMaxObjects(),false);
+	// (the movers come first in the list, and have been looked through)
+	GameObjectPtr obj = findObjectByMouse(mouseX, mouseY, &objList[1 + getMaxMovers()], getMaxObjects() - getMaxMovers(),false);
 	if (obj)
 		return(obj);
 		
 	return(findTerrainObjectByMouse(mouseX, mouseY,true));
+}
+
+//---------------------------------------------------------------------------
+
+GameObjectPtr GameObjectManager::findObjectByMouse (long mouseX, long mouseY) {
+
+	//-------------------------------------------------------------
+	// This function will search movers first. If we find an object
+	// near the mouse, we're done...
+	GameObjectPtr obj = findUnitByMouse(mouseX, mouseY);
+	if (obj)
+		return(obj);
+
+	return(findOtherByMouse(mouseX, mouseY));
 }
 
 //---------------------------------------------------------------------------

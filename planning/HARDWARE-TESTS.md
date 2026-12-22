@@ -1279,6 +1279,9 @@ a phone with `MC2_AR_TABLE=1`:
       or more and on the headset: the cursor over an enemy holds still, with no flicker,
       and each of twenty quick clicks on units selects or attacks, never moves.
 - [ ] Pull the trigger as a mission ends: nothing in the next one is ordered.
+- [ ] Click a unit that is moving, full size and on the tabletop: a slow pull of the
+      trigger selects or attacks it, though it has walked on by the time the trigger
+      is let go. Click open ground just ahead of one: a move, not that unit.
 - [ ] The picking code moved (`refactor/world-picker`), to behave as before: units,
       walls, ground and the control panel are all pointed at and clicked as they were,
       the beam and dot end on them, and a phone's finger still selects and orders.
