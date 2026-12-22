@@ -45,11 +45,39 @@ def read_log(path):
     return before, after
 
 
+def alike(field, before, after):
+    """The same, or two numbers that differ only by rounding: a save keeps the
+    mission clock as text with six decimals. A script's variables are logged as
+    their bits, where the next real number is the next integer."""
+    if before == after:
+        return True
+    if before is None or after is None:
+        return False
+    a, b = before.split(","), after.split(",")
+    if len(a) != len(b):
+        return False
+    bits = field.startswith(("eternals:", "script."))
+    for x, y in zip(a, b):
+        try:
+            x, y = float(x), float(y)
+        except ValueError:
+            if x != y:
+                return False
+            continue
+        if bits:
+            slack = 8 if min(abs(x), abs(y)) >= 2 ** 24 else 0
+        else:
+            slack = 0 if x == int(x) and y == int(y) else 2e-6 * max(1.0, abs(x))
+        if abs(x - y) > slack:
+            return False
+    return True
+
+
 def differences(before, after):
     """[(field, value before, value after)], in the first state's order."""
     fields = list(before) + [f for f in after if f not in before]
     return [(f, before.get(f, "(none)"), after.get(f, "(none)"))
-            for f in fields if before.get(f) != after.get(f)]
+            for f in fields if not alike(f, before.get(f), after.get(f))]
 
 
 def kind(field):

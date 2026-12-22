@@ -63,6 +63,17 @@ class Compare(unittest.TestCase):
         before, after = logs(STRAIGHT + "loaded 100 mover.0 pos.x=1 hp=5,6\n" + STRAIGHT.replace("pos.x=3", "pos.x=4"))
         self.assertEqual(rc.first_differences(before, after, 2), {"mover.0:pos.x": ["102", "102", "3", "4"]})
 
+    def test_rounding_is_no_difference(self):
+        self.assertTrue(rc.alike("mission:scenarioTime", "3.2999973297119141", "3.299997091293335"))
+        self.assertTrue(rc.alike("eternals:e13", "1079334218", "1079334217"))
+        self.assertTrue(rc.alike("script.0:s3", "4,1079334218", "4,1079334217"))
+        self.assertFalse(rc.alike("mover.0:pos.x", "3.29", "3.30"))
+        self.assertFalse(rc.alike("eternals:e13", "12", "13"))             # a counter
+        self.assertFalse(rc.alike("mover.0:flags", "436207639", "436207638"))
+        self.assertFalse(rc.alike("mover.0:hp", "5,6", "5"))
+        self.assertFalse(rc.alike("script.0:state", "attack", "guard"))
+        self.assertFalse(rc.alike("mover.0:hp", None, "5"))
+
     def test_units_are_dropped_from_the_kind(self):
         self.assertEqual(rc.kind("mover.12.pilot:move.path0"), "mover.*.pilot:move.path0")
         self.assertEqual(rc.kind("mission:active"), "mission:active")
