@@ -171,24 +171,24 @@ starts a mission before loading over it, which can mask missing setup.
 
 ### P1 follow-up - Reject an unusable save before destroying the mission
 
-[`openSave`](../code/saveload.cpp) checks the version and known brain
-library. [`savedCampaign`](../code/game_rules_save.h) can return no value
-when the end marker or logistics packet is unreadable. The loader currently
-continues in that case. Some later checks call `STOP` after `destroy()`.
-Establish which failures are reachable with supported saves.
+**Done 2026-12-22.** [`checkSave`](../code/savecheck.h) walks the whole save
+before anything is torn down, for a manual load and an Android resume alike.
+What each kind of damage did before is in the log of
+`fix/reject-save-before-teardown`. A changed byte in a packet stored raw
+still passes: those have no checksum.
 
-- [ ] Extend [the restore smoke test](../scripts/smoke.sh) with disposable
+- [x] Extend [the restore smoke test](../scripts/smoke.sh) with disposable
   copies of a valid save. Independently remove the end marker, damage the
   logistics packet and omit a required mission packet. Include a supported
   older save without a brain record as a positive control.
-- [ ] Check required packet structure, mission identity, readable logistics
+- [x] Check required packet structure, mission identity, readable logistics
   and required content while the running mission is still intact. Distinguish
   missing optional legacy metadata from invalid required data. Reuse the
   same checks for manual load and Android resume.
-- [ ] Verify rejection leaves the original mission playable, with input,
-  progress position, timer and callback state restored. Use scoped cleanup
-  wherever temporary state can outlive a failed operation. A refused resume
-  must return to the menu without retrying on the next launch.
+- [x] Verify rejection leaves the original mission playable. Nothing is
+  touched before the checks pass, so there is no input, progress, timer or
+  callback state to restore. A refused resume returns to the menu and
+  leaves nothing for the next launch to retry.
 
 ### P1 follow-up - Compare gameplay after a restore
 

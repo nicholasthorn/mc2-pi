@@ -353,4 +353,7 @@ void destroyLibraryRegistry (void);
 
 //***************************************************************************
 
+// ends the script names in a saved environment (ABLi_saveEnvironment)
+constexpr int32_t ABL_ENV_MARK = 999;
+
 #endif
