@@ -99,6 +99,9 @@ UI_LOGISTICS="$UI_LOGISTICS,briefing,mechbay,pilotready+mech,mechbay,pilotready+
 UI_TUTORIAL="mainmenu,campaign+tutorial,missionselection"
 UI_TUTORIAL="$UI_TUTORIAL,mission,missionselection,mission,missionselection"
 UI_TUTORIAL="$UI_TUTORIAL,mission,missionselection,mission,missionselection,mission"
+# 4 (stock data): a new campaign's first mission won, and the game closed on the
+#    screen after it. The win must be in the autosave already.
+UI_CLOSED="mainmenu,campaign,mission,pilotreview"
 
 GAME_DIR=""
 BUILD_DIR=""
@@ -147,7 +150,7 @@ if [ "$UI_SET" = 0 ]; then
         || { [ -n "${MC2_ACTIVE_MOD:-}" ] && grep -qs HiresOffsets "$GAME_DIR/mods/$MC2_ACTIVE_MOD/data/art/mcl_mm.fit"; }; then
         UI_WALKS="$UI_OPTIONS_MCO $UI_LOGISTICS $UI_TUTORIAL"
     else
-        UI_WALKS="$UI_OPTIONS $UI_LOGISTICS $UI_TUTORIAL"
+        UI_WALKS="$UI_OPTIONS $UI_LOGISTICS $UI_TUTORIAL $UI_CLOSED"
     fi
 fi
 
@@ -454,6 +457,9 @@ for w in $UI_WALKS; do
         continue
     fi
     XDG_CONFIG_HOME="$cfg" MC2_UISMOKE_SAVES=1 run_game "$log" -uismoke "$w"
+    if [ "$w" = "$UI_CLOSED" ]; then
+        grep -qs 'MissionFileName = "mc2_02"' "$saves/after_mission_mc2_01.fit" || reasons+=("the win was not saved")
+    fi
     rm -rf "$cfg"
     walk_checks "$log"
     # every screen of the walk, in order
