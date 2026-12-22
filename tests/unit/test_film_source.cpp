@@ -5,39 +5,17 @@
 
 #include "film_source.h"
 #include "file.h"
-#include "gos_mods.h"
-#include "Gates/gate.h"
+#include "mod_scratch.h"
 
 #include <filesystem>
-#include <fstream>
 #include <string>
 
 namespace fs = std::filesystem;
+using mod_scratch::Scratch;
+using mod_scratch::write;
 
 namespace
 {
-
-void touch(const fs::path& path)
-{
-	fs::create_directories(path.parent_path());
-	std::ofstream(path) << "x";
-}
-
-// scratch files, removed however the test ends, and no mod left active
-struct Scratch
-{
-	~Scratch()
-	{
-		char prog[] = "mc2";
-		char* argv[] = { prog };
-		gos_ModsInit(1, argv);
-		std::error_code ec;
-		fs::remove_all("filmtest", ec);
-		fs::remove_all(fs::path("mods") / "filmlow", ec);
-		fs::remove_all(fs::path("mods") / "filmtop", ec);
-		fs::remove("mods", ec);     // only when empty
-	}
-};
 
 FilmSource film(const std::string& name)
 {
@@ -51,18 +29,18 @@ TEST_SUITE("FilmSource")
 
 TEST_CASE("a film and its sound come from the highest layer that has them")
 {
-	if (mc2::gate::isSet<"MC2_ACTIVE_MOD">() || mc2::gate::isSet<"MC2_MOD_DEPS">())
-		return;     // the run's own mods would be read instead
-	Scratch scratch;
+	if (mod_scratch::runHasMods())
+		return;
+	const Scratch scratch("filmtest", { "filmlow", "filmtop" });
 	const fs::path base = "filmtest";
 	const fs::path low = fs::path("mods") / "filmlow" / base, top = fs::path("mods") / "filmtop" / base;
 
-	touch(base / "movies" / "stock.mpg");
-	touch(base / "sound" / "stock.wav");
-	touch(base / "movies" / "silent.mpg");
-	touch(base / "movies" / "both.mpg");
-	touch(base / "sound" / "both.wav");
-	touch(base / "sound" / "calls.wav");
+	write(base / "movies" / "stock.mpg");
+	write(base / "sound" / "stock.wav");
+	write(base / "movies" / "silent.mpg");
+	write(base / "movies" / "both.mpg");
+	write(base / "sound" / "both.wav");
+	write(base / "sound" / "calls.wav");
 
 	// without mods: the game folder's film, and its .wav as always
 	CHECK(film("stock").path == "filmtest/movies/stock.mpg");
@@ -71,19 +49,15 @@ TEST_CASE("a film and its sound come from the highest layer that has them")
 	CHECK(film("missing").path.empty());
 	CHECK_FALSE(film("missing").ownSoundFirst);
 
-	touch(low / "movies" / "both.mpg");
-	touch(top / "movies" / "modonly.mpg");
-	touch(top / "sound" / "stock.wav");             // a new voice for the stock film
-	touch(low / "movies" / "calls.mpg");
-	touch(low / "sound" / "calls.wav");
-	touch(top / "movies" / "redub.mpg");
-	touch(low / "movies" / "redub.mpg");
-	touch(low / "sound" / "redub.wav");
-	std::ofstream(fs::path("mods") / "filmlow" / "mod.json") << "{\"id\": \"filmlow\"}";
-	std::ofstream(fs::path("mods") / "filmtop" / "mod.json") << "{\"id\": \"filmtop\", \"dependencies\": [\"filmlow\"]}";
-	char prog[] = "mc2", flag[] = "-mod", id[] = "filmtop";
-	char* argv[] = { prog, flag, id };
-	REQUIRE(gos_ModsInit(3, argv));
+	write(low / "movies" / "both.mpg");
+	write(top / "movies" / "modonly.mpg");
+	write(top / "sound" / "stock.wav");             // a new voice for the stock film
+	write(low / "movies" / "calls.mpg");
+	write(low / "sound" / "calls.wav");
+	write(top / "movies" / "redub.mpg");
+	write(low / "movies" / "redub.mpg");
+	write(low / "sound" / "redub.wav");
+	mod_scratch::useMod("filmtop", "filmlow");
 
 	CHECK(film("modonly").path == "mods/filmtop/filmtest/movies/modonly.mpg");
 	CHECK(film("modonly").ownSoundFirst);
@@ -109,14 +83,16 @@ TEST_CASE("a film and its sound come from the highest layer that has them")
 	CHECK_FALSE(film("silent").ownSoundFirst);
 }
 
-TEST_CASE("a loose file's path on disk, by a data file's own spelling")
+TEST_CASE("where a file is found, by a data file's own spelling")
 {
-	Scratch scratch;
-	touch("filmtest/movies/stock.mpg");
-	CHECK(loosePath("FilmTest\\Movies\\Stock.MPG") == "filmtest/movies/stock.mpg");
-	CHECK(loosePath("./filmtest/movies/stock.mpg") == "./filmtest/movies/stock.mpg");
-	CHECK(loosePath("filmtest/movies/none.mpg").empty());
-	CHECK(loosePath("filmtest/movies").empty());        // a folder is no file
+	const Scratch scratch("filmtest", {});
+	write("filmtest/movies/stock.mpg");
+	CHECK(findFile("FilmTest\\Movies\\Stock.MPG").path == "filmtest/movies/stock.mpg");
+	CHECK(findFile("FilmTest\\Movies\\Stock.MPG").rank == FILE_RANK_GAME_FOLDER);
+	CHECK(findFile("./filmtest/movies/stock.mpg").path == "./filmtest/movies/stock.mpg");
+	CHECK(findFile("filmtest/movies/none.mpg").path.empty());
+	CHECK(findFile("filmtest/movies/none.mpg").rank == 0);
+	CHECK(findFile("filmtest/movies").rank == 0);       // a folder is no file
 }
 
 } // TEST_SUITE("FilmSource")

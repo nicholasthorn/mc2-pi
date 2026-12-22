@@ -168,7 +168,7 @@ void MC2Movie::init (const char *MC2Name, RECT mRect, bool useWaveFile)
     filmName.init(moviePath, m_MC2Name, ".mpg");
     soundName.init(soundPath, m_MC2Name, ".wav");
     const FilmSource film = filmSource(static_cast<const char*>(filmName), static_cast<const char*>(soundName));
-    plm_t* plm = film.path.empty() ? NULL : plm_create_with_filename(film.path.c_str());
+    plm_t* plm = plm_create_with_filename(film.path.c_str());
 
     if(!plm) {
         // e.g. data built without movies: play nothing (update() reports the
