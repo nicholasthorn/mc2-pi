@@ -47,6 +47,14 @@ inline void useMod(std::string id, const std::string& dependency = std::string()
 	REQUIRE(gos_ModsInit(3, argv));
 }
 
+// the game without mods
+inline void useNoMod()
+{
+	char prog[] = "mc2";
+	char* argv[] = { prog };
+	gos_ModsInit(1, argv);
+}
+
 // removes a folder of the game folder and these mods, and leaves no mod active
 class Scratch
 {
@@ -55,9 +63,7 @@ public:
 	~Scratch()
 	{
 		namespace fs = std::filesystem;
-		char prog[] = "mc2";
-		char* argv[] = { prog };
-		gos_ModsInit(1, argv);
+		useNoMod();
 		std::error_code ec;
 		fs::remove_all(folder_, ec);
 		for (const std::string& mod : mods_)

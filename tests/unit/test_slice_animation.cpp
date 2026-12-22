@@ -40,32 +40,8 @@ namespace
 
 #define TG_NODE_ID 25
 #define CURRENT_ANIM_VERSION 0xBADDECAF
-#define ASE_HEADER "*3DSMAX_ASCIIEXPORT\t200"
-#define ASE_ANIMATION "*TM_ANIMATION {"
-#define ASE_ANIM_ROT_HEADER "*CONTROL_ROT_TRACK {"
-#define ASE_ANIM_ROT_SAMPLE "*CONTROL_ROT_SAMPLE"
-#define ASE_ANIM_POS_HEADER "*CONTROL_POS_TRACK {"
-#define ASE_ANIM_POS_SAMPLE "*CONTROL_POS_SAMPLE"
-#define ASE_ANIM_FIRST_FRAME "*SCENE_FIRSTFRAME"
-#define ASE_ANIM_LAST_FRAME "*SCENE_LASTFRAME"
-#define ASE_ANIM_FRAME_SPEED "*SCENE_FRAMESPEED"
-#define ASE_ANIM_TICKS_FRAME "*SCENE_TICKSPERFRAME"
-
-struct _TG_Animation
-{
-	char nodeId[TG_NODE_ID];
-	DWORD shapeId;
-	DWORD numFrames;
-	float frameRate;
-	float tickRate;
-	glm::quat* quat;
-	glm::vec3* pos;
-
-	void SaveBinaryCopy(File* binFile);
-	void LoadBinaryCopy(File* binFile);
-};
-typedef _TG_Animation TG_Animation;
-typedef TG_Animation* TG_AnimationPtr;
+#include "ase_tags.inc"
+#include "animation_node.inc"
 
 struct Node
 {
@@ -216,9 +192,7 @@ TEST_CASE("a binary made for one model is not read for another")
 	CHECK(fs::exists(modAgl));
 
 	// back to stock, over the binary the mod's model left in the game folder
-	char prog[] = "mc2";
-	char* argv[] = { prog };
-	REQUIRE(gos_ModsInit(1, argv));
+	mod_scratch::useNoMod();
 	CHECK(load(kStockModel) == stock);
 	CHECK(bytesOf(stockAgl) == stockBinary);
 }

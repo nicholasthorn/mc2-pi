@@ -223,6 +223,8 @@ mc2_source_slice(mech_class_weights code/mech.cpp
 mc2_source_slice(vehicle_collision code/gvehicl.cpp
     "bool GroundVehicleType::handleCollision (GameObjectPtr collidee"
     "bool GroundVehicleType::handleDestruction (GameObjectPtr collidee")
+mc2_source_slice(ase_tags mclib/tgl.h "#define ASE_HEADER" "#define ASE_FACE_NORMAL_ID")
+mc2_source_slice(animation_node mclib/tgl.h "typedef struct _TG_Animation" "// TG_ShapeRec")
 mc2_source_slice(ase_number mclib/tgl.cpp
     "void GetNumberData (char *rawData, char *result)" "void GetWordData (char *rawData, char *result)")
 mc2_source_slice(animation_load mclib/msl.cpp
