@@ -22,19 +22,21 @@ before taking an item, especially when working in parallel.
 
 ### Implemented, awaiting verification or merge
 
-- [ ] **P0, integrated build.** [CI](https://github.com/nicholasthorn/mc2-pi/actions/runs/51131792921)
-  and [Smoke](https://github.com/nicholasthorn/mc2-pi/actions/runs/51131792902)
-  were queued for `e85769f0f` at review. Record the tested SHA and results.
-  If superseded, use the next run containing the changes. Check the restore
-  and network content jobs actually ran.
-- [ ] **P0, phase 3.** Reconcile [#386](https://github.com/nicholasthorn/mc2-pi/pull/386)
-  (world picker and pointer tests) with [#388](https://github.com/nicholasthorn/mc2-pi/pull/388)
-  (unit and building picks on frames without a tick). Verify both together
-  before testing the separate `feat/click-keeps-unit` work.
-- [ ] **P0, phase 1B.** Review [#387](https://github.com/nicholasthorn/mc2-pi/pull/387)
-  for outcome capture and stock settlement. Compare rewards, pilot skills,
-  kills and inventory with the same campaign before the change. Leave the
-  persistence tasks open when this extraction lands.
+- [x] **P0, integrated build.** `039b47f64` (#386, #387 and #388 in) passed
+  [CI](https://github.com/nicholasthorn/mc2-pi/actions/runs/51144841691) and
+  [Smoke](https://github.com/nicholasthorn/mc2-pi/actions/runs/51144841907).
+  The save and load step ran on x64 desktop GL, plain and sanitized. The check
+  of who is let into a network game ran in the sanitized multiplayer job.
+- [x] **P0, phase 3.** [#386](https://github.com/nicholasthorn/mc2-pi/pull/386)
+  (world picker and pointer tests) and [#388](https://github.com/nicholasthorn/mc2-pi/pull/388)
+  (unit and building picks on frames without a tick) are merged and passed
+  together in the runs above. Neither has been tried on a headset. A click that
+  keeps its unit is [#389](https://github.com/nicholasthorn/mc2-pi/pull/389), open.
+- [x] **P0, phase 1B.** [#387](https://github.com/nicholasthorn/mc2-pi/pull/387)
+  is merged. Old and new code settled the same two wins with identical saves,
+  pay, 'Mechs and pilots. A 'Mech already in the inventory was compared by
+  reading only. The persistence tasks stay open. Saving a win as soon as it is
+  counted is [#390](https://github.com/nicholasthorn/mc2-pi/pull/390), open.
 - [ ] **P1, phases 0, 2 and 4.** Finish the [target matrix](#target-matrix)
   and [hardware checks](HARDWARE-TESTS.md). Include both variant dialogs,
   Quest tracking, HUD and tabletop switching, phone AR, Pi and Quest terrain
@@ -297,7 +299,7 @@ the review are part of the behaviour to preserve: a reloaded campaign does not
 pay an operation's money again (#351), and rewards go through the C-Bill rule
 (`LogisticsData::objectivePayout`).
 
-The capture and stock settlement work is in PR #387. Its first consumer
+The capture and stock settlement work landed in PR #387. Its first consumer
 handles wins. Test the existing loss and retry paths independently. The
 remaining tasks apply before persistent contracts or branching outcomes.
 
