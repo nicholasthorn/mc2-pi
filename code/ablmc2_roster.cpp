@@ -1,6 +1,7 @@
 // ABL bindings: debug print, trigger areas, scans, refit, the player's roster and pilots, brains, money and resources.
 // Declared in ablmc2_internal.h with the other bindings; registered in initABL (ablmc2.cpp).
 #include "ablmc2_internal.h"
+#include "gos_presentation.h"
 
 //*****************************************************************************
 
@@ -1317,7 +1318,7 @@ void execIsVR (void) {
 	//		RETURN: boolean
 	//-----------------------------------------------------
 
-	ABLi_pushBoolean(gos_IsVR());
+	ABLi_pushBoolean(gos_GetPresentation().trackedView);
 }
 
 //*****************************************************************************

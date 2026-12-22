@@ -63,6 +63,7 @@
 
 #include <float.h>
 #include<utils/str_bounded.h>
+#include "gos_presentation.h"
 
 //---------------------------------------------------------------------------
 // Static Globals
@@ -916,7 +917,7 @@ extern bool InEditor;
 //---------------------------------------------------------------------------
 bool Terrain::isInWindow (const glm::vec3& pos)
 {
-	if (gos_IsVR())		//round, as drawn, and inside the square (vr_edge_fade.h)
+	if (gos_GetPresentation().wholeWindow)		//round, as drawn, and inside the square (vr_edge_fade.h)
 	{
 		const glm::vec3 centre = eye->getPosition();
 		return vr_edge_fade::pointInCircle(visibleVerticesPerSide, worldUnitsPerVertex, pos.x - centre.x, pos.y - centre.y);
@@ -963,7 +964,8 @@ void Terrain::geometry (void)
 	//VR: the ground fades out before the window's edge (vr_edge_fade.h); on
 	//the tabletop it ends at the round window's tiles instead, as the fade
 	//goes to the fog colour, a misty ring over the room
-	const bool vrEdge = gos_IsVR() && !gos_GetVRTabletop();
+	const mc2::presentation::View shown = gos_GetPresentation();
+	const bool vrEdge = shown.edgeFade;
 	const vr_edge_fade::Range vrEdgeRange = vr_edge_fade::rangeFor(visibleVerticesPerSide, worldUnitsPerVertex);
 	const glm::vec3 vrEdgeCentre = eye->getPosition();
 
@@ -1037,7 +1039,7 @@ void Terrain::geometry (void)
 			//a mirror image of the view behind the camera, a sliver at the flat
 			//game's 40 degrees, most of the window at the headset's (VR-FOV.md)
 			gameOnScreen = onScreen;
-			if (gos_IsVR())
+			if (shown.wholeWindow)
 			{
 				gameOnScreen = onScreen && eye->isInFront(vPosition);
 				//except the corners the round window leaves out (vr_edge_fade.h)

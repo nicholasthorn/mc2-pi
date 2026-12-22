@@ -109,6 +109,7 @@
 #include"called_shot_floor.h"
 #include"game_rules.h"
 #include"game_speed.h"
+#include "gos_presentation.h"
 
 	static const char* terrainStr[NUM_TERRAIN_TYPES] = {
 			"Blue Water",	//MC_BLUEWATER_TYPE
@@ -2917,7 +2918,7 @@ int MissionInterfaceManager::centerCamera()
 // here rather than in scrollLeft and the others (commands match modifiers exactly)
 int MissionInterfaceManager::rotateLightLeft()
 {
-	if (gos_IsVR())
+	if (gos_GetPresentation().stickPans)
 		return scrollLeft();
 	#ifndef FINAL
 	eye->rotateLightLeft(rotationInc);
@@ -2926,7 +2927,7 @@ int MissionInterfaceManager::rotateLightLeft()
 }
 int MissionInterfaceManager::rotateLightRight()
 {
-	if (gos_IsVR())
+	if (gos_GetPresentation().stickPans)
 		return scrollRight();
 	#ifndef FINAL
 	eye->rotateLightRight(rotationInc);
@@ -2935,7 +2936,7 @@ int MissionInterfaceManager::rotateLightRight()
 }
 int MissionInterfaceManager::rotateLightUp()
 {
-	if (gos_IsVR())
+	if (gos_GetPresentation().stickPans)
 		return scrollUp();
 	#ifndef FINAL
 	eye->rotateLightUp(rotationInc);
@@ -2944,7 +2945,7 @@ int MissionInterfaceManager::rotateLightUp()
 }
 int MissionInterfaceManager::rotateLightDown()
 {
-	if (gos_IsVR())
+	if (gos_GetPresentation().stickPans)
 		return scrollDown();
 	#ifndef FINAL
 	eye->rotateLightDown(rotationInc);
@@ -3209,7 +3210,7 @@ void MissionInterfaceManager::render (void)
 	{
 		//-------------------------
 		// Draw the dragSelect Box (VR: on the ground instead, drawVRDragBox)
-		if (isDragging && !gos_IsVR())
+		if (isDragging && !gos_GetPresentation().groundOverlays)
 		{
 			gos_VERTEX vertices[5];
 			DWORD color = SB_WHITE;
@@ -4126,7 +4127,7 @@ static glm::vec3 vrGroundForScreen (float sx, float sy, float &x, float &y)
 void MissionInterfaceManager::updateVRDragOutline (void)
 {
 	vrDragPoints = 0;
-	if (!isDragging || !gos_IsVR() || !eye || !land)
+	if (!isDragging || !gos_GetPresentation().groundOverlays || !eye || !land)
 		return;
 	Stuff::Vector4D start;
 	eye->projectZ( dragStart, start );
@@ -4154,7 +4155,7 @@ void MissionInterfaceManager::updateVRDragOutline (void)
 //white edge, over everything (the ground it follows would hide parts of it)
 void MissionInterfaceManager::drawVRDragBox (void)
 {
-	if (!isDragging || vrDragPoints < 2 || !gos_IsVR() || !eye)
+	if (!isDragging || vrDragPoints < 2 || !gos_GetPresentation().groundOverlays || !eye)
 		return;
 	gos_SetRenderState( gos_State_AlphaMode, gos_Alpha_AlphaInvAlpha );
 	gos_SetRenderState( gos_State_Specular, FALSE );
