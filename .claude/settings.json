@@ -6,7 +6,7 @@
           {
             "type": "command",
             "command": "bash \"$CLAUDE_PROJECT_DIR/scripts/update_main_checkout.sh\"",
-            "timeout": 60
+            "timeout": 600
           }
         ]
       }

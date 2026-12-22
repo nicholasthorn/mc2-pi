@@ -9,10 +9,11 @@
 # another branch, has local commits, or has edits the update would touch is left
 # as it is, and one line says so. It always exits 0, so it cannot stop a session.
 #
-# Environment (for the tests): MC2_MAIN_REMOTE (pi), MC2_MAIN_BRANCH (pi-port).
+# A usual run takes about two seconds. The hook's limit is ten minutes all the
+# same: a large update killed part way leaves half its files and a stale lock.
 
-remote="${MC2_MAIN_REMOTE:-pi}"
-branch="${MC2_MAIN_BRANCH:-pi-port}"
+remote=pi
+branch=pi-port
 upstream="refs/remotes/$remote/$branch"
 
 say() { echo "main checkout: $*"; }
