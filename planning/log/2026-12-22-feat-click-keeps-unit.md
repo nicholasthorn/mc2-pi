@@ -9,4 +9,7 @@ Phase 3 of `ARCHITECTURE-REFACTORING.md`, the last item but one.
   (`findUnitByMouse`: live before dead, others before the player's own), and goes with
   the point. While nothing is held it is the one the interface would have found: units
   and their boxes do not change between the drawing and the interface's next step.
+- `test_vr_pointer.cpp` plays the same hand with 1, 2, 3 and 6 drawn frames to a step
+  and expects the same orders, each with its own unit: the phase's exit check.
+- On top of `fix/pick-between-ticks`, which this turned up.
 - Only for a VR controller and a phone's tabletop. The mouse is as it was.
