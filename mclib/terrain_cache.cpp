@@ -21,19 +21,20 @@ namespace
 std::string tilesOf (const fs::path& textures, long tileSize)
 {
 	std::vector<std::string> found;
-	const auto add = [&found, &textures] (const fs::directory_entry& entry)
+	const auto add = [&found, &textures] (const fs::path& file)
 	{
 		// the stamp, not the contents: those are 168 MB in Omnitech, read at every load
-		const std::string stamp = gos_FileStamp(entry.path());
+		const std::string stamp = gos_FileStamp(file);
 		if (stamp.empty())
 			return;
 		// UTF-8: on Windows a name the system code page cannot hold would throw
-		const std::u8string name = entry.path().lexically_relative(textures).generic_u8string();
+		const std::u8string name = file.lexically_relative(textures).generic_u8string();
 		found.push_back(std::string(name.begin(), name.end()) + " " + stamp + "\n");
 	};
+	add(textures / "textures.fit");
+	// without the "..": Linux follows them only through a folder that is there
+	add((textures / "../../textures.fst").lexically_normal());
 	std::error_code ec;
-	add(fs::directory_entry(textures / "textures.fit", ec));
-	add(fs::directory_entry(textures / ".." / ".." / "textures.fst", ec));
 	for (const char* kind : { "", "mask", "overlays" })
 		for (fs::directory_iterator it(textures / (std::to_string(tileSize) + kind), ec), end; !ec && it != end; it.increment(ec))
 			add(*it);

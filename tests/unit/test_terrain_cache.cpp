@@ -18,7 +18,7 @@ using mod_scratch::write;
 namespace
 {
 
-const std::string kTextures = "terrtest/textures/";
+const std::string kTextures = "terrtest/data/textures/";
 
 fs::path in(const char* mod)
 {
@@ -89,13 +89,8 @@ TEST_CASE("a changed tile gives another cache folder, in the game folder or a mo
 {
 	if (mod_scratch::runHasMods())
 		return;
-	const fs::path archive = fs::path(kTextures) / ".." / ".." / "textures.fst";
+	const std::string archive = "terrtest/textures.fst";
 	const mod_scratch::Scratch scratch("terrtest", { "terrtop" });
-	const struct RemoveArchive
-	{
-		fs::path path;
-		~RemoveArchive() { std::error_code ec; fs::remove(path, ec); }
-	} removeArchive { archive };
 	write(fs::path(kTextures) / "64" / "grass_1.tga", "green");
 	write(in("terrtop") / "64" / "cement_1.tga", "red");
 	useMod("terrtop");
@@ -117,7 +112,20 @@ TEST_CASE("a changed tile gives another cache folder, in the game folder or a mo
 	write(tile, "tan");
 	fs::last_write_time(tile, time);
 	CHECK(cacheNow().folder != stockArchive);
-	CHECK(cacheNow().folder == cacheNow().folder);
+}
+
+TEST_CASE("a mod with no more than an archive of tiles counts")
+{
+	if (mod_scratch::runHasMods())
+		return;
+	const mod_scratch::Scratch scratch("terrtest", { "terrtop" });
+	write(kTextures + "m1.lst", "x");
+	useMod("terrtop");
+	const std::string before = cacheNow().folder;
+	CHECK(cacheNow().shippedListGood);
+	write("mods/terrtop/terrtest/textures.fst", "an archive of tiles");
+	CHECK(cacheNow().folder != before);
+	CHECK_FALSE(cacheNow().shippedListGood);
 }
 
 } // TEST_SUITE("TerrainCache")

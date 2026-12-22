@@ -39,7 +39,7 @@ std::string gos_FileStamp(const std::filesystem::path& path)
     const bool read = GetFileInformationByHandleEx(file, FileBasicInfo, &times, sizeof(times)) &&
                       GetFileInformationByHandleEx(file, FileStandardInfo, &size, sizeof(size));
     CloseHandle(file);
-    if (!read || size.Directory)
+    if (!read)
         return {};
     return stampOf(size.EndOfFile.QuadPart, times.LastWriteTime.QuadPart, times.ChangeTime.QuadPart);
 #else
