@@ -299,6 +299,7 @@ set(SOURCES
     "code/gamecam.cpp"
     "code/gamesystem.cpp"
     "code/mission.cpp"
+    "code/mission_script_files.cpp"
     "code/mission2.cpp"
     "code/benchscenario.cpp"
     "code/netwire.cpp"
@@ -443,7 +444,7 @@ endif()
 # "#pragma warning" lines; the unit tests see it as a SYSTEM header, the game
 # target cannot, so only that warning is relaxed here.
 if(MC2_STRICT_WARNINGS)
-    set_source_files_properties(code/benchscenario.cpp code/typename.cpp code/campaignglobals.cpp code/campaignstart.cpp code/gamesystem.cpp
+    set_source_files_properties(code/benchscenario.cpp code/typename.cpp code/campaignglobals.cpp code/campaignstart.cpp code/gamesystem.cpp code/mission_script_files.cpp
         PROPERTIES COMPILE_OPTIONS "${MC2_STRICT_WARNINGS};-Wno-unknown-pragmas")
     set_source_files_properties(code/uismokewalk.cpp code/gamerulesscreen.cpp code/moreoptionsscreen.cpp code/missile_salvo.cpp code/gamepickerscreen.cpp code/overlay_widgets.cpp code/netwire.cpp code/netsession.cpp code/netlan.cpp code/netlobby.cpp code/netrules.cpp code/netforce.cpp code/iconsheet.cpp code/forcegroupcycle.cpp code/briefingpanes.cpp code/msglines.cpp code/formation.cpp code/mc2xsupport.cpp code/missaim.cpp code/battle_value.cpp
         PROPERTIES COMPILE_OPTIONS "${MC2_STRICT_WARNINGS}")

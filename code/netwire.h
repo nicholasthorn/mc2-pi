@@ -21,10 +21,11 @@
 
 namespace netwire {
 
-// Raise on any change to a message's layout. Two things must never change, so
+// Raise on any change to a message's layout, or to what a data hash covers (an
+// older build is then told it is one, not that its files differ). Two things must never change, so
 // that a host can refuse a client of any version: Hello opens with the type byte
 // and the protocol (peekProtocol), and Welcome's layout stays as it is.
-constexpr uint16_t PROTOCOL_VERSION = 13;
+constexpr uint16_t PROTOCOL_VERSION = 14;
 
 constexpr size_t MAX_NAME_LENGTH = 31;
 constexpr size_t MAX_BATCH_CHUNKS = 1024;	// the largest game queue, MAX_WEAPONHIT_CHUNKS
