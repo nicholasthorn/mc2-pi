@@ -34,6 +34,10 @@ the unit tests remove and empty every packet in turn):
   ever part, a load says so (`[RESTORE] ... but checked to ...`) and
   `smoke.sh --restore` fails.
 
+Good saves are still taken: each of `mc2_01`, `mc2_03`, `mc2_10`, `mc2_16`,
+`mc2_24` and Omnitech's `cfv2_mission1_escort`, `innersphere13`, `a_0_1` saved
+at turn 60 and loaded its own save (x64 desktop GL, llvmpipe).
+
 Not covered: a changed byte in a packet stored raw (units, teams), which has
 no checksum; a mission part's own fields; and a terrain or script file that is
 there but does not load.
