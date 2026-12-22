@@ -1,0 +1,37 @@
+FITini
+// Track the grass at low altitude, then rise above the road and trees.
+// Fixed world coordinates. The first 90 frames settle the camera.
+[Bench]
+st Mission = "mc2_01"
+l Frames = 690
+l Gather = 0
+b Follow = FALSE
+f ArenaX = 0
+f ArenaY = 0
+l ReorderEvery = 9999
+l NumSegments = 3
+
+[Segment0]
+st Name = "settle"
+l Start = 0
+l Shot = -1
+l NumKeys = 1
+f[6] Key0 = 0, 1100, 3500, 26, 10, 550
+
+[Segment1]
+st Name = "grass"
+l Start = 90
+l Shot = 240
+l NumKeys = 2
+f[6] Key0 = 90, 1100, 3500, 26, 10, 550
+f[6] Key1 = 389, 1730, 3820, 26, 40, 550
+
+[Segment2]
+st Name = "trees"
+l Start = 390
+l Shot = 540
+l NumKeys = 2
+f[6] Key0 = 390, 3300, 1580, 40, 15, 1100
+f[6] Key1 = 689, 4120, 1180, 60, 90, 1500
+
+FITend

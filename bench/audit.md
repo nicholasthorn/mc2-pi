@@ -37,3 +37,18 @@ The order reverses on alternate repeats. Keep the entire output tree. Each
 completed trial has trial.json, options.cfg, results.csv, segments.csv and
 logs containing the trace and screenshots. A failed subprocess stops the
 sweep and leaves diagnostics without a completion marker.
+
+## Camera passes
+
+Use these scenarios with the indicated profiles. Stock is included as a
+control. The 90-frame settle segment precedes two 300-frame measurements.
+Each scored pass has a screenshot at its midpoint.
+
+| Scenario | Profiles | Workload |
+| --- | --- | --- |
+| bench/audit_terrain.fit | cover-1 cover-2 detail-1 detail-2 reach-1 reach-2 | Low grassland pass and high view of the road through trees |
+| bench/audit_shore.fit | shore-1 shore-2 | East bank and shallow water on mc2_01 |
+| bench/audit_fog.fit | fog-1 fog-2 sky | Low valley and ridge on mc2_03 |
+| bench/mc2_19_heavy.fit | models beams particles trail-1 trail-2 decals-1 decals-2 | Weapons, smoke and impacts |
+
+The daylight town scenario from #341 can be supplied by path if available.
