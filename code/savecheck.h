@@ -12,6 +12,7 @@
 #include "scriptstate.h"
 
 #include <functional>
+#include <optional>
 #include <string>
 #include <string_view>
 
@@ -36,7 +37,7 @@ struct MissionSettings
 	float scenarioTime = 0.0f;
 	float heldTime = 0.0f;		// 0 in saves from before a cut could hold the battle
 	float dropZone[3] = {0.0f, 0.0f, 0.0f};
-	ScriptState scripts;
+	std::optional<ScriptState> scripts;	// none in saves from before the block
 	long campaignPacket = 0;	// where the check found the campaign data: the load must get there too
 };
 

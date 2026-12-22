@@ -5,22 +5,12 @@
 #include <inifile.h>
 #include <mc2format.h>
 
-#include <algorithm>
 #include <cmath>
 #include <cstdio>
-#include <string>
 
 namespace mc2::save {
 
 namespace {
-
-constexpr long kMostEntries = 4096;		// a damaged count is no reason to read on
-
-long readCount(FitIniFile& fit, auto name)
-{
-	long value = 0;
-	return fit.readIdLong(name, value) == NO_ERR ? std::clamp(value, 0L, kMostEntries) : 0;
-}
 
 long readOverride(FitIniFile& fit, auto name)
 {
@@ -39,26 +29,23 @@ void writeScriptState(FitIniFile& fit, const ScriptState& state)
 	fit.writeIdLong("ArtilleryPiece", state.artilleryPiece);
 	fit.writeIdLong("Deployer", state.deployer);
 
-	// a list is its length, and then a line each: numbers in a string
-	fit.writeIdLong("Timers", static_cast<long>(state.timers.size()));
+	// a list is a line for each, numbered from 0: numbers in a string
 	for (size_t i = 0; i < state.timers.size(); ++i)
 		fit.writeIdString(mc2::fmt::format("Timer{}", i).c_str(),
 			mc2::fmt::format("{} {:.9g}", state.timers[i].number, state.timers[i].left).c_str());
-	fit.writeIdLong("OrdersDone", static_cast<long>(state.ordersDone.size()));
 	for (size_t i = 0; i < state.ordersDone.size(); ++i)
 	{
-		const ScriptState::OrdersDone& done = state.ordersDone[i];
+		const ABLOrdersDone& done = state.ordersDone[i];
 		fit.writeIdString(mc2::fmt::format("Done{}", i).c_str(),
 			mc2::fmt::format("{} {} {}", done.script, done.word, done.flags).c_str());
 	}
 }
 
-ScriptState readScriptState(FitIniFile& fit)
+std::optional<ScriptState> readScriptState(FitIniFile& fit)
 {
-	ScriptState state;
 	if (fit.seekBlock("ScriptState") != NO_ERR)
-		return state;
-	state.saved = true;
+		return std::nullopt;
+	ScriptState state;
 	if (fit.readIdBoolean("Invulnerable", state.invulnerable) != NO_ERR)
 		state.invulnerable = false;
 	state.salvageCraft = readOverride(fit, "SalvageCraft");
@@ -67,23 +54,17 @@ ScriptState readScriptState(FitIniFile& fit)
 	state.deployer = readOverride(fit, "Deployer");
 
 	char text[128];
-	const long timers = readCount(fit, "Timers");
-	for (long i = 0; i < timers; ++i)
+	for (long i = 0; fit.readIdString(mc2::fmt::format("Timer{}", i).c_str(), text, sizeof(text) - 1) == NO_ERR; ++i)
 	{
 		ScriptState::Timer timer;
-		if (fit.readIdString(mc2::fmt::format("Timer{}", i).c_str(), text, sizeof(text) - 1) != NO_ERR)
-			break;
 		if (sscanf(text, "%ld %f", &timer.number, &timer.left) == 2 && timer.number >= 0 && std::isfinite(timer.left))
 			state.timers.push_back(timer);
 	}
-	const long done = readCount(fit, "OrdersDone");
-	for (long i = 0; i < done; ++i)
+	for (long i = 0; fit.readIdString(mc2::fmt::format("Done{}", i).c_str(), text, sizeof(text) - 1) == NO_ERR; ++i)
 	{
-		ScriptState::OrdersDone orders;
-		if (fit.readIdString(mc2::fmt::format("Done{}", i).c_str(), text, sizeof(text) - 1) != NO_ERR)
-			break;
-		if (sscanf(text, "%ld %ld %u", &orders.script, &orders.word, &orders.flags) == 3 && orders.script >= 0 && orders.word >= 0)
-			state.ordersDone.push_back(orders);
+		ABLOrdersDone done;
+		if (sscanf(text, "%ld %ld %u", &done.script, &done.word, &done.flags) == 3 && done.script >= 0 && done.word >= 0)
+			state.ordersDone.push_back(done);
 	}
 	return state;
 }

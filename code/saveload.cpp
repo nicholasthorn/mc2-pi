@@ -226,13 +226,12 @@ static mc2::save::ScriptState currentScriptState (void)
 	for (long i = 0; i < MAX_TIMERS; i++)
 		if (timerManager->getTimer(i)->getCurrentTime() > 0.0f)
 			state.timers.push_back({i, timerManager->getTimer(i)->getCurrentTime()});
-	for (const ABLOrdersDone &done : ABLi_getOrdersDone())
-		state.ordersDone.push_back({done.script, done.word, done.flags});
+	state.ordersDone = ABLi_getOrdersDone();
 	return state;
 }
 
 // The scripts' settings and timers, as the save has them.
-void Mission::applyScriptSettings (const mc2::save::ScriptState &state)
+static void applyScriptSettings (const mc2::save::ScriptState &state)
 {
 	invulnerableON = state.invulnerable;
 	LogisticsData *campaign = LogisticsData::instance;
@@ -825,8 +824,8 @@ bool Mission::load (const char *loadFileName)
 	if (S_stricmp(missionBefore.c_str(), missionFileName) != 0)
 		resetScriptSettings();
 	neverEndingStory = false;		//a cheat, not the mission's
-	if (settings.scripts.saved)
-		applyScriptSettings(settings.scripts);
+	if (settings.scripts)
+		applyScriptSettings(*settings.scripts);
 
 	m_timeLimit = settings.timeLimit;
 	missionTuneNum = settings.tuneNum;
@@ -1004,8 +1003,9 @@ bool Mission::load (const char *loadFileName)
 
 #ifdef USE_ABL_LOAD
 	ABLi_loadEnvironment(&ablFile,true);
-	for (const mc2::save::ScriptState::OrdersDone &done : settings.scripts.ordersDone)
-		ABLi_setOrdersDone({done.script, done.word, done.flags});
+	if (settings.scripts)
+		for (const ABLOrdersDone &done : settings.scripts->ordersDone)
+			ABLi_setOrdersDone(done);
 #endif
 		
 	ablFile.close();

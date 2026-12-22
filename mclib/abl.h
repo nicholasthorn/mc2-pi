@@ -117,7 +117,7 @@ void ABLi_saveEnvironment (ABLFile* ablFile);
 std::vector<std::string> ABLi_describeState (void);
 
 std::vector<ABLOrdersDone> ABLi_getOrdersDone (void);
-void ABLi_setOrdersDone (const ABLOrdersDone& done);
+void ABLi_setOrdersDone (const ABLOrdersDone& done);	// after ABLi_loadEnvironment
 
 void ABLi_loadEnvironment (ABLFile* ablFile, bool malloc);
 

@@ -40,7 +40,6 @@
 #endif
 
 #include"gamesystem.h"
-#include"scriptstate.h"
 
 //----------------------------------------------------------------------------------
 // Macro Definitions
@@ -427,7 +426,6 @@ class Mission
 		void readSky (FitIniFile &file);		//from a mission's FIT or a save's
 		void resetPerMission (void);
 		static void resetScriptSettings (void);
-		static void applyScriptSettings (const mc2::save::ScriptState &state);
 
 		bool isActive (void)
 		{

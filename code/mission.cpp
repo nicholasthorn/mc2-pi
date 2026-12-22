@@ -2395,7 +2395,7 @@ void Mission::resetPerMission (void)
 
 //----------------------------------------------------------------------------
 // What a mission's script (or a cheat) switched on. A save has the script's
-// (applyScriptSettings); one from before it did keeps them when it is loaded
+// (code/scriptstate.h); one from before it did keeps them when it is loaded
 // over the same mission, not over another.
 void Mission::resetScriptSettings (void)
 {

@@ -7,7 +7,9 @@
 // settings are left as Mission::load finds or resets them.
 #pragma once
 
-#include <cstdint>
+#include <ablorders.h>
+
+#include <optional>
 #include <vector>
 
 class FitIniFile;
@@ -16,15 +18,6 @@ namespace mc2::save {
 
 struct ScriptState
 {
-	// 32 of the orders a script's state has finished, so that it goes on from
-	// the next (ABLModule::orderCallFlags). A word not listed is 0.
-	struct OrdersDone
-	{
-		long script = 0;	// its place among the running scripts
-		long word = 0;
-		uint32_t flags = 0;
-		bool operator==(const OrdersDone&) const = default;
-	};
 	struct Timer
 	{
 		long number = 0;
@@ -32,7 +25,6 @@ struct ScriptState
 		bool operator==(const Timer&) const = default;
 	};
 
-	bool saved = false;		// the save has the block
 	bool invulnerable = false;
 	// -1 as the campaign says, else 0 or 1 (LogisticsData's overrides)
 	long salvageCraft = -1;
@@ -40,13 +32,13 @@ struct ScriptState
 	long artilleryPiece = -1;
 	long deployer = -1;
 	std::vector<Timer> timers;
-	std::vector<OrdersDone> ordersDone;
+	std::vector<ABLOrdersDone> ordersDone;
 };
 
 void writeScriptState(FitIniFile& fit, const ScriptState& state);
 
-// `saved` is false when the file has none. A value that is no such thing is
-// left at its default, an entry of a list left out.
-ScriptState readScriptState(FitIniFile& fit);
+// None when the file has no such block. A value that is no such thing is left
+// at its default, an entry of a list left out.
+std::optional<ScriptState> readScriptState(FitIniFile& fit);
 
 } // namespace mc2::save

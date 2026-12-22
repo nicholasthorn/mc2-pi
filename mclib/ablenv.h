@@ -10,8 +10,9 @@
 #ifndef ABLENV_H
 #define ABLENV_H
 
-#include<cstdint>
 #include<stdio.h>
+
+#include"ablorders.h"
 
 #ifndef DABLENV_H
 #include"dablenv.h"
@@ -149,15 +150,6 @@ typedef struct {
 } ModuleEntry;
 
 typedef ModuleEntry* ModuleEntryPtr;
-
-// The orders a script's state has finished, which ABLi_saveEnvironment leaves
-// out (its records are fixed): 32 to a word, by the script's place among the
-// running ones, which a load keeps. Words of 0 are not listed.
-struct ABLOrdersDone {
-	long		script;
-	long		word;
-	uint32_t	flags;
-};
 
 class ABLModule {
 
