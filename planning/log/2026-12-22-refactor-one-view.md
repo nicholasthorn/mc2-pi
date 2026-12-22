@@ -17,3 +17,12 @@ them could get different answers in one frame.
 
 What a headset draws is still more than a player can select (`selectable` in
 `objmgr.cpp`). Only a frame in which the view changes can come out differently.
+
+Checked on a PC against the code before it, mc2_19, 480 frames, flat, `-stereo`,
+`MC2_VR_PATHS=1` and that with a turned head, on desktop GL and GLES (llvmpipe): the
+same game state every frame; screenshots identical on GLES, and on desktop GL as far
+apart as two runs of one build. The tabletop forced on a desktop, and switched on
+and off in mid-mission, plays the same too. Switched where a mission script would,
+between the ground being built and drawn (a temporary hook, not kept): the code
+before it drew two frames with a ground built for the other view, this draws none.
+Not run on a headset, a phone or the Pi.

@@ -281,6 +281,10 @@ from forced drawing paths. Several other values still follow the same
   reservation and submission use the same camera view, interface cameras
   use their own settings and late head poses still update. Test selection
   against the game camera when the drawn terrain window is wider.
+  The change of mode is done: switched between the ground being built and drawn,
+  no frame mixes two views (two did before). The rest is only read, not run:
+  interface cameras keep their own view, the eyes' poses are still taken as they
+  are drawn, and selection asks `Camera::seesForGame`. It needs a headset.
 - [ ] Record actual results against the phase 0 matrix, including HUD hit
   testing and tabletop layout after a mode change. Mark hardware still
   unavailable in [HARDWARE-TESTS.md](HARDWARE-TESTS.md).
