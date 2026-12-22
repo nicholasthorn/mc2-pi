@@ -18,6 +18,8 @@ struct View {
     // Meshes go to the GPU and are transformed as they are drawn, so that each
     // eye sees them from its own pose.
     bool gpuMeshes = false;
+    // Every texture is minified, so the interface's have mipmaps too.
+    bool interfaceMipmaps = false;
     // The whole round terrain window is drawn, with what stands on it, as an
     // eye can look anywhere. More than the game camera sees, so what a player
     // can select there needs Camera::seesForGame as well.
@@ -25,7 +27,9 @@ struct View {
     // The ground fades out before that window's edge. Not on the tabletop: the
     // fade goes to the fog colour, a misty ring over the room.
     bool edgeFade = false;
-    // The player's head is the camera: a wide view at any pitch, with a horizon.
+    // The player looks from their own eyes: a wide view at any pitch, with a
+    // horizon. On the tabletop too, though the game camera does not follow the
+    // head there (gos_GetVRHead).
     bool trackedView = false;
     // The game camera's screen is not what the player sees, so what is drawn
     // on it to mark the world (the drag box) lies on the ground instead.
@@ -44,6 +48,7 @@ constexpr View viewFor(const Session& s)
     const bool vrPaths = tracked || s.forcedPaths;
     View view;
     view.gpuMeshes = vrPaths;
+    view.interfaceMipmaps = vrPaths;
     view.wholeWindow = vrPaths;
     view.edgeFade = vrPaths && !s.tabletop;
     // forced too: how a desktop tests them, with MC2_XR_POSE for the head

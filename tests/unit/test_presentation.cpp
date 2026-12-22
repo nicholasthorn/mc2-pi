@@ -13,15 +13,16 @@ using mc2::presentation::viewFor;
 namespace {
 
 constexpr Session kFlat = {};
-constexpr Session kHeadset = {true, false, false, false};
-constexpr Session kHeadsetTable = {true, false, false, true};
-constexpr Session kPhoneTable = {false, true, false, true};
-constexpr Session kForcedPaths = {false, false, true, false};
+constexpr Session kHeadset = {.headset = true};
+constexpr Session kHeadsetTable = {.headset = true, .tabletop = true};
+constexpr Session kPhoneTable = {.phoneTable = true, .tabletop = true};
+constexpr Session kForcedPaths = {.forcedPaths = true};
 
 // what follows from the VR render paths, whatever turned them on
 void checkVRPaths(const View& view, bool on)
 {
     CHECK(view.gpuMeshes == on);
+    CHECK(view.interfaceMipmaps == on);
     CHECK(view.wholeWindow == on);
     CHECK(view.trackedView == on);
     CHECK(view.groundOverlays == on);
@@ -61,7 +62,7 @@ TEST_CASE("typing is slow on the headset and the phone's tabletop") {
 TEST_CASE("forcing the VR render paths leaves text entry alone") {
     CHECK_FALSE(viewFor(kForcedPaths).typingIsSlow);
     // nor does it change a headset that also has it set
-    CHECK(viewFor({true, false, true, false}).typingIsSlow);
+    CHECK(viewFor({.headset = true, .forcedPaths = true}).typingIsSlow);
 }
 
 }

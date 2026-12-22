@@ -1074,7 +1074,7 @@ class gosTexture {
             if(sampler_address_ != address_mode || sampler_filter_ != filter || sampler_options_ != options) {
                 // the interface keeps its sharp base level on a flat screen;
                 // in a headset every texture is minified, so all use mipmaps
-                setSamplerParams(tex_, address_mode, filter, anisotropy(), textureClass() || gos_GetPresentation().gpuMeshes);
+                setSamplerParams(tex_, address_mode, filter, anisotropy(), textureClass() || gos_GetPresentation().interfaceMipmaps);
                 sampler_address_ = address_mode;
                 sampler_filter_ = filter;
                 sampler_options_ = options;
@@ -3516,7 +3516,8 @@ mc2::presentation::View gos_GetPresentation()
     // distance-only culling, the whole terrain window), to compare them with
     // the flat paths on a desktop; not for playing
     static const bool forced = mc2::gate::get<"MC2_VR_PATHS">();
-    return mc2::presentation::viewFor({gos_xr::active(), gos_ar::active(), forced, gos_GetVRTabletop()});
+    return mc2::presentation::viewFor({.headset = gos_xr::active(), .phoneTable = gos_ar::active(),
+        .forcedPaths = forced, .tabletop = gos_GetVRTabletop()});
 }
 
 // Phones and tablets (MOBILE.md, aspect ratio): the window is the whole

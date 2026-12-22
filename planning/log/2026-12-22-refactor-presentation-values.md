@@ -11,7 +11,7 @@ path, culling, the ground's edge, the camera, the drag box and the sticks.
   tests for the tabletop, in `terrain.cpp` and `txmmgr.cpp`, are one value.
 - The four searches in `objmgr.cpp` share `selectable()`: what a headset can draw
   is still more than a player can select.
-- Loops over vertices and objects ask once, before they start.
+- The loops that draw the terrain and the objects ask once, before they start.
 
 Each value is what `gos_IsVR` was, so nothing should look or play differently.
 Checked on a PC against the code before it, a scripted battle on mc2_19 of 480
