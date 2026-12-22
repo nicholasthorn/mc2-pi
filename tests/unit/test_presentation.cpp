@@ -55,6 +55,14 @@ TEST_CASE("the ground fades out before the window's edge, except on a table") {
     CHECK_FALSE(viewFor(kPhoneTable).edgeFade);
 }
 
+TEST_CASE("the sky is drawn except round a table") {
+    CHECK(viewFor(kFlat).sky);
+    CHECK(viewFor(kForcedPaths).sky);
+    CHECK(viewFor(kHeadset).sky);
+    CHECK_FALSE(viewFor(kHeadsetTable).sky);
+    CHECK_FALSE(viewFor(kPhoneTable).sky);
+}
+
 TEST_CASE("the player looks from their own eyes, and a forced desktop as if so") {
     CHECK_FALSE(viewFor(kFlat).trackedView);
     CHECK(viewFor(kForcedPaths).trackedView);

@@ -155,7 +155,7 @@ void GameCamera::render (void)
 		// Turn stuff on line by line until perspective is working.
 		
 		//no sky on the tabletop (AR-TABLETOP.md): the room is round the battle
-		if (Environment.Renderer != 3 && !gos_GetVRTabletop())
+		if (Environment.Renderer != 3 && view.sky)
 		{
 			// SkyDome: drawn at once, first, under everything; graded with the scene
 			gos_SetSceneDraws(true);

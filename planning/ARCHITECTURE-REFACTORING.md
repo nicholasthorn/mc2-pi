@@ -329,6 +329,7 @@ Every use at `2f5569fd2`, by what it needs and the value it asks for now. "Force
 | `interfaceMipmaps`: every texture is minified, the interface's too | the samplers (`gameos_graphics.cpp`) | Yes |
 | `wholeWindow`, culling: the whole round window is drawn, whatever the game camera sees | `Camera::drawsAll`, and fog that works where a mission's is black (`Camera::renderWorld`; on the tabletop too, where nothing fades, as before); `Terrain::geometry`, `Terrain::isInWindow`, the quad list (`mapdata.cpp`); `updateDrawnAppearances` (`mission.cpp`); the block and vertex tests in `GameObjectManager::render` and `renderShadows` | Yes |
 | `edgeFade`: that window ends in fog, except on the tabletop | `Terrain::geometry`, the scene data in `txmmgr.cpp` | Yes |
+| `sky`: drawn, except on the tabletop | `GameCamera::render`, which asked for the tabletop itself | Yes, as flat |
 | `wholeWindow`, selection: more is drawn than the game camera sees, so a pick also asks `Camera::seesForGame` | the four searches in `objmgr.cpp` | Yes, it goes with the culling |
 | `trackedView`: the player looks from their own eyes | field of view and head (`gos_GetVRFieldOfView`, `gos_GetVRHead`); the sky's centre and no letterbox (`gamecam.cpp`); `isVR` for mission scripts (`ablmc2_roster.cpp`); the ground under a screen point and no search off the window (`camera.cpp`) | Yes today: it is how these are tested on a desktop |
 | `groundOverlays`: the drag box lies on the ground | `render`, `updateVRDragOutline`, `drawVRDragBox` (`missiongui.cpp`) | Yes today |
