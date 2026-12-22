@@ -17,6 +17,7 @@ LogisticsPilot:
 #include"estring.h"
 #include"elist.h"
 #include"warrior.h"
+#include"missionoutcome.h"
 
 #define MAX_MISSIONS		50
 
@@ -98,7 +99,8 @@ class LogisticsPilot
 		long		save( FitIniFile& file, long count );
 		long		load( FitIniFile& file );
 
-		long		update( MechWarrior* pWarrior );
+		// after a mission that was won; while it is still loaded, for the kills' pictures
+		long		update( const mc2::PilotOutcome& outcome );
 
 		int			getSpecialtySkillCount() const;
 		int			getSpecialtySkills( const char** array, int& count );

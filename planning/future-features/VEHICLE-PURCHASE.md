@@ -41,7 +41,7 @@ logistics, in three PRs:
 3. **The campaign across missions.** The save names a vehicle so that it
    loads back whatever the load order (their "identity" save), and the
    mission end, which today only looks at BattleMechs
-   (`setMissionCompleted`), removes a destroyed vehicle and keeps a
+   (`settleMission`), removes a destroyed vehicle and keeps a
    surviving one. A pre-existing save must load unchanged.
 
 Not needed for buying: their vehicle stockpile, salvaged vehicles kept

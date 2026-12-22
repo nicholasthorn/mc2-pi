@@ -189,7 +189,10 @@ void Logistics::start (long startMode)
 			{
 				LogisticsData::instance->removeMechsInForceGroup();
 				if ( !MPlayer )
-					LogisticsData::instance->setMissionCompleted( );
+				{
+					const mc2::MissionOutcome outcome = mc2::captureMissionOutcome();
+					LogisticsData::instance->settleMission( outcome );
+				}
 
 				// if mission is over, play video then quit when  done
 				if ( LogisticsData::instance->campaignOver() && !MPlayer && !LogisticsData::instance->isSingleMission() )

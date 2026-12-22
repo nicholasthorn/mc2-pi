@@ -31,6 +31,7 @@ LogisticsData.cpp			: Implementation of the LogisticsData component.
 #include"logistics_files.h"
 #include"utils/mc2log.h"
 #include"economy_rules.h"
+#include"missionoutcome.h"
 #include"weapon_supply.h"
 #include"movesavebounds.h"
 
@@ -1421,10 +1422,11 @@ long LogisticsData::loadMech( FitIniFile& file, int& count )
 
 
 
-void	LogisticsData::setMissionCompleted( )
+// Moves the campaign on past a mission that was won: the next one, the pay, and the roster rebuilt
+// from the 'Mechs that came through. Salvage and promotions are the player's, on the screens after.
+void	LogisticsData::settleMission( const mc2::MissionOutcome& outcome )
 {
 #ifndef VIEWER
-	const char* pMissionName = missionInfo->getCurrentMission();
 	missionInfo->setMissionComplete();
 	missionInfo->weaponSupply.bought.clear();	// a finished mission sells again (WEAPON-SUPPLY.md)
 
@@ -1437,84 +1439,43 @@ void	LogisticsData::setMissionCompleted( )
 			(*iter).setUsed( 0 );
 		}
 
-	for ( EList< CObjective*, CObjective* >::EIterator oIter =  Team::home->objectives.Begin();
-			!oIter.IsDone(); oIter++ )
+	for ( const mc2::ObjectiveOutcome& objective : outcome.objectives )
 	{
-		if ( (*oIter)->Status(Team::home->objectives) == OS_SUCCESSFUL )
+		if ( objective.successful )
 		{
-			addCBills( objectivePayout( *oIter ) );
+			addCBills( objectivePayout( objective.resourcePoints ) );
 		}
 	}
-
-	// need to go find out which pilots died.
-	Team* pTeam = Team::home;
 
 	int ForceGroupCount = 1;
 
-	if ( pTeam )
+	for ( const mc2::UnitOutcome& unit : outcome.units )
 	{
-		for ( int i = pTeam->getRosterSize() - 1; i > -1; i-- )
+		const char* pilotName = unit.pilot.name.c_str();
+		LogisticsMech* pMech = getMech( unit.name.c_str(), pilotName );
+		LogisticsPilot* pPilot = getPilot( pilotName );
+
+		if ( pMech )
+			removeMechFromInventory( pMech->getName(), pilotName );
+
+		if ( !unit.lost )
 		{
-			Mover* pMover = (Mover*)pTeam->getMover( i );
-			
-			//Must check if we ever linked up with the mech!!
-			if ( pMover->isOnGUI() && 
-				 (pMover->getObjectType()->getObjectTypeClass() == BATTLEMECH_TYPE) && 
-				 (pMover->getCommanderId() == Commander::home->getId()) &&
-				 (pMover->getMoveType() != MOVETYPE_AIR))
+			LogisticsVariant* pVariant = getVariant( unit.variant.c_str() );
+			if ( !pVariant && !pMech )	// recovered during the mission
 			{
-				LogisticsMech* pMech = getMech( pMover->getName(), pMover->getPilot()->getName() );
-
-				DWORD base, highlight1, highlight2;
-				((Mech3DAppearance*)pMover->getAppearance())->getPaintScheme( base, highlight1, highlight2 );
-				LogisticsPilot* pPilot = getPilot( pMover->getPilot()->getName() );
-				if ( pMech )
-				{
-					if ( pMover->isDestroyed() || pMover->isDisabled() )
-					{
-						removeMechFromInventory( pMech->getName(), pMover->getPilot()->getName() );
-					}
-					else
-					{
-						removeMechFromInventory( pMech->getName(), pMover->getPilot()->getName() );
-						LogisticsVariant* pVar = getVariant( ((BattleMech*)pMover)->variantName );
-						addMechToInventory( pVar, ForceGroupCount++, pPilot, base, highlight1, highlight2 );
-						if ( pPilot )
-							pPilot->setUsed( true );
-
-					}
-				}
-				else // mech was recovered during the mission
-				{
-					if ( !pMover->isDestroyed() && !pMover->isDisabled() )
-					{
-						// find the variant with this mech's info
-					LogisticsVariant* pVariant = getVariant( ((BattleMech*)pMover)->variantName );
-						if ( !pVariant )
-						{
-							Assert( 0, 0, "couldn't find the variant of a salvaged mech" );
-						}
-						else
-						{
-							addMechToInventory( pVariant, ForceGroupCount++, pPilot, base, highlight1, highlight2 );
-							if ( pPilot )
-								pPilot->setUsed( true );
-
-						}
-					}
-				}
-
-  				if ( pPilot )
-				{
-					pPilot->update( pMover->getPilot() );
-//					if ( pMover->isDestroyed() || pMover->isDisabled() )
-//						pPilot->setUsed( false );
-
-				}
+				Assert( 0, 0, "couldn't find the variant of a salvaged mech" );
+			}
+			else
+			{
+				addMechToInventory( pVariant, ForceGroupCount++, pPilot, unit.baseColor, unit.highlight1, unit.highlight2 );
+				if ( pPilot )
+					pPilot->setUsed( true );
 			}
 		}
-	}
 
+		if ( pPilot )
+			pPilot->update( unit.pilot );
+	}
 #endif
 }
 
@@ -3016,7 +2977,12 @@ void	LogisticsData::publishRules( const mc2::rules::GameRules& rules )
 // the C-Bill multiplier rule (code/economy_rules.h): exact at 100
 int	LogisticsData::objectivePayout( CObjective* objective )
 {
-	return mc2::rules::payoutScaled( objective->ResourcePoints(), mc2::rules::current().cbillMultiplier );
+	return objectivePayout( objective->ResourcePoints() );
+}
+
+int	LogisticsData::objectivePayout( int resourcePoints )
+{
+	return mc2::rules::payoutScaled( resourcePoints, mc2::rules::current().cbillMultiplier );
 }
 
 const mc2::rules::GameRules&	LogisticsData::getRules() const
