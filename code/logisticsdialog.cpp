@@ -23,12 +23,13 @@ LogisticsDialog.cpp			: Implementation of the LogisticsDialog component.
 #include<memory>
 #include<string>
 #include"gos_mods.h"
+#include "gos_presentation.h"
 
-// A headset has no keyboard, so a save or a variant starts with a name nobody
-// has used, and OK works straight away. A name in the list can still be picked
-// to replace it. Not by the list alone: it can leave out a save of another
+// Where typing is slow, a save or a variant starts with a name nobody has
+// used, and OK works straight away. A name in the list can still be picked to
+// replace it. Not by the list alone: it can leave out a save of another
 // version or a variant the player would then silently replace.
-static void setUnusedNameForVR( aEdit& edit, aListBox& list, const char* base, bool variantName )
+static void setUnusedName( aEdit& edit, aListBox& list, const char* base, bool variantName )
 {
 	char name[32];
 	for ( int n = 1; n < 1000; n++ )
@@ -41,7 +42,7 @@ static void setUnusedNameForVR( aEdit& edit, aListBox& list, const char* base, b
 		{
 			FullPathFileName path;
 			path.init( savePath, name, ".fit", true );
-			used = fileExists( path ) != 0;
+			used = fileExists( path, Spelling::AsWritten );
 		}
 		for ( int i = 0; i < list.GetItemCount() && !used; i++ )
 			used = S_stricmp( static_cast<aTextListItem*>( list.GetItem( i ) )->getText(), name ) == 0;
@@ -505,9 +506,9 @@ void LogisticsSaveDialog::begin()
 	statics[MAP_STATIC].setTexture( ( unsigned long)0 );
 
 	aListItem* pItem = gameListBox.GetItem( 0 );
-	if ( gos_IsVR() )
+	if ( gos_GetControls().typingIsSlow )
 	{
-		setUnusedNameForVR( edits[0], gameListBox, "Save", false );
+		setUnusedName( edits[0], gameListBox, "Save", false );
 		selectedName = "";
 	}
 	else if ( pItem )
@@ -757,7 +758,8 @@ void LogisticsSaveDialog::update()
 		const bool do_not_lower = true;
 		path.init( bCampaign ? campaignPath : savePath, fileName, ".fit" , do_not_lower);
 
-		if ( fileExists( path ) )
+		// a save is opened as it is spelled, a campaign as any data file
+		if ( fileExists( path, bCampaign ? Spelling::Folded : Spelling::AsWritten ) )
 			getButton( YES )->disable( false );
 		else
 			getButton( YES )->disable( true );
@@ -1240,8 +1242,8 @@ void LogisticsVariantDialog::begin()
 
 
 	initVariantList();
-	if ( gos_IsVR() )
-		setUnusedNameForVR( edits[0], gameListBox, "Variant", true );
+	if ( gos_GetControls().typingIsSlow )
+		setUnusedName( edits[0], gameListBox, "Variant", true );
 	status = RUNNING;
 	bPromptOverwrite = 0;
 	bDeletePrompt = 0;
@@ -1622,8 +1624,8 @@ void LogisticsAcceptVariantDialog::begin()
 
 	edits[0].allowIME( false );
 	edits[0].setFocus(true);
-	if ( gos_IsVR() )
-		setUnusedNameForVR( edits[0], gameListBox, "Variant", true );
+	if ( gos_GetControls().typingIsSlow )
+		setUnusedName( edits[0], gameListBox, "Variant", true );
 
 
 	LogisticsDialog::begin();

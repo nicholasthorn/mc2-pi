@@ -115,6 +115,7 @@
 #include "../resource.h"
 #include<gameos.hpp>
 #include"mc2xunits.h"
+#include"mission_script_files.h"
 #include"brain_library.h"
 #include"game_rules_save.h"
 #include"gamesystem.h"
@@ -813,10 +814,9 @@ bool Mission::load (const char *loadFileName)
 	libraryFileName.init(missionPath, coreBrainFile, "");
 	err = ABLi_loadLibrary(libraryFileName, &numErrors, &numLinesProcessed);
 
-	FullPathFileName brainFileName;
-	brainFileName.init(missionPath, missionScriptName, ".abl");
+	const std::string brainFileName = mc2::missionScriptPath(missionScriptName);
 	
-	missionScriptHandle = ABLi_preProcess(brainFileName, &numErrors, &numLinesProcessed);
+	missionScriptHandle = ABLi_preProcess(brainFileName.c_str(), &numErrors, &numLinesProcessed);
 	gosASSERT(missionScriptHandle >= 0);
 	
 	missionBrain = new ABLModule;

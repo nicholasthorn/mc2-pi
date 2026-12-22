@@ -107,13 +107,12 @@ A batch is 3 to 5 commits or one finished logical step.
   not repeat those locally.
 - **The smoke missions run after the merge**, not on the PR (`smoke.yml`: five
   missions at 3000 frames on x64 desktop GL, arm64 GLES and x64 sanitized).
-  Exceptions that run on the PR: multiplayer code
-  (`scripts/ci_multiplayer.sh`), smoke's own files, and a PR with the label
-  **`smoke`**. Add the label (`gh pr edit <n> --add-label smoke`) when the
-  change could break a mission in a way unit tests cannot see: the renderer
-  or shaders, mission loading, saves, the heap or object lifetimes, the ABL
-  VM, or a sweeping refactor of game code. Say in the PR whether smoke ran
-  before the merge.
+  Only multiplayer code (`scripts/ci_multiplayer.sh`) and smoke's own files
+  run it on the PR; the label `smoke` no longer does anything (2026-12-22).
+  When a change could break a mission in a way unit tests cannot see (the
+  renderer, mission loading, saves, object lifetimes, the ABL VM), run
+  `scripts/smoke.sh` on one or two missions it touches, locally, and say in
+  the PR what ran.
 - **If the issue "Smoke is failing on pi-port" is open** (`gh issue list
   --repo nicholasthorn/mc2-pi`), say so whenever you report a PR as ready: the
   cause is fixed or reverted before anything else is merged. The session whose
@@ -167,6 +166,9 @@ only when CI's round trip is the slower path:
 - Mark the PR ready once both are done and the review findings are handled.
   Do not hold it for CI: you would have to be asked to look. A red run on the
   final push comes back through Auto-fix, and you then fix it and say so.
+- When the user has said to merge, "ready" means the same: do not hold the
+  merge for checks that are still running, smoke least of all. A check that
+  has failed is fixed first.
 - The PR description says what was verified where (which renderer, which
   platform, run or only built).
 - Write the log entry, `planning/log/<date>-<branch>.md` (see `CLAUDE.md`).

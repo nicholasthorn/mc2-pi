@@ -28,6 +28,7 @@ LogisticsData.cpp			: Implementation of the LogisticsData component.
 #include"missionresults.h"
 #include<zlib.h>
 #include"mc2xart.h"
+#include"logistics_files.h"
 #include"utils/mc2log.h"
 #include"economy_rules.h"
 #include"weapon_supply.h"
@@ -209,27 +210,16 @@ void LogisticsData::initPilots()
 	char pilotPath[512];
 	pilotListFileName( pilotPath, sizeof( pilotPath ) );
 
-	
-	File pilotFile;
-	pilotFile.open( pilotPath );
-
-	BYTE pilotFileName[256];
-
 	int id = 1;
 
-	while( true )
+	for ( const std::string& pilotName : mc2::pilotNames( pilotPath ) )
 	{
-		int bytesRead = pilotFile.readLine( pilotFileName, sizeof(pilotFileName) - 1 );
-		
-		if ( bytesRead < 2 )
-			break;
-
 		LogisticsPilot tmpPilot;
 		pilots.Append( tmpPilot );
 		LogisticsPilot& pilot = pilots.GetTail();
 		pilot.id = id;
 
-		if ( -1 == pilot.init( (char*)pilotFileName ) )
+		if ( -1 == pilot.init( pilotName.c_str() ) )
 			pilots.DeleteTail();
 
 		id++;
@@ -277,9 +267,6 @@ void LogisticsData::initVariants()
 	}
 
 
-	char variantFileName[256];
-	char variantFullPath[1024];
-
 	int chassisID = 0;
 
 	char tmpStr[256];
@@ -325,20 +312,16 @@ void LogisticsData::initVariants()
 		if ( NO_ERR != variantFile.readFloat( i, 11, scale ))
 			scale = 1.0;
 
-		variantFile.readString( i, 1, variantFileName, 256 );
-
 		variantFile.readLong( i, 5, fitID );
 
-		strcpy( variantFullPath, objectPath );
-		strcat( variantFullPath, variantFileName );
-		strcat(  variantFullPath, ".csv" );
-		S_strlwr( variantFullPath );
+		variantFile.readString( i, 1, tmpStr, 256 );
+		const std::string sheet = mc2::mechSheetPath( tmpStr );
 
 		CSVFile mechFile;
-		if ( NO_ERR != mechFile.open( variantFullPath ) )
+		if ( NO_ERR != mechFile.open( sheet.c_str() ) )
 		{
 			char error[256];
-			snprintf(error,sizeof(error), "couldn't open file %s", variantFullPath );
+			snprintf(error,sizeof(error), "couldn't open file %s", sheet.c_str() );
 			Assert( 0, 0, error );
 			return;
 		}

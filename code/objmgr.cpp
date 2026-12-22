@@ -1564,16 +1564,17 @@ void GameObjectManager::render (bool terrain, bool movers, bool other) {
 
 	if (terrain && renderObjects) 
 	{
+		const bool wholeWindow = drawnView().wholeWindow;
 		for (long terrainBlock = 0; terrainBlock < Terrain::numObjBlocks; terrainBlock++) 
 		{
-			if (gos_IsVR() ? Terrain::objBlockInfo[terrainBlock].drawn : Terrain::objBlockInfo[terrainBlock].active) 
+			if (wholeWindow ? Terrain::objBlockInfo[terrainBlock].drawn : Terrain::objBlockInfo[terrainBlock].active) 
 			{
 				long numObjs = Terrain::objBlockInfo[terrainBlock].numObjects;
 				long objIndex = Terrain::objBlockInfo[terrainBlock].firstHandle;
 				for (long terrainObj = 0; terrainObj < numObjs; terrainObj++, objIndex++) 
 				{
 					if (objList[objIndex] && !objectHidden(objList[objIndex]) &&
-						(gos_IsVR() ? Terrain::objVertexDrawn[objList[objIndex]->getVertexNum()] : Terrain::objVertexActive[objList[objIndex]->getVertexNum()]))
+						(wholeWindow ? Terrain::objVertexDrawn[objList[objIndex]->getVertexNum()] : Terrain::objVertexActive[objList[objIndex]->getVertexNum()]))
 					{
 						if (objectLift(objList[objIndex]) > 0.0f)
 							continue;		// drawn below, wherever its ground is
@@ -1702,16 +1703,17 @@ void GameObjectManager::renderShadows (bool terrain, bool movers, bool other) {
 
 	if (terrain && renderObjects) 
 	{
+		const bool wholeWindow = drawnView().wholeWindow;
 		for (long terrainBlock = 0; terrainBlock < Terrain::numObjBlocks; terrainBlock++) 
 		{
-			if (gos_IsVR() ? Terrain::objBlockInfo[terrainBlock].drawn : Terrain::objBlockInfo[terrainBlock].active) 
+			if (wholeWindow ? Terrain::objBlockInfo[terrainBlock].drawn : Terrain::objBlockInfo[terrainBlock].active) 
 			{
 				long numObjs = Terrain::objBlockInfo[terrainBlock].numObjects;
 				long objIndex = Terrain::objBlockInfo[terrainBlock].firstHandle;
 				for (long terrainObj = 0; terrainObj < numObjs; terrainObj++, objIndex++) 
 				{
 					if (objList[objIndex] && !objectHidden(objList[objIndex]) &&
-						(gos_IsVR() ? Terrain::objVertexDrawn[objList[objIndex]->getVertexNum()] : Terrain::objVertexActive[objList[objIndex]->getVertexNum()])) 
+						(wholeWindow ? Terrain::objVertexDrawn[objList[objIndex]->getVertexNum()] : Terrain::objVertexActive[objList[objIndex]->getVertexNum()])) 
 					{
 						if (objectLift(objList[objIndex]) > 0.0f)
 							continue;		// its shadow was laid where it stood
@@ -2299,6 +2301,11 @@ GameObjectPtr GameObjectManager::findByUnitInfo (long commander, long group, lon
 }
 
 //---------------------------------------------------------------------------
+//VR: more is drawn than can be picked, see Camera::seesForGame
+static bool selectable (const glm::vec3 &position) {
+
+	return !drawnView().wholeWindow || eye->seesForGame(position);
+}
 
 GameObjectPtr GameObjectManager::findObjectByMouse (long mouseX,
 													long mouseY,
@@ -2316,7 +2323,7 @@ GameObjectPtr GameObjectManager::findObjectByMouse (long mouseX,
 			GameObjectPtr obj = searchList[objIndex];
 			Assert(obj != NULL, objIndex, " GameObjectManager.findObjectByMouse: NULL obj ");
 			AppearancePtr objAppearance = obj->getAppearance();
-			if (objAppearance && objAppearance->canBeSeen() && (!gos_IsVR() || eye->seesForGame(obj->getPosition()))) 
+			if (objAppearance && objAppearance->canBeSeen() && selectable(obj->getPosition())) 
 			{
 				if (obj->getWindowsVisible() == (turn - VISIBLE_THRESHOLD))
 				{
@@ -2385,8 +2392,7 @@ GameObjectPtr GameObjectManager::findMoverByMouse (long mouseX,
 				GameObjectPtr obj = searchList[objIndex];
 				Assert(obj != NULL, objIndex, " GameObjectManager.findObjectByMouse: NULL obj ");
 				AppearancePtr objAppearance = obj->getAppearance();
-				//VR: see Camera::seesForGame
-				if (objAppearance && objAppearance->canBeSeen() && (!gos_IsVR() || eye->seesForGame(obj->getPosition()))) 
+				if (objAppearance && objAppearance->canBeSeen() && selectable(obj->getPosition())) 
 				{
 					if (obj->getWindowsVisible() == (turn - VISIBLE_THRESHOLD)) 
 					{
@@ -2429,8 +2435,7 @@ GameObjectPtr GameObjectManager::findMoverByMouse (long mouseX,
 				if (obj->getCommanderId() == commanderId)
 					continue;
 				AppearancePtr objAppearance = obj->getAppearance();
-				//VR: see Camera::seesForGame
-				if (objAppearance && objAppearance->canBeSeen() && (!gos_IsVR() || eye->seesForGame(obj->getPosition()))) 
+				if (objAppearance && objAppearance->canBeSeen() && selectable(obj->getPosition())) 
 				{
 					if (obj->getWindowsVisible() == (turn - VISIBLE_THRESHOLD)) 
 					{
@@ -2539,9 +2544,7 @@ bool GameObjectManager::moverInRect(long index, glm::vec3 &dStart, glm::vec3 &dE
 	if (checkMover && checkMover->getExists() && (checkMover->getTeam() == Team::home))
 	{
 		AppearancePtr objAppearance = checkMover->getAppearance();
-		//VR: screen positions are kept for movers the eyes may see too, so only
-		//those the game camera sees can be drag-selected (Camera::seesForGame)
-		if (objAppearance /*&& objAppearance->canBeSeen() */ && (!gos_IsVR() || eye->seesForGame(checkMover->getPosition()))) 
+		if (objAppearance /*&& objAppearance->canBeSeen() */ && selectable(checkMover->getPosition())) 
 		{
 //			if (checkMover->getWindowsVisible() > (turn - VISIBLE_THRESHOLD)) 
 			{

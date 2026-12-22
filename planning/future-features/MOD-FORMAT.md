@@ -128,12 +128,16 @@ goes to the game folder.
 
 Terrain transitions (`.txm`, and the `.lst` that names a mission's) are painted
 from many files, so they go in `mods/<top layer>/cache/terrain-<number>/`. The
-number stands for the mods' tiles, masks, overlays, `textures.fit` and
-`textures.fst` and the texture size (`mclib/terrain_cache.h`): another
-dependency or an edited tile gives another folder, and switching back finds the
-old one. `mods/<id>/cache/` may be deleted at any time. A `.lst` in
+number stands for the tiles, masks, overlays, `textures.fit` and
+`textures.fst` of the mods and the game folder, and the texture size
+(`mclib/terrain_cache.h`): another dependency or an edited tile gives another
+folder, and switching back finds the old one. A file counts as edited when its
+size, its date or the disk's own record of its last change differs
+(`gos_FileStamp`), so copying a mod again paints its transitions once more.
+`mods/<id>/cache/` may be deleted at any time. A `.lst` in
 `data/textures/`, the game's or a mod's own, is used as long as no mod above it
-has any of those files. Builds before 2026-12-22 saved theirs there, in the
+has any of those files, even if a tile has changed since it was painted: delete it
+then. Builds before 2026-12-22 saved theirs there, in the
 active mod's `data/textures/`; those now count as the mod's own, so delete them
 from a mod that did not ship with any.
 (The remaster only logs such writes.) Other writes go to the game folder as

@@ -907,7 +907,7 @@ unsigned long Camera::inverseProject (Stuff::Vector2DOf<long> &screenPos, glm::v
 		//VR: the point stays the last one found. Below would project the whole
 		//map every game step while the pointer rests off the terrain window, and
 		//could settle on a point behind the camera, mirrored onto the screen
-		if (gos_IsVR())
+		if (view.trackedView)
 			return 0;
 
 		// not in any tile, must be off map.  We're going to return the coord of the
@@ -1520,6 +1520,8 @@ void Camera::updateLetterboxAndFade (void)
 //---------------------------------------------------------------------------
 long Camera::update (void)
 {
+	view = gos_GetPresentation();
+
 	//---------------------------------------------------------
 	// This is the guts.  This routine will be used to
 	// move the camera, cut to different shots, etc.
@@ -1705,7 +1707,7 @@ void Camera::renderWorld (void)
 	// means no fog to the shaders, and some missions' fog is black, so give it
 	// alpha while the world draws.
 	const DWORD gameFogColor = fogColor;
-	if (gos_IsVR())
+	if (view.wholeWindow)
 		fogColor |= 0xff000000;
 
 	if ((separation <= 0.0f) && (vrEyes == 0))
@@ -1770,7 +1772,7 @@ void Camera::renderWorld (void)
 	// VR: the eyes were drawn into the headset's images. The window gets no
 	// world, only the interface drawn after this, which the headset shows as
 	// a see-through HUD (gos_xr). Meshes take the GPU path and the terrain
-	// draws its whole window while VR is on (gos_IsVR in tgl.cpp, terrain.cpp).
+	// draws its whole window (drawnView, in tgl.cpp and terrain.cpp).
 }
 
 //---------------------------------------------------------------------------
@@ -1815,7 +1817,7 @@ bool Camera::drawsAll (const glm::vec3& at)
 	static const bool forced = mc2::gate::get<"MC2_DRAW_ALL">();
 	//the cinematic camera sits low and close with its own lens: the bounds
 	//made for the play view drop what fills its frame
-	return forced || gos_IsVR() || (isCinematic() && isInFront(at));
+	return forced || view.wholeWindow || (isCinematic() && isInFront(at));
 }
 
 //---------------------------------------------------------------------------
@@ -2001,7 +2003,7 @@ void Camera::inverseProjectZ (Stuff::Vector4D &screen, glm::vec3 &point)
 	//VR: the depth guessed below assumes a camera pitched down at a narrow view:
 	//at the headset's, or with the head level, the corners of the screen land
 	//anywhere. Its one user is the minimap's wedge: meet the ground instead.
-	if (gos_IsVR())
+	if (view.trackedView)
 	{
 		const float tanX = tan(camera_fov * 0.5f * DEGREES_TO_RADS);
 		const float tanY = tanX * screenResolution.y / screenResolution.x;
@@ -2305,11 +2307,6 @@ vr_eye::Basis Camera::vrBaseFor (const glm::mat4 &origin)
 }
 
 //------------------------------------------------------------
-//VR on the tabletop: the radius, in the game's screen pixels, of the circle
-//about the screen's centre that the interface leaves clear (0: not known);
-//the mission measures it (vr_eye::clearRadius)
-float vrTableClearRadius = 0.0f;
-
 //VR on the tabletop: the haze distance it raised, and the haze and far clip
 //from before, put back when the tabletop is turned off (the graphics
 //options) unless something set them since (-1: not raised)
@@ -2350,19 +2347,10 @@ void Camera::setCameraOrigin (void)
 		//camera's screen (vrPickWorld) and every unit on it is in view
 		if (vrTable && gos_GetVRTabletop())
 		{
-			const float heightOverWidth = (Environment.screenWidth > 0) ?
-				(float)Environment.screenHeight / (float)Environment.screenWidth : 0.0f;
 			const float radius = 0.5f * (float)Terrain::visibleVerticesPerSide * Terrain::worldUnitsPerVertex;
 			//...kept off the interface on this camera's screen too: a point on the
-			//table there would click the panel (vrTableClearRadius, measured by
-			//the mission), though no higher than two and a half times
-			float shape = heightOverWidth;
-			if (vrTableClearRadius > 0.0f && Environment.screenWidth > 0)
-			{
-				const float clear = 2.0f * vrTableClearRadius / (float)Environment.screenWidth;
-				if (clear < shape)
-					shape = (clear > 0.4f * shape) ? clear : 0.4f * shape;
-			}
+			//table there would click the panel
+			const float shape = vr_eye::tableShape(vrTableClear, Environment.screenWidth, Environment.screenHeight);
 			const float altitude = vr_eye::tableCameraAltitude(radius, camera_fov, shape);
 			if (altitude > localAltitude)
 				localAltitude = altitude;

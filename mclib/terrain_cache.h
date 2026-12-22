@@ -4,8 +4,8 @@
 // mission's) are cached when mods run. They are painted from many files: the
 // tiles, their masks, the overlays and textures.fit, any of which a mod may
 // replace. So a run with mods keeps the ones it makes in a folder named after
-// the mods' versions of those files: other mods, or other files in the same
-// mod, get another folder.
+// all the versions of those files, the mods' and the game folder's: other mods,
+// or a file changed in any of them, get another folder.
 
 #ifndef TERRAIN_CACHE_H
 #define TERRAIN_CACHE_H

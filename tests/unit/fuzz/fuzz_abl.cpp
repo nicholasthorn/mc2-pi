@@ -24,6 +24,7 @@ namespace
 {
 
 std::vector<char> g_script;
+bool g_fromDisk = false;	// ablTestCompileFile
 std::set<void*> g_blocks;
 // the script files ABL has open (File has no virtual destructor, so not new/delete)
 std::list<File> g_files;
@@ -61,11 +62,11 @@ long fileCreate(void**, const char*)
 long fileOpen(void** file, const char* name)
 {
 	// the game STOPs on a script it cannot open (ablFileOpenCB)
-	if (strcmp(name, "fuzz.abl") != 0)
+	if (!g_fromDisk && strcmp(name, "fuzz.abl") != 0)
 		fuzzReject();
 	g_files.emplace_back();
 	File& f = g_files.back();
-	if (f.open(g_script.data(), (int)g_script.size()) != NO_ERR)
+	if ((g_fromDisk ? f.open(name) : f.open(g_script.data(), (int)g_script.size())) != NO_ERR)
 	{
 		g_files.pop_back();
 		fuzzReject();
@@ -235,16 +236,15 @@ int fuzzAblScript(const uint8_t* data, size_t size)
 	return 0;
 }
 
-long ablTestCompile(const char* source)
+static long compileAndKeep(const char* path)
 {
-	g_script.assign(source, source + strlen(source));
 	long handle = -1;
-	if (!fuzzGuarded([&handle] {
+	if (!fuzzGuarded([&handle, path] {
 			initAbl();
 			long numErrors = 0;
 			long numLines = 0;
 			long numFiles = 0;
-			handle = ABLi_preProcess("fuzz.abl", &numErrors, &numLines, &numFiles, false);
+			handle = ABLi_preProcess(path, &numErrors, &numLines, &numFiles, false);
 		}))
 	{
 		freeEverything();
@@ -252,6 +252,20 @@ long ablTestCompile(const char* source)
 	}
 	if (handle < 0)
 		ablTestClose();
+	return handle;
+}
+
+long ablTestCompile(const char* source)
+{
+	g_script.assign(source, source + strlen(source));
+	return compileAndKeep("fuzz.abl");
+}
+
+long ablTestCompileFile(const char* path)
+{
+	g_fromDisk = true;
+	const long handle = compileAndKeep(path);
+	g_fromDisk = false;
 	return handle;
 }
 

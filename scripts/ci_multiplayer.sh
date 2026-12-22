@@ -26,14 +26,14 @@
 base="$1"
 head="$2"
 
-MULTIPLAYER='^(code/(multplyr|dmultplyr|net[a-z]*|mp[a-z]*)\.(cpp|h)'
+MULTIPLAYER='^(code/(logistics_files|mission_script_files|multplyr|dmultplyr|net[a-z]*|mp[a-z]*)\.(cpp|h)'
 MULTIPLAYER+='|code/(benchdirector|benchscenario)\.(cpp|h)'
 MULTIPLAYER+='|code/(tacordr|turret)\.(cpp|h)'
 MULTIPLAYER+='|code/(gate\.h|gvehicl(_[a-z]+)?\.cpp|mech\.cpp|mover(_[a-z]+)?\.cpp|gameobj\.cpp|bldng\.cpp|mechcmd2\.cpp)'
 MULTIPLAYER+='|GameOS/gameos/gos_net[a-z_]*\.(cpp|h)'
 MULTIPLAYER+='|cmake/mc2_gns[a-z_]*\.cmake'
 MULTIPLAYER+='|bench/net[a-z0-9_]*\.fit'
-MULTIPLAYER+='|scripts/(net_smoke\.sh|ci_multiplayer\.sh)'
+MULTIPLAYER+='|scripts/(net_smoke\.sh|net_content_smoke\.sh|ci_multiplayer\.sh)'
 MULTIPLAYER+='|\.github/workflows/smoke\.yml)$'
 
 answer() { echo "multiplayer=$1"; exit 0; }

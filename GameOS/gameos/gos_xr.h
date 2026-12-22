@@ -69,7 +69,7 @@ bool hudResting();
 bool exitRequested();
 // Seconds between headset frames (the runtime's predicted display period).
 double displayPeriod();
-// An OpenXR session exists (gos_IsVR).
+// An OpenXR session exists (gos_GetPresentation).
 bool active();
 // The tabletop (MC2_XR_TABLE=1, planning/future-features/AR-TABLETOP.md):
 // eyeViews and pointerRay are in the table's frame (utils/table_anchor.h),

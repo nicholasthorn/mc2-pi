@@ -135,6 +135,7 @@
 #include "utils/vr_eye.h"
 #include<utils/str_bounded.h>
 #include"mc2xunits.h"
+#include"mission_script_files.h"
 #include "Gates/gate.h"
 #include "sim_tick_loop.h"
 #include "gamesystem.h"
@@ -845,7 +846,7 @@ bool Mission::updatePass (bool runFrame, bool runSim)
 			ObjectManager->update(true, true, true);
 		// VR: terrain objects outside the game camera's view, drawn for the
 		// head-tracked eyes: appearance only, the game update is as above
-		if (gos_IsVR())
+		if (drawnView().wholeWindow)
 			ObjectManager->updateDrawnAppearances();
 		gos_BenchStageStop(benchObjects);
 
@@ -1266,8 +1267,7 @@ bool vrWorldPickPoint (glm::vec3 &point)
 //interface leaves clear, which the game camera keeps the table inside
 //(Camera::setCameraOrigin), so no point on the table shows under the panel,
 //where picking it would click the panel; measured once a second, as buttons
-//come and go
-extern float vrTableClearRadius;
+//come and go, and at once for a new mission's camera or another resolution
 
 static bool vrPanelAt (int x, int y, void *missionGui)
 {
@@ -1277,13 +1277,16 @@ static bool vrPanelAt (int x, int y, void *missionGui)
 static void vrMeasureTableClear (MissionInterfaceManager *missionGui)
 {
 	static long framesToMeasure = 0;
-	if (!gos_GetVRTabletop() || !missionGui || --framesToMeasure > 0)
+	if (!gos_GetVRTabletop() || !missionGui || !eye)
+		return;
+	const int width = Environment.screenWidth, height = Environment.screenHeight;
+	if (--framesToMeasure > 0 && eye->vrTableClear.measuredOn(width,height))
 		return;
 	framesToMeasure = 60;
-	const float radius = vr_eye::clearRadius(Environment.screenWidth,Environment.screenHeight,vrPanelAt,missionGui);
-	if (radius != vrTableClearRadius && gos_VRPickLog())
+	const float radius = vr_eye::clearRadius(width,height,vrPanelAt,missionGui);
+	if (radius != eye->vrTableClear.radius && gos_VRPickLog())
 		printf("[VR] the interface leaves %.0f pixels clear about the screen's centre\n",radius);
-	vrTableClearRadius = radius;
+	eye->vrTableClear = {radius, width, height};
 }
 
 static void vrPickWorld (MissionInterfaceManager *missionGui)
@@ -2870,15 +2873,14 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, glm
 	result = missionFile->readIdString("ScenarioScript",missionScriptName,79);
 	gosASSERT(result == NO_ERR);
 
-	FullPathFileName brainFileName;
-	brainFileName.init(missionPath, missionScriptName, ".abl");
+	const std::string brainFileName = mc2::missionScriptPath(missionScriptName);
 	
-	missionScriptHandle = ABLi_preProcess(brainFileName, &numErrors, &numLinesProcessed);
+	missionScriptHandle = ABLi_preProcess(brainFileName.c_str(), &numErrors, &numLinesProcessed);
 	gosASSERT(missionScriptHandle >= 0);
 	// -1: the script is missing or not ABL. The mission brain is left
 	// uninitialised, so say so here rather than fail later in its first run.
 	if (missionScriptHandle < 0)
-		STOP(("Mission::init: cannot load mission script %s", (const char*)brainFileName));
+		STOP(("Mission::init: cannot load mission script %s", brainFileName.c_str()));
 	
 	missionBrain = new ABLModule;
 	gosASSERT(missionBrain != NULL);
