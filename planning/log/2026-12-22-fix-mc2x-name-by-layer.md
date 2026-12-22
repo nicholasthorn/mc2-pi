@@ -10,5 +10,10 @@ still comes first within one mod and in runs without mods. One test,
 `mc2xNameIsHigher`, serves the data files (`stockOrMC2XFileName`) and the
 layouts (`FitIniFile::open`). `test_mc2xlayers.cpp` failed before the change.
 
+The AI rule "Magic Enhanced" asks which corebrain the mission will load before it
+offers Magic's brains. It now asks by the same rule: with a layer's
+`mc2xcore.abx` above the stock library, it ran Magic's warriors on that library
+(reproduced with stand-in files, `MC2_MOD_DEPS` and no active mod).
+
 Real mods: Omnitech has no MC2X names. The MC2X mod folder has four of them
 loose, and its archives replace the stock ones whole, so it already read its own.
