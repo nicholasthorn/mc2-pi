@@ -9,8 +9,8 @@ changed how a game is saved.
 - `GameOS/include/gos_presentation.h` (new, no GL) takes what the session is,
   a headset, a phone's tabletop or forced paths, and answers one question per
   function: `drawsVRPaths` (what `gos_IsVR` returns, as before) and
-  `suggestsNames`.
-- The dialogs ask the new `gos_SuggestsNames()`. The headset and the phone's
+  `typingIsSlow`.
+- The dialogs decide on a name, asking the new `gos_TypingIsSlow()`. The headset and the phone's
   tabletop behave as they did; a desktop with `MC2_VR_PATHS=1` now gets the
   ordinary dialog (the first save in the list picked, or an empty field).
 

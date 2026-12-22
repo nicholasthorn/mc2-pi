@@ -533,8 +533,9 @@ Omnitech's menus run at 1280x1024, so try this with PR 96's frame size change in
       the headset off and on, which the log did not bear out.
 - [ ] **Mech lab drags on the Quest:** drag 1x1 and 2x2 components out of the
       diagram and from the list; drag with the other hand's trigger brushed.
-- [ ] **Saving with no keyboard:** a new save and a new variant start with an
-      unused name, OK works, and the save loads.
+- [ ] **Saving with no keyboard** (Quest, and a phone's tabletop): a new save and
+      a new variant, from Save and from leaving the mech lab, start with an unused
+      name, OK works, and the save loads.
 - [ ] **Flat mech lab:** drag a component by mouse from its edge, and flick it
       within the diagram; it should still pick up what was pressed. A flick that
       leaves the diagram before the drag counts picks up nothing, and a component
@@ -1242,12 +1243,6 @@ mc2_01 about 3x (Low) and 4x (High) the stock detail texture's frame time.
       line (the GPU mesh path, which smoke runs never draw with).
 - [ ] Quest 2, a building destroyed in view: its wreck may flash for one
       tick (a known gap, in the PR); note whether it can be seen.
-
-## Presentation decisions (`ARCHITECTURE-REFACTORING.md`, phase 2)
-
-- [ ] Quest 2 and a phone's tabletop, suggested names: Save from the main menu,
-      and save a variant in the mech lab, both ways to it. Each starts with an unused
-      name ("Save 1", "Variant 1") and OK works without typing.
 
 ## Done
 

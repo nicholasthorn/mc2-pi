@@ -18,10 +18,10 @@ constexpr bool drawsVRPaths(const Session& s)
     return s.headset || s.phoneTable || s.forcedPaths;
 }
 
-// A new save or variant starts with an unused name, so that OK works without
-// typing. How the world is drawn has no say in it: with MC2_VR_PATHS=1 the
-// player still sits at a keyboard.
-constexpr bool suggestsNames(const Session& s)
+// Typing takes pointing at a drawn keyboard, so the game should not ask for it
+// where it can help it. Not with MC2_VR_PATHS=1, whose player still sits at a
+// keyboard, nor in a phone's flat game, which has the phone's own.
+constexpr bool typingIsSlow(const Session& s)
 {
     return s.headset || s.phoneTable;
 }

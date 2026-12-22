@@ -26,16 +26,16 @@ TEST_CASE("the VR render paths: a headset, a phone's tabletop, or forced") {
     CHECK(mc2::presentation::drawsVRPaths(kForcedPaths));
 }
 
-TEST_CASE("names are suggested on the headset and the phone's tabletop") {
-    CHECK_FALSE(mc2::presentation::suggestsNames(kFlat));
-    CHECK(mc2::presentation::suggestsNames(kHeadset));
-    CHECK(mc2::presentation::suggestsNames(kPhoneTable));
+TEST_CASE("typing is slow on the headset and the phone's tabletop") {
+    CHECK_FALSE(mc2::presentation::typingIsSlow(kFlat));
+    CHECK(mc2::presentation::typingIsSlow(kHeadset));
+    CHECK(mc2::presentation::typingIsSlow(kPhoneTable));
 }
 
 TEST_CASE("forcing the VR render paths leaves text entry alone") {
-    CHECK_FALSE(mc2::presentation::suggestsNames(kForcedPaths));
-    // nor does it take the names from a headset that also has it set
-    CHECK(mc2::presentation::suggestsNames({true, false, true}));
+    CHECK_FALSE(mc2::presentation::typingIsSlow(kForcedPaths));
+    // nor does it change a headset that also has it set
+    CHECK(mc2::presentation::typingIsSlow({true, false, true}));
 }
 
 }

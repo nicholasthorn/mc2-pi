@@ -24,9 +24,9 @@ LogisticsDialog.cpp			: Implementation of the LogisticsDialog component.
 #include<string>
 #include"gos_mods.h"
 
-// In a headset typing is slow (gos_SuggestsNames), so a save or a variant starts with a name nobody
-// has used, and OK works straight away. A name in the list can still be picked
-// to replace it. Not by the list alone: it can leave out a save of another
+// Where typing is slow, a save or a variant starts with a name nobody has
+// used, and OK works straight away. A name in the list can still be picked to
+// replace it. Not by the list alone: it can leave out a save of another
 // version or a variant the player would then silently replace.
 static void setUnusedName( aEdit& edit, aListBox& list, const char* base, bool variantName )
 {
@@ -505,7 +505,7 @@ void LogisticsSaveDialog::begin()
 	statics[MAP_STATIC].setTexture( ( unsigned long)0 );
 
 	aListItem* pItem = gameListBox.GetItem( 0 );
-	if ( gos_SuggestsNames() )
+	if ( gos_TypingIsSlow() )
 	{
 		setUnusedName( edits[0], gameListBox, "Save", false );
 		selectedName = "";
@@ -1240,7 +1240,7 @@ void LogisticsVariantDialog::begin()
 
 
 	initVariantList();
-	if ( gos_SuggestsNames() )
+	if ( gos_TypingIsSlow() )
 		setUnusedName( edits[0], gameListBox, "Variant", true );
 	status = RUNNING;
 	bPromptOverwrite = 0;
@@ -1622,7 +1622,7 @@ void LogisticsAcceptVariantDialog::begin()
 
 	edits[0].allowIME( false );
 	edits[0].setFocus(true);
-	if ( gos_SuggestsNames() )
+	if ( gos_TypingIsSlow() )
 		setUnusedName( edits[0], gameListBox, "Variant", true );
 
 

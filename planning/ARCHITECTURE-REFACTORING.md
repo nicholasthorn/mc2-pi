@@ -211,13 +211,13 @@ through their own overlay ([OPTIONS-AND-PICKER.md](future-features/OPTIONS-AND-P
 
 [gos_IsVR](../GameOS/gameos/gameos_graphics.cpp) combines active OpenXR,
 active ARCore and forced desktop render paths. Its callers also make
-decisions about scrolling, selection and save names.
+decisions about scrolling and selection.
 
 - [x] **First change**. Extract the generated-name decision from
   [logistics dialogs](../code/logisticsdialog.cpp). Test that forcing
   desktop rendering paths leaves ordinary desktop text entry intact.
-  `presentation::suggestsNames` ([gos_presentation.h](../GameOS/include/gos_presentation.h)),
-  asked through `gos_SuggestsNames()`.
+  The dialogs ask `gos_TypingIsSlow()`, decided in
+  [gos_presentation.h](../GameOS/include/gos_presentation.h).
 - [ ] Group remaining callers by what they need. Distinguish tracked views,
   tabletop projection, pointer source, UI policy, culling and render cadence.
   Derive the values from the active session and refresh on mode changes.

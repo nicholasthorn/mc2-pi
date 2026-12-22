@@ -3525,9 +3525,9 @@ bool __stdcall gos_IsVR()
     return mc2::presentation::drawsVRPaths(presentationSession());
 }
 
-bool __stdcall gos_SuggestsNames()
+bool __stdcall gos_TypingIsSlow()
 {
-    return mc2::presentation::suggestsNames(presentationSession());
+    return mc2::presentation::typingIsSlow(presentationSession());
 }
 
 // Phones and tablets (MOBILE.md, aspect ratio): the window is the whole
