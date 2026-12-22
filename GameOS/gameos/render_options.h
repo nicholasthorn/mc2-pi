@@ -127,4 +127,12 @@ Tint particleTint(const Options& o, Tint light, bool additive);
 // GPU allows (maxAniso <= 1: none).
 float anisotropyFor(int level, float maxAniso);
 
+// Whether this driver ignores the anisotropy limit it is given: llvmpipe,
+// Mesa's software renderer, before Mesa 24.3 (Ubuntu 22.04 has 23.2). Its
+// filter loops over every texel a pixel's footprint covers, and takes the
+// footprint from the neighbouring pixels' coordinates, so a jump in them (the
+// ground detail's hex tiles) keeps one frame busy for good. The arguments
+// are GL_RENDERER and GL_VERSION.
+bool anisotropyUnlimited(std::string_view renderer, std::string_view version);
+
 }  // namespace mc2::render_options
