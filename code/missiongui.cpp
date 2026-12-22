@@ -2918,7 +2918,7 @@ int MissionInterfaceManager::centerCamera()
 // here rather than in scrollLeft and the others (commands match modifiers exactly)
 int MissionInterfaceManager::rotateLightLeft()
 {
-	if (gos_GetPresentation().stickPans)
+	if (gos_GetControls().stickPans)
 		return scrollLeft();
 	#ifndef FINAL
 	eye->rotateLightLeft(rotationInc);
@@ -2927,7 +2927,7 @@ int MissionInterfaceManager::rotateLightLeft()
 }
 int MissionInterfaceManager::rotateLightRight()
 {
-	if (gos_GetPresentation().stickPans)
+	if (gos_GetControls().stickPans)
 		return scrollRight();
 	#ifndef FINAL
 	eye->rotateLightRight(rotationInc);
@@ -2936,7 +2936,7 @@ int MissionInterfaceManager::rotateLightRight()
 }
 int MissionInterfaceManager::rotateLightUp()
 {
-	if (gos_GetPresentation().stickPans)
+	if (gos_GetControls().stickPans)
 		return scrollUp();
 	#ifndef FINAL
 	eye->rotateLightUp(rotationInc);
@@ -2945,7 +2945,7 @@ int MissionInterfaceManager::rotateLightUp()
 }
 int MissionInterfaceManager::rotateLightDown()
 {
-	if (gos_GetPresentation().stickPans)
+	if (gos_GetControls().stickPans)
 		return scrollDown();
 	#ifndef FINAL
 	eye->rotateLightDown(rotationInc);

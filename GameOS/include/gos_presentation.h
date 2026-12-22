@@ -13,7 +13,8 @@ struct Session {
     bool tabletop = false;      // the battle is on a table now, headset or phone
 };
 
-// Ask for the one that drives the decision at hand, not for the device.
+// How the battle is drawn. Ask for the value that drives the decision at hand,
+// not for the device.
 struct View {
     // Meshes go to the GPU and are transformed as they are drawn, so that each
     // eye sees them from its own pose.
@@ -34,6 +35,10 @@ struct View {
     // The game camera's screen is not what the player sees, so what is drawn
     // on it to mark the world (the drag box) lies on the ground instead.
     bool groundOverlays = false;
+};
+
+// What the player's hands are on, whatever the picture looks like.
+struct Controls {
     // The stick pans while a controller button holds Ctrl.
     bool stickPans = false;
     // Typing takes pointing at a drawn keyboard, so the game should not ask
@@ -44,8 +49,7 @@ struct View {
 
 constexpr View viewFor(const Session& s)
 {
-    const bool tracked = s.headset || s.phoneTable;
-    const bool vrPaths = tracked || s.forcedPaths;
+    const bool vrPaths = s.headset || s.phoneTable || s.forcedPaths;
     View view;
     view.gpuMeshes = vrPaths;
     view.interfaceMipmaps = vrPaths;
@@ -54,10 +58,17 @@ constexpr View viewFor(const Session& s)
     // forced too: how a desktop tests them, with MC2_XR_POSE for the head
     view.trackedView = vrPaths;
     view.groundOverlays = vrPaths;
-    view.stickPans = vrPaths;
-    // not forced: that player still sits at a keyboard
-    view.typingIsSlow = tracked;
     return view;
+}
+
+constexpr Controls controlsFor(const Session& s)
+{
+    Controls controls;
+    // forced too, for now: a decision for the user (ARCHITECTURE-REFACTORING.md)
+    controls.stickPans = s.headset || s.phoneTable || s.forcedPaths;
+    // not forced: that player still sits at a keyboard
+    controls.typingIsSlow = s.headset || s.phoneTable;
+    return controls;
 }
 
 }  // namespace mc2::presentation
@@ -65,5 +76,6 @@ constexpr View viewFor(const Session& s)
 // Worked out from the session each time it is asked, so it is never behind a
 // change of mode (the tabletop, a cut, a headset session that ends).
 mc2::presentation::View gos_GetPresentation();
+mc2::presentation::Controls gos_GetControls();
 
 #endif

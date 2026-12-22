@@ -3510,14 +3510,24 @@ int __stdcall gos_GetVREyeViews(gosVREyeView views[2])
     return eyes ? eyes : gos_ar::eyeViews(views);
 }
 
-mc2::presentation::View gos_GetPresentation()
+static mc2::presentation::Session presentationSession()
 {
     // MC2_VR_PATHS=1: a flat game takes the VR render paths too (GPU meshes,
     // distance-only culling, the whole terrain window), to compare them with
     // the flat paths on a desktop; not for playing
     static const bool forced = mc2::gate::get<"MC2_VR_PATHS">();
-    return mc2::presentation::viewFor({.headset = gos_xr::active(), .phoneTable = gos_ar::active(),
-        .forcedPaths = forced, .tabletop = gos_GetVRTabletop()});
+    return {.headset = gos_xr::active(), .phoneTable = gos_ar::active(),
+        .forcedPaths = forced, .tabletop = gos_GetVRTabletop()};
+}
+
+mc2::presentation::View gos_GetPresentation()
+{
+    return mc2::presentation::viewFor(presentationSession());
+}
+
+mc2::presentation::Controls gos_GetControls()
+{
+    return mc2::presentation::controlsFor(presentationSession());
 }
 
 // Phones and tablets (MOBILE.md, aspect ratio): the window is the whole

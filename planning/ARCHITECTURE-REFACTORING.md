@@ -221,7 +221,8 @@ decisions about scrolling and selection.
   tabletop projection, pointer source, UI policy, culling and render cadence.
   Derive the values from the active session and refresh on mode changes.
   `gos_GetPresentation()` ([gos_presentation.h](../GameOS/include/gos_presentation.h))
-  works them out from the session each time, so nothing can be out of date;
+  works them out from the session each time, so nothing can be out of date.
+  What the controls do is apart from the picture, in `gos_GetControls()`;
   `gos_IsVR` is gone.
 - [ ] Pass a consistent view description through camera, terrain, object
   drawing and texture submission. Preserve the distinction between what a
@@ -243,8 +244,8 @@ Every use at `2f5569fd2`, by what it needs and the value it asks for now. "Force
 | `wholeWindow`, selection: more is drawn than the game camera sees, so a pick also asks `Camera::seesForGame` | the four searches in `objmgr.cpp` | Yes, it goes with the culling |
 | `trackedView`: the player looks from their own eyes | field of view and head (`gos_GetVRFieldOfView`, `gos_GetVRHead`); the sky's centre and no letterbox (`gamecam.cpp`); `isVR` for mission scripts (`ablmc2_roster.cpp`); the ground under a screen point and no search off the window (`camera.cpp`) | Yes today: it is how these are tested on a desktop |
 | `groundOverlays`: the drag box lies on the ground | `render`, `updateVRDragOutline`, `drawVRDragBox` (`missiongui.cpp`) | Yes today |
-| `stickPans`: Ctrl with the stick pans | the four `rotateLight` commands (`missiongui.cpp`) | Yes today, though a keyboard's Ctrl + arrow should turn the light: a decision for the user |
-| `typingIsSlow`: a save starts with a name | the save, variant and accept-variant dialogs (`logisticsdialog.cpp`) | No |
+| `Controls::stickPans`: Ctrl with the stick pans | the four `rotateLight` commands (`missiongui.cpp`) | Yes today, though a keyboard's Ctrl + arrow should turn the light: a decision for the user |
+| `Controls::typingIsSlow`: a save starts with a name | the save, variant and accept-variant dialogs (`logisticsdialog.cpp`) | No |
 
 These ask something narrower already and need no change: tabletop projection
 (`gos_GetVRTabletop`), pointer source (`gos_VRPointerActive`,
