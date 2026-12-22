@@ -135,6 +135,8 @@ public:
 	bool hostLost() const { return hostLost_; }
 	bool gameOver() const { return gameOver_; }
 	uint8_t winningTeam() const { return winningTeam_; }
+	// client: the host went with the game undecided
+	bool hostLostInPlay() const { return hostLost_ && !gameOver_; }
 
 	bool nextBatch(Received& out);
 
