@@ -130,7 +130,6 @@ struct DDSURFACEDESC2 {
 
 //----------------------------------------------------------------------------------------------------
 // Globals
-#define DEFAULT_SKY			1
 extern float loadProgress;
 
 void MouseTimerInit();
@@ -664,6 +663,8 @@ bool Mission::load (const char *loadFileName)
 	long result = NO_ERR;
 	DWORD currentPacket = 2;		//the version and the campaign's name are read
 
+	const std::string missionBefore = missionFileName;
+
 	//Used to call this before the version check.  Wow.
 	destroy();
 
@@ -686,10 +687,7 @@ bool Mission::load (const char *loadFileName)
 	//-------------------------------------------
 	//Relationships saved with TEAMs!
 				
-	//-------------------------------------------
-	// Always reset turn at scenario start
-	turn = 0;
-	terminationCounterStarted = 0;
+	resetPerMission();
 
 	//-----------------------
 	// Init the ABL system...
@@ -741,6 +739,10 @@ bool Mission::load (const char *loadFileName)
 	result = missionFile.readIdString( "MissionName"					, missionFileName,79);
 	if (result != NO_ERR)
 		STOP(("Mission Name missing from IN-Mission Save"));
+
+	//the one quick save may be of another mission of the campaign
+	if (S_stricmp(missionBefore.c_str(), missionFileName) != 0)
+		resetScriptSettings();
 
 	result = missionFile.readIdFloat( "TimeLimit"						, m_timeLimit );
 	if (result != NO_ERR)
@@ -800,23 +802,7 @@ bool Mission::load (const char *loadFileName)
 	if (result != NO_ERR)
 		STOP(("DropZoneZ missing from IN-Mission Save"));
 
-	//-----------------------------------
-	// Find the SKY Number and save it.
-	// If no number, i.e. an old mission file,
-	// simply make it 1 until its written out
-	// in the magical editor (tm)
-	result = missionFile.seekBlock("TheSky");
-	if (result != NO_ERR)
-		theSkyNumber = DEFAULT_SKY;
-	else
-	{
-		result = missionFile.readIdLong("SkyNumber",theSkyNumber);
-		if (result != NO_ERR)
-			theSkyNumber = DEFAULT_SKY;
-			
-		if ((theSkyNumber < 1) || (theSkyNumber > 20))
-			theSkyNumber = DEFAULT_SKY;
-	}
+	readSky(missionFile);
 		
 	result = missionFile.seekBlock( "Script" );
 	if (result != NO_ERR)

@@ -527,13 +527,17 @@ bool Mission::updatePass (bool runFrame, bool runSim)
 	if (runFrame)
 	{
 		framePart();
+		if (!terrainBaked)
+		{
+			// everything is on the map now: bake its ground term (render only)
+			groundbake::bake(missionFileName);
+			valleyfog::bake(missionFileName);
+			terrainBaked = true;
+		}
 		// Tell GameOS gameplay has begun: "-autoexit" counts frames from here
 		// and scripts/smoke.sh checks for the marker it prints.
 		if (!gameplayMarked)
 		{
-			// everything is on the map now: bake its ground term (render only)
-			groundbake::bake(missionFileName);
-			valleyfog::bake();
 			gos_MarkGameplayStarted(missionFileName);
 			gameplayMarked = true;
 			// For the map catalogue (scripts/map_catalogue.py): every building
@@ -2382,13 +2386,47 @@ bool IsGateOpen (int objectWID) {
 }
 
 //----------------------------------------------------------------------------
-void Mission::init (const char *missionName, long loadType, long dropZoneID, glm::vec3* dropZoneList, char commandersToLoad[8][3], long numMoversPerCommander)
+// Find the SKY Number and save it.
+// If no number, i.e. an old mission file,
+// simply make it 1 until its written out
+// in the magical editor (tm)
+void Mission::readSky (FitIniFile &file)
+{
+	if ((file.seekBlock("TheSky") != NO_ERR) || (file.readIdLong("SkyNumber",theSkyNumber) != NO_ERR) ||
+		(theSkyNumber < 1) || (theSkyNumber > 21))
+		theSkyNumber = DEFAULT_SKY;
+}
+
+//----------------------------------------------------------------------------
+// What the last mission leaves behind that neither a new mission nor a
+// restored one (Mission::load) may see.
+void Mission::resetPerMission (void)
+{
+	turn = 0;
+	terminationResult = mis_PLAYING;
+	terminationCounterStarted = 0;
+	ablClearQueuedBrains();
+	mc2xunits::reset();
+}
+
+//----------------------------------------------------------------------------
+// What a mission's script (or a cheat) switched on and a save does not hold.
+// A restore over the same mission keeps it, one over another mission does not.
+void Mission::resetScriptSettings (void)
 {
 	neverEndingStory = false;
 	invulnerableON = false;
+	if (LogisticsData::instance) {
+		LogisticsData::instance->salvageCraftOverride = -1;
+		LogisticsData::instance->repairTruckOverride = -1;
+		LogisticsData::instance->artilleryPieceOverride = -1;
+		LogisticsData::instance->deployerOverride = -1;
+	}
+}
 
-	terminationResult = mis_PLAYING; 
-
+//----------------------------------------------------------------------------
+void Mission::init (const char *missionName, long loadType, long dropZoneID, glm::vec3* dropZoneList, char commandersToLoad[8][3], long numMoversPerCommander)
+{
 	// the immutable game-rules snapshot the simulation reads for this mission
 	// (code/game_rules.h)
 	LogisticsData::publishRules();
@@ -2432,21 +2470,10 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, glm
 			}
 	}
 				
-	//-------------------------------------------
-	// Always reset turn at scenario start
-	turn = 0;
-	terminationCounterStarted = 0;
+	resetPerMission();
+	resetScriptSettings();
 	// one Mission object is reused for every mission (destroy() then init())
 	gameplayMarked = false;
-	// Omnitech ABL state is per mission
-	ablClearQueuedBrains();
-	if (LogisticsData::instance) {
-		LogisticsData::instance->salvageCraftOverride = -1;
-		LogisticsData::instance->repairTruckOverride = -1;
-		LogisticsData::instance->artilleryPieceOverride = -1;
-		LogisticsData::instance->deployerOverride = -1;
-	}
-	mc2xunits::reset();
 
 	#ifdef LAB_ONLY
 	x=GetCycles();
@@ -2529,27 +2556,8 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, glm
 	MCTimeMiscToTeamLoad=x-x1;
 #endif
 
-	//-----------------------------------
-	// Find the SKY Number and save it.
-	// If no number, i.e. an old mission file,
-	// simply make it 1 until its written out
-	// in the magical editor (tm)
-	result = missionFile->seekBlock("TheSky");
-	if (result != NO_ERR)
-		theSkyNumber = DEFAULT_SKY;
-	else
-	{
-		result = missionFile->readIdLong("SkyNumber",theSkyNumber);
-		if (result != NO_ERR)
-			theSkyNumber = DEFAULT_SKY;
-			
-		if ((theSkyNumber < 1) || (theSkyNumber > 21))
-			theSkyNumber = DEFAULT_SKY;
-	}
+	readSky(*missionFile);
 
-	// valley fog (render only): the mission's [ValleyFog], else the stock table
-	valleyfog::readMission(missionFile, missionName);
-		
 	//-----------------------------------------
 	// Begin Setting up Teams and Commanders...
 	loadProgress = 10.0f;
@@ -3685,6 +3693,7 @@ void Mission::destroy (bool initLogistics)
 {
 	groundbake::release();
 	valleyfog::release();
+	terrainBaked = false;
 	// MissileModels: the rockets' shapes and textures go with the mission's
 	missile_models::releaseAll();
 

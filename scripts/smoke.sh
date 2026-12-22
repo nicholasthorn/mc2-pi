@@ -372,6 +372,8 @@ if [ "$RESTORE" = 1 ]; then
             -mission "$(mission_arg "$m")" -deterministic -suspendexit "$FRAMES" -autoexit "$FRAMES"
         mission_checks "$log" "$m"
         restored "$log"
+        # the ground bake goes with the mission the load replaces
+        [ "$(grep -c '^\[GROUNDBAKE\]' "$log")" != 1 ] || reasons+=("the ground was not baked again after the load")
         cp "$saves/resume.ims" "$saves/resume.txt" "$cfg/" 2>/dev/null || reasons+=("no resume save written")
         report "$m restore" "$log" "$(grep -m1 '^\[AUTOEXIT\]' "$log")"
 
