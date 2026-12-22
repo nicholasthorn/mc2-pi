@@ -28,6 +28,8 @@ struct View {
     // The ground fades out before that window's edge. Not on the tabletop: the
     // fade goes to the fog colour, a misty ring over the room.
     bool edgeFade = false;
+    // The sky is drawn. Not on the tabletop: the room is round the battle.
+    bool sky = true;
     // The player looks from their own eyes: a wide view at any pitch, with a
     // horizon. On the tabletop too, though the game camera does not follow the
     // head there (gos_GetVRHead).
@@ -55,6 +57,7 @@ constexpr View viewFor(const Session& s)
     view.interfaceMipmaps = vrPaths;
     view.wholeWindow = vrPaths;
     view.edgeFade = vrPaths && !s.tabletop;
+    view.sky = !s.tabletop;
     // forced too: how a desktop tests them, with MC2_XR_POSE for the head
     view.trackedView = vrPaths;
     view.groundOverlays = vrPaths;
@@ -73,6 +76,9 @@ constexpr Controls controlsFor(const Session& s)
 
 }  // namespace mc2::presentation
 
+// What builds or draws a frame takes drawnView() (camera.h), which holds still for
+// the whole of it. This is the answer at this moment, for the camera to take and
+// for what is not about the picture.
 // Worked out from the session each time it is asked, so it is never behind a
 // change of mode (the tabletop, a cut, a headset session that ends).
 mc2::presentation::View gos_GetPresentation();

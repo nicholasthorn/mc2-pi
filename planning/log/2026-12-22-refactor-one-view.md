@@ -8,6 +8,8 @@ them could get different answers in one frame.
 - `Camera::view` is taken at the start of the camera's update and kept until the
   next one; `drawnView()` gives it to what builds or draws the frame. The
   interface's own cameras (mech lab, briefing) draw with theirs.
+- The sky is one of the view's values too (`View::sky`), so that it goes with the ground's
+  edge.
 - Not about the picture, so still asked of the session: the sticks, slow
   typing, `isVR` for scripts.
 - Still taken live: the eyes' poses, and the camera's place over the table, which
