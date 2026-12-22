@@ -38,6 +38,8 @@
 #include"utilities.h"
 #endif
 
+#include"paths.h"
+
 #include<string.h>
 #include"platform_io.h"
 #include<ctype.h>
@@ -58,6 +60,7 @@
 
 #include "platform_str.h"
 #include<utils/str_bounded.h>
+#include<algorithm>
 #include<utility>
 
 //-----------------
@@ -92,16 +95,13 @@ void createTrafficLog (void)
 // Global Functions
 
 // File::open folds '\\' to '/' and, unless told not to, lowercases the name
+// (but not a save's folder: foldedPart)
 static std::string foldedName (std::string_view fName, Spelling spelling)
 {
 	std::string folded(fName);
-	for (size_t i = 0; i < folded.size(); i++)
-	{
-		if (folded[i] == '\\')
-			folded[i] = '/';
-		else if ((spelling == Spelling::Folded) && (folded[i] >= 'A') && (folded[i] <= 'Z'))
-			folded[i] = static_cast<char>(folded[i] - 'A' + 'a');
-	}
+	std::replace(folded.begin(),folded.end(),'\\','/');
+	if (spelling == Spelling::Folded)
+		S_strlwr(foldedPart(folded.data()));
 	return folded;
 }
 
@@ -268,7 +268,7 @@ long File::open (const char* fName, FileMode _mode, long numChild, bool doNotLow
 	//_fmode = _O_BINARY;
 
     if(!doNotLower)
-	    S_strlwr(fileName);
+	    S_strlwr(foldedPart(fileName));
 
 	if (fileMode == CREATE)
 	{

@@ -722,6 +722,9 @@ public:
 	objectives. It returns a bool telling me if the objective has failed or been completed since I last checked!*/
 	bool StatusChangedSuccess (void);
 	bool StatusChangedFailed (void);
+	/* What was last recorded, evaluating nothing (code/statelog.cpp). */
+	objective_status_type RecordedStatus() const { return m_resolved ? m_resolvedStatus : OS_UNDETERMINED; }
+	bool HasUnreportedChange() const { return m_changedStatus; }
 	EString Title() const { return m_title; }
 	void Title(EString title) { m_title = title; }
 	bool TitleUseResourceString() const { return m_titleUseResourceString; }

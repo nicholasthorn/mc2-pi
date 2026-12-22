@@ -10,6 +10,9 @@
 #ifndef ABL_H
 #define	ABL_H
 
+#include<string>
+#include<vector>
+
 #ifndef ABLGEN_H
 #include"ablgen.h"
 #endif
@@ -108,6 +111,13 @@ ABLModulePtr ABLi_getModule (long id);
 DebuggerPtr ABLi_getDebugger (void);
 
 void ABLi_saveEnvironment (ABLFile* ablFile);
+
+// One line of text for the eternal variables and one for each script instance:
+// its state and variables, by number (code/statelog.cpp).
+std::vector<std::string> ABLi_describeState (void);
+
+std::vector<ABLOrdersDone> ABLi_getOrdersDone (void);
+void ABLi_setOrdersDone (const ABLOrdersDone& done);	// after ABLi_loadEnvironment
 
 void ABLi_loadEnvironment (ABLFile* ablFile, bool malloc);
 

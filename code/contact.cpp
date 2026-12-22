@@ -1312,6 +1312,15 @@ void SensorSystemManager::updateEcmEffects (void) {
 
 //---------------------------------------------------------------------------
 
+void SensorSystemManager::scanAll (void) {
+
+	updateEcmEffects();
+	for (long i = 0; i < Team::numTeams; i++)
+		teamSensors[i]->scanBattlefield();
+}
+
+//---------------------------------------------------------------------------
+
 void SensorSystemManager::updateSensors (void) 
 {
 	/*

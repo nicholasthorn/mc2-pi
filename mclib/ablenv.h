@@ -12,6 +12,8 @@
 
 #include<stdio.h>
 
+#include"ablorders.h"
+
 #ifndef DABLENV_H
 #include"dablenv.h"
 #endif
@@ -236,6 +238,8 @@ class ABLModule {
 			return(orderCallFlags);
 		}
 
+		long getNumOrderWords (void);
+
 		void setPrevState (SymTableNodePtr stateSym) {
 			prevState = stateSym;
 		}
@@ -352,5 +356,8 @@ void initLibraryRegistry (long maxLibraries);
 void destroyLibraryRegistry (void);
 
 //***************************************************************************
+
+// ends the script names in a saved environment (ABLi_saveEnvironment)
+constexpr int32_t ABL_ENV_MARK = 999;
 
 #endif

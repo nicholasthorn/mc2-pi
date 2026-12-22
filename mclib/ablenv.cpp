@@ -11,6 +11,9 @@
 #include<stdlib.h>
 #include<string.h>
 #include<cassert>
+#include<algorithm>
+#include<string>
+#include<vector>
 #include"platform_str.h"
 
 #ifndef ABLGEN_H
@@ -149,7 +152,6 @@ long ProfileLogFunctionTimeLimit = 5;
 
 UserFilePtr			UserFile::files[MAX_USER_FILES];
 
-static int32_t ABL_ENV_MARK = 999;
 
 //***************************************************************************
 // PROFILING LOG routines
@@ -709,6 +711,13 @@ void ABLModule::setName (const char* _name) {
 bool ABLModule::isLibrary (void) {
 
 	return(ModuleRegistry[handle].moduleIdPtr->library != NULL);
+}
+
+//---------------------------------------------------------------------------
+
+long ABLModule::getNumOrderWords (void) {
+
+	return(orderCallFlags ? (1 + ModuleRegistry[handle].numOrderCalls / 32) : 0);
 }
 
 //---------------------------------------------------------------------------
@@ -1416,6 +1425,80 @@ void ABLModule::destroy (void) {
 //***************************************************************************
 // MISC routines
 //***************************************************************************
+
+static void describeVariable (std::string& text, char kind, int i, const StackItem& item, long bytes) {
+
+	text += std::string(" ") + kind + std::to_string(i) + "=";
+	if (bytes <= 0) {
+		text += std::to_string(item.integer);
+		return;
+	}
+	for (long at = 0; at < bytes; at += sizeof(int32_t)) {
+		int32_t value = 0;
+		memcpy(&value, item.address + at, std::min<long>(sizeof(value), bytes - at));
+		text += (at ? "," : "") + std::to_string(value);
+	}
+}
+
+std::vector<std::string> ABLi_describeState (void) {
+
+	std::vector<std::string> lines;
+	std::string text = "eternals";
+	for (int i = 0; i < eternalOffset; i++)
+		describeVariable(text, 'e', i, *((StackItemPtr)stack + i), EternalVariablesSizes[i]);
+	lines.push_back(text);
+	for (int i = 0; i < NumModules; i++) {
+		ABLModulePtr module = ModuleInstanceRegistry[i];
+		if (!module)
+			continue;
+		const ModuleEntry& entry = ModuleRegistry[module->getHandle()];
+		text = "script." + std::to_string(i) + " file=" + entry.fileName
+			+ " state=" + (module->getState() ? module->getState()->name : "none")
+			+ " prevState=" + (module->getPrevState() ? module->getPrevState()->name : "none")
+			+ " initCalled=" + (module->getInitCalled() ? "1" : "0") + " ordersDone=";
+		for (long flags = 0; flags < module->getNumOrderWords(); flags++)
+			text += (flags ? "," : "") + std::to_string(module->getOrderCallFlags()[flags]);
+		for (int s = 0; s < entry.numStaticVars; s++)
+			describeVariable(text, 's', s, module->getStaticData()[s], entry.sizeStaticVars[s]);
+		lines.push_back(text);
+	}
+	return(lines);
+}
+
+//---------------------------------------------------------------------------
+
+// (the NULLs in the registry go away in a load: ABLModule::getRealId)
+std::vector<ABLOrdersDone> ABLi_getOrdersDone (void) {
+
+	std::vector<ABLOrdersDone> list;
+	long script = 0;
+	for (long i = 0; i < NumModuleInstances; i++) {
+		ABLModulePtr module = ModuleInstanceRegistry[i];
+		if (!module)
+			continue;
+		for (long word = 0; word < module->getNumOrderWords(); word++) {
+			// 32 bits are used, whatever a long's size
+			uint32_t flags = static_cast<uint32_t>(module->getOrderCallFlags()[word]);
+			if (flags)
+				list.push_back({script, word, flags});
+		}
+		script++;
+	}
+	return(list);
+}
+
+//---------------------------------------------------------------------------
+
+void ABLi_setOrdersDone (const ABLOrdersDone& done) {
+
+	if ((done.script < 0) || (done.script >= NumModules))
+		return;
+	ABLModulePtr module = ModuleInstanceRegistry[done.script];
+	if (module && (done.word >= 0) && (done.word < module->getNumOrderWords()))
+		module->getOrderCallFlags()[done.word] = done.flags;
+}
+
+//---------------------------------------------------------------------------
 
 void ABLi_saveEnvironment (ABLFile* ablFile) {
 

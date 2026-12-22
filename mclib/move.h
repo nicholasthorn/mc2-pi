@@ -1082,6 +1082,7 @@ typedef struct _GlobalPathStep {
 
 typedef GlobalPathStep* GlobalPathStepPtr;
 
+#define	GLOBALMAP_VERSION_NUMBER	0x022523	// My 51st birthday:)
 #define	MAX_SPECIAL_AREAS		1500
 #define	MAX_SPECIAL_SUB_AREAS	25
 #define	MAX_CELLS_PER_SUB_AREA	49

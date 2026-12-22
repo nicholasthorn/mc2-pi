@@ -14,6 +14,7 @@
 #endif
 
 #include"heap.h"
+#include"paths.h"
 #include<ctype.h>
 
 #include"platform_windows.h"
@@ -84,7 +85,7 @@ void FullPathFileName::init (const char * dir_path, const char * name, const cha
 	}
 
     if(!do_not_make_lower)
-	    CharLower(fullName);
+	    CharLower(foldedPart(fullName));
 }
 
 void FullPathFileName::changeExt (const char *from, const char *to)

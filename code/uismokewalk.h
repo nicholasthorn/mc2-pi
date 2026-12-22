@@ -109,8 +109,9 @@ enum class UiAction {
 	AssignPilot,		// pilotready+pilot: give the selected mech slot the selected pilot
 	ShowMech,			// pilotready+mech: show the first mech of the force, not the pilot
 	PickSkill,			// promotion+skill: check the first specialty skill
-	NameSave,			// save+name: type the walk's save name ("uismoke")
+	NameSave,			// save+name: type the walk's save name ("UiSmoke 1")
 	PickSave,			// load+pick: pick the walk's save from the list
+	DeleteSave,			// load+delete: pick the walk's save, delete it and say yes
 	PickTutorial,		// campaign+tutorial: pick the tutorial instead of the campaign
 	PickCampaign,		// campaign+pick: pick the campaign MC2_UISMOKE_CAMPAIGN names
 	SwapVariant,		// mechlab+swap: pick another variant in the variant list

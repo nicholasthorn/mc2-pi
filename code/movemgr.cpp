@@ -301,6 +301,14 @@ void MovePathManager::finishWorker (void) {
 	deferredRadio.clear();
 }
 
+void MovePathManager::finishQueue (void) {
+
+	finishWorker();
+	// a unit at a shut gate asks again, for a way round: not without end
+	for (long left = numPaths * 3; (left > 0) && queueFront; left--)
+		calcPath();
+}
+
 //----------------------------------------------------------------------------------
 void DEBUGWINS_print (char* s, long window);
 #ifdef LAB_ONLY

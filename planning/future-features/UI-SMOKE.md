@@ -217,14 +217,15 @@ cannot say why a click did nothing.
      to Game" back to the same screen.
    - Save and load: `save` and `load`, from the main menu reached from a
      logistics screen in a campaign (Save is off otherwise). `save+name`
-     types "uismoke" (the dialog suggests the first save in the list,
+     types "UiSmoke 1" (the dialog suggests the first save in the list,
      and saving over one asks first), then Save writes it into the walk's
      temporary config directory and goes back to the logistics screen.
      The driver saves only when smoke.sh sets `MC2_UISMOKE_SAVES` (it does
      for its throwaway config directories), so a walk run by hand cannot
      write into a player's saves. `load+pick` picks that save from the
-     list, then Load restarts the campaign at mission selection; from the
-     start menu, `load,mainmenu` is Cancel.
+     list and checks that its details show, `load+delete` deletes it (the
+     last step of walk 1). After `load+pick`, Load restarts the campaign at
+     mission selection; from the start menu, `load,mainmenu` is Cancel.
    - The mission's options: `mission,options-graphics` sets the flag
      Ctrl+O sets (`bInvokeOptionsScreenFlag`), and Cancel goes back to
      `mission`; the driver tells it from the main menu's options by

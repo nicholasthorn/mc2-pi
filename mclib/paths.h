@@ -44,6 +44,11 @@ extern char transcriptsPath[];
 //---------------------------------------------------------------------------
 // Free Functions
 
+// What of a path may be lowered to find a game file: all of it, but for a
+// save the part after savePath. That folder is the player's (their home
+// folder), and Linux would not find it in another spelling.
+char* foldedPart (char* path);
+
 //---------------------------------------------------------------------------
 
 #ifdef LINUX_BUILD

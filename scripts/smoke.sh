@@ -43,7 +43,9 @@
 #                     menu does, then sent to the background after the last
 #                     frame and closed, as Android may. The next start must
 #                     resume it, and one whose save is refused must show the
-#                     main menu. The saves go in a temporary config directory.
+#                     main menu. Damaged copies of the save are then loaded
+#                     into the battle, which must go on as if they were not.
+#                     The saves go in a temporary config directory.
 #   --nethost N       run each mission with -nethost N (multiplayer host code
 #                     for N players, no network, no clients); for the mc2_m*
 #                     multiplayer maps.
@@ -60,9 +62,10 @@ set -u
 #    mission's options (Ctrl+O, two tabs, Cancel), then the walk wins it
 #    (the driver's win, not a fight): pilot review (mc2_01 skips salvage),
 #    mission selection. The main menu from there: save the campaign (as
-#    "uismoke", in the temporary config directory), back, main menu again,
+#    "UiSmoke 1", in the temporary config directory), back, main menu again,
 #    load that save. Launch mc2_02 and win it too: salvage, a pilot
-#    promotion (pick a skill), pilot review, back to mission selection.
+#    promotion (pick a skill), pilot review, back to mission selection. Delete
+#    the save.
 # 2: a single mission (mc2_02), which starts with no mechs: buy one, put it
 #    in the force, open the mech lab (Cancel; then again, swap to another
 #    variant and back, Accept), back to the briefing, give the mech a pilot
@@ -81,7 +84,7 @@ UI_SAVE_LOAD="mainmenu,save+name,missionselection,mainmenu,load+pick,missionsele
 UI_OPTIONS="$UI_OPTIONS,campaign,mission,options-graphics,moreoptions+defaults,options-graphics,options-hotkeys,mission"
 UI_OPTIONS="$UI_OPTIONS,pilotreview,missionselection,$UI_SAVE_LOAD"
 UI_OPTIONS="$UI_OPTIONS,briefing,mechbay,pilotready,mission"
-UI_OPTIONS="$UI_OPTIONS,salvage,promotion+skill,pilotreview,missionselection"
+UI_OPTIONS="$UI_OPTIONS,salvage,promotion+skill,pilotreview,missionselection,mainmenu,load+delete"
 # MechCommander Omnitech's new campaign opens mission selection instead, with
 # no mechs: save and load there, buy a mech, put it in the force, give it a
 # pilot, launch, the mission's options, win: salvage, pilot review, mission
@@ -89,7 +92,7 @@ UI_OPTIONS="$UI_OPTIONS,salvage,promotion+skill,pilotreview,missionselection"
 UI_OPTIONS_MCO="$UI_OPTIONS_MCO,campaign,missionselection,$UI_SAVE_LOAD,briefing,mechbay"
 UI_OPTIONS_MCO="$UI_OPTIONS_MCO,mechpurchase+buy,mechbay+add,pilotready+pilot,mission"
 UI_OPTIONS_MCO="$UI_OPTIONS_MCO,options-graphics,options-hotkeys,mission"
-UI_OPTIONS_MCO="$UI_OPTIONS_MCO,salvage,pilotreview,missionselection"
+UI_OPTIONS_MCO="$UI_OPTIONS_MCO,salvage,pilotreview,missionselection,mainmenu,load+delete"
 UI_LOGISTICS="mainmenu,singlemission,briefing,mechbay,mechpurchase+buy,mechbay+add,mechlab"
 UI_LOGISTICS="$UI_LOGISTICS,mechbay,mechlab+swap,mechlab+own,mechlab+accept,mechbay"
 UI_LOGISTICS="$UI_LOGISTICS,briefing,mechbay,pilotready+mech,mechbay,pilotready+pilot,mission"
@@ -328,15 +331,13 @@ for m in "${MISSION_LIST[@]}"; do
     report "$m" "$log" "$summary"
 done
 
-# The path must be lower case: the game lowercases the save path
-# (FullPathFileName), so a TMPDIR with capitals falls back to /tmp.
 CFG_BASE="${TMPDIR:-/tmp}"
-case "$CFG_BASE" in *[A-Z]*) CFG_BASE=/tmp ;; esac
 
 # new_config NAME: a fresh config directory with an empty savegame folder, for
-# runs that save. Sets cfg and saves; fails when it cannot be made.
+# runs that save. Its name has capitals, as a player's home folder may. Sets
+# cfg and saves; fails when it cannot be made.
 new_config() {
-    cfg="$CFG_BASE/mc2-uismoke-$$-$1"
+    cfg="$CFG_BASE/MC2-UiSmoke-$$-$1"
     saves="$cfg/.mechcommander2/savegame"
     [ -n "${MC2_ACTIVE_MOD:-}" ] && saves="$cfg/.mechcommander2/mods/$MC2_ACTIVE_MOD/savegame"
     rm -rf "$cfg"
@@ -347,6 +348,7 @@ new_config() {
 # (Mission::load prints "[RESTORE] <mission> loaded")
 restored() {
     grep -q '^\[RESTORE\] .* loaded$' "$1" || reasons+=("no in-mission save loaded")
+    ! grep '^\[RESTORE\] .* but checked to ' "$1" || reasons+=("the save was not read as it was checked")
 }
 
 # walk_checks LOG: add to reasons why a -uismoke walk failed, if it did
@@ -384,14 +386,51 @@ if [ "$RESTORE" = 1 ]; then
         restored "$log"
         report "$m resume" "$log" "$(grep -m1 '^\[RESUME\]' "$log")"
 
-        # the same save, naming AI brains this build does not have
-        log="$LOG_DIR/$m.refused.log"
-        mv "$cfg/resume.ims" "$cfg/resume.txt" "$saves/" \
-            && python3 "$SRC_DIR/tests/smoke/unknown_brains.py" "$saves/resume.ims"
-        XDG_CONFIG_HOME="$cfg" run_game "$log" -uismoke "mainmenu"
-        grep -q '^\[RESUME\] .* not loaded: ' "$log" || reasons+=("the save was not refused")
-        walk_checks "$log"
-        report "$m refused resume" "$log" "$(grep -m1 '^\[UISMOKE\] done' "$log")"
+        # the same save, damaged (tests/smoke/damage_save.py): the main menu
+        # shows, and the save is gone, so the next start does not try it again
+        # (other-name: the mission's name beside it is cut short)
+        for damage in unknown-brains other-name; do
+            log="$LOG_DIR/$m.refused.$damage.log"
+            cp "$cfg/resume.ims" "$cfg/resume.txt" "$saves/"
+            if [ "$damage" = other-name ]; then
+                printf 'mc2' > "$saves/resume.txt"
+            else
+                python3 "$SRC_DIR/tests/smoke/damage_save.py" "$damage" "$saves/resume.ims" || failed=1
+            fi
+            XDG_CONFIG_HOME="$cfg" run_game "$log" -uismoke "mainmenu"
+            grep -q '^\[RESUME\] .* not loaded: ' "$log" || reasons+=("the save was not refused")
+            ! ls "$saves"/resume.* >/dev/null 2>&1 || reasons+=("the refused save was left for the next start")
+            walk_checks "$log"
+            report "$m refused resume $damage" "$log" "$(grep -m1 '^\[RESUME\]' "$log")"
+        done
+
+        # The quick save, loaded into the battle from its start. Damaged, it is
+        # refused and the battle ends as one nothing was loaded into does. One
+        # from before the brain record loads, and ends as the whole one does.
+        quick="$saves/testgame.ims"
+        mv "$quick" "$cfg/whole.ims" 2>/dev/null || reasons+=("no quick save written")
+        for damage in none whole old-brains no-end logistics no-warrior empty; do
+            log="$LOG_DIR/$m.load.$damage.log"
+            cp "$cfg/whole.ims" "$quick"
+            case "$damage" in
+                none|whole) ;;
+                *) python3 "$SRC_DIR/tests/smoke/damage_save.py" "$damage" "$quick" || failed=1 ;;
+            esac
+            load_at=25; [ "$damage" = none ] && load_at=0
+            XDG_CONFIG_HOME="$cfg" MC2_LOAD_AT=$load_at run_game "$log" \
+                -mission "$(mission_arg "$m")" -deterministic -autoexit 60
+            hash=$(grep -m1 '^\[STATEHASH\]' "$log" | cut -d' ' -f2)
+            case "$damage" in
+                none)  undisturbed=$hash; want=$hash ;;
+                whole) loaded=$hash; want=$hash; restored "$log" ;;
+                old-brains) want=$loaded; restored "$log" ;;
+                *) want=$undisturbed
+                   grep -q '^\[RESTORE\] .* not loaded: ' "$log" || reasons+=("the save was not refused") ;;
+            esac
+            [ -n "$hash" ] || reasons+=("no [STATEHASH] line")
+            [ "$hash" = "$want" ] || reasons+=("the battle ended as $hash, not $want")
+            report "$m load $damage" "$log" "$(grep -m1 '^\[RESTORE\]' "$log")"
+        done
         rm -rf "$cfg"
     done
 fi
@@ -400,8 +439,8 @@ fi
 # each screen settles, then "[UISMOKE] done" (or "[UISMOKE] FAIL: <why>")
 # and quits. Each walk gets a fresh config directory (XDG_CONFIG_HOME) holding
 # only tests/smoke/campaign-save.fit, so the "Single Mission" list has a
-# mission in it, and nothing the walk saves reaches the real one. With
-# MC2_ACTIVE_MOD the game keeps saves in mods/<id>/savegame there
+# mission in it, and nothing the walk saves reaches the real one. The name has
+# capitals, as a save a player names may. With MC2_ACTIVE_MOD the game keeps saves in mods/<id>/savegame there
 # (planning/future-features/QUEST-ONE-APP.md), so the save goes there.
 # MC2_UISMOKE_SAVES tells the driver it may save there: without it, a walk
 # that saves fails rather than write into a player's config.
@@ -409,7 +448,7 @@ n=0
 for w in $UI_WALKS; do
     n=$((n + 1))
     log="$LOG_DIR/ui$n.log"
-    if ! new_config "$n" || ! cp "$SRC_DIR/tests/smoke/campaign-save.fit" "$saves/"; then
+    if ! new_config "$n" || ! cp "$SRC_DIR/tests/smoke/campaign-save.fit" "$saves/Campaign Save.fit"; then
         failed=1
         echo "FAIL ui$n: cannot set up a config directory in $CFG_BASE"
         continue

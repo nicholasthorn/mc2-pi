@@ -81,6 +81,8 @@ class MovePathManager {
 		void queueForWorker (void);
 		void startWorker (void);
 		void finishWorker (void);
+		// every path asked for so far, now: a save holds none of the queue
+		void finishQueue (void);
 		// the worker is still on the paths startWorker gave it
 		static bool workerRunning (void);
 		static bool onWorker (void);
