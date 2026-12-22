@@ -120,6 +120,7 @@
 #include"game_rules_save.h"
 #include"gamesystem.h"
 #include"movesavebounds.h"
+#include"savecheck.h"
 #include"utils/mc2log.h"
 #include<optional>
 #ifndef LINUX_BUILD
@@ -597,7 +598,31 @@ struct SaveHeader
 {
 	std::optional<mc2::rules::SavedCampaign> campaign;
 	std::optional<mc2::brainpolicy::Library> brains;
+	mc2::save::MissionSettings settings;
 };
+
+// What a save needs of this install, asked while the running mission is intact.
+static mc2::save::Install saveNeeds (PacketFile &objectTypes)
+{
+	mc2::save::Install install;
+	install.hasMission = [] (std::string_view name)
+	{
+		FullPathFileName mapName;
+		mapName.init(missionPath, std::string(name).c_str(), ".pak");
+		PacketFile map;
+		return (map.open(mapName) == NO_ERR) && (map.getNumPackets() > 0);
+	};
+	// (a script is opened by its lower-case name: ablFileOpenCB)
+	install.hasScript = [] (std::string_view path)
+	{
+		return fileExists(std::string(path).c_str()) != 0;
+	};
+	install.hasObjectType = [&objectTypes] (long type)
+	{
+		return ObjectTypeManager::canLoad(type, objectTypes);
+	};
+	return install;
+}
 
 // Opens an in-mission save. Returns why this install cannot load it, empty when it can.
 static std::string openSave (PacketFile &file, std::string_view fileName, SaveHeader &header)
@@ -605,9 +630,10 @@ static std::string openSave (PacketFile &file, std::string_view fileName, SaveHe
 	if (file.open(std::string(fileName).c_str()) != NO_ERR)
 		return "it cannot be opened";
 
+	// (an empty file opens, with no packets, and seeking in it is a STOP)
 	char version[1024] = {0};
-	file.seekPacket(0);
-	if ((file.getPacketSize() > 0) && (file.getPacketSize() < static_cast<long>(sizeof(version))))
+	if ((file.getNumPackets() > 0) && (file.seekPacket(0) == NO_ERR) &&
+		(file.getPacketSize() > 0) && (file.getPacketSize() < static_cast<long>(sizeof(version))))
 		file.readPacket(0,(MemoryPtr)version);
 	if (strcmp(version,versionStamp) != 0)
 		return "it is from another version of the game";
@@ -617,7 +643,9 @@ static std::string openSave (PacketFile &file, std::string_view fileName, SaveHe
 	// version is. A save from before the record takes the library its
 	// campaign's AI rule picks now.
 	header.campaign = mc2::rules::savedCampaign(file);
-	if (header.campaign && !header.campaign->brainLibrary.empty() && !MPlayer)
+	if (!header.campaign)
+		return "it is damaged: its campaign data cannot be read";
+	if (!header.campaign->brainLibrary.empty() && !MPlayer)
 	{
 		const auto &name = header.campaign->brainLibrary;
 		header.brains = mc2::brainpolicy::libraryNamed(name.c_str());
@@ -625,14 +653,24 @@ static std::string openSave (PacketFile &file, std::string_view fileName, SaveHe
 		if (!why.empty())
 			return "its AI brains (" + name + ") cannot be loaded: " + why;
 	}
-	return {};
+
+	// the rest of the save, as the load will read it (code/savecheck.h)
+	FullPathFileName typesName;
+	typesName.init(objectPath, "object2", ".pak");
+	PacketFile objectTypes;
+	if (objectTypes.open(typesName) != NO_ERR)
+		return "this install has no object types";
+	return mc2::save::checkSave(file, saveNeeds(objectTypes), header.settings);
 }
 
-std::string Mission::saveRefused (std::string_view fileName)
+std::string Mission::saveRefused (std::string_view fileName, std::string_view ofMission)
 {
 	PacketFile file;
 	SaveHeader header;
-	return openSave(file, fileName, header);
+	const std::string refused = openSave(file, fileName, header);
+	if (refused.empty() && (S_stricmp(header.settings.missionName.c_str(), std::string(ofMission).c_str()) != 0))
+		return ("it is of mission " + header.settings.missionName + ", not ").append(ofMission);
+	return refused;
 }
 
 bool Mission::load (const char *loadFileName)
@@ -680,8 +718,7 @@ bool Mission::load (const char *loadFileName)
 	// here, so the snapshot is not logged until then.
 	{
 		mc2::rules::GameRules rules = mc2::rules::current();
-		if (header.campaign)
-			rules.ai = MPlayer ? 0 : header.campaign->rules.ai;
+		rules.ai = MPlayer ? 0 : header.campaign->rules.ai;
 		mc2::rules::publish(rules);
 	}
 
@@ -733,87 +770,31 @@ bool Mission::load (const char *loadFileName)
 		STOP(("Mission Data missing from IN-Mission Save 2"));
 
 	//--------------------------------
-	//Load up the mission Settings.
-	if (missionFile.seekBlock( "MissionSettings" ) != NO_ERR)
-		STOP(("MissionSettings missing from IN-Mission Save"));
-
-	result = missionFile.readIdString( "MissionName"					, missionFileName,79);
-	if (result != NO_ERR)
-		STOP(("Mission Name missing from IN-Mission Save"));
+	// The mission settings, which openSave has read.
+	const mc2::save::MissionSettings &settings = header.settings;
+	strncpy(missionFileName, settings.missionName.c_str(), sizeof(missionFileName) - 1);
+	missionFileName[sizeof(missionFileName) - 1] = 0;
+	strncpy(missionScriptName, settings.scriptName.c_str(), sizeof(missionScriptName) - 1);
+	missionScriptName[sizeof(missionScriptName) - 1] = 0;
 
 	//the one quick save may be of another mission of the campaign
 	if (S_stricmp(missionBefore.c_str(), missionFileName) != 0)
 		resetScriptSettings();
 
-	result = missionFile.readIdFloat( "TimeLimit"						, m_timeLimit );
-	if (result != NO_ERR)
-		STOP(("Time Limit  missing from IN-Mission Save"));
-
-	long rps;
-	result = missionFile.readIdLong( "ResourcePoints"					, rps );
-	if (result != NO_ERR)
-		STOP(("Resource Points missing from IN-Mission Save"));
-
-	result = missionFile.readIdUChar( "scenarioTuneNum"					, missionTuneNum );
-	if (result != NO_ERR)
-		STOP(("Scenario Tune Num missing from IN-Mission Save"));
-
-	result = missionFile.readIdLong("OperationId"						, operationId);
-	if (result != NO_ERR)
-		STOP(("Operation ID missing from IN-Mission Save"));
-
-	result = missionFile.readIdLong("MissionId"							, missionId);
-	if (result != NO_ERR)
-		STOP(("MissionId missing from IN-Mission Save"));
-
-	result = missionFile.readIdLong("ABLScriptHandle"					, missionScriptHandle);
-	if (result != NO_ERR)
-		STOP(("ABL Script Handle missing from IN-Mission Save"));
-
-	result = missionFile.readIdBoolean("Active"							, active);
-	if (result != NO_ERR)
-		STOP(("Active flag missing from IN-Mission Save"));
-
-	result = missionFile.readIdFloat("ActualTime"						, actualTime);
-	if (result != NO_ERR)
-		STOP(("Actual Time missing from IN-Mission Save"));
-
-	result = missionFile.readIdFloat("RunningTime"						, runningTime);
-	if (result != NO_ERR)
-		STOP(("Running Time missing from IN-Mission Save"));
-
-	result = missionFile.readIdFloat("ScenarioTime"						, scenarioTime);
-	if (result != NO_ERR)
-		STOP(("ScenarioTime missing from IN-Mission Save"));
-
-	//not in saves from before a cut could hold the battle
-	if (missionFile.readIdFloat("HeldTime", heldTime) != NO_ERR)
-		heldTime = 0.0f;
+	m_timeLimit = settings.timeLimit;
+	missionTuneNum = settings.tuneNum;
+	operationId = settings.operationId;
+	missionId = settings.missionId;
+	missionScriptHandle = settings.scriptHandle;
+	active = settings.active;
+	actualTime = settings.actualTime;
+	runningTime = settings.runningTime;
+	scenarioTime = settings.scenarioTime;
+	heldTime = settings.heldTime;
 	actionHeld = false;
-
-	result = missionFile.readIdFloat("DropZoneX"						, dropZone.x);
-	if (result != NO_ERR)
-		STOP(("DropZoneX missing from IN-Mission Save"));
-
-	result = missionFile.readIdFloat("DropZoneY"						, dropZone.y);
-	if (result != NO_ERR)
-		STOP(("DropZoneY missing from IN-Mission Save"));
-
-	result = missionFile.readIdFloat("DropZoneZ"						, dropZone.z);
-	if (result != NO_ERR)
-		STOP(("DropZoneZ missing from IN-Mission Save"));
+	dropZone = glm::vec3(settings.dropZone[0], settings.dropZone[1], settings.dropZone[2]);
 
 	readSky(missionFile);
-		
-	result = missionFile.seekBlock( "Script" );
-	if (result != NO_ERR)
-		STOP(("Mission ABL Script missing from In-Mission Save"));
-	else
-	{
-		result = missionFile.readIdString( "ScenarioScript"					, missionScriptName,79 );
-		if (result != NO_ERR)
-			missionScriptName[0] = 0;
-	}
 
 #ifndef USE_ABL_LOAD
 	//Start the scenario script the old fashion way for now.
@@ -1284,6 +1265,11 @@ bool Mission::load (const char *loadFileName)
 	missionFile.close();
 	DeleteFile(tmpName);
 
+	// The check walks the save by a description of its own (code/savecheck.cpp).
+	// Should a reader here change without it, say so (scripts/smoke.sh fails).
+	if (static_cast<long>(currentPacket) != settings.campaignPacket)
+		MC2_EVENT_NOVER_OUT(Smoke, "RESTORE", "{} read to packet {}, but checked to {}", missionFileName, currentPacket, settings.campaignPacket);
+
 	if (loadFile.seekPacket(currentPacket) != NO_ERR)
 		STOP(("Logistics Data missing from IN-Mission Save"));
 
@@ -1309,7 +1295,7 @@ bool Mission::load (const char *loadFileName)
 		STOP(("Logistics Data missing from IN-Mission Save 2"));
 
 	LogisticsData::instance->load(logisticsFile);
-	LogisticsData::instance->setResourcePoints(rps);
+	LogisticsData::instance->setResourcePoints(settings.resourcePoints);
 	// the saved campaign's rules, read just now: the snapshot taken at this
 	// mission's start was the campaign the player had before loading
 	LogisticsData::publishRules();

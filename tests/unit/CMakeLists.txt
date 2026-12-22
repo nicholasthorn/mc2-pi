@@ -57,6 +57,7 @@ set(_mc2_new_code
     ${MC2_SRC}/code/netsession.cpp
     ${MC2_SRC}/code/netwire.cpp
     ${MC2_SRC}/code/pilotname.cpp
+    ${MC2_SRC}/code/savecheck.cpp
     ${MC2_SRC}/code/typename.cpp
     ${MC2_SRC}/code/uismokewalk.cpp
     ${MC2_SRC}/GameOS/gameos/gos_mods.cpp

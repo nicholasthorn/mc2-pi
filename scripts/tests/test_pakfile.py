@@ -56,6 +56,14 @@ class Packets(unittest.TestCase):
         table = struct.unpack_from('<4I', out, 8)
         self.assertEqual([t >> pakfile.TYPE_SHIFT for t in table], [0, 4, 4, 0])
 
+    def test_removing_a_packet_moves_the_later_ones_down_a_slot(self):
+        pak = make_pak([(pakfile.RAW, b'terrain'), (pakfile.ZLIB, b'old' * 9), (pakfile.ZLIB, b'move data' * 9),
+                        (pakfile.RAW, b'tail'), (pakfile.NUL, b'')])
+        out = pakfile.remove_packet(pak, 1)
+        self.assertEqual([pakfile.read_packet(out, i) for i in range(pakfile.packet_count(out))],
+                         [b'terrain', b'move data' * 9, b'tail', b'', b''])
+        self.assertEqual(pakfile.packet_sizes(out), [7, 81, 4, 0, 0])
+
     def test_a_checksum_header_becomes_the_version_the_engine_takes_instead(self):
         pak = make_pak([(pakfile.RAW, b'x'), (pakfile.RAW, object_list(TREE))], header=0x12345678)
         out = pakfile.replace_packet(pak, 1, object_list(TREE, ROCK))

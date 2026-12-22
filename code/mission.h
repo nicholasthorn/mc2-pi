@@ -414,8 +414,9 @@ class Mission
 		//loads an in-mission save over this mission. False: the save was refused
 		//before anything was torn down, and the mission is as it was
 		[[nodiscard]] bool load (const char *filename);
-		//why load would refuse the save, empty when it would not. Needs no mission
-		static std::string saveRefused (std::string_view filename);
+		//why the save cannot resume that mission (load would refuse it, or it is of
+		//another), empty when it can. Needs no mission
+		static std::string saveRefused (std::string_view filename, std::string_view ofMission);
 		void save (const char *filename);
 		void readSky (FitIniFile &file);		//from a mission's FIT or a save's
 		void resetPerMission (void);
