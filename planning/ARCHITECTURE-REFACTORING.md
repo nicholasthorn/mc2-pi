@@ -120,24 +120,12 @@ between the last two steps.
 
 ## Phase 1 - Share mission initialization and restoration
 
-**Checked 2026-12-22.** Partly done since the plan was written, and partly
-not reachable:
+**Checked and done 2026-12-22.** What was found is in the logs of
+[the load's outcome](log/2026-12-22-fix-mission-load-outcome.md),
+[the shared reader](log/2026-12-22-refactor-shared-game-system.md) and
+[the restored mission's look](log/2026-12-22-fix-restored-mission-look.md).
+One thing is left open:
 
-- `Mission::load` puts the mouse, the timer callback and the progress
-  position back on every early return (`notLoaded()`). What is left is the
-  outcome: `load` returns nothing, and both callers go on as if it had worked.
-- The save's rules are read before anything is torn down
-  (`rules::savedCampaign`), but only the AI rule is published then. The rest
-  are published after the objects are rebuilt.
-- Weapon ranges already have one reader for both paths (`loadWeaponRanges`).
-- `Mission::load` is only ever called over a mission that `Mission::init`
-  started in the same process, and a process reads one `gamesys.fit` (a mod
-  is picked at start). So the two values the restore path does not read are
-  the right ones today: a duplicated reader, not a bug in play. One reader now.
-- Comparing the two functions line by line found differences the review had
-  not: sky 21 (the five tutorials) is accepted by a start and refused by a
-  restore, which also reads no `[ValleyFog]` and leaves `gameplayMarked` set,
-  so the ground bake may not run again. All three reproduced and fixed.
 - A save does not hold what a mission script switched on: the player's units
   being invulnerable (`setinvulnerable`, tutorials) or the support units a
   script allows or forbids (Omnitech). A load in the same mission keeps the
