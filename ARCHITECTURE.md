@@ -141,7 +141,7 @@ matters.
 A helper that needs only the standard library can be a library of its own,
 listed with `mc2_isolated_library` in
 [GameOS/gameos/utils/CMakeLists.txt](GameOS/gameos/utils/CMakeLists.txt)
-(`mc2_mod_layers`, `mc2_view_input`). A game, SDL, GL or headset include in it then
+(for example `mc2_mod_layers`). A game, SDL, GL or headset include in it then
 stops the build; [cmake/mc2_isolated_library.cmake](cmake/mc2_isolated_library.cmake)
 has the rule.
 

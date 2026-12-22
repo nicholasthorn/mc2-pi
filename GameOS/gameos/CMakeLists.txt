@@ -34,7 +34,6 @@ set(SOURCES ${SOURCES}
     gos_mods.cpp
     utils/str_bounded.cpp
     utils/args_file.cpp
-    utils/screen_fit.cpp
     utils/gl_render_constants.cpp
     utils/Image.cpp
     utils/logging.cpp
@@ -61,7 +60,7 @@ endif()
 # gameos they would never be pulled in.
 set(MAIN_SRC gameosmain.cpp gos_logfile.cpp utils/log_file.cpp utils/frame_stats.cpp utils/tga_writer.cpp
     gos_touch.cpp android_data.cpp utils/data_manifest.cpp
-    gos_screen_keyboard.cpp utils/screen_keyboard.cpp gos_overlay_test.cpp)
+    gos_screen_keyboard.cpp gos_overlay_test.cpp)
 
 include_directories("../include"  ".")
 # thirdparty/stb (this directory is added before the top level adds thirdparty)
@@ -128,9 +127,9 @@ target_link_libraries(gameos_main PUBLIC mc2_gate mc2_log mc2_view_input)
 
 # new, GL-free code: strict warnings (see MC2_STRICT_WARNINGS)
 set_source_files_properties(utils/pixel_repack.cpp utils/audio_pan.cpp utils/frame_stats.cpp utils/tga_writer.cpp
-    utils/jpeg_decode.cpp utils/pe_strings.cpp utils/str_bounded.cpp utils/args_file.cpp utils/data_manifest.cpp utils/screen_fit.cpp gos_mods.cpp
+    utils/jpeg_decode.cpp utils/pe_strings.cpp utils/str_bounded.cpp utils/args_file.cpp utils/data_manifest.cpp gos_mods.cpp
     utils/log_file.cpp android_data.cpp gos_logfile.cpp gos_net.cpp gos_net_lan.cpp gos_touch.cpp
-    gos_screen_keyboard.cpp utils/screen_keyboard.cpp gos_overlay.cpp gos_overlay_test.cpp utils/overlay_layout.cpp
+    gos_screen_keyboard.cpp gos_overlay.cpp gos_overlay_test.cpp utils/overlay_layout.cpp
     utils/ktx2.cpp utils/ktx2_decode.cpp utils/ktx2_basis.cpp render_options.cpp
     PROPERTIES COMPILE_OPTIONS "${MC2_STRICT_WARNINGS}")
 if(MC2_NET)

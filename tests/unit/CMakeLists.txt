@@ -21,9 +21,12 @@ file(GLOB _mc2_test_files CONFIGURE_DEPENDS RELATIVE "${CMAKE_CURRENT_SOURCE_DIR
 # (GameOS/gameos/utils/CMakeLists.txt), which run without it, as <library>_tests
 set(_mc2_isolated mc2_mod_layers mc2_view_input)
 set(_mc2_mod_layers_tests test_mod_layers.cpp test_mod_picker.cpp)
-set(_mc2_view_input_tests test_ar_view.cpp test_pointer_latch.cpp test_stereo.cpp test_table_anchor.cpp
-    test_touch_bar.cpp test_touch_gestures.cpp test_vr_controls.cpp test_vr_eye.cpp)
-list(REMOVE_ITEM _mc2_test_files ${_mc2_mod_layers_tests} ${_mc2_view_input_tests})
+set(_mc2_view_input_tests test_ar_view.cpp test_input_latch.cpp test_pointer_latch.cpp test_screen_fit.cpp
+    test_screen_keyboard.cpp test_stereo.cpp test_table_anchor.cpp test_touch_bar.cpp
+    test_touch_gestures.cpp test_vr_controls.cpp test_vr_eye.cpp test_vr_hud.cpp)
+foreach(_lib ${_mc2_isolated})
+    list(REMOVE_ITEM _mc2_test_files ${_${_lib}_tests})
+endforeach()
 
 # New engine and game code the tests link, held to the strict warnings below.
 # In alphabetical order: add a file in its place, not at the end, so that two
@@ -72,8 +75,6 @@ set(_mc2_new_code
     ${MC2_SRC}/GameOS/gameos/utils/overlay_layout.cpp
     ${MC2_SRC}/GameOS/gameos/utils/pe_strings.cpp
     ${MC2_SRC}/GameOS/gameos/utils/pixel_repack.cpp
-    ${MC2_SRC}/GameOS/gameos/utils/screen_fit.cpp
-    ${MC2_SRC}/GameOS/gameos/utils/screen_keyboard.cpp
     ${MC2_SRC}/GameOS/gameos/utils/str_bounded.cpp
     ${MC2_SRC}/GameOS/gameos/utils/tga_writer.cpp
     ${MC2_SRC}/mclib/gltf_mesh.cpp
@@ -285,9 +286,8 @@ endif()
 
 add_test(NAME mc2_tests COMMAND mc2_tests WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
-# The tests of each library that cannot reach the game, linked with it and nothing
-# of the game's: a call into the game would not link here. Built with mc2_tests,
-# which CI asks for by name.
+# Linked with their library and nothing else, so a call into the game fails to
+# link. Built with mc2_tests, which CI asks for by name.
 foreach(_lib ${_mc2_isolated})
     add_executable(${_lib}_tests test_main.cpp ${_${_lib}_tests})
     set_target_properties(${_lib}_tests PROPERTIES INCLUDE_DIRECTORIES
