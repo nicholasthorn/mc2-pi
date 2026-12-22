@@ -299,7 +299,7 @@ void write(std::string_view point)
 		return;
 	missionState(point, gos_rand());
 	objectiveState(point);
-	for (const std::string& script : ABLi_describeState())
+	for (const auto& script : ABLi_describeState())
 		Line(point, script);
 	for (long i = 0; i < ObjectManager->getNumMovers(); ++i)
 		if (Mover* mover = ObjectManager->getMover(i))
