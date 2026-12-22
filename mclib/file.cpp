@@ -109,12 +109,22 @@ long fileRank (std::string_view fName)
 	const std::string folded = foldedName(fName);
 	const int layer = gos_ReadLayer(folded);
 	if (layer > 0)
-		return 2 + layer;
+		return FILE_RANK_GAME_FOLDER + layer;
 	struct _stat st;
 	if (_stat(folded.c_str(),&st) != -1)
-		return 2;
+		return FILE_RANK_GAME_FOLDER;
 	long fastFileHandle = -1;
 	return FastFileFind(folded.c_str(),fastFileHandle) ? 1 : 0;
+}
+
+//---------------------------------------------------------------------------
+std::string loosePath (std::string_view fName)
+{
+	std::string path = gos_ResolveReadPath(foldedName(fName).c_str());
+	struct _stat st;
+	if ((_stat(path.c_str(),&st) == -1) || ((st.st_mode & S_IFMT) != S_IFREG))
+		path.clear();
+	return path;
 }
 
 //---------------------------------------------------------------------------
