@@ -1,46 +1,72 @@
 # Phased refactoring plan for MC2
 
-Written from a static review of `pi-port` at `8b89aa3b0` (2026-12-14) and
-checked again on 2026-12-22 against `cc98934c2`; each phase opens with what
-that check found. The checkboxes track implementation. The examples below
-identify risks to reproduce, and do not establish that a failure occurred in
-play: a suspected bug gets a failing test or run first, and is dropped if it
-does not fail. See [ARCHITECTURE.md](../ARCHITECTURE.md) for the ongoing
-design principles.
+## Handoff for the next contributor
 
-## Handoff after the follow-up review
+Reviewed 2026-12-22 against `pi-port` at `e85769f0f`. Use
+[ARCHITECTURE.md](../ARCHITECTURE.md) for the design principles. A tick
+records a completed task on the merged branch. The evidence below gives
+the limits of verification. Check the current PR and [branch log](log/README.md)
+before taking an item, especially when working in parallel.
 
-Baseline on 2026-12-22: `pi-port` at `6535ec103`. The phase 0 fixtures,
-phase 1 shared reader and load checks, and phase 4 mod fixes have landed.
-The remaining checks below cover gaps in those changes. Branch notes are
-a snapshot. Check the current branch and its [log](log/README.md) before
-starting work, and keep the existing implementation ticks when merging.
+### Completed on pi-port
 
-| Priority | Pick up here | Evidence needed to close it |
+| Phase | Merged result | Evidence |
 | --- | --- | --- |
-| P0 | [Phase 2](#phase-2---separate-presentation-decisions). Reconcile `refactor/presentation-values` and `refactor/one-view` | Independent input policy tests, consistent rendering through a mode change and the outstanding phase 0 device observations |
-| P0 | [Phase 5](#phase-5---share-content-discovery-with-multiplayer). Continue from `refactor/net-content-list` | Decide and test the lobby policy for a mission script that differs between peers |
-| P1 | [Phase 1](#phase-1---share-mission-initialization-and-restoration). Start with a rejected save, then compare restored state | A rejected load preserves the running battle. A valid load reproduces the saved gameplay state |
-| P1 | [Phase 3](#phase-3---make-world-interaction-independent-of-rendering-cadence). Trace a moving pointer through a skipped interface update | One click issues one order to the intended target, including after extra display frames |
-| P2 | [Phase 4](#phase-4---resolve-assets-and-derived-files-consistently) and [phase 6](#phase-6---enforce-ownership-and-dependencies-incrementally) | Consistent asset lookup, cache isolation, explicit state ownership and a build check for each migrated boundary |
-| When needed | Phase 1B before branching campaigns or persistent contracts | Applying the same outcome twice cannot duplicate campaign consequences |
+| 0 | Stock mission baseline, campaign save/load walk and synthetic fixtures | Two 600-frame `mc2_01` runs and an 11-screen walk passed on the earlier baseline. Repeat on the build under test. |
+| 1 | Shared settings, save checks before teardown and optional script state | Damaged-save and legacy controls, restore/resume smoke coverage and tick comparisons. Production equivalence remains open. |
+| 2 | Separate render and control policies, per-camera view and explicit tabletop clearance | Policy tests and desktop GL/GLES comparisons, including a mid-frame mode change |
+| 3 | Button transitions retain screen and world points. The file-static pick is gone. | Pointer latch tests cover a moving ray and a skipped interface update. Unit identity is separate. |
+| 4 | Shared file lookup, layer-aware models, media, aliases and cache inputs | Dependency swaps and warm/cold comparisons. The suspected animation leak did not reproduce. |
+| 5 | Shared file lists and protocol 14 checks for the scenario script and its includes | Two-process content tests cover quickstart and lobby changes |
+| 6 | Mission owns `GameSystem`. Mod and view/input helpers build in isolation. | Three settings migrated and two isolated CMake targets established |
 
-The priorities order the work. Decisions about changing saved data, lobby
-compatibility or desktop diagnostic controls are called out separately.
-Tests and measurements can proceed independently of those decisions.
+### Implemented, awaiting verification or merge
+
+- [x] **P0, integrated build.** `039b47f64` (#386, #387 and #388 in) passed
+  [CI](https://github.com/nicholasthorn/mc2-pi/actions/runs/51144841691) and
+  [Smoke](https://github.com/nicholasthorn/mc2-pi/actions/runs/51144841907).
+  The save and load step ran on x64 desktop GL, plain and sanitized. The check
+  of who is let into a network game ran in the sanitized multiplayer job.
+- [x] **P0, phase 3.** [#386](https://github.com/nicholasthorn/mc2-pi/pull/386)
+  (world picker and pointer tests) and [#388](https://github.com/nicholasthorn/mc2-pi/pull/388)
+  (unit and building picks on frames without a tick) are merged and passed
+  together in the runs above. Neither has been tried on a headset. A click that
+  keeps its unit is [#389](https://github.com/nicholasthorn/mc2-pi/pull/389), open.
+- [x] **P0, phase 1B.** [#387](https://github.com/nicholasthorn/mc2-pi/pull/387)
+  is merged. Old and new code settled the same two wins with identical saves,
+  pay, 'Mechs and pilots. A 'Mech already in the inventory was compared by
+  reading only. The persistence tasks stay open. Saving a win as soon as it is
+  counted is [#390](https://github.com/nicholasthorn/mc2-pi/pull/390), merged since.
+- [ ] **P1, phases 0, 2 and 4.** Finish the [target matrix](#target-matrix)
+  and [hardware checks](HARDWARE-TESTS.md). Include both variant dialogs,
+  Quest tracking, HUD and tabletop switching, phone AR, Pi and Quest terrain
+  cache load times. Record device, renderer, build and result.
+
+### Remaining work in priority order
+
+| Priority | Next step | Completion evidence |
+| --- | --- | --- |
+| P1 | [Preserve the selected unit](#p1---preserve-the-selected-unit) | The actual order still targets A after B occupies its previous position |
+| P1 | [Check restore fidelity](#p1---check-restore-fidelity) | CI catches unexpected differences and a separate run measures ordinary gameplay without reseeding |
+| P2 | [Consolidate ABL discovery](#p2---consolidate-abl-discovery) | Compiler and lobby agree on dependencies, including a mod calling a library |
+| P2 | [Continue state migration](#phase-6---enforce-ownership-and-dependencies-incrementally) | One authoritative owner per migrated setting, tested through mission transitions |
+| Before persistent contracts | [Persist campaign identity and settlement](#before-persistent-contracts) | Reapplying an outcome pays once. A new attempt on the same map can pay again. |
+
+Linear campaigns and offline media work can continue independently. Keep
+the [future directions](#future-directions) separate from refactoring exit
+checks. Reproduce suspected defects before changing behavior.
 
 Three documents own subjects this plan touches, and it defers to them:
 [REMASTER-ALIGNMENT.md](future-features/REMASTER-ALIGNMENT.md) for file
 layout, names and what comes from the Vulkan remaster,
 [MOD-FORMAT.md](future-features/MOD-FORMAT.md) for mod layers and what they may
 replace, and [SAVE-COMPAT.md](future-features/SAVE-COMPAT.md) for the save
-format, which no phase here changes.
+format. Preserve positional records and document optional extensions.
 
 ## Order of work
 
-Start with mission load cleanup and a test that compares configuration
-between starting and restoring a mission. These changes exercise existing
-code without requiring a new renderer, content format or device.
+The phase numbers identify dependencies. Use the handoff above to choose
+the next task. Mission setup and the first mod fixes are already merged.
 
 | Phase | Outcome | Dependencies |
 | --- | --- | --- |
@@ -53,10 +79,8 @@ code without requiring a new renderer, content format or device.
 | 5 | Shared gameplay content discovery | Phase 4 and the rules policy from phase 1 |
 | 6 | Explicit ownership and build boundaries | Apply as each earlier boundary settles |
 
-**If expanding the campaign**. Bring the media lookup check from phase 4
-forward for the next authored campaign. Add the mission outcome work in
-phase 1B before persistent branching or a mercenary mode. Neither requires
-waiting for the presentation refactor. See [future directions](#future-directions).
+For a new authored campaign, verify mod media on a clean installation.
+For branching consequences or repeatable contracts, finish phase 1B first.
 
 Land changes in small, independently testable pull requests. Keep existing
 entry points as adapters during migration. Separate file moves, extraction
@@ -75,8 +99,8 @@ landed changes and test results in a log file per branch
 - [ ] Capture the current target behavior for desktop GL, flat GLES, desktop
   with `MC2_VR_PATHS=1`, Quest headset and tabletop, and phone AR. Record
   view count, culling, pointer routing, text entry and update cadence.
-  Mark hardware observations that still need verification. The table below
-  is read from the source; the observations wait for phase 2, which needs them.
+  Mark hardware observations that still need verification. Phase 2 records the
+  completed desktop comparisons and the remaining device checks.
 
 **Exit check**. Each change below has a reproducible comparison. A test
 for a confirmed bug should fail on the old code and pass with the fix.
@@ -108,7 +132,7 @@ machine or data set do not match. The separate UI walk wins the first campaign
 mission, saves as `uismoke`, reloads it and returns to mission selection. The walk has its own temporary profile.
 [campaign-save.fit](../tests/smoke/campaign-save.fit) only seeds the single
 mission list. The campaign walk does not cover an in-mission IMS restore:
-phase 1 adds that check.
+phase 1 covers that separately with `scripts/smoke.sh --restore`.
 
 | Fixture | What it verifies | Still to test |
 | --- | --- | --- |
@@ -118,8 +142,7 @@ phase 1 adds that check.
 
 ### Target matrix
 
-These are expectations from the source (`cc98934c2`), pending
-observation. Record actual views, terrain edges, HUD hit behavior, save name
+These are expected behaviors after phase 2. See phase 2 for observed results. Record actual views, terrain edges, HUD hit behavior, save name
 and steps per display frame for the same scene. Check both ordinary and forced desktop runs
 before changing any behavior.
 
@@ -127,7 +150,7 @@ before changing any behavior.
 | --- | --- | --- | --- |
 | Desktop GL | Flat, game camera | Mouse, ordinary dialog | Interface per frame, game on the 30 Hz tick |
 | Flat GLES on Pi | Flat, game camera | Mouse, ordinary dialog | As above |
-| Desktop GL with `MC2_VR_PATHS=1` | Flat, expanded terrain drawing | Mouse, generated name today | As above |
+| Desktop GL with `MC2_VR_PATHS=1` | Flat, expanded terrain drawing | Mouse, ordinary dialog | As above |
 | Quest headset | Two tracked views, expanded terrain | Controller ray, generated name | As above, per headset frame; one with the path worker busy skips both |
 | Quest tabletop | Two views, tabletop bounds | Controller and HUD, generated name | As the headset |
 | Phone AR | One tracked view, tabletop bounds | Touch and HUD, generated name | As above |
@@ -142,8 +165,8 @@ between the last two steps.
 [the load's outcome](log/2026-12-22-fix-mission-load-outcome.md),
 [the shared reader](log/2026-12-22-refactor-shared-game-system.md) and
 [the restored mission's look](log/2026-12-22-fix-restored-mission-look.md).
-Failure handling after the initial checks, restore equivalence and
-script-controlled settings remain open.
+Structural checks and persisted script settings have since landed. Gameplay
+equivalence is still under investigation.
 
 Start in [Mission::init](../code/mission.cpp), [Mission::load](../code/saveload.cpp)
 and the [Android resume caller](../code/mechcmd2.cpp). Resume currently
@@ -239,10 +262,35 @@ difference left, with its reason. It is not a CI check yet.
 
   The positional IMS records are unchanged, and older builds ignore the block.
 
-**Exit check**. Given the same content and rules, fresh and restored
-missions agree on shared settings regardless of the previous mission.
-Verify tree visibility and enemy proximity at extraction. A failed load
-leaves the UI usable and the caller does not proceed as if it succeeded.
+### P1 - Check restore fidelity
+
+The [state logger](../code/statelog.cpp) samples the shared random stream
+and reseeds it after every recorded state. This helps isolate other causes
+of divergence. It also changes gameplay. Passing this comparison alone
+cannot establish that an ordinary saved battle continues identically.
+
+- [ ] Add a bounded comparison to CI using [restore_compare.py](../scripts/restore_compare.py)
+  and the [known differences](../scripts/restore_differences.txt). Start
+  with `mc2_10` and `mc2_16`, 100 ticks each. Fail for missing ticks, new
+  fields that differ or exceeded allowances. Retain both logs and report
+  the first differing tick and field. Exercise a deliberate mismatch.
+- [ ] Repeat the scripted `mc2_19` battle after the script-state change.
+  An earlier 60-tick comparison saw firing and movement differ from tick
+  14 after load. Confirm whether it persists. Compare an uninterrupted
+  control, a save without reloading and a restored run with observation
+  that neither consumes nor reseeds the game's random stream.
+- [ ] Trace simulation and cosmetic draws separately. Isolate simulation
+  randomness from effects and UI, then persist its state with a documented
+  legacy fallback. Check that changing cosmetic load leaves combat draws
+  unchanged and that the next simulation draw matches after a restore.
+  Check replay and network behavior before changing seeded sequences.
+- [ ] Review exceptions for turrets, gate state, sensor timing and chance.
+  Distinguish bounded initialization differences from combat divergence.
+  Remove allowances when fixed and justify any remaining unbounded ones.
+
+**Exit check**. Rejected loads leave the battle usable. Valid loads retain
+settings, script consequences and gameplay state across launch paths.
+Report diagnostic comparisons and ordinary gameplay comparisons separately.
 
 ## Phase 1B - Separate mission outcomes from campaign progression
 
@@ -251,9 +299,9 @@ the review are part of the behaviour to preserve: a reloaded campaign does not
 pay an operation's money again (#351), and rewards go through the C-Bill rule
 (`LogisticsData::objectivePayout`).
 
-Take this step when a second progression model or a persistent story
-consequence needs it. Linear campaigns using existing group rules can ship
-without it.
+The capture and stock settlement work landed in PR #387. Its first consumer
+handles wins. Test the existing loss and retry paths independently. The
+remaining tasks apply before persistent contracts or branching outcomes.
 
 [LogisticsData::settleMission](../code/logisticsdata.cpp) (`setMissionCompleted`
 until the first change below) advances the current group, pays for successful
@@ -285,6 +333,20 @@ Preserve those distinctions.
   with pilots swapped and one destroyed. Inventory reconstruction currently
   allocates instance IDs, so verify continuity before reusing them.
 
+### Before persistent contracts
+
+- [ ] Assign a persistent attempt ID at acceptance or deployment. Carry it
+  through save, resume, results and settlement. Validate that the outcome
+  belongs to the active campaign and attempt before advancing the group.
+- [ ] Persist the outcome ID and applied consequences together. Interrupt
+  before and after automatic rewards, salvage and promotion, then reload
+  and reopen results. Verify money, progression, roster and pilot gains
+  each change once. Repeat the map under a new ID and verify a new payout.
+- [ ] Give owned units and pilots stable campaign IDs. Swap pilots between
+  identical variants, lose one, recover another and round-trip the save.
+  Keep battle watch IDs local to results imagery. Persist facts needed by
+  later story events without looking up a destroyed mission object.
+
 **Exit check**. Stock campaign progression, money, pilot status and inventory
 match the baseline. Replaying the same outcome cannot duplicate rewards.
 A repeat contract on the same map can legitimately pay again. A final
@@ -294,10 +356,8 @@ mission and a loss both work without assuming a normal results screen.
 
 ### P0 follow-up - Verify the policies independently
 
-At `337b76f20`, `refactor/presentation-values` separates generated names
-from forced drawing paths. Several other values still follow the same
-`vrPaths` flag. The camera snapshot is being worked on in
-`refactor/one-view`. Reconcile those changes before adding another API.
+The camera snapshot and separate control policy have merged. Remaining
+checks concern real-device behavior and the two variant dialogs.
 
 - [x] Test rendering, input and text entry independently. Include flat
   desktop with a controller, forced desktop with a keyboard, phone AR and
@@ -335,14 +395,9 @@ from forced drawing paths. Several other values still follow the same
   table and all of Quest, phone AR and the Pi are unavailable here, and listed
   in `HARDWARE-TESTS.md` ("Presentation decisions").
 
-**Checked 2026-12-22.** Still true. `gos_IsVR` has about 40 uses in a dozen
-files. The save, variant and accept-variant dialogs all generate a name from
-it, so all three need the first change. ImGui screens now take the pointer
-through their own overlay ([OPTIONS-AND-PICKER.md](future-features/OPTIONS-AND-PICKER.md)).
+### Merged presentation changes
 
-`gos_IsVR` combined active OpenXR, active ARCore and forced desktop
-render paths. Its callers also made
-decisions about scrolling and selection.
+The former `gos_IsVR` callers now use the policies listed below.
 
 - [x] **First change**. Extract the generated-name decision from
   [logistics dialogs](../code/logisticsdialog.cpp). Test that forcing
@@ -402,16 +457,10 @@ edges on device. Record frame-time changes against the same scene.
 
 ## Phase 3 - Make world interaction independent of rendering cadence
 
-**Checked 2026-12-22.** Much of the original reason is gone. The 30 Hz tick
-(`SIM-TICK.md`, steps 1 to 4) runs the interface every frame, in VR too, with
-the game steps inside, so a click is no longer sampled only on some frames.
-What is left: the pick is still made while drawing and read by the next
-frame's interface, and a headset frame that finds the path worker busy skips
-the interface, so a pick can be newer than the click it is paired with
-([LOGIC-RENDER-SPLIT.md](future-features/LOGIC-RENDER-SPLIT.md) has the audit). The
-globals (`vrPickPoint`, `vrPickValid`) are still file-static and are not
-cleared on a mission change. Reproduce the mismatch first; if it cannot be
-made to happen, only the clean-up below is worth doing.
+The [30 Hz simulation](future-features/SIM-TICK.md) normally runs zero or
+more steps inside each interface update. A busy path worker can still skip
+the interface on a headset frame. The point mismatch was reproduced and
+fixed by PR #375. See the [timing audit](future-features/LOGIC-RENDER-SPLIT.md).
 
 [Mission::render](../code/mission.cpp) writes a world pick that
 [missiongui.cpp](../code/missiongui.cpp) reads later. The
@@ -457,6 +506,20 @@ pose without running the game.
   there, so it still counts, as it always has.
 - [x] Replace `vrWorldPickPoint` and its file-static state once all callers
   consume the explicit sample. Keep mouse and touch behavior covered.
+
+### P1 - Preserve the selected unit
+
+- [ ] Coordinate with `feat/click-keeps-unit`. Capture a mission-scoped
+  target identifier with the button edge. Keep the original ground point
+  for terrain orders. Revalidate the target when consuming the order.
+- [ ] Click A, move A away, put B under the old cursor and consume the
+  press. Assert the issued command targets A once. Cover units and buildings,
+  skipped interface updates, frames with no tick and ordinary mouse clicks.
+- [ ] Define and test the result when A is destroyed, hidden or removed.
+  Never silently retarget B. Verify focus loss and mission changes clear
+  pending actions, including a held button. Exercise more than eight queued
+  transitions in [PointerLatch](../GameOS/gameos/utils/pointer_latch.h)
+  and verify no stuck drag, duplicate order or stale release.
 
 **Exit check**. Replay the same input with one and several display frames
 per step. A click produces one order at the intended point. A later preview
@@ -507,17 +570,12 @@ distinction between replacement assets and merged game rules.
 - [x] Compare `fileExists`, `findFile`, `fileRank` and actual opens on
   case-sensitive and case-insensitive filesystems. Include mixed spelling,
   separators, aliases, archive fallback and explicit disk-only queries.
-  [file.cpp](../mclib/file.cpp) tries the original spelling first for one
-  query and folds it first for another. Return location, path and rank from
-  one lookup and keep compatibility wrappers for existing callers.
-  Done 2026-12-22 (PR 367): they disagreed, and share `findFile` now.
+  The queries previously disagreed on case folding. PR #367 made them
+  share [findFile](../mclib/file.cpp) for location, path and rank.
 - [x] Warm a terrain cache with an unchanged mod and change a contributing
   stock tile or archive beneath it. Also replace a tile while preserving
-  size and modification time. Compare with a clean rebuild. The current
-  [cache key](../mclib/terrain_cache.cpp) uses mod file metadata and tile
-  size. If output differs, account for the missing inputs and measure the
-  impact on load time before adopting a wider invalidation policy.
-  Done 2026-12-22 (PR 373): both went wrong, and the key now covers the game
+  size and modification time. Both cases failed against a clean rebuild.
+  PR #373 extended the [cache key](../mclib/terrain_cache.cpp) to cover the game
   folder and each file's change time. Load time on the Quest is still to be
   measured ([hardware tests](HARDWARE-TESTS.md)).
 - [x] [Animation conversion](../mclib/msl.cpp) reads model node IDs and
@@ -537,8 +595,8 @@ installation when available.
 
 ## Phase 5 - Share content discovery with multiplayer
 
-**Checked 2026-12-22.** Was true then: the lobby's hash covered no ABL script. It now covers the mission's
-(what it does cover is in [NETWORKING.md](future-features/NETWORKING.md)). A networked game plays stock rules, so rules need no check today.
+Protocol 14 checks the mission script and includes. Network games use
+stock rules. See [NETWORKING.md](future-features/NETWORKING.md).
 
 Before this phase, `netHashLogisticsFiles` in [multplyr.cpp](../code/multplyr.cpp) repeated discovery performed
 by [LogisticsData](../code/logisticsdata.cpp). The lobby checked several data
@@ -559,13 +617,10 @@ files, while the mission also loaded separate ABL scripts.
   play. Handle protocol changes separately under the
   [networking plan](future-features/NETWORKING.md).
 
-### P0 follow-up - Decide how the lobby handles different scripts
+### Merged lobby policy
 
-`refactor/net-content-list` at `3aef10320` shares mech bay file discovery.
-Its two-process `mc2_m08` experiment admitted a client whose changed mission
-script then ended the mission locally. The branch reports that scenario
-scripts run on both peers, while warrior brains execute on the host. Use
-the branch's [networking notes](future-features/NETWORKING.md) when merging.
+In the original `mc2_m08` experiment a modified client script ended the
+mission locally. The lobby now checks shared scripts before launch.
 
 - [x] **Compatibility decision.** (The user, 2026-12-22: refuse them. The map's
   hash covers the script and its includes, protocol 14. No stock or Omnitech
@@ -579,6 +634,17 @@ the branch's [networking notes](future-features/NETWORKING.md) when merging.
   change and a cosmetic override. Run quickstart and a lobby map change.
   Verify the chosen outcome and actionable diagnostics on both peers.
   Keep any wire-format change separate from the discovery refactor.
+
+### P2 - Consolidate ABL discovery
+
+- [ ] Share directive handling between [mission_script_files.cpp](../code/mission_script_files.cpp)
+  and [ablscan.cpp](../mclib/ablscan.cpp), or collect dependencies from the
+  compiler. Compare both file lists for nested includes, relative paths,
+  comments, duplicate names and mod overrides.
+- [ ] Exercise a mod whose scenario calls a library function. Change only
+  the library on one peer. Decide how to include reachable shared code in
+  the compatibility check while preserving host-only brain and cosmetic
+  allowances. Document any protocol change and test it in both lobby modes.
 
 **Exit check**. Matching peers complete a battle. A difference in a required
 input is caught before play. A cosmetic-only change still permits joining.
@@ -594,16 +660,17 @@ state ownership and build enforcement separately. New file moves follow
   inputs, lifetime and reset point. Remove obsolete globals and adapters
   once callers migrate. Start with mission configuration, picks and
   tabletop layout.
-- [ ] Keep the [GameSystem](../code/gamesystem.h) value on the mission for
-  its lifetime. Start with tree visibility and extraction distance. Migrate
-  one reader at a time from the globals populated by `loadGameSystem`.
-  Verify new, restored and consecutive missions before removing each copy.
-  **2026-12-22:** `Mission::gameSystem` holds it. Tree visibility, extraction
-  distance and `ForestMoveCost` are read from it, and their globals are gone.
-  The other settings still go to globals too.
-- [ ] Separate immutable mission settings, mutable script overrides,
-  campaign-owned roster and support entitlements, and per-frame input.
-  Test that ending a mission clears transient picks and overrides while
+- [x] `Mission::gameSystem` owns the [settings](../code/gamesystem.h).
+  Tree visibility, extraction distance and forest movement cost read
+  directly from it. Their globals are gone.
+- [ ] Migrate the remaining values copied by `loadGameSystem` one consumer
+  group at a time. Check fresh, restored and consecutive missions with
+  changed settings before removing each global.
+- [ ] Make mission-owned script state authoritative during play. The
+  [save representation](../code/scriptstate.h) currently copies live
+  globals and logistics overrides. Keep campaign support entitlements
+  separate from temporary mission overrides.
+- [ ] Test that ending a mission clears transient picks and overrides while
   preserving campaign state.
 - [x] Give a small existing helper such as `mod_layers` a CMake target with
   only its declared includes. Build it independently in CI without game,
