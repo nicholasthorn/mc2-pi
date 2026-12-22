@@ -305,30 +305,31 @@ Extend [mod_layers](../GameOS/gameos/utils/mod_layers.h) and the
 Preserve the [mod format](future-features/MOD-FORMAT.md), including the
 distinction between replacement assets and merged game rules.
 
-- [ ] **First change**. Reproduce an older mod ASE beside a newer base TGL
-  in [the shape loader](../mclib/msl.cpp). Include a binary-only mod and a
-  base FST case. Establish precedence by layer before applying freshness
-  checks within a layer.
-- [ ] Return the logical name, selected layer and physical or archive source
-  from lookup where needed. Make existence checks, opening and timestamp
-  comparisons agree in [file.cpp](../mclib/file.cpp). Cover case folding
-  and path separators on a case-sensitive filesystem.
-- [ ] Define whether a higher-layer MC2X alias overrides a lower-layer
-  stock name. Test mixed installations and document the decision before
-  changing [alias lookup](../mclib/mc2xart.cpp). Keep layout and block
-  translation at the loader boundary.
-- [ ] Distinguish shipped binaries from generated caches. Validate derived
-  shapes and terrain transitions against their source, relevant dependency
-  order and converter version. Test switching dependencies under an
-  unchanged top mod, then returning to stock.
-- [ ] **Independent media fix**. [MC2Movie::init](../code/mc2movie.cpp)
-  passes a base `data/movies/<name>.mpg` path directly to the MPEG decoder.
-  Resolve the logical path before opening it. Test a mod-only clip, a
-  same-name override and stock fallback. Check separate WAV and embedded
-  audio, including whether an unrelated lower-layer WAV can mask the new
-  soundtrack. Define the pairing rule before changing existing behavior.
-- [ ] Share listing and lookup rules where layered discovery is supported.
-  Preserve player-file exclusions and document any base-only lists.
+- [x] **First change**. A mod's ASE or TGL is used over the other one below it,
+  whatever their times; times count only within a layer
+  ([derived_file.h](../mclib/derived_file.h)). A TGL made from an ASE is saved
+  in the ASE's layer.
+- [x] Return the selected layer and physical path from lookup. `findFile`
+  ([file.h](../mclib/file.h)) gives both for any spelling, for the film player,
+  the shape loader, cooked textures and terrain caches. No case needed the
+  archive's name.
+- [x] Define whether a higher-layer MC2X alias overrides a lower-layer
+  stock name. It does (decided 2026-12-22): `mc2xNameIsHigher`
+  ([mc2xart.h](../mclib/mc2xart.h)), for data files and layouts alike, with
+  the rule in [MOD-FORMAT.md](future-features/MOD-FORMAT.md). Runs without mods
+  are as before.
+- [x] Distinguish shipped binaries from generated caches. A shape's binary goes
+  beside its source; terrain transitions go in a cache folder named after the
+  mods' tiles ([terrain_cache.h](../mclib/terrain_cache.h)). Switching a
+  dependency and going back to stock are tested. A converter version is not
+  needed yet: neither format has changed since the 2001 code.
+- [x] **Independent media fix**. A film goes through the layers, and a `.wav`
+  from below the film's mod plays only when the film has no sound of its own
+  ([film_source.h](../mclib/film_source.h), [MOD-FORMAT.md](future-features/MOD-FORMAT.md)).
+- [x] Share listing and lookup rules where layered discovery is supported:
+  the campaign list, the game rules and the terrain caches walk the same layer
+  list (`gos_ModLayersOf`). The base-only lists (multiplayer maps, insignia)
+  are in [MOD-FORMAT.md](future-features/MOD-FORMAT.md); the maps are phase 5's.
 
 **Exit check**. Stock, active mod, dependency and changed-dependency runs
 select the expected assets with cold and warm caches. Stock runs never

@@ -460,14 +460,13 @@ long FitIniFile::byteToTextHex (char *result, byte num, unsigned long bufLen)
 }	
 
 //---------------------------------------------------------------------------
-// A layout in the art folder, a camera file or the game system file that is
-// not there may be under wolfman-MC2X's name for it (mc2xart.h); stock and
-// Omnitech data always have theirs.
-long FitIniFile::openMC2XLayout (const char* fName, FileMode _mode, long numChild, bool doNotLower)
+// wolfman-MC2X's name (mc2xart.h) for a layout in the art folder, a camera
+// file or the game system file, with its folder; empty for any other file.
+static std::string mc2xLayoutPath (const char* fName, FileMode _mode)
 {
 	const size_t nameLength = fName ? strlen(fName) : 0;
 	if ((_mode != READ) || (nameLength <= 4) || (S_stricmp(fName + nameLength - 4, ".fit") != 0))
-		return(FILE_NOT_OPEN);
+		return {};
 	const char* folder = NULL;
 	const char* const folders[] = { artPath, cameraPath, missionPath };
 	for (const char* candidate : folders) {
@@ -476,30 +475,32 @@ long FitIniFile::openMC2XLayout (const char* fName, FileMode _mode, long numChil
 			folder = candidate;
 	}
 	if (!folder)
-		return(FILE_NOT_OPEN);
+		return {};
 	const size_t folderLength = strlen(folder);
 	char stockName[128];
 	const size_t baseLength = nameLength - folderLength - 4;
 	if (baseLength >= sizeof(stockName))
-		return(FILE_NOT_OPEN);
+		return {};
 	memcpy(stockName, fName + folderLength, baseLength);
 	stockName[baseLength] = 0;
 	S_strlwr(stockName);
 	char mc2xName[128];
 	if (!mc2xArtName(stockName, mc2xName, sizeof(mc2xName)))
-		return(FILE_NOT_OPEN);
-	char path[512];
-	snprintf(path, sizeof(path), "%s%s.fit", folder, mc2xName);
-	return(File::open(path, _mode, numChild, doNotLower));
+		return {};
+	return std::string(folder) + mc2xName + ".fit";
 }
 
 long FitIniFile::open (const char* fName, FileMode _mode, long numChild, bool doNotLower)
 {
-	openedMC2X = false;
-	long result = File::open(fName,_mode,numChild, doNotLower);
-	if ((result != NO_ERR) && (openMC2XLayout(fName, _mode, numChild, doNotLower) == NO_ERR)) {
-		openedMC2X = true;
-		result = NO_ERR;
+	// stock's name first, unless a mod above it has MC2X's
+	const std::string mc2xPath = mc2xLayoutPath(fName, _mode);
+	openedMC2X = !mc2xPath.empty() && mc2xNameIsHigher(fName, mc2xPath);
+	long result = File::open(openedMC2X ? mc2xPath.c_str() : fName,_mode,numChild, doNotLower);
+	if ((result != NO_ERR) && !openedMC2X && !mc2xPath.empty()) {
+		const long mc2xResult = File::open(mc2xPath.c_str(), _mode, numChild, doNotLower);
+		openedMC2X = (mc2xResult == NO_ERR);
+		if (openedMC2X)
+			result = NO_ERR;
 	}
 	if (result != NO_ERR)
 		return(result);

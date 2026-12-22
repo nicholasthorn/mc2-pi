@@ -111,19 +111,54 @@ game file by relative path:
 - `FastFile::open` (`mclib/ffile.cpp`), so `system.cfg`'s FST list resolves
   through the layers,
 - the string-table DLL lookup (`GameOS/gameos/gameos_res.cpp`),
+- films (`code/mc2movie.cpp`, through `findFile`: the decoder streams the file
+  from disk itself),
 - `gos_OpenFile` reads, `gos_FileSize`, `gos_FileExists` and the sound
   loader (`gosAudio_CreateResource` for a streamed file), which open by path.
 
 Each lookup is one `stat` per layer; nothing is indexed or cached, so a file
 added to a mod while the game runs is seen at its next open.
 
-Caches the game derives from what it read (binary shapes and animations
-from `msl.cpp`, terrain transition textures and lists from `terrtxm.cpp`)
-are written, in a run with mods, under the top layer's folder
-(`gos_CachePath`): a cache made from Omnitech's data stays in
-`mods/omnitech/` and is read first next time, and a stock run never sees it.
+Caches the game derives from what it read stay out of the game folder in a run
+with mods, so a stock run never sees them. A binary shape or animation
+(`msl.cpp`) goes beside the `.ase` it was made from, in that file's layer
+(`gos_CachePathBeside`): two mods that share a dependency share it, and a change
+of dependency leaves none behind. One made from the game folder's own `.ase`
+goes to the game folder.
+
+Terrain transitions (`.txm`, and the `.lst` that names a mission's) are painted
+from many files, so they go in `mods/<top layer>/cache/terrain-<number>/`. The
+number stands for the mods' tiles, masks, overlays, `textures.fit` and
+`textures.fst` and the texture size (`mclib/terrain_cache.h`): another
+dependency or an edited tile gives another folder, and switching back finds the
+old one. `mods/<id>/cache/` may be deleted at any time. A `.lst` in
+`data/textures/`, the game's or a mod's own, is used as long as no mod above it
+has any of those files. Builds before 2026-12-22 saved theirs there, in the
+active mod's `data/textures/`; those now count as the mod's own, so delete them
+from a mod that did not ship with any.
 (The remaster only logs such writes.) Other writes go to the game folder as
 before.
+
+**A model's `.ase` and `.tgl`.** The one in the higher layer is used, whichever
+is newer (`mclib/derived_file.h`): a mod may ship either. Within one layer a
+`.tgl` older than its `.ase` is made again, as in the game folder; for
+animations (`.agl`) the `.ase` in the same layer is always read. Builds before
+2026-12-22 saved the `.tgl` of a dependency's `.ase` in the active mod's own
+`data/tgl/`; it now counts as that mod's, so delete it after editing the `.ase`.
+
+**A film and its sound.** A film (`data/movies/<name>.mpg`) plays the separate
+`data/sound/<name>.wav` when there is one, else its own sound. In a mod, a
+`.wav` in the film's own layer or a higher one is played as before, so a mod can
+also replace the sound of a stock film alone. A `.wav` from below the film's
+layer was made for the film the mod replaces: it is played only when the mod's
+film has no sound of its own (`mclib/film_source.h`).
+
+**MC2X's file names.** wolfman-MC2X renamed some files the game opens by name
+(`compbas.csv` is `mc2xcomp.csv`, `mcl_<x>.fit` is `mc2x_<x>.fit`; the list is
+in `mclib/mc2xart.cpp`). The two names count as one file: the one in the higher
+layer is used. When one mod has both, or without mods, stock's name comes first
+and MC2X's is used only when stock's is missing. This compares loose files: as
+with any other file, a loose one hides one in a `.fst`, whatever the layers.
 
 Directory listings (`FindFirstFile`) are not layered, with one exception:
 the campaign list (`campaigncatalog.cpp`) also lists `data/campaign/` in each

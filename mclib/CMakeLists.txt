@@ -16,6 +16,9 @@ set(SOURCES ${SOURCES}
     msl.cpp
     paths.cpp
     cooked_texture.cpp
+    derived_file.cpp
+    film_source.cpp
+    terrain_cache.cpp
     gltf_mesh.cpp
     ground_bake.cpp
     sky_dome.cpp
@@ -104,7 +107,7 @@ target_link_libraries(mclib PUBLIC mc2_gate)	# Gates/: the MC2_* switches
 # new code: strict warnings (see MC2_STRICT_WARNINGS); file.h brings in dstd.h's
 # MSVC "#pragma warning" lines, as for the code/ files in the top-level list
 if(MC2_STRICT_WARNINGS)
-    set_source_files_properties(cooked_texture.cpp mc2xart.cpp PROPERTIES COMPILE_OPTIONS "${MC2_STRICT_WARNINGS};-Wno-unknown-pragmas")
+    set_source_files_properties(cooked_texture.cpp derived_file.cpp film_source.cpp mc2xart.cpp terrain_cache.cpp PROPERTIES COMPILE_OPTIONS "${MC2_STRICT_WARNINGS};-Wno-unknown-pragmas")
     # model_override_shape.cpp and groundcover.cpp keep the global flags: they
     # use the engine's shapes and map, and the strict set fails on tgl.h, msl.h
     # and camera.h (groundcover.cpp's logic is ground_scatter.h, tested strict)

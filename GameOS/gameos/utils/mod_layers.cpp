@@ -363,12 +363,14 @@ std::string resolve(const std::string& path, const std::vector<std::string>& lay
     return firstLayer(path, layers, exists, found) < layers.size() ? found : path;
 }
 
-std::string cachePath(const std::string& path, const std::vector<std::string>& layers)
+std::string cachePathBeside(std::string_view path, std::string_view source, const std::vector<std::string>& layers,
+                            const std::function<bool(const std::string&)>& exists)
 {
-    std::string norm;
-    if (layers.empty() || !layerable(std::string(path), norm))
-        return path;
-    return layerPath(layers.front(), norm);
+    std::string norm, found;
+    const size_t layer = firstLayer(source, layers, exists, found);
+    if (layer == layers.size() || !layerable(std::string(path), norm))
+        return std::string(path);
+    return layerPath(layers[layer], norm);
 }
 
 std::vector<std::string> layerDirs(std::string_view dir, const std::vector<std::string>& layers)

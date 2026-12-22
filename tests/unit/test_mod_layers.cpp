@@ -270,13 +270,15 @@ TEST_CASE("a file name's stem when it has the extension, in any case") {
     CHECK(mod_layers::stemWithExtension("thorin", "").empty());
 }
 
-TEST_CASE("caches made in a run with mods go to the top layer's folder") {
-    std::vector<std::string> layers = {"camp", "core"};
-    CHECK(mod_layers::cachePath("data/tgl/atlas.tgl", layers) == "mods/camp/data/tgl/atlas.tgl");
-    CHECK(mod_layers::cachePath("data\\textures\\t1.lst", layers) == "mods/camp/data/textures/t1.lst");
-    CHECK(mod_layers::cachePath("data/tgl/atlas.tgl", {}) == "data/tgl/atlas.tgl");
-    CHECK(mod_layers::cachePath("data/savegame/x.fit", layers) == "data/savegame/x.fit");
-    CHECK(mod_layers::cachePath("/abs/x.tgl", layers) == "/abs/x.tgl");
+TEST_CASE("a cache made from one file goes to the layer that file is read from") {
+    const std::vector<std::string> layers = {"camp", "core"};
+    const std::set<std::string> disk = {"mods/core/data/tgl/atlas.ase", "mods/camp/data/tgl/fox.ase", "data/tgl/hut.ase"};
+    const auto exists = [&](const std::string& p) { return disk.count(p) != 0; };
+    CHECK(mod_layers::cachePathBeside("data/tgl/atlas.tgl", "data/tgl/atlas.ase", layers, exists) == "mods/core/data/tgl/atlas.tgl");
+    CHECK(mod_layers::cachePathBeside("data\\tgl\\fox.tgl", "data\\tgl\\fox.ase", layers, exists) == "mods/camp/data/tgl/fox.tgl");
+    CHECK(mod_layers::cachePathBeside("data/tgl/hut.tgl", "data/tgl/hut.ase", layers, exists) == "data/tgl/hut.tgl");
+    CHECK(mod_layers::cachePathBeside("data/tgl/atlas.tgl", "data/tgl/atlas.ase", {}, exists) == "data/tgl/atlas.tgl");
+    CHECK(mod_layers::cachePathBeside("/abs/x.tgl", "data/tgl/atlas.ase", layers, exists) == "/abs/x.tgl");
 }
 
 TEST_CASE("a game's layers, whichever game runs, for the picker's campaign list") {

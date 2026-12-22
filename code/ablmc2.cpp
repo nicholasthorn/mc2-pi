@@ -13,6 +13,7 @@
 #include"ffile.h"
 #include"game_rules.h"
 #include"gos_mods.h"
+#include"mc2xart.h"
 #include"utils/mc2log.h"
 
 MoverGroupPtr			CurGroup = NULL;
@@ -104,9 +105,12 @@ std::string ABL_BrainLibraryUnavailable (mc2::brainpolicy::Library library) {
 	if (!mc2::brainpolicy::magicCampaign(gos_ActiveModId()))
 		return "a mod is active, and keeps its own brains";
 	// Magic's library replaces the stock one: none when the mission loads
-	// another (stockOrMC2XFileName picks mc2xcore.abx without the stock file)
-	// or a mod layer holds it
-	if (!fileExists(kCoreBrain) || gos_ResolveReadPath(kCoreBrain) != std::string_view(kCoreBrain))
+	// another (MC2X's mc2xcore.abx, by the name the mission asks for) or a mod
+	// layer holds it
+	char coreBrainFile[128];
+	stockOrMC2XFileName(missionPath, "corebrain.abx", coreBrainFile, sizeof(coreBrainFile));
+	if ((strcmp(coreBrainFile, "corebrain.abx") != 0) || !fileExists(kCoreBrain) ||
+		gos_ResolveReadPath(kCoreBrain) != std::string_view(kCoreBrain))
 		return "the stock corebrain is not the one installed";
 	if (!fileExists("mods/magic-brain-1.45/mod.json", FILE_ON_DISK) ||
 		!fileExists("mods/magic-brain-1.45/data/missions/corebrain.abx", FILE_ON_DISK))

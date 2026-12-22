@@ -77,7 +77,6 @@ class FitIniFile : public File
 	protected:
 		long afterOpen (void);
 		void atClose (void);
-		long openMC2XLayout (const char* fName, FileMode _mode, long numChild, bool doNotLower);
 		
 		long findNextBlockStart (char *line = NULL, unsigned long lineLen = 0);
 		long countBlocks (void);

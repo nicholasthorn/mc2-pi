@@ -74,18 +74,22 @@ bool mc2xDataFileName(const char* stockFile, char* out, size_t outSize)
 	return false;
 }
 
+bool mc2xNameIsHigher(std::string_view stockPath, std::string_view mc2xPath)
+{
+	const long rank = fileRank(mc2xPath);
+	return (rank > FILE_RANK_GAME_FOLDER) && (rank > fileRank(stockPath));
+}
+
 void stockOrMC2XFileName(const char* folder, const char* stockFile, char* name, size_t nameSize)
 {
 	snprintf(name, nameSize, "%s", stockFile);
-	char path[1024];
-	snprintf(path, sizeof(path), "%s%s", folder, stockFile);
-	if (fileExists(path))
-		return;
 	char mc2x[128];
 	if (!mc2xDataFileName(stockFile, mc2x, sizeof(mc2x)))
 		return;
-	snprintf(path, sizeof(path), "%s%s", folder, mc2x);
-	if (fileExists(path))
+	char stockPath[1024], mc2xPath[1024];
+	snprintf(stockPath, sizeof(stockPath), "%s%s", folder, stockFile);
+	snprintf(mc2xPath, sizeof(mc2xPath), "%s%s", folder, mc2x);
+	if (mc2xNameIsHigher(stockPath, mc2xPath) || (!fileExists(stockPath) && fileExists(mc2xPath)))
 		snprintf(name, nameSize, "%s", mc2x);
 }
 
