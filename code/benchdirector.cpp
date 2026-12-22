@@ -57,27 +57,8 @@ glm::vec3 arena;
 float viewX = 0.0f, viewY = 0.0f;	// what the camera keys are relative to
 float aimX = 0.0f, aimY = 0.0f;		// framing offset of the aim point from it
 std::vector<MoverPtr> fighters;		// both sides, in the arena
+std::vector<unsigned long> fighterIds;	// their watch IDs, which a save keeps
 float nextSupport = 0.0f, nextOrder = 0.0f, nextLay = 0.0f;	// by the game's clock
-
-// A save loaded in the middle of the scenario puts new units in the old ones'
-// place: find the fighters again. It starts the turns again, too.
-void findFightersAgain (void) {
-
-	static std::vector<unsigned long> ids;
-	static long turnBefore = 0;
-	if (turn < turnBefore) {
-		fighters.clear();
-		for (const unsigned long id : ids)
-			if (GameObjectPtr unit = ObjectManager->getByWatchID(id); unit && unit->isMover())
-				fighters.push_back(static_cast<MoverPtr>(unit));
-	}
-	turnBefore = turn;
-	if (ids.size() != fighters.size()) {
-		ids.clear();
-		for (const MoverPtr unit : fighters)
-			ids.push_back(unit->getWatchID());
-	}
-}
 
 // Exists, is on a team, and can still fight.
 bool canFight (MoverPtr m) {
@@ -157,6 +138,7 @@ void gather (void) {
 		enemies.resize(scenario.gather);
 
 	fighters.clear();
+	fighterIds.clear();
 	const std::vector<MoverPtr>* sides[2] = { &home, &enemies };
 	for (int side = 0; side < 2; side++) {
 		const std::vector<MoverPtr>& units = *sides[side];
@@ -169,6 +151,7 @@ void gather (void) {
 			if (!MPlayer || MPlayer->isServer())
 				units[i]->setTeleportPosition(to);
 			fighters.push_back(units[i]);
+			fighterIds.push_back(units[i]->getWatchID());
 		}
 	}
 	MC2_EVENT_NOVER_OUT(Perf, "BENCH", "gathered {} player and {} enemy units at {:.0f}, {:.0f}",
@@ -695,7 +678,16 @@ void BenchDirector::missionEnded (void) {
 	segment = -1;
 	strikes = 0;
 	fighters.clear();
+	fighterIds.clear();
 	nextSupport = nextOrder = nextLay = 0.0f;
+}
+
+void BenchDirector::missionLoaded (void) {
+
+	fighters.clear();
+	for (const unsigned long id : fighterIds)
+		if (GameObjectPtr unit = ObjectManager->getByWatchID(id); unit && unit->isMover())
+			fighters.push_back(static_cast<MoverPtr>(unit));
 }
 
 void BenchDirector::update (const char* missionName) {
@@ -727,7 +719,6 @@ void BenchDirector::update (const char* missionName) {
 		Team::noPain[t] = !scenario.pain;
 	ShowMovers = true;
 
-	findFightersAgain();
 	if (frame == 0)
 		gather();
 	// teleports apply during the units' own update, so order from frame 2

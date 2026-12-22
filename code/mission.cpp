@@ -519,7 +519,6 @@ bool Mission::updatePass (bool runFrame, bool runSim)
 	{
 		simPart();
 		//----------------------------------------
-		mc2::statelog::tickStarts();
 		// The ABL timers count down here, once a tick
 		if (timerManager)
 			timerManager->update();

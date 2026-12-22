@@ -19,7 +19,9 @@
 #include <logisticsdata.h>
 #include <game_rules.h>
 #include <timing.h>
+#include <mc2format.h>
 #include "Gates/gate_cold.h"
+#include "sim_tick_clock.h"
 
 #include <cmath>
 #include <concepts>
@@ -50,13 +52,8 @@ FILE* logFile()
 
 long tickNow()
 {
-	return mission ? std::lround(scenarioTime * 30.0f) : 0;
+	return std::lround(scenarioTime / mc2::sim::kTickSeconds);
 }
-
-// Where the last tick left the random numbers: once two runs have drawn
-// different ones (smoke and explosions draw too, and a save has none of those),
-// what is up to chance goes its own way.
-int chance = 0;
 
 // One line: when, what, then its fields. Numbers are written so that two
 // different ones never look the same.
@@ -65,7 +62,7 @@ class Line
 public:
 	Line(std::string_view point, std::string_view what)
 	{
-		text.append(point).append(" ").append(std::to_string(tickNow())).append(" ").append(what);
+		mc2::fmt::format_to(text, "{} {} {}", point, tickNow(), what);
 	}
 	~Line() { fprintf(logFile(), "%s\n", text.c_str()); }
 	Line(const Line&) = delete;
@@ -74,15 +71,10 @@ public:
 	template <class T>
 	Line& operator()(std::string_view name, T value)
 	{
-		text.append(" ").append(name).append("=");
 		if constexpr (std::floating_point<T>)
-		{
-			char number[40];
-			snprintf(number, sizeof(number), "%.17g", static_cast<double>(value));
-			text += number;
-		}
+			mc2::fmt::format_to(text, " {}={:.17g}", name, static_cast<double>(value));
 		else
-			text += std::to_string(static_cast<long long>(value));
+			mc2::fmt::format_to(text, " {}={}", name, static_cast<long long>(value));
 		return *this;
 	}
 	Line& operator()(std::string_view name, const glm::vec3& at)
@@ -92,7 +84,7 @@ public:
 	}
 	Line& words(std::string_view name, std::string_view value)
 	{
-		text.append(" ").append(name).append("=").append(value.empty() ? "-" : value);
+		mc2::fmt::format_to(text, " {}={}", name, value.empty() ? "-" : value);
 		return *this;
 	}
 	// a list, as name=a,b,c: the first `count` of what `next` gives
@@ -115,7 +107,10 @@ uint32_t ownFlags(uint32_t flags)
 	return flags & ~static_cast<uint32_t>(OBJECT_FLAG_TARGETED);
 }
 
-void missionState(std::string_view point)
+// `chance`: where the tick left the random numbers. Once two runs have drawn
+// different ones (smoke and explosions draw too, and a save has none of those),
+// what is up to chance goes its own way.
+void missionState(std::string_view point, int chance)
 {
 	Line line(point, "mission");
 	line("scenarioTime", scenarioTime)("actualTime", mission->actualTime)
@@ -143,12 +138,12 @@ void missionState(std::string_view point)
 	Line timers(point, "timers");
 	for (long i = 0; timerManager && timerManager->getTimer(i); ++i)
 		if (!timerManager->getTimer(i)->isExpired())
-			timers("t" + std::to_string(i), timerManager->getTimer(i)->getCurrentTime());
+			timers(mc2::fmt::format("t{}", i), timerManager->getTimer(i)->getCurrentTime());
 
 	Line values(point, "missionValues");
 	for (long i = 0; i < MAX_GLOBAL_MISSION_VALUES; ++i)
 		if (globalMissionValues[i] != 0.0f)
-			values("v" + std::to_string(i), globalMissionValues[i]);
+			values(mc2::fmt::format("v{}", i), globalMissionValues[i]);
 }
 
 void objectiveState(std::string_view point)
@@ -160,7 +155,7 @@ void objectiveState(std::string_view point)
 		long number = 0;
 		CObjectives& all = Team::teams[team]->objectives;
 		for (CObjectives::EIterator it = all.Begin(); !it.IsDone(); it++, ++number)
-			Line(point, "objective." + std::to_string(team) + "." + std::to_string(number))
+			Line(point, mc2::fmt::format("objective.{}.{}", team, number))
 				("status", (*it)->RecordedStatus())("unreported", (*it)->HasUnreportedChange())("active", (*it)->IsActive())
 				("hidden", (*it)->IsHiddenTrigger())("activated", (*it)->ActivationTime())
 				("points", (*it)->ResourcePoints())("priority", (*it)->Priority());
@@ -213,7 +208,7 @@ void moverState(std::string_view point, long index, Mover* mover)
 	auto data = std::make_unique<MoverData>();
 	mover->Mover::CopyTo(data.get());
 	const MoverData& d = *data;
-	const std::string name = "mover." + std::to_string(index);
+	const std::string name = mc2::fmt::format("mover.{}", index);
 	{
 		Line line(point, name);
 		line("partId", d.partId)("pos", d.position)("rot", d.rotation)("vel", d.velocity)("status", d.status)
@@ -269,14 +264,14 @@ void buildingState(std::string_view point)
 		("power", ObjectManager->numPowerGenerators)("special", ObjectManager->numSpecialBuildings);
 	for (long i = 0; i < ObjectManager->getNumBuildings(); ++i)
 		if (Building* building = ObjectManager->getBuilding(i))
-			Line(point, "building." + std::to_string(building->getHandle()))("damage", building->getDamage())("status", building->getStatus())
+			Line(point, mc2::fmt::format("building.{}", building->getHandle()))("damage", building->getDamage())("status", building->getStatus())
 				("flags", ownFlags(building->flags))("team", building->getTeamId())("captureTime", building->captureTime)
 				("parent", building->parent)("near", building->moverInProximity)("nearTimer", building->proximityTimer)
 				("sensorTeam", building->sensorSystem && building->sensorSystem->master ? building->sensorSystem->master->teamId : -1)
 				("sensorBroken", building->sensorSystem && building->sensorSystem->broken);
 	for (long i = 0; i < ObjectManager->getNumTurrets(); ++i)
 		if (Turret* turret = ObjectManager->getTurret(i))
-			Line(point, "turret." + std::to_string(turret->getHandle()))("damage", turret->getDamage())("status", turret->getStatus())
+			Line(point, mc2::fmt::format("turret.{}", turret->getHandle()))("damage", turret->getDamage())("status", turret->getStatus())
 				("flags", ownFlags(turret->flags))("team", turret->getTeamId())("rot", turret->turretRotation)
 				("target", turret->targetWID)("idleWait", turret->idleWait)("node", turret->currentWeaponNode)
 				("parent", turret->parent)
@@ -284,7 +279,7 @@ void buildingState(std::string_view point)
 	for (long i = 0; i < ObjectManager->getNumGates(); ++i)
 		if (Gate* gate = ObjectManager->getGate(i))
 		{
-			Line line(point, "gate." + std::to_string(gate->getHandle()));
+			Line line(point, mc2::fmt::format("gate.{}", gate->getHandle()));
 			line("damage", gate->getDamage())("team", gate->getTeamId())("opened", gate->opened)
 				("opening", gate->opening)("closed", gate->closed)("closing", gate->closing)
 				("reason", gate->reasonToOpen)("lockedOpen", gate->lockedOpen)("lockedClose", gate->lockedClose)
@@ -298,19 +293,11 @@ void buildingState(std::string_view point)
 
 } // namespace
 
-void tickStarts()
-{
-	if (!logFile())
-		return;
-	chance = gos_rand();
-	gos_srand(static_cast<unsigned int>(tickNow()) + 1u);
-}
-
 void write(std::string_view point)
 {
 	if (!logFile() || !mission || !ObjectManager)
 		return;
-	missionState(point);
+	missionState(point, gos_rand());
 	objectiveState(point);
 	for (const std::string& script : ABLi_describeState())
 		Line(point, script);
@@ -320,12 +307,11 @@ void write(std::string_view point)
 	buildingState(point);
 	for (long i = 0; i < Team::numTeams; ++i)
 		if (TeamSensorSystem* sensors = SensorManager ? SensorManager->getTeamSensor(i) : nullptr)
-			Line(point, "teamSensors." + std::to_string(i))("contacts", sensors->numContacts)
+			Line(point, mc2::fmt::format("teamSensors.{}", i))("contacts", sensors->numContacts)
 				("enemies", sensors->numEnemyContacts)("sensors", sensors->numSensors);
 	fflush(logFile());
-	// the log draws no random numbers the game would: what follows starts
-	// from the tick's own seed, whatever ran before this point
-	gos_srand(static_cast<unsigned int>(tickNow()) * 2u + 100001u);
+	// what follows starts from the tick's own seed, whatever ran before
+	gos_srand(static_cast<unsigned int>(tickNow()) + 1u);
 }
 
 } // namespace mc2::statelog

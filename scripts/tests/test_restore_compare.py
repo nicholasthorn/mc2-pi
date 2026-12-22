@@ -40,12 +40,12 @@ class Compare(unittest.TestCase):
                          "tick 101 mover.0 pos.x=9 hp=5,6\n"
                          "tick 102 mover.0 pos.x=8 hp=5,7\n")
         self.assertEqual(rc.first_differences(straight(STRAIGHT), after, 2),
-                         {"mover.0:pos.x": ["101", "102", "2", "9", 2], "mover.0:hp": ["102", "102", "5,6", "5,7", 1]})
+                         {"mover.0:pos.x": [101, 102, "2", "9", 2], "mover.0:hp": [102, 102, "5,6", "5,7", 1]})
 
     def test_a_field_the_load_lost_differs_at_the_load(self):
         after = restored("loaded 100 mover.0 pos.x=1\n" + STRAIGHT)
         self.assertEqual(rc.first_differences(straight(STRAIGHT), after, 2),
-                         {"mover.0:hp": ["load", "load", "5,6", "(none)", 1]})
+                         {"mover.0:hp": [rc.LOAD, rc.LOAD, "5,6", "(none)", 1]})
 
     def test_a_unit_the_load_lost_differs(self):
         before = straight("tick 100 mover.0\ntick 101 mover.0\n")
@@ -61,7 +61,7 @@ class Compare(unittest.TestCase):
 
     def test_one_log_holds_the_run_before_and_after_the_load(self):
         before, after = logs(STRAIGHT + "loaded 100 mover.0 pos.x=1 hp=5,6\n" + STRAIGHT.replace("pos.x=3", "pos.x=4"))
-        self.assertEqual(rc.first_differences(before, after, 2), {"mover.0:pos.x": ["102", "102", "3", "4", 1]})
+        self.assertEqual(rc.first_differences(before, after, 2), {"mover.0:pos.x": [102, 102, "3", "4", 1]})
 
     def test_rounding_is_no_difference(self):
         self.assertTrue(rc.alike("mission:scenarioTime", "3.2999973297119141", "3.299997091293335"))
@@ -76,11 +76,11 @@ class Compare(unittest.TestCase):
 
     def test_a_known_difference_can_have_a_limit(self):
         known = [("mover.*:rot", None), ("mover.*:conStat", 3)]
-        self.assertTrue(rc.is_known("mover.7:rot", "load", 90, known))
-        self.assertTrue(rc.is_known("mover.7:conStat", "150", 3, known))
-        self.assertFalse(rc.is_known("mover.7:conStat", "150", 4, known))
-        self.assertFalse(rc.is_known("mover.7:conStat", "load", 1, known))
-        self.assertFalse(rc.is_known("mover.7:pos.x", "150", 1, known))
+        self.assertTrue(rc.is_known("mover.7:rot", rc.LOAD, 90, known))
+        self.assertTrue(rc.is_known("mover.7:conStat", 150, 3, known))
+        self.assertFalse(rc.is_known("mover.7:conStat", 150, 4, known))
+        self.assertFalse(rc.is_known("mover.7:conStat", rc.LOAD, 1, known))
+        self.assertFalse(rc.is_known("mover.7:pos.x", 150, 1, known))
 
     def test_units_are_dropped_from_the_kind(self):
         self.assertEqual(rc.kind("mover.12.pilot:move.path0"), "mover.*.pilot:move.path0")

@@ -16,7 +16,9 @@ with no change to what a save holds:
 | The table of who sees whom was used before it was filled | found while adding that scan |
 
 The benchmark scenario kept pointers to the units a load replaces and crashed
-(only in `-benchscenario` runs); it finds its units again.
+(only in `-benchscenario` runs); it finds its units again. New and restored
+missions now build the control lists with one function, which also stops at the
+50 gate controls there is room for: a new mission with more wrote past the list.
 
 Left, each with its reason in `scripts/restore_differences.txt`: effects are not
 saved and draw from the same random numbers, so chance goes its own way after a

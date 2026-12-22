@@ -1014,48 +1014,9 @@ void GameObjectManager::loadTerrainObjects (PacketFile* terrainFile,
 
 	//---------------------------------------------------
 	// Finally, let's build the control building lists...
-	for (int i = 0; i < numTurrets; i++) 
-	{
-		if ((turrets[i]->parentId != 0xffffffff) && (turrets[i]->parentId != 0)) 
-		{
-			BuildingPtr controlBuilding = (BuildingPtr)ObjectManager->findByCellPosition((turrets[i]->parentId>>16),(turrets[i]->parentId & 0x0000ffff), BUILDING);
-			// turretControls holds MAX_TURRET_CONTROLS (remaster 40df6299e)
-			if (controlBuilding && !controlBuilding->getFlag(OBJECT_FLAG_CONTROLBUILDING) && (numTurretControls < MAX_TURRET_CONTROLS)) 
-			{
-				controlBuilding->setFlag(OBJECT_FLAG_CAPTURABLE, true);
-				controlBuilding->setFlag(OBJECT_FLAG_CONTROLBUILDING, true);
-				controlBuilding->listID = numTurretControls;
-				turretControls[numTurretControls++] = controlBuilding;
-			}
-			else if (!controlBuilding)
-			{
-				glm::vec3 worldPos;
-				if (land)
-					land->cellToWorld((turrets[i]->parentId>>16),(turrets[i]->parentId & 0x0000ffff),worldPos);
-				PAUSE(("Turret linked to bldg @ R %d, C %d  X:%f Y:%f No Bldg there!",(turrets[i]->parentId>>16),(turrets[i]->parentId & 0x0000ffff),worldPos.x,worldPos.y));
-				turrets[i]->parentId = 0xffffffff;
-			}
-		}
-	}
-
-	for (int i = 0; i < numGates; i++) 
-	{
-		if ((gates[i]->parentId != 0xffffffff) && (gates[i]->parentId != 0))
-		{
-			BuildingPtr controlBuilding = (BuildingPtr)ObjectManager->findByCellPosition((gates[i]->parentId>>16),(gates[i]->parentId & 0x0000ffff), BUILDING);
-			if (controlBuilding && !controlBuilding->getFlag(OBJECT_FLAG_CONTROLBUILDING)) 
-			{
-				controlBuilding->setFlag(OBJECT_FLAG_CONTROLBUILDING, true);
-				controlBuilding->listID = numGateControls;
-				gateControls[numGateControls++] = controlBuilding;
-			}
-	   		else if (!controlBuilding)
-	   		{
-	   			PAUSE(("Gate tried to link to building at Row %d, Col %d.  No Bldg there!",(gates[i]->parentId>>16),(gates[i]->parentId & 0x0000ffff)));
-				gates[i]->parentId = 0xffffffff;
-	   		}
-		}
-	}
+	buildControlLists();
+	for (int i = 0; i < numTurretControls; i++)
+		turretControls[i]->setFlag(OBJECT_FLAG_CAPTURABLE, true);
 
 	//-----------------------------------------------------------------------------------
 	// Create list of special buildings.  These buildings will be updated at least once
@@ -3286,6 +3247,60 @@ long GameObjectManager::Save (PacketFilePtr file, long packetNum)
 }
 
 //-------------------------------------------------------------------
+// The buildings that control turrets and gates. A save keeps the flag of one
+// but not the lists, and the flag also says "listed already" here: it goes first.
+void GameObjectManager::buildControlLists (void) {
+
+	numTurretControls = 0;
+	numGateControls = 0;
+	for (int i = 0; i < numBuildings; i++)
+		buildings[i]->setFlag(OBJECT_FLAG_CONTROLBUILDING, false);
+
+	for (int i = 0; i < numTurrets; i++) 
+	{
+		if ((turrets[i]->parentId != 0xffffffff) && (turrets[i]->parentId != 0)) 
+		{
+			BuildingPtr controlBuilding = (BuildingPtr)ObjectManager->findByCellPosition((turrets[i]->parentId>>16),(turrets[i]->parentId & 0x0000ffff), BUILDING);
+			// turretControls holds MAX_TURRET_CONTROLS (remaster 40df6299e)
+			if (controlBuilding && !controlBuilding->getFlag(OBJECT_FLAG_CONTROLBUILDING) && (numTurretControls < MAX_TURRET_CONTROLS)) 
+			{
+				controlBuilding->setFlag(OBJECT_FLAG_CONTROLBUILDING, true);
+				controlBuilding->listID = numTurretControls;
+				turretControls[numTurretControls++] = controlBuilding;
+			}
+			else if (!controlBuilding)
+			{
+				glm::vec3 worldPos;
+				if (land)
+					land->cellToWorld((turrets[i]->parentId>>16),(turrets[i]->parentId & 0x0000ffff),worldPos);
+				PAUSE(("Turret linked to bldg @ R %d, C %d  X:%f Y:%f No Bldg there!",(turrets[i]->parentId>>16),(turrets[i]->parentId & 0x0000ffff),worldPos.x,worldPos.y));
+				turrets[i]->parentId = 0xffffffff;
+			}
+		}
+	}
+
+	for (int i = 0; i < numGates; i++) 
+	{
+		if ((gates[i]->parentId != 0xffffffff) && (gates[i]->parentId != 0))
+		{
+			BuildingPtr controlBuilding = (BuildingPtr)ObjectManager->findByCellPosition((gates[i]->parentId>>16),(gates[i]->parentId & 0x0000ffff), BUILDING);
+			if (controlBuilding && !controlBuilding->getFlag(OBJECT_FLAG_CONTROLBUILDING) && (numGateControls < MAX_GATE_CONTROLS)) 
+			{
+				controlBuilding->setFlag(OBJECT_FLAG_CONTROLBUILDING, true);
+				controlBuilding->listID = numGateControls;
+				gateControls[numGateControls++] = controlBuilding;
+			}
+	   		else if (!controlBuilding)
+	   		{
+	   			PAUSE(("Gate tried to link to building at Row %d, Col %d.  No Bldg there!",(gates[i]->parentId>>16),(gates[i]->parentId & 0x0000ffff)));
+				gates[i]->parentId = 0xffffffff;
+	   		}
+		}
+	}
+}
+
+//---------------------------------------------------------------------------
+
 long GameObjectManager::Load (PacketFilePtr file, long packetNum)
 {
 	ObjectManagerData data;
@@ -3759,53 +3774,8 @@ long GameObjectManager::Load (PacketFilePtr file, long packetNum)
 
 	//---------------------------------------------------
 	// Finally, let's build the control building lists...
-	// The save keeps which buildings are control buildings but not the lists,
-	// and the flag also says "listed already": without this the lists stayed
-	// empty, and units no longer saw turrets and gates behind their controls.
-	for (i = 0; i < numBuildings; i++)
-		buildings[i]->setFlag(OBJECT_FLAG_CONTROLBUILDING, false);
-	for (i = 0; i < numTurrets; i++) 
-	{
-		if ((turrets[i]->parentId != 0xffffffff) && (turrets[i]->parentId != 0)) 
-		{
-			BuildingPtr controlBuilding = (BuildingPtr)ObjectManager->findByCellPosition((turrets[i]->parentId>>16),(turrets[i]->parentId & 0x0000ffff), BUILDING);
-			// turretControls holds MAX_TURRET_CONTROLS (remaster 40df6299e)
-			if (controlBuilding && !controlBuilding->getFlag(OBJECT_FLAG_CONTROLBUILDING) && (numTurretControls < MAX_TURRET_CONTROLS)) 
-			{
-				// (whether it can be captured is as saved)
-				controlBuilding->setFlag(OBJECT_FLAG_CONTROLBUILDING, true);
-				controlBuilding->listID = numTurretControls;
-				turretControls[numTurretControls++] = controlBuilding;
-			}
-			else if (!controlBuilding)
-			{
-				glm::vec3 worldPos;
-				if (land)
-					land->cellToWorld((turrets[i]->parentId>>16),(turrets[i]->parentId & 0x0000ffff),worldPos);
-				PAUSE(("Turret linked to bldg @ R %d, C %d  X:%f Y:%f No Bldg there!",(turrets[i]->parentId>>16),(turrets[i]->parentId & 0x0000ffff),worldPos.x,worldPos.y));
-				turrets[i]->parentId = 0xffffffff;
-			}
-		}
-	}
-
-	for (i = 0; i < numGates; i++) 
-	{
-		if ((gates[i]->parentId != 0xffffffff) && (gates[i]->parentId != 0))
-		{
-			BuildingPtr controlBuilding = (BuildingPtr)ObjectManager->findByCellPosition((gates[i]->parentId>>16),(gates[i]->parentId & 0x0000ffff), BUILDING);
-			if (controlBuilding && !controlBuilding->getFlag(OBJECT_FLAG_CONTROLBUILDING)) 
-			{
-				controlBuilding->setFlag(OBJECT_FLAG_CONTROLBUILDING, true);
-				controlBuilding->listID = numGateControls;
-				gateControls[numGateControls++] = controlBuilding;
-			}
-	   		else if (!controlBuilding)
-	   		{
-	   			PAUSE(("Gate tried to link to building at Row %d, Col %d.  No Bldg there!",(gates[i]->parentId>>16),(gates[i]->parentId & 0x0000ffff)));
-				gates[i]->parentId = 0xffffffff;
-	   		}
-		}
-	}
+	// (whether one can be captured is as saved)
+	buildControlLists();
 
 	//-----------------------------------------------------------------------------------
 	// Create list of special buildings.  These buildings will be updated at least once

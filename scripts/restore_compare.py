@@ -10,7 +10,7 @@ to --ticks after the save. Prints each field that differs, with the first and
 the last tick it does, and both values at the first.
 
     restore_compare.py state.log [restored.log] --ticks 100
-        [--ignore PATTERN ...] [--expect FILE] [--max N]
+        [--expect FILE] [--max N]
 
 A field is "<what>:<name>" (mover.3:pos.x, script.12:state). Numbers of units
 and scripts are dropped from the summary, so one cause shows as one line.
@@ -25,26 +25,32 @@ import fnmatch
 import re
 import sys
 
+LOAD = -1       # the moment right after the load, before the ticks
+
 
 def read_log(path):
     """The states up to the first load, and those from it on, each as
-    {(point, tick): {field: value}}."""
+    {(point, tick): {what: its fields as logged}}."""
     before, after = {}, {}
     states = before
     with open(path, encoding="latin-1") as log:
         for line in log:
-            words = line.split()
+            words = line.split(None, 3)
             if len(words) < 3:
                 continue
             point, tick, what = words[0], int(words[1]), words[2]
             if point == "loaded":
                 states = after
-            state = states.setdefault((point, tick), {})
-            state[what + ":"] = "present"
-            for word in words[3:]:
-                name, _, value = word.partition("=")
-                state["%s:%s" % (what, name)] = value
+            states.setdefault((point, tick), {})[what] = words[3] if len(words) > 3 else ""
     return before, after
+
+
+def fields_of(state, what):
+    """{field: value}: a log is large, and only what differs gets split up."""
+    if what not in state:
+        return {}
+    pairs = [word.partition("=")[::2] for word in state[what].split()]
+    return {what + ":": "present", **{"%s:%s" % (what, name): value for name, value in pairs}}
 
 
 def alike(field, before, after):
@@ -77,9 +83,14 @@ def alike(field, before, after):
 
 def differences(before, after):
     """[(field, value before, value after)], in the first state's order."""
-    fields = list(before) + [f for f in after if f not in before]
-    return [(f, before.get(f, "(none)"), after.get(f, "(none)"))
-            for f in fields if not alike(f, before.get(f), after.get(f))]
+    found = []
+    for what in list(before) + [w for w in after if w not in before]:
+        if before.get(what) == after.get(what):
+            continue
+        a, b = fields_of(before, what), fields_of(after, what)
+        found += [(f, a.get(f, "(none)"), b.get(f, "(none)"))
+                  for f in list(a) + [f for f in b if f not in a] if not alike(f, a.get(f), b.get(f))]
+    return found
 
 
 def kind(field):
@@ -89,14 +100,14 @@ def kind(field):
 
 def first_differences(straight, restored, ticks):
     """{field: [first, last, before, after, times]}: when each field first and
-    last differs ("load", or a tick), its values the first time, and how often."""
+    last differs (LOAD, or a tick), its values the first time, and how often."""
     save_tick = next((tick for point, tick in restored if point == "loaded"), None)
     if save_tick is None:
         raise SystemExit("restore_compare: nothing was loaded")
     if ("tick", save_tick) not in straight:
         raise SystemExit("restore_compare: no state at tick %d before the load" % save_tick)
-    pairs = [("load", straight["tick", save_tick], restored["loaded", save_tick])]
-    pairs += [(str(tick), straight["tick", tick], restored["tick", tick])
+    pairs = [(LOAD, straight["tick", save_tick], restored["loaded", save_tick])]
+    pairs += [(tick, straight["tick", tick], restored["tick", tick])
               for tick in range(save_tick, save_tick + ticks + 1)
               if ("tick", tick) in straight and ("tick", tick) in restored]
     if len(pairs) - 1 < ticks:
@@ -118,7 +129,7 @@ def read_expected(path):
 
 
 def is_known(field, first, times, known):
-    return any(fnmatch.fnmatchcase(kind(field), pattern) and (most is None or (first != "load" and times <= most))
+    return any(fnmatch.fnmatchcase(kind(field), pattern) and (most is None or (first != LOAD and times <= most))
                for pattern, most in known)
 
 
@@ -133,16 +144,11 @@ def shorten(before, after, width=60):
     return text if len(text) <= 2 * width else text[:2 * width] + "..."
 
 
-def moment(when):
-    return -1 if when == "load" else int(when)
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("log")
     parser.add_argument("restored", nargs="?", help="the log of another run, that loaded the save")
     parser.add_argument("--ticks", type=int, default=100)
-    parser.add_argument("--ignore", action="append", default=[], help="pattern of fields to leave out")
     parser.add_argument("--expect", help="file of patterns of known differences")
     parser.add_argument("--max", type=int, default=60, help="kinds of field to print")
     args = parser.parse_args()
@@ -151,17 +157,17 @@ def main():
     if args.restored:
         restored = read_log(args.restored)[1]
     found = first_differences(straight, restored, args.ticks)
-    known = [(p, None) for p in args.ignore] + (read_expected(args.expect) if args.expect else [])
+    known = read_expected(args.expect) if args.expect else []
     kinds = {}
     for field, (first, last, before, after, times) in found.items():
         if not is_known(field, first, times, known):
-            kinds.setdefault(kind(field), []).append((moment(first), moment(last), field, before, after))
+            kinds.setdefault(kind(field), []).append((first, last, field, before, after))
 
     listed = sorted(kinds.items(), key=lambda item: min(item[1]))
     for name, all_of_it in listed[:args.max]:
         first, _, field, before, after = min(all_of_it)
         last = max(d[1] for d in all_of_it)
-        when = "-".join("load" if m < 0 else str(m) for m in sorted({first, last}))
+        when = "-".join("load" if m == LOAD else str(m) for m in sorted({first, last}))
         print("%-9s %-34s x%-3d %s: %s" % (when, name, len(all_of_it), field.split(":")[0], shorten(before, after)))
     if len(listed) > args.max:
         print("... and %d more kinds of field" % (len(listed) - args.max))

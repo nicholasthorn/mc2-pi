@@ -230,6 +230,22 @@ difference left, with its reason. It is not a CI check yet.
   Keep positional IMS records unchanged. Test the chosen policy on all
   three load paths before closing this item.
 
+  Classified 2026-12-22, for the user's decision. None is in a save today:
+
+  | Setting | Belongs to | Used by |
+  | --- | --- | --- |
+  | Orders a script's state has finished | the mission: rebuilt wrong, so units repeat them | every mission, 10 scripts in `mc2_19` |
+  | Salvage, repair, artillery and deployer overrides | the mission | no stock mission; two Omnitech ones (salvage) |
+  | Script timers | the mission | no stock mission; two Omnitech ones |
+  | Invulnerability | the mission | stock tutorials only, which cannot be saved |
+  | `neverEndingStory` | a cheat key: transient | nothing in the data |
+
+  Options: (a) optional named fields for the first four in the save's FIT
+  part, where a save without them loads as it does now, and the cheat off
+  after each load; (b) no saved fields, but every load starts from the
+  defaults, whatever ran before; (c) leave it. Recommended: (a). No fields
+  are added without the user's yes.
+
 **Exit check**. Given the same content and rules, fresh and restored
 missions agree on shared settings regardless of the previous mission.
 Verify tree visibility and enemy proximity at extraction. A failed load

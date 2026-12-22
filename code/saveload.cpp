@@ -121,6 +121,7 @@
 #include"gamesystem.h"
 #include"movesavebounds.h"
 #include"statelog.h"
+#include"benchdirector.h"
 #include"utils/mc2log.h"
 #include<optional>
 #ifndef LINUX_BUILD
@@ -1373,6 +1374,7 @@ bool Mission::load (const char *loadFileName)
 	ObjectManager->updateAppearancesOnly(false, true, false);
 	SensorManager->scanAll();
 
+	BenchDirector::missionLoaded();
 	mc2::statelog::write("loaded");
 	MC2_EVENT_NOVER_OUT(Smoke, "RESTORE", "{} loaded", missionFileName);
 	return true;
