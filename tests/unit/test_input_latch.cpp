@@ -11,6 +11,17 @@
 
 TEST_SUITE("InputLatch") {
 
+TEST_CASE("a short tap during a held drag survives extra display frames") {
+	InputLatch latch;
+	latch.set(1u);
+	CHECK(latch.sample() == 1u);
+	latch.set(1u | 4u);
+	latch.set(1u);
+	latch.set(1u);
+	CHECK(latch.sample() == (1u | 4u));
+	CHECK(latch.sample() == 1u);
+}
+
 TEST_CASE("a button held across samples is down at each") {
 	InputLatch latch;
 	latch.set(1u);
