@@ -1,6 +1,6 @@
 // code/economy_rules.h -- pure helpers for the two economy rules (GameRules::cbillMultiplier, GameRules::salvage). Standard library only.
 //
-// payoutScaled: the mission-objective C-Bill payout (LogisticsData::endMission, per successful objective) scaled by the multiplier percent.
+// payoutScaled: the mission-objective C-Bill payout (LogisticsData::settleMission, per successful objective) scaled by the multiplier percent.
 //   pct == 100 returns the input untouched; otherwise a 64-bit intermediate, truncation toward zero, clamped to int. Only the objective
 //   payout is scaled: the additionalCBills stipend, salvage refunds and cheats are not income from objectives and stay unscaled.
 // salvagePriceFactor: the fraction of a mech's cost charged to salvage it (salvagemecharea.cpp). MC2 (stock) is exactly 0.8f; Generous is

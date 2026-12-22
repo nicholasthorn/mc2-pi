@@ -7262,25 +7262,6 @@ void MechWarrior::calcRank (void)
 }
 
 //---------------------------------------------------------------------------
-void MechWarrior::updateMissionSkills()
-{
-	// DO NOT CALL THIS IF THE MISSION FAILED!
-
-	float MaxPilotSkill = 80.f;
-	
-	// increment skills and see if pilot has been promoted
-	skillRank[MWS_GUNNERY] += (float)skillPoints[MWS_GUNNERY] * 0.01f;
-	if (skillRank[MWS_GUNNERY] > MaxPilotSkill)
-		skillRank[MWS_GUNNERY] = MaxPilotSkill;
-
-	skillRank[MWS_PILOTING]++;		//One free point just for coming along!
-
-	skillRank[MWS_PILOTING] += skillPoints[MWS_PILOTING];
-	if (skillRank[MWS_PILOTING] > MaxPilotSkill)
-		skillRank[MWS_PILOTING] = MaxPilotSkill;
-}
-
-//---------------------------------------------------------------------------
 long MechWarrior::loadBrainParameters (FitIniFile* brainFile, long warriorId) {
 
 	if (!brain)

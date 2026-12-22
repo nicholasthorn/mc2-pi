@@ -1005,9 +1005,6 @@ class MechWarrior {
 
 		void update (void);
 
-		void updateMissionSkills();
-
-
 		char* getName (void) {
 			return(name);
 		}
