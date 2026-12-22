@@ -1598,7 +1598,6 @@ float baseSensorRange = 0.0;
 extern long visualRangeTable[];
 
 extern unsigned char godMode;		//Can I simply see everything, enemy and friendly?
-unsigned char revealTacMap = 0;		//Is Tacmap always revealed?
 unsigned char footPrints = 0;		//Do we use/draw footprints?
 bool CantTouchThis = false;
 
@@ -1623,7 +1622,7 @@ float maxFireBurnTime = 0.0;		//Maximum time a fire can be burning before it die
 
 //--------------------------------------------------
 // gamesystem.h
-mc2::GameSystem loadGameSystem()
+long loadGameSystem()
 {
 	FullPathFileName fileName;
 	fileName.init(missionPath, "gamesys", ".fit");
@@ -1686,7 +1685,7 @@ mc2::GameSystem loadGameSystem()
 
 	result = GroundVehicle::loadGameSystem(&file);
 	gosASSERT(result == NO_ERR);
-	return s;
+	return s.forestMoveCost;
 }
 
 bool force64MB = TRUE;				//Do we have between 64 and 32 Mb of memory?
@@ -2466,7 +2465,7 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, glm
 	loadProgress = 4.0f;
 	initTGLForMission();
 	
-	const long forestMoveCost = loadGameSystem().forestMoveCost;
+	const long forestMoveCost = loadGameSystem();
 
 	memset(missionFileName,0,80);
 	strncpy(missionFileName,missionName,79);

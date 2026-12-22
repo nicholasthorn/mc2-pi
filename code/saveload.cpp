@@ -701,7 +701,7 @@ bool Mission::load (const char *loadFileName)
 	loadProgress = 4.0f;
 	initTGLForMission();
 	
-	const long forestMoveCost = loadGameSystem().forestMoveCost;
+	const long forestMoveCost = loadGameSystem();
 
 	//---------------------------------------------------------------------------------
 	// OK, load up the in_mission Save mission data

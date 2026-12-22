@@ -56,5 +56,6 @@ GameSystem readGameSystem(FitIniFile& file);
 } // namespace mc2
 
 // Opens gamesys.fit, reads all of it and applies it to the game's globals: a
-// new mission and a restored one both start with this (mission.cpp).
-mc2::GameSystem loadGameSystem();
+// new mission and a restored one both start with this (mission.cpp). Returns
+// ForestMoveCost, which goes to the path maps and has no global.
+long loadGameSystem();

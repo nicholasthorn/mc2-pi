@@ -133,7 +133,7 @@ not reachable:
 - `Mission::load` is only ever called over a mission that `Mission::init`
   started in the same process, and a process reads one `gamesys.fit` (a mod
   is picked at start). So the two values the restore path does not read are
-  the right ones today: a duplicated reader, not a bug in play.
+  the right ones today: a duplicated reader, not a bug in play. One reader now.
 - Comparing the two functions line by line found differences the review had
   not: sky 21 (the five tutorials) is accepted by a start and refused by a
   restore, which also reads no `[ValleyFog]` and leaves `gameplayMarked` set,
