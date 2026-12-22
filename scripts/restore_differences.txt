@@ -1,0 +1,31 @@
+# What a restored mission may do otherwise than the one that was saved, and
+# why: scripts/restore_compare.py --expect. A field that is not here must be
+# the same. Patterns are matched against "<what>:<field>", numbers as "*".
+
+# Kept as a text number with six decimals, so out by less than a microsecond;
+# whatever is worked out from it is too.
+mission:scenarioTime
+mission:actualTime
+
+# Smoke, explosions and other effects are not saved, and draw from the same
+# random numbers as the game: from here on, chance goes its own way.
+mission:chance
+
+# NOT meant: the orders a script's state has finished are not in a save, so it
+# gives them again. Needs a saved field: planning/ARCHITECTURE-REFACTORING.md,
+# "Save compatibility decision".
+script.*:ordersDone
+
+# The first two ticks update every object on the map and then the turrets
+# again, at a mission's start as after a load: an idle turret is two ticks ahead.
+turret.*:rot
+turret.*:idleWait
+turret.*:flags
+
+# The save opens the ground under every gate (GlobalMap::write). A gate puts
+# it back from its fourth tick on, as at a mission's start.
+gate.*:areaOpen
+
+# One team scans for contacts each tick, and a load starts again at the first:
+# a contact made or lost after the load can come a tick or two apart.
+mover.*.sensor:contacts
