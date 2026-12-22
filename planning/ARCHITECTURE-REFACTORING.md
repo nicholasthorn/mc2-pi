@@ -192,25 +192,59 @@ still passes: those have no checksum.
 
 ### P1 follow-up - Compare gameplay after a restore
 
-- [ ] Run the same data, rules, seed and input for 200 simulation ticks.
-  Repeat, saving at tick 100, reloading and advancing another 100 ticks.
-  Compare immediately after load and at tick 200. Use simulation ticks
+**Compared 2026-12-22.** `MC2_STATE_LOG` writes the mission's state each tick
+([statelog](../code/statelog.h)) and
+[restore_compare.py](../scripts/restore_compare.py) compares the ticks after
+a save with the same ticks after loading it.
+[restore_differences.txt](../scripts/restore_differences.txt) lists each
+difference left, with its reason. It is not a CI check yet.
+
+- [x] Run the same data, rules, seed and input for 200 simulation ticks.
+  Save at tick 100, reload and advance another 100 ticks. Compare
+  immediately after load and at each tick to 200. Use simulation ticks
   rather than displayed frames. Log the first differing field and tick.
-- [ ] Compare objective status, mission timers, pilot and unit condition,
+- [x] Compare objective status, mission timers, pilot and unit condition,
   AI state, script variables, support availability and published rules.
-  Check tree visibility and extraction behavior with default and overridden
-  FIT settings. Exclude transient rendering, UI and audio state. Document
-  any intentional differences before making this a CI check.
-- [ ] Save with a script override enabled, change it and reload. Compare
+  Check the tree visibility and extraction distance with default and
+  overridden FIT settings: a load keeps both. Exclude transient rendering,
+  UI and audio state. Document any intentional differences before making
+  this a CI check.
+- [x] Save with a script override enabled, change it and reload. Compare
   with loading over a different mission and with a fresh process resuming
   the same save. Cover tutorial invulnerability, `neverEndingStory` and
-  salvage, repair, artillery and deployer overrides. Today the same mission
-  name can retain values from after the save.
+  salvage, repair, artillery and deployer overrides. None of the three
+  loads gives the value that was saved:
+
+  | Load | Script settings after it |
+  | --- | --- |
+  | Over the same mission | what they were just before the load |
+  | Over another mission | the defaults |
+  | A fresh process resuming | the defaults |
+
+  A script that toggles a support option again after such a load leaves it
+  the wrong way round. No stock mission can be saved with one of these set:
+  the tutorials cannot be saved, and set invulnerability on every tick.
 - [ ] **Save compatibility decision.** Classify which settings belong to
   the mission and which are transient cheats. Decide whether to reconstruct
   them or approve optional saved fields with explicit legacy defaults.
   Keep positional IMS records unchanged. Test the chosen policy on all
   three load paths before closing this item.
+
+  Classified 2026-12-22, for the user's decision. None is in a save today:
+
+  | Setting | Belongs to | Used by |
+  | --- | --- | --- |
+  | Orders a script's state has finished | the mission: rebuilt wrong, so units repeat them | every mission, 10 scripts in `mc2_19` |
+  | Salvage, repair, artillery and deployer overrides | the mission | no stock mission; two Omnitech ones (salvage) |
+  | Script timers | the mission | no stock mission; two Omnitech ones |
+  | Invulnerability | the mission | stock tutorials only, which cannot be saved |
+  | `neverEndingStory` | a cheat key: transient | nothing in the data |
+
+  Options: (a) optional named fields for the first four in the save's FIT
+  part, where a save without them loads as it does now, and the cheat off
+  after each load; (b) no saved fields, but every load starts from the
+  defaults, whatever ran before; (c) leave it. Recommended: (a). No fields
+  are added without the user's yes.
 
 **Exit check**. Given the same content and rules, fresh and restored
 missions agree on shared settings regardless of the previous mission.

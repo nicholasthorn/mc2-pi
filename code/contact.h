@@ -417,6 +417,9 @@ class SensorSystemManager {
 
 		void updateSensors (void);
 
+		// every sensor of every team, now: a loaded save has no contacts
+		void scanAll (void);
+
 		//void updateTeamContactLists (void);
 
 		void update (void);

@@ -121,6 +121,8 @@
 #include"gamesystem.h"
 #include"movesavebounds.h"
 #include"savecheck.h"
+#include"statelog.h"
+#include"benchdirector.h"
 #include"utils/mc2log.h"
 #include<optional>
 #ifndef LINUX_BUILD
@@ -223,6 +225,11 @@ void Mission::save (const char *saveFileName)
 
 	// wolfman-MC2X's airlift is not saved: its cargo goes down first
 	mc2xunits::putDownAll();
+
+	// nor are the paths not worked out yet: a unit waiting for one would
+	// forget its order
+	if (PathManager)
+		PathManager->finishQueue();
 
 	userInput->mouseOff();
 
@@ -1347,6 +1354,14 @@ bool Mission::load (const char *loadFileName)
 	LastTimeGetTime = currentTimeGetTime;
 	Mission::resetSimTick();
 
+	// Contacts are not saved. Without them, units and turrets drop or change
+	// their targets before the next scan. Line of sight is from the models'
+	// weapon nodes, so the models are put in place first.
+	ObjectManager->updateAppearancesOnly(false, true, false);
+	SensorManager->scanAll();
+
+	BenchDirector::missionLoaded();
+	mc2::statelog::write("loaded");
 	MC2_EVENT_NOVER_OUT(Smoke, "RESTORE", "{} loaded", missionFileName);
 	return true;
 }

@@ -139,6 +139,7 @@
 #include "Gates/gate.h"
 #include "sim_tick_loop.h"
 #include "gamesystem.h"
+#include "statelog.h"
 #include "groundbake.h"
 #include "valleyfog.h"
 #include "impactdecals.h"
@@ -684,6 +685,8 @@ bool Mission::updatePass (bool runFrame, bool runSim)
 			save(savegame_path);
 			saveInMissionSave = false;
 		}
+		// after a save, which changes what is running too
+		mc2::statelog::write("tick");
 
 		if (!Camera::inMovieMode)
 			actionHeld = false;		//the cut that held it is over
