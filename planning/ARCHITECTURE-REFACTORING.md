@@ -288,18 +288,19 @@ distinction between replacement assets and merged game rules.
   whatever their times; times count only within a layer
   ([derived_file.h](../mclib/derived_file.h)). A TGL made from an ASE is saved
   in the ASE's layer.
-- [ ] Return the logical name, selected layer and physical or archive source
-  from lookup where needed. Make existence checks, opening and timestamp
-  comparisons agree in [file.cpp](../mclib/file.cpp). Cover case folding
-  and path separators on a case-sensitive filesystem.
+- [x] Return the selected layer and physical path from lookup. `findFile`
+  ([file.h](../mclib/file.h)) gives both for any spelling, for the film player,
+  the shape loader, cooked textures and terrain caches. No case needed the
+  archive's name.
 - [ ] Define whether a higher-layer MC2X alias overrides a lower-layer
   stock name. Test mixed installations and document the decision before
   changing [alias lookup](../mclib/mc2xart.cpp). Keep layout and block
   translation at the loader boundary.
-- [ ] Distinguish shipped binaries from generated caches. Validate derived
-  shapes and terrain transitions against their source, relevant dependency
-  order and converter version. Test switching dependencies under an
-  unchanged top mod, then returning to stock.
+- [x] Distinguish shipped binaries from generated caches. A shape's binary goes
+  beside its source; terrain transitions go in a cache folder named after the
+  mods' tiles ([terrain_cache.h](../mclib/terrain_cache.h)). Switching a
+  dependency and going back to stock are tested. A converter version is not
+  needed yet: neither format has changed since the 2001 code.
 - [x] **Independent media fix**. A film goes through the layers, and a `.wav`
   from below the film's mod plays only when the film has no sound of its own
   ([film_source.h](../mclib/film_source.h), [MOD-FORMAT.md](future-features/MOD-FORMAT.md)).

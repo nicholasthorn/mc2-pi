@@ -245,24 +245,11 @@ std::vector<std::pair<std::string, std::string>> gos_ModLayerTexts(std::string_v
     return out;
 }
 
-// a mod's path to write to, its folders made
-static std::string withFolders(std::string out)
-{
-    std::error_code ec;
-    std::filesystem::create_directories(std::filesystem::path(out).parent_path(), ec);
-    return out;
-}
-
-std::string gos_CachePath(const char* path)
-{
-    if (!path)
-        return std::string();
-    std::string out = mod_layers::cachePath(path, g_layers);
-    return (out == path) ? out : withFolders(std::move(out));
-}
-
 std::string gos_CachePathBeside(std::string_view path, std::string_view source)
 {
     std::string out = mod_layers::cachePathBeside(path, source, g_layers, isFile);
-    return (out == path) ? out : withFolders(std::move(out));
+    std::error_code ec;
+    if (out != path)
+        std::filesystem::create_directories(std::filesystem::path(out).parent_path(), ec);
+    return out;
 }

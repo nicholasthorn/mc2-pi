@@ -120,12 +120,22 @@ Each lookup is one `stat` per layer; nothing is indexed or cached, so a file
 added to a mod while the game runs is seen at its next open.
 
 Caches the game derives from what it read stay out of the game folder in a run
-with mods, so a stock run never sees them. Terrain transition textures and
-lists (`terrtxm.cpp`) go under the top layer's folder (`gos_CachePath`) and are
-read first next time. A binary shape or animation (`msl.cpp`) goes beside the
-`.ase` it was made from, in that file's layer (`gos_CachePathBeside`): two mods
-that share a dependency share it, and a change of dependency leaves none
-behind. One made from the game folder's own `.ase` goes to the game folder.
+with mods, so a stock run never sees them. A binary shape or animation
+(`msl.cpp`) goes beside the `.ase` it was made from, in that file's layer
+(`gos_CachePathBeside`): two mods that share a dependency share it, and a change
+of dependency leaves none behind. One made from the game folder's own `.ase`
+goes to the game folder.
+
+Terrain transitions (`.txm`, and the `.lst` that names a mission's) are painted
+from many files, so they go in `mods/<top layer>/cache/terrain-<number>/`. The
+number stands for the mods' tiles, masks, overlays, `textures.fit` and
+`textures.fst` and the texture size (`mclib/terrain_cache.h`): another
+dependency or an edited tile gives another folder, and switching back finds the
+old one. `mods/<id>/cache/` may be deleted at any time. A `.lst` in
+`data/textures/`, the game's or a mod's own, is used as long as no mod above it
+has any of those files. Builds before 2026-12-22 saved theirs there, in the
+active mod's `data/textures/`; those now count as the mod's own, so delete them
+from a mod that did not ship with any.
 (The remaster only logs such writes.) Other writes go to the game folder as
 before.
 

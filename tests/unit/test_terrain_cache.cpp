@@ -4,14 +4,14 @@
 #include "doctest.h"
 
 #include "terrain_cache.h"
-#include "gos_mods.h"
-#include "Gates/gate.h"
+#include "mod_scratch.h"
 
 #include <filesystem>
-#include <fstream>
 #include <string>
 
 namespace fs = std::filesystem;
+using mod_scratch::useMod;
+using mod_scratch::write;
 
 namespace
 {
@@ -22,36 +22,6 @@ fs::path in(const char* mod)
 {
 	return fs::path("mods") / mod / kTextures;
 }
-
-void write(const fs::path& path, const char* text)
-{
-	fs::create_directories(path.parent_path());
-	std::ofstream(path) << text;
-}
-
-void useMod(const char* dependency)
-{
-	write("mods/terrtop/mod.json", ("{\"id\": \"terrtop\", \"dependencies\": [\"" + std::string(dependency) + "\"]}").c_str());
-	char prog[] = "mc2", flag[] = "-mod", id[] = "terrtop";
-	char* argv[] = { prog, flag, id };
-	REQUIRE(gos_ModsInit(3, argv));
-}
-
-// scratch files, removed however the test ends, and no mod left active
-struct Scratch
-{
-	~Scratch()
-	{
-		char prog[] = "mc2";
-		char* argv[] = { prog };
-		gos_ModsInit(1, argv);
-		std::error_code ec;
-		fs::remove_all("terrtest", ec);
-		for (const char* mod : { "terrtop", "terrred", "terrblue", "terrplain" })
-			fs::remove_all(fs::path("mods") / mod, ec);
-		fs::remove("mods", ec);     // only when empty
-	}
-};
 
 TerrainCache cacheNow(const std::string& mission = "m1", long tileSize = 64)
 {
@@ -65,9 +35,9 @@ TEST_SUITE("TerrainCache")
 
 TEST_CASE("terrain transitions are kept apart by the mods' tiles they come from")
 {
-	if (mc2::gate::isSet<"MC2_ACTIVE_MOD">() || mc2::gate::isSet<"MC2_MOD_DEPS">())
-		return;     // the run's own mods would be read instead
-	Scratch scratch;
+	if (mod_scratch::runHasMods())
+		return;
+	const mod_scratch::Scratch scratch("terrtest", { "terrtop", "terrred", "terrblue", "terrplain" });
 	write(kTextures + "m1.lst", "x");
 	write(in("terrred") / "64" / "cement_1.tga", "red");
 	write(in("terrblue") / "32overlays" / "road0000.tga", "blue");
@@ -78,7 +48,7 @@ TEST_CASE("terrain transitions are kept apart by the mods' tiles they come from"
 	CHECK(cacheNow().folder == kTextures);
 	CHECK(cacheNow().shippedListGood);
 
-	useMod("terrred");
+	useMod("terrtop", "terrred");
 	const TerrainCache red = cacheNow();
 	CHECK(red.folder.starts_with("mods/terrtop/cache/terrain-"));
 	CHECK(red.folder.back() == '/');
@@ -87,14 +57,14 @@ TEST_CASE("terrain transitions are kept apart by the mods' tiles they come from"
 	CHECK_FALSE(red.shippedListGood);                   // the game's list has the game's cement
 	CHECK(cacheNow("m1", 128).folder != red.folder);    // another TerrainTextureRes
 
-	useMod("terrblue");
+	useMod("terrtop", "terrblue");
 	const TerrainCache blue = cacheNow();
 	CHECK(blue.folder != red.folder);
 	CHECK_FALSE(blue.shippedListGood);
 	CHECK(cacheNow("m2").shippedListGood);              // shipped with its tiles
 
 	// back to the first: its own again
-	useMod("terrred");
+	useMod("terrtop", "terrred");
 	CHECK(cacheNow().folder == red.folder);
 
 	// an edited tile, and one the active mod adds above everything
@@ -106,7 +76,7 @@ TEST_CASE("terrain transitions are kept apart by the mods' tiles they come from"
 
 	// mods that leave the ground alone keep the game's list
 	fs::remove_all(in("terrtop"));
-	useMod("terrplain");
+	useMod("terrtop", "terrplain");
 	CHECK(cacheNow().shippedListGood);
 	CHECK(cacheNow().folder.starts_with("mods/terrtop/cache/terrain-"));
 }
