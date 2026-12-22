@@ -227,8 +227,9 @@ class ObjectTypeManager {
 			init();
 		}
 
-		// 4096 as in Omnitech, whose types go past object2.pak (see objtype.cpp)
-		long init (const char* objectFileName, long maxObjectTypes = 4096);
+		// as in Omnitech, whose types go past object2.pak (see objtype.cpp)
+		static constexpr long MAX_OBJECT_TYPES = 4096;
+		long init (const char* objectFileName, long maxObjectTypes = MAX_OBJECT_TYPES);
 			
 		void destroy (void);
 
@@ -243,6 +244,9 @@ class ObjectTypeManager {
 
 		void remove (ObjectTypePtr ptr);
 			
+		// whether load would find the type, with object2.pak open in `types`
+		static bool canLoad (long objTypeNum, PacketFile& types);
+
 		ObjectTypePtr load (ObjectTypeNumber objTypeNum, bool noCacheOut = true, bool forceLoad = false);
 
 		ObjectTypePtr get (ObjectTypeNumber objTypeNum, bool loadIt = true);

@@ -88,6 +88,23 @@ def read_packet(data, i):
     raise PakError('packet %d has storage type %d, which this tool cannot read' % (i, kind))
 
 
+def packet_sizes(data):
+    """Every packet's unpacked size, read from the table alone (a save has
+    20000 slots, so a loop over read_packet takes a minute)."""
+    table = _table(data)
+    if not _in_order(table):
+        return [len(read_packet(data, i)) for i in range(len(table))]
+    ends = [t & OFFSET_MASK for t in table[1:]] + [len(data)]
+    sizes = []
+    for t, end in zip(table, ends):
+        kind, start = t >> TYPE_SHIFT, t & OFFSET_MASK
+        if kind == NUL:
+            sizes.append(0)
+        else:
+            sizes.append(struct.unpack_from('<I', data, start)[0] if kind == ZLIB else end - start)
+    return sizes
+
+
 def replace_packet(data, i, payload):
     """The file with packet i replaced by payload, stored with zlib; the
     packets after it move, the others keep their bytes. The header is
@@ -107,6 +124,20 @@ def replace_packet(data, i, payload):
         out.append(t)
     head = struct.pack('<II', PACKET_FILE_VERSION, struct.unpack_from('<I', data, 4)[0])
     return head + struct.pack('<%dI' % len(out), *out) + data[8 + 4 * len(table):start] + body + data[end:]
+
+
+def remove_packet(data, i):
+    """The file without packet i: the packets after it each move down one
+    slot, and an empty slot is added at the end, so the table keeps its size."""
+    table = _table(data)
+    _kind, start, end = _span(data, table, i)
+    if not _in_order(table):
+        raise PakError('the packets are out of order')
+    size = end - start
+    out = table[:i] + [(t & ~OFFSET_MASK & 0xFFFFFFFF) | ((t & OFFSET_MASK) - size) for t in table[i + 1:]]
+    out.append((NUL << TYPE_SHIFT) | (len(data) - size))
+    head = struct.pack('<II', PACKET_FILE_VERSION, struct.unpack_from('<I', data, 4)[0])
+    return head + struct.pack('<%dI' % len(out), *out) + data[8 + 4 * len(table):start] + data[end:]
 
 
 def objects(data):

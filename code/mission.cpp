@@ -139,6 +139,7 @@
 #include "Gates/gate.h"
 #include "sim_tick_loop.h"
 #include "gamesystem.h"
+#include "statelog.h"
 #include "groundbake.h"
 #include "valleyfog.h"
 #include "impactdecals.h"
@@ -199,7 +200,6 @@ extern long	CurMultiplayCode;
 extern long	CurMultiplayParam;
 
 extern bool quitGame;
-extern float MaxExtractUnitDistance;
 
 extern bool useFog;
 extern bool useShadows;
@@ -684,6 +684,8 @@ bool Mission::updatePass (bool runFrame, bool runSim)
 			save(savegame_path);
 			saveInMissionSave = false;
 		}
+		// after a save, which changes what is running too
+		mc2::statelog::write("tick");
 
 		if (!Camera::inMovieMode)
 			actionHeld = false;		//the cut that held it is over
@@ -1578,7 +1580,6 @@ void InitDifficultySettings (FitIniFile *gameSystemFile)
 //--------------------------------------------------
 // Game System Constants -- Definitions here.
 float maxVisualRange = 0.0;
-unsigned long MaxTreeLOSCellBlock = 0;
 float MaxVisualRadius = 0.0;
 float fireVisualRange = 0.0;
 extern float WeaponRange[];						//MOVER
@@ -1611,7 +1612,7 @@ float maxFireBurnTime = 0.0;		//Maximum time a fire can be burning before it die
 
 //--------------------------------------------------
 // gamesystem.h
-long loadGameSystem()
+mc2::GameSystem loadGameSystem()
 {
 	FullPathFileName fileName;
 	fileName.init(missionPath, "gamesys", ".fit");
@@ -1625,14 +1626,12 @@ long loadGameSystem()
 	maxVisualRange = s.maxVisualRange;
 	MaxVisualRadius = maxVisualRange * 1.4142;
 	fireVisualRange = s.fireVisualRange;
-	MaxTreeLOSCellBlock = s.maxTreeLOSCellBlock;
 	static_assert(std::tuple_size_v<decltype(s.weaponRange)> == NUM_FIRERANGES);
 	std::copy(s.weaponRange.begin(), s.weaponRange.end(), WeaponRange);
 	DefaultAttackRange = s.defaultAttackRange;
 	baseSensorRange = s.baseSensorRange;
 	std::copy(s.visualRangeTable.begin(), s.visualRangeTable.end(), visualRangeTable);
 	BaseHeadShotElevation = s.baseHeadShotElevation;
-	MaxExtractUnitDistance = s.maxExtractUnitDistance;
 	godMode = s.godMode;
 	footPrints = s.footPrints;
 	tonnageDivisor = s.tonnageDivisor;
@@ -1674,7 +1673,7 @@ long loadGameSystem()
 
 	result = GroundVehicle::loadGameSystem(&file);
 	gosASSERT(result == NO_ERR);
-	return s.forestMoveCost;
+	return s;
 }
 
 bool force64MB = TRUE;				//Do we have between 64 and 32 Mb of memory?
@@ -2395,8 +2394,9 @@ void Mission::resetPerMission (void)
 }
 
 //----------------------------------------------------------------------------
-// What a mission's script (or a cheat) switched on and a save does not hold.
-// A restore over the same mission keeps it, one over another mission does not.
+// What a mission's script (or a cheat) switched on. A save has the script's
+// (code/scriptstate.h); one from before it did keeps them when it is loaded
+// over the same mission, not over another.
 void Mission::resetScriptSettings (void)
 {
 	neverEndingStory = false;
@@ -2477,7 +2477,7 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, glm
 	loadProgress = 4.0f;
 	initTGLForMission();
 	
-	const long forestMoveCost = loadGameSystem();
+	gameSystem = loadGameSystem();
 
 	memset(missionFileName,0,80);
 	strncpy(missionFileName,missionName,79);
@@ -2813,8 +2813,8 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, glm
 	PathFindMap[SECTOR_PATHMAP]->blockedDoorCallback = GetBlockedDoorCells;
 	PathFindMap[SECTOR_PATHMAP]->placeStationaryMoversCallback = PlaceStationaryMovers;
 	PathFindMap[SIMPLE_PATHMAP]->placeStationaryMoversCallback = PlaceStationaryMovers;
-	PathFindMap[SECTOR_PATHMAP]->forestCost = forestMoveCost;
-	PathFindMap[SIMPLE_PATHMAP]->forestCost = forestMoveCost;
+	PathFindMap[SECTOR_PATHMAP]->forestCost = gameSystem.forestMoveCost;
+	PathFindMap[SIMPLE_PATHMAP]->forestCost = gameSystem.forestMoveCost;
 	PathManager = new MovePathManager;
 
 

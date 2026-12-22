@@ -56,7 +56,6 @@ float CObjective::s_blinkLength = .5;
 float CObjective::s_lastBlinkTime = 0.f;
 unsigned long CObjective::s_blinkColor = SB_YELLOW;
 aFont* CObjective::s_markerFont = 0;
-float MaxExtractUnitDistance = 0.0f;
 
 static const char *g_actionSpeciesStringArray[] = {
 	"PlayBIK",
@@ -1155,7 +1154,8 @@ objective_status_type CMoveAllSurvivingMechsToArea::Status()
 		}
 
 		//All of our units are in the area.  NOW check to make no ENEMY units are within x Distance of the area.
-		float MaxUnitDistanceSquared = (MaxExtractUnitDistance * MaxExtractUnitDistance);
+		const float maxDistance = mission->gameSystem.maxExtractUnitDistance;
+		float MaxUnitDistanceSquared = maxDistance * maxDistance;
 		for (i = 0; i < numMovers; i+= 1) 
 		{
 			MoverPtr pMover = ObjectManager->getMover(i);

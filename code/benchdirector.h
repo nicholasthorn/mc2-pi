@@ -12,6 +12,8 @@ namespace BenchDirector {
 	void update (const char* missionName);
 	// The next mission starts from its first frame, with none of this one's units.
 	void missionEnded (void);
+	// A loaded save has new units in the old ones' place.
+	void missionLoaded (void);
 }
 
 #endif // BENCHDIRECTOR_H

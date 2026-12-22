@@ -279,6 +279,7 @@ const ScreenAction SCREEN_ACTIONS[] = {
 	{ UiScreen::Promotion, "skill", UiAction::PickSkill },
 	{ UiScreen::Save, "name", UiAction::NameSave },
 	{ UiScreen::Load, "pick", UiAction::PickSave },
+	{ UiScreen::Load, "delete", UiAction::DeleteSave },
 	{ UiScreen::CampaignSelect, "tutorial", UiAction::PickTutorial },
 	{ UiScreen::CampaignSelect, "pick", UiAction::PickCampaign },
 	{ UiScreen::MechLab, "swap", UiAction::SwapVariant },
