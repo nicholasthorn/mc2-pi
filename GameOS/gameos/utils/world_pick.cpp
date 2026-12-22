@@ -15,35 +15,32 @@ Nearest::Nearest(const float origin[3], const float dir[3])
 void Nearest::ground(float (*height)(void* context, float x, float y), void* context)
 {
     float distance = 0.0f;
-    if(!vr_controls::rayHitsGround(origin_, dir_, height, context, 32.0f, 8000.0f, distance) || !nearer(distance))
+    if(!vr_controls::rayHitsGround(origin_, dir_, height, context, 32.0f, 8000.0f, distance))
         return;
-    hit_.met = true;
-    hit_.distance = hit_.shown = distance;
-    for(int i = 0; i < 3; ++i)
-        hit_.point[i] = origin_[i] + distance * dir_[i];
+    const float point[3] = {origin_[0] + distance * dir_[0], origin_[1] + distance * dir_[1],
+            origin_[2] + distance * dir_[2]};
+    shape(distance, point);
 }
 
 void Nearest::unit(const float centre[3], float radius)
 {
     float distance = 0.0f;
-    if(!vr_controls::rayHitsSphere(origin_, dir_, centre, radius, distance) || !nearer(distance))
+    if(!vr_controls::rayHitsSphere(origin_, dir_, centre, radius, distance) || !shape(distance, centre))
         return;
-    float toCentre = 0.0f;
+    hit_.shown = 0.0f;
     for(int i = 0; i < 3; ++i)
-        toCentre += (centre[i] - origin_[i]) * dir_[i];
-    shape(distance, centre);
-    if(toCentre > distance)
-        hit_.shown = toCentre;
+        hit_.shown += (centre[i] - origin_[i]) * dir_[i];
 }
 
-void Nearest::shape(float distance, const float aimAt[3])
+bool Nearest::shape(float distance, const float aimAt[3])
 {
-    if(!nearer(distance))
-        return;
+    if(hit_.met && distance >= hit_.distance)
+        return false;
     hit_.met = true;
     hit_.distance = hit_.shown = distance;
     for(int i = 0; i < 3; ++i)
         hit_.point[i] = aimAt[i];
+    return true;
 }
 
 }  // namespace world_pick

@@ -11,7 +11,6 @@
 #include <cstdio>
 
 #include "utils/vr_controls.h"
-#include "utils/vr_eye.h"
 #include "utils/world_pick.h"
 
 // legacy headers through the include path (-isystem), so the strict warnings
@@ -38,31 +37,6 @@ float groundHeight(void* terrain, float x, float y)
     if(!Terrain::IsValidTerrainPosition(position) || !land->isInWindow(position))
         return -1.0e6f;
     return land->getTerrainElevation(position);
-}
-
-bool panelAt(int x, int y, void* missionGui)
-{
-    return static_cast<MissionInterfaceManager*>(missionGui)->isOverPanel(x, y);
-}
-
-// On the tabletop: how much of the game's screen about its centre the
-// interface leaves clear, which the game camera keeps the table inside
-// (Camera::setCameraOrigin), so no point on the table shows under the panel,
-// where picking it would click the panel; measured once a second, as buttons
-// come and go, and at once for a new mission's camera or another resolution
-void measureTableClear(Camera* camera, MissionInterfaceManager* missionGui)
-{
-    static int framesToMeasure = 0;
-    if(!gos_GetVRTabletop() || !missionGui || !camera)
-        return;
-    const int width = Environment.screenWidth, height = Environment.screenHeight;
-    if(--framesToMeasure > 0 && camera->vrTableClear.measuredOn(width, height))
-        return;
-    framesToMeasure = 60;
-    const float radius = vr_eye::clearRadius(width, height, panelAt, missionGui);
-    if(radius != camera->vrTableClear.radius && gos_VRPickLog())
-        printf("[VR] the interface leaves %.0f pixels clear about the screen's centre\n", radius);
-    camera->vrTableClear = {radius, width, height};
 }
 
 // a phone's tabletop: the finger is on the interface drawn over the battle
@@ -139,7 +113,6 @@ void offerBuildings(world_pick::Nearest& nearest, GameObjectManager* objects, co
 
 void pick(const Scene& scene)
 {
-    measureTableClear(scene.camera, scene.missionGui);
     float position[3], orientation[4];
     if(!gos_GetVRPointerRay(position, orientation))
         return;
