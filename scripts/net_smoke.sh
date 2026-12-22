@@ -203,8 +203,8 @@ for side in host client; do
     grep -q '^\[NET\] results closed' "$log" || reasons+=("$side: the results screen never finished")
     if [ "$AGAIN" = 1 ]; then
         [ "$(grep -c '^\[NET\] results closed' "$log")" -eq 2 ] || reasons+=("$side: did not play two games")
-        # what the first game's results loaded went with its mission
-        grep -q 'Bad texture handle' "$log" && reasons+=("$side: a texture from the first game was used in the second")
+        # what a game's results loaded went with its mission, and nothing freed what a screen still holds
+        grep -q 'Bad texture handle' "$log" && reasons+=("$side: a screen used or released a texture that was already freed")
     fi
 done
 if [ "$WORLD_EVENTS" = yes ]; then
