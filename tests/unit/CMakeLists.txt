@@ -31,6 +31,7 @@ set(_mc2_new_code
     ${MC2_SRC}/code/campaignstart.cpp
     ${MC2_SRC}/code/forcegroupcycle.cpp
     ${MC2_SRC}/code/formation.cpp
+    ${MC2_SRC}/code/gamesystem.cpp
     ${MC2_SRC}/code/iconsheet.cpp
     ${MC2_SRC}/code/mc2xsupport.cpp
     ${MC2_SRC}/code/mechtypefit.cpp
