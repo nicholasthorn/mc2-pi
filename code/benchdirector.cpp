@@ -59,6 +59,26 @@ float aimX = 0.0f, aimY = 0.0f;		// framing offset of the aim point from it
 std::vector<MoverPtr> fighters;		// both sides, in the arena
 float nextSupport = 0.0f, nextOrder = 0.0f, nextLay = 0.0f;	// by the game's clock
 
+// A save loaded in the middle of the scenario puts new units in the old ones'
+// place: find the fighters again. It starts the turns again, too.
+void findFightersAgain (void) {
+
+	static std::vector<unsigned long> ids;
+	static long turnBefore = 0;
+	if (turn < turnBefore) {
+		fighters.clear();
+		for (const unsigned long id : ids)
+			if (GameObjectPtr unit = ObjectManager->getByWatchID(id); unit && unit->isMover())
+				fighters.push_back(static_cast<MoverPtr>(unit));
+	}
+	turnBefore = turn;
+	if (ids.size() != fighters.size()) {
+		ids.clear();
+		for (const MoverPtr unit : fighters)
+			ids.push_back(unit->getWatchID());
+	}
+}
+
 // Exists, is on a team, and can still fight.
 bool canFight (MoverPtr m) {
 
@@ -707,6 +727,7 @@ void BenchDirector::update (const char* missionName) {
 		Team::noPain[t] = !scenario.pain;
 	ShowMovers = true;
 
+	findFightersAgain();
 	if (frame == 0)
 		gather();
 	// teleports apply during the units' own update, so order from frame 2

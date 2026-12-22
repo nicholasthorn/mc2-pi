@@ -11,6 +11,9 @@
 #include<stdlib.h>
 #include<string.h>
 #include<cassert>
+#include<algorithm>
+#include<string>
+#include<vector>
 #include"platform_str.h"
 
 #ifndef ABLGEN_H
@@ -1416,6 +1419,48 @@ void ABLModule::destroy (void) {
 //***************************************************************************
 // MISC routines
 //***************************************************************************
+
+static void describeVariable (std::string& text, char kind, int i, const StackItem& item, long bytes) {
+
+	text += std::string(" ") + kind + std::to_string(i) + "=";
+	if (bytes <= 0) {
+		text += std::to_string(item.integer);
+		return;
+	}
+	for (long at = 0; at < bytes; at += sizeof(int32_t)) {
+		int32_t value = 0;
+		memcpy(&value, item.address + at, std::min<long>(sizeof(value), bytes - at));
+		text += (at ? "," : "") + std::to_string(value);
+	}
+}
+
+std::vector<std::string> ABLi_describeState (void) {
+
+	std::vector<std::string> lines;
+	std::string text = "eternals";
+	for (int i = 0; i < eternalOffset; i++)
+		describeVariable(text, 'e', i, *((StackItemPtr)stack + i), EternalVariablesSizes[i]);
+	lines.push_back(text);
+	for (int i = 0; i < NumModules; i++) {
+		ABLModulePtr module = ModuleInstanceRegistry[i];
+		if (!module)
+			continue;
+		const ModuleEntry& entry = ModuleRegistry[module->getHandle()];
+		text = "script." + std::to_string(i) + " file=" + entry.fileName
+			+ " state=" + (module->getState() ? module->getState()->name : "none")
+			+ " prevState=" + (module->getPrevState() ? module->getPrevState()->name : "none")
+			+ " initCalled=" + (module->getInitCalled() ? "1" : "0") + " ordersDone=";
+		if (module->getOrderCallFlags())
+			for (long flags = 0; flags <= entry.numOrderCalls / 32; flags++)
+				text += (flags ? "," : "") + std::to_string(module->getOrderCallFlags()[flags]);
+		for (int s = 0; s < entry.numStaticVars; s++)
+			describeVariable(text, 's', s, module->getStaticData()[s], entry.sizeStaticVars[s]);
+		lines.push_back(text);
+	}
+	return(lines);
+}
+
+//---------------------------------------------------------------------------
 
 void ABLi_saveEnvironment (ABLFile* ablFile) {
 

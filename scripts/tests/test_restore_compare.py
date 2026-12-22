@@ -1,0 +1,72 @@
+import os
+import sys
+import tempfile
+import unittest
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+import restore_compare as rc  # noqa: E402
+
+
+def logs(text):
+    with tempfile.NamedTemporaryFile('w', suffix='.log', delete=False) as f:
+        f.write(text)
+    try:
+        return rc.read_log(f.name)
+    finally:
+        os.unlink(f.name)
+
+
+def straight(text):
+    return logs(text)[0]
+
+
+def restored(text):
+    return logs(text)[1]
+
+
+STRAIGHT = ("tick 100 mover.0 pos.x=1 hp=5,6\n"
+            "tick 101 mover.0 pos.x=2 hp=5,6\n"
+            "tick 102 mover.0 pos.x=3 hp=5,6\n")
+
+
+class Compare(unittest.TestCase):
+    def test_the_same_states_have_no_difference(self):
+        after = restored("loaded 100 mover.0 pos.x=1 hp=5,6\n" + STRAIGHT)
+        self.assertEqual(rc.first_differences(straight(STRAIGHT), after, 2), {})
+
+    def test_the_first_tick_a_field_differs_is_named(self):
+        after = restored("loaded 100 mover.0 pos.x=1 hp=5,6\n"
+                         "tick 100 mover.0 pos.x=1 hp=5,6\n"
+                         "tick 101 mover.0 pos.x=9 hp=5,6\n"
+                         "tick 102 mover.0 pos.x=8 hp=5,7\n")
+        self.assertEqual(rc.first_differences(straight(STRAIGHT), after, 2),
+                         {"mover.0:pos.x": ["101", "102", "2", "9"], "mover.0:hp": ["102", "102", "5,6", "5,7"]})
+
+    def test_a_field_the_load_lost_differs_at_the_load(self):
+        after = restored("loaded 100 mover.0 pos.x=1\n" + STRAIGHT)
+        self.assertEqual(rc.first_differences(straight(STRAIGHT), after, 2),
+                         {"mover.0:hp": ["load", "load", "5,6", "(none)"]})
+
+    def test_a_unit_the_load_lost_differs(self):
+        before = straight("tick 100 mover.0\ntick 101 mover.0\n")
+        after = restored("loaded 100 mover.1\ntick 100 mover.0\ntick 101 mover.0\n")
+        self.assertEqual(set(rc.first_differences(before, after, 1)), {"mover.0:", "mover.1:"})
+
+    def test_a_run_that_did_not_get_there_is_an_error(self):
+        after = restored("loaded 100 mover.0 pos.x=1 hp=5,6\ntick 100 mover.0 pos.x=1 hp=5,6\n")
+        with self.assertRaises(SystemExit):
+            rc.first_differences(straight(STRAIGHT), after, 2)
+        with self.assertRaises(SystemExit):
+            rc.first_differences(straight(STRAIGHT), restored(STRAIGHT), 2)     # nothing was loaded
+
+    def test_one_log_holds_the_run_before_and_after_the_load(self):
+        before, after = logs(STRAIGHT + "loaded 100 mover.0 pos.x=1 hp=5,6\n" + STRAIGHT.replace("pos.x=3", "pos.x=4"))
+        self.assertEqual(rc.first_differences(before, after, 2), {"mover.0:pos.x": ["102", "102", "3", "4"]})
+
+    def test_units_are_dropped_from_the_kind(self):
+        self.assertEqual(rc.kind("mover.12.pilot:move.path0"), "mover.*.pilot:move.path0")
+        self.assertEqual(rc.kind("mission:active"), "mission:active")
+
+
+if __name__ == '__main__':
+    unittest.main()
