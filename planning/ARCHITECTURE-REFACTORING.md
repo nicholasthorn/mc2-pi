@@ -567,7 +567,8 @@ state ownership and build enforcement separately. New file moves follow
   SDL, graphics or headset headers. Confirm an accidental game dependency
   fails the check, then extend the pattern to the next isolated helper.
   Done 2026-12-22 for `mod_layers` and `mod_picker` (`mc2_mod_layers`,
-  [the rule](../cmake/mc2_isolated_library.cmake)). No other helper yet.
+  [the rule](../cmake/mc2_isolated_library.cmake)). The VR, AR and touch
+  helpers followed the same day (`mc2_view_input`).
 - [ ] Keep SDK headers private to GameOS implementations. Move reusable
   helpers needed above GameOS behind public headers or small shared
   targets. Narrow include paths one target at a time in
