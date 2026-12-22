@@ -2549,7 +2549,7 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, glm
 	}
 
 	// valley fog (render only): the mission's [ValleyFog], else the stock table
-	valleyfog::readMission(missionFile, missionName ? missionName : "");
+	valleyfog::readMission(missionFile, missionName);
 		
 	//-----------------------------------------
 	// Begin Setting up Teams and Commanders...

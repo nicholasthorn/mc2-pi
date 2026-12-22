@@ -8,13 +8,17 @@ namespace mc2 {
 
 namespace {
 
+long readId(FitIniFile& file, auto key, float& value) { return file.readIdFloat(key, value); }
+long readId(FitIniFile& file, auto key, long& value) { return file.readIdLong(key, value); }
+long readId(FitIniFile& file, auto key, unsigned long& value) { return file.readIdULong(key, value); }
+long readId(FitIniFile& file, auto key, unsigned char& value) { return file.readIdUChar(key, value); }
+
 // The FIT readers write 0 for a key that is not there: a setting the file
 // leaves out keeps the default it has.
-template <typename Value>
-void read(FitIniFile& file, long (FitIniFile::*reader)(const char*, Value&), const char* key, Value& value)
+void read(FitIniFile& file, auto key, auto& value)
 {
-	Value found{};
-	if ((file.*reader)(key, found) == NO_ERR)
+	auto found = value;
+	if (readId(file, key, found) == NO_ERR)
 		value = found;
 }
 
@@ -23,52 +27,49 @@ void read(FitIniFile& file, long (FitIniFile::*reader)(const char*, Value&), con
 GameSystem readGameSystem(FitIniFile& file)
 {
 	GameSystem s;
-	const auto readFloat = [&](const char* key, float& value) { read(file, &FitIniFile::readIdFloat, key, value); };
-	const auto readLong = [&](const char* key, long& value) { read(file, &FitIniFile::readIdLong, key, value); };
-	const auto readUChar = [&](const char* key, unsigned char& value) { read(file, &FitIniFile::readIdUChar, key, value); };
 
 	if (file.seekBlock("General") == NO_ERR)
 	{
-		readFloat("MaxVisualRange", s.maxVisualRange);
-		readFloat("FireVisualRange", s.fireVisualRange);
-		read<unsigned long>(file, &FitIniFile::readIdULong, "MaxTreeLOSBlock", s.maxTreeLOSCellBlock);
+		read(file, "MaxVisualRange", s.maxVisualRange);
+		read(file, "FireVisualRange", s.fireVisualRange);
+		read(file, "MaxTreeLOSBlock", s.maxTreeLOSCellBlock);
 		file.readIdFloatArray("WeaponRange", s.weaponRange.data(), static_cast<unsigned long>(s.weaponRange.size()));
-		readFloat("DefaultAttackRange", s.defaultAttackRange);
-		readFloat("BaseSensorRange", s.baseSensorRange);
+		read(file, "DefaultAttackRange", s.defaultAttackRange);
+		read(file, "BaseSensorRange", s.baseSensorRange);
 		file.readIdLongArray("VisualRangeTable", s.visualRangeTable.data(), static_cast<unsigned long>(s.visualRangeTable.size()));
-		readFloat("BaseHeadShotElevation", s.baseHeadShotElevation);
-		readLong("ForestMoveCost", s.forestMoveCost);
-		readFloat("MaxUnitExtractDistance", s.maxExtractUnitDistance);
-		readUChar("GodMode", s.godMode);
-		readUChar("FootPrints", s.footPrints);
-		readLong("BonusTonnageDivisor", s.tonnageDivisor);
-		readLong("BonusPointsPerTon", s.resourcesPerTonDivided);
-		readFloat("CheatHitDamage", s.cheatHitDamage);
+		read(file, "BaseHeadShotElevation", s.baseHeadShotElevation);
+		read(file, "ForestMoveCost", s.forestMoveCost);
+		read(file, "MaxUnitExtractDistance", s.maxExtractUnitDistance);
+		read(file, "GodMode", s.godMode);
+		read(file, "FootPrints", s.footPrints);
+		read(file, "BonusTonnageDivisor", s.tonnageDivisor);
+		read(file, "BonusPointsPerTon", s.resourcesPerTonDivided);
+		read(file, "CheatHitDamage", s.cheatHitDamage);
 	}
 
 	if (file.seekBlock("Mine") == NO_ERR)
 	{
-		readFloat("BaseDamage", s.mineDamage);
-		readFloat("SplashDamage", s.mineSplashDamage);
-		readFloat("SplashRange", s.mineSplashRange);
-		readLong("Explosion", s.mineExplosion);
-		readLong("MineLayThrottle", s.mineLayThrottle);
-		readLong("MineSweepThrottle", s.mineSweepThrottle);
-		readFloat("MineWaitTime", s.mineWaitTime);
-		readFloat("StrikeWaitTime", s.strikeWaitTime);
-		readFloat("StrikeTimeToImpact", s.strikeTimeToImpact);
+		read(file, "BaseDamage", s.mineDamage);
+		read(file, "SplashDamage", s.mineSplashDamage);
+		read(file, "SplashRange", s.mineSplashRange);
+		read(file, "Explosion", s.mineExplosion);
+		read(file, "MineLayThrottle", s.mineLayThrottle);
+		read(file, "MineSweepThrottle", s.mineSweepThrottle);
+		read(file, "MineWaitTime", s.mineWaitTime);
+		read(file, "StrikeWaitTime", s.strikeWaitTime);
+		read(file, "StrikeTimeToImpact", s.strikeTimeToImpact);
 	}
 
 	if (file.seekBlock("Smoke") == NO_ERR)
 	{
-		readLong("MaxSmokeSpheres", s.totalSmokeSpheres);
-		readLong("TotalSmokeShapeSize", s.totalSmokeShapeSize);
+		read(file, "MaxSmokeSpheres", s.totalSmokeSpheres);
+		read(file, "TotalSmokeShapeSize", s.totalSmokeShapeSize);
 	}
 
 	if (file.seekBlock("Fire") == NO_ERR)
 	{
-		readLong("MaxFiresBurning", s.maxFiresBurning);
-		readFloat("MaxFireBurnTime", s.maxFireBurnTime);
+		read(file, "MaxFiresBurning", s.maxFiresBurning);
+		read(file, "MaxFireBurnTime", s.maxFireBurnTime);
 	}
 	return s;
 }
