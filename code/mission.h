@@ -28,6 +28,8 @@
 #include"objective.h"
 #endif
 
+#include<string>
+
 #ifndef LOGISTICSMECH_H
 #include"logisticsmech.h"
 #endif
@@ -406,16 +408,11 @@ class Mission
 		
 		static void initializeStatistics();
 
-		//what came of loading an in-mission save. Anything but Loaded was found
-		//out before the mission was torn down: it is as it was
-		enum class LoadResult
-		{
-			Loaded,
-			NoFile,				//cannot be opened
-			OtherVersion,		//written by another version of the game
-			NoBrains			//its AI brains are not in this install
-		};
-		[[nodiscard]] LoadResult load (const char *filename);
+		//loads an in-mission save over this mission. False: the save was refused
+		//before anything was torn down, and the mission is as it was
+		[[nodiscard]] bool load (const char *filename);
+		//why load would refuse the save, empty when it would not. Needs no mission
+		static std::string saveRefused (const char *filename);
 		void save (const char *filename);
 
 		bool isActive (void)

@@ -1795,27 +1795,15 @@ void __stdcall InitializeGameEngine()
 				// the chassis and variants the save's logistics data names,
 				// then the save over the mission, paused for the player
 				LogisticsData::instance->init();
-				const bool resumed = mission->load(resumeLoad) == Mission::LoadResult::Loaded;
+				if (!mission->load(resumeLoad))
+					STOP(("%s cannot be loaded now, but could be before the mission started", resumeLoad));
 				remove(resumeLoad);
-				if (resumed)
-				{
-					// one step before the pause: a paused mission does not update
-					// the texture manager, so the loaded objects' textures would
-					// never be cached and the objects never drawn
-					mission->update();
-					if (mission->missionInterface && !mission->missionInterface->isPaused())
-						mission->missionInterface->togglePause();
-				}
-				else
-				{
-					// what is running is the mission from its start, with its own
-					// units in place of the player's: the main menu instead
-					mission->destroy();
-					mcTextureManager->flush(true);
-					aborted = true;		// has Logistics::start set the front end's screen mode
-					logistics->start(log_SPLASH);
-					aborted = false;
-				}
+				// one step before the pause: a paused mission does not update
+				// the texture manager, so the loaded objects' textures would
+				// never be cached and the objects never drawn
+				mission->update();
+				if (mission->missionInterface && !mission->missionInterface->isPaused())
+					mission->missionInterface->togglePause();
 			}
 		}
 		else
@@ -1970,7 +1958,8 @@ static void removeResumeSave()
 
 // The save of a run the system closed, if there is one: its mission's name,
 // and the save moved to loadPath, so a load that fails is not tried again on
-// the next start. A save from another version of the game is dropped.
+// the next start. A save this install cannot load (another version of the game,
+// AI brains it does not have) is dropped, and the game starts at the main menu.
 static bool takeResumeSave(char* name, size_t nameSize, char* loadPath, size_t pathSize)
 {
 	char path[1024], txt[1024];
@@ -1992,18 +1981,10 @@ static bool takeResumeSave(char* name, size_t nameSize, char* loadPath, size_t p
 	if (!found)
 		return false;
 
-	char version[1024] = {0};
-	PacketFile file;
-	if (file.open(loadPath) == NO_ERR)
+	const std::string refused = Mission::saveRefused(loadPath);
+	if (!refused.empty())
 	{
-		file.seekPacket(0);
-		if (file.getPacketSize() > 0 && file.getPacketSize() < (long)sizeof(version))
-			file.readPacket(0, (unsigned char*)version);
-		file.close();
-	}
-	if (strcmp(version, versionStamp) != 0)
-	{
-		printf("[RESUME] %s is from another version of the game: not loaded\n", loadPath);
+		printf("[RESUME] %s not loaded: %s\n", loadPath, refused.c_str());
 		remove(loadPath);
 		return false;
 	}
@@ -2528,7 +2509,7 @@ void __stdcall DoGameLogic()
             char savegame_path[1024];
             S_snprintf(savegame_path, sizeof(savegame_path)/sizeof(savegame_path[0]), "%s" PATH_SEPARATOR "testgame.ims", savePath);
 			// not loaded: the battle goes on, with the sound of a refused button
-			if (mission->load(savegame_path) != Mission::LoadResult::Loaded)
+			if (!mission->load(savegame_path))
 				soundSystem->playDigitalSample(INVALID_GUI);
 			loadInMissionSave = false;
 		}

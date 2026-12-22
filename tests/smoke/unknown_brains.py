@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Rewrites an in-mission save to name an AI brain library no build has, so
-that Mission::load refuses it (scripts/smoke.sh --restore).
+that Mission::saveRefused refuses it (scripts/smoke.sh --restore).
 
 usage: unknown_brains.py SAVE.ims
 """

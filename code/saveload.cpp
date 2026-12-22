@@ -635,8 +635,60 @@ void Part::Load (FitIniFilePtr file, long partNum)
 
 }
 
-Mission::LoadResult Mission::load (const char *loadFileName)
+// What an in-mission save says of itself, read before anything is torn down.
+struct SaveHeader
 {
+	std::optional<mc2::rules::SavedCampaign> campaign;
+	std::optional<mc2::brainpolicy::Library> brains;
+};
+
+// Opens an in-mission save. Returns why this install cannot load it, empty when it can.
+static std::string openSave (PacketFile &file, const char *fileName, SaveHeader &header)
+{
+	if (file.open(fileName) != NO_ERR)
+		return "it cannot be opened";
+
+	char version[1024] = {0};
+	file.seekPacket(0);
+	if ((file.getPacketSize() > 0) && (file.getPacketSize() < static_cast<long>(sizeof(version))))
+		file.readPacket(0,(MemoryPtr)version);
+	if (strcmp(version,versionStamp) != 0)
+		return "it is from another version of the game";
+
+	// The brains are rebuilt from the library they ran (code/brain_library.h):
+	// a save whose library this install cannot run is refused, as a wrong
+	// version is. A save from before the record takes the library its
+	// campaign's AI rule picks now.
+	header.campaign = mc2::rules::savedCampaign(file);
+	if (header.campaign && !header.campaign->brainLibrary.empty() && !MPlayer)
+	{
+		const std::string &name = header.campaign->brainLibrary;
+		header.brains = mc2::brainpolicy::libraryNamed(name.c_str());
+		const std::string why = header.brains ? ABL_BrainLibraryUnavailable(*header.brains) : std::string("this build does not have it");
+		if (!why.empty())
+			return "its AI brains (" + name + ") cannot be loaded: " + why;
+	}
+	return {};
+}
+
+std::string Mission::saveRefused (const char *fileName)
+{
+	PacketFile file;
+	SaveHeader header;
+	return openSave(file, fileName, header);
+}
+
+bool Mission::load (const char *loadFileName)
+{
+	PacketFile loadFile;
+	SaveHeader header;
+	const std::string refused = openSave(loadFile, loadFileName, header);
+	if (!refused.empty())
+	{
+		MC2_EVENT_NOVER_OUT(Smoke, "RESTORE", "{} not loaded: {}", loadFileName, refused);
+		return false;
+	}
+
 	userInput->mouseOff();
 	loadProgress = 0.0f;
 
@@ -652,81 +704,8 @@ Mission::LoadResult Mission::load (const char *loadFileName)
 	mc2UseAsyncMouse = true;			
 	AsynFunc = ProgressTimer;
 
-	// A save that is not loaded leaves the mission as it was: the loading
-	// screen's mouse and progress are put back as the end of a load does.
-	auto notLoaded = [&](LoadResult why) {
-		AsynFunc = nullptr;
-		mc2UseAsyncMouse = turnOffAsyncMouse;
-		if ( !mc2UseAsyncMouse)
-			MouseTimerKill();
-		LoadScreen::xProgressLoc = oldXLoc;
-		LoadScreen::yProgressLoc = oldYLoc;
-		userInput->mouseOn();
-		MC2_EVENT_NOVER_OUT(Smoke, "RESTORE", "{} not loaded: {}", loadFileName,
-			(why == LoadResult::NoFile) ? "it cannot be opened" :
-			((why == LoadResult::OtherVersion) ? "it is from another version of the game" : "its AI brains are not installed"));
-		return why;
-	};
-
-	//Open the In-Mission Save packet file.
-	PacketFile loadFile;
-	long result = loadFile.open((char *)loadFileName);
-	if (result != NO_ERR)
-		return notLoaded(LoadResult::NoFile);		//Can't load.  No File.  Dialog?  Probably not.
-
-	DWORD currentPacket = 0;
-
-	char versionCheck[1024];
-	loadFile.readPacket(currentPacket,(MemoryPtr)versionCheck);
-	currentPacket++;
-
-	if (strcmp(versionCheck,versionStamp) != 0)
-	{
-		char msg[2048];
-		cLoadString(IDS_QUICKSAVE_VERSION_WRONG,msg,2047);
-		PAUSE(("%s", msg));
-		return notLoaded(LoadResult::OtherVersion);
-	}
-
-	loadFile.seekPacket(currentPacket);
-	char *campName = new char [loadFile.getPacketSize()+1];
-	loadFile.readPacket(currentPacket,(MemoryPtr)(campName));
-	currentPacket++;
-
-	//Get the campaign name for the campaign we are currently playing.
-	EString campaignName = LogisticsData::instance->getCampaignName();
-	const char *cmpName = campaignName.Data();
-
-	/*
-	if (stricmp(campName,cmpName) != 0)
-	{
-		char msg[2048];
-		cLoadString(IDS_QUICKSAVE_CAMPAIGN_WRONG,msg,2047);
-		PAUSE((msg,campName,cmpName));
-		return;
-	}
-	*/
-
-	delete [] campName;
-	campName = NULL;
-
-	// The brains are rebuilt from the library they ran (code/brain_library.h):
-	// a save whose library this install cannot run is refused, as a wrong
-	// version is, before anything is torn down. A save from before the record
-	// takes the library its campaign's AI rule picks now.
-	const std::optional<mc2::rules::SavedCampaign> saveRecord = mc2::rules::savedCampaign(loadFile);
-	std::optional<mc2::brainpolicy::Library> savedBrains;
-	if (saveRecord && !saveRecord->brainLibrary.empty() && !MPlayer)
-	{
-		const char* name = saveRecord->brainLibrary.c_str();
-		savedBrains = mc2::brainpolicy::libraryNamed(name);
-		const std::string why = savedBrains ? ABL_BrainLibraryUnavailable(*savedBrains) : std::string("this build does not have it");
-		if (!why.empty())
-		{
-			PAUSE(("This save's AI brains (%s) cannot be loaded: %s.", name, why.c_str()));
-			return notLoaded(LoadResult::NoBrains);
-		}
-	}
+	long result = NO_ERR;
+	DWORD currentPacket = 2;		//the version and the campaign's name are read
 
 	//Used to call this before the version check.  Wow.
 	destroy();
@@ -742,8 +721,8 @@ Mission::LoadResult Mission::load (const char *loadFileName)
 	// here, so the snapshot is not logged until then.
 	{
 		mc2::rules::GameRules rules = mc2::rules::current();
-		if (saveRecord)
-			rules.ai = MPlayer ? 0 : saveRecord->rules.ai;
+		if (header.campaign)
+			rules.ai = MPlayer ? 0 : header.campaign->rules.ai;
 		mc2::rules::publish(rules);
 	}
 
@@ -758,8 +737,8 @@ Mission::LoadResult Mission::load (const char *loadFileName)
 	//-----------------------
 	// Init the ABL system...
 	initABL();
-	if (savedBrains)
-		ABL_SetMissionBrainLibrary(*savedBrains);
+	if (header.brains)
+		ABL_SetMissionBrainLibrary(*header.brains);
 
 	initBareMinimum();
 	loadProgress = 4.0f;
@@ -1585,7 +1564,7 @@ Mission::LoadResult Mission::load (const char *loadFileName)
 	Mission::resetSimTick();
 
 	MC2_EVENT_NOVER_OUT(Smoke, "RESTORE", "{} loaded", missionFileName);
-	return LoadResult::Loaded;
+	return true;
 }
 
 //----------------------------------------------------------------------------------------------------

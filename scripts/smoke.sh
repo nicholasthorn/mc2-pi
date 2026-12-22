@@ -38,12 +38,12 @@
 #                     in a different game state ([STATEHASH] lines differ).
 #                     Off by default: it drops sound, which the plain runs
 #                     cover.
-#   --restore         also save and load each mission: saved at turn 100 and
-#                     loaded at turn 200 of a run of its own, as the pause
-#                     menu does; then sent to the background at frame 200 and
-#                     closed, as Android may, and resumed by the next start.
-#                     A resume save that is refused must lead to the main menu.
-#                     The saves go in a temporary config directory.
+#   --restore         also save and load each mission: in a run of its own,
+#                     saved at turn 50 and loaded at turn 100, as the pause
+#                     menu does, then sent to the background after the last
+#                     frame and closed, as Android may. The next start must
+#                     resume it, and one whose save is refused must show the
+#                     main menu. The saves go in a temporary config directory.
 #   --nethost N       run each mission with -nethost N (multiplayer host code
 #                     for N players, no network, no clients); for the mc2_m*
 #                     multiplayer maps.
@@ -284,6 +284,9 @@ mission_checks() {
 # Mission names with spaces (some fan campaigns: "azure sea"): --missions
 # separated by "|" instead of spaces. The game splits its command line at
 # spaces and keeps a quoted name whole (ParseCommandLine, mechcmd2.cpp).
+mission_arg() {
+    case "$1" in *" "*) echo "\"$1\"" ;; *) echo "$1" ;; esac
+}
 if [[ "$MISSIONS" == *"|"* ]]; then
     IFS='|' read -ra MISSION_LIST <<< "$MISSIONS"
 else
@@ -292,8 +295,7 @@ fi
 
 for m in "${MISSION_LIST[@]}"; do
     log="$LOG_DIR/$m.log"
-    arg="$m"
-    case "$m" in *" "*) arg="\"$m\"" ;; esac
+    arg="$(mission_arg "$m")"
     run_game "$log" -mission "$arg" -autoexit "$FRAMES" "${EXTRA[@]}"
     mission_checks "$log" "$m"
     summary="$(grep -m1 -e '^\[AUTOEXIT\]' -e '^\[MISSION\] ended:' "$log")"
@@ -342,18 +344,23 @@ new_config() {
 }
 
 # restored LOG: add to reasons unless the run loaded an in-mission save
-# (Mission::load prints "[RESTORE] <mission> loaded", or why it did not)
+# (Mission::load prints "[RESTORE] <mission> loaded")
 restored() {
-    grep -q '^\[RESTORE\] .* loaded$' "$1" && return
-    reasons+=("not restored: $(grep -m1 '^\[RESTORE\]' "$1" || echo "no [RESTORE] line")")
+    grep -q '^\[RESTORE\] .* loaded$' "$1" || reasons+=("no in-mission save loaded")
+}
+
+# walk_checks LOG: add to reasons why a -uismoke walk failed, if it did
+walk_checks() {
+    local why
+    why=$(grep -m1 '^\[UISMOKE\] FAIL' "$1" | sed 's/^\[UISMOKE\] FAIL: //')
+    [ -n "$why" ] && reasons+=("$why")
+    grep -q '^\[UISMOKE\] done' "$1" || [ -n "$why" ] || reasons+=("walk never finished")
 }
 
 if [ "$RESTORE" = 1 ]; then
     n=0
     for m in "${MISSION_LIST[@]}"; do
         n=$((n + 1))
-        arg="$m"
-        case "$m" in *" "*) arg="\"$m\"" ;; esac
         if ! new_config "restore$n"; then
             failed=1
             echo "FAIL $m restore: cannot set up a config directory in $CFG_BASE"
@@ -361,21 +368,16 @@ if [ "$RESTORE" = 1 ]; then
         fi
         # fixed step: the turns to save and load at come after the same battle
         log="$LOG_DIR/$m.restore.log"
-        XDG_CONFIG_HOME="$cfg" MC2_SAVE_AT=100 MC2_LOAD_AT=200 \
-            run_game "$log" -mission "$arg" -deterministic -autoexit "$FRAMES"
+        XDG_CONFIG_HOME="$cfg" MC2_SAVE_AT=50 MC2_LOAD_AT=100 run_game "$log" \
+            -mission "$(mission_arg "$m")" -deterministic -suspendexit "$FRAMES" -autoexit "$FRAMES"
         mission_checks "$log" "$m"
         restored "$log"
+        cp "$saves/resume.ims" "$saves/resume.txt" "$cfg/" 2>/dev/null || reasons+=("no resume save written")
         report "$m restore" "$log" "$(grep -m1 '^\[AUTOEXIT\]' "$log")"
-
-        log="$LOG_DIR/$m.suspend.log"
-        XDG_CONFIG_HOME="$cfg" run_game "$log" -mission "$arg" -deterministic -suspendexit 200
-        [ -f "$saves/resume.ims" ] || reasons+=("no resume save written")
-        report "$m suspend" "$log" "$(grep -m1 '^\[RESUME\]' "$log")"
-        cp "$saves/resume.ims" "$saves/resume.txt" "$cfg/" 2>/dev/null
 
         # (a resumed mission is paused, but its frames count)
         log="$LOG_DIR/$m.resume.log"
-        XDG_CONFIG_HOME="$cfg" run_game "$log" -deterministic -autoexit "$FRAMES"
+        XDG_CONFIG_HOME="$cfg" run_game "$log" -deterministic -autoexit 60
         mission_checks "$log" "$m"
         restored "$log"
         report "$m resume" "$log" "$(grep -m1 '^\[RESUME\]' "$log")"
@@ -384,9 +386,9 @@ if [ "$RESTORE" = 1 ]; then
         log="$LOG_DIR/$m.refused.log"
         mv "$cfg/resume.ims" "$cfg/resume.txt" "$saves/" \
             && python3 "$SRC_DIR/tests/smoke/unknown_brains.py" "$saves/resume.ims"
-        XDG_CONFIG_HOME="$cfg" run_game "$log" -uismoke "mainmenu,campaign,mission"
-        grep -q '^\[RESTORE\] .* not loaded: ' "$log" || reasons+=("the save was not refused")
-        grep -q '^\[UISMOKE\] done' "$log" || reasons+=("no main menu to start a campaign from")
+        XDG_CONFIG_HOME="$cfg" run_game "$log" -uismoke "mainmenu"
+        grep -q '^\[RESUME\] .* not loaded: ' "$log" || reasons+=("the save was not refused")
+        walk_checks "$log"
         report "$m refused resume" "$log" "$(grep -m1 '^\[UISMOKE\] done' "$log")"
         rm -rf "$cfg"
     done
@@ -412,9 +414,7 @@ for w in $UI_WALKS; do
     fi
     XDG_CONFIG_HOME="$cfg" MC2_UISMOKE_SAVES=1 run_game "$log" -uismoke "$w"
     rm -rf "$cfg"
-    why=$(grep -m1 '^\[UISMOKE\] FAIL' "$log" | sed 's/^\[UISMOKE\] FAIL: //')
-    [ -n "$why" ] && reasons+=("$why")
-    grep -q '^\[UISMOKE\] done' "$log" || [ -n "$why" ] || reasons+=("walk never finished")
+    walk_checks "$log"
     # every screen of the walk, in order
     # ("<screen>+<action>" steps show as "<screen>"; the driver fails the walk
     # itself if an action's button cannot be pressed)

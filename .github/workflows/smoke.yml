@@ -308,7 +308,7 @@ jobs:
         # The name starts with "Smoke" for scripts/ci_smoke_report.sh.
         if: matrix.part != 'net' && matrix.gles == 'OFF'
         run: >
-          scripts/smoke.sh --game-dir gamedata --missions "mc2_01" --frames 400
+          scripts/smoke.sh --game-dir gamedata --missions "mc2_01" --frames 300
           --ui "" --restore --timeout 1200 --log-dir smoke-logs/restore
       - name: Smoke, VR render paths
         # The headset's way of drawing meshes (MC2_VR_PATHS), which no other

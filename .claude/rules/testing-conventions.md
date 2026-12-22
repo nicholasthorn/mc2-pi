@@ -60,8 +60,8 @@ Coverage is still to come (`planning/QUALITY-ROADMAP.md`).
 - `smoke.sh --restore` saves and loads each mission over itself as the pause
   menu does (`MC2_SAVE_AT` / `MC2_LOAD_AT`: at those turns, once each), then
   closes it in the background and resumes it (`-suspendexit`, below), in a
-  temporary config directory. `Mission::load` prints `[RESTORE] <mission> loaded`, or
-  why it did not. `MC2_SAVE_AT` writes the player's own quick save: by hand,
+  temporary config directory. `Mission::load` prints `[RESTORE] <mission>
+  loaded`, or why it did not. `MC2_SAVE_AT` writes the player's own quick save: by hand,
   set `XDG_CONFIG_HOME` to a scratch directory.
 - `-suspendexit N` acts, after N gameplay frames, as if Android sent the
   app into the background and closed it: the resume save is written and the
