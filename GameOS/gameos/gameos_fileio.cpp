@@ -38,10 +38,10 @@ gosFileStream::gosFileStream( const char *FileName, gosEnum_FileWriteStatus fwst
             mode = "rb";
             break;
         case READWRITE:
-            mode = "rwb";
+            mode = "w+b";	// cleared on open, as toolos.hpp says
             break;
         case APPEND:
-            mode = "ab";
+            mode = "a+b";
             break;
         default:
             STOP(("Unknown file open mode"));

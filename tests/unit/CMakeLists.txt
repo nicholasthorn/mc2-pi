@@ -140,6 +140,7 @@ add_executable(mc2_tests
     ${MC2_SRC}/mclib/ablxstmt.cpp
 
     # GameOS and game files that keep the global flags
+    ${MC2_SRC}/GameOS/gameos/gameos_fileio.cpp    # gosFileStream
     ${MC2_SRC}/GameOS/gameos/utils/bcdec_impl.cpp
     ${MC2_SRC}/GameOS/gameos/utils/stb_image_impl.cpp
     ${MC2_SRC}/GameOS/gameos/utils/Image.cpp

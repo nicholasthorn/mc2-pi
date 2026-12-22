@@ -378,8 +378,10 @@ void MechPurchaseScreen::end()
 		for ( MECH_LIST::EIterator pIter = prevInventory.Begin(); !pIter.IsDone(); pIter++ )
 		{
 			(*pIter).getColors(base, color1, color2);
-			LogisticsData::instance->addMechToInventory( (*pIter).getVariant(), (*pIter).getPilot(),
+			LogisticsMech* pMech = LogisticsData::instance->addMechToInventory( (*pIter).getVariant(), (*pIter).getPilot(),
 				(*pIter).getForceGroup(), true );
+			if ( pMech )
+				pMech->setColors( base, color1, color2 );
 		}
 
 	}

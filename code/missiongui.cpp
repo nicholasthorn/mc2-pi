@@ -4706,8 +4706,8 @@ MoverPtr BringInReinforcement (long vehicleID, long rosterIndex, long commanderI
 	if (!vehicleFile) {
 		char s[1024];
 		sprintf(s, "BringInReinforcement: null behicleFile (%ld)", vehicleID);
-		STOP((s));
-		//return(NULL);
+		STOP(("%s", s));
+		return(NULL);	// STOP returns under MC2_STOP_EXITS=0
 	}
 	strcpy( data.pilotFileName, vehicleFile );
 	strcpy( data.brainFileName, "pbrain" );

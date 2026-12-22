@@ -411,7 +411,7 @@ int32_t TargetPriorityList::insert (int32_t index, TargetPriorityPtr priority) {
 		return(1);
 	if (index == -1)
 		index = size;
-	if (index > size)
+	if ((index < 0) || (index > size))
 		return(2);
 
 	if (index < size) {
@@ -871,7 +871,7 @@ void MechWarrior::init (bool create) {
 	vehicleWID = 0;
 
 	numKilled = 0;
-	memset( killed, 0, sizeof( GameObject* ) * MAX_MOVERS / 3 );
+	memset( killed, 0, sizeof( killed ) );
 
 	for (int i = 0; i < NUM_VEHICLE_CLASSES; i++)
 		for (int j = 0; j < NUM_COMBAT_STATS; j++)
@@ -1395,7 +1395,7 @@ void MechWarrior::clear (void) {
 	vehicleWID = 0;
 
 	numKilled = 0;
-	memset( killed, 0, sizeof( GameObject* ) * MAX_MOVERS / 3 );
+	memset( killed, 0, sizeof( killed ) );
 
 	for (int i = 0; i < NUM_VEHICLE_CLASSES; i++)
 		for (int j = 0; j < NUM_COMBAT_STATS; j++)
@@ -5258,6 +5258,10 @@ long MechWarrior::setTargetPriority (long index, long type, long param1, long pa
 	// has MAX_TARGET_PRIORITIES entries (remaster ca68afb4c)
 	if (index < 0 || index >= MAX_TARGET_PRIORITIES)
 		return(-1);
+	// a script may skip entries: calcTarget reads every one below size, and
+	// these still hold what the list had before it was last cleared
+	for (long i = targetPriorityList.size; i < index; i++)
+		targetPriorityList.list[i] = TargetPriority();
 	targetPriorityList.list[index].type = type;
 	targetPriorityList.list[index].params[0] = param1;
 	targetPriorityList.list[index].params[1] = param2;
@@ -8373,6 +8377,16 @@ void MechWarrior::copyFromData (MechWarriorData &data)
 	curTacOrder = data.curTacOrder;
 	MemCpy(alarm,data.alarm);
 	MemCpy(alarmHistory,data.alarmHistory);	// used by brain update in ABL
+	// triggerAlarm writes trigger[numTriggers]
+	for (long i = 0; i < NUM_PILOT_ALARMS; i++)
+	{
+		if (!savedCountValid(alarm[i].numTriggers,MAX_ALARM_TRIGGERS) || !savedCountValid(alarmHistory[i].numTriggers,MAX_ALARM_TRIGGERS))
+		{
+			PAUSE(("Saved triggers of alarm %d are out of range. Dropped",(int)i));
+			alarm[i].numTriggers = 0;
+			alarmHistory[i].numTriggers = 0;
+		}
+	}
 	alarmPriority = data.alarmPriority;
 	curPlayerOrderFromQueue = data.curPlayerOrderFromQueue;
 	tacOrderQueueLocked = data.tacOrderQueueLocked;
@@ -8402,6 +8416,11 @@ void MechWarrior::copyFromData (MechWarriorData &data)
 	coreAttackTargetWID = data.coreAttackTargetWID;
 	coreMoveTargetWID = data.coreMoveTargetWID;
 	targetPriorityList = data.targetPriorityList;
+	if (!savedCountValid(targetPriorityList.size,MAX_TARGET_PRIORITIES))
+	{
+		PAUSE(("Saved target priorities (%d) are out of range. Dropped",(int)targetPriorityList.size));
+		targetPriorityList.init();
+	}
 	brainState = data.brainState;
 	willHelp = data.willHelp;
 	

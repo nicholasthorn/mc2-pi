@@ -863,7 +863,7 @@ void	LogisticsData::getInventory( EList<LogisticsMech*, LogisticsMech*>& newList
 }
 
 
-void	LogisticsData::addMechToInventory( LogisticsVariant* pVar, LogisticsPilot* pPilot, int ForceGroup,
+LogisticsMech*	LogisticsData::addMechToInventory( LogisticsVariant* pVar, LogisticsPilot* pPilot, int ForceGroup,
 										  bool bSubtractPts)
 {
 	if ( pVar )
@@ -878,7 +878,9 @@ void	LogisticsData::addMechToInventory( LogisticsVariant* pVar, LogisticsPilot* 
 			pMech->setForceGroup( ForceGroup );
 		if ( bSubtractPts )
 			missionInfo->decrementCBills( pMech->getCost() );
+		return pMech;
 	}
+	return NULL;
 }
 void	LogisticsData::addMechToInventory( LogisticsVariant* pVar, int addToForceGroup, 
 										  LogisticsPilot* pPilot,

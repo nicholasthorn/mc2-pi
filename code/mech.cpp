@@ -8309,7 +8309,8 @@ long BattleMech::fireWeapon (GameObjectPtr target, float targetTime, long weapon
 	MechWarriorPtr targetPilot = NULL;
 	if (target && target->isMover()) {
 		targetPilot = ((MoverPtr)target)->getPilot();
-		targetPilot->updateAttackerStatus(getWatchID(), scenarioTime);
+		if (targetPilot)
+			targetPilot->updateAttackerStatus(getWatchID(), scenarioTime);
 	}
 
 	//-----------------------
@@ -8972,8 +8973,10 @@ long BattleMech::handleWeaponFire (long weaponIndex,
 	MechWarriorPtr targetPilot = NULL;
 	if (target && target->isMover()) {
 		targetPilot = ((MoverPtr)target)->getPilot();
-		targetPilot->updateAttackerStatus(getWatchID(), scenarioTime);
-		targetPilot->triggerAlarm(PILOT_ALARM_TARGET_OF_WEAPONFIRE, getWatchID());
+		if (targetPilot) {
+			targetPilot->updateAttackerStatus(getWatchID(), scenarioTime);
+			targetPilot->triggerAlarm(PILOT_ALARM_TARGET_OF_WEAPONFIRE, getWatchID());
+		}
 	}
 
 	if (getGroup())

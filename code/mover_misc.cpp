@@ -1,6 +1,7 @@
 // Mover: sensor text and waypoint drawing, mover placement, unit groups, ejection and save / load.
 // Declared in the class headers; shared names in mover_internal.h.
 #include "mover_internal.h"
+#include "movesavebounds.h"
  
 //---------------------------------------------------------------------------
 
@@ -597,6 +598,13 @@ void Mover::Load (MoverData *data)
 	crashBlockPath                        = data->crashBlockPath;                             
 	crashYieldTime                        = data->crashYieldTime;                             
 	pathLockLength                        = data->pathLockLength;                             
+
+	// setPathRangeLock walks pathLockList by this count: a bad save must not run it past the end
+	if (!savedCountValid(pathLockLength,MAX_LOCK_RANGE))
+	{
+		PAUSE(("Saved path locks (%d) are out of range. Dropped",(int)pathLockLength));
+		pathLockLength = 0;
+	}
 
 	memcpy(pathLockList,data->pathLockList, sizeof(int32_t) * MAX_LOCK_RANGE * 2);
 
