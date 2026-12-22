@@ -9,3 +9,23 @@ mc2_isolated_library(mc2_mod_layers
     mod_layers.h
     mod_picker.cpp
     mod_picker.h)
+
+# what the player sees and points at in VR, AR and on a touch screen, as numbers:
+# the eyes' views, where the table stands, what a stick, ray or finger asks for
+mc2_isolated_library(mc2_view_input
+    ar_view.cpp
+    ar_view.h
+    pointer_latch.h
+    stereo.cpp
+    stereo.h
+    table_anchor.cpp
+    table_anchor.h
+    touch_bar.cpp
+    touch_bar.h
+    touch_gestures.cpp
+    touch_gestures.h
+    vr_controls.cpp
+    vr_controls.h
+    vr_eye.cpp
+    vr_eye.h
+    vr_math.h)

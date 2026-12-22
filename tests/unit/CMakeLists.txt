@@ -17,9 +17,13 @@ set(MC2_SRC "${CMAKE_SOURCE_DIR}")
 # other. The directory is checked again on every build (CONFIGURE_DEPENDS).
 file(GLOB _mc2_test_files CONFIGURE_DEPENDS RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}"
      "${CMAKE_CURRENT_SOURCE_DIR}/test_*.cpp")
-# ... but for these, which run without the game (mc2_mod_layers_tests, below)
+# ... but for the tests of the libraries that cannot reach the game
+# (GameOS/gameos/utils/CMakeLists.txt), which run without it, as <library>_tests
+set(_mc2_isolated mc2_mod_layers mc2_view_input)
 set(_mc2_mod_layers_tests test_mod_layers.cpp test_mod_picker.cpp)
-list(REMOVE_ITEM _mc2_test_files ${_mc2_mod_layers_tests})
+set(_mc2_view_input_tests test_ar_view.cpp test_pointer_latch.cpp test_stereo.cpp test_table_anchor.cpp
+    test_touch_bar.cpp test_touch_gestures.cpp test_vr_controls.cpp test_vr_eye.cpp)
+list(REMOVE_ITEM _mc2_test_files ${_mc2_mod_layers_tests} ${_mc2_view_input_tests})
 
 # New engine and game code the tests link, held to the strict warnings below.
 # In alphabetical order: add a file in its place, not at the end, so that two
@@ -56,7 +60,6 @@ set(_mc2_new_code
     ${MC2_SRC}/GameOS/gameos/gos_net.cpp
     ${MC2_SRC}/GameOS/gameos/gos_net_lan.cpp
     ${MC2_SRC}/GameOS/gameos/render_options.cpp
-    ${MC2_SRC}/GameOS/gameos/utils/ar_view.cpp
     ${MC2_SRC}/GameOS/gameos/utils/args_file.cpp
     ${MC2_SRC}/GameOS/gameos/utils/audio_pan.cpp
     ${MC2_SRC}/GameOS/gameos/utils/data_manifest.cpp
@@ -71,14 +74,8 @@ set(_mc2_new_code
     ${MC2_SRC}/GameOS/gameos/utils/pixel_repack.cpp
     ${MC2_SRC}/GameOS/gameos/utils/screen_fit.cpp
     ${MC2_SRC}/GameOS/gameos/utils/screen_keyboard.cpp
-    ${MC2_SRC}/GameOS/gameos/utils/stereo.cpp
     ${MC2_SRC}/GameOS/gameos/utils/str_bounded.cpp
-    ${MC2_SRC}/GameOS/gameos/utils/table_anchor.cpp
     ${MC2_SRC}/GameOS/gameos/utils/tga_writer.cpp
-    ${MC2_SRC}/GameOS/gameos/utils/touch_bar.cpp
-    ${MC2_SRC}/GameOS/gameos/utils/touch_gestures.cpp
-    ${MC2_SRC}/GameOS/gameos/utils/vr_controls.cpp
-    ${MC2_SRC}/GameOS/gameos/utils/vr_eye.cpp
     ${MC2_SRC}/mclib/gltf_mesh.cpp
     ${MC2_SRC}/mclib/ground_bake.cpp
     ${MC2_SRC}/mclib/sky_dome.cpp
@@ -281,24 +278,26 @@ add_dependencies(mc2_tests mc2_test_fixtures)
 target_compile_definitions(mc2_tests PRIVATE MC2_TEST_FIXTURE_DIR="fixtures")
 
 # windows = GameOS/src Win32 emulation (S_strlwr, _filelength, MessageBoxA...)
-target_link_libraries(mc2_tests PRIVATE mc2_gate mc2_log mc2_mod_layers mc2_basisu windows ZLIB::ZLIB ${ADDITIONAL_LIBS})
+target_link_libraries(mc2_tests PRIVATE mc2_gate mc2_log ${_mc2_isolated} mc2_basisu windows ZLIB::ZLIB ${ADDITIONAL_LIBS})
 if(MSVC)
     target_link_libraries(mc2_tests PRIVATE ws2_32)	# gos_net_lan.cpp
 endif()
 
 add_test(NAME mc2_tests COMMAND mc2_tests WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
-# The tests of mc2_mod_layers (GameOS/gameos/utils/CMakeLists.txt), linked with it
-# and nothing of the game's: a call into the game would not link here. Built with
-# mc2_tests, which CI asks for by name.
-add_executable(mc2_mod_layers_tests test_main.cpp ${_mc2_mod_layers_tests})
-set_target_properties(mc2_mod_layers_tests PROPERTIES INCLUDE_DIRECTORIES
-    "${CMAKE_CURRENT_SOURCE_DIR};${MC2_SRC}/GameOS/gameos")
-target_compile_options(mc2_mod_layers_tests PRIVATE ${MC2_STRICT_WARNINGS})
-target_link_libraries(mc2_mod_layers_tests PRIVATE mc2_mod_layers)
-add_dependencies(mc2_tests mc2_mod_layers_tests)
-add_test(NAME mc2_mod_layers_tests COMMAND mc2_mod_layers_tests)
-# ... and which includes stop its build
+# The tests of each library that cannot reach the game, linked with it and nothing
+# of the game's: a call into the game would not link here. Built with mc2_tests,
+# which CI asks for by name.
+foreach(_lib ${_mc2_isolated})
+    add_executable(${_lib}_tests test_main.cpp ${_${_lib}_tests})
+    set_target_properties(${_lib}_tests PROPERTIES INCLUDE_DIRECTORIES
+        "${CMAKE_CURRENT_SOURCE_DIR};${MC2_SRC}/GameOS/gameos")
+    target_compile_options(${_lib}_tests PRIVATE ${MC2_STRICT_WARNINGS})
+    target_link_libraries(${_lib}_tests PRIVATE ${_lib})
+    add_dependencies(mc2_tests ${_lib}_tests)
+    add_test(NAME ${_lib}_tests COMMAND ${_lib}_tests)
+endforeach()
+# ... and which includes stop their build
 add_test(NAME mc2_isolated_includes
     COMMAND ${CMAKE_COMMAND} -DMC2_SRC=${MC2_SRC} -DWORK=${CMAKE_CURRENT_BINARY_DIR}/isolated_includes
             -P ${CMAKE_CURRENT_SOURCE_DIR}/isolated_includes.cmake)
@@ -336,7 +335,7 @@ if(MC2_FUZZ)
         mc2_test_includes(mc2_fuzz_${_target})
         target_compile_definitions(mc2_fuzz_${_target} PRIVATE MC2_FUZZ_TARGET=${_fn})
         target_link_options(mc2_fuzz_${_target} PRIVATE -fsanitize=fuzzer)
-        target_link_libraries(mc2_fuzz_${_target} PRIVATE mc2_gate mc2_log mc2_mod_layers mc2_basisu windows ZLIB::ZLIB ${ADDITIONAL_LIBS})
+        target_link_libraries(mc2_fuzz_${_target} PRIVATE mc2_gate mc2_log ${_mc2_isolated} mc2_basisu windows ZLIB::ZLIB ${ADDITIONAL_LIBS})
     endforeach()
 endif()
 

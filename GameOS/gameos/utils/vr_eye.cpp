@@ -1,5 +1,5 @@
-#include "utils/vr_eye.h"
-#include "utils/vr_math.h"
+#include "vr_eye.h"
+#include "vr_math.h"
 
 #include <algorithm>
 #include <cmath>
