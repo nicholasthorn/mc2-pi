@@ -153,6 +153,13 @@ also replace the sound of a stock film alone. A `.wav` from below the film's
 layer was made for the film the mod replaces: it is played only when the mod's
 film has no sound of its own (`mclib/film_source.h`).
 
+**MC2X's file names.** wolfman-MC2X renamed some files the game opens by name
+(`compbas.csv` is `mc2xcomp.csv`, `mcl_<x>.fit` is `mc2x_<x>.fit`; the list is
+in `mclib/mc2xart.cpp`). The two names count as one file: the one in the higher
+layer is used. When one mod has both, or without mods, stock's name comes first
+and MC2X's is used only when stock's is missing. This compares loose files: as
+with any other file, a loose one hides one in a `.fst`, whatever the layers.
+
 Directory listings (`FindFirstFile`) are not layered, with one exception:
 the campaign list (`campaigncatalog.cpp`) also lists `data/campaign/` in each
 mod layer (`gos_ModLayersOf`), so a campaign mod shows up under New Campaign.
