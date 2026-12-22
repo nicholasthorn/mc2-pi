@@ -1758,6 +1758,10 @@ long TG_MultiShape::TransformMultiShape (const glm::vec3 &pos, const glm::quat &
                 if (!node)
                     continue;
                 digestMix(drawDigest.lights, &node->lightData_, sizeof(node->lightData_));
+                // a VR mesh takes its vertices from the pool for its shadow
+                // and never lights them: they hold what was there before
+                if (node->transformedForPick)
+                    continue;
                 for (DWORD v = 0; node->listOfVertices && (v < node->numVertices); v++)
                     digestWord(drawDigest.lights, (static_cast<uint64_t>(node->listOfVertices[v].argb) << 32) | node->listOfVertices[v].frgb);
             }
