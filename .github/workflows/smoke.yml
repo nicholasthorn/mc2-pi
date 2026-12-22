@@ -311,9 +311,8 @@ jobs:
         env:
           MC2_VR_PATHS: "1"
         run: |
-          cp gamedata/options.cfg options.keep
-          trap 'mv options.keep gamedata/options.cfg' EXIT
-          sed -i 's/^b Shadows = .*/b Shadows = TRUE/' gamedata/options.cfg
+          trap 'rm -f gamedata/options.cfg' EXIT  # smoke.sh makes a new one
+          sed 's/^b Shadows = .*/b Shadows = TRUE/' gamedata/minprefs.cfg > gamedata/options.cfg
           grep -q '^b Shadows = TRUE' gamedata/options.cfg
           scripts/smoke.sh --game-dir gamedata --missions "mc2_02 mc2_16" --frames 600 \
             --ui "" --timeout 1200 --log-dir smoke-logs/vr-paths
