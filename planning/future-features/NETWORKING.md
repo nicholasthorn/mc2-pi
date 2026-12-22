@@ -687,6 +687,13 @@ In slices, as it is large: finding a game and the data check first, then the lob
 - **The data check:** `Hello` now carries a hash of the mission, `object2.pak` and `gamesys.fit`, where it had only the mission's name, so other
   data is refused when joining. It also covers what the mech bay buys from, as `LogisticsData` reads it: `compbas.csv`, `pilots.csv` and each pilot's
   file, and `buildings.csv` and each mech's sheet. It does not cover the whole mod set, as the mission's art and scripts are not in it.
+  The list of those files is `code/logistics_files.h`, which `LogisticsData` loads from too.
+- **Which scripts matter to both players** (two processes, `mc2_m08`, 2026-12-22, one end with a mod that changes one script; the lobby let all
+  of them in):
+  - the mission script (`ScenarioScript`, `multiplayer.abl` on every stock map) **runs on every machine**. A client whose copy ended the mission
+    dropped out alone. Stock's only plays music and sounds, but a mod's can do more. What it includes, and any library function it calls, count too.
+  - a warrior's brain (always `pbrain` here) and its alarms run **on the host only**. A client loads them, so it needs one, but never runs it.
+  - `corebrain`, `orders` and `miscfunc` are loaded everywhere and matter on a client only through the mission script.
 
 ### On a Quest 2 (2026-11-05)
 
