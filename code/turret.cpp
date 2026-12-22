@@ -1448,7 +1448,8 @@ void Turret::fireWeapon (GameObjectPtr target, long weaponId) {
 	MechWarriorPtr targetPilot = NULL;
 	if (target && target->isMover()) {
 		targetPilot = ((MoverPtr)target)->getPilot();
-		targetPilot->updateAttackerStatus(partId, scenarioTime);
+		if (targetPilot)
+			targetPilot->updateAttackerStatus(partId, scenarioTime);
 	}
 
 	//-----------------------
@@ -1981,8 +1982,10 @@ long Turret::handleWeaponFire (long weaponIndex,
 	MechWarriorPtr targetPilot = NULL;
 	if (target && target->isMover()) {
 		targetPilot = ((MoverPtr)target)->getPilot();
-		targetPilot->updateAttackerStatus(partId, scenarioTime);
-		targetPilot->triggerAlarm(PILOT_ALARM_TARGET_OF_WEAPONFIRE, getWatchID());
+		if (targetPilot) {
+			targetPilot->updateAttackerStatus(partId, scenarioTime);
+			targetPilot->triggerAlarm(PILOT_ALARM_TARGET_OF_WEAPONFIRE, getWatchID());
+		}
 	}
 
 	return(NO_ERR);

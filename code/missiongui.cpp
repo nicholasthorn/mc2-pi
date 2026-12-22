@@ -4704,10 +4704,8 @@ MoverPtr BringInReinforcement (long vehicleID, long rosterIndex, long commanderI
 	memset( &data, 0, sizeof( data ) );
 	char* vehicleFile = (char*)MissionInterfaceManager::instance()->getSupportVehicleNameFromID(vehicleID);
 	if (!vehicleFile) {
-		char s[1024];
-		sprintf(s, "BringInReinforcement: null behicleFile (%ld)", vehicleID);
-		STOP((s));
-		//return(NULL);
+		STOP(("BringInReinforcement: null behicleFile (%ld)", vehicleID));
+		return(NULL);	// STOP returns under MC2_STOP_EXITS=0
 	}
 	strcpy( data.pilotFileName, vehicleFile );
 	strcpy( data.brainFileName, "pbrain" );

@@ -558,7 +558,8 @@ long GroundVehicle::fireWeapon (GameObjectPtr target, float targetTime, long wea
 	MechWarriorPtr targetPilot = NULL;
 	if (target && target->isMover()) {
 		targetPilot = ((MoverPtr)target)->getPilot();
-		targetPilot->updateAttackerStatus(getWatchID(), scenarioTime);
+		if (targetPilot)
+			targetPilot->updateAttackerStatus(getWatchID(), scenarioTime);
 	}
 
 	float entryAngle = 0.0;
@@ -1226,8 +1227,10 @@ long GroundVehicle::handleWeaponFire (long weaponIndex,
 	MechWarriorPtr targetPilot = NULL;
 	if (target && target->isMover()) {
 		targetPilot = ((MoverPtr)target)->getPilot();
-		targetPilot->updateAttackerStatus(getWatchID(), scenarioTime);
-		targetPilot->triggerAlarm(PILOT_ALARM_TARGET_OF_WEAPONFIRE, getWatchID());
+		if (targetPilot) {
+			targetPilot->updateAttackerStatus(getWatchID(), scenarioTime);
+			targetPilot->triggerAlarm(PILOT_ALARM_TARGET_OF_WEAPONFIRE, getWatchID());
+		}
 	}
 
 	if (getGroup())

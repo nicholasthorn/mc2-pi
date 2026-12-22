@@ -83,7 +83,7 @@ public:
 	LogisticsMech*		getMech( const char* MechName, const char* pilotName );
 	LogisticsMech*		getMechWithoutForceGroup( LogisticsMech* clone );
 
-	void				addMechToInventory( LogisticsVariant* pVar, LogisticsPilot* pPilot, int ForceGrup,
+	LogisticsMech*		addMechToInventory( LogisticsVariant* pVar, LogisticsPilot* pPilot, int ForceGrup,
 											bool bSubtractPts = 0);
 
 

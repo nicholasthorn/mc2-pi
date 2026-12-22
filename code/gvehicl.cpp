@@ -931,6 +931,12 @@ long GroundVehicle::init (FitIniFile* vehicleFile)
 	if (result != NO_ERR)
 		return(result);
 
+	// The item loops below fill inventory[], as BattleMech::init checks for a mech
+	if ((numOther + numWeapons + numAmmos) > MAX_MOVER_INVENTORY_ITEMS) {
+		Fatal(numOther + numWeapons + numAmmos, " GroundVehicle.init: too many inventory items ");
+		return(-1);
+	}
+
 	//--------------------------------------------------------
 	// Read in the vehicle's non-weapon/non-ammo components...
 	long curItem = 0;
