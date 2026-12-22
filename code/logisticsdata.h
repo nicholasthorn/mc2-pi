@@ -21,7 +21,7 @@ class FitIniFile;
 class LogisticsMissionInfo;
 class PacketFile;
 
-class CObjective;
+namespace mc2 { struct MissionOutcome; }
 
 class LogisticsData
 {
@@ -128,7 +128,8 @@ public:
 
 	long				loadMech( FitIniFile& file, int& count );
 
-	void				setMissionCompleted();
+	void				settleMission( const mc2::MissionOutcome& outcome );
+	void				showKills( const mc2::MissionOutcome& outcome );
 	long				updateAvailability();
 
 	const EString&		getCurrentMission() const;
@@ -138,8 +139,8 @@ public:
 	static void			publishRules();
 	static void			publishRules( const mc2::rules::GameRules& rules );
 	// an objective's C-Bill payout under the C-Bill multiplier rule, as
-	// endMission credits it and the mission's end screen shows it
-	static int			objectivePayout( CObjective* objective );
+	// settleMission credits it and the mission's end screen shows it
+	static int			objectivePayout( int resourcePoints );
 	// the rules of the campaign or single mission in logistics; the
 	// player's when there is none yet
 	const mc2::rules::GameRules&	getRules() const;

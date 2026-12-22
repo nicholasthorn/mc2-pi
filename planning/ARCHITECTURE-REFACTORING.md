@@ -246,7 +246,7 @@ leaves the UI usable and the caller does not proceed as if it succeeded.
 
 ## Phase 1B - Separate mission outcomes from campaign progression
 
-**Checked 2026-12-22.** Still true, and nothing needs it yet. Two fixes since
+**Started 2026-12-22** at the user's word, before anything needs it. Two fixes since
 the review are part of the behaviour to preserve: a reloaded campaign does not
 pay an operation's money again (#351), and rewards go through the C-Bill rule
 (`LogisticsData::objectivePayout`).
@@ -255,19 +255,20 @@ Take this step when a second progression model or a persistent story
 consequence needs it. Linear campaigns using existing group rules can ship
 without it.
 
-[LogisticsData::setMissionCompleted](../code/logisticsdata.cpp) advances
-the current group, pays for successful objectives and rebuilds the roster
-from live movers. [Logistics](../code/logistics.cpp) can destroy the mission
+[LogisticsData::settleMission](../code/logisticsdata.cpp) (`setMissionCompleted`
+until the first change below) advances the current group, pays for successful
+objectives and rebuilds the roster, which it did from live movers. [Logistics](../code/logistics.cpp) can destroy the mission
 immediately on a campaign finale. On the ordinary results path, salvage
 and pilot choices come later, before [MissionResults::end](../code/missionresults.cpp)
 autosaves. Preserve those distinctions.
 
-- [ ] **First change**. Capture a plain mission outcome before advancing
+- [x] ([missionoutcome.h](../code/missionoutcome.h). Read for a win only so far,
+  as a loss settles nothing.) **First change**. Capture a plain mission outcome before advancing
   the group or destroying the world. Include the originating mission or
   contract instance, result, objective outcomes and deployed unit outcomes.
   Copy the needed facts while movers exist. Compare against stock rewards
   and roster changes before switching any consumer.
-- [ ] Keep [stock group progression](../code/logisticsmissioninfo.cpp) as
+- [x] (`LogisticsData::settleMission`.) Keep [stock group progression](../code/logisticsmissioninfo.cpp) as
   the first consumer. Preserve mandatory missions, hidden unlocks, small
   wins, losses, retries and the finale. Keep single missions and LAN games
   outside campaign settlement.
