@@ -56,6 +56,7 @@
 #include "../ARM/Microsoft.Xna.Arm.h"
 #include<utils/str_bounded.h>
 #include"gos_mods.h"
+#include"derived_file.h"
 #include "math/mc2_xform.h"
 #include "draw_replay.h"
 #include "draw_replay_log.h"
@@ -759,10 +760,10 @@ long TG_TypeMultiShape::LoadBinaryCopy (const char *fileName)
 }	
 
 //-------------------------------------------------------------------------------
-void TG_TypeMultiShape::SaveBinaryCopy (const char *fileName)
+void TG_TypeMultiShape::SaveBinaryCopy (const char *fileName, const char *sourceName)
 {
 	File binFile;
-	binFile.create(gos_CachePath(fileName).c_str());	// with mods, beside their data (gos_mods.h)
+	binFile.create(gos_CachePathBeside(fileName,sourceName).c_str());	// with mods, beside its source (gos_mods.h)
 
     //sebi    
 	binFile.writeInt(CURRENT_SHAPE_VERSION);
@@ -889,6 +890,7 @@ long TG_TypeMultiShape::LoadTGMultiShapeFromASE (const char *fileName, bool forc
 	//	1		0		1			Set MakeBinary true.
 	//	1		1		0			If TGL older then ase, set Make Bindary true.
 	//	1		1		1			Same as above.
+	//	A mod's ASE or TGL is used over the other one below it, whatever their times (derived_file.h).
 
 	if( !forceMakeBinary)
 	{
@@ -920,11 +922,7 @@ long TG_TypeMultiShape::LoadTGMultiShapeFromASE (const char *fileName, bool forc
 				}
 			}
 		}
-		else if (fileExists(fileName, FILE_ON_DISK) && (!fileExists(binaryFileName) || (fileExists(binaryFileName, FILE_ON_FST))))	//Line 4-5
-		{
-			makeBinary = true;
-		}
-		else if (fileExists(fileName, FILE_ON_DISK) && ((fileExists(binaryFileName) == 1) && file1OlderThan2(binaryFileName,fileName)))	//Line 6-7
+		else if (derivedNeedsMaking(fileName,static_cast<const char*>(binaryFileName)))	//Line 4-7
 		{
 			makeBinary = true;
 		}
@@ -1369,7 +1367,7 @@ long TG_TypeMultiShape::LoadTGMultiShapeFromASE (const char *fileName, bool forc
 				listOfTypeShapes[i]->CreateGPUBuffers();
 		}
 	
-		SaveBinaryCopy(binaryFileName);
+		SaveBinaryCopy(binaryFileName,fileName);
 	}
 
 	return(0);
@@ -2654,10 +2652,10 @@ long TG_AnimateShape::LoadBinaryCopy (const char *fileName)
 }
 
 //-------------------------------------------------------------------------------
-void TG_AnimateShape::SaveBinaryCopy (const char *fileName)
+void TG_AnimateShape::SaveBinaryCopy (const char *fileName, const char *sourceName)
 {
 	File binFile;
-	binFile.create(gos_CachePath(fileName).c_str());	// with mods, beside their data (gos_mods.h)
+	binFile.create(gos_CachePathBeside(fileName,sourceName).c_str());	// with mods, beside its source (gos_mods.h)
 	
 	binFile.writeInt(CURRENT_ANIM_VERSION);
 	
@@ -2735,7 +2733,8 @@ long TG_AnimateShape::LoadTGMultiShapeAnimationFromASE (const char *fileName, TG
 
 	if( !forceMakeBinary )
 	{
-		if (fileExists(binaryFileName) && !fileExists(fileName))
+		// the one in the higher layer; in one layer the ASE, always
+		if (fileRank(static_cast<const char*>(binaryFileName)) > fileRank(fileName))
 		{
 			File binFile;
 			
@@ -3096,7 +3095,7 @@ long TG_AnimateShape::LoadTGMultiShapeAnimationFromASE (const char *fileName, TG
 		free(aseContents);
 		aseContents = NULL;
 		
-		SaveBinaryCopy(binaryFileName);
+		SaveBinaryCopy(binaryFileName,fileName);
 	}
 
 	return(0);
