@@ -66,16 +66,20 @@ enum FileClass
 #define FILE_ON_FST		2
 
 // Function Declarations
-long fileExists(const char *fName, long destination_mask = FILE_ON_DISK|FILE_ON_FST);
 // Where File::open would read a name from.
 struct FoundFile
 {
+	long location = FILE_NOT_FOUND;	// or FILE_ON_DISK, FILE_ON_FST
 	long rank = 0;			// higher for what hides the rest: 0 nowhere, 1 an archive,
 							// 2 the game folder, 3 and up a mod's folder
 	std::string path;		// on disk; empty in an archive or nowhere
 };
 inline constexpr long FILE_RANK_GAME_FOLDER = 2;
-FoundFile findFile(std::string_view fName);
+// The game's own files are lower case on disk, however a data file spells them.
+// A player's own (a save) keep their spelling: File::open's doNotLower.
+enum class Spelling { Folded, AsWritten };
+FoundFile findFile(std::string_view fName, Spelling spelling = Spelling::Folded);
+long fileExists(const char *fName, long destination_mask = FILE_ON_DISK|FILE_ON_FST);	// findFile's location alone, if in the mask
 long fileRank(std::string_view fName);		// findFile's rank alone
 long fileExistsOnCD(const char *fName);
 

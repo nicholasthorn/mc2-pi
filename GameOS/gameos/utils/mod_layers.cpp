@@ -349,18 +349,20 @@ static size_t firstLayer(std::string_view path, const std::vector<std::string>& 
     return layers.size();
 }
 
-int layerOf(std::string_view path, const std::vector<std::string>& layers,
-            const std::function<bool(const std::string&)>& exists)
+Found find(std::string_view path, const std::vector<std::string>& layers,
+           const std::function<bool(const std::string&)>& exists)
 {
     std::string found;
-    return int(layers.size() - firstLayer(path, layers, exists, found));
+    const size_t layer = firstLayer(path, layers, exists, found);
+    if (layer == layers.size())
+        return { std::string(path), 0 };
+    return { std::move(found), static_cast<int>(layers.size() - layer) };
 }
 
 std::string resolve(const std::string& path, const std::vector<std::string>& layers,
                     const std::function<bool(const std::string&)>& exists)
 {
-    std::string found;
-    return firstLayer(path, layers, exists, found) < layers.size() ? found : path;
+    return find(path, layers, exists).path;
 }
 
 std::string cachePathBeside(std::string_view path, std::string_view source, const std::vector<std::string>& layers,

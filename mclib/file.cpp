@@ -58,7 +58,7 @@
 
 #include "platform_str.h"
 #include<utils/str_bounded.h>
-#include<filesystem>
+#include<utility>
 
 //-----------------
 // Static Variables
@@ -91,40 +91,32 @@ void createTrafficLog (void)
 //---------------------------------------------------------------------------
 // Global Functions
 
-// File::open folds '\\' to '/' and lowercases the name
-static std::string foldedName (std::string_view fName)
+// File::open folds '\\' to '/' and, unless told not to, lowercases the name
+static std::string foldedName (std::string_view fName, Spelling spelling = Spelling::Folded)
 {
 	std::string folded(fName);
 	for (size_t i = 0; i < folded.size(); i++)
 	{
 		if (folded[i] == '\\')
 			folded[i] = '/';
-		else if ((folded[i] >= 'A') && (folded[i] <= 'Z'))
+		else if ((spelling == Spelling::Folded) && (folded[i] >= 'A') && (folded[i] <= 'Z'))
 			folded[i] = static_cast<char>(folded[i] - 'A' + 'a');
 	}
 	return folded;
 }
 
-FoundFile findFile (std::string_view fName)
+FoundFile findFile (std::string_view fName, Spelling spelling)
 {
-	const std::string folded = foldedName(fName);
-	FoundFile found;
-	found.path = gos_ResolveReadPath(folded.c_str());
-	if (found.path != folded)
-		found.rank = FILE_RANK_GAME_FOLDER + gos_ReadLayer(folded);
-	else
-	{
-		std::error_code ec;
-		long fastFileHandle = -1;
-		if (std::filesystem::is_regular_file(folded,ec))
-			found.rank = FILE_RANK_GAME_FOLDER;
-		else
-		{
-			found.path.clear();
-			found.rank = FastFileFind(folded.c_str(),fastFileHandle) ? 1 : 0;
-		}
-	}
-	return found;
+	const std::string name = foldedName(fName,spelling);
+	gosReadPath read = gos_FindReadPath(name);
+	// _stat, not std::filesystem: a name no code page holds must not throw on Windows
+	struct _stat st;
+	if ((read.layer > 0) || ((_stat(read.path.c_str(),&st) != -1) && ((st.st_mode & S_IFMT) != S_IFDIR)))
+		return { FILE_ON_DISK, FILE_RANK_GAME_FOLDER + read.layer, std::move(read.path) };
+	long fastFileHandle = -1;
+	if (FastFileFind(name.c_str(),fastFileHandle))
+		return { FILE_ON_FST, 1, {} };
+	return {};
 }
 
 long fileRank (std::string_view fName)
@@ -135,28 +127,7 @@ long fileRank (std::string_view fName)
 //---------------------------------------------------------------------------
 long fileExists (const char* fName, long destination_mask)
 {
-	struct _stat st;
-	// an active mod's copy first (gos_mods.h)
-	if (_stat(gos_ResolveReadPath(fName).c_str(),&st) != -1)
-	{
-		return 1 & destination_mask;
-	}
-
-	// File::open folds the name, so a data file's own spelling of a loose file
-	// it can open is found here too (on Linux the raw spelling misses it;
-	// remaster 261297676).
-	const std::string folded = foldedName(fName);
-	if ((folded != fName) && (_stat(gos_ResolveReadPath(folded.c_str()).c_str(),&st) != -1))
-	{
-		return 1 & destination_mask;
-	}
-
-	long fastFileHandle = -1;
-	FastFilePtr	fastFile = FastFileFind(fName,fastFileHandle);
-	if (fastFile)
-		return 2 & destination_mask;
-
-	return 0;
+	return findFile(fName).location & destination_mask;
 }
 
 //---------------------------------------------------------------------------
@@ -299,6 +270,15 @@ long File::open (const char* fName, FileMode _mode, long numChild, bool doNotLow
 		//-- An active mod's copy comes before the game folder's (gos_mods.h).
 		handle = _open(gos_ResolveReadPath(fileName).c_str(),_O_RDONLY | _O_BINARY);
 
+		// Linux opens a folder too, which findFile does not take for a file
+		struct _stat st;
+		if ((handle != INVALID_HANDLE_VALUE) && (_fstat(handle,&st) != -1) && ((st.st_mode & S_IFMT) == S_IFDIR))
+		{
+			_close(handle);
+			handle = INVALID_HANDLE_VALUE;
+			errno = EISDIR;
+		}
+
 		//------------------------------------------
 		//-- Next, see if file is in fastFile.
 		if (handle == INVALID_HANDLE_VALUE)
@@ -334,8 +314,8 @@ long File::open (const char* fName, FileMode _mode, long numChild, bool doNotLow
 						strcpy(testCDPath,CDInstallPath);
 						strcat(testCDPath,"tgl.fst");
 
-						DWORD findCD = fileExists(testCDPath);
-						if (findCD == 1) { //File exists. CD is in drive.  Return 2 to indicate file not found.
+						// the CD's own spelling, as actualPath is opened
+						if (findFile(testCDPath,Spelling::AsWritten).location == FILE_ON_DISK) { //File exists. CD is in drive.  Return 2 to indicate file not found.
 							return 2;
                         } else {
                             SPEW(("[FILE]", "Test file: %s is not found at CD Install Path (%s), assming no CD present", 
