@@ -20,12 +20,17 @@ struct ObjectiveOutcome {
 	bool successful = false;
 };
 
+struct PilotSkills {
+	float gunnery = 0.0f;
+	float piloting = 0.0f;
+};
+
 struct PilotOutcome {
 	std::string name;
 	bool dead = false;
 	bool wounded = false;
-	float gunnery = 0.0f;		// with what the mission taught (skillsAfterMission)
-	float piloting = 0.0f;
+	PilotSkills skills;		// those it went in with
+	PilotSkills skillPoints;	// earned: skillsAfterMission makes skills of them
 	long rank = 0;
 	long infantryKills = 0;
 	long mechKills = 0;
@@ -51,11 +56,6 @@ struct MissionOutcome {
 	bool won = false;
 	std::vector<ObjectiveOutcome> objectives;
 	std::vector<UnitOutcome> units;		// in the order the roster is rebuilt in
-};
-
-struct PilotSkills {
-	float gunnery = 0.0f;
-	float piloting = 0.0f;
 };
 
 // A pilot's skills after a mission, from those it began with and the points it

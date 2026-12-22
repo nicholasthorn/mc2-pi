@@ -15,16 +15,12 @@ LogisticsData.cpp			: Implementation of the LogisticsData component.
 #include"warrior.h"
 #include"../resource.h"
 #include"malloc.h"
-#include"team.h"
-#include"mech.h"
 #include"logisticsmissioninfo.h"
 #include"logisticsscreen.h"
 #include"packet.h"
-#include"movobj.h"
 #include"typename.h"
 #include"gamesound.h"
 #include"prefs.h"
-#include"comndr.h"
 #include"missionresults.h"
 #include<zlib.h>
 #include"mc2xart.h"
@@ -1427,7 +1423,11 @@ long LogisticsData::loadMech( FitIniFile& file, int& count )
 void	LogisticsData::settleMission( const mc2::MissionOutcome& outcome )
 {
 #ifndef VIEWER
+	if ( !outcome.won )
+		return;
+
 	missionInfo->setMissionComplete();
+	const long missionJustPlayed = missionInfo->getCurrentMissionId();	// the one just completed, whatever its name says
 	missionInfo->weaponSupply.bought.clear();	// a finished mission sells again (WEAPON-SUPPLY.md)
 
 	rpJustAdded = 0;
@@ -1474,9 +1474,18 @@ void	LogisticsData::settleMission( const mc2::MissionOutcome& outcome )
 		}
 
 		if ( pPilot )
-			pPilot->update( unit.pilot );
+			pPilot->update( unit.pilot, missionJustPlayed );
 	}
 #endif
+}
+
+void	LogisticsData::showKills( const mc2::MissionOutcome& outcome )
+{
+	for ( const mc2::UnitOutcome& unit : outcome.units )
+	{
+		if ( LogisticsPilot* pPilot = getPilot( unit.pilot.name.c_str() ) )
+			pPilot->showKills( unit.pilot.kills );
+	}
 }
 
 LogisticsMech*  LogisticsData::getMech( const char* MechName, const char* pilotName )
@@ -2975,11 +2984,6 @@ void	LogisticsData::publishRules( const mc2::rules::GameRules& rules )
 }
 
 // the C-Bill multiplier rule (code/economy_rules.h): exact at 100
-int	LogisticsData::objectivePayout( CObjective* objective )
-{
-	return objectivePayout( objective->ResourcePoints() );
-}
-
 int	LogisticsData::objectivePayout( int resourcePoints )
 {
 	return mc2::rules::payoutScaled( resourcePoints, mc2::rules::current().cbillMultiplier );

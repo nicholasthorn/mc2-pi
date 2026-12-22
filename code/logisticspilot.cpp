@@ -10,6 +10,7 @@
 #include"logisticspilot.h"
 #include"logisticserrors.h"
 #include"logisticsdata.h"
+#include"missionoutcome.h"
 
 #include"warrior.h"
 #include"../resource.h"
@@ -246,14 +247,42 @@ void LogisticsPilot::clearIcons()
 	killedIcons.Clear();
 }
 
-long LogisticsPilot::update( const mc2::PilotOutcome& outcome )
+void LogisticsPilot::showKills( const std::vector<long>& kills )
+{
+#ifndef VIEWER
+	for ( long killed : kills )
+	{
+		GameObject* pDead = ObjectManager->getByWatchID( killed );
+		if ( !pDead )	// removed from the world
+			continue;
+
+		if ( pDead->getObjectClass() == BATTLEMECH )
+		{
+			MechIcon* pIcon = new MechIcon();
+			pIcon->swapResolutions(0);
+			killedIcons.Append( pIcon );
+			pIcon->init( (Mover*)pDead );
+			pIcon->update();
+		}
+		else if ( pDead->getObjectClass() == GROUNDVEHICLE )
+		{
+			VehicleIcon* pIcon = new VehicleIcon();
+			pIcon->swapResolutions(0);
+			killedIcons.Append( pIcon );
+			pIcon->init( (Mover*)pDead );
+			pIcon->update();
+		}
+	}
+#endif
+}
+
+long LogisticsPilot::update( const mc2::PilotOutcome& outcome, long missionJustPlayed )
 {
 #ifndef VIEWER
 	
 	clearIcons();
 
 	missionsCompleted++;
-	long missionJustPlayed = LogisticsData::instance->getCurrentMissionId();
 	// ids run on through a campaign's groups, so a mod's can pass MAX_MISSIONS:
 	// the pilot just has no record of that mission
 	if ((missionJustPlayed < 0) || (missionJustPlayed >= MAX_MISSIONS))
@@ -269,11 +298,12 @@ long LogisticsPilot::update( const mc2::PilotOutcome& outcome )
 
 	setUsed( 1 );
 
-	newGunnery =  outcome.gunnery - gunnery;
-	newPiloting =  outcome.piloting - piloting;
+	const mc2::PilotSkills learned = mc2::skillsAfterMission( outcome.skills, outcome.skillPoints );
+	newGunnery =  learned.gunnery - gunnery;
+	newPiloting =  learned.piloting - piloting;
 
-	gunnery = outcome.gunnery;
-	piloting = outcome.piloting;
+	gunnery = learned.gunnery;
+	piloting = learned.piloting;
 
 	// make sure no more than 4 points per mission
 	if ( newGunnery > 4.f)
@@ -295,30 +325,6 @@ long LogisticsPilot::update( const mc2::PilotOutcome& outcome )
 	vehicleKills += outcome.vehicleKills;
 
 	rank = outcome.rank;
-
-	for ( long killed : outcome.kills )
-	{
-		GameObject* pDead = ObjectManager->getByWatchID( killed );
-		if ( !pDead )	// the mission has gone
-			continue;
-
-		if ( pDead->getObjectClass() == BATTLEMECH )
-		{
-			MechIcon* pIcon = new MechIcon();
-			pIcon->swapResolutions(0);
-			killedIcons.Append( pIcon );
-			pIcon->init( (Mover*)pDead );
-			pIcon->update();
-		}
-		else if ( pDead->getObjectClass() == GROUNDVEHICLE )
-		{
-			VehicleIcon* pIcon = new VehicleIcon();
-			pIcon->swapResolutions(0);
-			killedIcons.Append( pIcon );
-			pIcon->init( (Mover*)pDead );
-			pIcon->update();
-		}
-	}
 
 	memset( medalsLastMission, 0, sizeof( bool ) * MAX_MEDAL );
 

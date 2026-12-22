@@ -24,10 +24,8 @@ static PilotOutcome pilotOutcome(MechWarrior& warrior)
 	pilot.dead = warrior.getStatus() == WARRIOR_STATUS_DEAD;
 	pilot.wounded = warrior.getWounds() != 0.0f;
 
-	const PilotSkills skills = skillsAfterMission({ warrior.skillRank[MWS_GUNNERY], warrior.skillRank[MWS_PILOTING] },
-	                                              { warrior.skillPoints[MWS_GUNNERY], warrior.skillPoints[MWS_PILOTING] });
-	pilot.gunnery = skills.gunnery;
-	pilot.piloting = skills.piloting;
+	pilot.skills = { warrior.skillRank[MWS_GUNNERY], warrior.skillRank[MWS_PILOTING] };
+	pilot.skillPoints = { warrior.skillPoints[MWS_GUNNERY], warrior.skillPoints[MWS_PILOTING] };
 	pilot.rank = warrior.getRank();
 	for (int i = 0; i < NUM_SPECIALTY_SKILLS; i++)
 		if (warrior.specialtySkills[i])
@@ -43,7 +41,7 @@ static PilotOutcome pilotOutcome(MechWarrior& warrior)
 		if (!dead)	// the kill has since been removed from the world
 			continue;
 		pilot.kills.push_back(warrior.killed[i]);
-		if ((dead->getObjectClass() == BATTLEMECH) && (static_cast<Mover*>(dead)->getMoveType() != MOVETYPE_AIR))
+		if (dead->isMech() && (static_cast<Mover*>(dead)->getMoveType() != MOVETYPE_AIR))
 			pilot.mechsDown++;
 	}
 	return pilot;
@@ -69,7 +67,7 @@ MissionOutcome captureMissionOutcome()
 	for (long i = team->getRosterSize() - 1; i > -1; i--) {
 		Mover* mover = team->getMover(i);
 		// on the GUI: it linked up with the player at some point
-		if (!mover->isOnGUI() || (mover->getObjectType()->getObjectTypeClass() != BATTLEMECH_TYPE)
+		if (!mover->isOnGUI() || !mover->isMech()
 			|| (mover->getCommanderId() != Commander::home->getId()) || (mover->getMoveType() == MOVETYPE_AIR))
 			continue;
 		UnitOutcome unit;

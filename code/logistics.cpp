@@ -11,6 +11,7 @@
 // Include Files
 #ifndef LOGISTICS_H
 #include"logistics.h"
+#include"missionoutcome.h"
 #endif
 
 #ifndef TEST_SHELL
@@ -188,9 +189,10 @@ void Logistics::start (long startMode)
 			if ( scenarioResult == mis_PLAYER_WIN_BIG || MPlayer )
 			{
 				LogisticsData::instance->removeMechsInForceGroup();
+				mc2::MissionOutcome outcome;	// empty in multiplayer, which settles nothing
 				if ( !MPlayer )
 				{
-					const mc2::MissionOutcome outcome = mc2::captureMissionOutcome();
+					outcome = mc2::captureMissionOutcome();
 					LogisticsData::instance->settleMission( outcome );
 				}
 
@@ -231,7 +233,7 @@ void Logistics::start (long startMode)
 				}
 				else
 				{
-			
+					LogisticsData::instance->showKills( outcome );
 					missionResults->begin();
 					logisticsState = log_RESULTS;
 				}
