@@ -294,6 +294,17 @@ ADOPTED_SUPPRESS = [
 ]
 
 
+def default_jobs():
+    """How many files cppcheck checks at once when -j does not say: as many as
+    scripts/build.sh runs compilers, CMAKE_BUILD_PARALLEL_LEVEL or half the
+    processors. Several sessions share the machine, and one job per processor
+    held up everyone else's builds. CI has its machine to itself: it passes -j."""
+    asked = os.environ.get("CMAKE_BUILD_PARALLEL_LEVEL", "")
+    if asked.isdecimal() and int(asked) > 0:
+        return int(asked)
+    return max(1, (os.cpu_count() or 2) // 2)
+
+
 def run_cppcheck(build_dir, files, jobs):
     compiled, roots = compiled_files(build_dir)
     if files:
@@ -381,7 +392,9 @@ def main():
                     help="with --includers-of, print at most this many")
     ap.add_argument("--skip", nargs="*", default=[], metavar="FILE",
                     help="with --includers-of, leave these out (checked anyway)")
-    ap.add_argument("-j", type=int, default=os.cpu_count() or 2)
+    ap.add_argument("-j", type=int, default=default_jobs(),
+                    help="files checked at once (default: "
+                         "CMAKE_BUILD_PARALLEL_LEVEL, or half the processors)")
     args = ap.parse_args()
 
     if args.includers_of:

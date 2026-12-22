@@ -26,8 +26,8 @@
 # usage: scripts/check.sh --build-dir DIR [--build-dir DIR] [--level commit|batch]
 #                         [--game-dir DIR] [--base REF] [--missions "..."] [--frames N]
 #
-# The build runs half as many jobs as there are processors and holds back
-# while the machine is loaded (scripts/build.sh); set
+# The build and cppcheck run half as many jobs as there are processors, and
+# the build holds back while the machine is loaded (scripts/build.sh); set
 # CMAKE_BUILD_PARALLEL_LEVEL to choose the number.
 #
 # Exit status: 0 if every check passed, 1 otherwise, 2 for bad arguments.
