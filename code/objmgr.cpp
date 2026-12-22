@@ -2455,7 +2455,7 @@ GameObjectPtr GameObjectManager::findTerrainObjectByMouse (long mouseX,
 
 //---------------------------------------------------------------------------
 
-MoverPtr GameObjectManager::findUnitByMouse (long mouseX, long mouseY) {
+GameObjectPtr GameObjectManager::findUnitByMouse (long mouseX, long mouseY) {
 
 	//-------------------------------------------------------------
 	// Mitch wants to find live ones before dead ones
@@ -2467,7 +2467,7 @@ MoverPtr GameObjectManager::findUnitByMouse (long mouseX, long mouseY) {
 		obj = findMoverByMouse(mouseX, mouseY, -1, true);
 	if (!obj)
 		obj = findMoverByMouse(mouseX, mouseY, -1, false);
-	return((MoverPtr)obj);
+	return(obj);
 }
 
 //---------------------------------------------------------------------------

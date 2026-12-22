@@ -526,7 +526,7 @@ class GameObjectManager {
 		GameObjectPtr findObjectByMouse (long mouseX, long mouseY);
 
 		//findObjectByMouse's two halves: the unit there, and what is there when no unit is
-		MoverPtr findUnitByMouse (long mouseX, long mouseY);
+		GameObjectPtr findUnitByMouse (long mouseX, long mouseY);
 		GameObjectPtr findOtherByMouse (long mouseX, long mouseY);
 		
 		bool moverInRect(long index, glm::vec3 &dStart, glm::vec3 &dEnd);

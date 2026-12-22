@@ -1365,7 +1365,7 @@ GameObject* MissionInterfaceManager::objectPointedAt()
 		if ( !unit )
 			return ObjectManager->findOtherByMouse( mouseX, mouseY );
 		GameObject* pointed = ObjectManager->get( unit );
-		if ( pointed && pointed->getExists() && pointed->isMover() && pointed->isOnGUI() )
+		if ( pointed && pointed->getExists() && pointed->isOnGUI() )
 			return pointed;
 		//gone since
 	}
