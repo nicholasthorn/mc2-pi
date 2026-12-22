@@ -715,6 +715,13 @@ bool ABLModule::isLibrary (void) {
 
 //---------------------------------------------------------------------------
 
+long ABLModule::getNumOrderWords (void) {
+
+	return(orderCallFlags ? (1 + ModuleRegistry[handle].numOrderCalls / 32) : 0);
+}
+
+//---------------------------------------------------------------------------
+
 void ABLModule::resetOrderCallFlags (void) {
 
 	if (ModuleRegistry[handle].numOrderCalls == 0)
@@ -1449,14 +1456,52 @@ std::vector<std::string> ABLi_describeState (void) {
 			+ " state=" + (module->getState() ? module->getState()->name : "none")
 			+ " prevState=" + (module->getPrevState() ? module->getPrevState()->name : "none")
 			+ " initCalled=" + (module->getInitCalled() ? "1" : "0") + " ordersDone=";
-		if (module->getOrderCallFlags())
-			for (long flags = 0; flags <= entry.numOrderCalls / 32; flags++)
-				text += (flags ? "," : "") + std::to_string(module->getOrderCallFlags()[flags]);
+		for (long flags = 0; flags < module->getNumOrderWords(); flags++)
+			text += (flags ? "," : "") + std::to_string(module->getOrderCallFlags()[flags]);
 		for (int s = 0; s < entry.numStaticVars; s++)
 			describeVariable(text, 's', s, module->getStaticData()[s], entry.sizeStaticVars[s]);
 		lines.push_back(text);
 	}
 	return(lines);
+}
+
+//---------------------------------------------------------------------------
+
+// (the NULLs in the registry go away in a load: ABLModule::getRealId)
+std::vector<ABLOrdersDone> ABLi_getOrdersDone (void) {
+
+	std::vector<ABLOrdersDone> list;
+	long script = 0;
+	for (long i = 0; i < NumModuleInstances; i++) {
+		ABLModulePtr module = ModuleInstanceRegistry[i];
+		if (!module)
+			continue;
+		for (long word = 0; word < module->getNumOrderWords(); word++) {
+			// 32 bits are used, whatever a long's size
+			uint32_t flags = static_cast<uint32_t>(module->getOrderCallFlags()[word]);
+			if (flags)
+				list.push_back({script, word, flags});
+		}
+		script++;
+	}
+	return(list);
+}
+
+//---------------------------------------------------------------------------
+
+void ABLi_setOrdersDone (const ABLOrdersDone& done) {
+
+	long script = 0;
+	for (long i = 0; i < NumModuleInstances; i++) {
+		ABLModulePtr module = ModuleInstanceRegistry[i];
+		if (!module)
+			continue;
+		if (script++ != done.script)
+			continue;
+		if ((done.word >= 0) && (done.word < module->getNumOrderWords()))
+			module->getOrderCallFlags()[done.word] = done.flags;
+		return;
+	}
 }
 
 //---------------------------------------------------------------------------

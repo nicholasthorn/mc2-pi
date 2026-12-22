@@ -153,6 +153,8 @@ void closeABL (void);
 
 
 extern bool CantTouchThis;
+extern bool invulnerableON;
+extern bool neverEndingStory;
 extern GameObjectPtr DebugGameObject[];
 extern bool force64MB;			   
 extern bool force32Mb;			   
@@ -209,6 +211,39 @@ void Part::Save (FitIniFilePtr file, long partNum)
 	file->writeIdULong("Pilot",pilot);
 	file->writeIdBoolean("Captureable",captureable);
 	file->writeIdULong("VariantNum",variantNum);
+}
+
+// What the scripts have set and done that the records below do not hold.
+static mc2::save::ScriptState currentScriptState (void)
+{
+	mc2::save::ScriptState state;
+	state.invulnerable = invulnerableON;
+	const LogisticsData *campaign = LogisticsData::instance;
+	state.salvageCraft = campaign->salvageCraftOverride;
+	state.repairTruck = campaign->repairTruckOverride;
+	state.artilleryPiece = campaign->artilleryPieceOverride;
+	state.deployer = campaign->deployerOverride;
+	for (long i = 0; i < MAX_TIMERS; i++)
+		if (timerManager->getTimer(i)->getCurrentTime() > 0.0f)
+			state.timers.push_back({i, timerManager->getTimer(i)->getCurrentTime()});
+	for (const ABLOrdersDone &done : ABLi_getOrdersDone())
+		state.ordersDone.push_back({done.script, done.word, done.flags});
+	return state;
+}
+
+// The scripts' settings and timers, as the save has them.
+void Mission::applyScriptSettings (const mc2::save::ScriptState &state)
+{
+	invulnerableON = state.invulnerable;
+	LogisticsData *campaign = LogisticsData::instance;
+	campaign->salvageCraftOverride = state.salvageCraft;
+	campaign->repairTruckOverride = state.repairTruck;
+	campaign->artilleryPieceOverride = state.artilleryPiece;
+	campaign->deployerOverride = state.deployer;
+	timerManager->init();
+	for (const mc2::save::ScriptState::Timer &timer : state.timers)
+		if (TimerPtr running = timerManager->getTimer(timer.number))
+			running->setTimer(timer.left);
 }
 
 void Mission::save (const char *saveFileName)
@@ -338,6 +373,8 @@ void Mission::save (const char *saveFileName)
 
 	tempFile.writeBlock( "Script" );
 	tempFile.writeIdString( "ScenarioScript"					, missionScriptName );
+
+	mc2::save::writeScriptState(tempFile, currentScriptState());
 
 	tempFile.close();
 
@@ -787,6 +824,9 @@ bool Mission::load (const char *loadFileName)
 	//the one quick save may be of another mission of the campaign
 	if (S_stricmp(missionBefore.c_str(), missionFileName) != 0)
 		resetScriptSettings();
+	neverEndingStory = false;		//a cheat, not the mission's
+	if (settings.scripts.saved)
+		applyScriptSettings(settings.scripts);
 
 	m_timeLimit = settings.timeLimit;
 	missionTuneNum = settings.tuneNum;
@@ -964,6 +1004,8 @@ bool Mission::load (const char *loadFileName)
 
 #ifdef USE_ABL_LOAD
 	ABLi_loadEnvironment(&ablFile,true);
+	for (const mc2::save::ScriptState::OrdersDone &done : settings.scripts.ordersDone)
+		ABLi_setOrdersDone({done.script, done.word, done.flags});
 #endif
 		
 	ablFile.close();

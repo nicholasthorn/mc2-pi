@@ -8,11 +8,6 @@
 # random numbers as the game: from here on, chance goes its own way.
 mission:chance
 
-# NOT meant: the orders a script's state has finished are not in a save, so it
-# gives them again. Needs a saved field: planning/ARCHITECTURE-REFACTORING.md,
-# "Save compatibility decision".
-script.*:ordersDone
-
 # The first two ticks update every object on the map and then the turrets
 # again, at a mission's start as after a load: an idle turret is two ticks ahead.
 turret.*:rot
