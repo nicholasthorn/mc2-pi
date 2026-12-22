@@ -1074,7 +1074,7 @@ class gosTexture {
             if(sampler_address_ != address_mode || sampler_filter_ != filter || sampler_options_ != options) {
                 // the interface keeps its sharp base level on a flat screen;
                 // in a headset every texture is minified, so all use mipmaps
-                setSamplerParams(tex_, address_mode, filter, anisotropy(), textureClass() || gos_IsVR());
+                setSamplerParams(tex_, address_mode, filter, anisotropy(), textureClass() || gos_GetPresentation().interfaceMipmaps);
                 sampler_address_ = address_mode;
                 sampler_filter_ = filter;
                 sampler_options_ = options;
@@ -3516,18 +3516,18 @@ static mc2::presentation::Session presentationSession()
     // distance-only culling, the whole terrain window), to compare them with
     // the flat paths on a desktop; not for playing
     static const bool forced = mc2::gate::get<"MC2_VR_PATHS">();
-    return {gos_xr::active(), gos_ar::active(), forced};
+    return {.headset = gos_xr::active(), .phoneTable = gos_ar::active(),
+        .forcedPaths = forced, .tabletop = gos_GetVRTabletop()};
 }
 
-bool __stdcall gos_IsVR()
+mc2::presentation::View gos_GetPresentation()
 {
-    // a phone's tabletop takes the VR render paths too: the camera goes anywhere
-    return mc2::presentation::drawsVRPaths(presentationSession());
+    return mc2::presentation::viewFor(presentationSession());
 }
 
-bool __stdcall gos_TypingIsSlow()
+mc2::presentation::Controls gos_GetControls()
 {
-    return mc2::presentation::typingIsSlow(presentationSession());
+    return mc2::presentation::controlsFor(presentationSession());
 }
 
 // Phones and tablets (MOBILE.md, aspect ratio): the window is the whole
@@ -3626,7 +3626,7 @@ bool __stdcall gos_VRHudResting()
 
 float __stdcall gos_GetVRFieldOfView()
 {
-    if(!gos_IsVR())
+    if(!gos_GetPresentation().trackedView)
         return 0.0f;
 
     static const float forced = []() {
@@ -3675,7 +3675,7 @@ bool __stdcall gos_GetVRHead(float orientation[4])
 {
     static const bool follows = mc2::gate::get<"MC2_XR_FOLLOW">();
     // the tabletop: the head walks round the battle, the game camera stays
-    if(!follows || !gos_IsVR() || gos_GetVRTabletop())
+    if(!follows || !gos_GetPresentation().trackedView || gos_GetVRTabletop())
         return false;
 
     // kept when there are no eyes (the system menu) and through a click or a

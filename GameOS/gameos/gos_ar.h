@@ -26,7 +26,7 @@ namespace gos_ar {
 bool init();
 // Before drawing a frame: the camera image and the phone's pose.
 void beginFrame();
-// The tabletop is running (gos_IsVR, gos_GetVRTabletop).
+// The tabletop is running (gos_GetPresentation, gos_GetVRTabletop).
 bool active();
 // The eye to draw this frame: 1 while ARCore tracks the phone, else 0.
 int eyeViews(gosVREyeView views[2]);

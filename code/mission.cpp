@@ -147,6 +147,7 @@
 #include "utils/mc2log.h"
 #include <algorithm>
 #include <chrono>
+#include "gos_presentation.h"
 
 //----------------------------------------------------------------------------------
 // Macro Definitions
@@ -845,7 +846,7 @@ bool Mission::updatePass (bool runFrame, bool runSim)
 			ObjectManager->update(true, true, true);
 		// VR: terrain objects outside the game camera's view, drawn for the
 		// head-tracked eyes: appearance only, the game update is as above
-		if (gos_IsVR())
+		if (gos_GetPresentation().wholeWindow)
 			ObjectManager->updateDrawnAppearances();
 		gos_BenchStageStop(benchObjects);
 

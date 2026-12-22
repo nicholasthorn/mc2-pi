@@ -23,6 +23,7 @@ LogisticsDialog.cpp			: Implementation of the LogisticsDialog component.
 #include<memory>
 #include<string>
 #include"gos_mods.h"
+#include "gos_presentation.h"
 
 // Where typing is slow, a save or a variant starts with a name nobody has
 // used, and OK works straight away. A name in the list can still be picked to
@@ -505,7 +506,7 @@ void LogisticsSaveDialog::begin()
 	statics[MAP_STATIC].setTexture( ( unsigned long)0 );
 
 	aListItem* pItem = gameListBox.GetItem( 0 );
-	if ( gos_TypingIsSlow() )
+	if ( gos_GetControls().typingIsSlow )
 	{
 		setUnusedName( edits[0], gameListBox, "Save", false );
 		selectedName = "";
@@ -1240,7 +1241,7 @@ void LogisticsVariantDialog::begin()
 
 
 	initVariantList();
-	if ( gos_TypingIsSlow() )
+	if ( gos_GetControls().typingIsSlow )
 		setUnusedName( edits[0], gameListBox, "Variant", true );
 	status = RUNNING;
 	bPromptOverwrite = 0;
@@ -1622,7 +1623,7 @@ void LogisticsAcceptVariantDialog::begin()
 
 	edits[0].allowIME( false );
 	edits[0].setFocus(true);
-	if ( gos_TypingIsSlow() )
+	if ( gos_GetControls().typingIsSlow )
 		setUnusedName( edits[0], gameListBox, "Variant", true );
 
 

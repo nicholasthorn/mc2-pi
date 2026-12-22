@@ -44,6 +44,7 @@
 #include "Gates/gate.h"
 #include "math/mc2_xform.h"
 #include "valley_fog.h"
+#include "gos_presentation.h"
 
 #define USE_ASSEMBLY
 //-------------------------------------------------------------------------------
@@ -98,7 +99,8 @@ bool silentMode = false;		//Used for automated builds to keep errors from poppin
 // for now everything seems to be correct thoug, so could enable it by default
 // look into gos_tex_vertex_lighted.vert for where offset is defined
 bool bShadersDrawPathEnabled = false;
-// VR (gos_IsVR) takes that path too, alpha-textured and fading shapes included
+// VR (presentation::View::gpuMeshes) takes that path too, alpha-textured
+// and fading shapes included
 // (GPUTextureFlags): it transforms when drawn, so every head-tracked eye sees
 // them from its own pose, where the CPU path projects them once, during the
 // update, for the game camera
@@ -106,7 +108,7 @@ bool bShadersDrawPathEnabled = false;
 // window with the interface, through its own projection, as on a flat screen
 static inline bool vrMeshPath (void)
 {
-	return gos_IsVR() && !(eye && eye->drawsToInterface());
+	return gos_GetPresentation().gpuMeshes && !(eye && eye->drawsToInterface());
 }
 
 //-------------------------------------------------------------------------------
@@ -561,7 +563,7 @@ void TG_TypeShape::LoadBinaryCopy (File &binFile)
 // differ from the reservation is dropped.
 DWORD TG_TypeShape::GPUTextureFlags (DWORD t, DWORD addFlags, BYTE alphaValue)
 {
-	const bool vrAlpha = gos_IsVR() && listOfTextures[t].textureAlpha;
+	const bool vrAlpha = gos_GetPresentation().gpuMeshes && listOfTextures[t].textureAlpha;
 	// cut-outs are drawn with the solids, softened by alpha to coverage
 	// (renderHardwareNodes)
 	DWORD flags = addFlags;

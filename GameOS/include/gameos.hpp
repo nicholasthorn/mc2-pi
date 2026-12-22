@@ -2032,8 +2032,8 @@ void __stdcall gos_SetStereoEye( int eye );
 // gos_GetVRWorldScale() is how many world metres one real metre is
 // (MC2_VR_SCALE, default 1). gos_GetVRKeepGamePitch() is true when the eyes
 // keep the game camera's pitch (MC2_VR_GAME_PITCH=1); by default the horizon
-// stays level with the real one. gos_IsVR() is true while an OpenXR session
-// exists: the meshes' GPU path and the whole terrain window are drawn then.
+// stays level with the real one. What else follows from showing the game this
+// way, the render paths included, is in gos_presentation.h.
 //
 struct gosVREyeView
 {
@@ -2062,11 +2062,9 @@ bool __stdcall gos_VRTabletopByDefault();
 // battle is back on the table where it was. Switch while the picture is black.
 void __stdcall gos_SetVRCutView( bool on );
 bool __stdcall gos_GetVRKeepGamePitch();
-bool __stdcall gos_IsVR();
-// A real OpenXR session, unlike gos_IsVR(), which MC2_VR_PATHS also turns on.
+// A real OpenXR session: for what is about the device itself. What to draw and
+// how the player points and types follow from gos_GetPresentation().
 bool __stdcall gos_VRHeadset();
-// In the headset and on a phone's tabletop (presentation::typingIsSlow).
-bool __stdcall gos_TypingIsSlow();
 // A window of its own, which can be full screen or not: neither a phone's
 // screen nor a headset's.
 bool __stdcall gos_HasDesktopWindow();

@@ -1244,6 +1244,22 @@ mc2_01 about 3x (Low) and 4x (High) the stock detail texture's frame time.
 - [ ] Quest 2, a building destroyed in view: its wreck may flash for one
       tick (a known gap, in the PR); note whether it can be seen.
 
+## Presentation decisions (`ARCHITECTURE-REFACTORING.md`, phase 2)
+
+Nothing here should look or play differently from the build before it. mc2_01 on
+the Quest 2, full size, then again after More Options "Tabletop view" on, and on
+a phone with `MC2_AR_TABLE=1`:
+
+- [ ] Turn all the way round: units, trees and buildings are there wherever you look,
+      none missing or popping in at the edge of view.
+- [ ] Terrain edges: full size, the ground fades into the fog on every side; on the
+      table it ends in a clean round edge, with no misty ring and no sky.
+- [ ] Point at a unit you can see but which is behind where the game camera looks:
+      it is not picked. One in front is.
+- [ ] Drag a selection box: it lies on the ground, over what it selects.
+- [ ] B held with the left stick pans. The compass and tree edges look as before.
+- [ ] Frame time in the same scene (`scripts/android/run_bench.sh`), before and after.
+
 ## Mod files by layer (PRs 359 to 363, `ARCHITECTURE-REFACTORING.md` phase 4)
 
 Checked by file names and state hashes only: nobody has watched or listened.
