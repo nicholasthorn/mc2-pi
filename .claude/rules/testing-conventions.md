@@ -65,8 +65,9 @@ Coverage is still to come (`planning/QUALITY-ROADMAP.md`).
   set `XDG_CONFIG_HOME` to a scratch directory.
 - Does a loaded save play on as the battle would have? `MC2_STATE_LOG=<file>`
   writes the gameplay state each tick. Save, play on, load and play the same
-  ticks again in one run, then compare:
-  `MC2_SAVE_AT=100 MC2_LOAD_AT=202 MC2_STATE_LOG=state.log ./mc2 -mission mc2_10 -deterministic -autoexit 320`,
+  ticks again in one run, with the saves in a scratch directory
+  (`mkdir -p /tmp/rc/.mechcommander2/savegame`), then compare:
+  `XDG_CONFIG_HOME=/tmp/rc MC2_SAVE_AT=100 MC2_LOAD_AT=202 MC2_STATE_LOG=state.log ./mc2 -mission mc2_10 -deterministic -autoexit 320`,
   `scripts/restore_compare.py state.log --expect scripts/restore_differences.txt`.
   Not in CI. After a change to saving or loading, run it on a mission with
   units in contact (`mc2_10`, `mc2_16`): on `mc2_01` nothing happens early.
