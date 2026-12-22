@@ -226,6 +226,12 @@ mc2_source_slice(mech_class_weights code/mech.cpp
 mc2_source_slice(vehicle_collision code/gvehicl.cpp
     "bool GroundVehicleType::handleCollision (GameObjectPtr collidee"
     "bool GroundVehicleType::handleDestruction (GameObjectPtr collidee")
+mc2_source_slice(ase_tags mclib/tgl.h "#define ASE_HEADER" "#define ASE_FACE_NORMAL_ID")
+mc2_source_slice(animation_node mclib/tgl.h "typedef struct _TG_Animation" "// TG_ShapeRec")
+mc2_source_slice(ase_number mclib/tgl.cpp
+    "void GetNumberData (char *rawData, char *result)" "void GetWordData (char *rawData, char *result)")
+mc2_source_slice(animation_load mclib/msl.cpp
+    "void _TG_Animation::SaveBinaryCopy (File *binFile)" "//This function copies the pointers to the animation data")
 # the tests that include a slice
 set(_mc2_slice_tests ${_mc2_test_files})
 list(FILTER _mc2_slice_tests INCLUDE REGEX "^test_slice_")
