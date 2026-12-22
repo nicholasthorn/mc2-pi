@@ -294,6 +294,7 @@ Then the **Session status** (every branch and PR the session touched), exactly o
 ## Detailed docs (read when relevant)
 
 - `BUILD-LINUX.md`, `BUILD-WIN.md`, `BUILD-PI.md`: per-platform build and data setup
+- `ARCHITECTURE.md`: where code belongs and the design principles for new work; `planning/ARCHITECTURE-REFACTORING.md`: the phased plan towards them
 - `planning/QUALITY-ROADMAP.md`: tests, static analysis, CI, performance to-do list
 - `planning/RELEASES.md`: release packages (Pi 4/400 first, plus Linux and Windows for everyone), support levels, how a release is made
 - `planning/PROGRESS.md`: what is built, what is in progress, the log up to 2026-12-15

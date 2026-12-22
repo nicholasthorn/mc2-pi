@@ -1,0 +1,8 @@
+FITini
+
+[General]
+f MaxVisualRange = 900.0
+ul MaxTreeLOSBlock = 2
+f MaxUnitExtractDistance = 640.5
+
+FITend
