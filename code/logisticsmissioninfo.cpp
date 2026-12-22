@@ -482,8 +482,33 @@ long LogisticsMissionInfo::load( FitIniFile& file )
 		
 	
 
-	if ( count < pGroup->infos.Count() )
-		setNextMission( pGroup->infos[count]->fileName );
+	// The mission that was picked when the game was saved, by name; else the one at
+	// the completed count, else the first still open (remaster c73db5d08)
+	char savedMission[1024];
+	if ( NO_ERR != file.readIdString( "MissionFileName", savedMission, 1023 ) )
+		savedMission[0] = 0;
+
+	MissionInfo* pNext = NULL;
+	for ( MISSION_LIST::EIterator iter = pGroup->infos.Begin(); !iter.IsDone() && !pNext; iter++ )
+	{
+		if ( !(*iter)->completed && S_stricmp( (*iter)->fileName, savedMission ) == 0 )
+			pNext = *iter;
+	}
+	if ( !pNext && count >= 0 && count < pGroup->infos.Count() && !pGroup->infos[count]->completed )
+		pNext = pGroup->infos[count];
+	for ( MISSION_LIST::EIterator iter = pGroup->infos.Begin(); !iter.IsDone() && !pNext; iter++ )
+	{
+		if ( !(*iter)->completed && !(*iter)->hidden )
+			pNext = *iter;
+	}
+
+	if ( pNext )
+	{
+		// The saved balance already holds what picking this mission paid
+		const long savedCBills = CBills;
+		setNextMission( pNext->fileName );
+		CBills = savedCBills;
+	}
 
 
 	char tmpPlayerName[64];
