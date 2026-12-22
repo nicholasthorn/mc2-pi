@@ -2394,8 +2394,9 @@ void Mission::resetPerMission (void)
 }
 
 //----------------------------------------------------------------------------
-// What a mission's script (or a cheat) switched on and a save does not hold.
-// A restore over the same mission keeps it, one over another mission does not.
+// What a mission's script (or a cheat) switched on. A save has the script's
+// (code/scriptstate.h); one from before it did keeps them when it is loaded
+// over the same mission, not over another.
 void Mission::resetScriptSettings (void)
 {
 	neverEndingStory = false;

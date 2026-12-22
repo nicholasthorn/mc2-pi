@@ -12,6 +12,8 @@
 
 #include<stdio.h>
 
+#include"ablorders.h"
+
 #ifndef DABLENV_H
 #include"dablenv.h"
 #endif
@@ -235,6 +237,8 @@ class ABLModule {
 		unsigned long* getOrderCallFlags (void) {
 			return(orderCallFlags);
 		}
+
+		long getNumOrderWords (void);
 
 		void setPrevState (SymTableNodePtr stateSym) {
 			prevState = stateSym;

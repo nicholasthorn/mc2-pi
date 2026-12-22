@@ -9,7 +9,10 @@
 // checksum (the zlib ones do).
 #pragma once
 
+#include "scriptstate.h"
+
 #include <functional>
+#include <optional>
 #include <string>
 #include <string_view>
 
@@ -17,7 +20,7 @@ class PacketFile;
 
 namespace mc2::save {
 
-// The [MissionSettings] and [Script] blocks.
+// The [MissionSettings], [Script] and [ScriptState] blocks.
 struct MissionSettings
 {
 	std::string missionName;
@@ -34,6 +37,7 @@ struct MissionSettings
 	float scenarioTime = 0.0f;
 	float heldTime = 0.0f;		// 0 in saves from before a cut could hold the battle
 	float dropZone[3] = {0.0f, 0.0f, 0.0f};
+	std::optional<ScriptState> scripts;	// none in saves from before the block
 	long campaignPacket = 0;	// where the check found the campaign data: the load must get there too
 };
 

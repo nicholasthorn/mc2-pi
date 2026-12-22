@@ -212,8 +212,8 @@ difference left, with its reason. It is not a CI check yet.
 - [x] Save with a script override enabled, change it and reload. Compare
   with loading over a different mission and with a fresh process resuming
   the same save. Cover tutorial invulnerability, `neverEndingStory` and
-  salvage, repair, artillery and deployer overrides. None of the three
-  loads gives the value that was saved:
+  salvage, repair, artillery and deployer overrides. From a save without
+  the block below, none of the three loads gives the value that was saved:
 
   | Load | Script settings after it |
   | --- | --- |
@@ -224,27 +224,20 @@ difference left, with its reason. It is not a CI check yet.
   A script that toggles a support option again after such a load leaves it
   the wrong way round. No stock mission can be saved with one of these set:
   the tutorials cannot be saved, and set invulnerability on every tick.
-- [ ] **Save compatibility decision.** Classify which settings belong to
-  the mission and which are transient cheats. Decide whether to reconstruct
-  them or approve optional saved fields with explicit legacy defaults.
-  Keep positional IMS records unchanged. Test the chosen policy on all
-  three load paths before closing this item.
+- [x] **Save compatibility decision.** Decided by the user, 2026-12-22:
+  optional named fields. The `[ScriptState]` block in the save's mission data
+  ([scriptstate.h](../code/scriptstate.h)) holds what belongs to the mission,
+  and all three load paths restore it:
 
-  Classified 2026-12-22, for the user's decision. None is in a save today:
-
-  | Setting | Belongs to | Used by |
+  | Setting | In the save | From a save without the block |
   | --- | --- | --- |
-  | Orders a script's state has finished | the mission: rebuilt wrong, so units repeat them | every mission, 10 scripts in `mc2_19` |
-  | Salvage, repair, artillery and deployer overrides | the mission | no stock mission; two Omnitech ones (salvage) |
-  | Script timers | the mission | no stock mission; two Omnitech ones |
-  | Invulnerability | the mission | stock tutorials only, which cannot be saved |
-  | `neverEndingStory` | a cheat key: transient | nothing in the data |
+  | Orders a script's state has finished | yes | none finished: given again |
+  | Salvage, repair, artillery and deployer overrides | yes | as in the table above |
+  | Invulnerability | yes | as in the table above |
+  | Script timers | yes | left running as they were |
+  | `neverEndingStory`, a cheat key | no: off after each load | off |
 
-  Options: (a) optional named fields for the first four in the save's FIT
-  part, where a save without them loads as it does now, and the cheat off
-  after each load; (b) no saved fields, but every load starts from the
-  defaults, whatever ran before; (c) leave it. Recommended: (a). No fields
-  are added without the user's yes.
+  The positional IMS records are unchanged, and older builds ignore the block.
 
 **Exit check**. Given the same content and rules, fresh and restored
 missions agree on shared settings regardless of the previous mission.

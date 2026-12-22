@@ -80,6 +80,7 @@ std::optional<MissionSettings> readSettings(SaveWalk& walk)
 	char script[80] = {};
 	if (fit.readIdString("ScenarioScript", script, sizeof(script) - 1) == NO_ERR)
 		s.scriptName = script;
+	s.scripts = readScriptState(fit);
 	if (!walk.require("mission data", fit.seekBlock("Parts") == NO_ERR, "has no Parts") ||
 		!walk.require("mission data", fit.seekBlock("Objectives Version") == NO_ERR, "has no objectives"))
 		return std::nullopt;

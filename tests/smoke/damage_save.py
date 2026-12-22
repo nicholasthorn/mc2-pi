@@ -11,7 +11,8 @@ KIND:
   no-warrior     one pilot's packet missing from the middle
   empty          a file of no bytes
   unknown-brains it names an AI brain library no build has
-  old-brains     (valid) no brain library record
+  old-brains     (valid) no brain library record, and no script state
+                 (code/scriptstate.h): a save from before both
 """
 
 import os
@@ -65,7 +66,8 @@ def damage(kind, data):
     if kind == 'unknown-brains':
         return edit(data, end - 2, LIBRARY, rb'\1none-such')
     if kind == 'old-brains':
-        return edit(data, end - 2, re.compile(rb'\[MissionBrains\]\s*st Library *= *"[^"]*"'), b'')
+        data = edit(data, end - 2, re.compile(rb'\[MissionBrains\]\s*st Library *= *"[^"]*"'), b'')
+        return edit(data, MISSION, re.compile(rb'\[ScriptState\][^\[]*'), b'')
     raise pakfile.PakError('no damage called %s' % kind)
 
 
