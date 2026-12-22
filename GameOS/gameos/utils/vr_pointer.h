@@ -46,12 +46,9 @@ struct Input {
 };
 
 struct Output {
-    enum Place {
-        MOVE,   // the cursor goes to u, v (0 to 1 across the game's screen)
-        STAY,   // dragged off its target: it stays where it was
-        PARK    // nothing to point at: it stays, with no buttons
-    };
-    Place place = PARK;
+    // the cursor goes to u, v (0 to 1 across the game's screen); else it stays
+    // where it was: dragged off its target, or nothing to point at
+    bool moves = false;
     float u = 0.0f, v = 0.0f;
     uint32_t buttons = 0;
     PointerWorldPoint world;        // what the cursor is over, when that is the world
@@ -80,14 +77,11 @@ public:
     bool clicking() const { return (held_ & ~ignored_) != 0; }
 
 private:
-    Output park();
-
     Target target_ = TARGET_NONE;
     Target pressTarget_ = TARGET_NONE;  // kept while a button is held
     vr_controls::ClickHold hold_;
     uint32_t held_ = 0;
     uint32_t ignored_ = 0;              // pressed with no target, not yet let go
-    bool pressed_ = false;              // a button went down with the pointer on a target
     PointerWorldPoint world_;           // what the cursor is over
 };
 

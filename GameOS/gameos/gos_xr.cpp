@@ -883,17 +883,16 @@ void setKeys(uint32_t camera, const bool buttons[BUTTON_COUNT], const vr_control
     input::setVirtualKey(SDL_SCANCODE_ESCAPE, buttons[BUTTON_MENU]);
 }
 
-// The pointer has nothing to point at: the cursor stays where it last was
-// (at first the screen's centre), with no buttons. Never back to SDL's own
+// The mouse, where the pointer last was (at first the screen's centre). Never back to SDL's own
 // mouse, which on the Quest sits at 0, 0, where the game scrolls the map up
 // and left every frame (the camera flew to the map's corner).
-void parkPointer(const PointerWorldPoint& world)
+void placePointer(const vr_pointer::Output& out)
 {
     if(g.pointerX <= 0.0f && g.pointerY <= 0.0f) {
         g.pointerX = 0.5f * (float)Environment.drawableWidth;
         g.pointerY = 0.5f * (float)Environment.drawableHeight;
     }
-    input::setVirtualPointer(g.pointerX, g.pointerY, 0, world);
+    input::setVirtualPointer(g.pointerX, g.pointerY, out.buttons, out.world);
 }
 
 // Everything up: the session lost focus (system menu, Guardian) or ended.
@@ -906,7 +905,7 @@ void releaseInput()
     g.groupChord = vr_controls::Chord();
     g.chatChord = vr_controls::Chord();
     g.taps = vr_controls::TapQueue();
-    parkPointer(g.pointer.release().world);
+    placePointer(g.pointer.release());
     g.stickActions = 0;
     g.pointerVisible = false;
     for(int hand = 0; hand < 2; ++hand)
@@ -2062,21 +2061,16 @@ void pollInput()
         vr_controls::rayPoint(aim, g.worldMetres, g.heldWorldPoint);
     if(out.pressBegan && gos_VRPickLog())     // what each press went to
         printf("[XR] press: target %d, valid %d (on quad %d, alpha %.2f; world %d at %.3f %.3f, alpha %.2f, %.1f m)\n",
-                (int)g.pointer.target(), (int)(out.place == vr_pointer::Output::MOVE), (int)g.onQuad, g.hudAlpha,
+                (int)g.pointer.target(), (int)out.moves, (int)g.onQuad, g.hudAlpha,
                 (int)g.worldValid, g.worldX, g.worldY, g.worldAlpha, g.worldMetres);
-    if(out.place == vr_pointer::Output::PARK) {
-        // nothing to point at (the sky, outside the game camera's view)
-        parkPointer(out.world);
-        return;
-    }
-    if(out.place == vr_pointer::Output::MOVE) {
+    if(out.moves) {
         const float w = (float)Environment.drawableWidth, h = (float)Environment.drawableHeight;
         const float marginX = kPointerMargin * w / (float)Environment.screenWidth;
         const float marginY = kPointerMargin * h / (float)Environment.screenHeight;
         g.pointerX = std::min(w - marginX, std::max(marginX, out.u * w));
         g.pointerY = std::min(h - marginY, std::max(marginY, out.v * h));
     }
-    input::setVirtualPointer(g.pointerX, g.pointerY, out.buttons, out.world);
+    placePointer(out);
 }
 
 bool pointerPulled()

@@ -1244,6 +1244,8 @@ long Mission::render (void)
 			eye->ambientBlue = 0xFF;
 		}
 		BenchStage("world_render",eye->renderWorld());
+		if (missionInterface)
+			missionInterface->measureTableClear(eye);
 		vr_world_pick::pick({eye,land,ObjectManager,missionInterface});
 	
 		//-----------------------------------------------------

@@ -26,14 +26,13 @@ public:
     void ground(float (*height)(void* context, float x, float y), void* context);
     // a unit: a sphere about it to point at, aimed at its centre
     void unit(const float centre[3], float radius);
-    // something whose own shape the ray met, that far along, and where to aim at it
-    void shape(float distance, const float aimAt[3]);
+    // something whose own shape the ray met, that far along, and where to aim at
+    // it; true when it is the nearest so far
+    bool shape(float distance, const float aimAt[3]);
 
     const Hit& hit() const { return hit_; }
 
 private:
-    bool nearer(float distance) const { return !hit_.met || distance < hit_.distance; }
-
     float origin_[3];
     float dir_[3];
     Hit hit_;

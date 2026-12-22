@@ -281,6 +281,8 @@ public:
 		//the tabletop: the panel and buttons are at x, y, the pause menu aside
 		//(where the table must not show, vr_eye::clearRadius)
 		bool	isOverPanel( long x, long y );
+		//the tabletop: tells the camera how much of the screen that leaves clear
+		void	measureTableClear( Camera* camera );
 		int		togglePause();
 		int		togglePauseWithoutMenu();
 		int		toggleHoldPosition();

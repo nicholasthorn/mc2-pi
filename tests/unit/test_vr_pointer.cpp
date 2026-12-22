@@ -108,7 +108,7 @@ TEST_SUITE("VR pointer") {
 TEST_CASE("the cursor follows the ray over the world and the interface") {
     Pointer p;
     Output out = p.update(onWorld(0.3f));
-    CHECK(out.place == Output::MOVE);
+    CHECK(out.moves);
     CHECK(out.u == 0.3f);
     CHECK(out.world.x == 300.0f);
     CHECK(p.target() == vr_pointer::TARGET_WORLD);
@@ -142,7 +142,7 @@ TEST_CASE("a drag starts where the pull began and follows the ray to its end") {
     Input in = onWorld(0.50f, 1.0f, kLeft);
     in.worldAlphaX = 0.30f;
     Output out = p.update(in);
-    CHECK(out.place == Output::MOVE);
+    CHECK(out.moves);
     CHECK(out.u == 0.50f);
     out = p.update(onWorld(0.60f));
     CHECK(out.buttons == 0u);
@@ -164,13 +164,13 @@ TEST_CASE("a press on the interface stays there, and never reaches the world") {
     p.update(onHud(0.60f, 1.0f, kLeft));
     Input off = onWorld(0.30f, 1.0f, kLeft);    // off the quad's edge
     Output out = p.update(off);
-    CHECK(out.place == Output::STAY);
+    CHECK_FALSE(out.moves);
     CHECK(out.buttons == kLeft);
     CHECK_FALSE(out.world.valid);
     off.buttons = 0;
     off.pull = 0.0f;
     out = p.update(off);
-    CHECK(out.place == Output::PARK);
+    CHECK_FALSE(out.moves);
     CHECK(out.buttons == 0u);
     CHECK_FALSE(out.world.valid);
 }
@@ -190,7 +190,7 @@ TEST_CASE("a pick under the game's panel, or not yet known to be clear, is not c
     Pointer p;
     Input under = onWorld(0.30f, 1.0f, kLeft);
     under.worldAlpha = 0.8f;
-    CHECK(p.update(under).place == Output::PARK);
+    CHECK_FALSE(p.update(under).moves);
     CHECK_FALSE(p.clicking());
     CHECK(p.buttonHeld());
     Pointer q;
@@ -203,7 +203,7 @@ TEST_CASE("a press on nothing does nothing until it is let go, wherever the ray 
     Pointer p;
     CHECK(p.update(onSky(1.0f, kLeft)).pressBegan);
     Output out = p.update(onWorld(0.30f, 1.0f, kLeft));
-    CHECK(out.place == Output::MOVE);
+    CHECK(out.moves);
     CHECK(out.buttons == 0u);
     p.update(onWorld(0.30f));
     CHECK(p.update(onWorld(0.30f, 1.0f, kLeft)).buttons == kLeft);
@@ -213,11 +213,11 @@ TEST_CASE("the controller lost in mid-click: the cursor stays, and the release i
     Pointer p;
     p.update(onWorld(0.30f, 1.0f, kLeft));
     Output out = p.update(noPose(1.0f, kLeft));
-    CHECK(out.place == Output::STAY);
+    CHECK_FALSE(out.moves);
     CHECK(out.buttons == kLeft);
     CHECK(out.world.x == 300.0f);
     out = p.update(noPose());
-    CHECK(out.place == Output::PARK);
+    CHECK_FALSE(out.moves);
     CHECK(out.buttons == 0u);
     CHECK(out.world.x == 300.0f);
     // once only
@@ -235,7 +235,7 @@ TEST_CASE("the system menu takes the controllers: everything goes up, the click 
     Pointer p;
     p.update(onWorld(0.30f, 1.0f, kLeft));
     const Output out = p.release();
-    CHECK(out.place == Output::PARK);
+    CHECK_FALSE(out.moves);
     CHECK(out.buttons == 0u);
     CHECK(out.world.x == 300.0f);
     CHECK_FALSE(p.buttonHeld());
