@@ -462,9 +462,9 @@ installation when available.
 **Checked 2026-12-22.** Was true then: the lobby's hash covered no ABL script. It now covers the mission's
 (what it does cover is in [NETWORKING.md](future-features/NETWORKING.md)). A networked game plays stock rules, so rules need no check today.
 
-[netHashLogisticsFiles](../code/multplyr.cpp) repeats discovery performed
-by [LogisticsData](../code/logisticsdata.cpp). The lobby checks several data
-files, while the mission also loads separate ABL scripts.
+Before this phase, `netHashLogisticsFiles` in [multplyr.cpp](../code/multplyr.cpp) repeated discovery performed
+by [LogisticsData](../code/logisticsdata.cpp). The lobby checked several data
+files, while the mission also loaded separate ABL scripts.
 
 - [x] **First change** ([logistics_files.h](../code/logistics_files.h), same hash as before). Extract the pilot and mech sheet enumeration used
   by both paths. Preserve file order and existing compatibility results for
@@ -475,7 +475,8 @@ files, while the mission also loads separate ABL scripts.
   rule policy and mapped filenames. Determine which run on the host alone
   and which peers must share. Test a script-only override before expanding
   the compatibility check.
-- [ ] Use one ordered list of required inputs for compatibility checks and
+- [x] ([netfiles.h](../code/netfiles.h), same hash and protocol as before; the log
+  has a `[NETFILE]` line for each file.) Use one ordered list of required inputs for compatibility checks and
   diagnostics. Keep cosmetic differences allowed when they cannot change
   play. Handle protocol changes separately under the
   [networking plan](future-features/NETWORKING.md).

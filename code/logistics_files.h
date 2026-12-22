@@ -1,7 +1,7 @@
 // code/logistics_files.h: the files the mech bay buys from, in one order
 //
 // LogisticsData loads them, and a network game compares them between players
-// (multplyr.cpp): both ask here which files a pilot list and an inventory name.
+// (netfiles.h): both ask here which files a pilot list and an inventory name.
 
 #ifndef LOGISTICS_FILES_H
 #define LOGISTICS_FILES_H

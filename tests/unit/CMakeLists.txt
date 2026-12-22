@@ -39,6 +39,7 @@ set(_mc2_new_code
     ${MC2_SRC}/code/missaim.cpp
     ${MC2_SRC}/code/mission_script_files.cpp
     ${MC2_SRC}/code/msglines.cpp
+    ${MC2_SRC}/code/netfiles.cpp
     ${MC2_SRC}/code/netforce.cpp
     ${MC2_SRC}/code/netlan.cpp
     ${MC2_SRC}/code/netlobby.cpp
