@@ -118,7 +118,6 @@
 #include"brain_library.h"
 #include"game_rules_save.h"
 #include"gamesystem.h"
-#include"valleyfog.h"
 #include"movesavebounds.h"
 #include"utils/mc2log.h"
 #include<optional>
@@ -664,6 +663,8 @@ bool Mission::load (const char *loadFileName)
 	long result = NO_ERR;
 	DWORD currentPacket = 2;		//the version and the campaign's name are read
 
+	const std::string missionBefore = missionFileName;
+
 	//Used to call this before the version check.  Wow.
 	destroy();
 
@@ -739,6 +740,10 @@ bool Mission::load (const char *loadFileName)
 	if (result != NO_ERR)
 		STOP(("Mission Name missing from IN-Mission Save"));
 
+	//the one quick save may be of another mission of the campaign
+	if (S_stricmp(missionBefore.c_str(), missionFileName) != 0)
+		resetScriptSettings();
+
 	result = missionFile.readIdFloat( "TimeLimit"						, m_timeLimit );
 	if (result != NO_ERR)
 		STOP(("Time Limit  missing from IN-Mission Save"));
@@ -798,14 +803,6 @@ bool Mission::load (const char *loadFileName)
 		STOP(("DropZoneZ missing from IN-Mission Save"));
 
 	readSky(missionFile);
-
-	// valley fog (render only): from the mission's own file, a save has none
-	{
-		FullPathFileName ownFileName;
-		ownFileName.init(missionPath, missionFileName, ".fit");
-		FitIniFile ownFile;
-		valleyfog::readMission((ownFile.open(ownFileName) == NO_ERR) ? &ownFile : nullptr, missionFileName);
-	}
 		
 	result = missionFile.seekBlock( "Script" );
 	if (result != NO_ERR)

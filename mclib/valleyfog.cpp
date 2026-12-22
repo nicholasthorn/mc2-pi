@@ -3,11 +3,13 @@
 
 #include <cmath>
 #include <optional>
+#include <string>
 
 #include "valley_fog.h"
 
 #include <camera.h>
 #include <inifile.h>
+#include <paths.h>
 #include <terrain.h>
 #include <utils/mc2log.h>
 
@@ -41,27 +43,30 @@ struct State {
 };
 std::optional<State> g_state;
 
-}  // namespace
-
-void readMission(FitIniFile* missionFile, std::string_view missionName)
+std::optional<vf::Settings> settingsOf(std::string_view missionName)
 {
-    g_state.reset();
-    std::optional<vf::Settings> s;
-    if (missionFile && missionFile->seekBlock("ValleyFog") == NO_ERR) {
+    FullPathFileName fileName;
+    fileName.init(missionPath, std::string(missionName).c_str(), ".fit");
+    FitIniFile file;
+    if (file.open(fileName) == NO_ERR && file.seekBlock("ValleyFog") == NO_ERR) {
         vf::Settings fromFile;
-        if (missionFile->readIdFloat("Thickness", fromFile.thickness) == NO_ERR) {
-            missionFile->readIdFloat("Coverage", fromFile.coverage);
-            s = fromFile;
+        if (file.readIdFloat("Thickness", fromFile.thickness) == NO_ERR) {
+            file.readIdFloat("Coverage", fromFile.coverage);
+            return fromFile;
         }
     }
-    if (!s) s = vf::stockSettings(missionName);
-    if (!s || s->thickness <= 0.0f) return;
-    g_state = State{*s};
+    return vf::stockSettings(missionName);
 }
 
-void bake()
+}  // namespace
+
+void bake(std::string_view missionName)
 {
-    if (!g_state || !land || Terrain::realVerticesMapSide < 2) return;
+    g_state.reset();
+    if (!land || Terrain::realVerticesMapSide < 2) return;
+    const std::optional<vf::Settings> s = settingsOf(missionName);
+    if (!s || s->thickness <= 0.0f) return;
+    g_state = State{*s};
     const int vs = static_cast<int>(Terrain::realVerticesMapSide);
     gb::Field heights(vs, Terrain::mapTopLeft3d.x, Terrain::mapTopLeft3d.y, Terrain::worldUnitsPerVertex, 0.0f);
     for (int r = 0; r < vs; r++)

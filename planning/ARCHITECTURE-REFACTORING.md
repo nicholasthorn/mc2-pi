@@ -141,8 +141,9 @@ not reachable:
 - A save does not hold what a mission script switched on: the player's units
   being invulnerable (`setinvulnerable`, tutorials) or the support units a
   script allows or forbids (Omnitech). A load in the same mission keeps the
-  values of that moment; a resume starts with the defaults. Holding them
-  needs new optional entries in the save, so it is left for a decision.
+  values of that moment; a resume or a load over another mission starts with
+  the defaults. Holding them needs new optional entries in the save, so it is
+  left for a decision.
 
 Start in [Mission::init](../code/mission.cpp), [Mission::load](../code/saveload.cpp)
 and the [Android resume caller](../code/mechcmd2.cpp). Resume currently

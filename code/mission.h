@@ -419,6 +419,7 @@ class Mission
 		void save (const char *filename);
 		void readSky (FitIniFile &file);		//from a mission's FIT or a save's
 		void resetPerMission (void);
+		static void resetScriptSettings (void);
 
 		bool isActive (void)
 		{

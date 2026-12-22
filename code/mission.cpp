@@ -531,7 +531,7 @@ bool Mission::updatePass (bool runFrame, bool runSim)
 		{
 			// everything is on the map now: bake its ground term (render only)
 			groundbake::bake(missionFileName);
-			valleyfog::bake();
+			valleyfog::bake(missionFileName);
 			terrainBaked = true;
 		}
 		// Tell GameOS gameplay has begun: "-autoexit" counts frames from here
@@ -2399,9 +2399,7 @@ void Mission::readSky (FitIniFile &file)
 
 //----------------------------------------------------------------------------
 // What the last mission leaves behind that neither a new mission nor a
-// restored one (Mission::load) may see. What a script can set and a save does
-// not hold (invulnerableON, the support overrides) is reset by init only: a
-// restore over the same mission keeps it.
+// restored one (Mission::load) may see.
 void Mission::resetPerMission (void)
 {
 	turn = 0;
@@ -2412,11 +2410,23 @@ void Mission::resetPerMission (void)
 }
 
 //----------------------------------------------------------------------------
-void Mission::init (const char *missionName, long loadType, long dropZoneID, glm::vec3* dropZoneList, char commandersToLoad[8][3], long numMoversPerCommander)
+// What a mission's script (or a cheat) switched on and a save does not hold.
+// A restore over the same mission keeps it, one over another mission does not.
+void Mission::resetScriptSettings (void)
 {
 	neverEndingStory = false;
 	invulnerableON = false;
+	if (LogisticsData::instance) {
+		LogisticsData::instance->salvageCraftOverride = -1;
+		LogisticsData::instance->repairTruckOverride = -1;
+		LogisticsData::instance->artilleryPieceOverride = -1;
+		LogisticsData::instance->deployerOverride = -1;
+	}
+}
 
+//----------------------------------------------------------------------------
+void Mission::init (const char *missionName, long loadType, long dropZoneID, glm::vec3* dropZoneList, char commandersToLoad[8][3], long numMoversPerCommander)
+{
 	// the immutable game-rules snapshot the simulation reads for this mission
 	// (code/game_rules.h)
 	LogisticsData::publishRules();
@@ -2461,15 +2471,9 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, glm
 	}
 				
 	resetPerMission();
+	resetScriptSettings();
 	// one Mission object is reused for every mission (destroy() then init())
 	gameplayMarked = false;
-	// Omnitech ABL state is per mission
-	if (LogisticsData::instance) {
-		LogisticsData::instance->salvageCraftOverride = -1;
-		LogisticsData::instance->repairTruckOverride = -1;
-		LogisticsData::instance->artilleryPieceOverride = -1;
-		LogisticsData::instance->deployerOverride = -1;
-	}
 
 	#ifdef LAB_ONLY
 	x=GetCycles();
@@ -2554,9 +2558,6 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, glm
 
 	readSky(*missionFile);
 
-	// valley fog (render only): the mission's [ValleyFog], else the stock table
-	valleyfog::readMission(missionFile, missionName);
-		
 	//-----------------------------------------
 	// Begin Setting up Teams and Commanders...
 	loadProgress = 10.0f;

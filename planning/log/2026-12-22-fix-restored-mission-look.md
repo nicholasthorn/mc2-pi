@@ -6,8 +6,8 @@ first (saved at turn 20, loaded at turn 40, headless):
 
 - **Sky.** A start accepts skies 1 to 21, a load only 1 to 20, so the five
   tutorials (sky 21) came back under sky 1. One reader now, `Mission::readSky`.
-- **Valley fog.** Never read by a load, so `mc2_03` lost its fog. It is read
-  from the mission's own file, as a save has none.
+- **Valley fog.** Never read by a load, so `mc2_03` lost its fog.
+  `valleyfog::bake` now reads the mission's own file itself, as a save has none.
 - **Baked ground light and shadows.** A pause-menu load released them, and
   they were not baked again, as the bake hung on "gameplay has started", which
   happens once per mission. It now has its own flag. `smoke.sh --restore`
@@ -15,8 +15,11 @@ first (saved at turn 20, loaded at turn 40, headless):
 - **Left from the battle before the load** (found by reading): brains queued
   by `setbrain`, wolfman-MC2X's cargo and supply state, and the last mission
   result. `Mission::resetPerMission` clears them for a start and a load.
+- **Left from another mission** (found by reading): there is one quick-save
+  slot, so a save can be loaded over a different mission. That mission's
+  script settings (`setinvulnerable`, Omnitech's support overrides) stayed
+  on; `Mission::resetScriptSettings` clears them then.
 
-Not changed: what a script switched on and a save does not hold
-(`setinvulnerable`, Omnitech's support overrides), and when the saved
-campaign rules are published. Both are in `ARCHITECTURE-REFACTORING.md`,
+Not changed: a resume still loses those script settings, as a save does not
+hold them; and when the saved campaign rules are published. Both are in `ARCHITECTURE-REFACTORING.md`,
 phase 1.
