@@ -177,3 +177,140 @@ TEST_CASE("solo mission plays logistics, not the quickstart lance")
 
 	std::remove(path.c_str());
 }
+
+namespace
+{
+
+// A campaign of one operation, three missions that each pay another sum, in the
+// working directory for as long as a test case runs.
+struct PayingCampaign
+{
+	const MissionPathHere here;
+	std::string files[4];
+
+	PayingCampaign()
+	{
+		const char* names[3] = {"lmi_pay0", "lmi_pay1", "lmi_pay2"};
+		const long pay[3] = {1000, 2000, 4000};
+		std::string campaign = "[Campaign]\r\nst CampaignName = \"x\"\r\nl GroupCount = 1\r\nl CBills = 50000\r\n"
+			"[Group0]\r\nl NumberToComplete = 3\r\nst Video = \"v\"\r\nl MissionCount = 3\r\n";
+		for (int i = 0; i < 3; i++)
+		{
+			files[i] = writeFit(names[i], ("[MissionSettings]\r\nst MissionName = \"m\"\r\nst Blurb2 = \"b\"\r\n"
+				"l AdditionalCBills = " + std::to_string(pay[i]) + "\r\nf DropWeightLimit = 200\r\n").c_str());
+			campaign += "[Group0Mission" + std::to_string(i) + "]\r\nst FileName = \"" + names[i] + "\"\r\n"
+				"b Mandatory = true\r\nb Hidden = false\r\nb CompletePrevious = false\r\n";
+		}
+		files[3] = writeFit("lmi_paying", campaign.c_str());
+	}
+	~PayingCampaign()
+	{
+		for (const std::string& file : files)
+			std::remove(file.c_str());
+	}
+
+	void start(LogisticsMissionInfo& info) const
+	{
+		FitIniFile file;
+		REQUIRE(file.open(files[3].c_str()) == NO_ERR);
+		REQUIRE(info.init(file) == 0);
+		REQUIRE(info.setNextMission("lmi_pay0") == 0);
+	}
+};
+
+void loadFrom(const char* path, LogisticsMissionInfo& info)
+{
+	FitIniFile file;
+	REQUIRE(file.open(path) == NO_ERR);
+	REQUIRE(info.load(file) == 0);
+	file.close();
+	std::remove(path);
+}
+
+void reload(LogisticsMissionInfo& from, LogisticsMissionInfo& to)
+{
+	FitIniFile file;
+	REQUIRE(file.create("lmi_save.fit") == NO_ERR);
+	file.writeBlock("General");
+	from.save(file);
+	file.close();
+	loadFrom("lmi_save.fit", to);
+}
+
+} // namespace
+
+// A loaded campaign must play on as the saved one would have: a load used to
+// pick the mission at the completed count and pay its AdditionalCBills again
+// (remaster c73db5d08).
+TEST_CASE("campaign load: a reload part way through an operation pays nothing")
+{
+	const PayingCampaign campaign;
+	LogisticsMissionInfo played;
+	campaign.start(played);
+	played.setMissionComplete();
+	const int balance = played.getCBills();
+
+	LogisticsMissionInfo once, twice;
+	reload(played, once);
+	CHECK(once.getCBills() == balance);
+	reload(once, twice);
+	CHECK(twice.getCBills() == balance);
+
+	REQUIRE(played.setNextMission("lmi_pay2") == 0);
+	REQUIRE(twice.setNextMission("lmi_pay2") == 0);
+	CHECK(twice.getCBills() == played.getCBills());
+}
+
+TEST_CASE("campaign load: the mission the player had picked is still picked")
+{
+	const PayingCampaign campaign;
+	LogisticsMissionInfo played;
+	campaign.start(played);
+	played.setMissionComplete();
+	REQUIRE(played.setNextMission("lmi_pay2") == 0);
+
+	LogisticsMissionInfo loaded;
+	reload(played, loaded);
+	CHECK(loaded.getCBills() == played.getCBills());
+	CHECK(loaded.getCurrentMission() == "lmi_pay2");
+
+	played.setMissionComplete();
+	loaded.setMissionComplete();
+	CHECK(loaded.getLastMission() == "lmi_pay2");
+	CHECK(loaded.getCBills() == played.getCBills());
+}
+
+TEST_CASE("campaign load: missions done out of order do not change the balance")
+{
+	// one mission done, but not the first: the mission at the completed
+	// count is the one already done
+	const PayingCampaign campaign;
+	LogisticsMissionInfo played;
+	campaign.start(played);
+	REQUIRE(played.setNextMission("lmi_pay1") == 0);
+	played.setMissionComplete();
+
+	LogisticsMissionInfo loaded;
+	reload(played, loaded);
+	CHECK(loaded.getCBills() == played.getCBills());
+	REQUIRE(played.setNextMission("lmi_pay2") == 0);
+	REQUIRE(loaded.setNextMission("lmi_pay2") == 0);
+	CHECK(loaded.getCBills() == played.getCBills());
+}
+
+TEST_CASE("campaign load: a save naming no mission of the operation picks an open one, unpaid")
+{
+	const PayingCampaign campaign;
+	const char* names[2] = {"", "st MissionFileName = \"lmi_gone\"\r\n"};
+	for (const char* name : names)
+	{
+		// the first and second missions are done
+		const std::string save = writeFit("lmi_save", (std::string("[General]\r\nst CampaignFile = \"lmi_paying.fit\"\r\n"
+			"st PlayerName = \"\"\r\nl CBills = 7000\r\nl Group = 0\r\nb BigMoviePlayed = false\r\n") + name +
+			"l Mission0 = 0\r\nl Mission1 = 1\r\nl CompletedMissions = 2\r\n").c_str());
+		LogisticsMissionInfo loaded;
+		loadFrom(save.c_str(), loaded);
+		CHECK(loaded.getCBills() == 7000);
+		CHECK(loaded.getCurrentMission() == "lmi_pay2");
+	}
+}
