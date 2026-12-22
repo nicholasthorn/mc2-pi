@@ -1257,6 +1257,12 @@ a phone with `MC2_AR_TABLE=1`:
 - [ ] Point at a unit you can see but which is behind where the game camera looks:
       it is not picked. One in front is.
 - [ ] Drag a selection box: it lies on the ground, over what it selects.
+- [ ] Tabletop framing: every point at the table's near edge can be ordered to,
+      none clicks the panel. The same after a second mission in one session, and
+      after another resolution is chosen and a mission started. `MC2_XR_PICK_LOG=1` logs
+      "the interface leaves N pixels clear" when it changes.
+- [ ] HUD placement: the panel, its buttons and the minimap answer where they are
+      drawn, before and after "Tabletop view" is switched.
 - [ ] Change of view: "Tabletop view" off and on in the middle of a mission, and a
       cut played from the tabletop (`INGAME-CUTSCENES.md`). When the picture comes
       back nothing is missing, and the ground's edge belongs to the view shown.

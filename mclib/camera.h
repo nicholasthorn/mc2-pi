@@ -34,9 +34,9 @@
 #include<stuff/stuff.hpp>
 #include "math/mc2_math.h"
 #include "gos_presentation.h"
+#include "utils/vr_eye.h"
 
 struct gosVREyeView;
-namespace vr_eye { struct Basis; }
 
 inline signed short int float2short(float _in)
 {
@@ -248,6 +248,7 @@ class Camera
 		float					gameClipX, gameClipY;	//VR: the game camera's cameraToClip scale on x and y (overlayToEye)
 		bool					vrFollowsHead;			//VR: the game camera looks where the head does (setVRHead)
 		bool					vrTable;				//VR: the camera the tabletop places over the table (GameCamera), not a model view
+		vr_eye::TableClear		vrTableClear;			//VR: what the interface leaves clear of the table, measured by the mission
 		mc2::presentation::View	view;					//what this frame is drawn as, see drawnView
 		float					vrHead[4];				//VR: the head's orientation it follows, one game step's worth
 		glm::mat4	vrGameOrigin;			//VR: cameraOrigin before following the head, what the eyes and rays start from
@@ -343,6 +344,7 @@ class Camera
 			gameClipX = gameClipY = 1.0f;
 			vrFollowsHead = false;
 			vrTable = false;
+			vrTableClear = {};
 			view = gos_GetPresentation();
 			vrHead[0] = vrHead[1] = vrHead[2] = 0.0f;
 			vrHead[3] = 1.0f;

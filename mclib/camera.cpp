@@ -2307,11 +2307,6 @@ vr_eye::Basis Camera::vrBaseFor (const glm::mat4 &origin)
 }
 
 //------------------------------------------------------------
-//VR on the tabletop: the radius, in the game's screen pixels, of the circle
-//about the screen's centre that the interface leaves clear (0: not known);
-//the mission measures it (vr_eye::clearRadius)
-float vrTableClearRadius = 0.0f;
-
 //VR on the tabletop: the haze distance it raised, and the haze and far clip
 //from before, put back when the tabletop is turned off (the graphics
 //options) unless something set them since (-1: not raised)
@@ -2352,19 +2347,10 @@ void Camera::setCameraOrigin (void)
 		//camera's screen (vrPickWorld) and every unit on it is in view
 		if (vrTable && gos_GetVRTabletop())
 		{
-			const float heightOverWidth = (Environment.screenWidth > 0) ?
-				(float)Environment.screenHeight / (float)Environment.screenWidth : 0.0f;
 			const float radius = 0.5f * (float)Terrain::visibleVerticesPerSide * Terrain::worldUnitsPerVertex;
 			//...kept off the interface on this camera's screen too: a point on the
-			//table there would click the panel (vrTableClearRadius, measured by
-			//the mission), though no higher than two and a half times
-			float shape = heightOverWidth;
-			if (vrTableClearRadius > 0.0f && Environment.screenWidth > 0)
-			{
-				const float clear = 2.0f * vrTableClearRadius / (float)Environment.screenWidth;
-				if (clear < shape)
-					shape = (clear > 0.4f * shape) ? clear : 0.4f * shape;
-			}
+			//table there would click the panel
+			const float shape = vr_eye::tableShape(vrTableClear, Environment.screenWidth, Environment.screenHeight);
 			const float altitude = vr_eye::tableCameraAltitude(radius, camera_fov, shape);
 			if (altitude > localAltitude)
 				localAltitude = altitude;
