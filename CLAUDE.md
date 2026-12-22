@@ -146,7 +146,7 @@ tests on each, and validates the shaders on every push to `pi-port` and every PR
 nightly and on demand, on x64 desktop GL, arm64 GLES, and x64 under ASan + UBSan; merges
 that land during a run share the next one. A failure opens the issue "Smoke is failing on
 pi-port" with what was merged since the last pass. It runs on a PR only when that changes
-multiplayer code or smoke's own files, or has the label `smoke`. The multiplayer battles
+multiplayer code or smoke's own files. The multiplayer battles
 run in full nightly, on demand and when multiplayer code changed
 (`scripts/ci_multiplayer.sh`); otherwise only the two-process battle, sanitized,
 without the game modes. Nightly and on-demand runs add the rest of the campaign, the other
@@ -195,7 +195,7 @@ detailed conventions.
 Unit tests are doctest in `tests/unit/` (one `mc2_tests` binary under CTest),
 linking real engine files against a heap shim; CI runs them on all four
 configurations, also under ASan + UBSan. Smoke runs: `scripts/smoke.sh` (needs
-built game data), in CI nightly and on PRs. Benchmarks: `scripts/bench.sh`.
+built game data), in CI after each merge and nightly. Benchmarks: `scripts/bench.sh`.
 Still to come (coverage and more): `planning/QUALITY-ROADMAP.md`. How to write
 and run tests:
 `.claude/rules/testing-conventions.md`.
