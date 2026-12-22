@@ -17,7 +17,7 @@ SRC_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 GAME_DIR=""
 BUILD_DIR=""
 MISSION="mc2_m08"
-SCENARIO="$SRC_DIR/bench/net_m08.fit"
+SCENARIO=""	# net_m08.fit, or net_mechs.fit with --mechs
 FRAMES=200000	# a game ends by its result: frames go by at any speed, so this is only a backstop
 TIMEOUT=900
 LOG_DIR="net-smoke-logs"
@@ -67,6 +67,10 @@ while [ $# -gt 0 ]; do
     esac
 done
 
+if [ -z "$SCENARIO" ]; then
+    SCENARIO="$SRC_DIR/bench/net_m08.fit"
+    [ "$MECHS" = 1 ] && SCENARIO="$SRC_DIR/bench/net_mechs.fit"
+fi
 if [ -z "$GAME_DIR" ] || [ ! -d "$GAME_DIR" ]; then
     echo "net_smoke: --game-dir <built game data> is needed" >&2
     exit 2
