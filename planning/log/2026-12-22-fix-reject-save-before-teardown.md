@@ -2,8 +2,9 @@
 
 `Mission::load` checked a save's version and brain library, then took the
 running mission down and trusted the rest. Copies of one valid `mc2_01` save,
-each damaged one way (`tests/smoke/damage_save.py`) and loaded into a battle
-on the build before this change:
+each damaged one way and loaded into a battle on the build before this change
+(`smoke.sh --restore` keeps the four that differ in kind, and an older save;
+the unit tests remove and empty every packet in turn):
 
 | Damage | Before | Now |
 | --- | --- | --- |
@@ -29,6 +30,11 @@ on the build before this change:
 - Resume also refuses a save that is not of the mission named beside it. A
   refused resume shows the main menu and leaves no save for the next start.
 
+- The check describes the save's layout a second time. If it and the readers
+  ever part, a load says so (`[RESTORE] ... but checked to ...`) and
+  `smoke.sh --restore` fails.
+
 Not covered: a changed byte in a packet stored raw (units, teams), which has
-no checksum; and a terrain or script file that is there but does not load.
+no checksum; a mission part's own fields; and a terrain or script file that is
+there but does not load.
 No saved fields were added or changed.

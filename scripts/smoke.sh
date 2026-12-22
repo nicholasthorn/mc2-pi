@@ -349,6 +349,7 @@ new_config() {
 # (Mission::load prints "[RESTORE] <mission> loaded")
 restored() {
     grep -q '^\[RESTORE\] .* loaded$' "$1" || reasons+=("no in-mission save loaded")
+    ! grep '^\[RESTORE\] .* but checked to ' "$1" || reasons+=("the save was not read as it was checked")
 }
 
 # walk_checks LOG: add to reasons why a -uismoke walk failed, if it did
@@ -389,7 +390,7 @@ if [ "$RESTORE" = 1 ]; then
         # the same save, damaged (tests/smoke/damage_save.py): the main menu
         # shows, and the save is gone, so the next start does not try it again
         # (other-name: the mission's name beside it is cut short)
-        for damage in unknown-brains no-end other-name; do
+        for damage in unknown-brains other-name; do
             log="$LOG_DIR/$m.refused.$damage.log"
             cp "$cfg/resume.ims" "$cfg/resume.txt" "$saves/"
             if [ "$damage" = other-name ]; then
@@ -409,7 +410,7 @@ if [ "$RESTORE" = 1 ]; then
         # from before the brain record loads, and ends as the whole one does.
         quick="$saves/testgame.ims"
         mv "$quick" "$cfg/whole.ims" 2>/dev/null || reasons+=("no quick save written")
-        for damage in none whole old-brains no-end logistics no-mission no-warrior cut empty; do
+        for damage in none whole old-brains no-end logistics no-warrior empty; do
             log="$LOG_DIR/$m.load.$damage.log"
             cp "$cfg/whole.ims" "$quick"
             case "$damage" in

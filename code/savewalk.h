@@ -68,12 +68,13 @@ public:
 		return out;
 	}
 
-	// A packet that `ok` says a reader of its own has read.
-	bool step(std::string_view what, bool ok)
+	// A packet with a reader of its own: read(file, packet) says whether it could.
+	template <class Read>
+	bool step(std::string_view what, Read read)
 	{
-		if (!good())
+		if (!inTable(what))
 			return false;
-		if (!ok)
+		if (!read(file, packet))
 			return fail(what, "cannot be read");
 		++packet;
 		return true;
@@ -102,14 +103,17 @@ private:
 		return "has " + std::to_string(bytes.size()) + " bytes, not " + std::to_string(want);
 	}
 
+	// past the table seekPacket is a STOP, which ends the game
+	bool inTable(std::string_view what)
+	{
+		return good() && ((packet >= 0 && packet < file.getNumPackets()) || fail(what, "is missing"));
+	}
+
 	bool next(std::string_view what)
 	{
-		if (!good())
+		if (!inTable(what))
 			return false;
 		bytes.clear();
-		// past the table seekPacket is a STOP, which ends the game
-		if (packet < 0 || packet >= file.getNumPackets())
-			return fail(what, "is missing");
 		// (an empty slot with nothing after it does not seek)
 		const bool found = file.seekPacket(static_cast<int>(packet)) == NO_ERR;
 		if (!found && file.getStorageType() != STORAGE_TYPE_NUL)

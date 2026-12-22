@@ -24,6 +24,7 @@
 #include <inifile.h>
 
 #include <array>
+#include <climits>
 #include <cstddef>
 #include <cstring>
 #include <optional>
@@ -84,9 +85,22 @@ std::optional<MissionSettings> readSettings(SaveWalk& walk)
 	return s;
 }
 
+// A table of the movement data, by the reader the load uses.
+template <class Stock, class Wide>
+std::optional<std::vector<Stock>> readRecords(SaveWalk& walk, std::string_view what, long count,
+	bool (*narrow)(Stock&, const Wide&), long scratchFrom = LONG_MAX)
+{
+	std::vector<Stock> records(static_cast<size_t>(count));
+	if (!walk.step(what, [&](PacketFile& save, long packet) {
+			return readPathRecords(&save, packet, records.data(), count, narrow, scratchFrom);
+		}))
+		return std::nullopt;
+	return records;
+}
+
 // As GlobalMap::init reads one: ten numbers, then tables whose packets the
 // counts give, one for each area with doors and two for each door.
-bool walkGlobalMap(SaveWalk& walk, PacketFile& save)
+bool walkGlobalMap(SaveWalk& walk)
 {
 	std::array<int32_t, 10> numbers{};
 	for (int32_t& value : numbers)
@@ -103,15 +117,13 @@ bool walkGlobalMap(SaveWalk& walk, PacketFile& save)
 		!walk.require("movement data", !globalmap::rejectHeaderCounts(counts), "has a count out of range"))
 		return false;
 
-	std::vector<short> areaMap(static_cast<size_t>(height) * static_cast<size_t>(width));
-	if (!walk.step("area map", readPathRecords(&save, walk.at(), areaMap.data(), static_cast<long>(areaMap.size()), narrowAreaMapCell)))
+	if (!readRecords(walk, "area map", static_cast<long>(height) * width, narrowAreaMapCell))
 		return false;
-
-	std::vector<GlobalMapArea> areas(static_cast<size_t>(numAreas));
-	if (!walk.step("map areas", readPathRecords(&save, walk.at(), areas.data(), numAreas, narrowGlobalMapArea<GlobalMapArea>)))
+	const auto areas = readRecords(walk, "map areas", numAreas, narrowGlobalMapArea<GlobalMapArea>);
+	if (!areas)
 		return false;
 	long infos = 0;
-	for (const GlobalMapArea& area : areas)
+	for (const GlobalMapArea& area : *areas)
 	{
 		const long doorCount = area.numDoors;
 		if (doorCount == 0)
@@ -119,19 +131,17 @@ bool walkGlobalMap(SaveWalk& walk, PacketFile& save)
 		infos += doorCount;
 		if (!walk.require("map areas", doorCount > 0 && infos <= numDoorInfos, "have the wrong number of doors"))
 			return false;
-		std::vector<DoorInfo> doors(static_cast<size_t>(doorCount));
-		if (!walk.step("area doors", readPathRecords(&save, walk.at(), doors.data(), doorCount, narrowDoorInfo<DoorInfo>)))
+		if (!readRecords(walk, "area doors", doorCount, narrowDoorInfo<DoorInfo>))
 			return false;
 	}
 	if (!walk.require("map areas", infos == numDoorInfos, "have the wrong number of doors"))
 		return false;
 
-	const long doorTotal = static_cast<long>(numDoors) + NUM_DOOR_OFFSETS;
-	std::vector<GlobalMapDoor> doors(static_cast<size_t>(doorTotal));
-	if (!walk.step("map doors", readPathRecords(&save, walk.at(), doors.data(), doorTotal, narrowGlobalMapDoor<GlobalMapDoor>)))
+	const auto doors = readRecords(walk, "map doors", static_cast<long>(numDoors) + NUM_DOOR_OFFSETS, narrowGlobalMapDoor<GlobalMapDoor>);
+	if (!doors)
 		return false;
 	long links = 0;
-	for (const GlobalMapDoor& door : doors)
+	for (const GlobalMapDoor& door : *doors)
 		for (int side = 0; side < 2; ++side)
 		{
 			const long count = door.numLinks[side] + NUM_EXTRA_DOOR_LINKS;
@@ -139,15 +149,14 @@ bool walkGlobalMap(SaveWalk& walk, PacketFile& save)
 			if (!walk.require("map doors", count >= NUM_EXTRA_DOOR_LINKS && links <= numDoorLinks, "have the wrong number of links"))
 				return false;
 			// (what the links hold is the reader's to check: scratch ones are junk)
-			std::vector<DoorLink> list(static_cast<size_t>(count));
-			if (!walk.step("door links", readPathRecords(&save, walk.at(), list.data(), count, narrowDoorLink<DoorLink>, 0)))
+			if (!readRecords(walk, "door links", count, narrowDoorLink<DoorLink>, 0))
 				return false;
 		}
 	return walk.require("map doors", links == numDoorLinks, "have the wrong number of links");
 }
 
 // As MOVE_readData.
-bool walkMovement(SaveWalk& walk, PacketFile& save)
+bool walkMovement(SaveWalk& walk)
 {
 	const int32_t height = walk.number("map height").value_or(0);
 	const int32_t width = walk.number("map width").value_or(0);
@@ -158,7 +167,7 @@ bool walkMovement(SaveWalk& walk, PacketFile& save)
 		return false;
 	// on foot, hover, helicopter
 	for (int map = 0; map < 3; ++map)
-		if (!walkGlobalMap(walk, save))
+		if (!walkGlobalMap(walk))
 			return false;
 
 	const int32_t count = walk.number("special area count").value_or(0);
@@ -167,7 +176,7 @@ bool walkMovement(SaveWalk& walk, PacketFile& save)
 	if (count == 0)
 		return walk.any("special areas");		// a filler
 	std::vector<GameObjectFootPrint> prints(static_cast<size_t>(count));
-	return walk.step("special areas", readFootPrints(&save, walk.at(), prints.data(), count));
+	return walk.step("special areas", [&](PacketFile& save, long packet) { return readFootPrints(&save, packet, prints.data(), count); });
 }
 
 // The scripts' state (ABLi_saveEnvironment): three counts, then the name of
@@ -282,13 +291,14 @@ std::string checkSave(PacketFile& save, const Install& install, MissionSettings&
 		return walk.why();
 	settings = *read;
 	if (walk.require("mission " + settings.missionName, install.hasMission(settings.missionName), "is not in this install") &&
-		walkMovement(walk, save) &&
+		walkMovement(walk) &&
 		walkScripts(walk, install) &&
 		walkList<StaticMechWarriorData, MechWarriorData>(walk, "pilots", &StaticMechWarriorData::numWarriors, 0, MAX_WARRIORS) &&
 		walkList<TeamStaticData, TeamData>(walk, "teams", &TeamStaticData::numTeams, 1, MAX_TEAMS) &&
 		walkObjects(walk, install) &&
-		walkList<StaticCommanderData, CommanderData>(walk, "commanders", &StaticCommanderData::numCommanders, 1, MAX_COMMANDERS) &&
-		walk.any("campaign data") &&
+		walkList<StaticCommanderData, CommanderData>(walk, "commanders", &StaticCommanderData::numCommanders, 1, MAX_COMMANDERS))
+		settings.campaignPacket = walk.at();
+	if (walk.any("campaign data") &&
 		walk.number("mission number") &&
 		walk.sized("end marker", sizeof("END")))
 		walk.require("end marker", std::memcmp(walk.data().data(), "END", sizeof("END")) == 0, "is not one");

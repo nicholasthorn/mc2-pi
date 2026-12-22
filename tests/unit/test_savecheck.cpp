@@ -189,12 +189,12 @@ const Install kInstall{
 };
 
 // Writes the packets as Mission::save does, slots to spare, and checks them.
-Result check(const Packets& packets, const Install& install = kInstall, const std::function<void(Bytes&)>& damage = {})
+Result check(const Packets& packets, const Install& install = kInstall, const std::function<void(Bytes&)>& damage = {}, size_t spare = 16)
 {
 	{
 		PacketFile out;
 		REQUIRE(out.create(kSave) == NO_ERR);
-		out.reserve(static_cast<unsigned int>(packets.size() + 16));
+		out.reserve(static_cast<unsigned int>(packets.size() + spare));
 		for (size_t i = 0; i < packets.size(); ++i)
 			if (!packets[i].empty())
 			{
@@ -269,7 +269,11 @@ TEST_CASE("a save that stops early is refused, at any length") {
 	for (size_t length = 0; length < whole.size(); ++length)
 	{
 		CAPTURE(length);
-		CHECK(check(Packets(whole.begin(), whole.begin() + static_cast<long>(length))).why != "");
+		const Packets save(whole.begin(), whole.begin() + static_cast<long>(length));
+		CHECK(check(save).why != "");
+		// with no slots to spare, a seek past the last one would end the game
+		if (length > 0)
+			CHECK(check(save, kInstall, {}, 0).why != "");
 	}
 }
 
@@ -281,8 +285,8 @@ TEST_CASE("a changed byte in a packed packet is refused") {
 		// the end of the pilot's packet, zlib's check of the rest; its place is in the seek table
 		auto entry = [&file](size_t slot) {
 			uint32_t value = 0;
-			std::memcpy(&value, file.data() + 8 + 4 * slot, sizeof(value));
-			return value & 0x1FFFFFFFu;
+			std::memcpy(&value, file.data() + TABLE_ENTRY(slot), sizeof(value));
+			return GetPacketOffset(value);
 		};
 		file[entry(at.pilots + 2) - 1] ^= 0xFF;
 	});

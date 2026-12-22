@@ -119,7 +119,6 @@
 #include"game_rules_save.h"
 #include"gamesystem.h"
 #include"movesavebounds.h"
-#include"movobj.h"
 #include"savecheck.h"
 #include"utils/mc2log.h"
 #include<optional>
@@ -617,18 +616,9 @@ static mc2::save::Install saveNeeds (PacketFile &objectTypes)
 	{
 		return fileExists(std::string(path).c_str()) != 0;
 	};
-	// as ObjectTypeManager::load finds a type: one of the five it makes up, a
-	// packet of object2.pak, or Omnitech's list
 	install.hasObjectType = [&objectTypes] (long type)
 	{
-		constexpr long misc = ObjectTypeManager::MC1_TYPE_HANDLE_END;
-		if ((type >= misc - 5) && (type < misc))
-			return true;
-		if ((type < objectTypes.getNumPackets()) && (objectTypes.seekPacket(type) == NO_ERR))
-			return objectTypes.getPacketSize() > 0;
-		long typeClass = 0;
-		char name[64];
-		return findMovObjType(type, typeClass, name, sizeof(name));
+		return ObjectTypeManager::canLoad(type, objectTypes);
 	};
 	return install;
 }
@@ -727,8 +717,7 @@ bool Mission::load (const char *loadFileName)
 	// here, so the snapshot is not logged until then.
 	{
 		mc2::rules::GameRules rules = mc2::rules::current();
-		if (header.campaign)
-			rules.ai = MPlayer ? 0 : header.campaign->rules.ai;
+		rules.ai = MPlayer ? 0 : header.campaign->rules.ai;
 		mc2::rules::publish(rules);
 	}
 
@@ -1275,6 +1264,11 @@ bool Mission::load (const char *loadFileName)
 
 	missionFile.close();
 	DeleteFile(tmpName);
+
+	// The check walks the save by a description of its own (code/savecheck.cpp).
+	// Should a reader here change without it, say so (scripts/smoke.sh fails).
+	if (static_cast<long>(currentPacket) != settings.campaignPacket)
+		MC2_EVENT_NOVER_OUT(Smoke, "RESTORE", "{} read to packet {}, but checked to {}", missionFileName, currentPacket, settings.campaignPacket);
 
 	if (loadFile.seekPacket(currentPacket) != NO_ERR)
 		STOP(("Logistics Data missing from IN-Mission Save"));
