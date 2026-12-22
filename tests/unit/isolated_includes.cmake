@@ -3,6 +3,7 @@
 #
 #   cmake -DMC2_SRC=<checkout> -DWORK=<scratch folder> -P isolated_includes.cmake
 
+cmake_minimum_required(VERSION 3.16)
 include("${MC2_SRC}/cmake/mc2_isolated_library.cmake")
 
 function(expect allowed include)

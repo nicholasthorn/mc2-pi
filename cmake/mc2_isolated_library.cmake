@@ -10,6 +10,8 @@
 # stops the build. As in tests/unit/source_slice.cmake, a build step runs this
 # file for that, so an edit costs no configure run.
 
+cmake_policy(SET CMP0057 NEW)   # if(IN_LIST), which CMake 3 leaves off in a -P script
+
 # Sets <out> to the first #include in <file>... that is not allowed, or to "".
 function(mc2_foreign_include out)
     set(${out} "" PARENT_SCOPE)
