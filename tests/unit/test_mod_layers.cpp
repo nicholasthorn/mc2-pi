@@ -1,13 +1,8 @@
 #include "doctest.h"
 
 #include "utils/mod_layers.h"
-#include "gos_mods.h"
-#include "Gates/gate.h"
 
 #include <algorithm>
-#include <cstdlib>
-#include <filesystem>
-#include <fstream>
 #include <map>
 #include <set>
 #include <string>
@@ -279,30 +274,6 @@ TEST_CASE("a cache made from one file goes to the layer that file is read from")
     CHECK(mod_layers::cachePathBeside("data/tgl/hut.tgl", "data/tgl/hut.ase", layers, exists) == "data/tgl/hut.tgl");
     CHECK(mod_layers::cachePathBeside("data/tgl/atlas.tgl", "data/tgl/atlas.ase", {}, exists) == "data/tgl/atlas.tgl");
     CHECK(mod_layers::cachePathBeside("/abs/x.tgl", "data/tgl/atlas.ase", layers, exists) == "/abs/x.tgl");
-}
-
-TEST_CASE("a game's layers, whichever game runs, for the picker's campaign list") {
-    if (mc2::gate::isSet<"MC2_ACTIVE_MOD">() || mc2::gate::isSet<"MC2_MOD_DEPS">())
-        return;   // the run's own mods would be read instead
-    namespace fs = std::filesystem;
-    for (const char* mod : {"mltest", "mlcore"})
-        fs::create_directories(fs::path("mods") / mod);
-    // mlgone is not there: it is left out
-    std::ofstream(fs::path("mods") / "mltest" / "mod.json") << "{\"id\": \"mltest\", \"dependencies\": [\"mlgone\", \"mlcore\"]}";
-
-    char prog[] = "mc2";
-    char* noMods[] = {prog};
-    REQUIRE(gos_ModsInit(1, noMods));
-    CHECK(gos_ModLayersOf("mltest") == std::vector<std::string>{"mltest", "mlcore"});
-    CHECK(gos_ModLayersOf("mlcore") == std::vector<std::string>{"mlcore"});
-    CHECK(gos_ModLayersOf("").empty());
-    CHECK(gos_ModLayersOf("../x").empty());
-    CHECK(std::string(gos_ActiveModId()).empty());   // asking changes nothing
-
-    fs::remove_all(fs::path("mods") / "mlcore");
-    std::error_code ec;
-    fs::remove_all(fs::path("mods") / "mltest", ec);
-    fs::remove(fs::path("mods"), ec);   // only when empty
 }
 
 }

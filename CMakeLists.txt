@@ -239,6 +239,8 @@ endif()
 
 # the typed MC2_* environment switches (alignment step 11)
 add_subdirectory("./Gates" "./out/Gates")
+# helpers that cannot reach the game, SDL or GL (cmake/mc2_isolated_library.cmake)
+add_subdirectory("./GameOS/gameos/utils" "./out/GameOS/gameos/utils")
 add_subdirectory("./mclib/" "./out/mclib")
 add_subdirectory("./mclib/mlr" "./out/mclib/mlr")
 add_subdirectory("./mclib/gosfx" "./out/mclib/gosfx")
