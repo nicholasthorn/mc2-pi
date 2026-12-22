@@ -280,7 +280,6 @@ void LogisticsPilot::showKills( const std::vector<long>& kills )
 long LogisticsPilot::update( const mc2::PilotOutcome& outcome, long missionJustPlayed )
 {
 #ifndef VIEWER
-	
 	clearIcons();
 
 	missionsCompleted++;
