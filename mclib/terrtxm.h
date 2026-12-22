@@ -135,6 +135,7 @@ class TerrainTextures
 		bool				listHasPlainNames;		//The mission's .lst names caches without ".old" (txmcachename.h)
 		bool				quickLoad;				//Checks for list o magic textures and then checks that each magic texture exists.
 		char				*localBaseName;
+		std::string			cacheFolder;			//Where this mission's transitions are read and saved (terrain_cache.h)
 		File				*listTransitionFile;	
 
 		static bool			terrainTexturesInstrumented;
@@ -147,6 +148,7 @@ class TerrainTextures
 
 		long initTexture (long typeNum);
 		void initMask (long typeNum);
+		bool readTransitionList (const char *listPath);
 		long initDetail (long typeNum, long detailNum);
 		long initOverlay (long overlayNum, long txmNum, char *txmName);
 
