@@ -40,7 +40,7 @@ TEST_CASE("terrain transitions are kept apart by the mods' tiles they come from"
 	const mod_scratch::Scratch scratch("terrtest", { "terrtop", "terrred", "terrblue", "terrplain" });
 	write(kTextures + "m1.lst", "x");
 	write(in("terrred") / "64" / "cement_1.tga", "red");
-	write(in("terrblue") / "32overlays" / "road0000.tga", "blue");
+	write(in("terrblue") / "64overlays" / "road0000.tga", "blue");
 	write(in("terrblue") / "m2.lst", "x");
 	write(fs::path("mods/terrplain/terrtest/missions/m1.fit"), "x");
 

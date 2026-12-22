@@ -24,7 +24,7 @@ struct TerrainCache
 };
 
 // textureFolder: data/textures/. list: the mission's .lst there. tileSize:
-// the side of a tile (TerrainTextureRes); the mips below it are used too.
+// the side of a tile (TerrainTextureRes).
 TerrainCache terrainCacheFor (std::string_view textureFolder, std::string_view list, long tileSize);
 
 #endif

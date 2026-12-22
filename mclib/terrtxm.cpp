@@ -1441,33 +1441,29 @@ long TerrainTextures::createTransition (DWORD typeInfo, DWORD overlayInfo)
 			char nameData[256];
 			const bool nameFits = keep && txmCacheName(nameData,sizeof(nameData),typeInfo,overlayInfo,hasColorMap);
 
-			FullPathFileName testPath;
-			if (nameFits)
-				testPath.init(cacheFolder.c_str(),nameData,"");
-
-			if (nameFits && listTransitionFile)
-			{
-				listTransitionFile->writeString(testPath);
-				listTransitionFile->writeByte(0);
-			}
-
-			MemoryPtr lzBuffer = (MemoryPtr)malloc(mipSize * mipSize * sizeof(DWORD) * 2);
-			long bufferSize = LZCompress(lzBuffer,ourRAM,(mipSize * mipSize * sizeof(DWORD)));
-
 			// A name that did not fit is not saved (the texture is still used)
 			if (nameFits)
 			{
+				FullPathFileName testPath;
+				testPath.init(cacheFolder.c_str(),nameData,"");
+
+				listTransitionFile->writeString(testPath);
+				listTransitionFile->writeByte(0);
+
+				MemoryPtr lzBuffer = (MemoryPtr)malloc(mipSize * mipSize * sizeof(DWORD) * 2);
+				long bufferSize = LZCompress(lzBuffer,ourRAM,(mipSize * mipSize * sizeof(DWORD)));
+
 				File txmFile;
 				txmFile.create(testPath);
 				txmFile.write(lzBuffer,bufferSize);
 				txmFile.close();
+				free(lzBuffer);
 			}
-				
+
 			if (kmp == 0)
 				txmResult = result;
 
 			free(ourRAM);
-			free(lzBuffer);
 		}
 
 		transitions[nextTransition].transitionIndex = typeInfo;
