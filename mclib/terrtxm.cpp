@@ -34,7 +34,7 @@
 
 #ifndef TXMCACHENAME_H
 #include"txmcachename.h"
-#include"gos_mods.h"
+#include"terrain_cache.h"
 #endif
 
 #ifndef TERRAIN_H
@@ -42,6 +42,7 @@
 #endif
 
 #include"platform_windows.h"
+#include<filesystem>
 
 //---------------------------------------------------------------------------
 // Static Globals
@@ -115,6 +116,27 @@ static void resampleTxm (const DWORD *src, long srcSize, DWORD *dst, long dstSiz
 }
 
 //---------------------------------------------------------------------------
+// Whether a mission's list is there with every transition it names, so that
+// the mission can load from them (a quick load).
+bool TerrainTextures::readTransitionList (const char *listPath)
+{
+	listHasPlainNames = false;
+	File listFile;
+	if (listFile.open(listPath) != NO_ERR)
+		return false;
+	while (!listFile.eof())
+	{
+		char listName[1024];
+		listFile.readString((MemoryPtr)listName);
+		if (listName[0] && !txmCacheNameIsOld(listName))
+			listHasPlainNames = true;
+		if (!fileExists(listName) || !txmCacheMatchesSize(listName))
+			return false;
+	}
+	return true;
+}
+
+//---------------------------------------------------------------------------
 // Class TerrainTextures
 //
 // At Present, this class doesn't load textures til it needs 'em.  Once loaded
@@ -123,36 +145,25 @@ static void resampleTxm (const DWORD *src, long srcSize, DWORD *dst, long dstSiz
 long TerrainTextures::init (const char *fileName, const char *baseName)
 {
 	if (InEditor)
+	{
 		quickLoad = false;
+		cacheFolder = texturePath;
+	}
 	else
 	{
-		quickLoad = true;
-		listHasPlainNames = false;
-
 		//Check for the magic list and then for all of the textures on the magic list.
-		FullPathFileName listPath;
+		// With mods, the list made from these mods' tiles first, then the one in
+		// the texture folder, where no mod above it changes the tiles.
+		FullPathFileName listPath, ownListPath;
 		listPath.init(texturePath,baseName,".lst");
-
-		File listFile;
-		long result = listFile.open(listPath);
-		if (result == NO_ERR)
+		const TerrainCache cache = terrainCacheFor(texturePath,static_cast<const char*>(listPath),TERRAIN_TXM_SIZE);
+		ownListPath.init(cache.folder.c_str(),baseName,".lst");
+		cacheFolder = cache.folder;
+		quickLoad = readTransitionList(ownListPath);
+		if (!quickLoad && cache.shippedListGood && (cacheFolder != texturePath) && readTransitionList(listPath))
 		{
-			while (!listFile.eof())
-			{
-				char listName[1024];
-				listFile.readString((MemoryPtr)listName);
-				if (listName[0] && !txmCacheNameIsOld(listName))
-					listHasPlainNames = true;
-				if (!fileExists(listName) || !txmCacheMatchesSize(listName))
-				{
-					quickLoad = false;
-					break;
-				}
-			}
-		}
-		else
-		{
-			quickLoad = false;
+			quickLoad = true;
+			cacheFolder = texturePath;
 		}
 	}
 
@@ -1194,7 +1205,7 @@ long TerrainTextures::createTransition (DWORD typeInfo, DWORD overlayInfo)
 			long fr = -1;
 			if (txmCacheName(nameData,sizeof(nameData),typeInfo,overlayInfo,txmCacheUsesPlainName(hasColorMap,listHasPlainNames)))
 			{
-				testPath.init(texturePath,nameData,"");
+				testPath.init(cacheFolder.c_str(),nameData,"");
 				fr = txmFile.open(testPath);
 			}
 			if (fr == NO_ERR)
@@ -1257,16 +1268,20 @@ long TerrainTextures::createTransition (DWORD typeInfo, DWORD overlayInfo)
 			}
 		}
 
-		if (!listTransitionFile)
+		// Made in a quick load, a transition lacks the source tiles: drawn, but
+		// not kept, or its list would stand for the mission's from then on.
+		const bool keep = !quickLoad;
+		if (keep && !listTransitionFile)
 		{
 			//Check for the magic list and then for all of the textures on the magic list.
-			CreateDirectory(texturePath,NULL);
+			std::error_code ec;
+			std::filesystem::create_directories(cacheFolder,ec);
 
 			FullPathFileName listPath;
-			listPath.init(texturePath,localBaseName,".lst");
+			listPath.init(cacheFolder.c_str(),localBaseName,".lst");
 
 			listTransitionFile = new File;
-			listTransitionFile->create(gos_CachePath(listPath).c_str());	// with mods, beside their data (gos_mods.h)
+			listTransitionFile->create(listPath);
 		}
 
 		//---------------------------------
@@ -1424,11 +1439,11 @@ long TerrainTextures::createTransition (DWORD typeInfo, DWORD overlayInfo)
 			// for all of the textures...
 			//
 			char nameData[256];
-			const bool nameFits = txmCacheName(nameData,sizeof(nameData),typeInfo,overlayInfo,hasColorMap);
+			const bool nameFits = keep && txmCacheName(nameData,sizeof(nameData),typeInfo,overlayInfo,hasColorMap);
 
 			FullPathFileName testPath;
 			if (nameFits)
-				testPath.init(texturePath,nameData,"");
+				testPath.init(cacheFolder.c_str(),nameData,"");
 
 			if (nameFits && listTransitionFile)
 			{
@@ -1443,7 +1458,7 @@ long TerrainTextures::createTransition (DWORD typeInfo, DWORD overlayInfo)
 			if (nameFits)
 			{
 				File txmFile;
-				txmFile.create(gos_CachePath(testPath).c_str());	// with mods, beside their data (gos_mods.h)
+				txmFile.create(testPath);
 				txmFile.write(lzBuffer,bufferSize);
 				txmFile.close();
 			}
