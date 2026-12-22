@@ -653,6 +653,14 @@ bool Mission::updatePass (bool runFrame, bool runSim)
 	if (runSim)
 	{
 		simPart();
+		// a scripted save and load (scripts/smoke.sh --restore), once each: a
+		// load starts the turns again
+		static bool saveAtDone = false, loadAtDone = false;
+		if (!saveAtDone && mc2::gate::isSet<"MC2_SAVE_AT">() && (turn >= mc2::gate::get<"MC2_SAVE_AT">()))
+			saveInMissionSave = saveAtDone = true;
+		if (!loadAtDone && mc2::gate::isSet<"MC2_LOAD_AT">() && (turn >= mc2::gate::get<"MC2_LOAD_AT">()))
+			loadInMissionSave = loadAtDone = true;
+
 		//---------------------------------------
 		//Save the game in-Mission if requested
 		if (saveInMissionSave)

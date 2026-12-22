@@ -406,7 +406,16 @@ class Mission
 		
 		static void initializeStatistics();
 
-		void load (const char *filename);
+		//what came of loading an in-mission save. Anything but Loaded was found
+		//out before the mission was torn down: it is as it was
+		enum class LoadResult
+		{
+			Loaded,
+			NoFile,				//cannot be opened
+			OtherVersion,		//written by another version of the game
+			NoBrains			//its AI brains are not in this install
+		};
+		[[nodiscard]] LoadResult load (const char *filename);
 		void save (const char *filename);
 
 		bool isActive (void)

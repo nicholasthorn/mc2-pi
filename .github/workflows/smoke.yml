@@ -301,6 +301,15 @@ jobs:
         run: >
           scripts/smoke.sh --game-dir gamedata --missions "mc2_10" --frames 1000
           --ui "" --deterministic --timeout 1200 --log-dir smoke-logs/deterministic
+      - name: Smoke, save and load
+        # A mission saved and loaded over itself, as the pause menu does, and
+        # one closed in the background and resumed, as on Android. The sanitized
+        # run too: a load destroys the running mission and builds another.
+        # The name starts with "Smoke" for scripts/ci_smoke_report.sh.
+        if: matrix.part != 'net' && matrix.gles == 'OFF'
+        run: >
+          scripts/smoke.sh --game-dir gamedata --missions "mc2_01" --frames 400
+          --ui "" --restore --timeout 1200 --log-dir smoke-logs/restore
       - name: Smoke, VR render paths
         # The headset's way of drawing meshes (MC2_VR_PATHS), which no other
         # run takes: smoke.sh replays each tick and fails on a shape a frame

@@ -1795,14 +1795,27 @@ void __stdcall InitializeGameEngine()
 				// the chassis and variants the save's logistics data names,
 				// then the save over the mission, paused for the player
 				LogisticsData::instance->init();
-				mission->load(resumeLoad);
+				const bool resumed = mission->load(resumeLoad) == Mission::LoadResult::Loaded;
 				remove(resumeLoad);
-				// one step before the pause: a paused mission does not update
-				// the texture manager, so the loaded objects' textures would
-				// never be cached and the objects never drawn
-				mission->update();
-				if (mission->missionInterface && !mission->missionInterface->isPaused())
-					mission->missionInterface->togglePause();
+				if (resumed)
+				{
+					// one step before the pause: a paused mission does not update
+					// the texture manager, so the loaded objects' textures would
+					// never be cached and the objects never drawn
+					mission->update();
+					if (mission->missionInterface && !mission->missionInterface->isPaused())
+						mission->missionInterface->togglePause();
+				}
+				else
+				{
+					// what is running is the mission from its start, with its own
+					// units in place of the player's: the main menu instead
+					mission->destroy();
+					mcTextureManager->flush(true);
+					aborted = true;		// has Logistics::start set the front end's screen mode
+					logistics->start(log_SPLASH);
+					aborted = false;
+				}
 			}
 		}
 		else
@@ -2514,7 +2527,9 @@ void __stdcall DoGameLogic()
             //mission->load("data" PATH_SEPARATOR "savegame" PATH_SEPARATOR "testgame.ims");
             char savegame_path[1024];
             S_snprintf(savegame_path, sizeof(savegame_path)/sizeof(savegame_path[0]), "%s" PATH_SEPARATOR "testgame.ims", savePath);
-            mission->load(savegame_path);
+			// not loaded: the battle goes on, with the sound of a refused button
+			if (mission->load(savegame_path) != Mission::LoadResult::Loaded)
+				soundSystem->playDigitalSample(INVALID_GUI);
 			loadInMissionSave = false;
 		}
 	}

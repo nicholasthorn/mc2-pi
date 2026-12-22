@@ -119,6 +119,7 @@
 #include"game_rules_save.h"
 #include"weapon_ranges.h"
 #include"movesavebounds.h"
+#include"utils/mc2log.h"
 #include<optional>
 #ifndef LINUX_BUILD
 #include<ddraw.h>
@@ -634,7 +635,7 @@ void Part::Load (FitIniFilePtr file, long partNum)
 
 }
 
-void Mission::load (const char *loadFileName)
+Mission::LoadResult Mission::load (const char *loadFileName)
 {
 	userInput->mouseOff();
 	loadProgress = 0.0f;
@@ -653,7 +654,7 @@ void Mission::load (const char *loadFileName)
 
 	// A save that is not loaded leaves the mission as it was: the loading
 	// screen's mouse and progress are put back as the end of a load does.
-	auto notLoaded = [&]() {
+	auto notLoaded = [&](LoadResult why) {
 		AsynFunc = nullptr;
 		mc2UseAsyncMouse = turnOffAsyncMouse;
 		if ( !mc2UseAsyncMouse)
@@ -661,13 +662,17 @@ void Mission::load (const char *loadFileName)
 		LoadScreen::xProgressLoc = oldXLoc;
 		LoadScreen::yProgressLoc = oldYLoc;
 		userInput->mouseOn();
+		MC2_EVENT_NOVER_OUT(Smoke, "RESTORE", "{} not loaded: {}", loadFileName,
+			(why == LoadResult::NoFile) ? "it cannot be opened" :
+			((why == LoadResult::OtherVersion) ? "it is from another version of the game" : "its AI brains are not installed"));
+		return why;
 	};
 
 	//Open the In-Mission Save packet file.
 	PacketFile loadFile;
 	long result = loadFile.open((char *)loadFileName);
 	if (result != NO_ERR)
-		return notLoaded();		//Can't load.  No File.  Dialog?  Probably not.
+		return notLoaded(LoadResult::NoFile);		//Can't load.  No File.  Dialog?  Probably not.
 
 	DWORD currentPacket = 0;
 
@@ -680,7 +685,7 @@ void Mission::load (const char *loadFileName)
 		char msg[2048];
 		cLoadString(IDS_QUICKSAVE_VERSION_WRONG,msg,2047);
 		PAUSE(("%s", msg));
-		return notLoaded();
+		return notLoaded(LoadResult::OtherVersion);
 	}
 
 	loadFile.seekPacket(currentPacket);
@@ -719,7 +724,7 @@ void Mission::load (const char *loadFileName)
 		if (!why.empty())
 		{
 			PAUSE(("This save's AI brains (%s) cannot be loaded: %s.", name, why.c_str()));
-			return notLoaded();
+			return notLoaded(LoadResult::NoBrains);
 		}
 	}
 
@@ -1578,6 +1583,9 @@ void Mission::load (const char *loadFileName)
 	DWORD currentTimeGetTime = timeGetTime();
 	LastTimeGetTime = currentTimeGetTime;
 	Mission::resetSimTick();
+
+	MC2_EVENT_NOVER_OUT(Smoke, "RESTORE", "{} loaded", missionFileName);
+	return LoadResult::Loaded;
 }
 
 //----------------------------------------------------------------------------------------------------
