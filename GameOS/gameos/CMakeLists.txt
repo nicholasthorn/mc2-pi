@@ -152,6 +152,10 @@ if(NOT _mc2_version)
         WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
         OUTPUT_VARIABLE _mc2_version OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
 endif()
+# a copy made by scripts/native_source.sh has no .git, but this
+if(NOT _mc2_version AND EXISTS "${CMAKE_SOURCE_DIR}/.mc2-version")
+    file(STRINGS "${CMAKE_SOURCE_DIR}/.mc2-version" _mc2_version LIMIT_COUNT 1)
+endif()
 if(_mc2_version)
     set_property(SOURCE gos_logfile.cpp APPEND PROPERTY COMPILE_DEFINITIONS "MC2_VERSION=\"${_mc2_version}\"")
 endif()

@@ -604,6 +604,10 @@ push the data as in `android/README.md`, "Phones and tablets".
       away (`[RESUME] saved` in `mc2.log`)? The pause menu slides in at the right
       edge with its buttons (it once came up as a black panel: fixed, checked on a
       Pixel 9 with `-suspendexit`).
+- [ ] **A restored mission's look** (2026-12-22): save and load in `mc2_03` from the
+      pause menu, on a phone or the headset. The valley fog and the shadows baked
+      into the ground are there after the load as before it, and the load does not
+      leave a long stall.
 - [ ] **Exit and start again:** Exit Game from the main menu, then open the app at
       once from the launcher. It starts normally; `mc2.log`'s previous run ends with
       `[APP] main ended: closing the process` and no `CRASH` lines.

@@ -117,8 +117,9 @@
 #include"mc2xunits.h"
 #include"brain_library.h"
 #include"game_rules_save.h"
-#include"weapon_ranges.h"
+#include"gamesystem.h"
 #include"movesavebounds.h"
+#include"utils/mc2log.h"
 #include<optional>
 #ifndef LINUX_BUILD
 #include<ddraw.h>
@@ -129,7 +130,6 @@ struct DDSURFACEDESC2 {
 
 //----------------------------------------------------------------------------------------------------
 // Globals
-#define DEFAULT_SKY			1
 extern float loadProgress;
 
 void MouseTimerInit();
@@ -148,55 +148,12 @@ void closeABL (void);
 
 
 
-//--------------------------------------------------
-// Game System Constants -- Declarations here.
-extern float maxVisualRange;
-extern float MaxVisualRadius;
-extern float fireVisualRange;
-extern float WeaponRange[];		   
-extern float DefaultAttackRange;   
-extern float baseSensorRange;
-extern long visualRangeTable[];
-
-extern unsigned char godMode;	   
-extern unsigned char revealTacMap; 
-extern unsigned char footPrints;   
 extern bool CantTouchThis;
-
-extern long tonnageDivisor;		   
-extern long resourcesPerTonDivided;
-
 extern GameObjectPtr DebugGameObject[];
-
-extern float MineDamage;		   
-extern float MineSplashDamage;	   
-extern float MineSplashRange;	   
-extern long MineExplosion;		   
-extern long MineLayThrottle;	   
-extern long MineSweepThrottle;	   
-extern float StrikeWaitTime;	   
-extern float StrikeTimeToImpact;   
-extern float MineWaitTime;		   
-
-extern long totalSmokeSpheres;	   
-extern long totalSmokeShapeSize;   
-
-extern long maxFiresBurning;	   
-extern float maxFireBurnTime;	   
-
 extern bool force64MB;			   
 extern bool force32Mb;			   
-
 extern float InfluenceRadius;	   
 extern float InfluenceTime;		   
-
-extern float BaseHeadShotElevation;
-
-#ifndef FINAL
-extern float CheatHitDamage;
-#endif
-
-void InitDifficultySettings (FitIniFile *gameSystemFile);
 
 extern long GameVisibleVertices;
 
@@ -634,8 +591,60 @@ void Part::Load (FitIniFilePtr file, long partNum)
 
 }
 
-void Mission::load (const char *loadFileName)
+// What an in-mission save says of itself, read before anything is torn down.
+struct SaveHeader
 {
+	std::optional<mc2::rules::SavedCampaign> campaign;
+	std::optional<mc2::brainpolicy::Library> brains;
+};
+
+// Opens an in-mission save. Returns why this install cannot load it, empty when it can.
+static std::string openSave (PacketFile &file, std::string_view fileName, SaveHeader &header)
+{
+	if (file.open(std::string(fileName).c_str()) != NO_ERR)
+		return "it cannot be opened";
+
+	char version[1024] = {0};
+	file.seekPacket(0);
+	if ((file.getPacketSize() > 0) && (file.getPacketSize() < static_cast<long>(sizeof(version))))
+		file.readPacket(0,(MemoryPtr)version);
+	if (strcmp(version,versionStamp) != 0)
+		return "it is from another version of the game";
+
+	// The brains are rebuilt from the library they ran (code/brain_library.h):
+	// a save whose library this install cannot run is refused, as a wrong
+	// version is. A save from before the record takes the library its
+	// campaign's AI rule picks now.
+	header.campaign = mc2::rules::savedCampaign(file);
+	if (header.campaign && !header.campaign->brainLibrary.empty() && !MPlayer)
+	{
+		const auto &name = header.campaign->brainLibrary;
+		header.brains = mc2::brainpolicy::libraryNamed(name.c_str());
+		const std::string why = header.brains ? ABL_BrainLibraryUnavailable(*header.brains) : std::string("this build does not have it");
+		if (!why.empty())
+			return "its AI brains (" + name + ") cannot be loaded: " + why;
+	}
+	return {};
+}
+
+std::string Mission::saveRefused (std::string_view fileName)
+{
+	PacketFile file;
+	SaveHeader header;
+	return openSave(file, fileName, header);
+}
+
+bool Mission::load (const char *loadFileName)
+{
+	PacketFile loadFile;
+	SaveHeader header;
+	const std::string refused = openSave(loadFile, loadFileName, header);
+	if (!refused.empty())
+	{
+		MC2_EVENT_NOVER_OUT(Smoke, "RESTORE", "{} not loaded: {}", loadFileName, refused);
+		return false;
+	}
+
 	userInput->mouseOff();
 	loadProgress = 0.0f;
 
@@ -651,77 +660,10 @@ void Mission::load (const char *loadFileName)
 	mc2UseAsyncMouse = true;			
 	AsynFunc = ProgressTimer;
 
-	// A save that is not loaded leaves the mission as it was: the loading
-	// screen's mouse and progress are put back as the end of a load does.
-	auto notLoaded = [&]() {
-		AsynFunc = nullptr;
-		mc2UseAsyncMouse = turnOffAsyncMouse;
-		if ( !mc2UseAsyncMouse)
-			MouseTimerKill();
-		LoadScreen::xProgressLoc = oldXLoc;
-		LoadScreen::yProgressLoc = oldYLoc;
-		userInput->mouseOn();
-	};
+	long result = NO_ERR;
+	DWORD currentPacket = 2;		//the version and the campaign's name are read
 
-	//Open the In-Mission Save packet file.
-	PacketFile loadFile;
-	long result = loadFile.open((char *)loadFileName);
-	if (result != NO_ERR)
-		return notLoaded();		//Can't load.  No File.  Dialog?  Probably not.
-
-	DWORD currentPacket = 0;
-
-	char versionCheck[1024];
-	loadFile.readPacket(currentPacket,(MemoryPtr)versionCheck);
-	currentPacket++;
-
-	if (strcmp(versionCheck,versionStamp) != 0)
-	{
-		char msg[2048];
-		cLoadString(IDS_QUICKSAVE_VERSION_WRONG,msg,2047);
-		PAUSE(("%s", msg));
-		return notLoaded();
-	}
-
-	loadFile.seekPacket(currentPacket);
-	char *campName = new char [loadFile.getPacketSize()+1];
-	loadFile.readPacket(currentPacket,(MemoryPtr)(campName));
-	currentPacket++;
-
-	//Get the campaign name for the campaign we are currently playing.
-	EString campaignName = LogisticsData::instance->getCampaignName();
-	const char *cmpName = campaignName.Data();
-
-	/*
-	if (stricmp(campName,cmpName) != 0)
-	{
-		char msg[2048];
-		cLoadString(IDS_QUICKSAVE_CAMPAIGN_WRONG,msg,2047);
-		PAUSE((msg,campName,cmpName));
-		return;
-	}
-	*/
-
-	delete [] campName;
-	campName = NULL;
-
-	// The brains are rebuilt from the library they ran (code/brain_library.h):
-	// a save whose library this install cannot run is refused, as a wrong
-	// version is, before anything is torn down. A save from before the record
-	// takes the library its campaign's AI rule picks now.
-	const std::optional<mc2::rules::SavedCampaign> saveRecord = mc2::rules::savedCampaign(loadFile);
-	std::optional<mc2::brainpolicy::Library> savedBrains;
-	if (saveRecord && !saveRecord->brainLibrary.empty() && !MPlayer)
-	{
-		const char* name = saveRecord->brainLibrary.c_str();
-		savedBrains = mc2::brainpolicy::libraryNamed(name);
-		const std::string why = savedBrains ? ABL_BrainLibraryUnavailable(*savedBrains) : std::string("this build does not have it");
-		if (!why.empty())
-		{
-			PAUSE(("This save's AI brains (%s) cannot be loaded: %s.", name, why.c_str()));
-			return notLoaded();
-		}
-	}
+	const std::string missionBefore = missionFileName;
 
 	//Used to call this before the version check.  Wow.
 	destroy();
@@ -737,171 +679,27 @@ void Mission::load (const char *loadFileName)
 	// here, so the snapshot is not logged until then.
 	{
 		mc2::rules::GameRules rules = mc2::rules::current();
-		if (saveRecord)
-			rules.ai = MPlayer ? 0 : saveRecord->rules.ai;
+		if (header.campaign)
+			rules.ai = MPlayer ? 0 : header.campaign->rules.ai;
 		mc2::rules::publish(rules);
 	}
 
 	//-------------------------------------------
 	//Relationships saved with TEAMs!
 				
-	//-------------------------------------------
-	// Always reset turn at scenario start
-	turn = 0;
-	terminationCounterStarted = 0;
+	resetPerMission();
 
 	//-----------------------
 	// Init the ABL system...
 	initABL();
-	if (savedBrains)
-		ABL_SetMissionBrainLibrary(*savedBrains);
+	if (header.brains)
+		ABL_SetMissionBrainLibrary(*header.brains);
 
 	initBareMinimum();
 	loadProgress = 4.0f;
 	initTGLForMission();
 	
-	//--------------------------
-	// Load Game System stuff...
-	FullPathFileName fullGameSystemName;
-	fullGameSystemName.init(missionPath, "gamesys", ".fit");
-	
-	FitIniFile* gameSystemFile = new FitIniFile;
-	gosASSERT(gameSystemFile != NULL);
-		
-	result = gameSystemFile->open(fullGameSystemName);
-	gosASSERT(result == NO_ERR);
-
-	loadWeaponRanges(*gameSystemFile);
-
-	result = gameSystemFile->seekBlock("General");
-	gosASSERT(result == NO_ERR);
-
-	result = gameSystemFile->readIdFloat("MaxVisualRange",maxVisualRange);
-	gosASSERT(result == NO_ERR);
-	MaxVisualRadius = maxVisualRange * 1.4142;
-
-	result = gameSystemFile->readIdFloat("FireVisualRange",fireVisualRange);
-	gosASSERT(result == NO_ERR);
-
-	result = gameSystemFile->readIdFloatArray("WeaponRange", WeaponRange, NUM_FIRERANGES);
-	gosASSERT(result == NO_ERR);
-
-	result = gameSystemFile->readIdFloat("DefaultAttackRange", DefaultAttackRange);
-	if (result != NO_ERR)
-		DefaultAttackRange = 75.0;
-
-	result = gameSystemFile->readIdFloat("BaseSensorRange",baseSensorRange);
-	gosASSERT(result == NO_ERR);
-
-	result = gameSystemFile->readIdLongArray("VisualRangeTable",visualRangeTable,256);
-	gosASSERT(result == NO_ERR);
-
-	result = gameSystemFile->readIdFloat("BaseHeadShotElevation",BaseHeadShotElevation);
-	if (result != NO_ERR)
-		BaseHeadShotElevation = 1.0f;
-
-	long forestMoveCost;
-	result = gameSystemFile->readIdLong("ForestMoveCost", forestMoveCost);
-	gosASSERT(result == NO_ERR);
-		
-	//----------------------------------------------------------------------
-	// Now that we have some base values, load the master component table...
-	if (!MasterComponent::masterList) {
-		char compFileName[1024];
-		MasterComponent::tableFileName(compFileName, sizeof(compFileName));
-		// without it every unit's weapons and ammo are garbage
-		if (MasterComponent::loadMasterList(compFileName, 255, baseSensorRange) != NO_ERR)
-			STOP(("cannot read the component table %s", compFileName));
-	}
-
-	result = gameSystemFile->readIdUChar("GodMode", godMode);
-	if (result != NO_ERR)
-		godMode = 0;
-
-	unsigned char revealTacMap;
-	result = gameSystemFile->readIdUChar("RevealTacMap", revealTacMap);
-	if (result != NO_ERR)
-		revealTacMap = 0;
-		
-	result = gameSystemFile->readIdUChar("FootPrints", footPrints);
-	if (result != NO_ERR)
-		footPrints = 1;
-
-	result = gameSystemFile->readIdLong("BonusTonnageDivisor",tonnageDivisor);
-	gosASSERT(result == NO_ERR);
-	
-	result = gameSystemFile->readIdLong("BonusPointsPerTon",resourcesPerTonDivided);
-	gosASSERT(result == NO_ERR);
-	
-#ifndef FINAL
- 	result = gameSystemFile->readIdFloat("CheatHitDamage",CheatHitDamage);
-	if (result != NO_ERR)
-		CheatHitDamage = 5.0f;
-#endif
-	
-	//---------------------------------------
-	// Read in difficulty here if it exits.
-	InitDifficultySettings(gameSystemFile);
-
-	result = Mover::loadGameSystem(gameSystemFile, maxVisualRange);
-	gosASSERT(result == NO_ERR);
-
-	result = BattleMech::loadGameSystem(gameSystemFile);
-	gosASSERT(result == NO_ERR);
-
-	//--------------------------------------------------------------------
-	result = GroundVehicle::loadGameSystem(gameSystemFile);
-	gosASSERT(result == NO_ERR);
-
-	result = gameSystemFile->seekBlock("Mine");
-	gosASSERT(result == NO_ERR);
-
-	result = gameSystemFile->readIdFloat("BaseDamage", MineDamage);
-	gosASSERT(result == NO_ERR);
-		
-	result = gameSystemFile->readIdFloat("SplashDamage", MineSplashDamage);
-	gosASSERT(result == NO_ERR);
-		
-	result = gameSystemFile->readIdFloat("SplashRange", MineSplashRange);
-	gosASSERT(result == NO_ERR);
-		
-	result = gameSystemFile->readIdLong("Explosion", MineExplosion);
-	gosASSERT(result == NO_ERR);
-
-	result = gameSystemFile->readIdLong("MineLayThrottle", MineLayThrottle);
-	if (result != NO_ERR)
-		MineLayThrottle = 50;
-
-	result = gameSystemFile->readIdLong("MineSweepThrottle", MineSweepThrottle);
-	if (result != NO_ERR)
-		MineSweepThrottle = 50;
-
-	result = gameSystemFile->readIdFloat("MineWaitTime", MineWaitTime);
-	gosASSERT(result == NO_ERR);
-
-	result = gameSystemFile->readIdFloat("StrikeWaitTime", StrikeWaitTime);
-	gosASSERT(result == NO_ERR);
-
-	result = gameSystemFile->readIdFloat("StrikeTimeToImpact", StrikeTimeToImpact);
-	gosASSERT(result == NO_ERR);
-
-	result = gameSystemFile->seekBlock("Smoke");
-	gosASSERT(result == NO_ERR);
-	
-	result = gameSystemFile->readIdLong("MaxSmokeSpheres",totalSmokeSpheres);
-	gosASSERT(result == NO_ERR);
-
-	result = gameSystemFile->readIdLong("TotalSmokeShapeSize",totalSmokeShapeSize);
-	gosASSERT(result == NO_ERR);
-
-	result = gameSystemFile->seekBlock("Fire");
-	gosASSERT(result == NO_ERR);
-	
-	result = gameSystemFile->readIdLong("MaxFiresBurning", maxFiresBurning);
-	gosASSERT(result == NO_ERR);
-	
-	result = gameSystemFile->readIdFloat("MaxFireBurnTime", maxFireBurnTime);
-	gosASSERT(result == NO_ERR);
+	const long forestMoveCost = loadGameSystem();
 
 	//---------------------------------------------------------------------------------
 	// OK, load up the in_mission Save mission data
@@ -941,6 +739,10 @@ void Mission::load (const char *loadFileName)
 	result = missionFile.readIdString( "MissionName"					, missionFileName,79);
 	if (result != NO_ERR)
 		STOP(("Mission Name missing from IN-Mission Save"));
+
+	//the one quick save may be of another mission of the campaign
+	if (S_stricmp(missionBefore.c_str(), missionFileName) != 0)
+		resetScriptSettings();
 
 	result = missionFile.readIdFloat( "TimeLimit"						, m_timeLimit );
 	if (result != NO_ERR)
@@ -1000,23 +802,7 @@ void Mission::load (const char *loadFileName)
 	if (result != NO_ERR)
 		STOP(("DropZoneZ missing from IN-Mission Save"));
 
-	//-----------------------------------
-	// Find the SKY Number and save it.
-	// If no number, i.e. an old mission file,
-	// simply make it 1 until its written out
-	// in the magical editor (tm)
-	result = missionFile.seekBlock("TheSky");
-	if (result != NO_ERR)
-		theSkyNumber = DEFAULT_SKY;
-	else
-	{
-		result = missionFile.readIdLong("SkyNumber",theSkyNumber);
-		if (result != NO_ERR)
-			theSkyNumber = DEFAULT_SKY;
-			
-		if ((theSkyNumber < 1) || (theSkyNumber > 20))
-			theSkyNumber = DEFAULT_SKY;
-	}
+	readSky(missionFile);
 		
 	result = missionFile.seekBlock( "Script" );
 	if (result != NO_ERR)
@@ -1434,10 +1220,6 @@ void Mission::load (const char *loadFileName)
 	// This tracks time since scenario started in seconds.
 	// ALREADY LOADED above.
 
-	gameSystemFile->close();
-	delete gameSystemFile;
-	gameSystemFile = NULL;
-
 	//----------------------------
 	// Create and load the Weather
 	loadProgress = 92.f;
@@ -1578,6 +1360,9 @@ void Mission::load (const char *loadFileName)
 	DWORD currentTimeGetTime = timeGetTime();
 	LastTimeGetTime = currentTimeGetTime;
 	Mission::resetSimTick();
+
+	MC2_EVENT_NOVER_OUT(Smoke, "RESTORE", "{} loaded", missionFileName);
+	return true;
 }
 
 //----------------------------------------------------------------------------------------------------

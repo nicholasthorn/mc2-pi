@@ -120,44 +120,41 @@ between the last two steps.
 
 ## Phase 1 - Share mission initialization and restoration
 
-**Checked 2026-12-22.** Partly done since the plan was written, and partly
-not reachable:
+**Checked and done 2026-12-22.** What was found is in the logs of
+[the load's outcome](log/2026-12-22-fix-mission-load-outcome.md),
+[the shared reader](log/2026-12-22-refactor-shared-game-system.md) and
+[the restored mission's look](log/2026-12-22-fix-restored-mission-look.md).
+One thing is left open:
 
-- `Mission::load` puts the mouse, the timer callback and the progress
-  position back on every early return (`notLoaded()`). What is left is the
-  outcome: `load` returns nothing, and both callers go on as if it had worked.
-- The save's rules are read before anything is torn down
-  (`rules::savedCampaign`), but only the AI rule is published then. The rest
-  are published after the objects are rebuilt.
-- Weapon ranges already have one reader for both paths (`loadWeaponRanges`).
-- `Mission::load` is only ever called over a mission that `Mission::init`
-  started in the same process, and a process reads one `gamesys.fit` (a mod
-  is picked at start). So the two values the restore path does not read are
-  the right ones today: a duplicated reader, not a bug in play.
-- Comparing the two functions line by line found differences the review had
-  not: sky 21 (the five tutorials) is accepted by a start and refused by a
-  restore, which also reads no `[ValleyFog]` and leaves `gameplayMarked` set,
-  so the ground bake may not run again. To be reproduced before any fix.
+- A save does not hold what a mission script switched on: the player's units
+  being invulnerable (`setinvulnerable`, tutorials) or the support units a
+  script allows or forbids (Omnitech). A load in the same mission keeps the
+  values of that moment; a resume or a load over another mission starts with
+  the defaults. Holding them needs new optional entries in the save, so it is
+  left for a decision.
 
 Start in [Mission::init](../code/mission.cpp), [Mission::load](../code/saveload.cpp)
 and the [Android resume caller](../code/mechcmd2.cpp). Resume currently
 starts a mission before loading over it, which can mask missing setup.
 
-- [ ] **First change**. Return an explicit outcome from `Mission::load`, so
+- [x] **First change**. Return an explicit outcome from `Mission::load`, so
   its callers can distinguish a restored mission from a failed load.
   Preserve the existing protection against repeatedly trying a bad resume
   file.
-- [ ] Extract one reader for the shared `gamesys.fit` settings and defaults.
-  Begin with `MaxTreeLOSBlock` and `MaxUnitExtractDistance`. Test values
-  present, absent and changed between two missions in the same process.
-- [ ] Move the remaining shared configuration and subsystem setup in small
-  groups. Separate reading values from applying them to legacy globals.
-  Keep new-world creation and restoration of serialized objects distinct.
-- [ ] Trace the first use of rules during startup and restore. Ensure saved
-  campaign rules are available to their consumers before derived state is
-  built. Preserve the stock network rules policy in
-  [LogisticsData::publishRules](../code/logisticsdata.cpp).
-- [ ] Retain the [save format](future-features/SAVE-COMPAT.md). Exercise
+- [x] Extract one reader for the shared `gamesys.fit` settings and defaults:
+  `readGameSystem` (`code/gamesystem.h`) reads, `loadGameSystem`
+  (`code/mission.cpp`) applies, for a new mission and a restored one. Tests
+  cover values present, absent and changed between two reads.
+- [x] Move the remaining shared configuration and subsystem setup in small
+  groups: the sky (`Mission::readSky`), what the last mission leaves behind
+  (`Mission::resetPerMission`), valley fog and the ground bake. The rest of
+  the two functions creates a world or restores one, and stays apart.
+- [x] Trace the first use of rules during startup and restore. **No change
+  needed.** The AI rule is the only one used while a save's objects are
+  rebuilt, and it is published first. Every other rule is read where it is
+  used, during play, by when all are published. What is derived from the
+  weapon range rule (a unit's shortest, longest and best range) is in the save.
+- [x] Retain the [save format](future-features/SAVE-COMPAT.md). Exercise
   ordinary start, quickstart, in-mission restore and suspend/resume.
 
 **Exit check**. Given the same content and rules, fresh and restored

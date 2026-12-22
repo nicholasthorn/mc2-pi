@@ -28,6 +28,9 @@
 #include"objective.h"
 #endif
 
+#include<string>
+#include<string_view>
+
 #ifndef LOGISTICSMECH_H
 #include"logisticsmech.h"
 #endif
@@ -166,6 +169,7 @@ class Mission
 		char							missionFileName[80];
 		char							missionScriptName[80];
 		bool							gameplayMarked;		// gos_MarkGameplayStarted() called for this mission
+		bool							terrainBaked;		// groundbake and valleyfog baked since destroy() released them
 		ABLModulePtr					missionBrain;
 		ABLParamPtr						missionParams;
 		SymTableNodePtr					missionBrainCallback;
@@ -257,6 +261,7 @@ class Mission
 			missionFileName[0] = 0;
 			missionScriptName[0] = 0;
 			gameplayMarked = false;
+			terrainBaked = false;
 			heldTime = 0.0f;
 
 			missionBrainParams = NULL;
@@ -406,8 +411,15 @@ class Mission
 		
 		static void initializeStatistics();
 
-		void load (const char *filename);
+		//loads an in-mission save over this mission. False: the save was refused
+		//before anything was torn down, and the mission is as it was
+		[[nodiscard]] bool load (const char *filename);
+		//why load would refuse the save, empty when it would not. Needs no mission
+		static std::string saveRefused (std::string_view filename);
 		void save (const char *filename);
+		void readSky (FitIniFile &file);		//from a mission's FIT or a save's
+		void resetPerMission (void);
+		static void resetScriptSettings (void);
 
 		bool isActive (void)
 		{

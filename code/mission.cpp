@@ -137,6 +137,7 @@
 #include"mc2xunits.h"
 #include "Gates/gate.h"
 #include "sim_tick_loop.h"
+#include "gamesystem.h"
 #include "groundbake.h"
 #include "valleyfog.h"
 #include "impactdecals.h"
@@ -526,13 +527,17 @@ bool Mission::updatePass (bool runFrame, bool runSim)
 	if (runFrame)
 	{
 		framePart();
+		if (!terrainBaked)
+		{
+			// everything is on the map now: bake its ground term (render only)
+			groundbake::bake(missionFileName);
+			valleyfog::bake(missionFileName);
+			terrainBaked = true;
+		}
 		// Tell GameOS gameplay has begun: "-autoexit" counts frames from here
 		// and scripts/smoke.sh checks for the marker it prints.
 		if (!gameplayMarked)
 		{
-			// everything is on the map now: bake its ground term (render only)
-			groundbake::bake(missionFileName);
-			valleyfog::bake();
 			gos_MarkGameplayStarted(missionFileName);
 			gameplayMarked = true;
 			// For the map catalogue (scripts/map_catalogue.py): every building
@@ -653,6 +658,20 @@ bool Mission::updatePass (bool runFrame, bool runSim)
 	if (runSim)
 	{
 		simPart();
+		// a scripted save and load (scripts/smoke.sh --restore), once each: a
+		// load starts the turns again
+		static long saveAt = mc2::gate::get<"MC2_SAVE_AT">(), loadAt = mc2::gate::get<"MC2_LOAD_AT">();
+		if ((saveAt > 0) && (turn >= saveAt))
+		{
+			saveInMissionSave = true;
+			saveAt = 0;
+		}
+		if ((loadAt > 0) && (turn >= loadAt))
+		{
+			loadInMissionSave = true;
+			loadAt = 0;
+		}
+
 		//---------------------------------------
 		//Save the game in-Mission if requested
 		if (saveInMissionSave)
@@ -1583,7 +1602,6 @@ float baseSensorRange = 0.0;
 extern long visualRangeTable[];
 
 extern unsigned char godMode;		//Can I simply see everything, enemy and friendly?
-unsigned char revealTacMap = 0;		//Is Tacmap always revealed?
 unsigned char footPrints = 0;		//Do we use/draw footprints?
 bool CantTouchThis = false;
 
@@ -1605,6 +1623,74 @@ long totalSmokeShapeSize = 0;		//Amount we allocate to smoke heap for spheres/te
 
 long maxFiresBurning = 0;			//Maximum number of fires allowed in world.
 float maxFireBurnTime = 0.0;		//Maximum time a fire can be burning before it dies out.
+
+//--------------------------------------------------
+// gamesystem.h
+long loadGameSystem()
+{
+	FullPathFileName fileName;
+	fileName.init(missionPath, "gamesys", ".fit");
+	FitIniFile file;
+	if (file.open(fileName) != NO_ERR)
+		STOP(("cannot read %s", static_cast<const char*>(fileName)));
+
+	loadWeaponRanges(file);
+
+	const mc2::GameSystem s = mc2::readGameSystem(file);
+	maxVisualRange = s.maxVisualRange;
+	MaxVisualRadius = maxVisualRange * 1.4142;
+	fireVisualRange = s.fireVisualRange;
+	MaxTreeLOSCellBlock = s.maxTreeLOSCellBlock;
+	static_assert(std::tuple_size_v<decltype(s.weaponRange)> == NUM_FIRERANGES);
+	std::copy(s.weaponRange.begin(), s.weaponRange.end(), WeaponRange);
+	DefaultAttackRange = s.defaultAttackRange;
+	baseSensorRange = s.baseSensorRange;
+	std::copy(s.visualRangeTable.begin(), s.visualRangeTable.end(), visualRangeTable);
+	BaseHeadShotElevation = s.baseHeadShotElevation;
+	MaxExtractUnitDistance = s.maxExtractUnitDistance;
+	godMode = s.godMode;
+	footPrints = s.footPrints;
+	tonnageDivisor = s.tonnageDivisor;
+	resourcesPerTonDivided = s.resourcesPerTonDivided;
+#ifndef FINAL
+	CheatHitDamage = s.cheatHitDamage;
+#endif
+	MineDamage = s.mineDamage;
+	MineSplashDamage = s.mineSplashDamage;
+	MineSplashRange = s.mineSplashRange;
+	MineExplosion = s.mineExplosion;
+	MineLayThrottle = s.mineLayThrottle;
+	MineSweepThrottle = s.mineSweepThrottle;
+	MineWaitTime = s.mineWaitTime;
+	StrikeWaitTime = s.strikeWaitTime;
+	StrikeTimeToImpact = s.strikeTimeToImpact;
+	totalSmokeSpheres = s.totalSmokeSpheres;
+	totalSmokeShapeSize = s.totalSmokeShapeSize;
+	maxFiresBurning = s.maxFiresBurning;
+	maxFireBurnTime = s.maxFireBurnTime;
+
+	//----------------------------------------------------------------------
+	// Now that we have some base values, load the master component table...
+	if (!MasterComponent::masterList) {
+		char compFileName[1024];
+		MasterComponent::tableFileName(compFileName, sizeof(compFileName));
+		// without it every unit's weapons and ammo are garbage
+		if (MasterComponent::loadMasterList(compFileName, 255, baseSensorRange) != NO_ERR)
+			STOP(("cannot read the component table %s", compFileName));
+	}
+
+	InitDifficultySettings(&file);
+
+	long result = Mover::loadGameSystem(&file, maxVisualRange);
+	gosASSERT(result == NO_ERR);
+
+	result = BattleMech::loadGameSystem(&file);
+	gosASSERT(result == NO_ERR);
+
+	result = GroundVehicle::loadGameSystem(&file);
+	gosASSERT(result == NO_ERR);
+	return s.forestMoveCost;
+}
 
 bool force64MB = TRUE;				//Do we have between 64 and 32 Mb of memory?
 bool force32Mb = FALSE;				//Do we have 32Mb of memory only?
@@ -2300,13 +2386,47 @@ bool IsGateOpen (int objectWID) {
 }
 
 //----------------------------------------------------------------------------
-void Mission::init (const char *missionName, long loadType, long dropZoneID, glm::vec3* dropZoneList, char commandersToLoad[8][3], long numMoversPerCommander)
+// Find the SKY Number and save it.
+// If no number, i.e. an old mission file,
+// simply make it 1 until its written out
+// in the magical editor (tm)
+void Mission::readSky (FitIniFile &file)
+{
+	if ((file.seekBlock("TheSky") != NO_ERR) || (file.readIdLong("SkyNumber",theSkyNumber) != NO_ERR) ||
+		(theSkyNumber < 1) || (theSkyNumber > 21))
+		theSkyNumber = DEFAULT_SKY;
+}
+
+//----------------------------------------------------------------------------
+// What the last mission leaves behind that neither a new mission nor a
+// restored one (Mission::load) may see.
+void Mission::resetPerMission (void)
+{
+	turn = 0;
+	terminationResult = mis_PLAYING;
+	terminationCounterStarted = 0;
+	ablClearQueuedBrains();
+	mc2xunits::reset();
+}
+
+//----------------------------------------------------------------------------
+// What a mission's script (or a cheat) switched on and a save does not hold.
+// A restore over the same mission keeps it, one over another mission does not.
+void Mission::resetScriptSettings (void)
 {
 	neverEndingStory = false;
 	invulnerableON = false;
+	if (LogisticsData::instance) {
+		LogisticsData::instance->salvageCraftOverride = -1;
+		LogisticsData::instance->repairTruckOverride = -1;
+		LogisticsData::instance->artilleryPieceOverride = -1;
+		LogisticsData::instance->deployerOverride = -1;
+	}
+}
 
-	terminationResult = mis_PLAYING; 
-
+//----------------------------------------------------------------------------
+void Mission::init (const char *missionName, long loadType, long dropZoneID, glm::vec3* dropZoneList, char commandersToLoad[8][3], long numMoversPerCommander)
+{
 	// the immutable game-rules snapshot the simulation reads for this mission
 	// (code/game_rules.h)
 	LogisticsData::publishRules();
@@ -2350,21 +2470,10 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, glm
 			}
 	}
 				
-	//-------------------------------------------
-	// Always reset turn at scenario start
-	turn = 0;
-	terminationCounterStarted = 0;
+	resetPerMission();
+	resetScriptSettings();
 	// one Mission object is reused for every mission (destroy() then init())
 	gameplayMarked = false;
-	// Omnitech ABL state is per mission
-	ablClearQueuedBrains();
-	if (LogisticsData::instance) {
-		LogisticsData::instance->salvageCraftOverride = -1;
-		LogisticsData::instance->repairTruckOverride = -1;
-		LogisticsData::instance->artilleryPieceOverride = -1;
-		LogisticsData::instance->deployerOverride = -1;
-	}
-	mc2xunits::reset();
 
 	#ifdef LAB_ONLY
 	x=GetCycles();
@@ -2383,164 +2492,7 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, glm
 	loadProgress = 4.0f;
 	initTGLForMission();
 	
-	//--------------------------
-	// Load Game System stuff...
-	FullPathFileName fullGameSystemName;
-	fullGameSystemName.init(missionPath, "gamesys", ".fit");
-	
-	FitIniFile* gameSystemFile = new FitIniFile;
-	gosASSERT(gameSystemFile != NULL);
-		
-	long result = gameSystemFile->open(fullGameSystemName);
-	gosASSERT(result == NO_ERR);
-
-	loadWeaponRanges(*gameSystemFile);
-
-	result = gameSystemFile->seekBlock("General");
-	gosASSERT(result == NO_ERR);
-
-	result = gameSystemFile->readIdFloat("MaxVisualRange",maxVisualRange);
-	gosASSERT(result == NO_ERR);
-	MaxVisualRadius = maxVisualRange * 1.4142;
-
-	result = gameSystemFile->readIdFloat("FireVisualRange",fireVisualRange);
-	gosASSERT(result == NO_ERR);
-
-	result = gameSystemFile->readIdULong("MaxTreeLOSBlock",MaxTreeLOSCellBlock);
-	if (result != NO_ERR)
-		MaxTreeLOSCellBlock = 5;
-
-	result = gameSystemFile->readIdFloatArray("WeaponRange", WeaponRange, NUM_FIRERANGES);
-	gosASSERT(result == NO_ERR);
-
-	result = gameSystemFile->readIdFloat("DefaultAttackRange", DefaultAttackRange);
-	if (result != NO_ERR)
-		DefaultAttackRange = 75.0;
-
-	result = gameSystemFile->readIdFloat("BaseSensorRange",baseSensorRange);
-	gosASSERT(result == NO_ERR);
-
-	result = gameSystemFile->readIdLongArray("VisualRangeTable",visualRangeTable,256);
-	gosASSERT(result == NO_ERR);
-
-	result = gameSystemFile->readIdFloat("BaseHeadShotElevation",BaseHeadShotElevation);
-	if (result != NO_ERR)
-		BaseHeadShotElevation = 1.0f;
-
-	long forestMoveCost;
-	result = gameSystemFile->readIdLong("ForestMoveCost", forestMoveCost);
-	gosASSERT(result == NO_ERR);
-
-	result = gameSystemFile->readIdFloat("MaxUnitExtractDistance",MaxExtractUnitDistance);
-	if (result != NO_ERR)
-		MaxExtractUnitDistance = 1280.0f;	//Ten Tiles away
-		
-	//----------------------------------------------------------------------
-	// Now that we have some base values, load the master component table...
-	if (!MasterComponent::masterList) {
-		char compFileName[1024];
-		MasterComponent::tableFileName(compFileName, sizeof(compFileName));
-		// without it every unit's weapons and ammo are garbage
-		if (MasterComponent::loadMasterList(compFileName, 255, baseSensorRange) != NO_ERR)
-			STOP(("cannot read the component table %s", compFileName));
-	}
-
-	result = gameSystemFile->readIdUChar("GodMode", godMode);
-	if (result != NO_ERR)
-		godMode = 0;
-
-	unsigned char revealTacMap;
-	result = gameSystemFile->readIdUChar("RevealTacMap", revealTacMap);
-	if (result != NO_ERR)
-		revealTacMap = 0;
-		
-	result = gameSystemFile->readIdUChar("FootPrints", footPrints);
-	if (result != NO_ERR)
-		footPrints = 1;
-
-	result = gameSystemFile->readIdLong("BonusTonnageDivisor",tonnageDivisor);
-	gosASSERT(result == NO_ERR);
-	
-	result = gameSystemFile->readIdLong("BonusPointsPerTon",resourcesPerTonDivided);
-	gosASSERT(result == NO_ERR);
-	
-#ifndef FINAL
- 	result = gameSystemFile->readIdFloat("CheatHitDamage",CheatHitDamage);
-	if (result != NO_ERR)
-		CheatHitDamage = 5.0f;
-#endif
-	
-	//---------------------------------------
-	// Read in difficulty here if it exits.
-	InitDifficultySettings(gameSystemFile);
-
-	result = Mover::loadGameSystem(gameSystemFile, maxVisualRange);
-	gosASSERT(result == NO_ERR);
-
-	//result = loadMultiplayerGameSystem(gameSystemFile);
-	//gosASSERT(result == NO_ERR);
-
-	result = BattleMech::loadGameSystem(gameSystemFile);
-	gosASSERT(result == NO_ERR);
-
-	//--------------------------------------------------------------------
-	result = GroundVehicle::loadGameSystem(gameSystemFile);
-	gosASSERT(result == NO_ERR);
-
-#ifdef USE_ELEMENTALS
-	result = loadElementalGameSystem(gameSystemFile);
-	gosASSERT(result == NO_ERR);
-#endif
-
-	result = gameSystemFile->seekBlock("Mine");
-	gosASSERT(result == NO_ERR);
-
-	result = gameSystemFile->readIdFloat("BaseDamage", MineDamage);
-	gosASSERT(result == NO_ERR);
-		
-	result = gameSystemFile->readIdFloat("SplashDamage", MineSplashDamage);
-	gosASSERT(result == NO_ERR);
-		
-	result = gameSystemFile->readIdFloat("SplashRange", MineSplashRange);
-	gosASSERT(result == NO_ERR);
-		
-	result = gameSystemFile->readIdLong("Explosion", MineExplosion);
-	gosASSERT(result == NO_ERR);
-
-	result = gameSystemFile->readIdLong("MineLayThrottle", MineLayThrottle);
-	if (result != NO_ERR)
-		MineLayThrottle = 50;
-
-	result = gameSystemFile->readIdLong("MineSweepThrottle", MineSweepThrottle);
-	if (result != NO_ERR)
-		MineSweepThrottle = 50;
-
-	result = gameSystemFile->readIdFloat("MineWaitTime", MineWaitTime);
-	gosASSERT(result == NO_ERR);
-
-	result = gameSystemFile->readIdFloat("StrikeWaitTime", StrikeWaitTime);
-	gosASSERT(result == NO_ERR);
-
-	result = gameSystemFile->readIdFloat("StrikeTimeToImpact", StrikeTimeToImpact);
-	gosASSERT(result == NO_ERR);
-
-	result = gameSystemFile->seekBlock("Smoke");
-	gosASSERT(result == NO_ERR);
-	
-	result = gameSystemFile->readIdLong("MaxSmokeSpheres",totalSmokeSpheres);
-	gosASSERT(result == NO_ERR);
-
-	result = gameSystemFile->readIdLong("TotalSmokeShapeSize",totalSmokeShapeSize);
-	gosASSERT(result == NO_ERR);
-
-	result = gameSystemFile->seekBlock("Fire");
-	gosASSERT(result == NO_ERR);
-	
-	result = gameSystemFile->readIdLong("MaxFiresBurning", maxFiresBurning);
-	gosASSERT(result == NO_ERR);
-	
-	result = gameSystemFile->readIdFloat("MaxFireBurnTime", maxFireBurnTime);
-	gosASSERT(result == NO_ERR);
+	const long forestMoveCost = loadGameSystem();
 
 	memset(missionFileName,0,80);
 	strncpy(missionFileName,missionName,79);
@@ -2553,7 +2505,7 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, glm
 	missionFile = new FitIniFile;
 	gosASSERT(missionFile != NULL);
 	
-	result = missionFile->open(missionFileName);
+	long result = missionFile->open(missionFileName);
 	if (result != NO_ERR)
 		STOP(("Unable to open Mission File %s",missionFileName));
 
@@ -2604,27 +2556,8 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, glm
 	MCTimeMiscToTeamLoad=x-x1;
 #endif
 
-	//-----------------------------------
-	// Find the SKY Number and save it.
-	// If no number, i.e. an old mission file,
-	// simply make it 1 until its written out
-	// in the magical editor (tm)
-	result = missionFile->seekBlock("TheSky");
-	if (result != NO_ERR)
-		theSkyNumber = DEFAULT_SKY;
-	else
-	{
-		result = missionFile->readIdLong("SkyNumber",theSkyNumber);
-		if (result != NO_ERR)
-			theSkyNumber = DEFAULT_SKY;
-			
-		if ((theSkyNumber < 1) || (theSkyNumber > 21))
-			theSkyNumber = DEFAULT_SKY;
-	}
+	readSky(*missionFile);
 
-	// valley fog (render only): the mission's [ValleyFog], else the stock table
-	valleyfog::readMission(missionFile, missionName ? missionName : "");
-		
 	//-----------------------------------------
 	// Begin Setting up Teams and Commanders...
 	loadProgress = 10.0f;
@@ -3593,10 +3526,6 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, glm
 	heldTime = 0.0f;
 	actionHeld = false;
 
-	gameSystemFile->close();
-	delete gameSystemFile;
-	gameSystemFile = NULL;
-
 	//----------------------------
 	// Create and load the Weather
 	weather = new Weather;
@@ -3764,6 +3693,7 @@ void Mission::destroy (bool initLogistics)
 {
 	groundbake::release();
 	valleyfog::release();
+	terrainBaked = false;
 	// MissileModels: the rockets' shapes and textures go with the mission's
 	missile_models::releaseAll();
 

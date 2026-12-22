@@ -140,6 +140,12 @@ Go to your `mc2exe` folder and execute `./mc2`, your game should hopefully run! 
   checks in `scripts/check.sh` and smoke runs also install `cppcheck`,
   `glslang-tools`, `xvfb` and `mesa-utils`, and build with Ninja:
   `cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo`.
+- **WSL with the checkout on a Windows disk** (`/mnt/c/...`): do not point
+  CMake at it, since WSL reads files there about 50 times slower than on its own
+  disk and the build mostly waits. Either clone inside WSL (`~/mc2`), or
+  use `scripts/configure_build.sh --name mc2` and then
+  `scripts/build.sh --build-dir ~/mc2-build/mc2/gl`, which build a copy on
+  WSL's disk and keep it up to date (needs `rsync`).
 - **Ubuntu 24.04**: the CI runners (`.github/workflows/`).
 - **Ubuntu 22.04 (GCC 11)**: still builds (the release build for x64 runs
   there). SDL3 is built from source. Where a distribution has SDL3_mixer or

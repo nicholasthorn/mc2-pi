@@ -11,18 +11,14 @@
 #include <cstdint>
 #include <string_view>
 
-class FitIniFile;
-
 namespace valleyfog {
 
-// The mission's settings: a [ValleyFog] block in its FIT (f Thickness, in
-// world units above the fog floor; f Coverage, 0..1), else the built-in
-// table (stock mc2_03). None is no valley fog.
-void readMission(FitIniFile* missionFile, std::string_view missionName);
-
-// The fog floor, from the terrain: at the first gameplay frame, once the map
-// is loaded. Cheap (milliseconds); nothing when the mission has none.
-void bake();
+// The mission's settings and the fog floor, at the first gameplay frame after
+// its map is loaded, for a new mission and a restored one. The settings are a
+// [ValleyFog] block in its FIT (f Thickness, in world units above the fog
+// floor; f Coverage, 0..1), else the built-in table (stock mc2_03). None is no
+// valley fog. Cheap (milliseconds).
+void bake(std::string_view missionName);
 
 // Once a frame before drawing: the option, the camera, the drift of the
 // coverage noise.

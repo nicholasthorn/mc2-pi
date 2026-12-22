@@ -27,7 +27,7 @@
 #                         [--game-dir DIR] [--base REF] [--missions "..."] [--frames N]
 #
 # The build runs half as many jobs as there are processors and holds back
-# while the machine is loaded (see "Build and unit tests" below); set
+# while the machine is loaded (scripts/build.sh); set
 # CMAKE_BUILD_PARALLEL_LEVEL to choose the number.
 #
 # Exit status: 0 if every check passed, 1 otherwise, 2 for bad arguments.
@@ -82,6 +82,16 @@ if ! git rev-parse --git-dir >/dev/null 2>&1; then
     fi
 fi
 
+# Where the build reads the source, and so where the checks below run: this
+# checkout, or for one on a Windows disk the build tree's copy of it, which this
+# brings up to date (scripts/native_source.sh). Git runs here, in the checkout.
+WORK="$SRC_DIR"
+for d in "${BUILD_DIRS[@]}"; do
+    w=$(bash scripts/native_source.sh "$SRC_DIR" --build-dir "$d") || exit 2
+    [ "$d" = "${BUILD_DIRS[0]}" ] && WORK="$w"
+done
+in_work() { ( cd "$WORK" && "$@" ); }
+
 failed=0
 ok()   { echo "ok    $*"; }
 warn() { echo "warn  $*"; }
@@ -106,24 +116,9 @@ CHANGED=$( { $GIT diff --name-only --diff-filter=d "$REF" --; $GIT ls-files --ot
 echo "check ($LEVEL): $(echo "$CHANGED" | grep -c .) changed file(s) against $($GIT rev-parse --short "$REF")"
 
 #---------------------------------------------------------------------------
-# Build and unit tests
-#
-# How wide to build. A session is one of several on the machine, and with no
-# limit ninja runs as many jobs as there are processors plus two, and so does
-# each of the network libraries' own builds (ExternalProject) during a first
-# build: one check held 76 compilers and 5 GB of WSL's 8 that way. So:
-#   - CMAKE_BUILD_PARALLEL_LEVEL, half the processors unless the caller set it:
-#     "cmake --build" reads it, the nested builds included.
-#   - -l, ninja's and make's load limit: no new job starts while the machine's
-#     load is above one and a half times its processor count, whoever is
-#     causing it. Not lower: at the processor count itself, three sessions
-#     building four jobs each left a fourth with one job at a time.
-NPROC=$(nproc 2>/dev/null || echo 4)
-if [ -z "${CMAKE_BUILD_PARALLEL_LEVEL:-}" ]; then
-    export CMAKE_BUILD_PARALLEL_LEVEL=$(( NPROC > 3 ? NPROC / 2 : 1 ))
-fi
+# Build and unit tests (scripts/build.sh: how many jobs, and why)
 for d in "${BUILD_DIRS[@]}"; do
-    if cmake --build "$d" -- -l "$(( NPROC * 3 / 2 ))" > "$d/check-build.log" 2>&1; then
+    if MC2_SOURCE_READY=1 bash scripts/build.sh --build-dir "$d" > "$d/check-build.log" 2>&1; then
         ok "build $d"
     else
         fail "build $d (log: $d/check-build.log)"
@@ -142,7 +137,7 @@ done
 if echo "$CHANGED" | grep -q '^shaders/'; then
     if ! command -v glslangValidator >/dev/null; then
         warn "shaders changed but glslangValidator is not installed: not validated"
-    elif python3 scripts/validate_shaders.py > "${BUILD_DIRS[0]}/check-shaders.log" 2>&1; then
+    elif in_work python3 scripts/validate_shaders.py > "${BUILD_DIRS[0]}/check-shaders.log" 2>&1; then
         ok "shaders"
     else
         fail "shaders (log: ${BUILD_DIRS[0]}/check-shaders.log)"
@@ -152,7 +147,7 @@ fi
 #---------------------------------------------------------------------------
 # The scripts' own tests (scripts/tests, made-up files only)
 if echo "$CHANGED" | grep -q '^scripts/.*\.py$'; then
-    if python3 -m unittest discover -s scripts/tests > "${BUILD_DIRS[0]}/check-scripts.log" 2>&1; then
+    if in_work python3 -m unittest discover -s scripts/tests > "${BUILD_DIRS[0]}/check-scripts.log" 2>&1; then
         ok "script tests"
     else
         fail "script tests (log: ${BUILD_DIRS[0]}/check-scripts.log)"
@@ -164,7 +159,7 @@ fi
 # glm matrices through the mc2::math helpers, never by raw [c][r] indexing it
 # could get backwards
 if echo "$CHANGED" | grep -qE '\.(cpp|cc|cxx|h|hpp|hxx|inl|inc)$|^scripts/check_glm_convention\.py$'; then
-    if python3 scripts/check_glm_convention.py > "${BUILD_DIRS[0]}/check-glm.log" 2>&1; then
+    if in_work python3 scripts/check_glm_convention.py > "${BUILD_DIRS[0]}/check-glm.log" 2>&1; then
         ok "glm convention"
     else
         fail "glm convention (log: ${BUILD_DIRS[0]}/check-glm.log)"
@@ -177,9 +172,11 @@ fi
 if echo "$CHANGED" | grep -qE '\.(cpp|cc|cxx|h|hpp|hxx|inl|inc)$|^tools/cxx17_ratchet/'; then
     log="${BUILD_DIRS[0]}/check-ratchet.log"
     if echo "$CHANGED" | grep -q '^tools/cxx17_ratchet/.*\.py$' &&
-       ! python3 tools/cxx17_ratchet/cxx17_ratchet.py --selftest > "$log" 2>&1; then
+       ! in_work python3 tools/cxx17_ratchet/cxx17_ratchet.py --selftest > "$log" 2>&1; then
         fail "cxx17_ratchet self-test (log: $log)"
-    elif python3 tools/cxx17_ratchet/cxx17_ratchet.py --check --worktree > "$log" 2>&1; then
+    # a copy has no git to say which lines are new: a failure is reported from here
+    elif in_work python3 tools/cxx17_ratchet/cxx17_ratchet.py --check --worktree > "$log" 2>&1 ||
+         python3 tools/cxx17_ratchet/cxx17_ratchet.py --check --worktree > "$log" 2>&1; then
         ok "$(grep -m1 '^cxx17_ratchet' "$log")"
     else
         fail "cxx17_ratchet (log: $log)"
@@ -199,7 +196,7 @@ HDR=$(echo "$CHANGED" | grep -E '\.(h|hpp)$' | grep -vE '^(tests|thirdparty|3rdp
 INCLUDERS=""
 if [ -n "$HDR" ] && command -v cppcheck >/dev/null; then
     incl_err=$(mktemp)
-    incl=$(python3 scripts/cppcheck_gate.py --build-dir "${BUILD_DIRS[0]}" --includers-of $HDR --skip $CPP 2>"$incl_err")
+    incl=$(in_work python3 scripts/cppcheck_gate.py --build-dir "${BUILD_DIRS[0]}" --includers-of $HDR --skip $CPP 2>"$incl_err")
     if [ $? -ne 0 ] || ! echo "$incl" | head -n 1 | grep -q '^# '; then
         warn "cppcheck: could not find what includes the changed headers: headers not checked (CI will)"
         cat "$incl_err" <(echo "$incl") | tail -n 5 | sed 's/^/      /'
@@ -219,7 +216,7 @@ if [ -n "$HDR" ] && command -v cppcheck >/dev/null; then
 fi
 if [ -n "$CPP" ] && command -v cppcheck >/dev/null; then
     after=$(mktemp)
-    python3 scripts/cppcheck_gate.py --build-dir "${BUILD_DIRS[0]}" --files $CPP > "$after" 2>&1
+    in_work python3 scripts/cppcheck_gate.py --build-dir "${BUILD_DIRS[0]}" --files $CPP > "$after" 2>&1
     gate=$?
     local_ver=$(cppcheck --version | awk '{print $2}')
     base_ver=$(sed -n 's/.*with Cppcheck \([0-9.]*\).*/\1/p' scripts/cppcheck-baseline.txt)
@@ -242,16 +239,16 @@ if [ -n "$CPP" ] && command -v cppcheck >/dev/null; then
         SRC=$(echo "$CHANGED" | grep -E '\.(cpp|h|hpp)$')
         restore() {
             for f in $SRC; do
-                if [ -e "$swap/$f" ]; then cp -p "$swap/$f" "$f"; fi
+                if [ -e "$swap/$f" ]; then cp -p "$swap/$f" "$WORK/$f"; fi
             done
             rm -rf "$swap"
         }
         trap restore EXIT INT TERM
         BEFORE_CPP=""
         for f in $SRC; do
-            mkdir -p "$swap/$(dirname "$f")" && cp -p "$f" "$swap/$f"
+            mkdir -p "$swap/$(dirname "$f")" && cp -p "$WORK/$f" "$swap/$f"
             if $GIT cat-file -e "$REF:$f" 2>/dev/null; then
-                $GIT show "$REF:$f" > "$f"
+                $GIT show "$REF:$f" > "$WORK/$f"
                 case "$f" in *.cpp) echo "$CPP" | grep -qx "$f" && BEFORE_CPP="$BEFORE_CPP $f" ;; esac
             fi
         done
@@ -259,7 +256,7 @@ if [ -n "$CPP" ] && command -v cppcheck >/dev/null; then
         BEFORE_CPP=$(echo $BEFORE_CPP $INCLUDERS)
         before=$(mktemp)
         if [ -n "$BEFORE_CPP" ]; then
-            python3 scripts/cppcheck_gate.py --build-dir "${BUILD_DIRS[0]}" --files $BEFORE_CPP > "$before" 2>&1
+            in_work python3 scripts/cppcheck_gate.py --build-dir "${BUILD_DIRS[0]}" --files $BEFORE_CPP > "$before" 2>&1
         fi
         restore
         trap - EXIT INT TERM

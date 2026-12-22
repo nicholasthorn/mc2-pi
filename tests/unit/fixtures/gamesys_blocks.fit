@@ -1,0 +1,20 @@
+FITini
+
+[Fire]
+l MaxFiresBurning = 3
+f MaxFireBurnTime = 20.0
+
+[Smoke]
+l MaxSmokeSpheres = 12
+
+[Mine]
+f BaseDamage = 1.5
+l MineLayThrottle = 30
+f StrikeTimeToImpact = 4.0
+
+[General]
+f[4] WeaponRange = 60.0, 120.0, 180.0, 0.0
+l[3] VisualRangeTable = 7, 8, 9
+l ForestMoveCost = 40
+
+FITend
