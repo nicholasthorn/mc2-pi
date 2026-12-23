@@ -47,6 +47,8 @@ on:
       - "text_tool/**"
       - "cmake/**"
       - "**/CMakeLists.txt"
+      - "scripts/restore_compare.py"
+      - "scripts/restore_differences.txt"
       - "scripts/smoke.sh"
       - "scripts/net_smoke.sh"
       - "scripts/net_content_smoke.sh"
@@ -144,7 +146,8 @@ jobs:
           [ "$GITHUB_EVENT_NAME" = pull_request ] || skip false "not a pull request"
           # what only this workflow tests: itself, its scripts, the game data
           OWN='^(\.github/workflows/smoke\.yml|data_tools/|text_tool/'
-          OWN+='|scripts/(smoke|net_smoke|net_content_smoke|build_gamedata|ci_last_green|ci_smoke_report)\.sh)'
+          OWN+='|scripts/(smoke|net_smoke|net_content_smoke|build_gamedata|ci_last_green|ci_smoke_report)\.sh'
+          OWN+='|scripts/restore_(compare\.py|differences\.txt))'
           changed=$(git diff --name-only --no-renames "$BASE...$AFTER")
           if [ "$MULTIPLAYER" != true ] && ! grep -qE "$OWN" <<<"$changed"; then
             skip true "runs after the merge"
@@ -308,6 +311,16 @@ jobs:
         run: >
           scripts/smoke.sh --game-dir gamedata --missions "mc2_01" --frames 300
           --ui "" --restore --timeout 1200 --log-dir smoke-logs/restore
+      - name: Smoke, play on after a load
+        # A loaded battle must play on as it would have without the load: two
+        # missions with units in contact, 100 ticks, every gameplay field the
+        # state log has. A load works on states, not on a renderer or platform:
+        # one entry is enough.
+        # The name starts with "Smoke" for scripts/ci_smoke_report.sh.
+        if: matrix.gles == 'OFF' && !matrix.sanitize
+        run: >
+          scripts/smoke.sh --game-dir gamedata --missions "mc2_10 mc2_16"
+          --ui "" --play-on 100 --timeout 600 --log-dir smoke-logs/play-on
       - name: Smoke, VR render paths
         # The headset's way of drawing meshes (MC2_VR_PATHS), which no other
         # run takes: smoke.sh replays each tick and fails on a shape a frame

@@ -99,10 +99,10 @@ private:
 	std::string text;
 };
 
-// An object's flags but for the mark of what is under the cursor.
-uint32_t ownFlags(uint32_t flags)
+// An object's flags but for the mark of what is under the cursor, and `apart`.
+uint32_t ownFlags(uint32_t flags, uint32_t apart = 0)
 {
-	return flags & ~static_cast<uint32_t>(OBJECT_FLAG_TARGETED);
+	return flags & ~(static_cast<uint32_t>(OBJECT_FLAG_TARGETED) | apart);
 }
 
 // `chance`: where the tick left the random numbers. Once two runs have drawn
@@ -270,7 +270,8 @@ void buildingState(std::string_view point)
 	for (long i = 0; i < ObjectManager->getNumTurrets(); ++i)
 		if (Turret* turret = ObjectManager->getTurret(i))
 			Line(point, mc2::fmt::format("turret.{}", turret->getHandle()))("damage", turret->getDamage())("status", turret->getStatus())
-				("flags", ownFlags(turret->flags))("team", turret->getTeamId())("rot", turret->turretRotation)
+				("flags", ownFlags(turret->flags, OBJECT_FLAG_FACING_TARGET))("facing", turret->getFlag(OBJECT_FLAG_FACING_TARGET))
+				("team", turret->getTeamId())("rot", turret->turretRotation)
 				("target", turret->targetWID)("idleWait", turret->idleWait)("node", turret->currentWeaponNode)
 				("parent", turret->parent)
 				.list("ready", MAX_TURRET_WEAPONS, [turret](long w) { return turret->readyTime[w]; });
