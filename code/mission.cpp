@@ -3353,8 +3353,7 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, glm
 	result = eye->init(missionFile);
 	gosASSERT(result == NO_ERR);
 
-	eye->inMovieMode = false;
-	Camera::setCinematic(false);
+	Camera::resetMovieMode();
 
 	loadProgress = 99.0;
 
@@ -3534,8 +3533,7 @@ void Mission::destroy (bool initLogistics)
 
 	//a mission left in a cut gives the player's camera limits back, for
 	//whatever loads next (Mission::load as well as Mission::init)
-	Camera::inMovieMode = false;
-	Camera::setCinematic(false);
+	Camera::resetMovieMode();
 	gos_SetVRCutView(false);
 	gos_VRMissionOver();
 	actionHeld = false;

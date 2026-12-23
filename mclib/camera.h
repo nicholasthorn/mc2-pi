@@ -990,6 +990,15 @@ class Camera
 			return inMovieMode && !startEnding && !inFadeMode && (fadeAlpha >= 0xff);
 		}
 
+		//a mission starts or is left: no cut runs, and an Escape that ended the
+		//last mission's does not end the next one's (remaster 59ae82098)
+		static void resetMovieMode (void)
+		{
+			inMovieMode = false;
+			forceMovieEnd = false;
+			setCinematic(false);
+		}
+
 		void forceMovieToEnd (void)	//ABL Script must handle this going true!!!!
 		{
 			forceMovieEnd = true;
