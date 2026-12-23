@@ -1,8 +1,17 @@
 # Importing MechCommander 1 campaigns
 
-Written 2026-12-23 as a feasibility study. Status: **formats checked
-against the game's data; the first mission converted, with its own map, and
-run headless** (see "Checked against the data" and "Prototype").
+Written 2026-12-23 as a feasibility study. Status: **route decided; the
+first mission converted with its own map, won headless on stock data, then
+rebuilt for Omnitech and put on the Quest to try. The other 41 are not
+converted yet.**
+
+Decided by the user, 2026-12-23:
+
+- **Each mission plays on its own MC1 map**, converted to MC2 terrain
+  (route B below). Rebuilding on stock maps (route A) is dropped.
+- **The target is the Omnitech mod**, not stock MC2: it has nearly every
+  MC1 chassis and vehicle, and maps of both MC1 sizes. Neither Omnitech
+  nor converted MC1 content can go in a release, so nothing is lost.
 
 The formats were first read from the source of
 [MechCommanderRedux](https://github.com/RevenantBob/MechCommanderRedux)
@@ -16,7 +25,8 @@ from it.
 ## Problem
 
 MechCommander (1998) and its Gold expansion (1999) have a campaign of 30
-missions plus 12 in the expansion (`mechcmdr1.fit`, `xmechcmdr1.fit`). MC2's engine descends from MC1's, so
+missions plus 12 in the expansion (`mechcmdr1.fit`, `xmechcmdr1.fit`).
+MC2's engine descends from MC1's, so
 much of the data has the same shape. Can those missions be played in this
 port, and how much of each survives?
 
@@ -61,10 +71,10 @@ the MC2 version), **none** (no equivalent).
 | Archives `*.fst` | count, then 262-byte entries (offset, stored size, real size, name); no version word, no hash | version word, count, 266-byte entries with a hash (`mclib/ffile.h`) | **direct**, with a small Python reader; the game never opens an MC1 FST |
 | Packet files `.pak` | `0xFEEDFACE`, seek table, type in the top 3 bits; raw and LZ packets | the same container (`mclib/packet.cpp`), plus zlib | **direct**; `scripts/pakfile.py` needs LZ decompression added (same LZW codec as `mclib/lzdecomp.cpp`) |
 | FIT text | same syntax | same | **direct** |
-| Mission `.fit`: `[PartN]`, `[WarriorN]`, groups | `ObjectNumber`, `ControlType`, `ObjectProfile`, `Pilot`, `PositionX/Y`, `Rotation`, `TeamId`, `CommanderId` | the same core keys, plus `CSVFile`, `VariantNumber`, colours, `squadNum` | **lossy**: positions and sides carry over; each unit and pilot is mapped to one MC2 has |
-| Mechs, vehicles, weapons | `profiles\*.fit`, component ids into `compbas.csv` | `.csv` per chassis with variants | **lossy**: a mapping table by name and tonnage. MC2 stock lacks several MC1 chassis and has no Elementals; the Omnitech table covers more. Unmapped units are reported, not swapped silently |
+| Mission `.fit`: `[PartN]`, `[WarriorN]`, groups | `ObjectNumber`, `ControlType`, `ObjectProfile`, `Pilot`, `PositionX/Y`, `Rotation`, `TeamId`, `CommanderId`; `[Commander<c>Group:<g>]` lists each group's parts, and a script knows a unit as 512 + c * 384 + g * 12 + its place | the same core keys, plus `CSVFile`, `VariantNumber`, colours, `squadNum` | **lossy**: positions and sides carry over; each unit and pilot is mapped to one MC2 has |
+| Mechs, vehicles, weapons | `profiles\*.fit`, component ids into `compbas.csv` | `.csv` per chassis with variants | **lossy**: a table by name. Stock MC2 lacks many MC1 chassis and has no Elementals; Omnitech has all but five kinds (see "Survey"). Weapon variants are not carried: each unit is its chassis' first variant |
 | Pilots | `warriors\*.fit` skills and traits | `warriors\*.fit` | **lossy**: skills map; MC1's pilots are not in MC2's string table, so they get stock pilots or new entries |
-| Objectives | `[ObjectiveN]` holds only name, type, timer, points, radius; the logic is in the mission's ABL script | `[Team0ObjectiveN]` with typed conditions and actions (`code/objective.cpp`) | **re-author**, helped: the editor-generated script has one recognisable block per objective, so most can be classified (destroy, capture, reach, protect, timed) into `build_mission.py` kinds |
+| Objectives | `[ObjectiveN]` holds only name, type, timer, points, radius; the logic is in the mission's ABL script | `[Team0ObjectiveN]` with typed conditions and actions (`code/objective.cpp`) | **lossy**: the editor-generated script has one block per objective, built from a small set of conditions that map to `build_mission.py` kinds; 74 of the campaign's 112 objectives read in full (see "Survey"). Hand-written conditions are reported, not guessed |
 | Mission script `.abl` | same language, plain modules | same language plus `fsm` | **lossy**: of 195 MC1 built-ins, 144 exist in MC2 by name (parameters not yet compared), 51 do not |
 | Unit brains (`warriors\*.abl`) | modules driven by mode, action and phase calls | MC2 brains (`corebrain`, FSMs) | **re-author**: most of the 51 missing built-ins are brain calls. Use `build_mission.py`'s brains (guard, wave, convoy) |
 | Elevation | `terrain\<map>.elv`: per vertex, one byte, times `MetersPerElevLevel` (22 in the editor's template) | per vertex float in the mission `.pak` packet 0 | **direct** in principle: MC1's coarse steps give terraced ground, to be smoothed |
@@ -72,7 +82,7 @@ the MC2 version), **none** (no equivalent).
 | Roads, bridges, walls, forests | overlay ids, and `.bdg` records (bridge, forest, wall kinds) | overlays in vertex data, bridge and wall objects, tree objects | **lossy**: a table per id |
 | Buildings, trees, turrets, gates | `terrain\<map>.obj`: 11-byte records (type, pixel offsets, vertex, block, damage), no rotation | 40-byte records (type, x, y, rotation, damage, team, parent) | **lossy**: positions convert (pixel offsets to world units by a known formula); each MC1 type is mapped to an MC2 building of the same role. Appearance differs |
 | Passability, line of sight | `.dat` per-tile cell bits; `.gmm` path graph | per-cell `MapCell` and the global map, in the mission `.pak` from packet 4 on | **rebuild**: derived data. The hex map spike's engine mode does it (`MC2_REBUILD_MOVE`, in `code/mission.cpp` on `spike/hex-movedata`, marked not for merging), from slope, overlays and object footprints as the 2001 editor did. It is not on `pi-port` |
-| Map size | blocks of 20 vertices, any count | side of 60, 80, 100 or 120 vertices expected (`mclib/terrain.cpp`) | **check with data**: the spike writes into a template `.pak` (stock 120 vertices, Omnitech 180), so an MC1 map takes the template that holds it and is padded to it |
+| Map size | blocks of 20 vertices, any count | side of 60, 80, 100 or 120 vertices expected (`mclib/terrain.cpp`) | **direct**: 26 campaign missions are on 120-vertex maps and 16 on 180-vertex ones; Omnitech has maps of both sizes to write into (`a_0_5`, `mw2_8_1`) |
 | Campaign order | linear list of scenarios in a campaign `.fit`, operations, movies | groups with `MissionCount`, `NumberToComplete` | **direct**: a linear campaign is the simple case of `build_campaign.py` |
 | Purchasing, salvage | master file plus one purchase file per mission | purchase file per group | **lossy**: lists convert through the unit mapping |
 | Briefing text | a text file per mission | `Blurb2` and objective text | **direct** (local only: it is their text) |
@@ -83,6 +93,8 @@ the MC2 version), **none** (no equivalent).
 | MC1 rules | sensors, jump jets, artillery, mines as MC1 has them | MC2's rules | **none**: converted missions play by MC2's rules, and balance shifts |
 
 ## Routes
+
+Route B was chosen (see the top). A and C are kept for the record.
 
 ### A. Rebuild each mission on a stock MC2 map
 
@@ -132,7 +144,7 @@ For MC1 the front end changes and the back end stays:
   The ground will look like the generated Strikers maps, not like
   hand-painted stock maps.
 
-### C. B on the first mission, A as the fallback (recommended)
+### C. B on the first mission, A as the fallback (the first recommendation)
 
 Revised 2026-12-23 once the hex map spike was pointed out: with terrain
 and movement data already solved there, B is the main route and A is what
@@ -146,8 +158,11 @@ a mission falls back to when its map will not convert well.
 
 ## Effort
 
-Rough, in working days of agent sessions with the user reviewing. To be
-revised once the data has been read.
+Rough, in working days of agent sessions with the user reviewing, as
+estimated before any data was read. Spent so far: about one session for
+the readers, the extract, the survey and the first mission twice. The
+pieces that remain large are unit behaviour, walls and gates, the 26
+unread objective conditions, and briefing and voice.
 
 | Piece | Days |
 |---|---|
@@ -219,6 +234,42 @@ With `scripts/mc1_extract.py` on the installed game:
 - **Forest** is ground art with no objects under it (the first map has
   1028 single trees and 856 forest tiles); a converter plants it.
 
+## Survey of the whole campaign (2026-12-23)
+
+All 42 missions extracted and counted, against the Omnitech converter's
+tables (`survey.py` on the spike branch).
+
+- **Units.** 1672 placed units of 111 kinds. Omnitech's missions place 179
+  unit kinds, and all but these have one of the same name: Stiletto
+  (FRF, as a Jenner), Pilum (as a heavy LRM carrier), Swiftwind (as a
+  Hummer), Salvage Rig and Refit Truck (as repair trucks): 45 units on
+  stand-ins. The 24 train engines and cars have none and are left out.
+  Clan designs go by Omnitech's file names; names checked on Sarna
+  (Masakari is the Warhawk; MC1's BSW is the Bushwacker, BZK the
+  Hollander, FRF the Stiletto).
+- **Objects.** 14884 placed objects other than trees, of 207 kinds. 8466
+  have an Omnitech building, turret or rock of the same role. 111 are left
+  out on purpose (92 gates, markers). 6307 have no entry: mostly props
+  with no part in play (1132 debris, 1068 barrels, 649 roadblocks, about
+  1500 craters and vents, flags, billboards), but also **684 minefields**,
+  136 blast deflectors, and about 950 objects of 32 types the editor's
+  table does not name.
+- **Not objects at all in MC1:** walls (5431 tiles of six kinds), bridges
+  (379 tiles) and railroad (547) are ground overlays. Omnitech has wall,
+  gate and bridge objects; the converter does not place them yet.
+- **Objectives.** 112 in all. Their scripts use 43 forms of condition.
+  The reader turns these into `build_mission.py` kinds: destroy a named
+  building (56 conditions), capture one (24), destroy or drive off a group
+  (35), reach an area (15), destroy every enemy (5), capture units (3).
+  74 objectives read in full, in 20 missions every one; 7 missions have
+  none read and would get a stand-in ("destroy all enemy forces"). The 26
+  unread conditions are hand-written flags (an escorted unit arriving, a
+  count of captured buildings, a timer the mission script runs itself).
+- **Groups.** No mission has more than 16 enemy groups, the engine's
+  limit, so MC1's own groups carry over one for one.
+- **Allied units** (escorts, prisoners' transports) have no side in
+  `build_mission.py`: they are given to the player for now.
+
 ## Prototype: the first mission (2026-12-23)
 
 `mis0101`, on its own map, as mission `m1_01` in a stock MC2 game folder.
@@ -278,6 +329,26 @@ stock building type with no art in the stock data (not every type in
 `object2.pak` can be placed), and the template map's own tarmac and baked
 shadows showing through until its per-vertex texture fields were reset.
 
+## Second pass: the first mission for Omnitech (2026-12-23)
+
+`mc1_omni.py` and `mc1_obuild.sh` on the spike branch. `mis0101` as
+`m1_0101`, in a one-mission campaign `mc1gold` ("MechCommander").
+
+- Built into an Omnitech game folder with `build_mission.py`:
+  `validate_campaign` reports 0 errors. The spike engine loaded it and
+  rebuilt its movement data. **Not smoke-run and not played**: the user
+  asked for it on the Quest first.
+- On the Quest in the stock app's Omnitech mod folder (mission, textures,
+  campaign file; no engine or APK change).
+- New against the first pass: the real chassis (Firestarter, Commandos,
+  Ullers), 5 turrets, MC1's own nine groups, all three objectives read by
+  the general reader.
+- `build_campaign.py` reports the default operation screen
+  (`MCL_CM_op1_1`) missing from Omnitech's loose art. An earlier campaign
+  on the headset uses the same one and plays, so it was left.
+- Still missing: everything under "What did not" above except chassis and
+  turrets.
+
 ## Open questions
 
 - How the hex map spike lands: merged as tools plus a mergeable move-data
@@ -287,28 +358,34 @@ shadows showing through until its per-vertex texture fields were reset.
 - Cliffs. MC1 closes cliff tiles by their type; MC2's move data closes
   ground by slope, and MC1's 22 units a level is far too gentle for that.
   The converter must steepen cliff tiles or mark them some other way.
-- Chassis MC2 lacks (Commando, Firestarter and others): stock stand-ins,
-  or Omnitech's unit table as the target (it may not ship in a release;
-  converted MC1 content may not either, so this may not matter).
-- The 180-vertex maps need the Omnitech template or a stock map of that
-  size made some other way.
-- Whether the 144 shared ABL built-ins take the same parameters; the
-  briefing file's markup; sound sample rates. None blocks the route.
+- Minefields: 684 in the campaign. Whether Omnitech's mine objects can
+  stand in has not been looked at.
+- Allied units: given to the player, or a third side added to
+  `build_mission.py`.
+- Turrets are linked to the nearest MC1 turret control within 2500 units;
+  MC1's own links have not been read.
+- Whether MC1's rotation means the same angle in MC2 (units face as MC1's
+  number says, unchecked by eye).
+- The briefing file's markup; sound sample rates. Neither blocks the
+  route.
 
 ## Order of work
 
 Done: the extractor (`scripts/mc1_formats.py`, `scripts/mc1_extract.py`,
-tests in `scripts/tests/test_mc1_extract.py`), and the first mission as a
-spike.
+tests in `scripts/tests/test_mc1_extract.py`), the survey, the first
+mission on stock data and again for Omnitech.
 
-1. The user decides the route (the question in the PR).
-2. For route B: unit behaviour first, since it is what makes a mission
-   MC1's. A reader for the brains' patrol paths and the script's
-   activations, onto `build_mission.py`'s wave and convoy brains.
-3. The gaps listed under "Prototype", in the order a playtest ranks them:
-   likely turrets, walls and the bridge, then ground detail, cliffs and
-   the corners.
-4. Briefing text and voice wired in through the media tools.
-5. The converter out of the spike and into `scripts/`, with tests, once
+1. The user tries `m1_0101` on the Quest; what they see ranks the rest.
+2. Smoke-run it on Omnitech, then convert and smoke the other 25 missions
+   on 120-vertex maps, then the 16 on 180-vertex maps.
+3. Unit behaviour, since it is what makes a mission MC1's. The unit
+   brains are editor-written lists of orders (`MoveTo(x, y)`, attack this
+   object, wait for that unit in an area), so patrol routes and triggers
+   can be read as the objectives were, onto `build_mission.py`'s wave and
+   convoy brains.
+4. Walls, gates and bridges from the overlay tiles; then cliffs, the
+   corners, ground detail, building facings.
+5. The unread objective conditions, mission by mission.
+6. Briefing text and voice wired in through the media tools.
+7. The converter out of the spike and into `scripts/`, with tests, once
    the hex map spike's back end has a home on `pi-port`.
-6. The 180-vertex maps.
