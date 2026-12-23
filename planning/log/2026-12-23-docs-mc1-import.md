@@ -10,4 +10,5 @@ rebuilt for Omnitech (smoke and the campaign's logistics walk pass headless on
 desktop GL) and put on the Quest with MC1's briefing text, music and operation
 film. All 42
 missions were surveyed; what converts and what does not is in the spec.
-PR #397.
+MC1's own unit brain scripts run in the engine through Omnitech's copy of
+MC1's orders library; mission 1 uses them. PR #397.

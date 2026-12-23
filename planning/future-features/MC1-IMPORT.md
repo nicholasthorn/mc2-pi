@@ -386,6 +386,47 @@ voice and the music.
   menu, new campaign, the film, straight into the mission. Sound was off there: the music and the film's
   voice are unheard until the headset run.
 
+### Unit behaviour: MC1's own brains run (2026-12-23)
+
+The plan was to read each unit's orders and approximate them with
+`build_mission.py`'s guard, wave and convoy brains. It is not needed:
+**MC1's brain scripts run in this engine as written.**
+
+- Omnitech still ships MC1's orders library (`orders.abx`, with `Attack`,
+  `MovePath`, `Patrol`, `Sentry`, `SetEngageRadius` and the rest); its own
+  player brain uses it. The engine also kept MC1's id scheme: a unit is
+  512 + commander * 384 + group * 12 + place, `CLAN_STAR0` is 165.
+- So a brain needs only what it reaches outside itself:
+  - the mission's shared variables (`eternal`: `Flag1..10`,
+    `GeneralAlarm`, `gametime`, named buildings), declared in the mission
+    script, the buildings set at its start and the clock each frame;
+  - building ids: `getTerrainObjectPartID(block, vertex)` in MC1,
+    `(row, col)` of the building's cell here, rewritten from the
+    converter's own table;
+  - unit ids: the converter writes the enemy units in MC1's order, so
+    every one keeps its MC1 id (17 of 17 in mission 1).
+- Survey of the 370 brains the campaign's 1192 enemy units use: all are
+  written by MC1's editor, one block per order, each with a condition.
+  Conditions: always (1166), a flag (673), an earlier order done (587),
+  been hit (490), the alarm (163), the player in an area (about 130), a
+  time (65), losses in a group (about 200), a building damaged or
+  captured (about 150). Orders: attack (1042), move (about 400), patrol
+  (125), sentry (141), power down or up (134), withdraw (46), attack a
+  building (about 100), escort, guard, call a strike (10).
+- Mission 1, checked headless on desktop GL (`pi-port` engine, Omnitech
+  data): all nine brains compile and run 3000 frames clean. With the
+  player started beside them, the three armoured cars of one group
+  closed and fought (all three destroyed); the car whose brain waits for
+  the player in an area drove off along its path; the fuel truck moved;
+  the five parked vehicles stayed powered down, as their brain orders.
+- Not carried: what the mission script itself does to those variables
+  (its own flag and alarm logic, reveals, strikes), and ids of anything
+  that was not converted (their id is 0, and the tool reports them).
+  Allied units are still the player's, so `ALLIED_FORCE` is empty.
+- This is MC1's script text in the game folder: local and on the user's
+  headset only, like the briefing text.
+- Tools on the spike branch: `mc1_brains.py`, `brain_survey.py`.
+
 ## Open questions
 
 - How the hex map spike lands: merged as tools plus a mergeable move-data
@@ -415,11 +456,8 @@ mission on stock data and again for Omnitech.
 1. The user tries `m1_0101` on the Quest; what they see ranks the rest.
 2. Convert and smoke the other 25 missions
    on 120-vertex maps, then the 16 on 180-vertex maps.
-3. Unit behaviour, since it is what makes a mission MC1's. The unit
-   brains are editor-written lists of orders (`MoveTo(x, y)`, attack this
-   object, wait for that unit in an area), so patrol routes and triggers
-   can be read as the objectives were, onto `build_mission.py`'s wave and
-   convoy brains.
+3. The mission script's own logic (flags it raises, reveals, the alarm),
+   so brains that wait on it wake up; read as the objectives were.
 4. Walls, gates and bridges from the overlay tiles; then cliffs, the
    corners, ground detail, building facings.
 5. The unread objective conditions, mission by mission.
