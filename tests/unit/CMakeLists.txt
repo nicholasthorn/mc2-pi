@@ -207,6 +207,8 @@ mc2_source_slice(letterbox_fade mclib/camera.cpp
     "void Camera::updateLetterboxAndFade (void)" "long Camera::update (void)")
 mc2_source_slice(radio_playback code/gamesound.cpp
     "void GameSoundSystem::update (void)" "// End of radio playback")
+mc2_source_slice(audio_sliders GameOS/gameos/gameos_sound.cpp
+    "static void setChannelFrequency(" "// Play, Loop, Stop, Pause, or Continue a particular channel")
 mc2_source_slice(path_exists mclib/move.cpp
     "void GlobalMap::clearPathExistsTable (void)" "long GlobalMap::exitDirection (long doorIndex")
 mc2_source_slice(area_team mclib/move.cpp
