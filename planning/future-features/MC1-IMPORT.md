@@ -1,20 +1,22 @@
 # Importing MechCommander 1 campaigns
 
-Written 2026-12-23 as a feasibility study. Status: **formats read from
-source, not yet checked against game data; no prototype yet.** No copy of
-MechCommander Gold was on the machine when this was written, so everything
-below marked "source" comes from reading
+Written 2026-12-23 as a feasibility study. Status: **formats checked
+against the game's data; the first mission converted, with its own map, and
+run headless** (see "Checked against the data" and "Prototype").
+
+The formats were first read from the source of
 [MechCommanderRedux](https://github.com/RevenantBob/MechCommanderRedux)
 (a C++ reconstruction of MechCommander Gold that ships no game data), set
 against this tree's readers (`mclib/`, `code/mission.cpp`,
-`code/objective.cpp`, `code/objmgr.cpp`). Redux has no licence file: it is a
-reference for the formats here, and no code is copied from it.
+`code/objective.cpp`, `code/objmgr.cpp`), then checked against a copy of
+MechCommander Gold as MechCommander Redux HD installs it. Redux has no
+licence file: it is a reference for the formats here, and no code is copied
+from it.
 
 ## Problem
 
-MechCommander (1998) and its Gold expansion (1999) have a campaign of about
-30 missions plus about 12 in the expansion (counts from memory, to be
-checked against the campaign files). MC2's engine descends from MC1's, so
+MechCommander (1998) and its Gold expansion (1999) have a campaign of 30
+missions plus 12 in the expansion (`mechcmdr1.fit`, `xmechcmdr1.fit`). MC2's engine descends from MC1's, so
 much of the data has the same shape. Can those missions be played in this
 port, and how much of each survives?
 
@@ -26,8 +28,8 @@ port, and how much of each survives?
   forces, positions, objectives, briefings, sound. The two engines share
   the map grid (128 world units per vertex, 3 by 3 movement cells per tile,
   origin at the map centre, +Y north), so MC1 positions should mean the
-  same thing in MC2 without scaling (source; check `MetersPerVertex` in the
-  retail terrain files).
+  same thing in MC2 without scaling (checked: every campaign map has
+  `MetersPerVertex` 128).
 - **The map converts by a pipeline that already exists as a spike.** MC1
   draws pre-rendered isometric tiles; MC2 draws a 3D height field under one
   large colour map, so the art itself does not come over. But the hex map
@@ -126,9 +128,9 @@ For MC1 the front end changes and the back end stays:
 - Against: the spike is not merged and its engine change is marked not for
   merging, so this route first needs that mode in a form `pi-port` accepts
   (a decision for the user). The building table is the bulk of the manual
-  work (about 200 MC1 object types to judge, from memory of the game, to be
-  counted from the data). The ground will look like the generated Strikers
-  maps, not like hand-painted stock maps.
+  work (the editor's table lists 745 object types; the first map uses 80).
+  The ground will look like the generated Strikers maps, not like
+  hand-painted stock maps.
 
 ### C. B on the first mission, A as the fallback (recommended)
 
@@ -180,30 +182,133 @@ to run MC1 scripts, so no engine change is proposed. If a mission's logic
 cannot be expressed that way, the built-in it needs is listed for a
 decision.
 
+## Checked against the data (2026-12-23)
+
+With `scripts/mc1_extract.py` on the installed game:
+
+- **Archives.** The FST layout and the LZ are as read from source: the game
+  folder's 68 archives open and all 5947 files in them unpack to their
+  stated sizes. `MISSION.FST` holds missions, scripts and briefings;
+  `TERRAIN.FST` the maps; `ART.FST` the interface art.
+- **Scale.** All 42 campaign maps: 20 vertices a block, 128 units a vertex,
+  22 units an elevation level. Levels on the first map run 1 to 13.
+- **Map size.** 27 maps are 120 vertices a side, which is a stock MC2 map
+  (`mc2_11`); 14 are 180, which is Omnitech's larger template; one
+  (`m0506`, not in the campaign list as played) is 240.
+- **The playable area is a diamond.** MC1's screen looks along the map's
+  diagonal, and `.dat` marks the four corners of the square impassable. A
+  converted map has ground there that MC1 never let a unit reach.
+- **Ground and overlay classes need no table of ours.** The mission
+  editor's `teditor\Tiles.csv`, in the game folder, names every tile and
+  overlay id: grass, dirt, rough, mountain, cliff, concrete, water, and
+  forest, road (paved, dirt), wall, bridge, runway, railroad. On the first
+  map MC1's own passability agrees with them: water, cliff and forest
+  closed, roads and dirt open.
+- **Object names likewise.** `teditor\TedIds.csv` names 745 object types
+  with a category. Many MC2 buildings descend from them under the same
+  name (Quonset, Geodesic Dome, Grain Storage, Valve Station, Transformer
+  Station, Waste Processor, Processing Plant).
+- **Object positions.** The vertex-and-pixel-offset placement, done as the
+  game does it, puts the buildings the first mission's script names by
+  block and vertex where its objectives are, and 42 of 56 roadblocks on
+  or beside a road tile (the other 14 ring a salvage stack and two camps).
+- **Objectives.** The mission script is machine-written by the editor: one
+  block per objective, naming map objects with
+  `getTerrainObjectPartId(block, vertex)` and testing `isDead`. A pattern
+  match recovers the targets.
+- **Forest** is ground art with no objects under it (the first map has
+  1028 single trees and 856 forest tiles); a converter plants it.
+
+## Prototype: the first mission (2026-12-23)
+
+`mis0101`, on its own map, as mission `m1_01` in a stock MC2 game folder.
+The converter is a spike on the local branch `spike/mc1-map`
+(`scripts/spike_mc1/`), built on `spike/hex-movedata`.
+
+What was run:
+
+- `scripts/smoke.sh` on desktop GL (x64, Mesa llvmpipe, a `pi-port` engine
+  build): `m1_01` passes at 3000 gameplay frames, no errors.
+- A 9000-frame run with `build_mission.py --autoplay`: the lance destroys
+  every objective building and the mission ends **won** at 263 seconds of
+  game time, no errors.
+- Not run: GLES, a window, the headset. Nobody has looked at it but
+  through four headless screenshots.
+
+What came over:
+
+- **The map**, 120 vertices, written into a copy of `mc2_11`'s `.pak`:
+  MC1's heights (30 units a level, terraces smoothed), its lake as MC2
+  water, a colour map painted from its ground and overlay classes, a
+  minimap.
+- **Trees**: MC1's 1028 single trees where they stand, and two planted per
+  forest tile (2753 in all).
+- **Buildings**: 82, of 36 MC1 kinds, each as the stock MC2 building of
+  the same or nearest role, where MC1 has them.
+- **Movement data**, rebuilt by the hex map spike's engine from the new
+  ground, trees and buildings.
+- **Forces**: the 17 Clan units at MC1's own positions and facings, three
+  player 'Mechs at MC1's drop zone.
+- **Objectives**: MC1's three, as the six buildings its script tests,
+  each a `destroy_building` with a marker.
+
+What did not, in this spike:
+
+- **MC1's unit behaviour.** Every enemy holds its ground (`guard`). MC1's
+  patrols, the trucks that drive off, the alarm that calls the camp out
+  and the vehicles its script wakes later are not carried over; the
+  vehicles that start asleep in MC1 are awake here.
+- **The guard of the third objective** (a unit the script tests by a
+  variable, which the pattern match did not follow).
+- **Chassis.** Flea stands in for the Commando and Wolfhound for the
+  Firestarter; the player's lance is fixed, with no purchase screen.
+- **Turrets** (5 laser turrets), **walls** (20 tiles), **the bridge**, and
+  props (56 roadblocks, barrels, billboards, 42 objects the editor's table
+  does not name).
+- **Building facings** (all face one way) and placed-destroyed objects.
+- **Cliffs** (passable here) and **the corners** outside MC1's diamond
+  (open ground here).
+- **The look**: flat colour per ground class, no ground detail yet (the
+  hex map spike's detail pass was not used).
+- **Briefing text, voice, pilot video, music**: not wired in.
+- **Balance**: untested by a person.
+
+Two problems met on the way, both in the conversion, not the engine: a
+stock building type with no art in the stock data (not every type in
+`object2.pak` can be placed), and the template map's own tarmac and baked
+shadows showing through until its per-vertex texture fields were reset.
+
 ## Open questions
 
-- **The data.** Which copy of MechCommander Gold the tools read. The
-  Resurgence package on ModDB is an engine plus community campaigns and
-  says the Gold data is supplied separately.
-- Retail values of `MetersPerVertex`, `MetersPerElevLevel`, and the map
-  sizes.
-- Which FST holds what; the briefing file's markup; sound sample rates.
-- Whether the 144 shared ABL built-ins take the same parameters.
-- MC2 mission `.pak` packet 3, not identified in this read.
 - How the hex map spike lands: merged as tools plus a mergeable move-data
   mode, or kept as a local branch the MC1 work builds on.
-- Whether Omnitech's unit table is acceptable as the target for chassis
-  stock MC2 lacks (it may not ship in a release; converted MC1 content may
-  not either, so this may not matter).
+- What to do with the corners outside MC1's diamond: leave them as open
+  ground, or close them (water, or a rim).
+- Cliffs. MC1 closes cliff tiles by their type; MC2's move data closes
+  ground by slope, and MC1's 22 units a level is far too gentle for that.
+  The converter must steepen cliff tiles or mark them some other way.
+- Chassis MC2 lacks (Commando, Firestarter and others): stock stand-ins,
+  or Omnitech's unit table as the target (it may not ship in a release;
+  converted MC1 content may not either, so this may not matter).
+- The 180-vertex maps need the Omnitech template or a stock map of that
+  size made some other way.
+- Whether the 144 shared ABL built-ins take the same parameters; the
+  briefing file's markup; sound sample rates. None blocks the route.
 
 ## Order of work
 
-1. Get the data; check the open questions above against it.
-2. `scripts/mc1_extract.py` with tests on synthetic fixtures (no MC1 bytes
-   in the repository): FST, LZ, mission `.fit`, terrain files, to a JSON
-   mission extract.
-3. An MC1 front end for the hex map back end, on a branch off
-   `spike/hex-movedata` until the user decides how that spike lands.
-4. Mapping tables; objective classifier.
-5. First mission on its own converted map; `scripts/smoke.sh` on desktop GL.
-6. The user decides the route for the rest.
+Done: the extractor (`scripts/mc1_formats.py`, `scripts/mc1_extract.py`,
+tests in `scripts/tests/test_mc1_extract.py`), and the first mission as a
+spike.
+
+1. The user decides the route (the question in the PR).
+2. For route B: unit behaviour first, since it is what makes a mission
+   MC1's. A reader for the brains' patrol paths and the script's
+   activations, onto `build_mission.py`'s wave and convoy brains.
+3. The gaps listed under "Prototype", in the order a playtest ranks them:
+   likely turrets, walls and the bridge, then ground detail, cliffs and
+   the corners.
+4. Briefing text and voice wired in through the media tools.
+5. The converter out of the spike and into `scripts/`, with tests, once
+   the hex map spike's back end has a home on `pi-port`.
+6. The 180-vertex maps.

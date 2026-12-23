@@ -190,7 +190,8 @@ class Containers(unittest.TestCase):
 
 class Fit(unittest.TestCase):
     def test_values_and_comments(self):
-        fit = mc1_extract.parse_fit(MISSION + '[Group]\nl[3] Mates = 1, 2, 3\nb Flag = True\n')
+        fit = mc1_extract.parse_fit(MISSION + '[Group]\nl[3] Mates = 1, 2, 3\nb Flag = True\nl Pad = 007\nul Hex = 0x1F\n')
+        self.assertEqual((fit['Group']['Pad'], fit['Group']['Hex']), (7, 31))
         self.assertEqual(fit['Objective0']['Name'], 'Hold the // bridge')
         self.assertEqual(fit['Objectives']['NumObjectives'], 2)
         self.assertEqual(fit['Part1'][('ObjectProfile', 'comment')], 'Test Mech W')

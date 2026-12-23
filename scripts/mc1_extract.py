@@ -136,7 +136,7 @@ def _fit_value(kind, value):
     try:
         if kind == 'f':
             return float(value)
-        return int(value, 0)
+        return int(value, 16) if value.lower().startswith(('0x', '-0x')) else int(value)
     except ValueError:
         return value
 
