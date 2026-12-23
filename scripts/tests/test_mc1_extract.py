@@ -50,6 +50,10 @@ st Name = "Scout"
 ul Type = 1
 f TimeLeft = 120.5
 l Points = 500
+[Commander1Group:0]
+l[12] Mates = 0,0,0,0,0,0,0,0,0,0,0,0
+[Commander1Group:1]
+l[12] Mates = 0,1,0,0,0,0,0,0,0,0,0,0
 [Warriors]
 ul NumWarriors = 2
 [Warrior1]
@@ -218,6 +222,7 @@ class Extract(unittest.TestCase):
                          ('mech', 'clan', 'ai', 'Test Mech W', 'PMW1', 'guard', False))
         self.assertEqual((b['kind'], b['team'], b['control'], b['exists']), ('vehicle', 'inner_sphere', 'player', True))
         self.assertEqual((a['x'], a['y'], a['rotation']), (256.0, -128.0, -45.0))
+        self.assertEqual((a['group'], a['part_id'], 'group' in b), (1, 512 + 384 + 12 + 1, False))
         self.assertEqual([o['primary'] for o in m['objectives']], [True, False])
         self.assertEqual(m['objectives'][1]['time'], 120.5)
         self.assertEqual(m['drop_zones'][0]['slots'][1], {'x': -170.0, 'y': 270.0, 'rotation': 45.0})

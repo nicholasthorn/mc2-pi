@@ -311,6 +311,17 @@ def read_mission(game, name):
             'active': bool(p.get('Active', 1)), 'exists': bool(p.get('Exists', 1)),
             'pilot': pilot.get('profile', ''), 'brain': pilot.get('brain', ''),
         })
+    # a commander's groups (the scripts' ClanStar(n), lances): each mate's
+    # id in the scripts is 512 + commander * 384 + group * 12 + its place
+    by_part = {p['part']: p for p in parts}
+    for commander in range(8):
+        group = 0
+        while 'Commander%dGroup:%d' % (commander, group) in fit:
+            mates = fit['Commander%dGroup:%d' % (commander, group)].get('Mates', [])
+            for place, mate in enumerate(mates if isinstance(mates, list) else [mates]):
+                if mate in by_part:
+                    by_part[mate].update(group=group, part_id=512 + commander * 384 + group * 12 + place)
+            group += 1
     objectives = []
     for i in range(int(fit.get('Objectives', {}).get('NumObjectives', 0))):
         o = fit.get('Objective%d' % i, {})
