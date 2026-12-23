@@ -36,17 +36,17 @@ std::string fileFor(std::string_view name)
 	return dosDevice(std::string_view(file).substr(0, file.find('.'))) ? std::string() : file;
 }
 
-bool Names::admit(const std::string& file)
+bool Names::admit(std::string_view file)
 {
 	if (used_.contains(file))
 		return true;
 	if (used_.size() >= kMaxFiles)
 		return false;
-	used_.insert(file);
+	used_.emplace(file);
 	return true;
 }
 
-bool Log::open(const fs::path& folder, const std::string& file)
+bool Log::open(const fs::path& folder, std::string_view file)
 {
 	close();
 	std::error_code error;

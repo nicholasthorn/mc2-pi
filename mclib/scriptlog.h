@@ -9,6 +9,7 @@
 #include <cstddef>
 #include <filesystem>
 #include <fstream>
+#include <functional>
 #include <set>
 #include <string>
 #include <string_view>
@@ -30,11 +31,11 @@ class Names
 {
 public:
 	// Whether this file may be opened: known already, or room for one more.
-	bool admit(const std::string& file);
+	bool admit(std::string_view file);
 	void clear() { used_.clear(); }
 
 private:
-	std::set<std::string> used_;
+	std::set<std::string, std::less<>> used_;
 };
 
 // One log. A write to one that did not open does nothing: a script is not told
@@ -44,7 +45,7 @@ class Log
 public:
 	// Empties the file, or makes it. Refuses a folder or a file that is a
 	// link, and a file with a second name, which could each lead elsewhere.
-	bool open(const std::filesystem::path& folder, const std::string& file);
+	bool open(const std::filesystem::path& folder, std::string_view file);
 	void write(std::string_view text);	// nothing past kMaxBytes
 	void close();
 
