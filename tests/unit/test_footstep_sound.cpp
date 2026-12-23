@@ -59,8 +59,11 @@ TEST_CASE("heavier is never quieter, shorter reaching or, on one recording, high
 }
 
 TEST_CASE("quieter with distance, quickly at first, and silent at the reach and beyond") {
-    float last = 10.0f;
-    for (float d = 0.0f; d < 2500.0f; d += 100.0f) {
+    // near is where the stock camera is at its lowest, not zero
+    CHECK(fs::voiceFor(step(100.0f, 500.0f))->volume == fs::voiceFor(step(100.0f))->volume);
+    CHECK(fs::voiceFor(step(20.0f, 600.0f))->volume > 0.5f * fs::voiceFor(step(20.0f))->volume);
+    float last = fs::voiceFor(step(100.0f))->volume;
+    for (float d = 600.0f; d < 2500.0f; d += 100.0f) {
         const auto v = fs::voiceFor(step(100.0f, d));
         REQUIRE(v);
         CHECK(v->volume < last);

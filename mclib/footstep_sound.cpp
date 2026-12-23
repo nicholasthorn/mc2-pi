@@ -25,6 +25,8 @@ constexpr std::array<WeightClass, 4> kClasses{{
     {80.0f, 60.0f, 75.0f, kSlotStep, 0.95f, 0.85f, 0.75f, 1800.0f},
     {0.0f, 80.0f, 100.0f, kSlotHeavyStep, 1.05f, 0.90f, 1.00f, 2500.0f},
 }};
+// as loud as it gets this near: the stock camera comes no lower than 560
+constexpr float kNear = 500.0f;
 constexpr float kRunning = 1.15f;
 constexpr float kPitchSpread = 0.04f;
 constexpr float kVolumeSpread = 0.10f;
@@ -81,7 +83,7 @@ std::optional<Voice> voiceFor(const Footfall& step)
         return std::nullopt;
 
     const float along = std::clamp((tons - c.lightest) / (c.heaviest - c.lightest), 0.0f, 1.0f);
-    const float closeness = 1.0f - distance / c.reach;
+    const float closeness = std::min((c.reach - distance) / (c.reach - kNear), 1.0f);
     Voice v;
     v.slot = c.slot;
     v.pitch = (c.pitchLightest + (c.pitchHeaviest - c.pitchLightest) * along) * (1.0f + kPitchSpread * spread(step.seed));

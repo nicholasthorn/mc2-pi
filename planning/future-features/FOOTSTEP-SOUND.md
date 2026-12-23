@@ -67,6 +67,8 @@ Read on `pi-port` at `6fe3d6084`.
 - **The bank's volume** (0.4 for slot 13, 1.0 for slot 29) is left out: the two
   recordings are about as loud as each other, so the table's volumes are used
   as they are.
+- **Near is 500 units, not 0.** Falling off from 0, a 55 ton mech 900 units from
+  a low camera played at 5%, and light ones were lost even zoomed right in.
 - **When full**, voices are compared by how loud they are now, halving every
   0.4 s, so that the long tail of a heavy step gives way to a new one.
 - **The weight** is passed each tick with the other values the mech gives its
@@ -108,7 +110,8 @@ Starting values, to be tuned by ear, in one table:
 
 - Continuous within a class, by weight, so a 70 ton mech is not a copy of a
   60 ton one. Above 100 tons (mods) clamp to the last value.
-- Volume falls to zero at the class's reach. Use a curve that drops quickly at
+- As loud as it gets within 500 units (the stock camera comes no lower than
+  560), then volume falls to zero at the class's reach. Use a curve that drops quickly at
   first and then slowly, not the linear one: near steps should stand out.
 - Running: about 15% louder. The faster rhythm comes from the animation.
 - Slot 29 is 2.6 s long. A running assault mech would overlap itself several
