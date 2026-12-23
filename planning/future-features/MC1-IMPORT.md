@@ -358,8 +358,12 @@ voice and the music.
   mission's purchase file is the only source of 'Mechs and pilots, and the
   converter wrote it empty. It now sells the starting chassis (Commando,
   Firestarter) and offers MC1's first pilots. MC1 itself hands the first
-  lance over and skips its logistics screens; MC2 can do that too
-  (`PlayLogistics = FALSE`), but then shows no briefing.
+  lance over and skips its logistics screens, and the user chose the
+  same: the campaign's first mission has `PlayLogistics = FALSE`, so the
+  mission's own three units and pilots drop, and the survivors are the
+  hangar afterwards. MC2 then shows no briefing screen for that mission;
+  the operation film plays full screen before it instead. MC1 does this
+  at the first mission of each operation.
 - **Pilots and their voices.** Omnitech already has MC1's pilots (Beast,
   Hawk, Siren and 26 more of the 30, with portraits and voices), so the
   converter names those. Only Skater is missing.
@@ -378,7 +382,8 @@ voice and the music.
 - Checked headless on desktop GL with the `pi-port` engine on Omnitech
   data: `smoke.sh` on the mission (1500 frames), and the campaign walked
   from the main menu through mission selection, purchase, the 'Mech bay
-  and pilots to the launch. Sound was off there: the music and the film's
+  and pilots to the launch. After the change above, walked again: main
+  menu, new campaign, the film, straight into the mission. Sound was off there: the music and the film's
   voice are unheard until the headset run.
 
 ## Open questions
