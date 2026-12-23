@@ -270,8 +270,8 @@ of divergence. It also changes gameplay. Passing this comparison alone
 cannot establish that an ordinary saved battle continues identically.
 
 - [x] (2026-12-23: `smoke.sh --play-on`, a step of `smoke.yml` on x64 desktop GL.
-  Each run also spoils a copy of its own log, one unit moved and one tick
-  gone, and fails if the comparison lets either pass.) Add a bounded comparison to CI using [restore_compare.py](../scripts/restore_compare.py)
+  Each run also spoils its own states, one unit moved and one tick gone, and
+  fails if the comparison lets either pass.) Add a bounded comparison to CI using [restore_compare.py](../scripts/restore_compare.py)
   and the [known differences](../scripts/restore_differences.txt). Start
   with `mc2_10` and `mc2_16`, 100 ticks each. Fail for missing ticks, new
   fields that differ or exceeded allowances. Retain both logs and report

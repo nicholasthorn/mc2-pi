@@ -64,7 +64,7 @@ Coverage is still to come (`planning/QUALITY-ROADMAP.md`).
   loaded`, or why it did not. `MC2_SAVE_AT` writes the player's own quick save: by hand,
   set `XDG_CONFIG_HOME` to a scratch directory.
 - Does a loaded save play on as the battle would have?
-  `smoke.sh --play-on 100 --frames 0 --ui "" --missions "mc2_10 mc2_16"`
+  `smoke.sh --play-on 100 --ui "" --missions "mc2_10 mc2_16"`
   (15 s a mission; `smoke.yml` runs it) saves, plays on, loads and plays the
   same ticks again, with the gameplay state of each tick in a file
   (`MC2_STATE_LOG`), which `scripts/restore_compare.py` compares. It fails on a

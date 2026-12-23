@@ -120,6 +120,12 @@ class Compare(unittest.TestCase):
         self.assertEqual(status, 1)
         self.assertIn("may differ 1 ticks and not at the load, did 2", out)
 
+    def test_the_self_check_passes_only_when_a_spoiled_state_is_found(self):
+        before, after = logs(STRAIGHT + "loaded 100 mover.0 pos.x=1 hp=5,6\n" + STRAIGHT)
+        rc.self_check(before, after, 2, [])
+        with self.assertRaisesRegex(SystemExit, "did not find mover.0 moved at tick 102"):
+            rc.self_check(before, after, 2, [("mover.*:pos.x", None)])
+
     def test_units_are_dropped_from_the_kind(self):
         self.assertEqual(rc.kind("mover.12.pilot:move.path0"), "mover.*.pilot:move.path0")
         self.assertEqual(rc.kind("mission:active"), "mission:active")

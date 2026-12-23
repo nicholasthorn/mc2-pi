@@ -104,15 +104,13 @@ def first_differences(straight, restored, ticks):
     save_tick = next((tick for point, tick in restored if point == "loaded"), None)
     if save_tick is None:
         raise SystemExit("restore_compare: nothing was loaded")
-    if ("tick", save_tick) not in straight:
-        raise SystemExit("restore_compare: no state at tick %d before the load" % save_tick)
-    pairs = [(LOAD, straight["tick", save_tick], restored["loaded", save_tick])]
     wanted = range(save_tick, save_tick + ticks + 1)
     for states, when in ((straight, "before"), (restored, "after")):
         missing = [tick for tick in wanted if ("tick", tick) not in states]
         if missing:
             raise SystemExit("restore_compare: %d of ticks %d to %d are missing %s the load, the first is %d"
                              % (len(missing), wanted[0], wanted[-1], when, missing[0]))
+    pairs = [(LOAD, straight["tick", save_tick], restored["loaded", save_tick])]
     pairs += [(tick, straight["tick", tick], restored["tick", tick]) for tick in wanted]
     found = {}
     for when, a, b in pairs:
@@ -130,14 +128,37 @@ def read_expected(path):
     return [(row[0], int(row[1]) if len(row) > 1 else None) for row in rows if row]
 
 
-def allowance(field, known):
-    """The most ticks a field may differ by a pattern that has a limit, or None."""
-    return max((most for pattern, most in known if most is not None and fnmatch.fnmatchcase(kind(field), pattern)), default=None)
+def limits(field, known):
+    """The most ticks the field may differ by each pattern it matches (None: any)."""
+    return [most for pattern, most in known if fnmatch.fnmatchcase(kind(field), pattern)]
 
 
 def is_known(field, first, times, known):
-    return any(fnmatch.fnmatchcase(kind(field), pattern) and (most is None or (first != LOAD and times <= most))
-               for pattern, most in known)
+    return any(most is None or (first != LOAD and times <= most) for most in limits(field, known))
+
+
+def new_differences(straight, restored, ticks, known):
+    """What first_differences finds and is not known."""
+    return {field: entry for field, entry in first_differences(straight, restored, ticks).items()
+            if not is_known(field, entry[0], entry[4], known)}
+
+
+def self_check(straight, restored, ticks, known):
+    """For states that passed: one unit moved at the last tick, then that tick
+    gone, must be found. If not, the pass said nothing."""
+    last = next(tick for point, tick in restored if point == "loaded") + ticks
+    state = restored["tick", last]
+    unit = next((what for what in state if re.fullmatch(r"mover\.\d+", what)), None)
+    if unit is None:
+        raise SystemExit("restore_compare: self-check: no unit in the states")
+    moved = {**restored, ("tick", last): {**state, unit: re.sub(r"\bpos\.x=\S+", "pos.x=1e9", state[unit])}}
+    if new_differences(straight, moved, ticks, known).get(unit + ":pos.x", [None])[0] != last:
+        raise SystemExit("restore_compare: self-check: did not find %s moved at tick %d" % (unit, last))
+    try:
+        first_differences(straight, {at: what for at, what in restored.items() if at != ("tick", last)}, ticks)
+    except SystemExit:
+        return
+    raise SystemExit("restore_compare: self-check: did not find that tick %d is missing" % last)
 
 
 def shorten(before, after, width=60):
@@ -157,34 +178,36 @@ def main():
     parser.add_argument("restored", nargs="?", help="the log of another run, that loaded the save")
     parser.add_argument("--ticks", type=int, default=100)
     parser.add_argument("--expect", help="file of patterns of known differences")
+    parser.add_argument("--self-check", action="store_true",
+                        help="after a pass, spoil the states and fail unless that is found")
     parser.add_argument("--max", type=int, default=60, help="kinds of field to print")
     args = parser.parse_args()
 
     straight, restored = read_log(args.log)
     if args.restored:
         restored = read_log(args.restored)[1]
-    found = first_differences(straight, restored, args.ticks)
     known = read_expected(args.expect) if args.expect else []
     kinds = {}
-    for field, (first, last, before, after, times) in found.items():
-        if not is_known(field, first, times, known):
-            kinds.setdefault(kind(field), []).append((first, last, field, before, after, times))
+    for field, (first, last, before, after, times) in new_differences(straight, restored, args.ticks, known).items():
+        kinds.setdefault(kind(field), []).append((first, last, field, before, after, times))
 
     listed = sorted(kinds.items(), key=lambda item: min(item[1]))
     if listed:
-        first, _, field = min(min(all_of_it) for _, all_of_it in listed)[:3]
+        first, _, field = min(listed[0][1])[:3]
         print("first difference: %s, %s" % ("at the load" if first == LOAD else "tick %d" % first, field))
     for name, all_of_it in listed[:args.max]:
         first, _, field, before, after, _ = min(all_of_it)
         last = max(d[1] for d in all_of_it)
         when = "-".join("load" if m == LOAD else str(m) for m in sorted({first, last}))
-        most = allowance(field, known)
+        most = max(limits(field, known), default=None)
         over = "" if most is None else " (may differ %d ticks and not at the load, did %d)" % (most, max(d[5] for d in all_of_it))
         print("%-9s %-34s x%-3d %s: %s%s" % (when, name, len(all_of_it), field.split(":")[0], shorten(before, after), over))
     if len(listed) > args.max:
         print("... and %d more kinds of field" % (len(listed) - args.max))
     if not listed:
-        print("no differences%s" % (" but the known ones" if found else ""))
+        if args.self_check:
+            self_check(straight, restored, args.ticks, known)
+        print("no differences but the known ones")
     return 1 if listed else 0
 
 

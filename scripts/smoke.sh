@@ -46,14 +46,12 @@
 #                     main menu. Damaged copies of the save are then loaded
 #                     into the battle, which must go on as if they were not.
 #                     The saves go in a temporary config directory.
-#   --play-on TICKS   also compare each battle with itself after a load: in one
-#                     run, saved at turn 100, played on for TICKS, loaded and
+#   --play-on TICKS   instead of the plain run, compare each battle with itself
+#                     after a load: in one run, saved at turn 100, played on for TICKS, loaded and
 #                     played on again. The game state (MC2_STATE_LOG) must be
 #                     the same at the load and at every tick after it, but for
 #                     scripts/restore_differences.txt. The log of the states
 #                     is kept, before and after the load, as is the game's.
-#   --frames 0        leaves out the plain run of each mission, for --restore
-#                     or --play-on alone
 #   --nethost N       run each mission with -nethost N (multiplayer host code
 #                     for N players, no network, no clients); for the mc2_m*
 #                     multiplayer maps.
@@ -274,7 +272,7 @@ mission_checks() {
     # A mission won before the frames ran out (one played by a test brain,
     # campaigns/testbed --autoplay) ends the run with "[MISSION] ended: won".
     if ! grep -q '^\[AUTOEXIT\]' "$log" && ! grep -q '^\[MISSION\] ended: won' "$log"; then
-        reasons+=("never reached $FRAMES frames")
+        reasons+=("never reached its last frame")
     fi
     mline=$(grep -n -m1 '^\[MISSION\]' "$log" | cut -d: -f1)
     aline=$(grep -n -m1 '^\[AUTOEXIT\]' "$log" | cut -d: -f1)
@@ -310,7 +308,7 @@ else
 fi
 
 for m in "${MISSION_LIST[@]}"; do
-    [ "$FRAMES" -gt 0 ] || break
+    [ "$PLAY_ON" = 0 ] || break
     log="$LOG_DIR/$m.log"
     arg="$(mission_arg "$m")"
     run_game "$log" -mission "$arg" -autoexit "$FRAMES" "${EXTRA[@]}"
@@ -449,17 +447,9 @@ if [ "$RESTORE" = 1 ]; then
     done
 fi
 
-# compare_states STATES OUT: the comparison of --play-on, its report to OUT
-compare_states() {
-    python3 "$SRC_DIR/scripts/restore_compare.py" "$1" --ticks "$PLAY_ON" \
-        --expect "$SRC_DIR/scripts/restore_differences.txt" > "$2" 2>&1
-}
-
 if [ "$PLAY_ON" -gt 0 ]; then
-    n=0
     for m in "${MISSION_LIST[@]}"; do
-        n=$((n + 1))
-        if ! new_config "playon$n"; then
+        if ! new_config playon; then
             failed=1
             echo "FAIL $m play on: cannot set up a config directory in $CFG_BASE"
             continue
@@ -473,26 +463,10 @@ if [ "$PLAY_ON" -gt 0 ]; then
             run_game "$log" -mission "$(mission_arg "$m")" -deterministic -autoexit $((2 * PLAY_ON + 110))
         mission_checks "$log" "$m"
         restored "$log"
-        compare_states "$states" "$result" || reasons+=("after the load, $(head -1 "$result") ($result)")
-
-        # The same states with one unit moved at the last tick after the load,
-        # and with that tick gone: a comparison that lets these pass finds nothing.
-        # The unit is one the log has, so this needs a battle that passed.
-        if [ ${#reasons[@]} -eq 0 ]; then
-            last=$(( $(awk '$1 == "loaded" { print $2; exit }' "$states") + PLAY_ON ))
-            for spoil in moved missing; do
-                awk -v last="$last" -v spoil="$spoil" '$1 == "loaded" { after = 1 }
-                    after && $1 == "tick" && $2 == last && spoil == "missing" { next }
-                    after && $1 == "tick" && $2 == last && $3 == "mover.0" { sub(/ pos\.x=[^ ]*/, " pos.x=1e9") }
-                    { print }' "$states" > "$states.$spoil"
-                want="first difference: tick $last, mover.0:pos.x"
-                [ "$spoil" = missing ] && want="missing after the load, the first is $last"
-                if compare_states "$states.$spoil" "$result.$spoil" || ! grep -qF "$want" "$result.$spoil"; then
-                    reasons+=("the comparison did not find what was $spoil ($result.$spoil)")
-                fi
-                rm -f "$states.$spoil"
-            done
-        fi
+        # --self-check: it must also find a unit moved and a tick gone in these states
+        python3 "$SRC_DIR/scripts/restore_compare.py" "$states" --ticks "$PLAY_ON" --self-check \
+            --expect "$SRC_DIR/scripts/restore_differences.txt" > "$result" 2>&1 \
+            || reasons+=("after the load, $(head -1 "$result") ($result)")
         report "$m play on" "$log" "$PLAY_ON ticks after a load as without it"
         [ -f "$states" ] && gzip -f "$states"
         rm -rf "$cfg"
