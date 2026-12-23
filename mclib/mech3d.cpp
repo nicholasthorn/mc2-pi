@@ -974,11 +974,8 @@ void Mech3DAppearance::init (AppearanceTypePtr tree, GameObjectPtr obj)
 	baseRootNodeHeight = -99999.9f;
 	baseRootNodeDifference = 0.0f;
 
-	rotationalNodeIndex = -1;
 	shadowRotationalNodeIndex = -1;
-	hitLeftNodeIndex = hitRightNodeIndex = -1;
-	rootNodeIndex = lightCircleNodeIndex = -1;
-	leftArmNodeIndex = rightArmNodeIndex = -1;
+	forgetNodes();
 
 	screenPos.x = screenPos.y = screenPos.z = screenPos.w = -999.0f;
 	
@@ -1049,6 +1046,7 @@ void Mech3DAppearance::init (AppearanceTypePtr tree, GameObjectPtr obj)
 	if (mechType)
 	{
 		mechShape = mechType->mechShape[0]->CreateFrom();
+		forgetNodes();
 		
 		sensorTriangleShape = GVAppearanceType::SensorTriangleShape->CreateFrom();
 		
@@ -2252,6 +2250,7 @@ bool Mech3DAppearance::recalcBounds (void)
 							mechShape = NULL;
 
 							mechShape = mechType->mechShape[currentLOD]->CreateFrom();
+							forgetNodes();
 							mechShape->SetAlphaValue(alphaValue);
 
 							DWORD r, g, b;
@@ -2276,6 +2275,7 @@ bool Mech3DAppearance::recalcBounds (void)
 							mechShape = NULL;
 
 							mechShape = mechType->mechShape[currentLOD]->CreateFrom();
+							forgetNodes();
 							mechShape->SetAlphaValue(alphaValue);
 
 							//Automatically reloads texture and stores it.
@@ -2857,6 +2857,7 @@ void Mech3DAppearance::setObjStatus (long oStatus)
 					mechShape = NULL;
 
 					mechShape = mechType->mechForwardDmgShape->CreateFrom();
+					forgetNodes();
 				}
 			}
 			else if (currentGestureId == 24)
@@ -2868,6 +2869,7 @@ void Mech3DAppearance::setObjStatus (long oStatus)
 					mechShape = NULL;
 
 					mechShape = mechType->mechBackwardDmgShape->CreateFrom();
+					forgetNodes();
 				}
 			}
 

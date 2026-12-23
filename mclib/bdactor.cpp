@@ -570,8 +570,7 @@ void BldgAppearance::init (AppearanceTypePtr tree, GameObjectPtr obj)
 	objectNameId = 30469;
 	hazeFactor = 0.0f;
 
-	rotationalNodeId = -1;
-	hitNodeId = activityNodeId = activityNode1Id = -1;
+	forgetNodes();
 
 	currentFlash = duration = flashDuration = 0.0f;
 	flashColor = 0x00000000;
@@ -610,6 +609,7 @@ void BldgAppearance::init (AppearanceTypePtr tree, GameObjectPtr obj)
 	if (appearType)
 	{
 		bldgShape = appearType->bldgShape[0]->CreateFrom();
+		forgetNodes();
 
 		//-------------------------------------------------
 		// Load the texture and store its handle.
@@ -776,6 +776,7 @@ void BldgAppearance::setObjStatus (long oStatus)
 				}
 				
 				bldgShape = appearType->bldgDmgShape->CreateFrom();
+				forgetNodes();
 				if (bdAnimationState != -1)
 					appearType->setAnimation(bldgShape,bdAnimationState);
 				
@@ -816,6 +817,7 @@ void BldgAppearance::setObjStatus (long oStatus)
 				}
 				
 				bldgShape = appearType->bldgShape[0]->CreateFrom();
+				forgetNodes();
 				if (bdAnimationState != -1)
 					appearType->setAnimation(bldgShape,bdAnimationState);
 				
@@ -1366,6 +1368,7 @@ bool BldgAppearance::recalcBounds (void)
 							bldgShape = NULL;
 
 							bldgShape = appearType->bldgShape[currentLOD]->CreateFrom();
+							forgetNodes();
 							if (bdAnimationState != -1)
 								appearType->setAnimation(bldgShape,bdAnimationState);
 
@@ -1413,6 +1416,7 @@ bool BldgAppearance::recalcBounds (void)
 							bldgShape = NULL;
 							
 							bldgShape = appearType->bldgShape[currentLOD]->CreateFrom();
+							forgetNodes();
 							if (bdAnimationState != -1)
 								appearType->setAnimation(bldgShape,bdAnimationState);
 							
@@ -2491,6 +2495,7 @@ long BldgAppearance::calcCellsCovered (glm::vec3& pos, short* cellList) {
 		bldgShape = NULL;
 	
 		bldgShape = appearType->bldgShape[currentLOD]->CreateFrom();
+		forgetNodes();
 		if (bdAnimationState != -1)
 			appearType->setAnimation(bldgShape,bdAnimationState);
 	}
@@ -2558,6 +2563,7 @@ void BldgAppearance::markTerrain (_ScenarioMapCellInfo* pInfo, int type, int cou
 		bldgShape = NULL;
 	
 		bldgShape = appearType->bldgShape[currentLOD]->CreateFrom();
+		forgetNodes();
 		if (bdAnimationState != -1)
 			appearType->setAnimation(bldgShape,bdAnimationState);
 	}
@@ -2620,6 +2626,7 @@ void BldgAppearance::markTerrain (_ScenarioMapCellInfo* pInfo, int type, int cou
 				bldgShape = NULL;
 					
 				bldgShape = appearType->bldgShape[0]->CreateFrom();
+				forgetNodes();
 				if (bdAnimationState != -1)
 					appearType->setAnimation(bldgShape,bdAnimationState);
 			}
@@ -2634,6 +2641,7 @@ void BldgAppearance::markTerrain (_ScenarioMapCellInfo* pInfo, int type, int cou
 				bldgShape = NULL;
 					
 				bldgShape = appearType->bldgDmgShape->CreateFrom();
+				forgetNodes();
 				if (bdAnimationState != -1)
 					appearType->setAnimation(bldgShape,bdAnimationState);
 			}
@@ -2717,6 +2725,7 @@ void BldgAppearance::markTerrain (_ScenarioMapCellInfo* pInfo, int type, int cou
 				bldgShape = NULL;
 					
 				bldgShape = appearType->bldgDmgShape->CreateFrom();
+				forgetNodes();
 				if (bdAnimationState != -1)
 					appearType->setAnimation(bldgShape,bdAnimationState);
 			}
@@ -2731,6 +2740,7 @@ void BldgAppearance::markTerrain (_ScenarioMapCellInfo* pInfo, int type, int cou
 				bldgShape = NULL;
 					
 				bldgShape = appearType->bldgShape[0]->CreateFrom();
+				forgetNodes();
 				if (bdAnimationState != -1)
 					appearType->setAnimation(bldgShape,bdAnimationState);
 			}
@@ -2786,6 +2796,7 @@ void BldgAppearance::markTerrain (_ScenarioMapCellInfo* pInfo, int type, int cou
 			bldgShape = NULL;
 						
 			bldgShape = appearType->bldgShape[0]->CreateFrom();
+			forgetNodes();
 			if (bdAnimationState != -1)
 				appearType->setAnimation(bldgShape,bdAnimationState);
 		}
@@ -2796,6 +2807,7 @@ void BldgAppearance::markTerrain (_ScenarioMapCellInfo* pInfo, int type, int cou
 			bldgShape = NULL;
 					
 			bldgShape = appearType->bldgDmgShape->CreateFrom();
+			forgetNodes();
 			if (bdAnimationState != -1)
 				appearType->setAnimation(bldgShape,bdAnimationState);
 		}
@@ -3022,6 +3034,7 @@ void BldgAppearance::calcAdjCell (long& row, long& col)
 		bldgShape = NULL;
 	
 		bldgShape = appearType->bldgShape[currentLOD]->CreateFrom();
+		forgetNodes();
 		if (bdAnimationState != -1)
 			appearType->setAnimation(bldgShape,bdAnimationState);
 	}

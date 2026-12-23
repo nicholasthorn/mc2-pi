@@ -250,6 +250,13 @@ class BldgAppearance : public ObjectAppearance
 		long										activityNodeId;
 		long										activityNode1Id;
 
+		//the numbers above are the drawn shape's: each new shape is asked again
+		//(GVAppearance::forgetNodes)
+		void forgetNodes (void)
+		{
+			rotationalNodeId = hitNodeId = activityNodeId = activityNode1Id = -1;
+		}
+
  	public:
 
 		virtual void init (AppearanceTypePtr tree = NULL, GameObjectPtr obj = NULL);

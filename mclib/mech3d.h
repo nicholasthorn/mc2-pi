@@ -448,6 +448,14 @@ class Mech3DAppearance: public ObjectAppearance
 		long						leftArmNodeIndex;
 		long						rightArmNodeIndex;
 		long						lightCircleNodeIndex;
+
+		//the numbers above are the drawn shape's: each new shape is asked again
+		//(GVAppearance::forgetNodes)
+		void forgetNodes (void)
+		{
+			rotationalNodeIndex = hitLeftNodeIndex = hitRightNodeIndex = rootNodeIndex = -1;
+			leftArmNodeIndex = rightArmNodeIndex = lightCircleNodeIndex = -1;
+		}
 		float						baseRootNodeDifference;
 		
 	public:

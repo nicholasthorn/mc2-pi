@@ -240,6 +240,19 @@ class GVAppearance : public ObjectAppearance
 		long										hitNodeId;
 		long										weaponNodeId[4];
 
+		//The numbers above are the drawn shape's: its detail levels and its
+		//wreck number their nodes differently, so each new shape is asked again
+		//(remaster 64e8d6475).
+		void forgetNodes (void)
+		{
+			rotationalNodeIndex = dustNodeIndex = activityNodeIndex = hitNodeId = -1;
+			for (long &node : weaponNodeId)
+				node = -1;
+		}
+
+		//Where the drawn shape has this weapon node, -2 when it has none.
+		long findWeaponNode (long weaponNode);
+
  	public:
 
 		virtual void init (AppearanceTypePtr tree = NULL, GameObjectPtr obj = NULL);
