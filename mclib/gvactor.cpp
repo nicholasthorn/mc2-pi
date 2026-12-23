@@ -323,6 +323,10 @@ void GVAppearanceType::init (const char * fileName)
 		strcpy(nodeData[(i-1)+numSmokeNodes].nodeId,blockId);
 		nodeData[(i-1)+numSmokeNodes].weaponType = MECH3D_WEAPONTYPE_ANY;
 		
+		hasWeaponNode[i-1] = false;
+		for (long shape=0;shape<gvShape[0]->GetNumShapes();shape++)
+			if (S_stricmp(gvShape[0]->GetNodeId(shape),blockId) == 0)
+				hasWeaponNode[i-1] = true;
 	}
 	
 	for (int i=1;i<=numFootNodes;i++)
@@ -560,8 +564,9 @@ long GVAppearance::getWeaponNode (long weaponType)
 	long numSmokeNodes = appearType->numSmokeNodes;
 	for (long i=0;i<appearType->numWeaponNodes;i++)
 	{
-		//This weaponNode does not exist if its -2
-		if (findWeaponNode(i) == -2)
+		//Not of the shape drawn: a detail level without the node must not
+		//stop the vehicle firing.
+		if (!appearType->hasWeaponNode[i])
 			continue;
 
 		switch (weaponType)
@@ -722,8 +727,7 @@ void GVAppearance::init (AppearanceTypePtr tree, GameObjectPtr obj)
 
 	if (appearType)
 	{
-		gvShape = appearType->gvShape[0]->CreateFrom();
-		forgetNodes();
+		setShape(appearType->gvShape[0]->CreateFrom());
 	
 		//-------------------------------------------------
 		// Load the texture and store its handle.
@@ -997,8 +1001,7 @@ void GVAppearance::setObjStatus (long oStatus)
 				delete gvShape;
 				gvShape = NULL;
 				
-				gvShape = appearType->gvDmgShape->CreateFrom();
-				forgetNodes();
+				setShape(appearType->gvDmgShape->CreateFrom());
 			}
 
 			currentLOD = 0;
@@ -1011,8 +1014,7 @@ void GVAppearance::setObjStatus (long oStatus)
 				delete gvShape;
 				gvShape = NULL;
 				
-				gvShape = appearType->gvShape[0]->CreateFrom();
-				forgetNodes();
+				setShape(appearType->gvShape[0]->CreateFrom());
 			}
 
 			currentLOD = 0;
@@ -1772,8 +1774,7 @@ bool GVAppearance::recalcBounds (void)
 							delete gvShape;
 							gvShape = NULL;
 
-							gvShape = appearType->gvShape[currentLOD]->CreateFrom();
-							forgetNodes();
+							setShape(appearType->gvShape[currentLOD]->CreateFrom());
 							if (gvAnimationState != -1)
 								appearType->setAnimation(gvShape,gvAnimationState);
 
@@ -1826,8 +1827,7 @@ bool GVAppearance::recalcBounds (void)
 							delete gvShape;
 							gvShape = NULL;
 							
-							gvShape = appearType->gvShape[currentLOD]->CreateFrom();
-							forgetNodes();
+							setShape(appearType->gvShape[currentLOD]->CreateFrom());
 							gvShape->SetAlphaValue(alphaValue);
 							
 							//-------------------------------------------------

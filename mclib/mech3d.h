@@ -456,6 +456,13 @@ class Mech3DAppearance: public ObjectAppearance
 			rotationalNodeIndex = hitLeftNodeIndex = hitRightNodeIndex = rootNodeIndex = -1;
 			leftArmNodeIndex = rightArmNodeIndex = lightCircleNodeIndex = -1;
 		}
+
+		//a new shape to draw, whose nodes are looked up afresh
+		void setShape (TG_MultiShapePtr shape)
+		{
+			mechShape = shape;
+			forgetNodes();
+		}
 		float						baseRootNodeDifference;
 		
 	public:

@@ -257,6 +257,13 @@ class BldgAppearance : public ObjectAppearance
 			rotationalNodeId = hitNodeId = activityNodeId = activityNode1Id = -1;
 		}
 
+		//a new shape to draw, whose nodes are looked up afresh
+		void setShape (TG_MultiShapePtr shape)
+		{
+			bldgShape = shape;
+			forgetNodes();
+		}
+
  	public:
 
 		virtual void init (AppearanceTypePtr tree = NULL, GameObjectPtr obj = NULL);
