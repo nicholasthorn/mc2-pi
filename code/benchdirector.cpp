@@ -609,8 +609,7 @@ void moveCamera (void) {
 	eye->setGoalPosTime(0.0f);
 	eye->setGoalRotTime(0.0f);
 	eye->setGoalVelTime(0.0f);
-	Camera::inMovieMode = false;
-	Camera::setCinematic(false);
+	Camera::resetMovieMode();
 
 	// Follow: ease towards the centre of the units still fighting (from
 	// frame 2, once the teleports have landed), so pursuit never takes the

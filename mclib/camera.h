@@ -990,7 +990,7 @@ class Camera
 			return inMovieMode && !startEnding && !inFadeMode && (fadeAlpha >= 0xff);
 		}
 
-		//a mission starts or is left: no cut runs, and an Escape that ended the
+		//no cut runs (a mission starts or is left, a benchmark holds the camera), and an Escape that ended the
 		//last mission's does not end the next one's (remaster 59ae82098)
 		static void resetMovieMode (void)
 		{
