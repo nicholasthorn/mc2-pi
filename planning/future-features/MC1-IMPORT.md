@@ -28,9 +28,14 @@ port, and how much of each survives?
   origin at the map centre, +Y north), so MC1 positions should mean the
   same thing in MC2 without scaling (source; check `MetersPerVertex` in the
   retail terrain files).
-- **The map is the hard part.** MC1 draws pre-rendered isometric tiles; MC2
-  draws a 3D height field under one large colour map. The heights convert;
-  the look does not, and has to be made anew.
+- **The map converts by a pipeline that already exists as a spike.** MC1
+  draws pre-rendered isometric tiles; MC2 draws a 3D height field under one
+  large colour map, so the art itself does not come over. But the hex map
+  spike (branch `spike/hex-movedata`, `scripts/spike_hexmap/`, local only)
+  already turns MegaMek boards into playable MC2 maps: heights, a painted
+  colour map, trees, building clusters, a minimap, and movement data rebuilt
+  headless by the engine. An MC1 map is an easier input than a hex board: it
+  is already a vertex grid at MC2's scale with a height per vertex.
 
 ## Rules for the content
 
@@ -61,11 +66,11 @@ the MC2 version), **none** (no equivalent).
 | Mission script `.abl` | same language, plain modules | same language plus `fsm` | **lossy**: of 195 MC1 built-ins, 144 exist in MC2 by name (parameters not yet compared), 51 do not |
 | Unit brains (`warriors\*.abl`) | modules driven by mode, action and phase calls | MC2 brains (`corebrain`, FSMs) | **re-author**: most of the 51 missing built-ins are brain calls. Use `build_mission.py`'s brains (guard, wave, convoy) |
 | Elevation | `terrain\<map>.elv`: per vertex, one byte, times `MetersPerElevLevel` (22 in the editor's template) | per vertex float in the mission `.pak` packet 0 | **direct** in principle: MC1's coarse steps give terraced ground, to be smoothed |
-| Ground look | tile id and overlay id per quad, into pre-drawn isometric tile art | terrain type per vertex, a colour map texture, optional splat materials | **none** for the art. A new colour map is painted from the tile and overlay classes (grass, dirt, concrete, road, water) with MC2's own materials |
+| Ground look | tile id and overlay id per quad, into pre-drawn isometric tile art | terrain type per vertex, a colour map texture, optional splat materials | **none** for the art. A new colour map is painted from the tile and overlay classes (grass, dirt, concrete, road, water), as `hexmap2.py` paints one from hex terrain, with ground detail on top |
 | Roads, bridges, walls, forests | overlay ids, and `.bdg` records (bridge, forest, wall kinds) | overlays in vertex data, bridge and wall objects, tree objects | **lossy**: a table per id |
 | Buildings, trees, turrets, gates | `terrain\<map>.obj`: 11-byte records (type, pixel offsets, vertex, block, damage), no rotation | 40-byte records (type, x, y, rotation, damage, team, parent) | **lossy**: positions convert (pixel offsets to world units by a known formula); each MC1 type is mapped to an MC2 building of the same role. Appearance differs |
-| Passability, line of sight | `.dat` per-tile cell bits; `.gmm` path graph | per-cell `MapCell` and the global map, in the mission `.pak` from packet 4 on | **rebuild**: derived data. This tree has no tool that makes it (MISSION-AUTHORING.md, gap 1); the engine code that computes it is in `mclib/move.cpp` |
-| Map size | blocks of 20 vertices, any count | side of 60, 80, 100 or 120 vertices expected (`mclib/terrain.cpp`) | **check with data**: a map of another size is padded |
+| Passability, line of sight | `.dat` per-tile cell bits; `.gmm` path graph | per-cell `MapCell` and the global map, in the mission `.pak` from packet 4 on | **rebuild**: derived data. The hex map spike's engine mode does it (`MC2_REBUILD_MOVE`, in `code/mission.cpp` on `spike/hex-movedata`, marked not for merging), from slope, overlays and object footprints as the 2001 editor did. It is not on `pi-port` |
+| Map size | blocks of 20 vertices, any count | side of 60, 80, 100 or 120 vertices expected (`mclib/terrain.cpp`) | **check with data**: the spike writes into a template `.pak` (stock 120 vertices, Omnitech 180), so an MC1 map takes the template that holds it and is padded to it |
 | Campaign order | linear list of scenarios in a campaign `.fit`, operations, movies | groups with `MissionCount`, `NumberToComplete` | **direct**: a linear campaign is the simple case of `build_campaign.py` |
 | Purchasing, salvage | master file plus one purchase file per mission | purchase file per group | **lossy**: lists convert through the unit mapping |
 | Briefing text | a text file per mission | `Blurb2` and objective text | **direct** (local only: it is their text) |
@@ -92,30 +97,50 @@ the sound it uses. A person or the campaign skills then pick a catalogue map
   briefing is the binding limit: a mission about a river crossing needs a
   map with a river crossing.
 
-### B. Convert the MC1 maps to MC2 terrain
+### B. Convert the MC1 maps to MC2 terrain, with the hex map pipeline
 
-A converter writes a real MC2 mission `.pak` from `terrain\<map>.*`:
-heights, terrain types, a painted colour map, mapped buildings, rebuilt move
-data. The mission's own positions, patrol points and objective areas are
-then used as they are.
+`scripts/spike_hexmap/hexmap2.py` (on `spike/hex-movedata`) builds an MC2
+map from a grid of terrain: it takes a template mission `.pak`, writes new
+heights and normals, plants trees, places buildings, paints the colour map
+and the minimap, and the spike engine then rebuilds movement data and
+lighting (`MC2_REBUILD_MOVE`, `MC2_RESAVE_TERRAIN`). Eight Strikers
+missions and Fist and Dragon were built that way and are won headless.
 
-- For: the missions are the MC1 missions, on their own ground. Positions in
-  scripts stay valid. The result is also a terrain pipeline for new maps,
-  which MISSION-AUTHORING.md lists as out of scope for lack of one.
-- Against: three unknowns, each of which can sink it: (1) move data has to
-  be rebuilt, which needs either a port of the editor's build step to a
-  headless tool or an engine mode that runs it and saves the result; (2)
-  the look, from a table of MC1 tile classes to MC2 materials, will be
-  plain next to hand-painted stock maps; (3) the building mapping, about
-  200 MC1 object types to judge.
+For MC1 the front end changes and the back end stays:
 
-### C. A first, B as a spike (recommended)
+| Step | Hex boards (done) | MC1 map (to do) |
+|---|---|---|
+| Read the source | board files, stitched | `.elv`, `.obj`, `.bdg` packet files out of the FST |
+| Heights | hex levels, warped and smoothed to hide the hexes | a byte per vertex at MC2's own grid: scale, then smooth the terraces. No resampling |
+| Ground classes | hex terrain (woods, rough, road, water) | a table from MC1 tile and overlay ids to the same classes |
+| Colour map, detail, minimap | `colour_map`, `detail_texture` | reused |
+| Trees | planted by noise in woods | MC1's own tree records, at their own places |
+| Buildings | Omnitech clusters stamped where they fit | MC1's own records, each type mapped to an MC2 building of the same role, at its own place |
+| Roads, bridges, walls, gates | roads as a painted field | a table per overlay and `.bdg` kind; bridges, walls and gates are objects with move-data meaning, the part most likely to need care |
+| Movement data | engine rebuild | reused |
+| Forces | from the MegaMek scenario, by rating | from the mission `.fit`, at their own positions |
 
-1. Build the extractor (needed by both routes) and prototype route A on the
-   first mission.
-2. Spike route B on that same mission's map: heights and objects only,
-   passable everywhere, to see the ground in the engine and in the headset.
-3. Decide on B's full cost with that in hand.
+- For: the missions are the MC1 missions on their own ground, so the map
+  fits the briefing by construction. Positions in the mission and its
+  script stay valid. Most of the pipeline has been run end to end.
+- Against: the spike is not merged and its engine change is marked not for
+  merging, so this route first needs that mode in a form `pi-port` accepts
+  (a decision for the user). The building table is the bulk of the manual
+  work (about 200 MC1 object types to judge, from memory of the game, to be
+  counted from the data). The ground will look like the generated Strikers
+  maps, not like hand-painted stock maps.
+
+### C. B on the first mission, A as the fallback (recommended)
+
+Revised 2026-12-23 once the hex map spike was pointed out: with terrain
+and movement data already solved there, B is the main route and A is what
+a mission falls back to when its map will not convert well.
+
+1. Build the extractor (needed by both routes).
+2. Convert the first mission's map with the spike's back end, place its
+   forces from the `.fit`, and run it headless.
+3. Look at it in the engine and the headset; decide whether the look is
+   good enough for the rest.
 
 ## Effort
 
@@ -127,15 +152,14 @@ revised once the data has been read.
 | MC1 FST and LZ readers, mission extract, tests | 2 to 3 |
 | Unit, pilot and weapon mapping table | 1 to 2 |
 | Objective classifier from generated ABL | 2 to 3 |
-| Route A, first mission, built and smoke-run | 1 |
-| Route A, each further mission (map choice, spec, voices wired, smoke) | 0.5 to 1 |
-| **Route A, whole campaign (about 42 missions)** | **25 to 40** |
-| Route B: height and object conversion (the spike) | 3 to 5 |
-| Route B: move data rebuilt headless | 5 to 10, the riskiest item |
-| Route B: colour map, overlays, roads, water, tac map | 5 to 8 |
-| Route B: building mapping table | 3 to 5 |
-| Route B, each mission once the pipeline works | 0.5 |
-| **Route B, whole campaign** | **40 to 60**, with a real chance the look is not good enough |
+| MC1 front end for the hex map back end (heights, classes, trees) | 2 to 3 |
+| Building, overlay, wall and bridge tables | 3 to 5 |
+| First mission, converted map, built and smoke-run | 1 to 2 |
+| Each further mission (tables grow, objectives checked, voices wired, smoke) | 0.5 to 1 |
+| Move-data rebuild made mergeable (if the user wants it on `pi-port`) | 2 to 4 |
+| **Route B, whole campaign (about 42 missions)** | **30 to 45** |
+| Route A, each mission (map choice, spec, voices, smoke) | 0.5 to 1 |
+| **Route A, whole campaign** | **25 to 40**, as a retelling on stock maps |
 
 Not in any figure: playtesting for balance under MC2's rules, and time in
 the headset.
@@ -166,6 +190,8 @@ decision.
 - Which FST holds what; the briefing file's markup; sound sample rates.
 - Whether the 144 shared ABL built-ins take the same parameters.
 - MC2 mission `.pak` packet 3, not identified in this read.
+- How the hex map spike lands: merged as tools plus a mergeable move-data
+  mode, or kept as a local branch the MC1 work builds on.
 - Whether Omnitech's unit table is acceptable as the target for chassis
   stock MC2 lacks (it may not ship in a release; converted MC1 content may
   not either, so this may not matter).
@@ -176,7 +202,8 @@ decision.
 2. `scripts/mc1_extract.py` with tests on synthetic fixtures (no MC1 bytes
    in the repository): FST, LZ, mission `.fit`, terrain files, to a JSON
    mission extract.
-3. Mapping tables; objective classifier.
-4. First mission by route A; `scripts/smoke.sh` on desktop GL.
-5. The route B spike on its map.
+3. An MC1 front end for the hex map back end, on a branch off
+   `spike/hex-movedata` until the user decides how that spike lands.
+4. Mapping tables; objective classifier.
+5. First mission on its own converted map; `scripts/smoke.sh` on desktop GL.
 6. The user decides the route for the rest.
