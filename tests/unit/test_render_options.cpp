@@ -86,6 +86,8 @@ TEST_CASE("footstep sounds: off, quiet or normal; normal everywhere") {
     CHECK(steps->choices.size() == 3);
     CHECK(ro::Options{}.footstepSound == 2);
     CHECK(ro::leanDefaults().footstepSound == 2);
+    // the window puts its SOUND heading over the first one
+    CHECK(ro::table().back().section == ro::Section::Sound);
 }
 
 TEST_CASE("desktop defaults are the remaster's; lean ones keep the hardware cost down") {

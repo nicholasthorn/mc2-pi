@@ -25,6 +25,7 @@
 // static globals
 bool useSound = TRUE;
 bool useMusic = TRUE;
+SoundSystem* sndSystem = nullptr;	// the program's sound system, once it has one
 
 long DigitalMasterVolume = 0;
 long MusicVolume = 0;

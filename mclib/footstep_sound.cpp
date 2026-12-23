@@ -1,6 +1,8 @@
 // mclib/footstep_sound.cpp: see footstep_sound.h.
 #include "footstep_sound.h"
 
+#include "ground_scatter.h"
+
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
@@ -12,18 +14,17 @@ namespace {
 // First guesses, to be tuned by ear (FOOTSTEP-SOUND.md). Pitch falls from
 // first to last across the class's weights; reach is in world units.
 struct WeightClass {
-    float below;  // the class holds weights under this
-    float lightest, heaviest;
+    float lightest, heaviest;  // the class starts at its lightest
     int slot;
     float pitchLightest, pitchHeaviest;
     float volume;
     float reach;
 };
 constexpr std::array<WeightClass, 4> kClasses{{
-    {40.0f, 20.0f, 35.0f, kSlotStep, 1.35f, 1.15f, 0.35f, 900.0f},
-    {60.0f, 40.0f, 55.0f, kSlotStep, 1.10f, 1.00f, 0.55f, 1300.0f},
-    {80.0f, 60.0f, 75.0f, kSlotStep, 0.95f, 0.85f, 0.75f, 1800.0f},
-    {0.0f, 80.0f, 100.0f, kSlotHeavyStep, 1.05f, 0.90f, 1.00f, 2500.0f},
+    {20.0f, 35.0f, kSlotStep, 1.35f, 1.15f, 0.35f, 900.0f},
+    {40.0f, 55.0f, kSlotStep, 1.10f, 1.00f, 0.55f, 1300.0f},
+    {60.0f, 75.0f, kSlotStep, 0.95f, 0.85f, 0.75f, 1800.0f},
+    {80.0f, 100.0f, kSlotHeavyStep, 1.05f, 0.90f, 1.00f, 2500.0f},
 }};
 // as loud as it gets this near: the stock camera comes no lower than 560
 constexpr float kNear = 500.0f;
@@ -36,21 +37,10 @@ constexpr double kHalfLife = 0.4;
 
 const WeightClass& classOf(float tons)
 {
-    for (size_t i = 0; i + 1 < kClasses.size(); i++)
-        if (tons < kClasses[i].below)
+    for (size_t i = kClasses.size() - 1; i > 0; i--)
+        if (tons >= kClasses[i].lightest)
             return kClasses[i];
-    return kClasses.back();
-}
-
-// Murmur3's finaliser
-uint32_t mix(uint32_t x)
-{
-    x ^= x >> 16;
-    x *= 0x85ebca6bu;
-    x ^= x >> 13;
-    x *= 0xc2b2ae35u;
-    x ^= x >> 16;
-    return x;
+    return kClasses.front();
 }
 
 // 16 bits as -1 to 1
@@ -78,12 +68,11 @@ std::optional<Voice> voiceFor(const Footfall& step)
     // a weight that is no number counts as the lightest
     const float tons = std::isfinite(step.tons) ? step.tons : 0.0f;
     const WeightClass& c = classOf(tons);
-    const float distance = std::max(step.cameraDistance, 0.0f);
-    if (!std::isfinite(step.cameraDistance) || distance >= c.reach)
+    if (!(step.cameraDistance < c.reach))  // nor when it is no number
         return std::nullopt;
 
     const float along = std::clamp((tons - c.lightest) / (c.heaviest - c.lightest), 0.0f, 1.0f);
-    const float closeness = std::min((c.reach - distance) / (c.reach - kNear), 1.0f);
+    const float closeness = std::min((c.reach - step.cameraDistance) / (c.reach - kNear), 1.0f);
     Voice v;
     v.slot = c.slot;
     v.pitch = (c.pitchLightest + (c.pitchHeaviest - c.pitchLightest) * along) * (1.0f + kPitchSpread * spread(step.seed));
@@ -99,7 +88,7 @@ float lengthOf(const Voice& v)
 
 uint32_t seedOf(uint32_t mech, uint32_t step)
 {
-    return mix(mix(mech + 0x9e3779b9u) + step);
+    return ground_scatter::hash32(ground_scatter::hash32(mech + 0x9e3779b9u) + step);
 }
 
 float volumeForOption(int option)

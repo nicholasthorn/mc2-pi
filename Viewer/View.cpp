@@ -26,8 +26,6 @@
 CPrefs prefs;
 
 
-SoundSystem*	 sndSystem = NULL;
-
 MultiPlayer* MPlayer = NULL;
 
 //CPrefs prefs;

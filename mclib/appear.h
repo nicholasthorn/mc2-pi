@@ -423,7 +423,8 @@ class Appearance
 		{
 		}
 
-		//what its footsteps sound like (mclib/footsteps.h): silent until told
+		//what its footsteps sound like (mclib/footsteps.h): silent until told,
+		//and again at 0 tons, for a mech the player must not hear
 		virtual void setFootsteps (float tons, long mechId)
 		{
 		}

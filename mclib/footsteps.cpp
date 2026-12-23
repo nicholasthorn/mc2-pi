@@ -11,11 +11,11 @@
 #include <utils/mc2log.h>
 
 #include <chrono>
+#include <optional>
 #include <string_view>
 
 extern CameraPtr eye;
 extern MissionMapPtr GameMap;
-extern SoundSystem* sndSystem;
 
 namespace footsteps {
 
@@ -45,7 +45,7 @@ Ground groundAt (const glm::vec3& p)
 	if (!land || !GameMap || !GameMap->map)
 		return Ground::Hard;
 	land->worldToCell(p, r, c);
-	if ((r < 0) || (c < 0) || (r >= GameMap->height) || (c >= GameMap->width))
+	if (!GameMap->inBounds(r, c))
 		return Ground::Hard;
 	if (GameMap->getDeepWater(r, c) || GameMap->getShallowWater(r, c))
 		return Ground::Water;
@@ -66,7 +66,7 @@ Ground groundAt (const glm::vec3& p)
 	}
 }
 
-void log (const Landing& l, const fs::Footfall& f, const fs::Voice* v, std::string_view result)
+void log (const Landing& l, const fs::Footfall& f, const std::optional<fs::Voice>& v, std::string_view result)
 {
 	MC2_LOG(Audio, Debug, "[STEP] turn {} mech {} step {} tons {:.0f} {} ground {} distance {:.0f} slot {} volume {:.3f} pitch {:.3f} {}",
 		turn, l.mech, l.step, l.tons, l.running ? "running" : "walking", fs::groundName(f.ground), f.cameraDistance,
@@ -91,24 +91,24 @@ void landed (const Landing& l)
 	// a run without sound then shows that none of it changes the game
 	const auto voice = fs::voiceFor(f);
 	const float level = fs::volumeForOption(mc2::render_options::current().footstepSound);
-	if (!voice || (level <= 0.0f))
+	std::string_view result = "too far";
+	if (voice && (level <= 0.0f))
+		result = "off";
+	else if (voice)
 	{
-		log(l, f, voice ? &*voice : nullptr, voice ? "off" : "too far");
-		return;
+		const fs::Voices::Choice choice = voices.add(l.mech, *voice, now());
+		for (int i = 0; i < fs::kChannels; i++)
+			if (choice.fade & (1u << i))
+				gosAudio_FadeOutChannel(FOOTSTEP_CHANNEL_START + i, FADE_SECONDS);
+		result = choice.result == fs::Voices::Result::Shared ? "shared" : "full";
+		if (choice.result == fs::Voices::Result::Plays)
+		{
+			result = "plays";
+			if (sndSystem)
+				sndSystem->playFootstep(choice.channel, voice->slot, voice->volume * level, voice->pitch, l.where);
+		}
 	}
-
-	const fs::Voices::Choice choice = voices.add(l.mech, *voice, now());
-	for (int i = 0; i < fs::kChannels; i++)
-		if (choice.fade & (1u << i))
-			gosAudio_FadeOutChannel(FOOTSTEP_CHANNEL_START + i, FADE_SECONDS);
-	if (choice.result == fs::Voices::Result::Plays)
-	{
-		if (sndSystem)
-			sndSystem->playFootstep(choice.channel, voice->slot, voice->volume * level, voice->pitch, l.where);
-		log(l, f, &*voice, "plays");
-	}
-	else
-		log(l, f, &*voice, choice.result == fs::Voices::Result::Shared ? "shared" : "full");
+	log(l, f, voice, result);
 }
 
 void stopAll ()

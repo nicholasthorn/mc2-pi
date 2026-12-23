@@ -308,6 +308,7 @@ class SoundSystem
 
 extern bool useSound;
 extern bool useMusic;
+extern SoundSystem* sndSystem;
 
 //---------------------------------------------------------------------------
 #endif

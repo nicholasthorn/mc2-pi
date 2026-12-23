@@ -57,7 +57,8 @@ Read on `pi-port` at `6fe3d6084`.
 - **Who is heard.** `sensorLevel > 4` is true for the player's own mechs only
   (level 5). An enemy in plain view has level 0 and is drawn solid, contacts
   have levels 1 to 4, and one lost from sight fades out. The dust test
-  would have silenced every enemy, so the sound has its own.
+  would have silenced every enemy. The mech itself knows whether it is in
+  plain sight, and gives a weight of 0, which is silent, when it is not.
 - **Channels.** The mixer has 32 channels and the game uses 19. Footsteps have
   eight of their own (19 to 26), so they never cost a weapon its sound, and
   the rule about three free effect channels is not needed.
@@ -72,7 +73,7 @@ Read on `pi-port` at `6fe3d6084`.
 - **When full**, voices are compared by how loud they are now, halving every
   0.4 s, so that the long tail of a heavy step gives way to a new one.
 - **The weight** is passed each tick with the other values the mech gives its
-  appearance. It is 0, which is silent, until then: so the mech bay and the
+  appearance. It is 0 until then: so the mech bay and the
   front end need no test of their own.
 - **`Terrain::getTerrainType`** is declared and defined nowhere. The ground comes
   from the mission map, which also knows roads and water.
@@ -150,9 +151,9 @@ each other share one voice, the loudest.
 
 ### Who is heard
 
-Only a mech the player can see: `visible`, and either one of the player's own
-(`sensorLevel > 4`) or any other in plain sight (level 0, drawn solid). Dust and
-footprints keep their own test. Anything else tells the player where hidden enemies are. A step
+Only a mech the player can see: on screen, and either one of the player's own or
+any other fully in view (`BattleMech::update`). Dust and footprints keep their own
+test. Anything else tells the player where hidden enemies are. A step
 off-screen is therefore silent too, in the first version.
 
 `useNonWeaponEffects` turns the dust off and should not turn the sound off:

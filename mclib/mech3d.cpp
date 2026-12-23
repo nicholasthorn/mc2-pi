@@ -2959,8 +2959,7 @@ void Mech3DAppearance::footLanded (bool right)
 	if (stepTons > 0.0f)
 	{
 		const bool running = (currentGestureId >= GestureWalkToRun) && (currentGestureId <= GestureRunToWalk);
-		footsteps::landed({(uint32_t)stepMechId, (uint32_t)stepCount, stepTons, running, footPos});
-		stepCount++;
+		footsteps::landed({stepMechId, stepCount++, stepTons, running, footPos});
 	}
 }
 
@@ -3196,11 +3195,7 @@ void Mech3DAppearance::updateGeometry (void)
 		mechShape->TransformMultiShape (xlatPosition,qRotation);
 	}
 	  
-	// Level 5 is one of the player's own. Any other mech in plain sight has level
-	// 0 and is drawn solid; one lost from sight has begun to fade by now, and
-	// a sensor contact has levels 1 to 4.
-	const bool inPlainSight = (sensorLevel > 4) || ((sensorLevel == 0) && (mechShape->GetAlphaValue() == 0xff));
-	if (visible && inPlainSight && !InEditor)
+	if (visible && !InEditor)
 	{
 		//--------------------------------------------------------------
 		// Having already transformed the mech, the foot poofs and the

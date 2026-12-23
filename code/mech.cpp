@@ -6479,7 +6479,6 @@ long BattleMech::update (void)
 		appearance->setMoverParameters(torsoRotation,0.0f,0.0f,true);
 	else
 		appearance->setMoverParameters(torsoRotation);
-	appearance->setFootsteps(getTonnage(), getPartId());
 	
 	if (!mechRemoved && !isDestroyed())
 		appearance->setObjStatus(getStatus());
@@ -6504,6 +6503,7 @@ long BattleMech::update (void)
 				
 	//-----------------------------------------------------	
 	//Must save sensor data HERE now so fades happen OK.
+	bool inPlainSight = false;		//Fully in view, not a contact or fading: its footsteps are heard
 	if (getTeamId() != Team::home->getId())
 	{
 		//---------------------------------------------------------------
@@ -6528,6 +6528,7 @@ long BattleMech::update (void)
 			
 			appearance->setAlphaValue(alphaValue);
 			appearance->setSensorLevel(0);
+			inPlainSight = (alphaValue == 0xff);
 		}
 		else	//Pretty much anything else is fading out.
 		{
@@ -6574,8 +6575,10 @@ long BattleMech::update (void)
 			alphaValue = 0xff;
 			appearance->setSensorLevel(5);
 			appearance->setAlphaValue(alphaValue);
+			inPlainSight = true;
 		}
 	}
+	appearance->setFootsteps(inPlainSight ? getTonnage() : 0.0f, getPartId());
 		
 	appearance->update();
 	
