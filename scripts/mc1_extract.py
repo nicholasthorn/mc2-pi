@@ -12,8 +12,8 @@ usage: mc1_extract.py --game DIR --list
 
 The extract holds what a converter needs and nothing drawn: the mission's
 units, pilots, objectives and drop zones; its map as a grid of vertices
-(elevation level, ground class, overlay class), and the objects on it with
-world positions. MC1's grid is MC2's (128 world units a vertex, origin at
+(elevation level, ground class, overlay class, the movement cells MC1 lets
+units enter), and the objects on it with world positions. MC1's grid is MC2's (128 world units a vertex, origin at
 the map's centre, +x east, +y north), so positions need no scaling.
 
 Names of ground classes and objects come from the mission editor's tables
@@ -196,10 +196,29 @@ def read_terrain(game, name, tiles=None):
         'units_per_level': float(head.get('MetersPerElevLevel', 22.0)),
         'level': level, 'tile': tile, 'overlay': overlay,
     }
+    if game.has('data\\terrain\\%s.dat' % name):
+        out['passable'] = read_passable(game.read('data\\terrain\\%s.dat' % name), side, name)
     if tiles:
         out['ground'] = [[_ground(tiles.get(t)) for t in row] for row in tile]
         out['cover'] = [[tiles[o][1] if o in tiles else '' for o in row] for row in overlay]
     return out
+
+
+def read_passable(data, side, name):
+    """Per tile (the quad south-east of each vertex), which of its 3 x 3
+    movement cells MC1 lets units enter: nine bits, cell 0 lowest. MC1's
+    screen shows a diamond of the square map, and marks the corners outside
+    it impassable."""
+    if len(data) < 12:
+        raise FormatError('%s.dat: too short' % name)
+    height, width, _ = struct.unpack_from('<iii', data, 0)
+    if height != side or width != side or len(data) < 12 + 8 * side * side:
+        raise FormatError('%s.dat: %d x %d tiles, the map is %d a side' % (name, width, height, side))
+    rows = []
+    for r in range(side):
+        cells = struct.unpack_from('<%dI' % (2 * side), data, 12 + 8 * side * r)[0::2]
+        rows.append([sum(((c >> (14 + 2 * k)) & 1) << k for k in range(9)) for c in cells])
+    return rows
 
 
 def _ground(entry):
@@ -244,7 +263,9 @@ def read_objects(game, terrain, names=None):
                 raise FormatError('%s.obj: object at block %d vertex %d is off the map'
                                   % (terrain['name'], block, vertex))
             x, y = place(terrain, block, vertex, px, py)
-            rec = {'type': kind, 'x': round(x, 1), 'y': round(y, 1),
+            # block and vertex are how MC1's scripts name a map object
+            # (getTerrainObjectPartId(block, vertex))
+            rec = {'type': kind, 'x': round(x, 1), 'y': round(y, 1), 'block': block, 'vertex': vertex,
                    'destroyed': bool(damage & 0x0f), 'side': damage >> 4}
             if names and kind in names:
                 rec.update(names[kind])

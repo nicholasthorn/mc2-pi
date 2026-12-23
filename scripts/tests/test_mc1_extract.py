@@ -117,6 +117,9 @@ def make_game(root, pack=True):
         'data\\terrain\\tmap.fit': TERRAIN.encode(),
         'data\\terrain\\tmap.elv': mc1_formats.write_packets(blocks, pack=pack),
         'data\\terrain\\tmap.obj': mc1_formats.write_packets(objs),
+        # every tile shut but the second, whose cells 0 and 8 are open
+        'data\\terrain\\tmap.dat': struct.pack('<iii', 4, 4, 1) + b''.join(
+            struct.pack('<II', (1 << 14) | (1 << 30) | 5 if t == 1 else 3, 0) for t in range(16)),
     })
     os.makedirs(os.path.join(root, 'teditor'))
     with open(os.path.join(root, 'teditor', 'Tiles.csv'), 'w') as f:
@@ -225,6 +228,8 @@ class Extract(unittest.TestCase):
         self.assertEqual(t['ground'][0], ['grass', 'dirt', 'grass', 'dirt'])
         self.assertEqual(t['cover'][3][3], 'forest')
         self.assertEqual(t['overlay'][0][0], -1)
+        self.assertEqual(t['passable'][0], [0, 0b100000001, 0, 0])
+        self.assertEqual(t['passable'][3], [0, 0, 0, 0])
 
     def test_objects(self):
         t = mc1_extract.read_terrain(self.game, 'tmap')
@@ -233,7 +238,7 @@ class Extract(unittest.TestCase):
         self.assertEqual((tree['x'], tree['y'], tree['name'], tree['side'], tree['destroyed']),
                          (128.0, 256.0, 'Big Tree', 1, False))
         # block 3's vertex 0 is the map's centre; 30 pixels down is south-east
-        self.assertEqual((other['type'], other['destroyed']), (999, True))
+        self.assertEqual((other['type'], other['destroyed'], other['block'], other['vertex']), (999, True, 3, 0))
         self.assertNotIn('name', other)
         self.assertEqual((other['x'], other['y']), (30.0, -30.0))
 
