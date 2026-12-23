@@ -8,6 +8,7 @@
 #include<filesystem>
 #include<optional>
 #include<string_view>
+#include<system_error>
 #include"brain_execution_policy.h"
 #include"brain_library.h"
 #include"ffile.h"
@@ -384,7 +385,17 @@ void initABL (void) {
 
 	char userDir[1024] = {0};
 	if (gos_GetUserDataDirectory(userDir, sizeof(userDir)))
-		ABLi_setScriptLogFolder(std::filesystem::path(userDir) / "script-logs");
+	{
+		// a path throws on a name Windows cannot convert: no script logs then
+		try
+		{
+			ABLi_setScriptLogFolder(std::filesystem::path(userDir) / "script-logs");
+		}
+		catch (const std::system_error &)
+		{
+			ABLi_setScriptLogFolder({});
+		}
+	}
 
 	ABLi_setDebugPrintCallback(ablDebugPrintCallback);
 	ABLi_setRandomCallbacks(ablSeedRandom, RandomNumber);

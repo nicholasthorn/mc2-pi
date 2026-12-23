@@ -2,8 +2,8 @@
 //
 // Scripts come with mods, and fileopen used to take any path: a script could
 // make or empty any file the player can. They are logs only now: a plain name,
-// in one folder of the player's, each and all of them limited in size and
-// number (after the remaster's 69426f9cc, a5cedb0d7).
+// in one folder of the player's, limited in size, and in number for each mission
+// (after the remaster's 69426f9cc, a5cedb0d7).
 #pragma once
 
 #include <cstddef>

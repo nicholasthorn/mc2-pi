@@ -250,7 +250,7 @@ void UserFile::close (void) {
 // Where scripts' files go, none until the game says, and those of this mission.
 static std::filesystem::path	ScriptLogFolder;
 static mc2::scriptlog::Names	ScriptLogNames;
-static bool						ScriptLogRefused = false;	// said once a mission: a script may ask each tick
+static bool						ScriptLogWarned = false;	// once a mission: a script may ask each tick
 
 void ABLi_setScriptLogFolder (const std::filesystem::path& folder) {
 
@@ -265,17 +265,19 @@ long UserFile::open (const char* fileName) {
 	totalLines = 0;
 	const std::string file = mc2::scriptlog::fileFor(fileName ? fileName : "");
 	if (file.empty()) {
-		if (!ScriptLogRefused)
+		if (!ScriptLogWarned)
 			MC2_LOG(Io, Warn, "a mission script may not write a file of this name: it takes 1 to {} letters, digits, _ - and .", mc2::scriptlog::kMaxName);
-		ScriptLogRefused = true;
+		ScriptLogWarned = true;
 		return(-1);
 	}
 
 	//----------------------------------------------------------------------
 	// The script gets its handle whatever the disk says, so that a mission
 	// plays the same on every machine.
-	if (!ScriptLogFolder.empty() && ScriptLogNames.admit(file) && !log->open(ScriptLogFolder, file))
-		MC2_LOG(Io, Warn, "a mission script's log {} cannot be written", file);
+	if (!ScriptLogFolder.empty() && !(ScriptLogNames.admit(file) && log->open(ScriptLogFolder, file)) && !ScriptLogWarned) {
+		MC2_LOG(Io, Warn, "a mission script's log {} is not written: the disk refused it, or the mission has {} already", file, mc2::scriptlog::kMaxFiles);
+		ScriptLogWarned = true;
+	}
 
 	inUse = true;
 	return(0);
@@ -338,7 +340,7 @@ UserFile* UserFile::fromHandle (long handle) {
 void UserFile::setup (void) {
 
 	ScriptLogNames.clear();
-	ScriptLogRefused = false;
+	ScriptLogWarned = false;
 	for (long i = 0; i < MAX_USER_FILES; i++) {
 		files[i] = (UserFile*)ABLSystemMallocCallback(sizeof(UserFile));
 		files[i]->init();

@@ -2,23 +2,14 @@
 
 #include "scriptlog.h"
 
+#include "dos_device.h"
+
 #include <algorithm>
 #include <system_error>
 
 namespace fs = std::filesystem;
 
 namespace mc2::scriptlog {
-
-namespace {
-
-bool dosDevice(std::string_view stem)
-{
-	if (stem == "con" || stem == "prn" || stem == "aux" || stem == "nul")
-		return true;
-	return stem.size() == 4 && (stem.starts_with("com") || stem.starts_with("lpt")) && stem[3] >= '0' && stem[3] <= '9';
-}
-
-} // namespace
 
 std::string fileFor(std::string_view name)
 {
@@ -33,7 +24,7 @@ std::string fileFor(std::string_view name)
 		if (!plain)
 			return {};
 	}
-	return dosDevice(std::string_view(file).substr(0, file.find('.'))) ? std::string() : file;
+	return isDosDevice(std::string_view(file).substr(0, file.find('.'))) ? std::string() : file;
 }
 
 bool Names::admit(std::string_view file)
