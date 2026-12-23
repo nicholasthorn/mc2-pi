@@ -1,0 +1,37 @@
+FITini
+// Look along the valley, then cross it from above.
+// Fixed world coordinates. The first 90 frames settle the camera.
+[Bench]
+st Mission = "mc2_03"
+l Frames = 690
+l Gather = 0
+b Follow = FALSE
+f ArenaX = 0
+f ArenaY = 0
+l ReorderEvery = 9999
+l NumSegments = 3
+
+[Segment0]
+st Name = "settle"
+l Start = 0
+l Shot = -1
+l NumKeys = 1
+f[6] Key0 = 0, -1550, -4200, 17, 0, 850
+
+[Segment1]
+st Name = "low"
+l Start = 90
+l Shot = 240
+l NumKeys = 2
+f[6] Key0 = 90, -1550, -4200, 17, 0, 850
+f[6] Key1 = 389, -1470, -2350, 17, 25, 850
+
+[Segment2]
+st Name = "ridge"
+l Start = 390
+l Shot = 540
+l NumKeys = 2
+f[6] Key0 = 390, -1470, -2350, 36, 25, 1400
+f[6] Key1 = 689, -730, -720, 48, 95, 1550
+
+FITend

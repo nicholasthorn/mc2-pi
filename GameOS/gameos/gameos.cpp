@@ -268,6 +268,19 @@ bool __stdcall gos_IsInBackground()
 // -bench named stages and -benchfov: set up and read by gameosmain.cpp, here
 // for the same reason (mclib's TG_MultiShape times a stage)
 static bool g_bench_stages_on = false;
+
+// Optional GPU queries split only at the two non-overlapping render stages.
+static void (*gpuStage)(int) = nullptr;
+static int gpuWorld = -1, gpuUi = -1;
+
+void gos_SetBenchGpuHook(void (*hook)(int))
+{
+    gpuStage = hook;
+    if (hook) {
+        gpuWorld = gos_BenchStageId("world_render");
+        gpuUi = gos_BenchStageId("ui_render");
+    }
+}
 static std::vector<std::string> g_bench_stages;     // index = stage id
 static uint64_t g_bench_stage_start[frame_stats::kMaxStages];
 static double g_bench_stage_ms[frame_stats::kMaxStages];   // this frame
@@ -304,12 +317,16 @@ int __stdcall gos_BenchStageId(const char* name)
 
 void __stdcall gos_BenchStageStart(int id)
 {
+    if (gpuStage && id >= 0 && (id == gpuWorld || id == gpuUi))
+        gpuStage(id == gpuWorld ? 1 : 2);
     if(id >= 0 && id < (int)frame_stats::kMaxStages)
         g_bench_stage_start[id] = timing::gettickcount();
 }
 
 void __stdcall gos_BenchStageStop(int id)
 {
+    if (gpuStage && id >= 0 && (id == gpuWorld || id == gpuUi))
+        gpuStage(0);
     if(id >= 0 && id < (int)frame_stats::kMaxStages)
         g_bench_stage_ms[id] += timing::ticks2ms(timing::gettickcount() - g_bench_stage_start[id]);
 }

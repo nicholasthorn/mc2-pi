@@ -26,6 +26,11 @@
 #include "utils/gl_utils.h"
 #include "utils/timing.h"
 #include "utils/frame_stats.h"
+#include "utils/bench_gpu.h"
+#include "render_options.h"
+#ifdef __linux__
+#include <sys/resource.h>
+#endif
 #include "utils/tga_writer.h"
 #include "utils/args_file.h"
 #include "utils/str_bounded.h"
@@ -86,6 +91,13 @@ static_assert(std::bit_cast<unsigned>(BENCH_FRAME_LENGTH) == 0x3D088888u, "the t
 static constexpr double BENCH_STEP_SECONDS = 1.0 / 30.0;
 static const unsigned int BENCH_SEED = 1;
 static bool g_bench = false;
+void gos_SetBenchGpuHook(void (*hook)(int));
+static bench::Queries<bench::TimerDriver>* gpuQueries = nullptr;
+
+static void benchGpuStage(int part)
+{
+    gpuQueries->change(part == 1 ? bench::World : part == 2 ? bench::Ui : bench::Other);
+}
 // -bench or -deterministic: the fixed game step and seed above, so every run
 // of a mission plays out the same (sound off, see InitializeGameEngine)
 static bool g_fixed_step = false;
@@ -856,6 +868,7 @@ int main(int argc, char** argv)
     long suspendexit_frames = 0;
     const char* bench_csv = NULL;
     float bench_fov = 0.0f;
+    bool timeGpu = false;
     for(int i=1;i<argc-1;++i) {
         if(0 == strcmp(argv[i], "-autoexit"))
             autoexit_frames = atol(argv[i+1]);
@@ -865,6 +878,8 @@ int main(int argc, char** argv)
             bench_csv = argv[i+1];
         if(0 == strcmp(argv[i], "-benchscenario"))
             g_bench_scenario = argv[i+1];
+        if(0 == strcmp(argv[i], "-benchgpu"))
+            timeGpu = atoi(argv[i+1]) != 0;
         if(0 == strcmp(argv[i], "-benchfov"))
             bench_fov = static_cast<float>(atof(argv[i+1]));
         if(0 == strcmp(argv[i], "-uismoke"))
@@ -936,7 +951,12 @@ int main(int argc, char** argv)
     delete[] cmdline;
     cmdline = NULL;
 
+    const auto loadStart = SDL_GetTicksNS();
     Environment.InitializeGameEngine();
+    bench::TimerDriver timer;
+    bench::Queries<bench::TimerDriver> queries(timer);
+    double loadMs = 0.0;
+    bool gpuEnabled = false;
 
 	timing::init();
 
@@ -1048,7 +1068,19 @@ int main(int argc, char** argv)
         if(hud_due)
             hud_wait = 0.0;
         gos_xr::hudFrame(hud_due);
+        if (g_bench && g_gameplay_started) {
+            if (bench_frames.empty()) {
+                loadMs = static_cast<double>(SDL_GetTicksNS() - loadStart) / 1e6;
+                gpuEnabled = timeGpu && timer.initialize();
+                if (gpuEnabled) {
+                    gpuQueries = &queries;
+                    gos_SetBenchGpuHook(benchGpuStage);
+                }
+            }
+            if (gpuEnabled) queries.start(bench_frames.size());
+        }
         draw_screen();
+        if (gpuEnabled) queries.finish();
 		uint64_t capture_ticks = 0;
         if(!g_bench_shot.empty()) {
             // not part of the frame: its time is taken off the timings below.
@@ -1133,6 +1165,27 @@ int main(int argc, char** argv)
 
     // written after the loop so file IO never lands inside a measured frame
     if(g_bench) {
+        if (gpuEnabled) {
+            gos_SetBenchGpuHook(nullptr);
+            gpuQueries = nullptr;
+            if (!gos_IsInBackground() && SDL_GL_GetCurrentContext()) {
+                // After the last sample, outside the measured loop.
+                glFinish();
+                queries.collect();
+                timer.release();
+            }
+        }
+        printf("[AUDIT] init_ms=%.2f gpu=%s", loadMs,
+               !timeGpu ? "off" : gpuEnabled ? "enabled" : "unsupported");
+#ifdef __linux__
+        struct rusage usage{};
+        if (getrusage(RUSAGE_SELF, &usage) == 0)
+            printf(" rss_kib=%ld", static_cast<long>(usage.ru_maxrss));
+#endif
+        for (const auto& option : mc2::render_options::table())
+            printf(" %.*s=%.6g", static_cast<int>(option.key.size()), option.key.data(),
+                   mc2::render_options::get(mc2::render_options::current(), option));
+        printf("\n");
         const std::vector<std::string>& stages = gos_GetBenchStageNames();
         // one line per scenario segment, then the whole run
         for(size_t seg = 0; seg < g_bench_segments.size(); ++seg) {
@@ -1147,9 +1200,20 @@ int main(int argc, char** argv)
                     stages).c_str());
         FILE* f = fopen(bench_csv, "w");
         if(f) {
-            fprintf(f, "%s\n", frame_stats::csvHeader(stages).c_str());
-            for(size_t i = 0; i < bench_frames.size(); ++i)
-                fprintf(f, "%s\n", frame_stats::csvRow((long)i, bench_frames[i], stages).c_str());
+            fprintf(f, "%s%s\n", frame_stats::csvHeader(stages).c_str(),
+                    timeGpu ? ",gpu_ms,gpu_world_ms,gpu_ui_ms" : "");
+            for(size_t i = 0; i < bench_frames.size(); ++i) {
+                fprintf(f, "%s", frame_stats::csvRow(static_cast<long>(i), bench_frames[i], stages).c_str());
+                if (timeGpu) {
+                    if (i < queries.results.size() && queries.results[i].total >= 0) {
+                        const auto& sample = queries.results[i];
+                        fprintf(f, ",%.4f,%.4f,%.4f", sample.total, sample.world, sample.ui);
+                    } else {
+                        fprintf(f, ",,,");
+                    }
+                }
+                fprintf(f, "\n");
+            }
             fclose(f);
         } else {
             MC2_EVENT_NOVER_OUT(Perf, "BENCH", "ERROR: cannot write {}", bench_csv);
