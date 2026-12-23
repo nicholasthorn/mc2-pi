@@ -23,6 +23,7 @@
 #include <globalmapio.h>
 #include <globalmap_limits.h>
 #include <inifile.h>
+#include "fit_bytes.h"
 
 #include <array>
 #include <climits>
@@ -42,10 +43,8 @@ std::optional<MissionSettings> readSettings(SaveWalk& walk)
 	if (!walk.any("mission data"))
 		return std::nullopt;
 	std::vector<unsigned char> text = walk.data();
-	File memory;
 	FitIniFile fit;
-	if (!walk.require("mission data", memory.open(reinterpret_cast<const char*>(text.data()), static_cast<int>(text.size())) == NO_ERR
-			&& fit.open(&memory, static_cast<unsigned long>(text.size())) == NO_ERR, "is not a FIT file"))
+	if (!walk.require("mission data", openFitBytes(fit, text.data(), text.size()) == NO_ERR, "is not a FIT file"))
 		return std::nullopt;
 
 	if (!walk.require("mission data", fit.seekBlock("MissionSettings") == NO_ERR, "has no MissionSettings"))

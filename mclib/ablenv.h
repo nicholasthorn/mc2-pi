@@ -13,6 +13,7 @@
 #include<stdio.h>
 
 #include"ablorders.h"
+#include"scriptlog.h"
 
 #ifndef DABLENV_H
 #include"dablenv.h"
@@ -60,7 +61,7 @@ class UserFile {
 		long					handle;
 		bool					inUse;
 		char					fileName[MAXLEN_FILENAME];
-		ABLFile*				filePtr;
+		mc2::scriptlog::Log*	log;
 		long					numLines;
 		int                     totalLines;
 		char					lines[MAX_USER_FILE_LINES][MAX_USER_FILE_LINELEN];
@@ -73,7 +74,7 @@ class UserFile {
 			handle = -1;
 			inUse = false;
 			fileName[0] = '\0';
-			filePtr = NULL;
+			log = NULL;
 			numLines = 0;
 			totalLines = 0;
 			for (long i = 0; i < MAX_USER_FILE_LINES; i++)
@@ -103,6 +104,9 @@ class UserFile {
 		static void cleanup (void);
 
 		static UserFilePtr getNewFile (void);
+
+		// the open file a script's handle stands for, NULL for any other number
+		static UserFilePtr fromHandle (long handle);
 };
 
 //---------------------------------------------------------------------------

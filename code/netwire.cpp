@@ -2,6 +2,7 @@
 
 #include <cmath>
 #include "netwire.h"
+#include "dos_device.h"
 
 #include <cstring>
 
@@ -233,11 +234,7 @@ static bool validMapName(const std::string& name)
 	}
 	if (!name.empty() && (name.front() == ' ' || name.back() == ' '))
 		return false;
-	if (lower == "con" || lower == "prn" || lower == "aux" || lower == "nul")
-		return false;
-	if (lower.size() == 4 && (lower.compare(0, 3, "com") == 0 || lower.compare(0, 3, "lpt") == 0) && lower[3] >= '0' && lower[3] <= '9')
-		return false;
-	return true;
+	return !mc2::isDosDevice(lower);
 }
 
 static bool validAnnounce(const LanAnnounce& m)

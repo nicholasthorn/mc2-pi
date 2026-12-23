@@ -10,6 +10,7 @@
 #ifndef ABL_H
 #define	ABL_H
 
+#include<filesystem>
 #include<string>
 #include<vector>
 
@@ -130,6 +131,9 @@ void ABLi_addFunction (const char* name,
 					   const char* paramList,
 					   const char* returnType,
 					   void (*codeCallback)(void));
+
+// The folder of the files mission scripts write (mclib/scriptlog.h).
+void ABLi_setScriptLogFolder (const std::filesystem::path& folder);
 
 void ABLi_setRandomCallbacks (void (*seedRandomCallback) (unsigned long seed),
 							  long (*randomCallback) (long range));

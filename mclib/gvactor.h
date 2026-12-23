@@ -70,6 +70,7 @@ class GVAppearanceType : public AppearanceType
 		long						numWeaponNodes;		//Where weapons fire from.
 		long						numFootNodes;		//Where dust trail, contrail comes out of.
 		NodeData					*nodeData;
+		bool						hasWeaponNode[4];	//in the full detail shape
 		
 		static TG_TypeMultiShapePtr	SensorTriangleShape;
 		static TG_TypeMultiShapePtr	SensorCircleShape;
@@ -103,6 +104,7 @@ class GVAppearanceType : public AppearanceType
 			memset(rotationalNodeId, 0, sizeof(rotationalNodeId));
 			numSmokeNodes = numWeaponNodes = numFootNodes = 0;
 			nodeData = NULL;
+			memset(hasWeaponNode, 0, sizeof(hasWeaponNode));
 		}
 	
 		GVAppearanceType (void)
@@ -239,6 +241,26 @@ class GVAppearance : public ObjectAppearance
 		long										activityNodeIndex;
 		long										hitNodeId;
 		long										weaponNodeId[4];
+
+		//The numbers above are the drawn shape's: its detail levels and its
+		//wreck number their nodes differently, so each new shape is asked again
+		//(remaster 64e8d6475).
+		void forgetNodes (void)
+		{
+			rotationalNodeIndex = dustNodeIndex = activityNodeIndex = hitNodeId = -1;
+			for (long &node : weaponNodeId)
+				node = -1;
+		}
+
+		//a new shape to draw, whose nodes are looked up afresh
+		void setShape (TG_MultiShapePtr shape)
+		{
+			gvShape = shape;
+			forgetNodes();
+		}
+
+		//Where the drawn shape has this weapon node, -2 when it has none.
+		long findWeaponNode (long weaponNode);
 
  	public:
 

@@ -15,6 +15,7 @@
 // slots than it fills, so the end is the last slot that is not empty.
 #pragma once
 
+#include "fit_bytes.h"
 #include "game_rules_fit.h"
 #include "packet.h"
 
@@ -63,12 +64,8 @@ inline std::optional<SavedCampaign> savedCampaign(PacketFile& save) {
     std::vector<char> data(static_cast<size_t>(save.getPacketSize()));
     save.readPacket(logistics, reinterpret_cast<unsigned char*>(data.data()));
 
-    // FitIniFile reads a FIT held in memory through a parent File
-    File memory;
-    if (memory.open(data.data(), static_cast<int>(data.size())) != NO_ERR)
-        return std::nullopt;
     FitIniFile fit;
-    if (fit.open(&memory, static_cast<unsigned long>(data.size())) != NO_ERR)
+    if (mc2::save::openFitBytes(fit, data.data(), data.size()) != NO_ERR)
         return std::nullopt;
     SavedCampaign saved{loadRules(fit), {}};
     // a record that cannot be read names no library, and is refused as one
