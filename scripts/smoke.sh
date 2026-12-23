@@ -145,6 +145,12 @@ while [ $# -gt 0 ]; do
     esac
 done
 
+# a mistyped number would skip every run, and pass
+if ! [[ "$PLAY_ON" =~ ^(0|[1-9][0-9]*)$ ]]; then
+    echo "smoke: --play-on takes a number of ticks, not '$PLAY_ON'" >&2
+    exit 2
+fi
+
 if [ -z "$GAME_DIR" ] || [ ! -d "$GAME_DIR/data" ]; then
     echo "smoke: --game-dir must point at built game data (no data/ in '$GAME_DIR')" >&2
     exit 2
