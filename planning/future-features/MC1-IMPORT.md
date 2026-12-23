@@ -508,6 +508,44 @@ with all MC1 data):
   lostech-prometheus, prometheus, repulse, xenocide-bengal, xray-dsc), in
   MC1's formats. More missions for the same converter, later.
 
+### The colour map from MC1's own tiles (2026-12-23)
+
+The ground is now painted with MC1's ground and road tiles, from Redux
+HD's upscaled pack, laid back flat.
+
+- **The pack format** (learnt from Redux HD's reader, no code copied): a
+  `.hda` archive has the magic `MCH2`, a 64-byte header, a packed table
+  (folders, streams, entries, then "facts" records) and the entries'
+  names at the end. Streams are zstd, some against dictionaries in
+  `dicts.hdd`. Python 3.14 reads it with its own `compression.zstd`
+  (WSL has it; no download). An entry is an `.hdf` frame: `MCHD`, a
+  16-byte header, then BC7 blocks at three times the original size,
+  which Pillow decodes as a DDS.
+- **Which picture is which tile.** `terrain.hda`'s facts record 2 gives,
+  for each tile number of the tile set, the hash its frame is stored
+  under, its original size and its hot spot; `overlays.hda`'s record 3
+  the same for overlays. Mission 1 uses 484 ground tiles and 64
+  overlays; all were found.
+- **Laying a tile flat.** MC1 draws the quad south-east of a vertex as a
+  picture with the vertex at its hot spot. One tile east is (+112,
+  +64.5) original pixels on its screen, one tile south (-112, +64.5),
+  one elevation level 23.5 up (measured from the tiles' heights: flat
+  224 x 129, each level of slope adds 23 or 24). So each point of the
+  top-down map knows where in its tile's picture it was drawn, slope
+  included, and takes that pixel. Seams, shorelines, cliffs and roads
+  line up, which checks the numbers.
+- **Overlays** painted the same way: roads, runway, railroad, bridges.
+  Forests and walls are not painted: they are 3D objects here.
+- **Size.** 3072 pixels for a 120-vertex map (25.6 a tile; Omnitech's
+  own largest maps are 3072 and 4096). The tiles are brightened by 1.4:
+  MC1 painted for a dark screen. The value is a first guess.
+- The upscale itself is mostly lost at this size (a tile edge is 158
+  original pixels, 25.6 here); what counts is that it is MC1's art.
+- Not done: the same for the 180-vertex maps (4608 pixels at this
+  scale, more than any Omnitech map: needs a try on the Quest, or a
+  smaller scale); `relief.hda` (normal maps, unused); tiles outside
+  the diamond are painted too, then dimmed.
+
 ## Open questions
 
 - How the hex map spike lands: merged as tools plus a mergeable move-data
@@ -540,8 +578,8 @@ mission on stock data and again for Omnitech.
 3. The mission script's own logic (flags it raises, reveals, the alarm),
    so brains that wait on it wake up; read as the objectives were.
 4. Done for mission 1: walls, gates, bridges, cliffs, the corners,
-   ground detail, facings (above). Next there: the colour map from Redux
-   HD's upscaled tiles, railroad, mines and props.
+   ground detail, facings, and the colour map from MC1's own tiles
+   (above). Next there: railroad, mines and props.
 5. The unread objective conditions, mission by mission.
 6. Briefing text and voice wired in through the media tools.
 7. The converter out of the spike and into `scripts/`, with tests, once

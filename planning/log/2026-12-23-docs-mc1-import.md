@@ -31,3 +31,7 @@ MC1's orders library; mission 1 uses them. PR #397.
 - Redux HD's audio swapped in (local data only): 39 stereo tunes, and
   1401 cleaned voice lines matched by hash into 35 of Omnitech's sound
   paks. Loads and runs headless (dummy audio); nobody has listened yet.
+- The colour map is painted with MC1's own ground and road tiles from
+  Redux HD's pack (a reader for its `.hda` archives, each isometric tile
+  laid back flat), 3072 pixels. Smoke 3000 frames and the campaign walk
+  pass headless; not yet seen in the engine by anyone.
