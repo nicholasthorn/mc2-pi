@@ -12,3 +12,19 @@ film. All 42
 missions were surveyed; what converts and what does not is in the spec.
 MC1's own unit brain scripts run in the engine through Omnitech's copy of
 MC1's orders library; mission 1 uses them. PR #397.
+
+## Walls, MC1's passability, ground detail, the HD films (2026-12-23)
+
+- Converter (spike, local): wall pieces from wall tiles, gates linked to
+  their controls, bridge tiles as causeways, MC1's own passable bits
+  (cliffs, forests, the corners) into the move data, ground detail,
+  building facings. Mission 1: 26 wall pieces, 74% of cells closed.
+- The operation film was squashed and letterboxed: Gold's Smacker files
+  are shown at double height and carry black rows. Now Redux HD's own
+  upscale (`HD/movies`, 704x512 AV1) with Gold's sound, 704x400.
+- Checked headless on desktop GL (llvmpipe): smoke 3000 frames, the
+  campaign walk with the film, the contact test. Not checked: GLES, the
+  headset (pushed for the user to try), facings by eye, gates (none on
+  mission 1).
+- Spec: what else Redux HD's `HD/` folder holds (stereo music, cleaned
+  voices, upscaled ground tiles).

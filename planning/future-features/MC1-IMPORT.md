@@ -427,6 +427,81 @@ The plan was to read each unit's orders and approximate them with
   headset only, like the briefing text.
 - Tools on the spike branch: `mc1_brains.py`, `brain_survey.py`.
 
+### Walls, passability, ground detail, facings (2026-12-23)
+
+Done in the converter for mission 1, checked headless:
+
+- **Walls.** One Omnitech wall piece a wall tile (`hwall` and `wall` as
+  the medium wall, type 204; `lwall` as the light wall, 206), turned along
+  the run its neighbours show, two pieces at a corner. The move-data
+  rebuild numbers them as walls (26 on mission 1), so they block and can
+  be shot down.
+- **Gates.** MC1's gate objects (92 in the campaign) become the gate of
+  the wall they stand in (205 or 207), linked to the nearest converted
+  Gate Control by its cell. Mission 1 has none, so this is written but
+  not run.
+- **Bridges.** Omnitech has no bridge to place, so a bridge tile is a
+  causeway: its four vertices are kept above the water. Mission 1 has one
+  tile. 379 bridge tiles in the campaign; long bridges will want a look.
+- **Cliffs, forests, the corners.** MC1's own passability is used, not
+  slope: `.dat` gives nine bits a tile, one a move cell, in row order
+  (neighbouring tiles agree on that order, not on the other). The
+  converter writes a byte a move cell (`ID.block`) and the spike engine's
+  rebuild closes those cells (`MC2_REBUILD_BLOCK`, a build-time option of
+  the spike, not a runtime fallback: the result is ordinary move data in
+  the `.pak`). So cliffs, forest tiles, water, MC1's props and the
+  corners outside the diamond are closed exactly as in MC1; wall and gate
+  tiles are left to their objects. Mission 1: 74% of cells closed (the
+  corners are half the map). The corners are dimmed on the colour map.
+- **Ground detail.** The fine texture of Omnitech's `Random_Maps`
+  ground textures, by ground class (the hex map spike's
+  `detail_texture`), over the flat colours.
+- **Facings.** MC1 names a building's facing `SW`, `SE`, `NE`, `NW`
+  (about a third of buildings have one); mapped to the four right
+  angles. Which is which has not been checked by eye: a row of buildings
+  may face the wrong way round.
+
+Checks: smoke 3000 frames PASS, campaign walk PASS, and in the contact
+test the enemy still finds its routes (three armoured cars reached the
+player, the fuel truck drove to its place).
+
+Not done: railroad tiles, minefields, props; walls placed destroyed
+(`dwall`, `dhwall`: left out); a unit MC1 parks on a closed cell starts
+there here too.
+
+### The films, and Redux HD's own packs (2026-12-23)
+
+The first conversion of the operation film was letterboxed and squashed.
+Two causes: Gold's Smacker files are 176x64 with the interlace flag (MC1
+shows them at double height, which ffmpeg does not apply), and 14 of the
+64 rows are black. The picture is 176x50 shown as 176x100: 16:9.
+
+Better: the Redux HD install has its own upscaled films,
+`HD/movies/*.ivf` (AV1, 704x512, no sound; all 102, the pilot clips
+included). The operation film is now that picture, cropped to its middle
+704x400, with the sound of Gold's file.
+
+What else `HD/` holds (Redux HD's own derived packs; local use only, as
+with all MC1 data):
+
+- `audio/music/stereo/MUSICnn.flac`: 40 tunes, bandwidth-extended and
+  in stereo (Gold's are 22 kHz mono). Not used yet: an easy swap.
+- `audio/samples/*.flac`: 1,587 cleaned effects and voice lines, named
+  by a hash of the original's samples, so each maps back to a Gold file.
+  The pilots' and Betty's lines are among them.
+- `terrain.hda`, `overlays.hda`, `relief.hda` (2.5 GB): upscaled ground
+  tiles, overlay tiles and relief. Redux HD's own packed format (`MCH2`,
+  zstd with dictionaries). The honest source for a far better colour
+  map than flat colours: draw MC1's own tiles, upscaled, into ours.
+  Needs a reader for the format.
+- `maps.hda`, `menus.hda`, `sharp.hda`, `icons.hda`: mission maps,
+  menu screens, fonts and icons.
+- `mechs/`, `objects/shapes/`, `shapes.hda` (4.4 GB): upscaled sprites.
+  No use here: MC2 draws 3D models.
+- `Campaigns/`: eight fan campaigns (dh42, exodus-turncoat, lostech,
+  lostech-prometheus, prometheus, repulse, xenocide-bengal, xray-dsc), in
+  MC1's formats. More missions for the same converter, later.
+
 ## Open questions
 
 - How the hex map spike lands: merged as tools plus a mergeable move-data
@@ -458,8 +533,9 @@ mission on stock data and again for Omnitech.
    on 120-vertex maps, then the 16 on 180-vertex maps.
 3. The mission script's own logic (flags it raises, reveals, the alarm),
    so brains that wait on it wake up; read as the objectives were.
-4. Walls, gates and bridges from the overlay tiles; then cliffs, the
-   corners, ground detail, building facings.
+4. Done for mission 1: walls, gates, bridges, cliffs, the corners,
+   ground detail, facings (above). Next there: the colour map from Redux
+   HD's upscaled tiles, the HD music, railroad, mines and props.
 5. The unread objective conditions, mission by mission.
 6. Briefing text and voice wired in through the media tools.
 7. The converter out of the spike and into `scripts/`, with tests, once
