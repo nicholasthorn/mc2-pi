@@ -485,10 +485,16 @@ What else `HD/` holds (Redux HD's own derived packs; local use only, as
 with all MC1 data):
 
 - `audio/music/stereo/MUSICnn.flac`: 40 tunes, bandwidth-extended and
-  in stereo (Gold's are 22 kHz mono). Not used yet: an easy swap.
+  in stereo (Gold's are 22 kHz mono). **In use**: the 39 tunes MC1's
+  `sound.snd` names, as 44.1 kHz stereo ADPCM like Omnitech's own.
 - `audio/samples/*.flac`: 1,587 cleaned effects and voice lines, named
-  by a hash of the original's samples, so each maps back to a Gold file.
-  The pilots' and Betty's lines are among them.
+  by a hash of the original's format and samples (FNV-1a-64, Redux HD's
+  `HD_AUDIO.md`). **In use**: Omnitech's sound paks hold MC1's lines
+  byte for byte (8-bit, 11 kHz), so every line of the 29 MC1 pilots and
+  the five crews matched; 1401 lines in 35 paks are replaced (38 of
+  Betty's 54, 14 effects in `sound.pak`), as 22 kHz 16-bit mono. MC2's
+  own pilots (`pilota` to `pilotz`) are not in the pack. This changes
+  those voices in every Omnitech campaign, not only this one.
 - `terrain.hda`, `overlays.hda`, `relief.hda` (2.5 GB): upscaled ground
   tiles, overlay tiles and relief. Redux HD's own packed format (`MCH2`,
   zstd with dictionaries). The honest source for a far better colour
@@ -535,7 +541,7 @@ mission on stock data and again for Omnitech.
    so brains that wait on it wake up; read as the objectives were.
 4. Done for mission 1: walls, gates, bridges, cliffs, the corners,
    ground detail, facings (above). Next there: the colour map from Redux
-   HD's upscaled tiles, the HD music, railroad, mines and props.
+   HD's upscaled tiles, railroad, mines and props.
 5. The unread objective conditions, mission by mission.
 6. Briefing text and voice wired in through the media tools.
 7. The converter out of the spike and into `scripts/`, with tests, once

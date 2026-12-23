@@ -28,3 +28,6 @@ MC1's orders library; mission 1 uses them. PR #397.
   mission 1).
 - Spec: what else Redux HD's `HD/` folder holds (stereo music, cleaned
   voices, upscaled ground tiles).
+- Redux HD's audio swapped in (local data only): 39 stereo tunes, and
+  1401 cleaned voice lines matched by hash into 35 of Omnitech's sound
+  paks. Loads and runs headless (dummy audio); nobody has listened yet.
