@@ -1,0 +1,49 @@
+FITini
+// Daylight over the palace district. One 60 second orbit at 30 Hz.
+// The town centre is the landmark used in media_mc2_22.fit.
+// scripts/bench.sh --scenario bench/mc2_22_day.fit
+[Bench]
+st Mission = "mc2_22"
+l Frames = 1800
+l Gather = 20
+f ArenaX = 3770.0
+f ArenaY = 3400.0
+f LineGap = 600.0
+f Spacing = 90.0
+l ReorderEvery = 90
+f StrikeRadius = 350.0
+b Follow = TRUE
+f ScreenX = 0.5
+f ScreenY = 0.4
+l NumSegments = 3
+
+[Segment0]
+st Name = "skyline"
+l Start = 0
+l Shot = 360
+l StrikeEvery = 0
+l NumKeys = 2
+f[6] Key0 = 0, 0, 0, 40, 0, 1550
+f[6] Key1 = 599, 0, 0, 40, 120, 1550
+
+[Segment1]
+st Name = "streets"
+l Start = 600
+l Shot = 900
+l StrikeEvery = 0
+l NumKeys = 3
+f[6] Key0 = 600, 0, 0, 40, 120, 1550
+f[6] Key1 = 780, 0, 0, 30, 156, 950
+f[6] Key2 = 1199, 0, 0, 30, -120, 950
+
+[Segment2]
+st Name = "barrage"
+l Start = 1200
+l Shot = 1650
+l StrikeEvery = 25
+l NumKeys = 3
+f[6] Key0 = 1200, 0, 0, 30, -120, 950
+f[6] Key1 = 1380, 0, 0, 48, -84, 1350
+f[6] Key2 = 1799, 0, 0, 48, 0, 1350
+
+FITend
