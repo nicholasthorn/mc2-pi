@@ -12,6 +12,7 @@ SimpleComponentListBox.cpp			: Implementation of the SimpleComponentListBox comp
 #include"logisticscomponent.h"
 #include"logisticsdata.h"
 #include"cmponent.h"
+#include"loadout_list_lines.h"
 
 //-------------------------------------------------------------------------------------------------
 ComponentListBox::ComponentListBox()
@@ -40,8 +41,16 @@ void ComponentListBox::setMech( LogisticsVariant* pMech )
 
 		setComponents( componentCount, components );
 		
-		int sensor = pMech->getSensorID();
-		int ECM = pMech->getECM();
+		// a fitted sensor or ECM is in the list already
+		bool sensorFitted = false;
+		bool ecmFitted = false;
+		for ( long i = 0; i < componentCount; i++ )
+		{
+			sensorFitted |= ( components[i]->getType() == COMPONENT_FORM_SENSOR );
+			ecmFitted |= ( components[i]->getType() == COMPONENT_FORM_ECM );
+		}
+		const long sensor = mc2::loadout_list::builtInLine( sensorFitted, pMech->getSensorID() );
+		const long ECM = mc2::loadout_list::builtInLine( ecmFitted, pMech->getECM() );
 
 		if ( sensor > 0 )
 		{
@@ -139,7 +148,8 @@ void ComponentListBox::setComponents( long componentCount, LogisticsComponent** 
 						break;
 
 					aTextListItem* textItem = new aTextListItem( IDS_SALVAGE_AREA_COMPONENTS );
-					if ( finalList[j]->getType() != COMPONENT_FORM_JUMPJET )
+					const long form = finalList[j]->getType();
+					if ( ( form != COMPONENT_FORM_JUMPJET ) && ( form != COMPONENT_FORM_SENSOR ) && ( form != COMPONENT_FORM_ECM ) )
 					{
 						str.Format( "%d/%d %s", finalListCount[j],  finalListCount[j], finalList[j]->getName() );
 						textItem->setText( str );
