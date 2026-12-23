@@ -321,6 +321,8 @@ tick or two apart. All 1,758 game draws are the same, one of them a tick later.
 
 A vehicle's mounts are not in its record at all. Here that changed nothing: it
 fires from another mount, for a quarter of a second at most.
+The mech record has room for ten mounts: Omnitech's mech with twelve still
+loses the last two.
 
 **Exit check**. Rejected loads leave the battle usable. Valid loads retain
 settings, script consequences and gameplay state across launch paths.

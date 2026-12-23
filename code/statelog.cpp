@@ -26,6 +26,7 @@
 #include <cmath>
 #include <concepts>
 #include <cstdio>
+#include <iterator>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -242,7 +243,8 @@ void moverState(std::string_view point, long index, Mover* mover)
 			("rightArm", mech->rightArmRotation)("fallen", mech->fallen)("inJump", mech->inJump)
 			("lastJump", mech->lastJumpTime)("legStatus", mech->legStatus)("torsoStatus", mech->torsoStatus)
 			("sensorOK", mech->sensorOK)("pivotRate", mech->pivotTurnRate)
-			("alphaHeat", static_cast<BattleMech*>(mover)->alphaHeat.heatMilli);
+			("alphaHeat", static_cast<BattleMech*>(mover)->alphaHeat.heatMilli)
+			.list("mountsUsed", std::ssize(mech->apData.nodeUsed), [&mech](long i) { return mech->apData.nodeUsed[i]; });
 	}
 	if (SensorSystem* sensor = mover->getSensorSystem())
 		Line(point, name + ".sensor")("range", sensor->range)("broken", sensor->broken)

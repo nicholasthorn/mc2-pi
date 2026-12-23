@@ -15,7 +15,8 @@ namespace mc2::save {
 template <class T, std::size_t N>
 void saveNodes(T (&record)[N], std::span<const std::type_identity_t<T>> nodes)
 {
-	std::fill(std::ranges::copy(nodes.first(std::min(nodes.size(), N)), record).out, record + N, T{});
+	std::fill_n(record, N, T{});
+	std::copy_n(nodes.begin(), std::min(nodes.size(), N), record);
 }
 
 // Those the record and the model both have; the others are left as they are.
