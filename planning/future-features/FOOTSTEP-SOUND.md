@@ -208,6 +208,23 @@ Sound heading if there is room for one. It multiplies the SFX volume; the stock
 SFX slider still governs everything. The remaster has no such option, so the
 name is ours: list it in `SETTINGS-COMPAT.md`.
 
+### Styles on trial
+
+First listen (Quest 3, 2026-12-23): "good for a start but then just gets really
+annoying"; "works ok in tabletop when you zoom in which gives a good sense of
+perspective". Two recordings, every step, all battle. So the option has four
+more settings to compare by ear; the one chosen becomes Normal and the rest go:
+
+| Setting | A step is heard |
+|---|---|
+| Close-up | in full within 600 units of the camera, fading to nothing at 1000 (a mission starts it about 1200 up) |
+| Wears off | in full for a mech's first 6 steps, then each at 0.8 of the last, down to 0.12; again in full after 2 s without a step, or when the camera comes within 750 units (once it has been beyond 950) |
+| Close-up + wears off | both |
+| Heavies only | from 60 tons up |
+
+They change only the volume a step has before the voices are shared out; Off,
+Quiet and Normal sound as they did.
+
 ## Steps
 
 1. **Pitch in GameOS**, the pure part with tests, the hook, weight, distance,

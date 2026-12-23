@@ -58,7 +58,8 @@ struct Options {
     int groundDetailReach = 0;
 
     // not graphics, but the same table, file and window: the sound of a
-    // mech's feet (FOOTSTEP-SOUND.md): 0 off, 1 quiet, 2 normal
+    // mech's feet (FOOTSTEP-SOUND.md), as footstep_sound::Style: 0 off,
+    // 1 quiet, 2 normal, then the styles on trial
     int footstepSound = 2;
 
     bool operator==(const Options&) const = default;

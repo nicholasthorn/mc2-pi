@@ -12,6 +12,7 @@
 #include <array>
 #include <cstdint>
 #include <optional>
+#include <unordered_map>
 
 namespace mc2::footstep_sound {
 
@@ -47,8 +48,33 @@ float lengthOf(const Voice& v);
 // Variation for one mech's nth step
 uint32_t seedOf(uint32_t mech, uint32_t step);
 
-// FootstepSound (GameOS/gameos/render_options.h): 0 off, 1 quiet, 2 normal
-float volumeForOption(int option);
+// When steps are heard: FootstepSound (GameOS/gameos/render_options.h), in the
+// option's order. Those after Normal are on trial: played every step, all the
+// time, the sound wears the player out (FOOTSTEP-SOUND.md).
+enum class Style : uint8_t { Off, Quiet, Normal, CloseUp, WearsOff, CloseUpWearsOff, HeavyOnly };
+inline constexpr int kStyles = 7;
+
+// What the style makes of a step's volume, 0 to 1. worn: Habit's
+float styleVolume(Style style, float tons, float cameraDistance, float worn);
+
+// How far the player has got used to each mech's steps: 1 for the first few,
+// then down to a murmur while it keeps walking. It starts again when the mech
+// has stood still, or the camera moves in on it.
+class Habit {
+public:
+    // Call once for each landing, in game ticks (30 a second), which stand
+    // still in a pause; they go back when a save is loaded.
+    float landed(uint32_t mech, int32_t tick, float cameraDistance);
+    void clear() { mechs_.clear(); }
+
+private:
+    struct Mech {
+        int32_t last = 0;
+        int steps = 0;
+        bool closeBy = false;
+    };
+    std::unordered_map<uint32_t, Mech> mechs_;
+};
 
 // The footstep voices. At most kPlaying sound at once; each has a channel of
 // its own, and there are as many again so that a voice can fade out while its

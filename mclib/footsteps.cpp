@@ -31,6 +31,7 @@ static_assert(fs::kChannels == FOOTSTEP_CHANNELS);
 constexpr float FADE_SECONDS = 0.04f;
 
 fs::Voices voices;
+fs::Habit habit;
 
 // Real time: two landings a tick apart are further apart at half speed, and
 // at four times the speed several ticks fall in one frame
@@ -89,8 +90,11 @@ void landed (const Landing& l)
 
 	// Everything is worked out whatever the option and with no sound at all:
 	// a run without sound then shows that none of it changes the game
-	const auto voice = fs::voiceFor(f);
-	const float level = fs::volumeForOption(mc2::render_options::current().footstepSound);
+	auto voice = fs::voiceFor(f);
+	const auto style = static_cast<fs::Style>(mc2::render_options::current().footstepSound);
+	const float level = fs::styleVolume(style, f.tons, f.cameraDistance, habit.landed(l.mech, turn, f.cameraDistance));
+	if (voice)
+		voice->volume *= level;
 	std::string_view result = "too far";
 	if (voice && (level <= 0.0f))
 		result = "off";
@@ -105,7 +109,7 @@ void landed (const Landing& l)
 		{
 			result = "plays";
 			if (sndSystem)
-				sndSystem->playFootstep(choice.channel, voice->slot, voice->volume * level, voice->pitch, l.where);
+				sndSystem->playFootstep(choice.channel, voice->slot, voice->volume, voice->pitch, l.where);
 		}
 	}
 	log(l, f, voice, result);
@@ -114,6 +118,7 @@ void landed (const Landing& l)
 void stopAll ()
 {
 	voices.clear();
+	habit.clear();
 	for (int i = 0; i < fs::kChannels; i++)
 		gosAudio_SetChannelPlayMode(FOOTSTEP_CHANNEL_START + i, gosAudio_Stop);
 }

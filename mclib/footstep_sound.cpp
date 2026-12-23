@@ -35,6 +35,19 @@ constexpr float kVolumeSpread = 0.10f;
 // way to a new, lighter step
 constexpr double kHalfLife = 0.4;
 
+// The styles. The camera starts a mission about 1200 up and comes down to 560:
+// a close-up is a camera brought well below where it starts
+constexpr float kCloseUpNear = 600.0f;
+constexpr float kCloseUpFar = 1000.0f;
+constexpr float kHeavyTons = 60.0f;
+constexpr int kFreshSteps = 6;       // at full volume
+constexpr float kWear = 0.8f;        // each step after them, of the one before
+constexpr float kMurmur = 0.12f;     // and no lower
+constexpr int32_t kStoodStill = 60;  // ticks: longer than the slowest stride
+// apart, so that a camera hovering at one distance does not start it again
+constexpr float kMovedIn = 750.0f;
+constexpr float kMovedOut = 950.0f;
+
 const WeightClass& classOf(float tons)
 {
     for (size_t i = kClasses.size() - 1; i > 0; i--)
@@ -91,9 +104,36 @@ uint32_t seedOf(uint32_t mech, uint32_t step)
     return ground_scatter::hash32(ground_scatter::hash32(mech + 0x9e3779b9u) + step);
 }
 
-float volumeForOption(int option)
+float styleVolume(Style style, float tons, float cameraDistance, float worn)
 {
-    return option <= 0 ? 0.0f : option == 1 ? 0.5f : 1.0f;
+    // smooth from silent at kCloseUpFar to full at kCloseUpNear
+    const float t = std::clamp((kCloseUpFar - cameraDistance) / (kCloseUpFar - kCloseUpNear), 0.0f, 1.0f);
+    const float closeUp = t * t * (3.0f - 2.0f * t);
+    switch (style) {
+        case Style::Off: return 0.0f;
+        case Style::Quiet: return 0.5f;
+        case Style::Normal: return 1.0f;
+        case Style::CloseUp: return closeUp;
+        case Style::WearsOff: return worn;
+        case Style::CloseUpWearsOff: return closeUp * worn;
+        case Style::HeavyOnly: return tons >= kHeavyTons ? 1.0f : 0.0f;
+    }
+    return 1.0f;
+}
+
+float Habit::landed(uint32_t mech, int32_t tick, float cameraDistance)
+{
+    Mech& m = mechs_[mech];
+    const bool movedIn = !m.closeBy && (cameraDistance < kMovedIn);
+    if (movedIn || (tick < m.last) || (tick - m.last > kStoodStill))
+        m.steps = 0;
+    if (movedIn)
+        m.closeBy = true;
+    else if (cameraDistance > kMovedOut)
+        m.closeBy = false;
+    m.last = tick;
+    const int past = m.steps++ - kFreshSteps;
+    return past < 0 ? 1.0f : std::max(std::pow(kWear, static_cast<float>(past + 1)), kMurmur);
 }
 
 float Voices::loudness(const Slot& s, double now)

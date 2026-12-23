@@ -20,7 +20,8 @@ constexpr std::array<std::string_view, 3> kShore{"Current", "Foam first", "Real 
 constexpr std::array<std::string_view, 3> kValleyFog{"Off", "Low", "High"};
 constexpr std::array<std::string_view, 3> kGroundCover{"Off", "Low", "High"};
 constexpr std::array<std::string_view, 3> kGroundDetail{"Stock", "Low", "High"};
-constexpr std::array<std::string_view, 3> kFootsteps{"Off", "Quiet", "Normal"};
+constexpr std::array<std::string_view, 7> kFootsteps{"Off", "Quiet", "Normal", "Close-up", "Wears off",
+                                                      "Close-up + wears off", "Heavies only"};
 constexpr std::array<std::string_view, 3> kGroundDetailReach{"Near", "Far", "Farthest"};
 
 Def boolDef(std::string_view key, Section s, std::string_view label, std::string_view help, bool Options::* m,
@@ -108,7 +109,7 @@ const std::array<Def, 19>& defs()
                   "How far from the camera High's relief reaches. Far and Farthest are for the headset's tabletop view, where the whole map is small.",
                   kGroundDetailReach, &Options::groundDetailReach, true),
         choiceDef("FootstepSound", S::Sound, "Footstep sounds",
-                  "Mechs in sight are heard as they walk: the heavier the mech and the nearer the camera, the louder and deeper. The sound effects volume applies too.",
+                  "Mechs in sight are heard as they walk, louder and deeper the heavier and nearer they are. Close-up: only with the camera brought in. Wears off: a mech that keeps walking fades. Heavies only: 60 tons and up.",
                   kFootsteps, &Options::footstepSound, true),
     };
     return t;

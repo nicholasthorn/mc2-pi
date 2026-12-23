@@ -11,6 +11,7 @@
 
 namespace fs = mc2::footstep_sound;
 using Result = fs::Voices::Result;
+using fs::Style;
 
 namespace {
 
@@ -123,10 +124,74 @@ TEST_CASE("the ground has no effect yet") {
     CHECK(fs::voiceFor(f)->pitch == hard.pitch);
 }
 
-TEST_CASE("the option: off, quiet, normal") {
-    CHECK(fs::volumeForOption(0) == 0.0f);
-    CHECK(fs::volumeForOption(1) == 0.5f);
-    CHECK(fs::volumeForOption(2) == 1.0f);
+TEST_CASE("styles: off, quiet and normal are the same for every step") {
+    for (float tons : {20.0f, 100.0f})
+        for (float d : {0.0f, 2000.0f})
+            for (float worn : {0.1f, 1.0f}) {
+                CHECK(fs::styleVolume(Style::Off, tons, d, worn) == 0.0f);
+                CHECK(fs::styleVolume(Style::Quiet, tons, d, worn) == 0.5f);
+                CHECK(fs::styleVolume(Style::Normal, tons, d, worn) == 1.0f);
+            }
+    CHECK(static_cast<int>(Style::Normal) == 2);  // as saved in options.cfg
+    CHECK(static_cast<int>(Style::HeavyOnly) == fs::kStyles - 1);
+}
+
+TEST_CASE("close-up: full with the camera right down, silent where a mission starts it") {
+    CHECK(fs::styleVolume(Style::CloseUp, 100.0f, 560.0f, 0.1f) == 1.0f);
+    CHECK(fs::styleVolume(Style::CloseUp, 100.0f, 1200.0f, 1.0f) == 0.0f);
+    CHECK(fs::styleVolume(Style::CloseUp, 100.0f, 1000.0f, 1.0f) == 0.0f);
+    float last = 1.0f;
+    for (float d = 600.0f; d <= 1000.0f; d += 10.0f) {
+        const float v = fs::styleVolume(Style::CloseUp, 100.0f, d, 1.0f);
+        CHECK(v <= last);
+        CHECK(last - v < 0.05f);  // no sudden cut
+        last = v;
+    }
+}
+
+TEST_CASE("wears off, alone and with close-up; heavies only") {
+    CHECK(fs::styleVolume(Style::WearsOff, 50.0f, 2000.0f, 0.3f) == 0.3f);
+    CHECK(fs::styleVolume(Style::CloseUpWearsOff, 50.0f, 560.0f, 0.3f) == 0.3f);
+    CHECK(fs::styleVolume(Style::CloseUpWearsOff, 50.0f, 1200.0f, 1.0f) == 0.0f);
+    CHECK(fs::styleVolume(Style::HeavyOnly, 55.0f, 0.0f, 1.0f) == 0.0f);
+    CHECK(fs::styleVolume(Style::HeavyOnly, 60.0f, 0.0f, 0.1f) == 1.0f);
+}
+
+TEST_CASE("habit: the first steps are clear, then a long walk fades to a murmur") {
+    fs::Habit habit;
+    float last = 1.0f;
+    int32_t tick = 100;
+    for (int n = 0; n < 200; n++, tick += 13) {
+        const float w = habit.landed(1, tick, 1200.0f);
+        CHECK(w <= last);
+        if (n < 6) CHECK(w == 1.0f);
+        if (n == 6) CHECK(w < 1.0f);
+        if (n > 20) CHECK(w == doctest::Approx(0.12f));
+        last = w;
+    }
+    CHECK(habit.landed(2, tick, 1200.0f) == 1.0f);           // another mech is new
+    CHECK(habit.landed(1, tick + 40, 1200.0f) < 0.2f);       // a slow stride is no stop
+    CHECK(habit.landed(1, tick + 200, 1200.0f) == 1.0f);     // it stood still
+}
+
+TEST_CASE("habit: starts again when the camera moves in, once, and after a load") {
+    fs::Habit habit;
+    int32_t tick = 0;
+    const auto walk = [&](int steps, float distance) {
+        float w = 0.0f;
+        for (int i = 0; i < steps; i++) w = habit.landed(1, tick += 13, distance);
+        return w;
+    };
+    CHECK(walk(50, 1200.0f) < 0.2f);
+    CHECK(walk(1, 700.0f) == 1.0f);
+    CHECK(walk(50, 700.0f) < 0.2f);
+    CHECK(walk(1, 800.0f) < 0.2f);  // hovering about the line
+    CHECK(walk(1, 700.0f) < 0.2f);
+    CHECK(walk(1, 1000.0f) < 0.2f);
+    CHECK(walk(1, 700.0f) == 1.0f);
+    CHECK(walk(50, 700.0f) < 0.2f);
+    tick = 5;
+    CHECK(walk(1, 700.0f) == 1.0f);
 }
 
 TEST_CASE("landings close together share one voice, the loudest") {

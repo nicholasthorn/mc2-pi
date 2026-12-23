@@ -78,12 +78,12 @@ TEST_CASE("ground detail reach: near, far or farthest; near by default") {
     CHECK(ro::leanDefaults().groundDetailReach == 0);
 }
 
-TEST_CASE("footstep sounds: off, quiet or normal; normal everywhere") {
+TEST_CASE("footstep sounds: off, quiet, normal and the styles on trial; normal everywhere") {
     const ro::Def* steps = ro::find("FootstepSound");
     REQUIRE(steps);
     CHECK(steps->built);
     CHECK(steps->section == ro::Section::Sound);
-    CHECK(steps->choices.size() == 3);
+    CHECK(steps->choices.size() == 7);
     CHECK(ro::Options{}.footstepSound == 2);
     CHECK(ro::leanDefaults().footstepSound == 2);
     // the window puts its SOUND heading over the first one
