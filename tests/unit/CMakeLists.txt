@@ -79,6 +79,7 @@ set(_mc2_new_code
     ${MC2_SRC}/GameOS/gameos/utils/pixel_repack.cpp
     ${MC2_SRC}/GameOS/gameos/utils/str_bounded.cpp
     ${MC2_SRC}/GameOS/gameos/utils/tga_writer.cpp
+    ${MC2_SRC}/mclib/footstep_sound.cpp
     ${MC2_SRC}/mclib/gltf_mesh.cpp
     ${MC2_SRC}/mclib/ground_bake.cpp
     ${MC2_SRC}/mclib/sky_dome.cpp
