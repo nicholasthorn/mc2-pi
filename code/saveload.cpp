@@ -731,14 +731,6 @@ static std::vector<char> packetBytes (PacketFile &save)
 	return bytes;
 }
 
-// Opens a FIT over the bytes, which must outlive it.
-static long openText (FitIniFile &fit, std::vector<char> &text)
-{
-	File memory;
-	const long result = memory.open(text.data(), static_cast<int>(text.size()));
-	return (result == NO_ERR) ? fit.open(&memory, static_cast<unsigned long>(text.size())) : result;
-}
-
 bool Mission::load (const char *loadFileName)
 {
 	PacketFile loadFile;
@@ -812,7 +804,7 @@ bool Mission::load (const char *loadFileName)
 	std::vector<char> missionText = packetBytes(loadFile);
 	currentPacket++;
 	FitIniFile missionFile;
-	result = openText(missionFile, missionText);
+	result = mc2::save::openFitBytes(missionFile, missionText.data(), missionText.size());
 	if (result != NO_ERR)
 		STOP(("Mission Data missing from IN-Mission Save 2"));
 
@@ -999,6 +991,7 @@ bool Mission::load (const char *loadFileName)
 #endif
 		
 	ablFile.close();
+	std::vector<char>().swap(scriptState);
 
 #ifdef USE_ABL_LOAD
 	missionBrain = ABLi_getModule(missionScriptHandle);
@@ -1313,7 +1306,7 @@ bool Mission::load (const char *loadFileName)
 	std::vector<char> logisticsText = packetBytes(loadFile);
 	currentPacket++;
 	FitIniFile logisticsFile;
-	result = openText(logisticsFile, logisticsText);
+	result = mc2::save::openFitBytes(logisticsFile, logisticsText.data(), logisticsText.size());
 	if (result != NO_ERR)
 		STOP(("Logistics Data missing from IN-Mission Save 2"));
 
