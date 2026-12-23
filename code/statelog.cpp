@@ -296,7 +296,8 @@ void write(std::string_view point)
 {
 	if (!logFile() || !mission || !ObjectManager)
 		return;
-	missionState(point, gos_rand());
+	const bool reseed = mc2::gate::get<"MC2_STATE_LOG_RESEED">();
+	missionState(point, reseed ? gos_rand() : -1);
 	objectiveState(point);
 	for (const auto& script : ABLi_describeState())
 		Line(point, script);
@@ -310,7 +311,8 @@ void write(std::string_view point)
 				("enemies", sensors->numEnemyContacts)("sensors", sensors->numSensors);
 	fflush(logFile());
 	// what follows starts from the tick's own seed, whatever ran before
-	gos_srand(static_cast<unsigned int>(tickNow()) + 1u);
+	if (reseed)
+		gos_srand(static_cast<unsigned int>(tickNow()) + 1u);
 }
 
 } // namespace mc2::statelog
