@@ -1,6 +1,9 @@
 # Footstep sounds: hearing how big a mech is
 
-Status: spec (2026-12-23), not built. The user asked for footsteps that
+Status: step 1 built (2026-12-23, `feat/footstep-sound`), not yet heard by
+anyone; the user judges it by ear before step 2. Where the code
+contradicted the first version of this spec, the text below is corrected, and
+"Changed while building step 1" lists how. The user asked for footsteps that
 scale with the mech's weight and the camera's distance, and perhaps vary with
 the terrain. A companion to `GROUND-DETAIL.md` (making the mechs read as big
 machines); its layer (c), deeper footprints, uses the same foot-down moment.
@@ -49,6 +52,29 @@ Read on `pi-port` at `6fe3d6084`.
   `MIX_SetTrackFrequencyRatio` (since 3.0.0), so it is now a small addition.
   (`SOUND-POSITIONAL.md` says the mixer cannot; that was SDL2.)
 
+## Changed while building step 1
+
+- **Who is heard.** `sensorLevel > 4` is true for the player's own mechs only
+  (level 5). An enemy in plain view has level 0 and is drawn solid, contacts
+  have levels 1 to 4, and one lost from sight fades out. The dust test
+  would have silenced every enemy, so the sound has its own.
+- **Channels.** The mixer has 32 channels and the game uses 19. Footsteps have
+  eight of their own (19 to 26), so they never cost a weapon its sound, and
+  the rule about three free effect channels is not needed.
+- **The camera in VR.** `getCameraOrigin()` never follows the headset. At full
+  size the head is within metres of it; on the tabletop it is far above the
+  map, and every step would be silent. `Camera::getEarPosition()` uses the head.
+- **The bank's volume** (0.4 for slot 13, 1.0 for slot 29) is left out: the two
+  recordings are about as loud as each other, so the table's volumes are used
+  as they are.
+- **When full**, voices are compared by how loud they are now, halving every
+  0.4 s, so that the long tail of a heavy step gives way to a new one.
+- **The weight** is passed each tick with the other values the mech gives its
+  appearance. It is 0, which is silent, until then: so the mech bay and the
+  front end need no test of their own.
+- **`Terrain::getTerrainType`** is declared and defined nowhere. The ground comes
+  from the mission map, which also knows roads and water.
+
 ## Scope
 
 In: mechs walking, running, limping and backing up; weight, camera distance,
@@ -94,7 +120,7 @@ Starting values, to be tuned by ear, in one table:
 
 ### Distance
 
-From the camera itself, `getCameraOrigin()`, for footsteps only. Weapons and
+From the camera itself (`Camera::getEarPosition()`), for footsteps only. Weapons and
 the rest keep the stock rule: changing them would change the mix of the whole
 game, a separate decision. The stock camera is 560 to about 1600 units up, so
 the reaches above mean: zoomed right in, everything nearby is heard; zoomed
@@ -102,16 +128,17 @@ right out, only heavy and assault mechs, faintly.
 
 Pan stays as `playDigitalSample` does it.
 
-**VR.** To check first: does `getCameraOrigin()` follow the headset, or only the
-game's own camera? If only the camera, use the head's position in the world.
-In the tabletop view the world is small and the head is far away in world
-units: start from the same rule and judge by ear. If the table is silent, scale
-the reach by the table's scale, but keep it quiet.
+**VR.** From the head, in the world. On the tabletop at the default scale
+(1:600, so 3000 world units to a real metre), a head where the table is first
+placed is about 2300 units from its middle: assault mechs only, and barely. Heavy
+ones come in at about 0.6 m and light ones at 0.3 m; zooming in on the table
+brings all of them nearer. Judge by ear. If the table is too quiet, scale the
+reach by the table's scale, but keep it quiet.
 
 ### How many at once
 
-At most 4 footstep voices, and none when fewer than 3 effect channels are free,
-so steps never cost a weapon its sound. When full, a new step replaces the
+At most 4 footstep voices, on channels nothing else uses, so steps never cost a
+weapon its sound. When full, a new step replaces the
 quietest playing one if it is louder, otherwise it is not played. The choice is
 a pure function over the current voices, tested.
 
@@ -120,8 +147,9 @@ each other share one voice, the loudest.
 
 ### Who is heard
 
-Only a mech the player can see: the existing `visible && sensorLevel > 4` test
-stays. Anything else tells the player where hidden enemies are. A step
+Only a mech the player can see: `visible`, and either one of the player's own
+(`sensorLevel > 4`) or any other in plain sight (level 0, drawn solid). Dust and
+footprints keep their own test. Anything else tells the player where hidden enemies are. A step
 off-screen is therefore silent too, in the first version.
 
 `useNonWeaponEffects` turns the dust off and should not turn the sound off:
@@ -134,9 +162,8 @@ start the dust puff. The four near-copies become one helper first, as its own
 commit with no change in behaviour.
 
 The appearance does not know the mech's weight; the game object does
-(`getTonnage()`). Either the mech passes it to its appearance once, when it is
-created, or the appearance queues landings that `code/mech.cpp` collects.
-Prefer the first: smaller, and `mclib` stays free of game calls.
+(`getTonnage()`), and passes it with `setFootsteps`, so `mclib` stays free of
+game calls.
 
 It must sound once per step whatever the frame rate: check it with the 30 Hz
 tick, drawing between ticks and VR's draw replay (`SIM-TICK.md`), at 0.25x and
@@ -148,7 +175,8 @@ by ear.
 
 ### Terrain (step 2)
 
-`Terrain::getTerrainType(position)` gives the ground. Groups, as
+The mission map gives the ground (`groundAt` in `mclib/footsteps.cpp`, built
+in step 1 and only logged so far). Groups, as
 `mclib/ground_scatter.h` already maps most of them:
 
 | Ground | Types | First version (same recording) |

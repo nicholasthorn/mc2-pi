@@ -406,6 +406,9 @@ class Mech3DAppearance: public ObjectAppearance
 		bool						leftFootDone0;
 		bool						rightFootDone1;
 		bool						leftFootDone1;
+		float						stepTons;				//For the sound of its footsteps.  0 is silent: the mech bay.
+		long						stepMechId;
+		DWORD						stepCount;
 		
 		bool						inCombatMode;
 		
@@ -500,8 +503,15 @@ class Mech3DAppearance: public ObjectAppearance
 
 		virtual void updateGeometry (void);
 
+		virtual void setFootsteps (float tons, long mechId)
+		{
+			stepTons = tons;
+			stepMechId = mechId;
+		}
+
 		bool footLands (long downFrame, bool &done);
 		void footLanded (bool right);
+		void footDust (bool right, glm::vec3 &footPos);
 
 		virtual void setPaintScheme (void);
 

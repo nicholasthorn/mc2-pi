@@ -423,6 +423,11 @@ class Appearance
 		{
 		}
 
+		//what its footsteps sound like (mclib/footsteps.h): silent until told
+		virtual void setFootsteps (float tons, long mechId)
+		{
+		}
+
 		virtual void updateFootprints (void)
 		{
 		}

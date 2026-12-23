@@ -69,6 +69,11 @@
 #define STREAM2CHANNEL				17
 #define STREAM3CHANNEL				18		//Used for in-Mission voiceovers
 
+// Footsteps have channels of their own, of the mixer's 32, so that a step
+// never takes one from a weapon (mclib/footsteps.cpp)
+#define FOOTSTEP_CHANNEL_START		19
+#define FOOTSTEP_CHANNELS			8
+
 #define MAX_QUEUED_MESSAGES			8
 //---------------------------------------------------------------------------
 // Classes
@@ -231,6 +236,11 @@ class SoundSystem
 
 		long playDigitalSample (unsigned long sampleId, glm::vec3 pos = glm::vec3(-9999.0f,-9999.0,-9999.0f), bool allowDupes = false);
 		
+		// One of the footstep voices (0 to FOOTSTEP_CHANNELS-1). The volume is
+		// of the SFX volume; the sound bank's own is left out, as the two
+		// recordings are as loud and it would make the light one 0.4 of it.
+		void playFootstep (long voice, unsigned long sampleId, float volume, float pitch, const glm::vec3 &pos);
+
 		long playDigitalMusic (long musicId);
 		
 		long playDigitalStream (const char *streamName);

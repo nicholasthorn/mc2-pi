@@ -56,6 +56,7 @@ MidLevelRenderer::MLRClipper * theClipper = NULL;
 HGOSFONT3D gosFontHandle = 0;
 extern HGOSFONT3D	FontHandle;
 FloatHelpPtr globalFloatHelp = NULL;
+class SoundSystem *sndSystem = nullptr;	// a mech's footsteps (mclib/footsteps.cpp)
 unsigned long currentFloatHelp = 0;
 
 char fileName[1024];

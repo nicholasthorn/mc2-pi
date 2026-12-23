@@ -207,6 +207,8 @@ long SoundSystem::init (const char *soundFileName)
 		{
 			gosAudio_AllocateChannelSliders(i,gosAudio_Volume | gosAudio_Panning);
 		}
+		for (int i=0;i<FOOTSTEP_CHANNELS;i++)
+			gosAudio_AllocateChannelSliders(FOOTSTEP_CHANNEL_START+i,gosAudio_Volume | gosAudio_Panning | gosAudio_Frequency);
 	}
 	
 	digitalMasterVolume = float(DigitalMasterVolume) / 256.0f;
@@ -919,6 +921,36 @@ long SoundSystem::findOpenChannel (long start, long end)
 }	
 
 //---------------------------------------------------------------------------
+// Where in the stereo field a sound plays. offset is from the sound to the
+// point the camera looks at.
+static float panFor (glm::vec3 offset)
+{
+	OppRotate(offset,eye->getRotation().y);
+
+	float panVolume = offset.x / (FALLOFF_DISTANCE * 0.5f);
+	if (panVolume > 1.0f)
+		panVolume = 1.0f;
+	else if (panVolume < -1.0f)
+		panVolume = -1.0f;
+	return panVolume;
+}
+
+//---------------------------------------------------------------------------
+void SoundSystem::playFootstep (long voice, unsigned long sampleId, float volume, float pitch, const glm::vec3 &pos)
+{
+	// a bank without the recording is silent
+	if (!useSound || !eye || (sampleId >= numSoundBites) || !sounds[sampleId].biteData || !sounds[sampleId].resourceHandle)
+		return;
+
+	const long channel = FOOTSTEP_CHANNEL_START + voice;
+	gosAudio_SetChannelSlider(channel, gosAudio_Panning, panFor(eye->getPosition() - pos));
+	gosAudio_SetChannelSlider(channel, gosAudio_Volume, digitalMasterVolume * volume * SFXVolume);
+	gosAudio_AssignResourceToChannel(channel, sounds[sampleId].resourceHandle);
+	gosAudio_SetChannelSlider(channel, gosAudio_Frequency, pitch);	// after the assignment, which resets it
+	gosAudio_SetChannelPlayMode(channel, gosAudio_PlayOnce);
+}
+
+//---------------------------------------------------------------------------
 long SoundSystem::playDigitalSample (unsigned long sampleId, glm::vec3 pos, bool allowDupes)
 {
 	if ((useSound && allowDupes) || (!isPlayingSample(sampleId) && !allowDupes))
@@ -943,13 +975,7 @@ long SoundSystem::playDigitalSample (unsigned long sampleId, glm::vec3 pos, bool
 					return -1;		//Do not play sound.  TOO far away!!
 
 				//Figure out where in stereo field to play.
-				OppRotate(distance,eye->getRotation().y);
-
-				panVolume = distance.x / (FALLOFF_DISTANCE * 0.5f);
-				if (panVolume > 1.0f)
-					panVolume = 1.0f;
-				else if (panVolume < -1.0f)
-					panVolume = -1.0f;
+				panVolume = panFor(distance);
 			}
 
 			float vol = sounds[sampleId].volume * distanceVolume;

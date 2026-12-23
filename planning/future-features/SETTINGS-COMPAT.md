@@ -30,6 +30,7 @@ Ours only, no counterpart in theirs (kept):
 | Key | What |
 |---|---|
 | `DisplayNumber` | the monitor a full-screen game opens on |
+| `FootstepSound` | the sound of mechs' feet: 0 off, 1 quiet, 2 normal (the default) |
 | `VRTabletop` | the VR table-top view on the Quest |
 
 Taken from theirs, with the MORE OPTIONS window (`OPTIONS-AND-PICKER.md`):

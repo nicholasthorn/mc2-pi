@@ -57,6 +57,10 @@ struct Options {
     // where the map is small and every pixel covers more ground
     int groundDetailReach = 0;
 
+    // not graphics, but the same table, file and window: the sound of a
+    // mech's feet (FOOTSTEP-SOUND.md): 0 off, 1 quiet, 2 normal
+    int footstepSound = 2;
+
     bool operator==(const Options&) const = default;
 };
 
@@ -70,7 +74,7 @@ Options defaultsForThisBuild();
 
 // in the order of Def::field's alternatives
 enum class Kind { Bool, Choice, Float };
-enum class Section { Filtering, Display, Effects };
+enum class Section { Filtering, Display, Effects, Sound };
 enum class Applies { AtOnce, NextMission };
 
 struct Def {

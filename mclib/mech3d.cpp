@@ -82,6 +82,7 @@
 #include "math/mc2_xform.h"
 #include "valleyfog.h"
 #include "savednodes.h"
+#include "footsteps.h"
 
 //-------------------------------------------------------------------------------
 // Static Globals
@@ -1287,6 +1288,9 @@ void Mech3DAppearance::init (AppearanceTypePtr tree, GameObjectPtr obj)
 	rightShoulderBoom = leftShoulderBoom = NULL;
 	
 	leftFootDone0 = rightFootDone0 = leftFootDone1 = rightFootDone1 = false;
+	stepTons = 0.0f;
+	stepMechId = 0;
+	stepCount = 0;
 	
 	leftFootPoofDraw[0] = leftFootPoofDraw[1] = leftFootPoofDraw[2] = 
 	rightFootPoofDraw[0] = rightFootPoofDraw[1] = rightFootPoofDraw[2] = false;
@@ -2949,6 +2953,21 @@ void Mech3DAppearance::footLanded (bool right)
 {
 	glm::vec3 footPos = getNodePosition(mechType->getTotalNodes() - (right ? 2 : 1));
 
+	if (useNonWeaponEffects && (sensorLevel > 4))
+		footDust(right,footPos);
+
+	if (stepTons > 0.0f)
+	{
+		const bool running = (currentGestureId >= GestureWalkToRun) && (currentGestureId <= GestureRunToWalk);
+		footsteps::landed({(uint32_t)stepMechId, (uint32_t)stepCount, stepTons, running, footPos});
+		stepCount++;
+	}
+}
+
+//-----------------------------------------------------------------------------
+// The dust and the footprint of a landing
+void Mech3DAppearance::footDust (bool right, glm::vec3 &footPos)
+{
 	gosFX::Effect **poofEffect = right ? rightDustPoofEffect : leftDustPoofEffect;
 	long &currentPoof = right ? currentRightPoof : currentLeftPoof;
 	if (poofEffect[currentPoof] && (currentGestureId != 13))
@@ -3177,10 +3196,15 @@ void Mech3DAppearance::updateGeometry (void)
 		mechShape->TransformMultiShape (xlatPosition,qRotation);
 	}
 	  
-	if (visible && (sensorLevel > 4) && !InEditor && useNonWeaponEffects)
+	// Level 5 is one of the player's own. Any other mech in plain sight has level
+	// 0 and is drawn solid; one lost from sight has begun to fade by now, and
+	// a sensor contact has levels 1 to 4.
+	const bool inPlainSight = (sensorLevel > 4) || ((sensorLevel == 0) && (mechShape->GetAlphaValue() == 0xff));
+	if (visible && inPlainSight && !InEditor)
 	{
 		//--------------------------------------------------------------
-		// Having already transformed the mech, the foot poofs go here.
+		// Having already transformed the mech, the foot poofs and the
+		// footsteps' sound go here.
 		const GestureData &gesture = mechType->gestures[currentGestureId];
 		if (footLands(gesture.rightFootDownFrame0, rightFootDone0))
 			footLanded(true);

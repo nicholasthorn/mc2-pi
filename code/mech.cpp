@@ -6479,6 +6479,7 @@ long BattleMech::update (void)
 		appearance->setMoverParameters(torsoRotation,0.0f,0.0f,true);
 	else
 		appearance->setMoverParameters(torsoRotation);
+	appearance->setFootsteps(getTonnage(), getPartId());
 	
 	if (!mechRemoved && !isDestroyed())
 		appearance->setObjStatus(getStatus());

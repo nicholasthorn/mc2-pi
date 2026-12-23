@@ -78,6 +78,16 @@ TEST_CASE("ground detail reach: near, far or farthest; near by default") {
     CHECK(ro::leanDefaults().groundDetailReach == 0);
 }
 
+TEST_CASE("footstep sounds: off, quiet or normal; normal everywhere") {
+    const ro::Def* steps = ro::find("FootstepSound");
+    REQUIRE(steps);
+    CHECK(steps->built);
+    CHECK(steps->section == ro::Section::Sound);
+    CHECK(steps->choices.size() == 3);
+    CHECK(ro::Options{}.footstepSound == 2);
+    CHECK(ro::leanDefaults().footstepSound == 2);
+}
+
 TEST_CASE("desktop defaults are the remaster's; lean ones keep the hardware cost down") {
     const ro::Options desktop;
     CHECK(desktop.texAnisoTerrain == 4);

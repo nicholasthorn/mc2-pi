@@ -25,6 +25,7 @@ set(SOURCES ${SOURCES}
     valley_fog.cpp
     impact_decals.cpp
     footstep_sound.cpp
+    footsteps.cpp
     valleyfog.cpp
     groundcover.cpp
     json_value.cpp
