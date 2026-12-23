@@ -109,7 +109,14 @@ void draw(void*)
     for (const Row r : rows(g_state.setup.device)) settingRow(r);
     if (const auto graphics = graphicsRows(); !graphics.empty()) {
         ImGui::SeparatorText("GRAPHICS");
-        for (const ro::Def* def : graphics) graphicsRow(*def);
+        bool sound = false;
+        for (const ro::Def* def : graphics) {
+            if (!sound && def->section == ro::Section::Sound) {
+                ImGui::SeparatorText("SOUND");
+                sound = true;
+            }
+            graphicsRow(*def);
+        }
     }
     endRows();
 

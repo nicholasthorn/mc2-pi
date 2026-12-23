@@ -2548,6 +2548,24 @@ bool Camera::vrRayToWorld (const float xrPosition[3], const float xrOrientation[
 }
 
 //---------------------------------------------------------------------------
+glm::vec3 Camera::getEarPosition (void)
+{
+	gosVREyeView views[2];
+	const int eyes = gos_GetVREyeViews(views);
+	if (eyes > 0)
+	{
+		float head[3];
+		for (int c=0;c<3;c++)
+			head[c] = 0.5f * (views[0].position[c] + views[eyes - 1].position[c]);
+		glm::vec3 origin, direction;
+		float unitsPerMetre;
+		if (vrRayToWorld(head, views[0].orientation, origin, direction, unitsPerMetre))
+			return origin;
+	}
+	return glm::vec3(-physicalPos.x, physicalPos.z, physicalPos.y);
+}
+
+//---------------------------------------------------------------------------
 void Camera::setVRHead (const float orientation[4])
 {
 	vrFollowsHead = (orientation != NULL) && usePerspective;

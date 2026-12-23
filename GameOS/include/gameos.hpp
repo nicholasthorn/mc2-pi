@@ -702,7 +702,8 @@ void __stdcall gosAudio_DestroyResource( HGOSAUDIO* hgosaudio );
 void __stdcall gosAudio_AllocateChannelSliders( int Channel, DWORD properties);
 
 //////////////////////////////////////////////////////////////////////////////////
-// Prepare a channel to play a resource of any type.
+// Prepare a channel to play a resource of any type. Its pitch goes back to
+// normal: set gosAudio_Frequency after this, for this sound only.
 //
 void __stdcall gosAudio_AssignResourceToChannel( int Channel, HGOSAUDIO hgosaudio);
 
@@ -722,6 +723,10 @@ void __stdcall gosAudio_SetSpeakerConfig( DWORD config );
 // Play, Loop, Stop, Pause, or Continue a particular channel
 //
 void __stdcall gosAudio_SetChannelPlayMode( int Channel, enum gosAudio_PlayMode ga_pm );
+//////////////////////////////////////////////////////////////////////////////////
+// Stop a channel over so many seconds. It counts as playing until then.
+//
+void __stdcall gosAudio_FadeOutChannel( int Channel, float seconds );
 //////////////////////////////////////////////////////////////////////////////////
 // Determine the current play mode of a channel
 //

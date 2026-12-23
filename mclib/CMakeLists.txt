@@ -24,6 +24,8 @@ set(SOURCES ${SOURCES}
     sky_dome.cpp
     valley_fog.cpp
     impact_decals.cpp
+    footstep_sound.cpp
+    footsteps.cpp
     valleyfog.cpp
     groundcover.cpp
     json_value.cpp
@@ -112,10 +114,11 @@ if(MC2_STRICT_WARNINGS)
     # model_override_shape.cpp and groundcover.cpp keep the global flags: they
     # use the engine's shapes and map, and the strict set fails on tgl.h, msl.h
     # and camera.h (groundcover.cpp's logic is ground_scatter.h, tested strict)
-    set_source_files_properties(gltf_mesh.cpp ground_bake.cpp sky_dome.cpp valley_fog.cpp impact_decals.cpp json_value.cpp model_overrides.cpp scriptlog.cpp PROPERTIES COMPILE_OPTIONS "${MC2_STRICT_WARNINGS}")
+    set_source_files_properties(footstep_sound.cpp gltf_mesh.cpp ground_bake.cpp sky_dome.cpp valley_fog.cpp impact_decals.cpp json_value.cpp model_overrides.cpp scriptlog.cpp PROPERTIES COMPILE_OPTIONS "${MC2_STRICT_WARNINGS}")
     # valleyfog.cpp keeps the global flags too: it reads the terrain and the
     # camera, and their headers (tgl.h, stuff/) fail the strict set; its math
-    # is valley_fog.cpp, which has it
+    # is valley_fog.cpp, which has it. So does footsteps.cpp, for the same
+    # reason; what it decides is footstep_sound.cpp, which has it
 endif()
 
 # cat MCLib.vcproj | grep ".cpp" | perl -pe 's/.+\"(\w+\.cpp)\".+/\1/g' >> CMakeLists.txt

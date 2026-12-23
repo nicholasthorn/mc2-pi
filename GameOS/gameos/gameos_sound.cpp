@@ -230,6 +230,7 @@ bool SoundEngine::init(int frequency, bool b_fmt_16_bit, bool b_fmt_signed, bool
     memset(&channel_info_, 0, sizeof(channel_info_));
     for(int i=0;i<NUM_CHANNELS;++i) {
         channel_info_[i].ePlayMode = gosAudio_Stop;
+        channel_info_[i].fFrequency = 1.0f;
     }
 
     is_initialized_ = mixer_ != NULL;
@@ -497,8 +498,19 @@ void __stdcall gosAudio_AllocateChannelSliders( int Channel, DWORD properties)
     // do some real work here?
 }
 
+static void setChannelFrequency(int channel, gosAudio_ChannelInfo* ci, float ratio)
+{
+    // SDL3_mixer's range; the comparison also turns NaN into 1
+    ratio = ratio > 0.0f ? std::clamp(ratio, 0.01f, 100.0f) : 1.0f;
+    if(ratio == ci->fFrequency)
+        return;
+    ci->fFrequency = ratio;
+    MIX_SetTrackFrequencyRatio(g_sound_engine->getTrack(channel), ratio);
+}
+
 //////////////////////////////////////////////////////////////////////////////////
-// Prepare a channel to play a resource of any type.
+// Prepare a channel to play a resource of any type. Its pitch goes back to
+// normal: set gosAudio_Frequency after this, for this sound only.
 //
 void __stdcall gosAudio_AssignResourceToChannel( int Channel, HGOSAUDIO hgosaudio)
 {
@@ -511,6 +523,7 @@ void __stdcall gosAudio_AssignResourceToChannel( int Channel, HGOSAUDIO hgosaudi
     // this should only assign resource to channel but not play it
     gosAudio* audio = (gosAudio*)hgosaudio;
     ci->hAudio = audio;
+    setChannelFrequency(Channel, ci, 1.0f);
 }
 
 //////////////////////////////////////////////////////////////////////////////////
@@ -550,11 +563,7 @@ void __stdcall gosAudio_SetChannelSlider( int Channel, enum gosAudio_Properties 
             }
             break;
         }
-        case gosAudio_Frequency:
-        {
-            PAUSE(("Cannot change frequency on a specific channel\n"));
-            break;
-        }
+        case gosAudio_Frequency: setChannelFrequency(Channel, ci, value1); break;
         default:
             PAUSE(("Slider not supported yet\n"));
     }
@@ -574,11 +583,7 @@ void __stdcall gosAudio_GetChannelSlider( int Channel, enum gosAudio_Properties 
         case gosAudio_Common: break; //?
         case gosAudio_Volume: *value1 = ci->fVolume; break;
         case gosAudio_Panning: *value1 = ci->fPanning; break; // -1 ... +1
-        case gosAudio_Frequency:
-        {
-            PAUSE(("Cannot change frequency on a specific channel\n"));
-            break;
-        }
+        case gosAudio_Frequency: *value1 = ci->fFrequency; break; // 1 is as recorded
         default:
             PAUSE(("Slider not supported yet\n"));
     }
@@ -636,6 +641,19 @@ void __stdcall gosAudio_SetChannelPlayMode( int Channel, enum gosAudio_PlayMode 
         }
     }
 }
+
+//////////////////////////////////////////////////////////////////////////////////
+// Stop a channel over so many seconds. It counts as playing until then.
+//
+void __stdcall gosAudio_FadeOutChannel( int Channel, float seconds )
+{
+    if(!g_sound_engine || Channel < 0 || Channel >= g_sound_engine->NUM_CHANNELS)
+        return;
+    MIX_Track* track = g_sound_engine->getTrack(Channel);
+    if(track)
+        MIX_StopTrack(track, MIX_TrackMSToFrames(track, (Sint64)(seconds * 1000.0f)));
+}
+
 //////////////////////////////////////////////////////////////////////////////////
 // Determine the current play mode of a channel
 //

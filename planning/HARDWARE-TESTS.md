@@ -1302,6 +1302,32 @@ Checked by file names and state hashes only: nobody has watched or listened.
       load after it paints the transitions once more; compare the second). Should be the same
       within a second. If it is longer, how much is the user's decision.
 
+## Footstep sounds (`future-features/FOOTSTEP-SOUND.md`, step 1)
+
+Nobody has heard these yet: every run so far had no sound device. The volumes,
+pitches and reaches are first guesses, all in one table at the top of
+`mclib/footstep_sound.cpp`. `MC2_LOG=audio:debug` prints a `[STEP]` line for each step.
+
+- [ ] Desktop, speakers: one light and one assault mech walking near the camera.
+      Is it plain which is the big one, and does each step fall with its foot?
+- [ ] Zoom from right in to right out, over a walking lance: the light mechs go first,
+      the assault mechs last, with no sudden cut.
+- [ ] A lance and then a full company running: footfalls, not a machine gun or a drone.
+      No clicks as a running assault mech's long step is cut off by its next.
+- [ ] A battle: no weapon, explosion or voice goes missing or changes pitch, and the steps
+      do not drown them. Try More Options "Footstep sounds" at Quiet and Off.
+- [ ] Enemies in plain sight are heard; a red sensor contact is not, nor is anything
+      in the fog.
+- [ ] Pause, 0.25x and 4x game speed: no steps while paused; is 4x bearable, or should it
+      be muted?
+- [ ] The mech bay and the main menu are silent. Ending a mission in mid-step leaves
+      nothing ringing.
+- [ ] Quest 2, full size: the same light and assault mechs, near and far as the head moves.
+- [ ] Quest 2, tabletop: at the usual distance steps are expected to be silent or nearly
+      so; leaning in or zooming in brings them up. Is that right, or should the
+      table have footsteps at all?
+- [ ] Omnitech and MC2X: steps sound the same as in the stock game.
+
 ## Done
 
 Move items here with the date, the machine and the result.

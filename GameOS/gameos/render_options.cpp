@@ -20,6 +20,7 @@ constexpr std::array<std::string_view, 3> kShore{"Current", "Foam first", "Real 
 constexpr std::array<std::string_view, 3> kValleyFog{"Off", "Low", "High"};
 constexpr std::array<std::string_view, 3> kGroundCover{"Off", "Low", "High"};
 constexpr std::array<std::string_view, 3> kGroundDetail{"Stock", "Low", "High"};
+constexpr std::array<std::string_view, 3> kFootsteps{"Off", "Quiet", "Normal"};
 constexpr std::array<std::string_view, 3> kGroundDetailReach{"Near", "Far", "Farthest"};
 
 Def boolDef(std::string_view key, Section s, std::string_view label, std::string_view help, bool Options::* m,
@@ -54,10 +55,10 @@ Def floatDef(std::string_view key, Section s, std::string_view label, std::strin
     return d;
 }
 
-const std::array<Def, 18>& defs()
+const std::array<Def, 19>& defs()
 {
     using S = Section;
-    static const std::array<Def, 18> t{
+    static const std::array<Def, 19> t{
         choiceDef("TexAnisoTerrain", S::Filtering, "Ground filtering",
                   "Keeps the ground, roads and water sharp when seen at a low angle, as on a tabletop. Higher takes more of the GPU.",
                   kAniso, &Options::texAnisoTerrain, true),
@@ -106,6 +107,9 @@ const std::array<Def, 18>& defs()
         choiceDef("GroundDetailReach", S::Effects, "Ground detail reach",
                   "How far from the camera High's relief reaches. Far and Farthest are for the headset's tabletop view, where the whole map is small.",
                   kGroundDetailReach, &Options::groundDetailReach, true),
+        choiceDef("FootstepSound", S::Sound, "Footstep sounds",
+                  "Mechs in sight are heard as they walk: the heavier the mech and the nearer the camera, the louder and deeper. The sound effects volume applies too.",
+                  kFootsteps, &Options::footstepSound, true),
     };
     return t;
 }

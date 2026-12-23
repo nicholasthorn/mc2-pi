@@ -216,7 +216,6 @@ extern long DrawDebugCells;
 extern long GameVisibleVertices;
 
 bool EULAShown = false;
-SoundSystem* sndSystem;
 
 // sebi: donot know where it used, probably in some closed source linked lib
 //extern bool gNoDialogs;

@@ -27,6 +27,7 @@
 GameSoundSystem *soundSystem = NULL;
 
 #include"waveparse.h"
+#include"footsteps.h"
 
 // A radio fragment's header and samples. One that is not a usable WAV (a
 // short or broken packet) becomes a 2-byte silent clip, so the message steps
@@ -108,6 +109,7 @@ void GameSoundSystem::purgeSoundSystem (void)
 			channelInUse[i] = FALSE;
 		}
 	}
+	footsteps::stopAll();
 }	
 
 //---------------------------------------------------------------------------

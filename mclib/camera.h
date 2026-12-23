@@ -524,6 +524,12 @@ class Camera
 		bool vrRayToWorld (const float xrPosition[3], const float xrOrientation[4],
 			glm::vec3 &origin, glm::vec3 &direction, float &unitsPerMetre);
 
+		//Where the player is, in the game's world (z up): the camera itself, or
+		//in VR the head. getCameraOrigin() never follows the head, and on the
+		//tabletop it is a camera high over the map. For the game's step, not
+		//an eye's pass.
+		glm::vec3 getEarPosition (void);
+
 		//VR: the basis the head is put on (the game camera's; on the tabletop,
 		//moved to the point it looks at)
 		vr_eye::Basis vrBaseFor (const glm::mat4 &origin);
