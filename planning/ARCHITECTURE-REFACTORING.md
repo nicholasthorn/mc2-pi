@@ -269,7 +269,9 @@ and reseeds it after every recorded state. This helps isolate other causes
 of divergence. It also changes gameplay. Passing this comparison alone
 cannot establish that an ordinary saved battle continues identically.
 
-- [ ] Add a bounded comparison to CI using [restore_compare.py](../scripts/restore_compare.py)
+- [x] (2026-12-23: `smoke.sh --play-on`, a step of `smoke.yml` on x64 desktop GL.
+  Each run also spoils a copy of its own log, one unit moved and one tick
+  gone, and fails if the comparison lets either pass.) Add a bounded comparison to CI using [restore_compare.py](../scripts/restore_compare.py)
   and the [known differences](../scripts/restore_differences.txt). Start
   with `mc2_10` and `mc2_16`, 100 ticks each. Fail for missing ticks, new
   fields that differ or exceeded allowances. Retain both logs and report
@@ -287,6 +289,10 @@ cannot establish that an ordinary saved battle continues identically.
 - [ ] Review exceptions for turrets, gate state, sensor timing and chance.
   Distinguish bounded initialization differences from combat divergence.
   Remove allowances when fixed and justify any remaining unbounded ones.
+  Done so far (2026-12-23): a turret's flags must match but for the one that
+  says it faces its target; gates may differ 3 ticks (was 4) and contacts 2
+  (was 6), the most seen being 3 and 1. Still without a limit: `mission:chance`,
+  and an idle turret's rotation, wait and facing, two ticks ahead for good.
 
 **Exit check**. Rejected loads leave the battle usable. Valid loads retain
 settings, script consequences and gameplay state across launch paths.

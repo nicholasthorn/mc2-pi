@@ -12,15 +12,15 @@ mission:chance
 # again, at a mission's start as after a load: an idle turret is two ticks ahead.
 turret.*:rot
 turret.*:idleWait
-turret.*:flags
+turret.*:facing
 
 # The save opens the ground under every gate (GlobalMap::write). A gate puts
 # it back from its fourth tick on, as at a mission's start.
-gate.*:areaOpen 4
+gate.*:areaOpen 3
 
 # One team scans for contacts each tick, and a load starts again at the first:
 # a contact made or lost after the load can come a tick or two apart.
-mover.*.sensor:contacts 6
-teamSensors.*:contacts 6
-mover.*.seen:status 6
-mover.*:conStat 6
+mover.*.sensor:contacts 2
+teamSensors.*:contacts 2
+mover.*.seen:status 2
+mover.*:conStat 2

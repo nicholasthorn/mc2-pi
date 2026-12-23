@@ -1,3 +1,5 @@
+import contextlib
+import io
 import os
 import sys
 import tempfile
@@ -59,6 +61,13 @@ class Compare(unittest.TestCase):
         with self.assertRaises(SystemExit):
             rc.first_differences(straight(STRAIGHT), restored(STRAIGHT), 2)     # nothing was loaded
 
+    def test_a_tick_missing_in_the_middle_is_an_error(self):
+        whole = STRAIGHT + "loaded 100 mover.0 pos.x=1 hp=5,6\n" + STRAIGHT
+        gap = "tick 101 mover.0 pos.x=2 hp=5,6\n"
+        for log in (whole.replace(gap, "", 1), gap.join(whole.split(gap)[:2]) + whole.split(gap)[2]):
+            with self.assertRaisesRegex(SystemExit, "the first is 101"):
+                rc.first_differences(*logs(log), 2)
+
     def test_one_log_holds_the_run_before_and_after_the_load(self):
         before, after = logs(STRAIGHT + "loaded 100 mover.0 pos.x=1 hp=5,6\n" + STRAIGHT.replace("pos.x=3", "pos.x=4"))
         self.assertEqual(rc.first_differences(before, after, 2), {"mover.0:pos.x": [102, 102, "3", "4", 1]})
@@ -81,6 +90,35 @@ class Compare(unittest.TestCase):
         self.assertFalse(rc.is_known("mover.7:conStat", 150, 4, known))
         self.assertFalse(rc.is_known("mover.7:conStat", rc.LOAD, 1, known))
         self.assertFalse(rc.is_known("mover.7:pos.x", 150, 1, known))
+
+    def run_on(self, after, expect):
+        """The exit status and what is printed for STRAIGHT and then `after`."""
+        with tempfile.TemporaryDirectory() as folder:
+            log, known = os.path.join(folder, "log"), os.path.join(folder, "known")
+            with open(log, "w") as f:
+                f.write(STRAIGHT + "loaded 100 mover.0 pos.x=1 hp=5,6\n" + after)
+            with open(known, "w") as f:
+                f.write(expect)
+            out, argv = io.StringIO(), sys.argv
+            sys.argv = ["restore_compare.py", log, "--ticks", "2", "--expect", known]
+            try:
+                with contextlib.redirect_stdout(out):
+                    return rc.main(), out.getvalue()
+            finally:
+                sys.argv = argv
+
+    def test_the_first_difference_is_named_and_fails(self):
+        status, out = self.run_on(STRAIGHT.replace("pos.x=2", "pos.x=9"), "mover.*:hp  # known\n")
+        self.assertEqual(status, 1)
+        self.assertIn("first difference: tick 101, mover.0:pos.x\n", out)
+        self.assertEqual(self.run_on(STRAIGHT, "")[0], 0)
+
+    def test_an_exceeded_allowance_fails_and_says_so(self):
+        after = STRAIGHT.replace("pos.x=2", "pos.x=9").replace("pos.x=3", "pos.x=9")
+        self.assertEqual(self.run_on(after, "mover.*:pos.x 2\n")[0], 0)
+        status, out = self.run_on(after, "mover.*:pos.x 1\n")
+        self.assertEqual(status, 1)
+        self.assertIn("may differ 1 ticks and not at the load, did 2", out)
 
     def test_units_are_dropped_from_the_kind(self):
         self.assertEqual(rc.kind("mover.12.pilot:move.path0"), "mover.*.pilot:move.path0")

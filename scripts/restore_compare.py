@@ -17,7 +17,7 @@ and scripts are dropped from the summary, so one cause shows as one line.
 --expect names a file of patterns, one a line with a reason after "#", for
 differences that are known and meant. A number after a pattern is the most
 ticks a field may differ, none of them the load itself. Exit status 1 when any
-other difference is found.
+other difference is found, or a tick is missing.
 """
 
 import argparse
@@ -107,11 +107,13 @@ def first_differences(straight, restored, ticks):
     if ("tick", save_tick) not in straight:
         raise SystemExit("restore_compare: no state at tick %d before the load" % save_tick)
     pairs = [(LOAD, straight["tick", save_tick], restored["loaded", save_tick])]
-    pairs += [(tick, straight["tick", tick], restored["tick", tick])
-              for tick in range(save_tick, save_tick + ticks + 1)
-              if ("tick", tick) in straight and ("tick", tick) in restored]
-    if len(pairs) - 1 < ticks:
-        raise SystemExit("restore_compare: only %d of %d ticks are in both" % (len(pairs) - 1, ticks))
+    wanted = range(save_tick, save_tick + ticks + 1)
+    for states, when in ((straight, "before"), (restored, "after")):
+        missing = [tick for tick in wanted if ("tick", tick) not in states]
+        if missing:
+            raise SystemExit("restore_compare: %d of ticks %d to %d are missing %s the load, the first is %d"
+                             % (len(missing), wanted[0], wanted[-1], when, missing[0]))
+    pairs += [(tick, straight["tick", tick], restored["tick", tick]) for tick in wanted]
     found = {}
     for when, a, b in pairs:
         for field, before, after in differences(a, b):
@@ -126,6 +128,11 @@ def read_expected(path):
     with open(path, encoding="utf-8") as lines:
         rows = [line.split("#")[0].split() for line in lines]
     return [(row[0], int(row[1]) if len(row) > 1 else None) for row in rows if row]
+
+
+def allowance(field, known):
+    """The most ticks a field may differ by a pattern that has a limit, or None."""
+    return max((most for pattern, most in known if most is not None and fnmatch.fnmatchcase(kind(field), pattern)), default=None)
 
 
 def is_known(field, first, times, known):
@@ -161,14 +168,19 @@ def main():
     kinds = {}
     for field, (first, last, before, after, times) in found.items():
         if not is_known(field, first, times, known):
-            kinds.setdefault(kind(field), []).append((first, last, field, before, after))
+            kinds.setdefault(kind(field), []).append((first, last, field, before, after, times))
 
     listed = sorted(kinds.items(), key=lambda item: min(item[1]))
+    if listed:
+        first, _, field = min(min(all_of_it) for _, all_of_it in listed)[:3]
+        print("first difference: %s, %s" % ("at the load" if first == LOAD else "tick %d" % first, field))
     for name, all_of_it in listed[:args.max]:
-        first, _, field, before, after = min(all_of_it)
+        first, _, field, before, after, _ = min(all_of_it)
         last = max(d[1] for d in all_of_it)
         when = "-".join("load" if m == LOAD else str(m) for m in sorted({first, last}))
-        print("%-9s %-34s x%-3d %s: %s" % (when, name, len(all_of_it), field.split(":")[0], shorten(before, after)))
+        most = allowance(field, known)
+        over = "" if most is None else " (may differ %d ticks and not at the load, did %d)" % (most, max(d[5] for d in all_of_it))
+        print("%-9s %-34s x%-3d %s: %s%s" % (when, name, len(all_of_it), field.split(":")[0], shorten(before, after), over))
     if len(listed) > args.max:
         print("... and %d more kinds of field" % (len(listed) - args.max))
     if not listed:
