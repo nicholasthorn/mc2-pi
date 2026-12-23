@@ -71,15 +71,26 @@ class Game:
 
     def has(self, name):
         name = name.lower().replace('/', '\\')
-        return name in self.index or os.path.isfile(self._loose(name))
+        return name in self.index or self._loose(name) is not None
 
     def _loose(self, name):
-        return os.path.join(self.root, *name.split('\\'))
+        """The loose file of that name, whatever its case on disk (the game
+        is a Windows one: its folders mix TEDITOR, teditor and Tiles.csv)."""
+        path = self.root
+        for part in name.split('\\'):
+            try:
+                match = [e for e in os.listdir(path) if e.lower() == part]
+            except OSError:
+                return None
+            if not match:
+                return None
+            path = os.path.join(path, match[0])
+        return path if os.path.isfile(path) else None
 
     def read(self, name):
         name = name.lower().replace('/', '\\')
         loose = self._loose(name)
-        if os.path.isfile(loose):
+        if loose:
             with open(loose, 'rb') as f:
                 return f.read()
         if name not in self.index:
