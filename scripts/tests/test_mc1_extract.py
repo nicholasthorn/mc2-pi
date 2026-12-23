@@ -261,6 +261,10 @@ class Extract(unittest.TestCase):
         self.assertAlmostEqual(x - -7680.0, 30.0, places=3)
         self.assertAlmostEqual(y - 7680.0, -30.0, places=3)
 
+    def test_briefing_text(self):
+        self.assertEqual(mc1_extract.briefing_text('%fm%fc1%c**SECRET**%n\r\n%fs%fc4-Hold the%n\r\n%t9bridge%n\r\n'),
+                         '**SECRET**\n-Hold the\nbridge')
+
     def test_loose_file_wins(self):
         os.makedirs(os.path.join(self.dir.name, 'data', 'missions'))
         with open(os.path.join(self.dir.name, 'data', 'missions', 't01.fit'), 'w') as f:

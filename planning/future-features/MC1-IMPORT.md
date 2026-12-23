@@ -337,8 +337,7 @@ shadows showing through until its per-vertex texture fields were reset.
 
 - Built into an Omnitech game folder with `build_mission.py`:
   `validate_campaign` reports 0 errors. The spike engine loaded it and
-  rebuilt its movement data. **Not smoke-run and not played**: the user
-  asked for it on the Quest first.
+  rebuilt its movement data. Smoke-run later the same day (see below).
 - On the Quest in the stock app's Omnitech mod folder (mission, textures,
   campaign file; no engine or APK change).
 - New against the first pass: the real chassis (Firestarter, Commandos,
@@ -349,6 +348,38 @@ shadows showing through until its per-vertex texture fields were reset.
   on the headset uses the same one and plays, so it was left.
 - Still missing: everything under "What did not" above except chassis and
   turrets.
+
+### After the first try on the headset (2026-12-23)
+
+The user found no lance and no pilots, and asked for the briefing text, the
+voice and the music.
+
+- **Lance and pilots.** An MC2 campaign starts with an empty hangar: the
+  mission's purchase file is the only source of 'Mechs and pilots, and the
+  converter wrote it empty. It now sells the starting chassis (Commando,
+  Firestarter) and offers MC1's first pilots. MC1 itself hands the first
+  lance over and skips its logistics screens; MC2 can do that too
+  (`PlayLogistics = FALSE`), but then shows no briefing.
+- **Pilots and their voices.** Omnitech already has MC1's pilots (Beast,
+  Hawk, Siren and 26 more of the 30, with portraits and voices), so the
+  converter names those. Only Skater is missing.
+- **Briefing text.** The mission's briefing file, its layout codes
+  stripped (`mc1_extract.py` now gives it), as the mission's briefing.
+- **Briefing voice.** MC1 has none per mission. What it has is a short
+  voiced film per operation (`OPVID1..5`, 176 by 64), which fits MC2's
+  mission selection pane: converted to MPEG-1 and named as the group's
+  video.
+- **Music.** MC1's tune table has MC2's layout (start tunes, win, lose,
+  combat loops, logistics). Its 39 tunes are added to Omnitech's
+  `sound.snd` as tunes 34 and up, so Omnitech's own stay. The logistics
+  tune is the campaign group's; the mission tune is started by a line
+  added to the mission script, because `build_mission.py`'s script plays
+  none.
+- Checked headless on desktop GL with the `pi-port` engine on Omnitech
+  data: `smoke.sh` on the mission (1500 frames), and the campaign walked
+  from the main menu through mission selection, purchase, the 'Mech bay
+  and pilots to the launch. Sound was off there: the music and the film's
+  voice are unheard until the headset run.
 
 ## Open questions
 
@@ -377,7 +408,7 @@ tests in `scripts/tests/test_mc1_extract.py`), the survey, the first
 mission on stock data and again for Omnitech.
 
 1. The user tries `m1_0101` on the Quest; what they see ranks the rest.
-2. Smoke-run it on Omnitech, then convert and smoke the other 25 missions
+2. Convert and smoke the other 25 missions
    on 120-vertex maps, then the 16 on 180-vertex maps.
 3. Unit behaviour, since it is what makes a mission MC1's. The unit
    brains are editor-written lists of orders (`MoveTo(x, y)`, attack this

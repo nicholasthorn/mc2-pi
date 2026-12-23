@@ -354,11 +354,21 @@ def campaign_missions(game, master='mechcmdr1'):
     return [fit['Scenario%d' % i].lower() for i in range(last + 1) if 'Scenario%d' % i in fit]
 
 
+def briefing_text(text):
+    """A briefing file as plain lines: its layout codes (%fm font, %fc4
+    colour, %c centre, %t9 tab, %n end of line) taken out."""
+    text = re.sub(r'%f[a-z]\d*|%t\d+|%c', '', text.replace('\r', ''))
+    lines = [re.sub(r'[ \t]+', ' ', ln).strip() for ln in text.replace('%n', '').split('\n')]
+    return '\n'.join(lines).strip()
+
+
 def extract(game, name):
     mission = read_mission(game, name)
     terrain = read_terrain(game, mission['terrain'], load_tiles(game))
     mission['map'] = terrain
     mission['objects'] = read_objects(game, terrain, load_object_names(game))
+    brief = 'data\\missions\\' + mission['briefing']
+    mission['briefing_text'] = briefing_text(game.text(brief)) if mission['briefing'] and game.has(brief) else ''
     return mission
 
 

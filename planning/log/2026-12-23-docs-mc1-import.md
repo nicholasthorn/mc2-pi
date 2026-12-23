@@ -6,6 +6,8 @@ Feasibility study for importing MechCommander 1 (Gold) campaigns:
 the game as JSON. Decided the same day: each mission on its own converted
 map, for the Omnitech mod. The first mission was converted on the local
 spike branch `spike/mc1-map`: won headless on stock data (desktop GL), then
-rebuilt for Omnitech and put on the Quest, not yet smoke-run there. All 42
+rebuilt for Omnitech (smoke and the campaign's logistics walk pass headless on
+desktop GL) and put on the Quest with MC1's briefing text, music and operation
+film. All 42
 missions were surveyed; what converts and what does not is in the spec.
 PR #397.
