@@ -500,6 +500,9 @@ class Mech3DAppearance: public ObjectAppearance
 
 		virtual void updateGeometry (void);
 
+		bool footLands (long downFrame, bool &done);
+		void footLanded (bool right);
+
 		virtual void setPaintScheme (void);
 
 		virtual void setPaintScheme (DWORD red, DWORD green, DWORD blue);

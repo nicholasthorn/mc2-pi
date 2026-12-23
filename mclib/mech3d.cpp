@@ -2934,6 +2934,49 @@ void Mech3DAppearance::setObjStatus (long oStatus)
 }
 
 //-----------------------------------------------------------------------------
+// True once each time the animation comes to a frame a foot lands on: done
+// holds until it has left the frames around it.
+bool Mech3DAppearance::footLands (long downFrame, bool &done)
+{
+	const bool wasDone = done;
+	done = (currentFrame >= (downFrame-FOOTPRINT_SLOP)) && (currentFrame <= (downFrame+FOOTPRINT_SLOP));
+	return done && !wasDone;
+}
+
+//-----------------------------------------------------------------------------
+// A foot is on the ground, once a step. Call with the mech transformed.
+void Mech3DAppearance::footLanded (bool right)
+{
+	glm::vec3 footPos = getNodePosition(mechType->getTotalNodes() - (right ? 2 : 1));
+
+	gosFX::Effect **poofEffect = right ? rightDustPoofEffect : leftDustPoofEffect;
+	long &currentPoof = right ? currentRightPoof : currentLeftPoof;
+	if (poofEffect[currentPoof] && (currentGestureId != 13))
+	{
+		glm::vec3 &poofPos = right ? rFootPosition[currentPoof] : lFootPosition[currentPoof];
+		poofPos.x = -footPos.x;
+		poofPos.y = footPos.z;
+		poofPos.z = footPos.y;
+
+		glm::mat4 	shapeOrigin;
+		mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
+		mc2::math::buildTranslation(shapeOrigin, poofPos);
+
+		gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&shapeOrigin,NULL);
+		poofEffect[currentPoof]->Start(&info);
+		(right ? rightFootPoofDraw : leftFootPoofDraw)[currentPoof] = true;
+
+		currentPoof++;
+		if (currentPoof >= MAX_DUST_POOFS)
+			currentPoof = 0;
+	}
+
+	//Draw footprint here.
+	if (craterManager && !isWaking)
+		craterManager->addCrater(right ? mechType->rightFootprintType : mechType->leftFootprintType,footPos,rotation);
+}
+
+//-----------------------------------------------------------------------------
 void Mech3DAppearance::updateGeometry (void)
 {
 	#ifdef LAB_ONLY
@@ -3138,172 +3181,15 @@ void Mech3DAppearance::updateGeometry (void)
 	{
 		//--------------------------------------------------------------
 		// Having already transformed the mech, the foot poofs go here.
-		glm::vec3 rFootPos, lFootPos;
-		long footId1 = mechType->getTotalNodes() - 2;
-		long footId0 = mechType->getTotalNodes() - 1;
-		
-		rFootPos = getNodePosition(footId1);
-		lFootPos = getNodePosition(footId0);
-	
-		if (!rightFootDone0 &&
-			(currentFrame >= (mechType->gestures[currentGestureId].rightFootDownFrame0-FOOTPRINT_SLOP)) &&
-			(currentFrame <= (mechType->gestures[currentGestureId].rightFootDownFrame0+FOOTPRINT_SLOP)))
-		{
-			//Foot is on ground.  Poof and footprint.
-			rightFootDone0 = true;
-	
-			if (rightDustPoofEffect[currentRightPoof] && (currentGestureId != 13))
-			{
-				glm::mat4 	shapeOrigin;
-				glm::mat4	localToWorld;
-				
-				rFootPosition[currentRightPoof].x = -rFootPos.x;
-				rFootPosition[currentRightPoof].y = rFootPos.z;
-				rFootPosition[currentRightPoof].z = rFootPos.y;
-				
-				mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
-				mc2::math::buildTranslation(shapeOrigin, rFootPosition[currentRightPoof]);
-				
-				gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&shapeOrigin,NULL);
-				rightDustPoofEffect[currentRightPoof]->Start(&info);
-				rightFootPoofDraw[currentRightPoof] = true;
-				
-				currentRightPoof++;
-				if (currentRightPoof >= MAX_DUST_POOFS)
-					currentRightPoof = 0;
-			}
-			
-			//Draw footprint here.
-			if (craterManager && !isWaking)
-				craterManager->addCrater(mechType->rightFootprintType,rFootPos,rotation);
-		}
-		
-		if (!rightFootDone1 && 
-			(currentFrame >= (mechType->gestures[currentGestureId].rightFootDownFrame1-FOOTPRINT_SLOP)) &&
-			(currentFrame <= (mechType->gestures[currentGestureId].rightFootDownFrame1+FOOTPRINT_SLOP)))
-		{
-			//Foot is on ground.  Poof and footprint.
-			rightFootDone1 = true;
-	
-			if (rightDustPoofEffect[currentRightPoof] && (currentGestureId != 13))
-			{
-				glm::mat4 	shapeOrigin;
-				glm::mat4	localToWorld;
-				
-				rFootPosition[currentRightPoof].x = -rFootPos.x;
-				rFootPosition[currentRightPoof].y = rFootPos.z;
-				rFootPosition[currentRightPoof].z = rFootPos.y;
-				
-				mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
-				mc2::math::buildTranslation(shapeOrigin, rFootPosition[currentRightPoof]);
-				
-				gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&shapeOrigin,NULL);
-				rightDustPoofEffect[currentRightPoof]->Start(&info);
-				rightFootPoofDraw[currentRightPoof] = true;
-				
-				currentRightPoof++;
-				if (currentRightPoof >= MAX_DUST_POOFS)
-					currentRightPoof = 0;
-			}
-			
-			//Draw footprint here.
-			if (craterManager && !isWaking)
-				craterManager->addCrater(mechType->rightFootprintType,rFootPos,rotation);
-		}
-		
-		if (rightFootDone0 &&
-			(currentFrame < (mechType->gestures[currentGestureId].rightFootDownFrame0-FOOTPRINT_SLOP)) ||
-		INT32	(currentFrame > (mechType->gestures[currentGestureId].rightFootDownFrame0+FOOTPRINT_SLOP)))
-		{
-			rightFootDone0 = false;
-		}
-		
-		if (rightFootDone1 &&
-			(currentFrame < (mechType->gestures[currentGestureId].rightFootDownFrame1-FOOTPRINT_SLOP)) ||
-			(currentFrame > (mechType->gestures[currentGestureId].rightFootDownFrame1+FOOTPRINT_SLOP)))
-		{
-			rightFootDone1 = false;
-		}
-		
-		if (!leftFootDone0 && 
-			(currentFrame >= (mechType->gestures[currentGestureId].leftFootDownFrame0-FOOTPRINT_SLOP)) &&
-			(currentFrame <= (mechType->gestures[currentGestureId].leftFootDownFrame0+FOOTPRINT_SLOP)))
-		{
-			//Foot is on ground.  Poof and footprint.
-			leftFootDone0 = true;
-	
-			if (leftDustPoofEffect[currentLeftPoof] && (currentGestureId != 13))
-			{
-				glm::mat4 	shapeOrigin;
-				glm::mat4	localToWorld;
-				
-				lFootPosition[currentLeftPoof].x = -lFootPos.x;
-				lFootPosition[currentLeftPoof].y = lFootPos.z;
-				lFootPosition[currentLeftPoof].z = lFootPos.y;
-				
-				mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
-				mc2::math::buildTranslation(shapeOrigin, lFootPosition[currentLeftPoof]);
-				
-				gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&shapeOrigin,NULL);
-				leftDustPoofEffect[currentLeftPoof]->Start(&info);
-				leftFootPoofDraw[currentLeftPoof] = true;
-				
-				currentLeftPoof++;
-				if (currentLeftPoof >= MAX_DUST_POOFS)
-					currentLeftPoof = 0;
-			}
-			
-			//Draw footprint here.
-			if (craterManager && !isWaking)
-				craterManager->addCrater(mechType->leftFootprintType,lFootPos,rotation);
-		}
-		
-		if (!leftFootDone1 && 
-			(currentFrame >= (mechType->gestures[currentGestureId].leftFootDownFrame1-FOOTPRINT_SLOP)) &&
-			(currentFrame <= (mechType->gestures[currentGestureId].leftFootDownFrame1+FOOTPRINT_SLOP)))
-		{
-			//Foot is on ground.  Poof and footprint.
-			leftFootDone1 = true;
-	
-			if (leftDustPoofEffect[currentLeftPoof] && (currentGestureId != 13))
-			{
-				glm::mat4 	shapeOrigin;
-				glm::mat4	localToWorld;
-				
-				lFootPosition[currentLeftPoof].x = -lFootPos.x;
-				lFootPosition[currentLeftPoof].y = lFootPos.z;
-				lFootPosition[currentLeftPoof].z = lFootPos.y;
-				
-				mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
-				mc2::math::buildTranslation(shapeOrigin, lFootPosition[currentLeftPoof]);
-				
-				gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&shapeOrigin,NULL);
-				leftDustPoofEffect[currentLeftPoof]->Start(&info);
-				leftFootPoofDraw[currentLeftPoof] = true;
-				
-				currentLeftPoof++;
-				if (currentLeftPoof >= MAX_DUST_POOFS)
-					currentLeftPoof = 0;
-			}
-			
-			//Draw footprint here.
-			if (craterManager && !isWaking)
-				craterManager->addCrater(mechType->leftFootprintType,lFootPos,rotation);
-		}
-		
-		if (leftFootDone0 &&
-			(currentFrame < (mechType->gestures[currentGestureId].leftFootDownFrame0-FOOTPRINT_SLOP)) ||
-			(currentFrame > (mechType->gestures[currentGestureId].leftFootDownFrame0+FOOTPRINT_SLOP)))
-		{
-			leftFootDone0 = false;
-		}
-		
-		if (leftFootDone1 &&
-			(currentFrame < (mechType->gestures[currentGestureId].leftFootDownFrame1-FOOTPRINT_SLOP)) ||
-			(currentFrame > (mechType->gestures[currentGestureId].leftFootDownFrame1+FOOTPRINT_SLOP)))
-		{
-			leftFootDone1 = false;
-		}
+		const GestureData &gesture = mechType->gestures[currentGestureId];
+		if (footLands(gesture.rightFootDownFrame0, rightFootDone0))
+			footLanded(true);
+		if (footLands(gesture.rightFootDownFrame1, rightFootDone1))
+			footLanded(true);
+		if (footLands(gesture.leftFootDownFrame0, leftFootDone0))
+			footLanded(false);
+		if (footLands(gesture.leftFootDownFrame1, leftFootDone1))
+			footLanded(false);
 	}
 	
 	glm::quat totalRotation;
