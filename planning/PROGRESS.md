@@ -585,6 +585,11 @@ Each one is marked in the code (a comment, and a `cppcheck-suppress` with
 the reason where cppcheck flags it). Revisit only as a deliberate gameplay
 change, not as a bug fix.
 
+- **A loaded battle rolls new random numbers** (decided 2026-12-23). A save
+  does not hold the state of the random numbers, so hits after a load have the
+  same odds but not the same rolls as without it. Effects draw from the same
+  numbers. What it would take: `ARCHITECTURE-REFACTORING.md`, "What made the
+  battle of `mc2_19` drift".
 - **A FIT or CSV whole number is hex if "0x" appears anywhere in its text**
   (found 2026-11-12, left as it was). The readers look for "0x" in the
   whole value, trailing comment included, and `wholeNumberLow32` keeps that.

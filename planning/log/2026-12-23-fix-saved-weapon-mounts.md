@@ -12,6 +12,7 @@ battle of `mc2_19` with and without a load and comparing them tick by tick.
 - `MC2_STATE_LOG_RESEED=0` makes the state log only watch. It draws a random
   number and reseeds each tick otherwise, which changes the battle.
 
-What the battle showed, and what is left (the random numbers), is in
-`planning/ARCHITECTURE-REFACTORING.md`, "What made the battle of `mc2_19`
-drift". Nothing about the random numbers is changed here.
+What the battle showed is in `planning/ARCHITECTURE-REFACTORING.md`, "What made
+the battle of `mc2_19` drift". The other cause is that a save does not hold the
+random numbers' state. The user decided to keep that (2026-12-23): a loaded
+battle rolls new numbers, at the same odds. It is under "Kept as shipped".

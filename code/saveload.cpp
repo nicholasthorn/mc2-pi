@@ -214,6 +214,8 @@ void Part::Save (FitIniFilePtr file, long partNum)
 }
 
 // What the scripts have set and done that the records below do not hold.
+// The random numbers' state is in neither, on purpose: a loaded battle rolls
+// new ones ("Kept as shipped", planning/PROGRESS.md).
 static mc2::save::ScriptState currentScriptState (void)
 {
 	mc2::save::ScriptState state;

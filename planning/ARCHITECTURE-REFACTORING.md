@@ -282,7 +282,9 @@ cannot establish that an ordinary saved battle continues identically.
   14 after load. Confirm whether it persists. Compare an uninterrupted
   control, a save without reloading and a restored run with observation
   that neither consumes nor reseeds the game's random stream.
-- [ ] Trace simulation and cosmetic draws separately. Isolate simulation
+- [x] (Decided by the user, 2026-12-23: not done, a loaded battle keeps
+  rolling new random numbers. The draws were traced, see below.)
+  Trace simulation and cosmetic draws separately. Isolate simulation
   randomness from effects and UI, then persist its state with a documented
   legacy fallback. Check that changing cosmetic load leaves combat draws
   unchanged and that the next simulation draw matches after a restore.
@@ -315,9 +317,10 @@ tick or two apart. All 1,758 game draws are the same, one of them a tick later.
 1. **Weapon mounts: fixed.** A mech's save record got the first 10 bytes of its
    mounts' countdowns, not the first 10 mounts, so after a load the third mount
    and those after it could fire at once.
-2. **Chance: open, the user's decision.** Three of four draws in this battle are
+2. **Chance: kept as it is** (the user, 2026-12-23). Three of four draws in this battle are
    for looks: a beam's wiggle, idle turrets, building animations. A load draws
    for looks too, so saving the random state alone does not help (fourth row).
+   After a load the odds are the same and the rolls are new.
 
 A vehicle's mounts are not in its record at all. Here that changed nothing: it
 fires from another mount, for a quarter of a second at most.
