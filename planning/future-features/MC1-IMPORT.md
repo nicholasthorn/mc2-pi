@@ -247,12 +247,13 @@ tables (`survey.py` on the spike branch).
   Clan designs go by Omnitech's file names; names checked on Sarna
   (Masakari is the Warhawk; MC1's BSW is the Bushwacker, BZK the
   Hollander, FRF the Stiletto).
-- **Objects.** 14884 placed objects other than trees, of 207 kinds. 8466
+- **Objects.** 14884 placed objects other than trees and the 910 street
+  lamps (left out), of 206 kinds. 8466
   have an Omnitech building, turret or rock of the same role. 111 are left
   out on purpose (92 gates, markers). 6307 have no entry: mostly props
   with no part in play (1132 debris, 1068 barrels, 649 roadblocks, about
-  1500 craters and vents, flags, billboards), but also **684 minefields**,
-  136 blast deflectors, and about 950 objects of 32 types the editor's
+  1400 craters and vents, flags, billboards), but also **684 minefields**,
+  136 blast deflectors, and about 1000 objects of 32 types the editor's
   table does not name.
 - **Not objects at all in MC1:** walls (5431 tiles of six kinds), bridges
   (379 tiles) and railroad (547) are ground overlays. Omnitech has wall,
