@@ -382,6 +382,10 @@ void initABL (void) {
 			  true,
 			  false);
 
+	char userDir[1024] = {0};
+	if (gos_GetUserDataDirectory(userDir, sizeof(userDir)))
+		ABLi_setScriptLogFolder(std::filesystem::path(userDir) / "script-logs");
+
 	ABLi_setDebugPrintCallback(ablDebugPrintCallback);
 	ABLi_setRandomCallbacks(ablSeedRandom, RandomNumber);
 	ABLi_setEndlessStateCallback(ablEndlessStateCallback);

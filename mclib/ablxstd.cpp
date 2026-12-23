@@ -740,8 +740,7 @@ void execStdFileWrite (void) {
 	int fileHandle = ABLi_popInteger();
 	char* string = ABLi_popCharPtr();
 
-	UserFile* userFile = UserFile::files[fileHandle];
-	if (userFile->inUse)
+	if (UserFile* userFile = UserFile::fromHandle(fileHandle))
 		userFile->write(string);
 }
 
@@ -751,8 +750,7 @@ void execStdFileClose (void) {
 
 	int fileHandle = ABLi_popInteger();
 
-	UserFile* userFile = UserFile::files[fileHandle];
-	if (userFile->inUse)
+	if (UserFile* userFile = UserFile::fromHandle(fileHandle))
 		userFile->close();
 }
 

@@ -86,6 +86,7 @@ set(_mc2_new_code
     ${MC2_SRC}/mclib/impact_decals.cpp
     ${MC2_SRC}/mclib/json_value.cpp
     ${MC2_SRC}/mclib/model_overrides.cpp
+    ${MC2_SRC}/mclib/scriptlog.cpp
 )
 
 add_executable(mc2_tests

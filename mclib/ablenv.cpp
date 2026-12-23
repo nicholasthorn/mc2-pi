@@ -39,7 +39,9 @@
 #ifndef ABLDBUG_H
 #include"abldbug.h"
 #endif
+#include<utils/mc2log.h>
 #include<utils/str_bounded.h>
+#include<memory>
 #include<gameos.hpp>	// PAUSE
 
 //***************************************************************************
@@ -223,7 +225,7 @@ void UserFile::dump (void) {
 	//----------------
 	// Dump to file...
 	for (long i = 0; i < numLines; i++)
-		filePtr->writeString(lines[i]);
+		log->write(lines[i]);
 	numLines = 0;
 }
 
@@ -231,12 +233,12 @@ void UserFile::dump (void) {
 
 void UserFile::close (void) {
 
-	if (filePtr && inUse) {
+	if (log && inUse) {
 		dump();
 		char s[512];
 		sprintf(s, "\nNum Total Lines = %d\n", totalLines);
-		filePtr->writeString(s);
-		filePtr->close();
+		log->write(s);
+		log->close();
 		inUse = false;
 		numLines = 0;
 		totalLines = 0;
@@ -245,12 +247,35 @@ void UserFile::close (void) {
 
 //---------------------------------------------------------------------------
 
+// Where scripts' files go, none until the game says, and those of this mission.
+static std::filesystem::path	ScriptLogFolder;
+static mc2::scriptlog::Names	ScriptLogNames;
+static bool						ScriptLogRefused = false;	// said once a mission: a script may ask each tick
+
+void ABLi_setScriptLogFolder (const std::filesystem::path& folder) {
+
+	ScriptLogFolder = folder;
+}
+
+//---------------------------------------------------------------------------
+
 long UserFile::open (const char* fileName) {
 
 	numLines = 0;
 	totalLines = 0;
-	if (filePtr->create(fileName) != ABL_NO_ERR)
+	const std::string file = mc2::scriptlog::fileFor(fileName ? fileName : "");
+	if (file.empty()) {
+		if (!ScriptLogRefused)
+			MC2_LOG(Io, Warn, "a mission script may not write a file of this name: it takes 1 to {} letters, digits, _ - and .", mc2::scriptlog::kMaxName);
+		ScriptLogRefused = true;
 		return(-1);
+	}
+
+	//----------------------------------------------------------------------
+	// The script gets its handle whatever the disk says, so that a mission
+	// plays the same on every machine.
+	if (!ScriptLogFolder.empty() && ScriptLogNames.admit(file) && !log->open(ScriptLogFolder, file))
+		MC2_LOG(Io, Warn, "a mission script's log {} cannot be written", file);
 
 	inUse = true;
 	return(0);
@@ -301,16 +326,25 @@ UserFile* UserFile::getNewFile (void) {
 
 //---------------------------------------------------------------------------
 
+UserFile* UserFile::fromHandle (long handle) {
+
+	if ((handle < 0) || (handle >= MAX_USER_FILES) || !files[handle] || !files[handle]->inUse)
+		return(NULL);
+	return(files[handle]);
+}
+
+//---------------------------------------------------------------------------
+
 void UserFile::setup (void) {
 
+	ScriptLogNames.clear();
+	ScriptLogRefused = false;
 	for (long i = 0; i < MAX_USER_FILES; i++) {
 		files[i] = (UserFile*)ABLSystemMallocCallback(sizeof(UserFile));
 		files[i]->init();
 		files[i]->handle = i;
 		files[i]->inUse = false;
-		files[i]->filePtr = new ABLFile;
-		if (!files[i]->filePtr)
-			ABL_Fatal(0, " ABL: Unable to malloc UserFiles ");
+		files[i]->log = std::make_unique<mc2::scriptlog::Log>().release();
 	}
 }
 
@@ -324,8 +358,8 @@ void UserFile::cleanup (void) {
 			if (files[i]->inUse)
 				files[i]->close();
 			//Should actually free the memory allocated above here!
-			delete files[i]->filePtr;
-			files[i]->filePtr = NULL;
+			delete files[i]->log;
+			files[i]->log = NULL;
 
 			ABLSystemFreeCallback(files[i]);
 			files[i] = NULL;
