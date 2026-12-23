@@ -220,7 +220,7 @@ still passes: those have no checksum.
 [restore_compare.py](../scripts/restore_compare.py) compares the ticks after
 a save with the same ticks after loading it.
 [restore_differences.txt](../scripts/restore_differences.txt) lists each
-difference left, with its reason. It is not a CI check yet.
+difference left, with its reason. Smoke runs it since 2026-12-23.
 
 - [x] Run the same data, rules, seed and input for 200 simulation ticks.
   Save at tick 100, reload and advance another 100 ticks. Compare
@@ -276,12 +276,15 @@ cannot establish that an ordinary saved battle continues identically.
   with `mc2_10` and `mc2_16`, 100 ticks each. Fail for missing ticks, new
   fields that differ or exceeded allowances. Retain both logs and report
   the first differing tick and field. Exercise a deliberate mismatch.
-- [ ] Repeat the scripted `mc2_19` battle after the script-state change.
+- [x] (2026-12-23: it persisted, for two reasons; one is fixed. See
+  "What made the battle of `mc2_19` drift" below.) Repeat the scripted `mc2_19` battle after the script-state change.
   An earlier 60-tick comparison saw firing and movement differ from tick
   14 after load. Confirm whether it persists. Compare an uninterrupted
   control, a save without reloading and a restored run with observation
   that neither consumes nor reseeds the game's random stream.
-- [ ] Trace simulation and cosmetic draws separately. Isolate simulation
+- [x] (Decided by the user, 2026-12-23: not done, a loaded battle keeps
+  rolling new random numbers. The draws were traced, see below.)
+  Trace simulation and cosmetic draws separately. Isolate simulation
   randomness from effects and UI, then persist its state with a documented
   legacy fallback. Check that changing cosmetic load leaves combat draws
   unchanged and that the next simulation draw matches after a restore.
@@ -293,6 +296,36 @@ cannot establish that an ordinary saved battle continues identically.
   says it faces its target; gates may differ 3 ticks (was 4) and contacts 2
   (was 6), the most seen being 3 and 1. Still without a limit: `mission:chance`,
   and an idle turret's rotation, wait and facing, two ticks ahead for good.
+
+**What made the battle of `mc2_19` drift** (2026-12-23, x64 desktop GL). The
+runs were watched with `MC2_STATE_LOG_RESEED=0`, which neither draws nor
+reseeds. Saving without loading changes nothing: the same 6,745 draws and the
+same end state. After a load the battle parted at the 7th tick. Each cause was
+then removed in turn, in builds that were not kept:
+
+| Removed | Fields that differ, 90 ticks |
+| --- | --- |
+| Nothing | 260 |
+| Chance only: random numbers set alike at the save and the load, effects on their own | 218, from the 17th tick |
+| Weapon mounts only | 280 |
+| Mounts, and random numbers set alike, but effects still on the same ones | 264 |
+| Mounts, random numbers set alike, effects on their own | 4, and all 516 of the game's draws the same |
+
+Over 300 ticks the last row has 9 fields: one vehicle's route, and contacts a
+tick or two apart. All 1,758 game draws are the same, one of them a tick later.
+
+1. **Weapon mounts: fixed.** A mech's save record got the first 10 bytes of its
+   mounts' countdowns, not the first 10 mounts, so after a load the third mount
+   and those after it could fire at once.
+2. **Chance: kept as it is** (the user, 2026-12-23). Three of four draws in this battle are
+   for looks: a beam's wiggle, idle turrets, building animations. A load draws
+   for looks too, so saving the random state alone does not help (fourth row).
+   After a load the odds are the same and the rolls are new.
+
+A vehicle's mounts are not in its record at all. Here that changed nothing: it
+fires from another mount, for a quarter of a second at most.
+The mech record has room for ten mounts: Omnitech's mech with twelve still
+loses the last two.
 
 **Exit check**. Rejected loads leave the battle usable. Valid loads retain
 settings, script consequences and gameplay state across launch paths.

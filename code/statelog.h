@@ -5,7 +5,8 @@
 // clock in ticks, which a save keeps and the turn counter does not. What only
 // draws, sounds or is an interface's is left out. While the log is on, the
 // random numbers start anew after each state: a load uses some up, and without
-// this everything after it would differ.
+// this everything after it would differ. MC2_STATE_LOG_RESEED=0 only watches:
+// the battle is then the one that is played without the log.
 #pragma once
 
 #include <string_view>

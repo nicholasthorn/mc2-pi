@@ -81,6 +81,7 @@
 
 #include "math/mc2_xform.h"
 #include "valleyfog.h"
+#include "savednodes.h"
 
 //-------------------------------------------------------------------------------
 // Static Globals
@@ -4861,15 +4862,6 @@ void Mech3DAppearance::destroy (void)
 }
 
 //*****************************************************************************
-// Bytes of a weapon node array that a save keeps: 10, as it always has, but
-// no more than a mech with numNodes nodes holds.
-static size_t savedNodeBytes (long numNodes, size_t entrySize)
-{
-	const size_t held = (numNodes > 0) ? (size_t)numNodes * entrySize : 0;
-	return (held < 10) ? held : 10;
-}
-
-//*****************************************************************************
 void Mech3DAppearance::copyTo (MechAppearanceData *data)
 {
 	data->frameNum = frameNum;
@@ -4900,17 +4892,14 @@ void Mech3DAppearance::copyTo (MechAppearanceData *data)
 	data->currentFrame = currentFrame;
 	data->currentLOD = currentLOD;
 
-	// The save keeps the first 10 bytes of each array, as it always has
-	// (bytes, not entries). A mech with more than 10 weapon nodes (mod data has
-	// 12) saves the same way: this was a STOP, which ended the game on a save,
-	// or hung it when the save ran on the way into the background. A mech with
-	// fewer nodes has smaller arrays, or none.
-	memset(data->nodeUsed,0,sizeof(data->nodeUsed));
-	memset(data->nodeRecycle,0,sizeof(data->nodeRecycle));
-	if (nodeUsed)
-		memcpy(data->nodeUsed,nodeUsed,savedNodeBytes(mechType->numWeaponNodes,sizeof(long)));
-	if (nodeRecycle)
-		memcpy(data->nodeRecycle,nodeRecycle,savedNodeBytes(mechType->numWeaponNodes,sizeof(float)));
+	// A mech with more weapon nodes than the record's 10 (mod data has 12)
+	// saves the first 10: this was a STOP, which ended the game on a save, or
+	// hung it when the save ran on the way into the background. Saves from
+	// before 2026-12-23 have the first 10 bytes of each array and then zeros:
+	// their mounts from the third on are ready to fire, as they always were.
+	const size_t numNodes = (nodeUsed && nodeRecycle) ? mechType->numWeaponNodes : 0;
+	mc2::save::saveNodes(data->nodeUsed,{nodeUsed,numNodes});
+	mc2::save::saveNodes(data->nodeRecycle,{nodeRecycle,numNodes});
 
 	data->isSmoking = isSmoking;
 	data->isWaking = isWaking;
@@ -4956,11 +4945,9 @@ void Mech3DAppearance::copyFrom (MechAppearanceData *data)
 	currentFrame = data->currentFrame;
 	currentLOD = data->currentLOD;
 
-	// as copyTo saved them, and no more than this mech's arrays hold
-	if (nodeUsed)
-		memcpy(nodeUsed,data->nodeUsed,savedNodeBytes(mechType->numWeaponNodes,sizeof(long)));
-	if (nodeRecycle)
-		memcpy(nodeRecycle,data->nodeRecycle,savedNodeBytes(mechType->numWeaponNodes,sizeof(float)));
+	const size_t numNodes = (nodeUsed && nodeRecycle) ? mechType->numWeaponNodes : 0;
+	mc2::save::loadNodes({nodeUsed,numNodes},data->nodeUsed);
+	mc2::save::loadNodes({nodeRecycle,numNodes},data->nodeRecycle);
 
 	isSmoking = -1;
 	if (data->isSmoking >= 0)

@@ -26,6 +26,7 @@
 #include <cmath>
 #include <concepts>
 #include <cstdio>
+#include <iterator>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -242,7 +243,8 @@ void moverState(std::string_view point, long index, Mover* mover)
 			("rightArm", mech->rightArmRotation)("fallen", mech->fallen)("inJump", mech->inJump)
 			("lastJump", mech->lastJumpTime)("legStatus", mech->legStatus)("torsoStatus", mech->torsoStatus)
 			("sensorOK", mech->sensorOK)("pivotRate", mech->pivotTurnRate)
-			("alphaHeat", static_cast<BattleMech*>(mover)->alphaHeat.heatMilli);
+			("alphaHeat", static_cast<BattleMech*>(mover)->alphaHeat.heatMilli)
+			.list("mountsUsed", std::ssize(mech->apData.nodeUsed), [&mech](long i) { return mech->apData.nodeUsed[i]; });
 	}
 	if (SensorSystem* sensor = mover->getSensorSystem())
 		Line(point, name + ".sensor")("range", sensor->range)("broken", sensor->broken)
@@ -296,7 +298,8 @@ void write(std::string_view point)
 {
 	if (!logFile() || !mission || !ObjectManager)
 		return;
-	missionState(point, gos_rand());
+	const bool reseed = mc2::gate::get<"MC2_STATE_LOG_RESEED">();
+	missionState(point, reseed ? gos_rand() : -1);
 	objectiveState(point);
 	for (const auto& script : ABLi_describeState())
 		Line(point, script);
@@ -310,7 +313,8 @@ void write(std::string_view point)
 				("enemies", sensors->numEnemyContacts)("sensors", sensors->numSensors);
 	fflush(logFile());
 	// what follows starts from the tick's own seed, whatever ran before
-	gos_srand(static_cast<unsigned int>(tickNow()) + 1u);
+	if (reseed)
+		gos_srand(static_cast<unsigned int>(tickNow()) + 1u);
 }
 
 } // namespace mc2::statelog
