@@ -124,7 +124,9 @@
 #include"statelog.h"
 #include"benchdirector.h"
 #include"utils/mc2log.h"
+#include<algorithm>
 #include<optional>
+#include<vector>
 #ifndef LINUX_BUILD
 #include<ddraw.h>
 #else
@@ -718,6 +720,25 @@ std::string Mission::saveRefused (std::string_view fileName, std::string_view of
 	return refused;
 }
 
+// The packet a save is at. The load reads its packets from memory: by then the
+// running mission is gone, so a disk too full for a scratch file must not
+// matter (remaster fba933efa checks the scratch files first instead).
+static std::vector<char> packetBytes (PacketFile &save)
+{
+	std::vector<char> bytes(static_cast<size_t>(std::max(save.getPacketSize(), 0)));
+	if (!bytes.empty())
+		save.readPacket(save.getCurrentPacket(), reinterpret_cast<MemoryPtr>(bytes.data()));
+	return bytes;
+}
+
+// Opens a FIT over the bytes, which must outlive it.
+static long openText (FitIniFile &fit, std::vector<char> &text)
+{
+	File memory;
+	const long result = memory.open(text.data(), static_cast<int>(text.size()));
+	return (result == NO_ERR) ? fit.open(&memory, static_cast<unsigned long>(text.size())) : result;
+}
+
 bool Mission::load (const char *loadFileName)
 {
 	PacketFile loadFile;
@@ -754,9 +775,6 @@ bool Mission::load (const char *loadFileName)
 
 	loadProgress = 1.0f;
 
-	char tmpString[2048];
-	sprintf(tmpString,"%u",timeGetTime());
-
 	// The saved campaign's AI rule, as the remaster reads it: it picks the
 	// brains of a save from before the library was recorded. All its rules
 	// are published once its logistics data loads; only the AI rule changes
@@ -791,26 +809,10 @@ bool Mission::load (const char *loadFileName)
 
 	duration = 60;
 	
-	FullPathFileName tmpName;
-	tmpName.init(savePath,tmpString,".fti");
-	{
-		//Create a dummy file to read the packet into.
-		File dmyFile;
-		result = dmyFile.create(tmpName);
-		DWORD fileSz = loadFile.getPacketSize();
-		MemoryPtr tmpRAM = (MemoryPtr)malloc(fileSz);
-		loadFile.readPacket(currentPacket,tmpRAM);
-		dmyFile.write(tmpRAM,fileSz);
-	
-		currentPacket++;
-	
-		dmyFile.close();
-		free(tmpRAM);
-		//---------------------------
-	}
-
+	std::vector<char> missionText = packetBytes(loadFile);
+	currentPacket++;
 	FitIniFile missionFile;
-	result = missionFile.open(tmpName);
+	result = openText(missionFile, missionText);
 	if (result != NO_ERR)
 		STOP(("Mission Data missing from IN-Mission Save 2"));
 
@@ -977,31 +979,17 @@ bool Mission::load (const char *loadFileName)
 	
 	//---------------------------
 	// Load the mission script...
-	//Create a dummy file to read the packet into.
-	FullPathFileName dmpName;
-	dmpName.init(savePath,tmpString,".abl");
-
 	if (loadFile.seekPacket(currentPacket) != NO_ERR)
 		STOP(("ABL SaveData missing from IN-Mission Save"));
 
-	{
-		//Create a dummy file to read the packet into.
-		File dmyFile;
-		result = dmyFile.create(dmpName);
-		DWORD fileSz = loadFile.getPacketSize();
-		MemoryPtr tmpRAM = (MemoryPtr)malloc(fileSz);
-		loadFile.readPacket(currentPacket,tmpRAM);
-		dmyFile.write(tmpRAM,fileSz);
-	
-		currentPacket++;
-	
-		dmyFile.close();
-		free(tmpRAM);
-		//---------------------------
-	}
+	std::vector<char> scriptState = packetBytes(loadFile);
+	currentPacket++;
+	File *scriptFile = new File;		//ablFile's: its close deletes it
+	if (scriptFile->open(scriptState.data(), static_cast<int>(scriptState.size())) != NO_ERR)
+		STOP(("ABL SaveData missing from IN-Mission Save 2"));
 
 	ABLFile ablFile;
-	ablFile.open(dmpName);
+	ablFile.set(scriptFile);
 
 #ifdef USE_ABL_LOAD
 	ABLi_loadEnvironment(&ablFile,true);
@@ -1011,7 +999,6 @@ bool Mission::load (const char *loadFileName)
 #endif
 		
 	ablFile.close();
-	DeleteFile(dmpName);
 
 #ifdef USE_ABL_LOAD
 	missionBrain = ABLi_getModule(missionScriptHandle);
@@ -1314,7 +1301,6 @@ bool Mission::load (const char *loadFileName)
 		MechWarrior::logPilots(CombatLog);
 
 	missionFile.close();
-	DeleteFile(tmpName);
 
 	// The check walks the save by a description of its own (code/savecheck.cpp).
 	// Should a reader here change without it, say so (scripts/smoke.sh fails).
@@ -1324,24 +1310,10 @@ bool Mission::load (const char *loadFileName)
 	if (loadFile.seekPacket(currentPacket) != NO_ERR)
 		STOP(("Logistics Data missing from IN-Mission Save"));
 
-	{
-		//Create a dummy file to read the packet into.
-		File dmyFile;
-		result = dmyFile.create(tmpName);
-		DWORD fileSz = loadFile.getPacketSize();
-		MemoryPtr tmpRAM = (MemoryPtr)malloc(fileSz);
-		loadFile.readPacket(currentPacket,tmpRAM);
-		dmyFile.write(tmpRAM,fileSz);
-	
-		currentPacket++;
-	
-		dmyFile.close();
-		free(tmpRAM);
-		//---------------------------
-	}
-
+	std::vector<char> logisticsText = packetBytes(loadFile);
+	currentPacket++;
 	FitIniFile logisticsFile;
-	result = logisticsFile.open(tmpName);
+	result = openText(logisticsFile, logisticsText);
 	if (result != NO_ERR)
 		STOP(("Logistics Data missing from IN-Mission Save 2"));
 
@@ -1352,8 +1324,6 @@ bool Mission::load (const char *loadFileName)
 	LogisticsData::publishRules();
 
 	logisticsFile.close();
-
-	DeleteFile(tmpName);
 
 	//-------------------------------------------------------------------------------------------
 	// Load the CurrentMission number in logistics cause Heidi don't save it with logisticsData.
