@@ -319,6 +319,101 @@ class Build(unittest.TestCase):
         self.assertIn('objects/werewolf.csv', str(cm.exception))
 
 
+TRAIN = """
+[[unit]]
+side = "enemy"
+unit = "Harasser"
+at = [10, 20]
+group = "cars"
+brain = "idle"
+
+[[unit]]
+side = "enemy"
+unit = "Harasser"
+at = [10, 20]
+group = "cars"
+brain = "idle"
+
+[[train]]
+cars = "cars"
+track = [[0, 0], [500, 0], [500, 250.5]]
+spacing = 80
+speed = 12
+acceleration = 2
+"""
+
+
+class Trains(unittest.TestCase):
+    """[[train]]: the [Trains] blocks code/train_fit.h reads."""
+
+    def setUp(self):
+        self.t = Tree(self)
+
+    def fit(self, train=TRAIN):
+        files, _ = self.t.build(SPEC + train)
+        return files, vc.parse_fit(files['data/missions/t1.fit'], 't1')
+
+    def test_a_mission_without_a_train_has_no_blocks(self):
+        files, _ = self.t.build()
+        self.assertNotIn('[Trains]', files['data/missions/t1.fit'])
+        self.assertNotIn('setTrainSpeed', files['data/missions/t1.abl'])
+
+    def test_cars_are_the_groups_parts_in_order(self):
+        _, fit = self.fit()
+        self.assertEqual(fit.get('Trains', 'NumTrains'), '1')
+        self.assertEqual(fit.get('Train0', 'NumCars'), '2')
+        # SPEC has three units: the cars are parts 4 and 5
+        self.assertEqual((fit.get('Train0', 'Car0'), fit.get('Train0', 'Car1')), ('4', '5'))
+        self.assertEqual(fit.get('Part4', 'CSVFile'), 'Harasser')
+
+    def test_track_spacing_and_speed(self):
+        _, fit = self.fit()
+        self.assertEqual(fit.get('Train0', 'NumPoints'), '3')
+        self.assertEqual(fit.get('Train0', 'Point2X'), '500.000000')
+        self.assertEqual(fit.get('Train0', 'Point2Y'), '250.500000')
+        self.assertEqual(fit.get('Train0', 'Spacing'), '80.000000')
+        self.assertEqual(fit.get('Train0', 'Speed'), '12.000000')
+        self.assertEqual(fit.get('Train0', 'Acceleration'), '2.000000')
+        self.assertIsNone(fit.get('Train0', 'Start'))
+
+    def test_the_cars_get_a_brain_that_gives_no_orders(self):
+        files, fit = self.fit()
+        self.assertEqual(fit.get('Warrior4', 'Brain'), 't1_idle')
+        self.assertIn('fsm t1_idle;', files['data/missions/warriors/t1_idle.abl'])
+
+    def test_a_departure_time_leaves_the_start_to_the_script(self):
+        files, fit = self.fit(TRAIN + 'depart = 30\nstart = 160\n')
+        self.assertEqual(fit.get('Train0', 'Speed'), '0.000000')
+        self.assertEqual(fit.get('Train0', 'Start'), '160.000000')
+        script = files['data/missions/t1.abl']
+        self.assertIn('getTime >= 30.000000', script)
+        self.assertIn('setTrainSpeed(0, 12.000000);', script)
+
+    def test_the_built_mission_validates(self):
+        files, _ = self.fit()
+        out = self.t.write(files)
+        issues = vc.check_mission(vc.DataTree([out, self.t.root]), 't1')
+        self.assertEqual([str(i) for i in issues], [])
+
+    def fails(self, old, new, words):
+        with self.assertRaises(bm.SpecError) as cm:
+            self.t.build(SPEC + TRAIN.replace(old, new))
+        self.assertIn(words, str(cm.exception))
+
+    def test_errors(self):
+        self.fails('cars = "cars"', 'cars = "nobody"', 'cars must name an enemy group')
+        self.fails('track = [[0, 0], [500, 0], [500, 250.5]]', 'track = [[0, 0]]', '2 to 1024 points')
+        self.fails('track = [[0, 0], [500, 0], [500, 250.5]]', 'track = [[5, 5], [5, 5]]', 'no length')
+        self.fails('spacing = 80', 'spacing = 0', 'spacing must be above 0')
+        self.fails('acceleration = 2', 'acceleration = 2\n\n[[train]]\ncars = "cars"\ntrack = [[0, 0], [1, 1]]',
+                   'already a train')
+
+    def test_a_mech_cannot_be_a_car(self):
+        with self.assertRaises(bm.SpecError) as cm:
+            self.t.build(SPEC + TRAIN.replace('unit = "Harasser"', 'unit = "Werewolf"', 1))
+        self.assertIn('not a ground vehicle', str(cm.exception))
+
+
 class Errors(unittest.TestCase):
     def setUp(self):
         self.t = Tree(self)

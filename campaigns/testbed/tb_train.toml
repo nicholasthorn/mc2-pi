@@ -1,0 +1,67 @@
+# tb_train, "Rail Line": a train for scripts/train_smoke.sh to run headless
+# (planning/future-features/TRAINS.md). Three hover tanks stand in for an
+# engine and two cars on mc2_01's map; the track is a straight kilometre of
+# open ground north of the player's start, with one corner near its end. The
+# train stands for a second, then the mission script starts it.
+
+[mission]
+id = "tb_train"
+name = "Testbed: Rail Line"
+map = "mc2_01"
+drop_weight = 190
+resource_points = 22000
+summary = "Testbed mission: a train runs along a line; destroy it."
+briefing = "A supply train runs north of the drop zone. Destroy every car."
+
+[[unit]]
+side = "player"
+unit = "Werewolf"
+pilot = "pmwflash"
+at = 0
+
+[[unit]]
+side = "player"
+unit = "Bushwacker"
+pilot = "pmwhacksaw"
+at = 1
+
+# the train: the engine first. Only the engine's position matters, and with
+# start given below not even that: the train stands its cars on the track.
+[[unit]]
+side = "enemy"
+unit = "Harasser"
+skill = "green"
+at = [2000, -1500]
+group = "train"
+brain = "idle"
+
+[[unit]]
+side = "enemy"
+unit = "Harasser"
+skill = "green"
+at = [2000, -1500]
+group = "train"
+brain = "idle"
+
+[[unit]]
+side = "enemy"
+unit = "Harasser"
+skill = "green"
+at = [2000, -1500]
+group = "train"
+brain = "idle"
+
+[[train]]
+cars = "train"
+track = [[2000, -1500], [2800, -1500], [2950, -1350]]
+spacing = 60
+speed = 10
+acceleration = 2
+depart = 1
+
+[[objective]]
+id = "train"
+title = "Destroy the train"
+description = "Destroy every car of the supply train."
+kind = "destroy_units"
+units = "train"

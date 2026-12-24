@@ -706,6 +706,9 @@ void initABL (void) {
 	ABLi_addFunction("getcuttime", false, nullptr, "r", execGetCutTime);
 	ABLi_addFunction("setcutview", false, "b", nullptr, execSetCutView);
 	ABLi_addFunction("getobjectivesstatus", false, nullptr, "i", execGetObjectivesStatus);
+	ABLi_addFunction("settrainspeed", false, "i*", nullptr, execSetTrainSpeed);
+	ABLi_addFunction("gettrainspeed", false, "i", "r", execGetTrainSpeed);
+	ABLi_addFunction("gettraincarsalive", false, "i", "i", execGetTrainCarsAlive);
 
 	//static long Godzilla = 120;
 	//static long GodzillaList[5] = {10, 20, 30, 40, 50};

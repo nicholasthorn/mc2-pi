@@ -174,6 +174,7 @@ TEST_SUITE("TrainFit")
         t.running = true;
         t.speedNow = 7.25f;
         t.distance = {400.5f, 355.5f, 120.0f};
+        t.watch = {31, 32, 40};
 
         const auto back = roundTrip({tr::TrainSpec{}, t});
         REQUIRE(back.size() == 2);
@@ -193,16 +194,18 @@ TEST_SUITE("TrainFit")
         REQUIRE(b.distance.size() == 3);
         CHECK(b.distance[0] == doctest::Approx(400.5f));
         CHECK(b.distance[2] == doctest::Approx(120.0f));
+        CHECK(b.watch == t.watch);
     }
 
     TEST_CASE("half a saved state is none")
     {
         std::string text = replaced(kOneTrain, "f Spacing = 60.0",
-                                    "f Spacing = 60.0\nb Running = TRUE\nf SpeedNow = 3.0\nf Car0Distance = 200.0");
+                                    "f Spacing = 60.0\nb Running = TRUE\nf SpeedNow = 3.0\n"
+                                    "f Car0Distance = 200.0\nl Car0Watch = 7\nf Car1Distance = 140.0");
         const auto trains = readText(text);
         REQUIRE(trains.size() == 1);
         CHECK(trains[0].usable());
-        CHECK_FALSE(trains[0].running);     // Car1Distance is missing
+        CHECK_FALSE(trains[0].running);     // Car1Watch is missing
         CHECK(trains[0].distance.empty());
     }
 }

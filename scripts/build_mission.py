@@ -15,7 +15,8 @@ campaigns/testbed/tb_01.toml):
               "Hunchback"), at (a start of the map in the catalogue, or
               [x, y]), pilot (player) or skill ("green" | "regular" |
               "veteran" | "elite"), group, brain ("guard" | "wave" |
-              "convoy"; players: their own orders), release + target (wave:
+              "convoy" | "idle" (no orders: a train's car); players: their
+              own orders), release + target (wave:
               the objective that releases it and the objective whose area
               it marches on), route (convoy: [[x, y], ...], driven once,
               ignoring contacts; release optional), withdraw + exit (any
@@ -88,6 +89,17 @@ campaigns/testbed/tb_01.toml):
               it; Escape skips it; in VR each shot is a held pose, faded in
               from black and out to it
               (planning/future-features/INGAME-CUTSCENES.md)
+  [[train]]   cars (an enemy group of ground vehicles: its units, in the
+              spec's order, are the train, the engine first; give them
+              brain = "idle"), track ([[x, y], ...]: the line it runs
+              along, towards the last point), spacing (between cars, world
+              units, default 60), speed (metres a second, default 0),
+              acceleration (metres a second squared, default 0: at once),
+              start (optional: the engine's distance along the track;
+              default the place nearest its own position), depart
+              (optional, seconds: it stands until the mission has run that
+              long, and the mission script then sets its speed)
+              (planning/future-features/TRAINS.md)
   [purchase]  mechs, pilots
 
 Positions come from the map catalogue (campaigns/maps.json,
@@ -146,7 +158,9 @@ GROUP_KINDS = {'destroy_units': (3, 'DestroySpecificEnemyUnit'),
                'capture_units': (14, 'CaptureSpecificUnit'),
                'drive_off': (13, 'DeadOrFledSpecificEnemyUnit')}
 # part ids of movers (GameObjectManager::calcPartId, code/unitdesg.h)
-BRAINS = ('guard', 'wave', 'convoy')
+BRAINS = ('guard', 'wave', 'convoy', 'idle')
+MAX_TRAINS, MAX_TRAIN_CARS, MAX_TRACK_POINTS = 16, 32, 1024     # code/train_fit.h
+VEHICLE_CONTROL = 2      # a part's ControlDataType: a ground vehicle
 # states one fsm may have: MAX_STATE_HANDLES_PER_MODULE is 10 and handle 0 is
 # never used (mclib/ablenv.h, ablrtn.cpp; its error message says 19)
 MAX_FSM_STATES = 9
@@ -585,9 +599,48 @@ def resolve(spec, catalogue, units):
                                 'withdraw and duds' % p['group'])
     buildings = _placed_buildings(spec.get('building') or [], entry)
     return {'mission': m, 'map': entry, 'parts': parts, 'objectives': objectives, 'neutral': neutral,
-            'buildings': buildings,
+            'buildings': buildings, 'trains': _trains(spec.get('train') or [], parts),
             'cutscenes': _cutscenes(spec.get('cutscene') or [], ids, _actors(parts, buildings, ids)),
             'purchase': spec.get('purchase') or {}}
+
+
+def _trains(specs, parts):
+    """[[train]]: each a group of ground vehicles and the line they run along
+    (code/train_fit.h reads what render_fit writes)."""
+    if len(specs) > MAX_TRAINS:
+        raise SpecError('%d trains: the engine holds %d' % (len(specs), MAX_TRAINS))
+    trains, taken = [], set()
+    for i, t in enumerate(specs):
+        where = 'train %d' % i
+        cars = [n for n, p in enumerate(parts, 1) if p['side'] == 'enemy' and p['group'] == t.get('cars')]
+        if not 1 <= len(cars) <= MAX_TRAIN_CARS:
+            raise SpecError('%s: cars must name an enemy group of 1 to %d units' % (where, MAX_TRAIN_CARS))
+        for n in cars:
+            if parts[n - 1]['control'] != VEHICLE_CONTROL:
+                raise SpecError('%s: %s is not a ground vehicle' % (where, parts[n - 1]['unit']))
+        if taken & set(cars):
+            raise SpecError('%s: group %s is already a train' % (where, t.get('cars')))
+        taken |= set(cars)
+        track = t.get('track')
+        if not isinstance(track, list) or not 2 <= len(track) <= MAX_TRACK_POINTS:
+            raise SpecError('%s: track = [[x, y], ...], 2 to %d points' % (where, MAX_TRACK_POINTS))
+        track = [_point(q, '%s: track' % where) for q in track]
+        if all(q == track[0] for q in track):
+            raise SpecError('%s: its track has no length' % where)
+        spacing = _number(t, 'spacing', 60, where)
+        acceleration = _number(t, 'acceleration', 0, where)
+        if spacing <= 0 or acceleration < 0:
+            raise SpecError('%s: spacing must be above 0 and acceleration not below it' % where)
+        depart = t.get('depart')
+        if depart is not None and _number(t, 'depart', 0, where) < 0:
+            raise SpecError('%s: depart is seconds from the start of the mission' % where)
+        start = t.get('start')
+        if start is not None and _number(t, 'start', 0, where) < 0:
+            raise SpecError('%s: start is a distance along the track' % where)
+        trains.append({'index': i, 'cars': cars, 'track': track, 'spacing': float(spacing),
+                       'speed': float(_number(t, 'speed', 0, where)), 'acceleration': float(acceleration),
+                       'start': start, 'depart': depart})
+    return trains
 
 
 BUILDING_SIDES = {'neutral': -1, 'player': 0, 'enemy': 1}    # the object's team
@@ -941,6 +994,21 @@ def render_fit(model, map_text):
         out += ['[Team%dObjectives]' % team, 'ul NumObjectives = 0', '']
     for player in range(8):
         out += ['[Player%d]' % player, 'ul DefaultTeam = %d' % (1 if player == 1 else 0), '']
+    trains = model.get('trains') or []
+    if trains:
+        out += ['[Trains]', 'l NumTrains = %d' % len(trains), '']
+    for t in trains:
+        out += ['[Train%d]' % t['index'], 'l NumCars = %d' % len(t['cars'])]
+        out += ['l Car%d = %d' % (c, n) for c, n in enumerate(t['cars'])]
+        # a train with a departure time stands until the script starts it
+        out += ['f Spacing = %s' % _f(t['spacing']), 'f Speed = %s' % _f(0 if t['depart'] is not None else t['speed']),
+                'f Acceleration = %s' % _f(t['acceleration'])]
+        if t['start'] is not None:
+            out.append('f Start = %s' % _f(t['start']))
+        out.append('l NumPoints = %d' % len(t['track']))
+        for k, (x, y) in enumerate(t['track']):
+            out += ['f Point%dX = %s' % (k, _f(x)), 'f Point%dY = %s' % (k, _f(y))]
+        out.append('')
     out += ['[Music]', 'uc scenarioTuneNum = 0', '', '[Script]', 'st ScenarioScript = %s' % _str(m['id']), 'FITend', '']
     return '\n'.join(out)
 
@@ -1018,6 +1086,8 @@ def brain_name(p):
         name = 'guard'
     elif p['brain'] == 'convoy':
         name = 'convoy_%s' % p['group']
+    elif p['brain'] == 'idle':
+        name = 'idle'
     else:
         name = 'wave_%s_%s' % (p['release'], p['target'])
     if p.get('withdraw'):
@@ -1202,6 +1272,27 @@ endfsm.
        'vars': UPDATE_VARS, 'events': PILOT_EVENTS, 'common': COMMON,
        'wv': wv, 'wi': wi, 'wu': wu, 'ws': ws, 'wnote': _wnote(withdraw),
        'dv': dv, 'di': di, 'du': du, 'da': da, 'dnote': _dnote(duds)}
+
+
+def render_idle(name):
+    return """// %(name)s: generated by scripts/build_mission.py. Gives no orders: for a
+// train's car, which the train moves (planning/future-features/TRAINS.md).
+fsm %(name)s;
+	var
+		static WorldPosition		startPosition;
+
+function init;
+	code
+		getObjectPosition(-1, startPosition);
+endfunction;
+
+state start;
+	code
+		getObjectPosition(-1, startPosition);
+endstate;
+
+endfsm.
+""" % {'name': name}
 
 
 def render_wave(name, release_index, release_id, tx, ty, withdraw=None, duds=None):
@@ -1845,7 +1936,7 @@ def render_cutscenes(cuts):
     return decls, inits, ''.join('\t\t%s\n' % line for line in code)
 
 
-def render_script(mid, objectives=(), neutral=(), cutscenes=()):
+def render_script(mid, objectives=(), neutral=(), cutscenes=(), trains=()):
     """The mission's script. Neutral buildings start on no side (team -1); an
     objective's defect buildings change to the player's side (team 0) when it
     succeeds. Gates and turrets follow their control's team (code/gate.cpp,
@@ -1863,6 +1954,15 @@ def render_script(mid, objectives=(), neutral=(), cutscenes=()):
         code += '\t\tif ((not defected%d) and (checkObjectiveStatus(%d) == 1)) then\n' % (o['index'], o['index'])
         code += '\t\t\tdefected%d = true;\n' % o['index']
         code += ''.join('\t\t\tobjectChangeSides(%d, 0);\n' % b['part_id'] for b in o['defect'])
+        code += '\t\tendif;\n'
+    for t in trains:
+        if t['depart'] is None:
+            continue
+        decls += '\t\tstatic boolean\t\ttrainLeft%d;\n' % t['index']
+        inits += '\t\ttrainLeft%d = false;\n' % t['index']
+        code += '\t\tif ((not trainLeft%d) and (getTime >= %s)) then\n' % (t['index'], _f(float(t['depart'])))
+        code += '\t\t\ttrainLeft%d = true;\n' % t['index']
+        code += '\t\t\tsetTrainSpeed(%d, %s);\n' % (t['index'], _f(t['speed']))
         code += '\t\tendif;\n'
     return """// %s: mission script, generated by scripts/build_mission.py. Win and
 // loss come from the objectives and the engine (all player units down).
@@ -1937,7 +2037,7 @@ def build(spec_text, data, catalogue, units, autoplay=False):
         blocks = relight(blocks, light)
     files['data/missions/%s.fit' % mid] = render_fit(model, blocks)
     files['data/missions/%s.abl' % mid] = render_script(mid, model['objectives'], model['neutral'],
-                                                               model['cutscenes'])
+                                                               model['cutscenes'], model['trains'])
     files['data/missions/purchase_%s.fit' % mid] = render_purchase(model, data)
     ids = {o['id']: o for o in model['objectives']}
     for p in model['parts']:
@@ -1949,7 +2049,9 @@ def build(spec_text, data, catalogue, units, autoplay=False):
             continue
         w = (ids[p['withdraw']]['index'], p['withdraw'], p['exit']) if p['withdraw'] else None
         d = (ids[p['duds']]['index'], p['duds']) if p['duds'] else None
-        if p['brain'] == 'guard':
+        if p['brain'] == 'idle':
+            files[path] = render_idle(name)
+        elif p['brain'] == 'guard':
             files[path] = render_guard(name, withdraw=w, duds=d)
         elif p['brain'] == 'convoy':
             r = (ids[p['release']]['index'], p['release']) if p['release'] else None

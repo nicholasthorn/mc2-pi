@@ -124,6 +124,7 @@
 #include"statelog.h"
 #include"benchdirector.h"
 #include"utils/mc2log.h"
+#include"train.h"
 #include<algorithm>
 #include<optional>
 #include<vector>
@@ -378,6 +379,9 @@ void Mission::save (const char *saveFileName)
 	tempFile.writeIdString( "ScenarioScript"					, missionScriptName );
 
 	mc2::save::writeScriptState(tempFile, currentScriptState());
+
+	// the trains and where their cars are; nothing for a mission without one
+	mc2::train::save(tempFile);
 
 	tempFile.close();
 
@@ -1182,6 +1186,9 @@ bool Mission::load (const char *loadFileName)
 	currentPacket = ObjectManager->Load( &loadFile, currentPacket );
 
 	ObjectManager->buildMoverLists();
+
+	// the trains, now that their cars are back
+	mc2::train::load(missionFile, true);
 
 	//----------------------------------------------
 	// Read in the Objectives.  Safe to have none.

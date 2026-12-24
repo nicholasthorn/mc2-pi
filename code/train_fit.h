@@ -22,7 +22,9 @@
 //   f Point1X = 1000.0
 //   f Point1Y = 500.0
 //
-// A save adds "b Running", "f SpeedNow" and "f Car<i>Distance".
+// A save adds "b Running", "f SpeedNow" and, for each car, "f Car<i>Distance"
+// and "l Car<i>Watch" (its object's watch id: a loaded save has its objects
+// back under those, but not the mission's part numbers).
 //
 // A train the reader cannot use keeps its number, so the trains after it are
 // still the ones the mission script means, and is left empty.
@@ -53,6 +55,7 @@ struct TrainSpec {
     bool running = false;         // the three below were read
     float speedNow = 0.0f;        // metres a second
     std::vector<float> distance;  // of each car along the track, world units
+    std::vector<long> watch;      // each car's object, by watch id
 
     bool usable() const { return !parts.empty() && points.size() >= 2 && spacing > 0.0f; }
 };
@@ -101,6 +104,7 @@ inline TrainSpec readTrain(FitIniFile& fit) {
     bool running = false;
     if (fit.readIdBoolean("Running", running) == NO_ERR && running) {
         std::vector<float> distance;
+        std::vector<long> watch;
         float speedNow = 0.0f;
         bool whole = fit.readIdFloat("SpeedNow", speedNow) == NO_ERR && std::isfinite(speedNow);
         for (long i = 0; whole && i < cars; ++i) {
@@ -108,12 +112,17 @@ inline TrainSpec readTrain(FitIniFile& fit) {
             std::snprintf(key, sizeof(key), "Car%ldDistance", i);
             whole = fit.readIdFloat(key, d) == NO_ERR && std::isfinite(d);
             distance.push_back(d);
+            long id = 0;
+            std::snprintf(key, sizeof(key), "Car%ldWatch", i);
+            whole = whole && fit.readIdLong(key, id) == NO_ERR && id > 0;
+            watch.push_back(id);
         }
         // half a state is none: the train starts again from the mission's
         if (whole) {
             spec.running = true;
             spec.speedNow = speedNow;
             spec.distance = distance;
+            spec.watch = watch;
         }
     }
     return spec.usable() ? spec : TrainSpec{};
@@ -165,12 +174,14 @@ inline void writeTrains(FitIniFile& fit, const std::vector<TrainSpec>& trains) {
             std::snprintf(key, sizeof(key), "Point%zuY", i);
             fit.writeIdFloat(key, spec.points[i].y);
         }
-        if (spec.running && spec.distance.size() == spec.parts.size()) {
+        if (spec.running && spec.distance.size() == spec.parts.size() && spec.watch.size() == spec.parts.size()) {
             fit.writeIdBoolean("Running", true);
             fit.writeIdFloat("SpeedNow", spec.speedNow);
             for (std::size_t i = 0; i < spec.distance.size(); ++i) {
                 std::snprintf(key, sizeof(key), "Car%zuDistance", i);
                 fit.writeIdFloat(key, spec.distance[i]);
+                std::snprintf(key, sizeof(key), "Car%zuWatch", i);
+                fit.writeIdLong(key, spec.watch[i]);
             }
         }
     }
