@@ -1,6 +1,8 @@
 // ABL bindings: debug print, trigger areas, scans, refit, the player's roster and pilots, brains, money and resources.
 // Declared in ablmc2_internal.h with the other bindings; registered in initABL (ablmc2.cpp).
 #include "ablmc2_internal.h"
+#include "abl_list.h"
+#include "utils/mc2log.h"
 #include "gos_presentation.h"
 
 //*****************************************************************************
@@ -113,9 +115,12 @@ void execRemoveTriggerArea (void) {
 
 void execGetWeapons (void) {
 
-	int* weaponList = ABLi_popIntegerPtr();
+	int* scriptList = ABLi_popIntegerPtr();
+	// the brains declare a 20-entry list and a unit can carry more weapons (abl_list.h)
+	const long listBytes = ABLi_lastPointerSize();
 	long infoType = ABLi_popInteger();
 
+	int weaponList[MAX_MOVER_INVENTORY_ITEMS] = {};
 	long numWpns = 0;
 	if (CurObject->isMover()) {
 		MoverPtr mover = (MoverPtr)CurObject;
@@ -142,7 +147,10 @@ void execGetWeapons (void) {
 				break;
 		}
 	}
-	ABLi_pushInteger(numWpns);
+	const long given = mc2::abl::giveList(scriptList, listBytes, weaponList, numWpns);
+	if (given < numWpns)
+		MC2_LOG_ONCE(Ai, Warn, "getweapons: {} weapons, the script's list holds {} (said once)", numWpns, given);
+	ABLi_pushInteger(given);
 }
 
 //*****************************************************************************

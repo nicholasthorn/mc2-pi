@@ -1,6 +1,8 @@
 // ABL bindings: ids, time, selection, contacts, targets, weapons, memory cells, attackers and tac orders.
 // Declared in ablmc2_internal.h with the other bindings; registered in initABL (ablmc2.cpp).
 #include "ablmc2_internal.h"
+#include "abl_list.h"
+#include "utils/mc2log.h"
 
 //*****************************************************************************
 
@@ -195,10 +197,16 @@ void execGetContacts (void) {
 	//-----------------------------------------------------
 
 	int* contactList = ABLi_popIntegerPtr();
+	// some brains declare a 30 or 32-entry list and a team can have more contacts (abl_list.h)
+	const long listBytes = ABLi_lastPointerSize();
 	int contactCriteria = ABLi_popInteger();
 	int sortCriteria = ABLi_popInteger();
 	
-	long numContacts = CurObject->getContacts(contactList, contactCriteria, sortCriteria);
+	int full[MAX_MOVERS] = {};	// a team's contacts: any mover
+	const long found = CurObject->getContacts(full, contactCriteria, sortCriteria);
+	long numContacts = mc2::abl::giveList(contactList, listBytes, full, found);
+	if (numContacts < found)
+		MC2_LOG_ONCE(Ai, Warn, "getcontacts: {} contacts, the script's list holds {} (said once)", found, numContacts);
 	ABLi_pushInteger(numContacts);
 
 	for (long i = 0; i < numContacts; i++) {
@@ -627,7 +635,9 @@ void execGetAlarmTriggers (void) {
 	//-----------------------------------------------------
 
 	int* triggerList = ABLi_popIntegerPtr();
-	ABLi_pushInteger(CurWarrior->getEventHistory(CurAlarm, triggerList));
+	const long listBytes = ABLi_lastPointerSize();
+	int full[MAX_ALARM_TRIGGERS] = {};
+	ABLi_pushInteger(mc2::abl::giveList(triggerList, listBytes, full, CurWarrior->getEventHistory(CurAlarm, full)));
 }
 
 //*****************************************************************************
@@ -738,11 +748,14 @@ void execGetAttackers (void) {
 
 
 	int* attackers = ABLi_popIntegerPtr();
+	const long listBytes = ABLi_lastPointerSize();
 	float seconds = ABLi_popReal();
 
 	long numAttackers = 0;
-	if (CurWarrior)
-		numAttackers = CurWarrior->getAttackers((unsigned int*)attackers, seconds);
+	if (CurWarrior) {
+		int full[MAX_ATTACKERS] = {};
+		numAttackers = mc2::abl::giveList(attackers, listBytes, full, CurWarrior->getAttackers((unsigned int*)full, seconds));
+	}
 	ABLi_pushInteger(numAttackers);
 }
 
@@ -951,18 +964,20 @@ void execGetUnitMates (void) {
 				numObjects = group->getMovers(moverList);
 		}
 	}
-	long numObjs = numObjects;
-	const long listMax = (listSize > 0) ? listSize / (long)sizeof(int) : numObjects;	// size unknown: as before
-	if (numObjs > listMax) {
-		fprintf(stderr, "getunitmates: unit %ld has %ld movers, the script's list holds %ld\n", objectId, numObjects, listMax);
-		numObjs = listMax;
-	}
+	const long numObjs = mc2::abl::listEntries(listSize, numObjects);
+	if (numObjs < numObjects)
+		fprintf(stderr, "getunitmates: unit %ld has %ld movers, the script's list holds %ld\n", objectId, numObjects, numObjs);
 	for (long i = 0; i < numObjs; i++)
 		mateList[i] = moverList[i]->getPartId();
 	ABLi_pushInteger(numObjs);		
 }
 
 //*****************************************************************************
+
+// A tac order's list: TacticalOrder::getParamData fills entries 0 to 13
+// (getLastTacOrder), and getTacOrder adds the pilot's main goal as 17 and 18
+constexpr std::size_t TACORDER_ORDER_ENTRIES = 14;
+constexpr std::size_t TACORDER_PARAM_LIST_ENTRIES = 19;
 
 void execGetTacOrder(void) {
 
@@ -987,6 +1002,8 @@ void execGetTacOrder(void) {
 	long objectId = ABLi_popInteger();
 	float* time = ABLi_popRealPtr();
 	int* paramList = ABLi_popIntegerPtr();
+	// fill what the script's array holds (abl_list.h)
+	const long listBytes = ABLi_lastPointerSize();
 	
 	long code = 0;
 	if ((objectId >= MIN_UNIT_PART_ID) && (objectId <= MAX_UNIT_PART_ID)) {
@@ -999,12 +1016,14 @@ void execGetTacOrder(void) {
 		if (object && object->isMover()) {
 			MechWarriorPtr pilot = ((MoverPtr)object)->getPilot();
 			if (pilot) {
-				code = pilot->getCurTacOrder()->getParamData(time, paramList);
-				GameObjectPtr goalObj = NULL;
-				glm::vec3 goalLoc;
-				float goalRange = 0.0;
-				paramList[17] = pilot->getMainGoal(goalObj, goalLoc, goalRange);
-				paramList[18] = goalObj ? goalObj->getPartId() : 0;
+				mc2::abl::fillBounded<TACORDER_PARAM_LIST_ENTRIES>(paramList, listBytes, [&](int* list) {
+					code = pilot->getCurTacOrder()->getParamData(time, list);
+					GameObjectPtr goalObj = NULL;
+					glm::vec3 goalLoc;
+					float goalRange = 0.0;
+					list[17] = pilot->getMainGoal(goalObj, goalLoc, goalRange);
+					list[18] = goalObj ? goalObj->getPartId() : 0;
+				});
 			}
 		}
 	}
@@ -1037,6 +1056,8 @@ void execGetLastTacOrder(void) {
 	long objectId = ABLi_popInteger();
 	float* time = ABLi_popRealPtr();
 	int* paramList = ABLi_popIntegerPtr();
+	// fill what the script's array holds (abl_list.h)
+	const long listBytes = ABLi_lastPointerSize();
 	
 	long code = 0;
 	if ((objectId >= MIN_UNIT_PART_ID) && (objectId <= MAX_UNIT_PART_ID)) {
@@ -1049,7 +1070,9 @@ void execGetLastTacOrder(void) {
 		if (object && object->isMover()) {
 			MechWarriorPtr pilot = ((MoverPtr)object)->getPilot();
 			if (pilot)
-				code = pilot->getLastTacOrder()->getParamData(time, paramList);
+				mc2::abl::fillBounded<TACORDER_ORDER_ENTRIES>(paramList, listBytes, [&](int* list) {
+					code = pilot->getLastTacOrder()->getParamData(time, list);
+				});
 		}
 	}
 

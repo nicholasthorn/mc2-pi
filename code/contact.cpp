@@ -96,7 +96,7 @@ void SensorSystem::init (void) {
 		sortList = new SortList;
 		if (!sortList)
 			Fatal(0, " Unable to create Contact::sortList ");
-		sortList->init(MAX_CONTACTS_PER_SENSOR);
+		sortList->init(MAX_MOVERS);
 	}
 }
 
@@ -864,11 +864,12 @@ long TeamSensorSystem::getContacts (GameObjectPtr looker, int* contactList, int 
 	if ((sortType != CONTACT_SORT_NONE) && !looker)
 		return(0);
 
-	static float sortValues[MAX_CONTACTS_PER_SENSOR];
+	// a team's contacts are any mover, not one sensor's 200 (contacts[MAX_MOVERS])
+	static float sortValues[MAX_MOVERS];
 
 	float CV = 0;
 	long numValidContacts = 0;
-	long handleList[MAX_CONTACTS_PER_SENSOR];
+	long handleList[MAX_MOVERS];
 	for (long i = 0; i < numContacts; i++) {
 		MoverPtr mover = (MoverPtr)ObjectManager->get(contacts[i]);
 		if (!meetsCriteria(looker, mover, contactCriteria))
@@ -897,7 +898,7 @@ long TeamSensorSystem::getContacts (GameObjectPtr looker, int* contactList, int 
 			SensorSystem::sortList = new SortList;
 			if (!SensorSystem::sortList)
 				Fatal(0, " Unable to create Contact sortList ");
-			SensorSystem::sortList->init(MAX_CONTACTS_PER_SENSOR);
+			SensorSystem::sortList->init(MAX_MOVERS);
 		}
 		bool descendSort = true;
 		if (sortType == CONTACT_SORT_DISTANCE)
