@@ -13,7 +13,9 @@ long getMoversWithinRadius (MoverPtr* moverList, glm::vec3 center, float radius,
 		Team::sortList = new SortList;
 		if (!Team::sortList)
 			Fatal(0, " Unable to create Team Contact sortList ");
-		Team::sortList->init(MAX_CONTACTS_PER_SENSOR);
+		// every mover can match: sized for one sensor's 200 contacts, the movers past
+		// that were dropped and the list below read past the sort list's end
+		Team::sortList->init(MAX_MOVERS);
 	}
 	Team::sortList->clear(sortDescending);
 
