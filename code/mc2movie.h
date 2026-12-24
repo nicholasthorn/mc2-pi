@@ -119,6 +119,10 @@ class MC2Movie
 		// If just move, its awfully fast.
 		void setRect (RECT vRect);
 
+		//The film at its own shape, as large as fits the area, in its middle (filmfit.h).
+		// For a film shown on its own; call after init.
+		void fitRect (RECT area);
+
 		bool isPlaying (void)
 		{
 			return stillPlaying;

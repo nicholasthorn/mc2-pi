@@ -170,6 +170,7 @@ int MainMenu::init( FitIniFile& file )
 
 	introMovie = new MC2Movie;
 	introMovie->init(path,movieRect,true);
+	introMovie->fitRect(movieRect);
 
 	return 0;
 }

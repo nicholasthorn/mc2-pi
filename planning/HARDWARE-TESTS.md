@@ -1342,6 +1342,15 @@ and the Pi were not. With `MC2_LOAD_TIMES=1` each load writes `[LOADTIME]` lines
       the ground's shadows and tiles.
 - [ ] Pi 4 or 400: the first two runs, if the Pi's load time matters to anyone.
 
+## Full-screen films keep their shape (`fix/film-fit-screen`, 2026-12-24)
+
+Checked from one picture of a headless screen and by arithmetic: nobody has watched.
+
+- [ ] Desktop, stock data with films, a new campaign: the intro film, `cinema1` before the first
+      mission and the credits look as they did before (same place, nothing squashed).
+- [ ] Desktop or Quest, Omnitech (menus at 1280x1024), a campaign with a `PreVideo`: the film
+      is as wide as the screen and people in it are not stretched.
+
 ## Done
 
 Move items here with the date, the machine and the result.

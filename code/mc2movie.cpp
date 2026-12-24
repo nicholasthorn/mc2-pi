@@ -23,6 +23,7 @@
 #endif
 
 #include "film_source.h"
+#include "filmfit.h"
 #include "paths.h"
 #include <utils/mc2log.h>
 #include "../resource.h"
@@ -288,6 +289,20 @@ void MC2Movie::setRect (RECT vRect)
 		//Otherwise, just update the MC2Rect.
 		MC2Rect = vRect;
 	}
+}
+
+//-----------------------------------------------------------------------
+void MC2Movie::fitRect (RECT area)
+{
+	// no file (data built without films): the size is not known, and nothing is drawn
+	const bool opened = pimpl && pimpl->plm;
+	const film_fit::Box box = film_fit::fit(opened ? plm_get_width(pimpl->plm) : 0,
+		opened ? plm_get_height(pimpl->plm) : 0,
+		{ area.left, area.top, area.right, area.bottom });
+	MC2Rect.left = box.left;
+	MC2Rect.top = box.top;
+	MC2Rect.right = box.right;
+	MC2Rect.bottom = box.bottom;
 }
 
 //-----------------------------------------------------------------------
