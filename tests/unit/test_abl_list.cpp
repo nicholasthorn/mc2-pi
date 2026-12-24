@@ -53,40 +53,33 @@ TEST_CASE("an array that holds the whole list gets all of it") {
 
 TEST_CASE("a counted list is clipped to the script's array, and so is its count") {
     // getContacts with 45 contacts into the 30-entry IntList some stock brains declare
+    int full[200] = {};
+    for (int i = 0; i < 45; i++) full[i] = 1000 + i;
     int block[34];
     for (int i = 0; i < 34; i++) block[i] = -7;
-    long wanted = 0;
-    const long given = fillCounted<200>(block, 30 * I, [](int* list) {
-        for (int i = 0; i < 45; i++) list[i] = 1000 + i;
-        return 45L;
-    }, &wanted);
-    CHECK(given == 30);
-    CHECK(wanted == 45);
+    CHECK(giveList(block, 30 * I, full, 45) == 30);
     CHECK(block[0] == 1000);
     CHECK(block[29] == 1029);
     for (int i = 30; i < 34; i++) CHECK(block[i] == -7);
 }
 
 TEST_CASE("a counted list that fits is given whole, and the rest of the array is left") {
+    const int full[200] = {5, 6};
     int block[30];
     for (int i = 0; i < 30; i++) block[i] = -7;
-    const long given = fillCounted<200>(block, 30 * I, [](int* list) { list[0] = 5; list[1] = 6; return 2L; });
-    CHECK(given == 2);
+    CHECK(giveList(block, 30 * I, full, 2) == 2);
     CHECK(block[0] == 5);
     CHECK(block[1] == 6);
     CHECK(block[2] == -7);
+    CHECK(giveList(block, 0, full, 2) == 2);   // size unknown: as before the bound
 }
 
-TEST_CASE("a count of nothing writes nothing; a count past the full list is cut to it") {
+TEST_CASE("a count of nothing, or an error code, is passed on and nothing is written") {
+    const int full[8] = {1, 2, 3};
     int block[4] = {-7, -7, -7, -7};
-    CHECK(fillCounted<8>(block, 4 * I, [](int*) { return 0L; }) == 0);
-    CHECK(fillCounted<8>(block, 4 * I, [](int*) { return -1L; }) == -1);
+    CHECK(giveList(block, 4 * I, full, 0) == 0);
+    CHECK(giveList(block, 4 * I, full, -1) == -1);
     CHECK(block[0] == -7);
-    int whole[8] = {};
-    long wanted = 0;
-    CHECK(fillCounted<8>(whole, 0, [](int* list) { list[0] = 1; return 99L; }, &wanted) == 8);   // size unknown
-    CHECK(wanted == 99);
-    CHECK(whole[0] == 1);
 }
 
 }

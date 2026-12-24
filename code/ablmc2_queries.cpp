@@ -2,18 +2,7 @@
 // Declared in ablmc2_internal.h with the other bindings; registered in initABL (ablmc2.cpp).
 #include "ablmc2_internal.h"
 #include "abl_list.h"
-
-//*****************************************************************************
-
-// A list function gave a script fewer entries than it had, because the
-// script's array is shorter: said once a function, these run every frame.
-void noteClippedList (bool& said, std::string_view function, long wanted, long given) {
-
-	if (said || (given >= wanted))
-		return;
-	said = true;
-	fprintf(stderr, "%.*s: %ld entries, the script's list holds %ld (said once)\n", static_cast<int>(function.size()), function.data(), wanted, given);
-}
+#include "utils/mc2log.h"
 
 //*****************************************************************************
 
@@ -213,12 +202,11 @@ void execGetContacts (void) {
 	int contactCriteria = ABLi_popInteger();
 	int sortCriteria = ABLi_popInteger();
 	
-	long wanted = 0;
-	long numContacts = mc2::abl::fillCounted<MAX_CONTACTS_PER_SENSOR>(contactList, listBytes, [&](int* list) {
-		return CurObject->getContacts(list, contactCriteria, sortCriteria);
-	}, &wanted);
-	static bool said = false;
-	noteClippedList(said, "getcontacts", wanted, numContacts);
+	int full[MAX_MOVERS] = {};	// a team's contacts: any mover
+	const long found = CurObject->getContacts(full, contactCriteria, sortCriteria);
+	long numContacts = mc2::abl::giveList(contactList, listBytes, full, found);
+	if (numContacts < found)
+		MC2_LOG_ONCE(Ai, Warn, "getcontacts: {} contacts, the script's list holds {} (said once)", found, numContacts);
 	ABLi_pushInteger(numContacts);
 
 	for (long i = 0; i < numContacts; i++) {
@@ -648,9 +636,8 @@ void execGetAlarmTriggers (void) {
 
 	int* triggerList = ABLi_popIntegerPtr();
 	const long listBytes = ABLi_lastPointerSize();
-	ABLi_pushInteger(mc2::abl::fillCounted<MAX_ALARM_TRIGGERS>(triggerList, listBytes, [&](int* list) {
-		return CurWarrior->getEventHistory(CurAlarm, list);
-	}));
+	int full[MAX_ALARM_TRIGGERS] = {};
+	ABLi_pushInteger(mc2::abl::giveList(triggerList, listBytes, full, CurWarrior->getEventHistory(CurAlarm, full)));
 }
 
 //*****************************************************************************
@@ -766,12 +753,8 @@ void execGetAttackers (void) {
 
 	long numAttackers = 0;
 	if (CurWarrior) {
-		long wanted = 0;
-		numAttackers = mc2::abl::fillCounted<MAX_ATTACKERS>(attackers, listBytes, [&](int* list) {
-			return CurWarrior->getAttackers((unsigned int*)list, seconds);
-		}, &wanted);
-		static bool said = false;
-		noteClippedList(said, "getattackers", wanted, numAttackers);
+		int full[MAX_ATTACKERS] = {};
+		numAttackers = mc2::abl::giveList(attackers, listBytes, full, CurWarrior->getAttackers((unsigned int*)full, seconds));
 	}
 	ABLi_pushInteger(numAttackers);
 }

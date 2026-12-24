@@ -2,6 +2,7 @@
 // Declared in ablmc2_internal.h with the other bindings; registered in initABL (ablmc2.cpp).
 #include "ablmc2_internal.h"
 #include "abl_list.h"
+#include "utils/mc2log.h"
 #include "gos_presentation.h"
 
 //*****************************************************************************
@@ -114,27 +115,25 @@ void execRemoveTriggerArea (void) {
 
 void execGetWeapons (void) {
 
-	int* weaponList = ABLi_popIntegerPtr();
+	int* scriptList = ABLi_popIntegerPtr();
 	// the brains declare a 20-entry list and a unit can carry more weapons (abl_list.h)
 	const long listBytes = ABLi_lastPointerSize();
 	long infoType = ABLi_popInteger();
 
+	int weaponList[MAX_MOVER_INVENTORY_ITEMS] = {};
 	long numWpns = 0;
 	if (CurObject->isMover()) {
 		MoverPtr mover = (MoverPtr)CurObject;
-		long wanted = 0;
-		numWpns = mc2::abl::fillCounted<MAX_MOVER_INVENTORY_ITEMS>(weaponList, listBytes, [&](int* list) {
-		long numWpns = 0;
 		switch (infoType) {
 			case 0: {
 				for (long curWeapon = mover->numOther; curWeapon < (mover->numOther + mover->numWeapons); curWeapon++)
-					list[numWpns++] = mover->inventory[curWeapon].masterID;
+					weaponList[numWpns++] = mover->inventory[curWeapon].masterID;
 				}
 				break;
 			case 1: {
 				for (long curWeapon = mover->numOther; curWeapon < (mover->numOther + mover->numWeapons); curWeapon++) {
 					if (!mover->inventory[curWeapon].disabled && (mover->getWeaponShots(curWeapon) > 0))
-						list[numWpns++] = mover->inventory[curWeapon].masterID;
+						weaponList[numWpns++] = mover->inventory[curWeapon].masterID;
 				}
 				#ifdef BUGLOG
 				if ((numWpns != mover->numFunctionalWeapons) && BugLog) {
@@ -147,12 +146,11 @@ void execGetWeapons (void) {
 				}
 				break;
 		}
-		return numWpns;
-		}, &wanted);
-		static bool said = false;
-		noteClippedList(said, "getweapons", wanted, numWpns);
 	}
-	ABLi_pushInteger(numWpns);
+	const long given = mc2::abl::giveList(scriptList, listBytes, weaponList, numWpns);
+	if (given < numWpns)
+		MC2_LOG_ONCE(Ai, Warn, "getweapons: {} weapons, the script's list holds {} (said once)", numWpns, given);
+	ABLi_pushInteger(given);
 }
 
 //*****************************************************************************
