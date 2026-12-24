@@ -1,6 +1,7 @@
 // ABL bindings: gates, unit status, repair, team targeting, messages, debug strings, paths, pilot state and events.
 // Declared in ablmc2_internal.h with the other bindings; registered in initABL (ablmc2.cpp).
 #include "ablmc2_internal.h"
+#include "abl_list.h"
 
 //*****************************************************************************
 
@@ -589,8 +590,12 @@ void execGetNextPilotEvent (void) {
 	//-----------------------------------------------------
 
 	int* paramList = ABLi_popIntegerPtr();
+	const long listBytes = ABLi_lastPointerSize();	// fill what the script's array holds (abl_list.h)
 	
-	long eventID = CurWarrior->getNextEventHistory(paramList);
+	long eventID = -1;
+	mc2::abl::fillBounded<MAX_ALARM_TRIGGERS>(paramList, listBytes, [&](int* list) {
+		eventID = CurWarrior->getNextEventHistory(list);
+	});
 
 	ABLi_pushInteger(eventID);
 }
