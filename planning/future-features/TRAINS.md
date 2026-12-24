@@ -171,7 +171,8 @@ objective per car or one objective the script completes when
 
 **Save and load.** The save's mission settings (a FIT file inside the save)
 get the same `[Trains]` blocks, with the train's speed and each car's
-distance added. A mission with no train writes nothing, so its saves are
+distance and watch id added (a loaded save has its objects back under their
+watch ids; `Mission::load` does not read the parts' own). A mission with no train writes nothing, so its saves are
 byte for byte what they were, and an older build loading a newer save
 ignores the blocks. A save from before this has no blocks and loads as
 before. No on-disk struct changes (`ondisksizes.cpp` is untouched).
@@ -226,7 +227,9 @@ unit type per MC1 car type, so swapping the models later is a table change.
   train added (`campaigns/testbed/tb_train.toml`, a `[[train]]` table in
   `scripts/build_mission.py`), runs it with `scripts/smoke.sh`, twice with
   `--deterministic`, and checks the `[TRAIN]` lines: the engine moved along
-  the track and stopped at the end of the line.
+  the track and stopped at the end of the line, and the loaded save brought
+  it back. `smoke.sh --play-on 300 --missions tb_train` on the built mission
+  also passes: 300 ticks after a load match the same ticks without one.
 
 ## 6. Not built
 
@@ -236,6 +239,8 @@ unit type per MC1 car type, so swapping the models later is a table change.
 - A running sound, smoke or sparks.
 - Bridges: a car on a destroyed bridge is not wrecked.
 - Multiplayer (above).
+- `scripts/validate_campaign.py` does not check a `[Trains]` block (the
+  engine logs and leaves out a train it cannot use).
 - A fuzz target for the block reader: it reads bounded numbers through the
   FIT reader, which has one.
 
