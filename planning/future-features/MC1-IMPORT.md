@@ -1,9 +1,16 @@
 # Importing MechCommander 1 campaigns
 
-Written 2026-12-23 as a feasibility study. Status: **route decided; the
-first mission converted with its own map, won headless on stock data, then
-rebuilt for Omnitech and put on the Quest to try. The other 41 are not
-converted yet.**
+Written 2026-12-23 as a feasibility study. Status (2026-12-24): **route
+decided; 25 of the 42 missions (the ones on 120-vertex maps, less one) are
+converted for Omnitech, each on its own map, with MC1's own unit brains and
+mission scripts, and run headless. None has been played to its end under
+its script. The 16 on 180-vertex maps are not converted yet.**
+
+What is in this repository is this document and the extractor
+(`scripts/mc1_extract.py`, `scripts/mc1_formats.py`, with tests). The
+converter is a spike on a local branch and is not here (see "Order of
+work"); converted missions hold MC1's content and stay on the user's
+machine.
 
 Decided by the user, 2026-12-23:
 
@@ -572,9 +579,9 @@ keys, `ArenaX`/`ArenaY` 0 so the keys are map positions).
 
 - **Forests.** Six trees a forest tile (it was two), one in each sixth
   of the tile, and the forest floor painted dark green, so a wood reads
-  as one closed mass. Mission 1 has 6164 trees (it had 2740). Not
-  measured on the Quest: tree count is the first thing to cut if frame
-  time suffers.
+  as one closed mass. Mission 1 has 6164 trees (it had 2740). That was
+  too many for the Quest and was cut the same day: "Forest density" in
+  the next but one section has what is built now.
 - **Cliffs.** MC1's cliff tiles rise two levels, as many ordinary slopes
   do: they are cliffs by their picture and their closed cells, not by
   height. So a faithful height map has no cliffs. Here the step is kept
@@ -768,17 +775,22 @@ deciding it; GLES; the headset.
 
 Done: the extractor (`scripts/mc1_formats.py`, `scripts/mc1_extract.py`,
 tests in `scripts/tests/test_mc1_extract.py`), the survey, the first
-mission on stock data and again for Omnitech.
+mission on stock data and again for Omnitech; then, in the spike, the 25
+missions on 120-vertex maps with walls, gates, bridges, cliffs, ground
+detail, the colour map from MC1's own tiles, briefing text, voice, music
+and films, MC1's unit brains and MC1's mission scripts (the sections
+above).
 
-1. The user tries `m1_0101` on the Quest; what they see ranks the rest.
-2. Convert and smoke the other 25 missions
-   on 120-vertex maps, then the 16 on 180-vertex maps.
-3. The mission script's own logic (flags it raises, reveals, the alarm),
-   so brains that wait on it wake up; read as the objectives were.
-4. Done for mission 1: walls, gates, bridges, cliffs, the corners,
-   ground detail, facings, and the colour map from MC1's own tiles
-   (above). Next there: railroad, mines and props.
-5. The unread objective conditions, mission by mission.
-6. Briefing text and voice wired in through the media tools.
-7. The converter out of the spike and into `scripts/`, with tests, once
+Still to do, in this order unless a playtest says otherwise:
+
+1. The user plays converted missions on the Quest; what they see ranks
+   the rest. No mission has been played to its end under its script.
+2. The 16 missions on 180-vertex maps.
+3. Trains (two missions): the engine has none. They are a piece of work
+   of their own (draft PR 400, branch `feat/trains`, with its spec
+   `TRAINS.md`); once it lands the converter writes the track and
+   translates `SetTrainSpeed`.
+4. MC1's own purchase lists per mission, minefields, the other
+   operations' films, the win and loss tunes.
+5. The converter out of the spike and into `scripts/`, with tests, once
    the hex map spike's back end has a home on `pi-port`.

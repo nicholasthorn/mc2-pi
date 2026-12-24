@@ -13,8 +13,9 @@ usage: mc1_extract.py --game DIR --list
 The extract holds what a converter needs and nothing drawn: the mission's
 units, pilots, objectives and drop zones; its map as a grid of vertices
 (elevation level, ground class, overlay class, the movement cells MC1 lets
-units enter), and the objects on it with world positions. MC1's grid is MC2's (128 world units a vertex, origin at
-the map's centre, +x east, +y north), so positions need no scaling.
+units enter), and the objects on it with world positions. MC1's grid is
+MC2's (128 world units a vertex, origin at the map's centre, +x east, +y
+north), so positions need no scaling.
 
 Names of ground classes and objects come from the mission editor's tables
 (teditor\\Tiles.csv, TedIds.csv) when the game folder has them; without
@@ -25,7 +26,6 @@ stays out of this repository, of CI and of any release.
 """
 import argparse
 import csv
-import glob
 import io
 import json
 import math
@@ -60,11 +60,11 @@ class Game:
         self.root = root
         self.index = {}
         self.unread = []        # another game's archives, or broken ones
-        for path in sorted(glob.glob(os.path.join(root, '*'))):
-            if not path.lower().endswith('.fst'):
+        for entry in sorted(os.listdir(root)):     # not glob: a folder may be called "Game [Gold]"
+            if not entry.lower().endswith('.fst'):
                 continue
             try:
-                fst = Fst(path)
+                fst = Fst(os.path.join(root, entry))
             except FormatError as e:
                 self.unread.append(str(e))
                 continue
@@ -398,6 +398,8 @@ def main(argv=None):
     args = ap.parse_args(argv)
     try:
         game = Game(args.game)
+        for why in game.unread:     # what it held (the editor's tables, a briefing) is left out
+            print('mc1_extract: not read: %s' % why, file=sys.stderr)
         if args.list:
             for master in ('mechcmdr1', 'xmechcmdr1'):
                 if not game.has('data\\missions\\%s.fit' % master):

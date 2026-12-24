@@ -64,3 +64,12 @@ MC1's orders library; mission 1 uses them. PR #397.
   2006 but no terms from Microsoft were found, so converted content
   stays local. Trains move in MC1 (two missions); real trains are a
   separate piece of work.
+- 2026-12-24: the PR tidied for review. The extractor shares its packet
+  table reader with `pakfile.py` and its LZ decoder with
+  `mc2x_import.py` (one copy of each), names a broken archive, and
+  refuses a mission with a unit kind it does not know or a part it
+  counts but lacks. A drop zone has the slots its `NumSlots` says, as
+  MC1 reads it (nine missions' extracts change). Checked against the
+  game: the same 42-mission list, and every other field of all 42
+  extracts unchanged. The spec's status and order of work brought up to
+  date.

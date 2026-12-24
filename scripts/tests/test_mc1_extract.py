@@ -5,6 +5,8 @@ folder made here: no MechCommander 1 data is in this repository.
 Run: python3 -m unittest discover -s scripts/tests
 """
 
+import contextlib
+import io
 import json
 import os
 import random
@@ -311,6 +313,23 @@ class Extract(unittest.TestCase):
         with self.assertRaises(mc1_formats.FormatError) as e:
             mc1_extract.Game(self.dir.name).read('data\\missions\\nope.fit')
         self.assertIn('BROKEN.FST', str(e.exception))
+
+    def test_a_game_folder_with_brackets_in_its_name(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = os.path.join(d, 'Game [Gold]')
+            os.makedirs(root)
+            make_game(root)
+            self.assertEqual(mc1_extract.read_mission(mc1_extract.Game(root), 't01')['terrain'], 'tmap')
+
+    def test_the_command_line_names_an_archive_it_could_not_read(self):
+        with open(os.path.join(self.dir.name, 'BROKEN.FST'), 'wb') as f:
+            f.write(struct.pack('<i', 1000))
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            code = mc1_extract.main(['--game', self.dir.name, '--mission', 't01',
+                                     '--out', os.path.join(self.dir.name, 'out.json')])
+        self.assertEqual(code, 0)
+        self.assertIn('BROKEN.FST', err.getvalue())
 
     def test_campaign_order_stops_at_the_last_scenario(self):
         self.assertEqual(mc1_extract.campaign_missions(self.game), ['t01', 't02'])
