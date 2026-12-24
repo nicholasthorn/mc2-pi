@@ -366,10 +366,11 @@ long Logistics::update (void)
 				movieRect.top = 0;
 				movieRect.left = 0;
 				movieRect.right = Environment.screenWidth;
-				movieRect.bottom = 600;
+				movieRect.bottom = Environment.screenHeight;
 
 				bMovie = new MC2Movie;
 				bMovie->init(path,movieRect,true);
+				bMovie->fitRect(movieRect);
 				soundSystem->playDigitalMusic(33);
 			}
 			else
@@ -1027,14 +1028,17 @@ void Logistics::playFullScreenVideo( const char* fileName )
 	FullPathFileName path;
 	path.init( moviePath, fileName, ".bik" );
 
+	// the film at its own shape on the whole screen: the 2001 band, rows 100
+	// to 500, was a 2:1 film's place at 800x600 only (filmfit.h)
 	RECT movieRect;
-	movieRect.top = 100;
+	movieRect.top = 0;
 	movieRect.left = 0;
 	movieRect.right = Environment.screenWidth;
-	movieRect.bottom = 500;
+	movieRect.bottom = Environment.screenHeight;
 
 	bMovie = new MC2Movie;
 	bMovie->init(path,movieRect,true);
+	bMovie->fitRect(movieRect);
 
 	soundSystem->stopDigitalMusic();
 }

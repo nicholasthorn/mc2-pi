@@ -170,6 +170,7 @@ int MainMenu::init( FitIniFile& file )
 
 	introMovie = new MC2Movie;
 	introMovie->init(path,movieRect,true);
+	introMovie->fitRect(movieRect);
 
 	return 0;
 }
@@ -570,7 +571,7 @@ void MainMenu::update()
         movieRect.left = 0;
         movieRect.right = Environment.screenWidth;
         movieRect.bottom = Environment.screenHeight;
-        introMovie->setRect(movieRect);
+        introMovie->fitRect(movieRect);	// at its own shape (filmfit.h), not stretched to the window
 		bool result = introMovie->update();
 		if (result)
 		{

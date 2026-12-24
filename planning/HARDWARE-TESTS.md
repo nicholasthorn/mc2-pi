@@ -1354,6 +1354,15 @@ with `scripts/build_mission.py --mod mods/trains`, run with `MC2_MOD_DEPS=trains
 - [ ] `tb_train`: does the moving train look coupled on the straight and at the corner?
 - [ ] Quest 2 (GLES): the same two missions; the cars' textures and wrecks draw as on the PC.
 
+## Full-screen films keep their shape (`fix/film-fit-screen`, 2026-12-24)
+
+Checked from one picture of a headless screen and by arithmetic: nobody has watched.
+
+- [ ] Desktop, stock data with films, a new campaign: the intro film, `cinema1` before the first
+      mission and the credits look as they did before (same place, nothing squashed).
+- [ ] Desktop or Quest, Omnitech (menus at 1280x1024), a campaign with a `PreVideo`: the film
+      is as wide as the screen and people in it are not stretched.
+
 ## Done
 
 Move items here with the date, the machine and the result.
