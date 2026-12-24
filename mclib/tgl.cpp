@@ -3125,7 +3125,7 @@ void TG_Shape::MultiTransformShadows (const glm::vec3 *pos, const glm::mat4 *s2w
 							// the shape's yaw: that is made from the tick's pose, and
 							// between ticks the shape is drawn in another, so the
 							// shadow of a turning unit shook
-							const glm::vec3 s_lightDir = mc2::math::localForwardInWorld(s_listOfLights[i]->lightToWorld);
+							const glm::vec3 sunDir = mc2::math::localForwardInWorld(s_listOfLights[i]->lightToWorld);
 							
 							for (long j=0;j<numVertices;j++)
 							{
@@ -3164,9 +3164,9 @@ void TG_Shape::MultiTransformShadows (const glm::vec3 *pos, const glm::mat4 *s2w
 									}
 									else
 									{
-										float zFactor = up.y / s_lightDir.y;
-										s_position.x = up.x - (zFactor * s_lightDir.x);
-										s_position.z = up.z - (zFactor * s_lightDir.z);
+										float zFactor = up.y / sunDir.y;
+										s_position.x = up.x - (zFactor * sunDir.x);
+										s_position.z = up.z - (zFactor * sunDir.z);
 									}
 									
 									s_position.y = 0.0f;

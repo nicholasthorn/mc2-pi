@@ -492,15 +492,6 @@ static void traceGates (void)
 	fflush(stdout);
 }
 
-// One pass of the mission update (planning/future-features/SIM-TICK.md). Two
-// parts, in the order the update has always had:
-//   frame part: input, dev keys, interface, camera, terrain, weather,
-//     waypoints, terrain geometry, frame rate; at the frame's length;
-//   sim part: ABL timers, mission clock, paths, objects, sensors,
-//     collisions, the mission script, the end of the mission; one tick.
-// frameLength is the tick's in the sim part and the frame's in the frame
-// part. Returns true when the mission script ended the mission
-// (terminationResult 9999).
 // Room for every shape transformed to be drawn (initTGLForMission)
 static void resetTGLPools (void)
 {
@@ -511,6 +502,15 @@ static void resetTGLPools (void)
 	trianglePool->reset();
 }
 
+// One pass of the mission update (planning/future-features/SIM-TICK.md). Two
+// parts, in the order the update has always had:
+//   frame part: input, dev keys, interface, camera, terrain, weather,
+//     terrain geometry, frame rate; at the frame's length;
+//   sim part: ABL timers, mission clock, paths, objects, sensors,
+//     collisions, the mission script, the end of the mission; one tick.
+// frameLength is the tick's in the sim part and the frame's in the frame
+// part. Returns true when the mission script ended the mission
+// (terminationResult 9999).
 bool Mission::updatePass (bool runFrame, bool runSim)
 {
 	const float renderLength = frameLength;
@@ -796,8 +796,6 @@ bool Mission::updatePass (bool runFrame, bool runSim)
 		//ALWAYS update weather AFTER the camera.  May change the lights!
 		if (useNonWeaponEffects)
 			ProfileTime(MCTimeWeatherUpdate,weather->update());		//Should the rain fall during a pause?
-		
-		missionInterface->updateWaypoints();
 	}
 
 	if (runSim)
@@ -1230,8 +1228,10 @@ long Mission::update (void)
 	Host host = {this, std::chrono::steady_clock::now(), false};
 	const mc2::sim::TickRun run = mc2::sim::runTicks(simTickClock, due, gos_GetFixedFrameLength() > 0.0f, host);
 	gos_NoteSimTicks(run.ticks);
-	// on the turn that is drawn: the last tick's
+	// what the frame itself draws, on the turn that is drawn: the last tick's
+	// (a shape transformed in the frame part is missing when a tick follows)
 	BenchStage("camera",eye->updateDrawnShapes());
+	missionInterface->updateWaypoints();
 	return host.ended ? terminationResult : scenarioResult;
 }
 

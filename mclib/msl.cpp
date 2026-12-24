@@ -2067,13 +2067,6 @@ long TG_MultiShape::TransformMultiShape (const glm::vec3 &pos, const glm::quat &
                                         glm::vec3 uVec;
                                         uVec = mc2::math::localForwardInWorld(TG_Shape::s_lightToShape[iLight]);
                                         TG_Shape::s_lightDir[iLight] = uVec;
-
-                                        if (listOfShapes[i].parentNode == NULL)
-                                        {
-                                            TG_Shape::s_rootLightDir[iLight] = TG_Shape::s_lightDir[iLight];
-                                            //if (angles.yaw != 0.0f )
-                                            //	RotateLight(TG_Shape::s_rootLightDir[iLight],-angles.yaw);
-                                        }
                                     }
                                 }
                                 break;
@@ -2086,11 +2079,6 @@ long TG_MultiShape::TransformMultiShape (const glm::vec3 &pos, const glm::quat &
                                         glm::vec3 uVec;
                                         uVec = mc2::math::localForwardInWorld(TG_Shape::s_lightToShape[iLight]);
                                         TG_Shape::s_lightDir[iLight] = uVec;
-
-                                        if (listOfShapes[i].parentNode == NULL)
-                                        {
-                                            TG_Shape::s_rootLightDir[iLight] = TG_Shape::s_lightDir[iLight];
-                                        }
                                     }
                                 }
                                 break;

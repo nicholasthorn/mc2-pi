@@ -357,8 +357,8 @@ class MC_TextureManager
 		MC_HardwareVertexArrayNode 		*hardwareVertexData4;		//This holds the vertex draw data for UNTEXTURED triangles!
 		MC_HardwareVertexArrayNode 		*hardwareVertexData5;		//This holds the vertex draw data for UNTEXTURED triangles!
 
-		mc2::sim::DrawCountMark<MC_VertexArrayNode,&MC_VertexArrayNode::numVertices> vertexCountMark;
-		mc2::sim::DrawCountMark<MC_HardwareVertexArrayNode,&MC_HardwareVertexArrayNode::numShapes> shapeCountMark;
+		mc2::sim::DrawCountMark<MC_VertexArrayNode,long,&MC_VertexArrayNode::numVertices> vertexCountMark;
+		mc2::sim::DrawCountMark<MC_HardwareVertexArrayNode,uint32_t,&MC_HardwareVertexArrayNode::numShapes> shapeCountMark;
 
         TG_HWSceneData*                 sceneData_;
 		gosBuffer						*sceneDataBuffer_;

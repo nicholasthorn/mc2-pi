@@ -13,7 +13,7 @@ struct Node
     long count = 0;
 };
 
-using Mark = mc2::sim::DrawCountMark<Node, &Node::count>;
+using Mark = mc2::sim::DrawCountMark<Node, long, &Node::count>;
 
 } // namespace
 
