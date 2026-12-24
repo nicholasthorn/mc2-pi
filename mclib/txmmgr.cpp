@@ -49,9 +49,11 @@
 #include<gameos.hpp>
 #include<gos_ktx2.h>
 #include"cooked_texture.h"
+#include"object_texture_size.h"
 #include<mlr/mlr.hpp>
 #include<gosfx/gosfxheaders.hpp>
 #include <utils/gl_utils.h>
+#include "Gates/gate.h"
 #include <utils/mc2log.h>
 #include "render_heuristics.h"
 #include "vr_edge_fade.h"
@@ -130,6 +132,9 @@ static bool fitsLzBuffers (long n)
 	return (n > 0) && ((size_t)n + (n >> 12) + (n >> 14) + 13 <= MAX_LZ_BUFFER_SIZE);
 }
 
+// where each object texture was found (objectTextureName)
+static ObjectTextureSizes objectTextureSizes;
+
 //------------------------------------------------------
 // Object textures live in tglPath<ObjectTextureRes>/. Stock data has them
 // at every supported size, but MechCommander Omnitech ships its at 512 only
@@ -139,26 +144,21 @@ static bool fitsLzBuffers (long n)
 // configured folder (and say it is missing).
 bool objectTextureName (FullPathFileName& textureName, const char* txmName)
 {
-	char texturePath[1024];
-	sprintf(texturePath,"%s%d" PATH_SEPARATOR,tglPath,ObjectTextureSize);
-	textureName.init(texturePath,txmName,"");
-	if (textureFileExists(std::string_view(textureName)))
-		return true;
-
-	static const int sizes[] = { 512, 256, 128, 64, 32, 16 };
-	for (size_t i = 0; i < sizeof(sizes) / sizeof(sizes[0]); i++)
+	const auto nameAt = [&](int size)
 	{
-		if (sizes[i] == ObjectTextureSize)
-			continue;
-		char otherPath[1024];
-		sprintf(otherPath,"%s%d" PATH_SEPARATOR,tglPath,sizes[i]);
-		textureName.init(otherPath,txmName,"");
-		if (textureFileExists(std::string_view(textureName)))
-			return true;
-	}
-
-	textureName.init(texturePath,txmName,"");
-	return false;
+		char texturePath[1024];
+		snprintf(texturePath,sizeof(texturePath),"%s%d" PATH_SEPARATOR,tglPath,size);
+		textureName.init(texturePath,txmName,"");
+	};
+	const auto exists = [&](int size)
+	{
+		nameAt(size);
+		return textureFileExists(std::string_view(textureName));
+	};
+	const int size = mc2::gate::get<"MC2_FAST_LOOKUP">() ? objectTextureSizes.find(txmName,ObjectTextureSize,exists)
+		: ObjectTextureSizes::search(ObjectTextureSize,exists);
+	nameAt(size ? size : ObjectTextureSize);
+	return size != 0;
 }
 
 //------------------------------------------------------
@@ -355,6 +355,7 @@ static CookedTextureVerdicts cookedVerdicts;
 void MC_TextureManager::flush (bool justTextures)
 {
 	cookedVerdicts.clear();		// the next mission may read other files
+	objectTextureSizes.clear();
 	if (masterTextureNodes)
 	{
 		//-----------------------------------------------------

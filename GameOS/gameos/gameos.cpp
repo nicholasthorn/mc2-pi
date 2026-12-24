@@ -30,6 +30,7 @@
 
 #include "strres.h"
 #include "utils/jpeg_decode.h"
+#include "utils/load_timer.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 void __stdcall AddDebuggerMenuItem(char const*, bool (__stdcall *)(), void (__stdcall *)(), bool (__stdcall *)(), DWORD (__stdcall *)(char const*, DWORD))
@@ -51,6 +52,7 @@ void __stdcall StatisticFormat(char const* s)
 // a BGRA buffer the caller frees with gos_Free, or NULL.
 void* DecodeJPG( const char* FileName, BYTE* Data, DWORD DataSize, DWORD* TextureWidth, DWORD* TextureHeight, bool TextureLoad, void *pDestSurf )
 {
+    load_timer::Scope decoding(load_timer::Work::Decode);
     int w = 0, h = 0;
     uint8_t* pixels = decodeJpegBGRA(Data, DataSize, &w, &h, 16384);
     if(!pixels)

@@ -145,6 +145,7 @@
 #include "sim_speed.h"
 #include "draw_replay.h"
 #include "missilemodels.h"
+#include "utils/load_timer.h"
 #include "utils/mc2log.h"
 #include <algorithm>
 #include <chrono>
@@ -2241,6 +2242,7 @@ void Mission::resetScriptSettings (void)
 //----------------------------------------------------------------------------
 void Mission::init (const char *missionName, long loadType, long dropZoneID, glm::vec3* dropZoneList, char commandersToLoad[8][3], long numMoversPerCommander)
 {
+	load_timer::begin("setup");
 	// the immutable game-rules snapshot the simulation reads for this mission
 	// (code/game_rules.h)
 	LogisticsData::publishRules();
@@ -2585,6 +2587,7 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, glm
 	gosASSERT(land != NULL);
 
 	loadProgress = 15.0f;
+	load_timer::stage("terrain");
 
 #ifdef LAB_ONLY
 	x=GetCycles();
@@ -2608,6 +2611,7 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, glm
 	land->load( missionFile );
 
 	loadProgress = 36.0f;
+	load_timer::stage("moves");
 
 //	land->recalcWater();		//Should have already been done in the editor
 
@@ -2648,6 +2652,7 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, glm
 
 
 	loadProgress = 40.0f;
+	load_timer::stage("scripts");
 
 #ifdef LAB_ONLY
 	x=GetCycles();
@@ -2716,6 +2721,7 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, glm
 #endif
 
 	loadProgress = 41.0f;
+	load_timer::stage("pilots");
 
 	//-------------------------------------------
 	// Load all MechWarriors for this mission...
@@ -2813,6 +2819,7 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, glm
 #endif
 
 	loadProgress = 43.0f;
+	load_timer::stage("parts");
 
 	//-----------------------------------------------------------------
   	// All systems are GO if we reach this point.  Now we need to
@@ -3112,6 +3119,7 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, glm
 	}
 
 	loadProgress = 48.5f;
+	load_timer::stage("types");
 	//--------------------------------------------------------------------------
 	// Now that the parts data has been loaded, let's prep the ObjectManager for
 	// the real things. First, count the number of objects we need...
@@ -3150,6 +3158,7 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, glm
 	}
 
 	loadProgress = 55.0f;
+	load_timer::stage("objects");
 
 	pakFile.seekPacket( 1 );
 	ObjectManager->countTerrainObjects(&pakFile, (numMechs + MAX_TEAMS * MAX_REINFORCEMENTS_PER_TEAM) + (numVehicles + MAX_TEAMS * MAX_REINFORCEMENTS_PER_TEAM)/* + ObjectManager->maxElementals*/ + 1);
@@ -3209,10 +3218,12 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, glm
 #endif
 
 	loadProgress = 68.0f;
+	load_timer::stage("buildings");
 
 	ObjectManager->loadTerrainObjects(&pakFile, loadProgress, 30);
 
 	loadProgress = 98.0f;
+	load_timer::stage("camera");
 
 	ObjectManager->buildMoverLists();
 
@@ -3356,6 +3367,7 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, glm
 	Camera::resetMovieMode();
 
 	loadProgress = 99.0;
+	load_timer::stage("interface");
 
 #ifdef LAB_ONLY
 	x=GetCycles();
@@ -3438,6 +3450,7 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, glm
 	missionFile->close();
 	delete missionFile;
 	missionFile = NULL;
+	load_timer::stage("first frame");
 }
 
 //----------------------------------------------------------------------------------

@@ -28,9 +28,12 @@
 #include"platform_io.h"
 
 #include<string.h>
+#include<algorithm>
 #include"platform_str.h"
 #include<gameos.hpp>
 #include"gos_mods.h"
+#include<utils/load_timer.h>
+#include"Gates/gate.h"
 
 MemoryPtr 		LZPacketBuffer = NULL;
 unsigned int	LZPacketBufferSize = 512000;
@@ -265,6 +268,14 @@ long FastFile::open (const char* fName)
 		files[i].pos = 0;
 	}
 
+	if (mc2::gate::get<"MC2_FAST_LOOKUP">())
+	{
+		hashIndex.reserve(numFiles);
+		for (DWORD i=0;i<numFiles;i++)
+			hashIndex.emplace_back(files[i].pfe->hash,i);
+		std::sort(hashIndex.begin(),hashIndex.end());
+	}
+
 	return (0);
 }
 		
@@ -297,6 +308,7 @@ void FastFile::close (void)
 
 	files = NULL;
 	numFiles = 0;
+	hashIndex.clear();
 }
 long FastFile::create(const char* fName, bool compressed)
 {
@@ -384,17 +396,34 @@ long FastFile::openFast (DWORD hash, const char *fName)
 {
 	//------------------------------------------------------------------
 	//-- In order to use this, the file name must be part of the index.
-	for (DWORD i=0;i<numFiles;i++)
+	//-- Entries with the same hash are in their order in the archive, so the
+	//-- first one is found, as when going through them all.
+	DWORD found = numFiles;
+	const auto matches = [&](DWORD i) { return S_stricmp(files[i].pfe->name,fName) == 0; };
+	if (!hashIndex.empty())
 	{
-		if ((hash == files[i].pfe->hash) && (S_stricmp(files[i].pfe->name,fName) == 0))
+		for (auto entry = std::lower_bound(hashIndex.begin(),hashIndex.end(),std::pair<DWORD,DWORD>(hash,0));
+			(found == numFiles) && (entry != hashIndex.end());++entry)
 		{
-			files[i].inuse = TRUE;
-			files[i].pos = 0;
-			return i;
+			const auto [entryHash,i] = *entry;
+			if (entryHash != hash)
+				break;
+			if (matches(i))
+				found = i;
 		}
 	}
+	else
+	{
+		for (DWORD i=0;(found == numFiles) && (i<numFiles);i++)
+			if ((hash == files[i].pfe->hash) && matches(i))
+				found = i;
+	}
 
-	return -1;
+	if (found == numFiles)
+		return -1;
+	files[found].inuse = TRUE;
+	files[found].pos = 0;
+	return found;
 }
 
 //---------------------------------------------------------------------------
@@ -518,7 +547,11 @@ long FastFile::readFast (DWORD fastFileHandle, void *bfr, DWORD size)
 			
 			if (LZPacketBuffer)
 			{
-				result = fread(LZPacketBuffer,1,files[fastFileHandle].pfe->size,handle);
+				{
+					load_timer::Scope reading(load_timer::Work::Read);
+					result = fread(LZPacketBuffer,1,files[fastFileHandle].pfe->size,handle);
+					reading.bytes(result);
+				}
 				logicalPosition += files[fastFileHandle].pfe->size;
 
 				//sebi: second condition to handle zero-length files
@@ -579,6 +612,8 @@ long FastFile::readFast (DWORD fastFileHandle, void *bfr, DWORD size)
 				else
 				{
 					decompLength = bound;
+					load_timer::Scope inflating(load_timer::Work::Inflate);
+					inflating.bytes(bound);
 					long error = uncompress((MemoryPtr)bfr,&decompLength,LZPacketBuffer,files[fastFileHandle].pfe->size);
 					if (error != Z_OK)
 					{
@@ -726,7 +761,11 @@ long FastFile::readFastRAW (DWORD fastFileHandle, void *bfr, DWORD size)
 
 		logicalPosition = fseek(handle,files[fastFileHandle].pos + files[fastFileHandle].pfe->offset,SEEK_SET);
 
-		result = fread(bfr,1,files[fastFileHandle].pfe->size,handle);
+		{
+			load_timer::Scope reading(load_timer::Work::Read);
+			result = fread(bfr,1,files[fastFileHandle].pfe->size,handle);
+			reading.bytes(result);
+		}
 		logicalPosition += files[fastFileHandle].pfe->size;
 
 		if (result != files[fastFileHandle].pfe->size)

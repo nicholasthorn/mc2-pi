@@ -21,6 +21,7 @@
 #endif
 
 #include<zlib.h>
+#include <utils/load_timer.h>
 
 //#ifndef _MBCS
 #include<gameos.hpp>
@@ -386,6 +387,8 @@ int PacketFile::readPacket (int packet, unsigned char *buffer)
                         //sebi: ORIG BUG FIX!!! see zlib "uncompress()" documentation for explanation
 						//unsigned long decompLength = LZPacketBufferSize;
 						unsigned long decompLength = packetUnpackedSize;
+						load_timer::Scope inflating(load_timer::Work::Inflate);
+						inflating.bytes(packetUnpackedSize);
 						unsigned int decompResult = uncompress(buffer,&decompLength,LZPacketBuffer, packetSize-sizeof(unsigned int));
 						if ((decompResult != Z_OK) || (decompLength != packetUnpackedSize))
 							result = 0;

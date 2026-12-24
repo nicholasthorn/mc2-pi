@@ -78,9 +78,9 @@ if(MC2_NET)
 endif()
 # The logging facade (utils/mc2log.h): its own library, so gameos, gameos_main and the
 # game all reach it whatever the order of the link line.
-add_library(mc2_log STATIC utils/mc2log.cpp)
+add_library(mc2_log STATIC utils/load_timer.cpp utils/mc2log.cpp)
 target_link_libraries(mc2_log PUBLIC mc2_gate)
-set_source_files_properties(utils/mc2log.cpp PROPERTIES COMPILE_OPTIONS "${MC2_STRICT_WARNINGS}")
+set_source_files_properties(utils/load_timer.cpp utils/mc2log.cpp PROPERTIES COMPILE_OPTIONS "${MC2_STRICT_WARNINGS}")
 
 # Dear ImGui (thirdparty/imgui), for the overlay screens. Its GL backend is in
 # gos_overlay_gl.cpp.

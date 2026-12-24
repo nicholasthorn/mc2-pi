@@ -10,7 +10,7 @@
 
 namespace mc2::gate::detail {
 
-inline constexpr std::size_t kGateCount = 68;
+inline constexpr std::size_t kGateCount = 70;
 
 inline constexpr IndexEntry kIndex[kGateCount] = {
     {"MC2_ACTIVE_MOD", Kind::String, Rule::Std, {}, {}},
@@ -21,12 +21,14 @@ inline constexpr IndexEntry kIndex[kGateCount] = {
     {"MC2_CONFIG_STRICT", Kind::Bool, Rule::Std, {}, {}},
     {"MC2_DRAW_ALL", Kind::Bool, Rule::Lead1, {}, {}},
     {"MC2_DUMP_OBJECTS", Kind::Bool, Rule::Presence, {}, {}},
+    {"MC2_FAST_LOOKUP", Kind::Bool, Rule::Lead0Kill, {}, {}},
     {"MC2_FREE_CAMERA", Kind::Bool, Rule::Std, {}, {}},
     {"MC2_FUZZ_REPLAY_LAST", Kind::String, Rule::Std, {}, {}},
     {"MC2_FUZZ_REPLAY_MUTANTS", Kind::Int, Rule::Prefix, {}, {}},
     {"MC2_GATE_TRACE", Kind::Int, Rule::Prefix, {}, {}},
     {"MC2_KTX2_DECODE", Kind::Bool, Rule::Lead1, {}, {}},
     {"MC2_LOAD_AT", Kind::Int, Rule::Prefix, {}, {}},
+    {"MC2_LOAD_TIMES", Kind::Bool, Rule::Lead1, {}, {}},
     {"MC2_LOG", Kind::String, Rule::Std, {}, {}},
     {"MC2_LOG_DECORATE", Kind::Bool, Rule::Lead1, {}, {}},
     {"MC2_LOG_FILE", Kind::Bool, Rule::Lead0Kill, {}, {}},

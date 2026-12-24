@@ -59,6 +59,7 @@
 //#endif
 
 #include "platform_str.h"
+#include<utils/load_timer.h>
 #include<utils/str_bounded.h>
 #include<algorithm>
 #include<utility>
@@ -119,8 +120,17 @@ static long openToRead (std::string_view path)
 	return handle;
 }
 
+static int timedRead (int handle, void* buffer, unsigned int length)
+{
+	load_timer::Scope reading(load_timer::Work::Read);
+	const int result = _read(handle,buffer,length);
+	reading.bytes(result);
+	return result;
+}
+
 FoundFile findFile (std::string_view fName, Spelling spelling)
 {
+	load_timer::Scope finding(load_timer::Work::Find);
 	const std::string name = foldedName(fName,spelling);
 	mod_layers::Found read = gos_FindReadPath(name);
 	// _stat, not std::filesystem: a name no code page holds must not throw on Windows
@@ -287,7 +297,10 @@ long File::open (const char* fName, FileMode _mode, long numChild, bool doNotLow
 		//----------------------------------------------------------------
 		//-- First, see if file is in normal place.  Useful for patches!!
 		//-- An active mod's copy comes before the game folder's (gos_mods.h).
-		handle = openToRead(gos_ResolveReadPath(fileName));
+		{
+			load_timer::Scope finding(load_timer::Work::Find);
+			handle = openToRead(gos_ResolveReadPath(fileName));
+		}
 
 		//------------------------------------------
 		//-- Next, see if file is in fastFile.
@@ -295,7 +308,10 @@ long File::open (const char* fName, FileMode _mode, long numChild, bool doNotLow
 		{
 			lastError = errno;
 
-			fastFile = FastFileFind(fileName,fastFileHandle);
+			{
+				load_timer::Scope finding(load_timer::Work::Find);
+				fastFile = FastFileFind(fileName,fastFileHandle);
+			}
 			if (!fastFile)
 			{
                 if(!Environment.checkCDForFiles)
@@ -580,7 +596,7 @@ long File::open (FilePtr _parent, unsigned long fileSize, long numChild)
 			}
 			else
 			{
-				result = _read(handle,fileImage,fileSize);
+				result = timedRead(handle,fileImage,fileSize);
 				if (result != fileSize)
 					lastError = errno;
 			}
@@ -917,7 +933,7 @@ long File::read (unsigned long pos, MemoryPtr buffer, long length)
 			if (logicalPosition != pos)
 				seek(pos);
 
-			result = _read(handle,buffer,length);
+			result = timedRead(handle,buffer,length);
 			if (result != length)
 				lastError = errno;
 		}
@@ -950,7 +966,7 @@ unsigned char File::readByte (void)
 	{
 		if (isOpen())
 		{
-			result = _read(handle,(&value),sizeof(value));
+			result = timedRead(handle,(&value),sizeof(value));
 			logicalPosition += sizeof(value);
 			
 			if (result != sizeof(value))
@@ -985,7 +1001,7 @@ short File::readWord (void)
 	{
 		if (isOpen())
 		{
-			result = _read(handle,(&value),sizeof(value));
+			result = timedRead(handle,(&value),sizeof(value));
 			logicalPosition += sizeof(value);
 			
 			if (result != sizeof(value))
@@ -1026,7 +1042,7 @@ int File::readInt(void)
 	{
 		if (isOpen())
 		{
-			result = _read(handle,(void*)(&value),sizeof(value));
+			result = timedRead(handle,(void*)(&value),sizeof(value));
 			logicalPosition += sizeof(value);
 
 			if (result != sizeof(value))
@@ -1063,7 +1079,7 @@ long File::readLong (void)
 	{
 		if (isOpen())
 		{
-			result = _read(handle,(void*)(&value),sizeof(value));
+			result = timedRead(handle,(void*)(&value),sizeof(value));
 			logicalPosition += sizeof(value);
 
 			if (result != sizeof(value))
@@ -1114,7 +1130,7 @@ float File::readFloat( void )
 	{
 		if (isOpen())
 		{
-			result = _read(handle,(&value),sizeof(value));
+			result = timedRead(handle,(&value),sizeof(value));
 			logicalPosition += sizeof(value);
 
 			if (result != sizeof(value))
@@ -1190,7 +1206,7 @@ long File::read (MemoryPtr buffer, long length)
 	{
 		if (isOpen())
 		{
-			result = _read(handle,buffer,length);
+			result = timedRead(handle,buffer,length);
 			if (result != length)
 				lastError = errno;
 			else
@@ -1288,7 +1304,7 @@ long File::readLine (MemoryPtr buffer, long maxLength)
 		if (isOpen())
 		{
 			long bytesread;
-			bytesread = _read(handle,buffer,maxLength);
+			bytesread = timedRead(handle,buffer,maxLength);
 			if( maxLength > bytesread )
 				maxLength=bytesread;
 
@@ -1380,7 +1396,7 @@ long File::readLineEx (MemoryPtr buffer, long maxLength)
 	{
 		if (isOpen())
 		{
-			long bytesread = _read(handle,buffer,maxLength);
+			long bytesread = timedRead(handle,buffer,maxLength);
 			if( maxLength > bytesread )
 				maxLength=bytesread;
 
