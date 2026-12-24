@@ -289,10 +289,12 @@ MC2 or a mod is read), and committed as the script writes them:
   sights the car from the ground. The node sits near the roof.
 - **Not done:** a name (the string tables have none for a train car, so a
   car shows no name under the pointer), an icon of its own, lower levels of
-  detail, wheels that turn, rails. `scripts/build_campaign.py` and
-  `build_media.py` do not read `movobj_add.fit` yet, so only
-  `build_mission.py --mod` can build a spec that names a car. Not looked at in a window or on the
+  detail, wheels that turn, rails. Not looked at in a window or on the
   Quest (`HARDWARE-TESTS.md`).
+- **Building with them:** `build_mission.py`, `build_campaign.py` and
+  `build_media.py` each take `--mod mods/trains`, and a spec may then name
+  a car as a unit. A campaign built `--as-mod` must list the mod in its
+  `dependencies`, or the build is refused.
 
 ## 5. Tests
 

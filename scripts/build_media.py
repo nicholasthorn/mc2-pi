@@ -31,6 +31,7 @@ final_video, an objective's radio ("<movie>").
 
 usage: scripts/build_media.py --media DIR --src-data DIR --catalogue maps.json
            --game-dir DIR [--only MOVIE ...] [--keep DIR] [--jobs N]
+           [--mod DIR ...]   (as build_campaign.py: vehicle types of a mod)
 Movies are built side by side, one a process (--jobs, default every CPU;
 --jobs 1 builds them one after another in this process).
 Needs ffmpeg, ffprobe, ImageMagick (magick) and Pillow (python3-pil). Camera
@@ -305,8 +306,9 @@ def duration(path):
 
 
 class Builder:
-    def __init__(self, media, src_data, catalogue, game_dir, work):
+    def __init__(self, media, src_data, catalogue, game_dir, work, mods=()):
         self.media, self.src, self.cat, self.game, self.w = media, src_data, catalogue, game_dir, work
+        self.mods = mods
         self.font = run(['fc-match', '-f', '%{file}', 'DejaVu Sans:bold']).strip()
         with open(os.path.join(media, 'lines.txt'), encoding='utf-8') as f:
             self.lines = {lid: text for lid, _spk, text in table(f.read(), 3, 'lines.txt')}
@@ -539,7 +541,7 @@ class Builder:
         with open(path, encoding='utf-8') as f:
             spec = bm.load_spec(f.read())
         data = vc.DataTree([self.src])
-        model = bm.resolve(spec, self.cat, bm.unit_table(data))
+        model = bm.resolve(spec, self.cat, bm.all_units(data, self.mods))
         img, side = self.brief_map(model, m['name'])
         # fractions of the map image; move_view keeps the frame inside it
         frac = lambda xy: tuple(min(max(v, 0.0), 1.0)  # noqa: E731
@@ -611,7 +613,7 @@ class Builder:
         return '%-10s %-5s %5.1fs %8d bytes' % (m['name'], m['kind'], duration(out), os.path.getsize(out))
 
 
-def check_focus(movies, campaign_dir, catalogue, src_data):
+def check_focus(movies, campaign_dir, catalogue, src_data, mods=()):
     """Every brief's line@objective names an objective of its mission,
     checked before any movie is built."""
     units = None
@@ -622,7 +624,7 @@ def check_focus(movies, campaign_dir, catalogue, src_data):
         if not os.path.isfile(path):
             raise MediaError('%s: no mission spec %s' % (m['name'], m['spec']))
         if units is None:
-            units = bm.unit_table(vc.DataTree([src_data]))
+            units = bm.all_units(vc.DataTree([src_data]), mods)
         with open(path, encoding='utf-8') as f:
             model = bm.resolve(bm.load_spec(f.read()), catalogue, units)
         for _lid, oid in m['shots']:
@@ -655,15 +657,16 @@ def in_order(fn, items, jobs, initializer=None, initargs=()):
 _job = {}
 
 
-def _start(media, src_data, catalogue, game_dir, campaign_dir, work):
-    _job.update(media=media, src=src_data, cat=catalogue, game=game_dir, campaign=campaign_dir, work=work)
+def _start(media, src_data, catalogue, game_dir, campaign_dir, work, mods=()):
+    _job.update(media=media, src=src_data, cat=catalogue, game=game_dir, campaign=campaign_dir, work=work,
+                mods=mods)
 
 
 def _build(m):
     """One movie, in its own scratch directory: movies share no files."""
     work = os.path.join(_job['work'], m['name'])
     os.makedirs(work, exist_ok=True)
-    b = Builder(_job['media'], _job['src'], _job['cat'], _job['game'], work)
+    b = Builder(_job['media'], _job['src'], _job['cat'], _job['game'], work, _job['mods'])
     return b.build(m, _job['campaign'])
 
 
@@ -677,6 +680,7 @@ def main(argv=None):
     ap.add_argument('--keep', help='also keep the slides, maps and audio here (a folder a movie), to look at')
     ap.add_argument('--jobs', type=int, default=os.cpu_count() or 1,
                     help='movies built at once (default: every CPU)')
+    ap.add_argument('--mod', action='append', default=[], metavar='DIR', help=bm.MOD_HELP)
     args = ap.parse_args(argv)
     for tool in ('ffmpeg', 'ffprobe', 'magick', 'fc-match'):
         if not shutil.which(tool):
@@ -698,11 +702,11 @@ def main(argv=None):
         with open(args.catalogue) as f:
             catalogue = {e['name'].lower(): e for e in json.load(f)}
         campaign_dir = os.path.dirname(os.path.abspath(args.media.rstrip('/')))
-        check_focus(movies, campaign_dir, catalogue, args.src_data)
+        check_focus(movies, campaign_dir, catalogue, args.src_data, args.mod)
         todo = [m for m in movies if not args.only or m['name'] in args.only]
         with tempfile.TemporaryDirectory() as work:
             for line in in_order(_build, todo, args.jobs, _start,
-                                 (args.media, args.src_data, catalogue, args.game_dir, campaign_dir, work)):
+                                 (args.media, args.src_data, catalogue, args.game_dir, campaign_dir, work, args.mod)):
                 print(line, flush=True)
             if args.keep:
                 for m in todo:   # a folder each: movies may make files of the same name

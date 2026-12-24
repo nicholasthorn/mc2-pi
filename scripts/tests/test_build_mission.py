@@ -460,6 +460,32 @@ FITend
         self.assertIn('st CSVFile = "TrainEngine"', fit)
 
 
+def write_mod(test, parent, name='trains', table=None):
+    """A mod folder holding an add-on table, for --mod; its path."""
+    mod = os.path.join(parent, 'mods', name)
+    os.makedirs(os.path.join(mod, 'data', 'objects'))
+    with open(os.path.join(mod, 'data', 'objects', 'movobj_add.fit'), 'w') as f:
+        f.write(AddOnUnits.TABLE if table is None else table)
+    return mod
+
+
+class ModUnits(unittest.TestCase):
+    """all_units: the stock table and each --mod folder's, for every builder."""
+
+    def test_stock_units_and_the_mods(self):
+        t = Tree(self)
+        units = bm.all_units(t.data, [write_mod(self, t.dir.name)])
+        self.assertEqual(units['trainengine'], ('TrainEngine', 3900, 2))
+        self.assertIn('werewolf', units)
+        self.assertEqual(bm.all_units(t.data), bm.unit_table(t.data))
+
+    def test_a_folder_without_a_table_is_refused(self):
+        t = Tree(self)
+        with self.assertRaises(bm.SpecError) as cm:
+            bm.all_units(t.data, [os.path.join(t.dir.name, 'mods', 'nothing')])
+        self.assertIn('--mod', str(cm.exception))
+
+
 class Errors(unittest.TestCase):
     def setUp(self):
         self.t = Tree(self)

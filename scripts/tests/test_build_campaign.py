@@ -17,7 +17,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import build_campaign as bc  # noqa: E402
 import build_mission as bm  # noqa: E402
 import validate_campaign as vc  # noqa: E402
-from test_build_mission import CATALOGUE, SPEC, Tree  # noqa: E402
+from test_build_mission import CATALOGUE, SPEC, Tree, write_mod  # noqa: E402
 
 CAMPAIGN = """
 [campaign]
@@ -114,6 +114,34 @@ class Campaign(unittest.TestCase):
             status = bc.main(['--campaign', os.path.join(self.dir, 'campaign.toml'), '--src-data', self.t.root,
                               '--catalogue', cat, '--out', out] + list(extra))
         return status, out
+
+    def cars(self):
+        """t1 names an add-on vehicle; the mod folder that has it."""
+        self.spec('t1.toml', SPEC.replace('unit = "Harasser"', 'unit = "trainengine"', 1))
+        return write_mod(self, self.t.dir.name)
+
+    def test_a_mission_names_a_mods_vehicle_with_mod(self):
+        mod = self.cars()
+        status, out = self.run_main(CAMPAIGN)
+        self.assertEqual(status, 2)
+        self.assertFalse(os.path.exists(out))
+        status, out = self.run_main(CAMPAIGN, '--mod', mod)
+        self.assertEqual(status, 0)
+        with open(os.path.join(out, 'data', 'missions', 't1.fit')) as f:
+            self.assertIn('ul ObjectNumber = 3900', f.read())
+
+    def test_as_a_mod_it_must_depend_on_the_mods_it_takes_units_from(self):
+        mod = self.cars()
+        status, out = self.run_main(CAMPAIGN, '--as-mod', '--mod', mod)
+        self.assertEqual(status, 2)
+        self.assertFalse(os.path.exists(out))
+        # the dependency is looked for in <out>/mods, as the game will
+        out = os.path.join(self.t.dir.name, 'game')
+        os.makedirs(os.path.join(out, 'mods', 'trains'))
+        status, out = self.run_main(CAMPAIGN.replace('cbills = 160000', 'cbills = 160000\ndependencies = ["trains"]'),
+                                    '--as-mod', '--mod', mod)
+        self.assertEqual(status, 0)
+        self.assertTrue(os.path.isfile(os.path.join(out, 'mods', 'thor', 'data', 'missions', 't1.fit')))
 
     def test_as_a_mod_the_campaign_goes_in_its_own_mod_folder(self):
         status, out = self.run_main(CAMPAIGN.replace('cbills = 160000', 'cbills = 160000\nversion = "2.1"'),

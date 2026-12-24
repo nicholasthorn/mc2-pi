@@ -13,7 +13,8 @@ import unittest
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import build_media as bmd  # noqa: E402
-from test_build_mission import SPEC, Tree  # noqa: E402
+import build_mission as bm  # noqa: E402
+from test_build_mission import SPEC, Tree, write_mod  # noqa: E402
 
 MOVIES = """# movie | kind | detail | lines
 th_intro  | full  | -            | intro1 intro2
@@ -200,6 +201,17 @@ class MapGeometry(unittest.TestCase):
         with self.assertRaises(bmd.MediaError):
             bmd.focus(model, 'nowhere')
         self.assertEqual(bmd.focus(model, 'hangar'), (500.5, 600.25))
+
+    def test_a_briefs_mission_may_name_a_mods_vehicle(self):
+        t = Tree(self)
+        campaign = os.path.join(t.dir.name, 'campaign')
+        os.makedirs(campaign)
+        with open(os.path.join(campaign, 't1.toml'), 'w') as f:
+            f.write(SPEC.replace('unit = "Harasser"', 'unit = "trainengine"', 1))
+        movies = bmd.parse_movies(MOVIES, LINES)
+        with self.assertRaises(bm.SpecError):
+            bmd.check_focus(movies, campaign, t.catalogue, t.root)
+        bmd.check_focus(movies, campaign, t.catalogue, t.root, [write_mod(self, t.dir.name)])
 
 
 if __name__ == '__main__':

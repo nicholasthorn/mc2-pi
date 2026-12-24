@@ -26,7 +26,10 @@ with -mod <id>. [campaign] may then also give version (default "1.0.0") and
 dependencies (ids of other mods in <out>/mods/ it needs, such as omnitech).
 
 usage: scripts/build_campaign.py --campaign FILE --src-data DIR --catalogue maps.json
-           --out DIR [--as-mod] [--autoplay]
+           --out DIR [--as-mod] [--autoplay] [--mod DIR ...]
+--mod names a mod folder (mods/trains) whose data/objects/movobj_add.fit adds
+vehicle types the missions may name; built --as-mod, the campaign must list
+that mod in its dependencies.
 """
 
 import argparse
@@ -149,6 +152,8 @@ def main(argv=None):
     ap.add_argument('--as-mod', action='store_true',
                     help='write the campaign as a mod, <out>/mods/<id>/ with a mod.json; played with -mod <id>')
     ap.add_argument('--autoplay', action='store_true', help='test only: the player units play the objectives')
+    ap.add_argument('--mod', action='append', default=[], metavar='DIR',
+                    help=bm.MOD_HELP + '; with --as-mod the campaign must list it in dependencies')
     args = ap.parse_args(argv)
 
     if not os.path.isfile(args.catalogue):
@@ -164,10 +169,17 @@ def main(argv=None):
     manifest = None
     try:
         files, missions = build(text, os.path.dirname(os.path.abspath(args.campaign)), data, catalogue,
-                                bm.unit_table(data), args.autoplay)
+                                bm.all_units(data, args.mod), args.autoplay)
         cid = bm.load_spec(text)['campaign']['id']
         if args.as_mod:
             manifest = mod_manifest(bm.load_spec(text)['campaign'])
+            # a mod's folder is its id: without the dependency the game
+            # would start the campaign without the units it names
+            unlisted = [m for m in (os.path.basename(os.path.normpath(d)) for d in args.mod)
+                        if m not in manifest['dependencies']]
+            if unlisted:
+                raise SpecError('[campaign] dependencies must name the --mod it takes units from: %s'
+                                % ', '.join(unlisted))
             missing = [d for d in manifest['dependencies'] if not os.path.isdir(os.path.join(mods, d))]
             if missing:
                 raise SpecError('needs mods not in %s: %s' % (mods, ', '.join(missing)))
