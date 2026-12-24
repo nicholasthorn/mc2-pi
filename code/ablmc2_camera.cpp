@@ -13,9 +13,7 @@ long getMoversWithinRadius (MoverPtr* moverList, glm::vec3 center, float radius,
 		Team::sortList = new SortList;
 		if (!Team::sortList)
 			Fatal(0, " Unable to create Team Contact sortList ");
-		// every mover can match: sized for one sensor's 200 contacts, the movers past
-		// that were dropped and the list below read past the sort list's end
-		Team::sortList->init(MAX_MOVERS);
+		Team::sortList->init(MAX_CONTACTS_PER_SENSOR);
 	}
 	Team::sortList->clear(sortDescending);
 
@@ -68,6 +66,11 @@ long getMoversWithinRadius (MoverPtr* moverList, glm::vec3 center, float radius,
 					}
 			}
 	}
+
+	// setId drops what does not fit the sort list, and getId does not check. The list
+	// keeps its size: sort() orders all of it, so a larger one could reorder ties.
+	if (numValidMovers > Team::sortList->getNumItems())
+		numValidMovers = Team::sortList->getNumItems();
 
 	if (numValidMovers > 0) {
 		Team::sortList->sort(sortDescending);
