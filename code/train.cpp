@@ -65,7 +65,9 @@ bool isCar(unsigned long watchId) {
 // not spent on one arm.
 void strike(GameObject* target, GameObject* from, float damage) {
     const float kPart = 20.0f;
-    while (damage > 0.0f && target->getExists() && !target->isDestroyed()) {
+    // a unit put out of action takes no more: the rest would only strip a
+    // wreck of its salvage
+    while (damage > 0.0f && target->getExists() && !target->isDestroyed() && !target->isDisabled()) {
         const float part = std::fmin(damage, kPart);
         damage -= part;
         WeaponShotInfo shot;
@@ -93,7 +95,10 @@ void ram(Train& train, std::size_t number) {
         const float carRadius = car->getExtentRadius();
         for (long m = 0; m < ObjectManager->getNumMovers(); ++m) {
             Mover* unit = ObjectManager->getMover(m);
-            if (!unit || !unit->getExists() || unit->isDestroyed() || unit->isDisabled())
+            if (!unit || !unit->getExists() || unit->isDestroyed() || unit->isDisabled() || !unit->getPilot())
+                continue;
+            // nothing in the air is on the track
+            if (unit->getMoveType() == MOVETYPE_AIR || unit->isJumping())
                 continue;
             const long kind = unit->getObjectClass();
             if ((kind != BATTLEMECH && kind != GROUNDVEHICLE) || isCar(unit->getWatchID(false)))
@@ -269,7 +274,7 @@ void update(float seconds) {
         Consist consist;
         consist.cars = pulled;
         consist.spacing = train.spec.spacing;
-        consist.acceleration = train.spec.acceleration * worldUnitsPerMeter;
+        consist.acceleration = runningAcceleration(train.spec.acceleration, train.spec.ramDamage) * worldUnitsPerMeter;
         // a wreck behind the pulled cars is in the way of backing up
         if (static_cast<std::size_t>(pulled) < train.distance.size())
             consist.tailStop = train.distance[static_cast<std::size_t>(pulled)] + train.spec.spacing;

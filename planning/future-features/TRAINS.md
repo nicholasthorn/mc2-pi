@@ -208,8 +208,12 @@ the mission asks):
   by the engine's collision hit table, so a heavy blow goes over the whole
   unit and is not spent on one limb. It has no attacker, so the difficulty
   setting does not scale it. One ram a train a tick.
+- A ramming train always has an acceleration: MC1's 5 m/s2 when the
+  mission gives none, or it would be back at speed the next tick and ram
+  every tick. `RamDamage` is held to 10000. A unit put out of action stops
+  taking the rest of the blow.
 - Passed through either way: wrecks, cars of any train, units under 20
-  tons, and anything while the train is slower than 1 m/s (so a stopped
+  tons, anything in the air (helicopters, a mech in a jump), and anything while the train is slower than 1 m/s (so a stopped
   train starting again strikes a few times a second at most).
 
 A stand-in car is as fragile as its vehicle type: in the testbed mission a
@@ -339,11 +343,11 @@ MC2 or a mod is read), and committed as the script writes them:
 
 ## 8. Decisions for the user
 
-1. **Which models?** Existing Omnitech vehicles as stand-ins now, and our
-   own simple engine and car models later as a separate task.
-   Recommendation: yes to both. The models are built (section 4, the mod
-   `mods/trains`); open: whether they are good enough to use, and whether
-   the mod ships with the game.
+1. **Which models?** Decided 2026-12-24: our own cars (section 4, the mod
+   `mods/trains`), judged good enough from the headless stills; a stand-in
+   vehicle still works wherever a mission names one. Open: whether the mod
+   ships with the game, and a look at the cars in a window or on the
+   headset.
 2. **What happens to a unit on the track?** Decided 2026-12-24: as MC1,
    the train rams it. Built as a setting on the train (`RamDamage`) that is
    off unless the mission sets it, so the MC1 missions get it and nothing

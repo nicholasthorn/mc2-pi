@@ -168,6 +168,10 @@ TEST_SUITE("TrainFit")
         trains = readText(replaced(kOneTrain, speed, speed + "f RamDamage = -4.0\n"));
         REQUIRE(trains.size() == 1);
         CHECK(trains[0].ramDamage == 0.0f);
+        // no end of damage is held to the most a ram does
+        trains = readText(replaced(kOneTrain, speed, speed + "f RamDamage = 9000000000.0\n"));
+        REQUIRE(trains.size() == 1);
+        CHECK(trains[0].ramDamage == doctest::Approx(tr::kMaxRamDamage));
     }
 
     TEST_CASE("writeTrains writes nothing for no trains")

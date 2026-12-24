@@ -397,6 +397,8 @@ class Trains(unittest.TestCase):
         with self.assertRaises(bm.SpecError) as cm:
             self.t.build(SPEC + TRAIN + 'ram_damage = -1\n')
         self.assertIn('ram_damage', str(cm.exception))
+        with self.assertRaises(bm.SpecError):
+            self.t.build(SPEC + TRAIN + 'ram_damage = 10001\n')
 
     def test_the_built_mission_validates(self):
         files, _ = self.fit()

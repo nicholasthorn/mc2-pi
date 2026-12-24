@@ -18,3 +18,9 @@ one of its moving cars touches. The unit is pushed a cell and takes that
 damage, the car takes half the unit's tons, and the train stops dead and
 starts again. Off unless the mission sets it; `ram_damage` in the builder's
 `[[train]]`; the testbed mission now has a tank on the line.
+
+A review of the ram before the merge: a ramming train always has an
+acceleration (5 m/s2 when the mission gives none, or it rammed every tick),
+`RamDamage` is held to 10000, nothing in the air is rammed, and a unit put
+out of action takes no more of the blow. The car models (`feat/train-models`,
+PR 401) were folded into this branch and PR 400.

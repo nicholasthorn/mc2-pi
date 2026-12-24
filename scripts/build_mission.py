@@ -102,7 +102,8 @@ campaigns/testbed/tb_01.toml):
               ram_damage (optional: what a mech or vehicle of 20 tons or
               more takes when the moving train runs into it, the train
               stopping dead and starting again; default 0: the train
-              passes through units)
+              passes through units; a ramming train with no acceleration
+              gets 5)
               (planning/future-features/TRAINS.md)
   [purchase]  mechs, pilots
 
@@ -164,6 +165,7 @@ GROUP_KINDS = {'destroy_units': (3, 'DestroySpecificEnemyUnit'),
 # part ids of movers (GameObjectManager::calcPartId, code/unitdesg.h)
 BRAINS = ('guard', 'wave', 'convoy', 'idle')
 MAX_TRAINS, MAX_TRAIN_CARS, MAX_TRACK_POINTS = 16, 32, 1024     # code/train_fit.h
+MAX_RAM_DAMAGE = 10000                                          # code/train_track.h
 VEHICLE_CONTROL = 2      # a part's ControlDataType: a ground vehicle
 # states one fsm may have: MAX_STATE_HANDLES_PER_MODULE is 10 and handle 0 is
 # never used (mclib/ablenv.h, ablrtn.cpp; its error message says 19)
@@ -661,8 +663,8 @@ def _trains(specs, parts):
         if start is not None and _number(t, 'start', 0, where) < 0:
             raise SpecError('%s: start is a distance along the track' % where)
         ram = _number(t, 'ram_damage', 0, where)
-        if ram < 0:
-            raise SpecError('%s: ram_damage is not below 0' % where)
+        if not 0 <= ram <= MAX_RAM_DAMAGE:
+            raise SpecError('%s: ram_damage is 0 to %d' % (where, MAX_RAM_DAMAGE))
         trains.append({'index': i, 'cars': cars, 'track': track, 'spacing': float(spacing), 'ram': float(ram),
                        'speed': float(_number(t, 'speed', 0, where)), 'acceleration': float(acceleration),
                        'start': start, 'depart': depart})

@@ -197,6 +197,19 @@ inline constexpr float kRamMinTons = 20.0f;
 // most, not every tick.
 inline constexpr float kRamMinSpeed = 1.0f;
 
+// The most a ram does, whatever the mission says: the blow is given in parts,
+// and a number with no end would be a loop with none.
+inline constexpr float kMaxRamDamage = 10000.0f;
+// MC1's acceleration, metres a second squared: what a train that rams has
+// when its mission gives none. With none, the train stopped by a ram would be
+// back at full speed the next tick and ram again every tick.
+inline constexpr float kRamAcceleration = 5.0f;
+
+// The acceleration a train runs with, metres a second squared.
+inline float runningAcceleration(float acceleration, float ramDamage) {
+    return (ramDamage > 0.0f && !(acceleration > 0.0f)) ? kRamAcceleration : acceleration;
+}
+
 // True when two circles on the ground meet. Nothing meets a radius or a
 // place that is not a number.
 inline bool touching(Point a, float radiusA, Point b, float radiusB) {

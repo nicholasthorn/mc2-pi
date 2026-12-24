@@ -104,7 +104,7 @@ inline TrainSpec readTrain(FitIniFile& fit) {
     if (fit.readIdFloat("Start", spec.start) != NO_ERR || !std::isfinite(spec.start))
         spec.start = -1.0f;
     fit.readIdFloat("RamDamage", spec.ramDamage);
-    spec.ramDamage = std::fmax(finiteOr(spec.ramDamage, 0.0f), 0.0f);
+    spec.ramDamage = std::fmin(std::fmax(finiteOr(spec.ramDamage, 0.0f), 0.0f), kMaxRamDamage);
 
     bool running = false;
     if (fit.readIdBoolean("Running", running) == NO_ERR && running) {

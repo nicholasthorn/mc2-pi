@@ -306,6 +306,29 @@ TEST_SUITE("TrainMotion")
         CHECK_FALSE(tr::touching({0.0f, 0.0f}, -5.0f, {1.0f, 0.0f}, 10.0f));
     }
 
+    TEST_CASE("a train that rams always has an acceleration")
+    {
+        // as the mission says, when it says
+        CHECK(tr::runningAcceleration(2.0f, 190.0f) == doctest::Approx(2.0f));
+        // none given: MC1's, so a ram stops the train for more than a tick
+        CHECK(tr::runningAcceleration(0.0f, 190.0f) == doctest::Approx(tr::kRamAcceleration));
+        // a train that does not ram is left alone: 0 is "at once"
+        CHECK(tr::runningAcceleration(0.0f, 0.0f) == 0.0f);
+        CHECK(tr::runningAcceleration(3.0f, 0.0f) == doctest::Approx(3.0f));
+    }
+
+    TEST_CASE("a train stopped by a ram needs several ticks to ram again")
+    {
+        tr::Consist c = threeCars();
+        c.acceleration = tr::runningAcceleration(0.0f, 190.0f);
+        tr::Motion m;
+        m.head = 20.0f;
+        m.speed = 0.0f;  // just rammed
+        m.targetSpeed = 10.0f;
+        tr::advance(m, corner(), c, 1.0f / 30.0f);
+        CHECK_FALSE(tr::rams(190.0f, m.speed, 75.0f));
+    }
+
     TEST_CASE("rams: only a train told to, moving, and only a unit of 20 tons or more")
     {
         CHECK(tr::rams(190.0f, 8.0f, 20.0f));
