@@ -146,7 +146,7 @@ if [ $PERF = 1 ]; then
 fi
 
 if [ -n "$BUILD_DIR" ]; then
-    cp "$BUILD_DIR/mc2" "$BUILD_DIR/out/res/libmc2res_64.so" "$GAME_DIR/" || exit 2
+    "$SRC_DIR/scripts/install_build.sh" "$BUILD_DIR" "$GAME_DIR" || exit 2    # by rename: a running game keeps its files
     rm -rf "$GAME_DIR/shaders" && cp -r "$SRC_DIR/shaders" "$GAME_DIR/" || exit 2
 fi
 

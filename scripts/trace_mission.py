@@ -69,7 +69,9 @@ def run(game_dir, mc2, mission, frames, log):
     for src in (mc2, res):
         dst = os.path.join(game_dir, os.path.basename(src))
         if os.path.isfile(src) and not (os.path.exists(dst) and os.path.samefile(src, dst)):
-            shutil.copy(src, dst)
+            # beside it, then renamed: a running game keeps the file it loaded (install_build.sh)
+            shutil.copy(src, dst + '.new')
+            os.replace(dst + '.new', dst)
     opts = os.path.join(game_dir, 'options.cfg')
     if not os.path.isfile(opts):
         shutil.copy(os.path.join(game_dir, 'minprefs.cfg'), opts)
