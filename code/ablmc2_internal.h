@@ -60,6 +60,8 @@
 #include"gvehicl.h"
 #endif
 
+#include"train.h"
+
 #ifndef CONTACT_H
 #include"contact.h"
 #endif
@@ -370,6 +372,9 @@ void execSetCinematicCamera (void);
 void execHoldAction (void);
 void execSetCutView (void);
 void execGetObjectivesStatus (void);
+void execSetTrainSpeed (void);
+void execGetTrainSpeed (void);
+void execGetTrainCarsAlive (void);
 void execSetObjectActive(void);
 void execObjectTypeID (void);
 void execGetTerrainObjectPartID (void);

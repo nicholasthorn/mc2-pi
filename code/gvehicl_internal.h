@@ -29,6 +29,8 @@
 #include"mech.h"
 #endif
 
+#include"train.h"
+
 #ifndef MOVE_H
 #include"move.h"
 #endif

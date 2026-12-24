@@ -145,6 +145,7 @@
 #include "sim_speed.h"
 #include "draw_replay.h"
 #include "missilemodels.h"
+#include "train.h"
 #include "utils/load_timer.h"
 #include "utils/mc2log.h"
 #include <algorithm>
@@ -845,7 +846,11 @@ bool Mission::updatePass (bool runFrame, bool runSim)
 		if (actionStopped())
 			ObjectManager->updateAppearancesOnly( true, true, true );
 		else
+		{
+			// where each train car is this tick, for the cars' own updates
+			mc2::train::update(frameLength);
 			ObjectManager->update(true, true, true);
+		}
 		// VR: terrain objects outside the game camera's view, drawn for the
 		// head-tracked eyes: appearance only, the game update is as above
 		if (drawnView().wholeWindow)
@@ -3227,6 +3232,9 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, glm
 
 	ObjectManager->buildMoverLists();
 
+	// the mission's trains, now that their cars exist (none: nothing happens)
+	mc2::train::load(*missionFile, false);
+
 	if (MPlayer)
 		MPlayer->initSpecialBuildings(commandersToLoad);
 
@@ -3541,6 +3549,8 @@ void Mission::destroy (bool initLogistics)
 	
 	delete missionBrain;
 	missionBrain = NULL;
+
+	mc2::train::clear();
 
 	delete missionBrainParams;
 	missionBrainParams = NULL;

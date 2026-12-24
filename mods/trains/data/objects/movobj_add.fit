@@ -1,0 +1,22 @@
+FITini
+
+// Vehicle types this mod adds to whatever table the game or another mod
+// has (code/movobj.h). Written by scripts/make_train_models.py.
+
+[3900]
+l ObjectTypeNum = 3
+st CSVname = "trainengine"
+
+[3901]
+l ObjectTypeNum = 3
+st CSVname = "trainboxcar"
+
+[3902]
+l ObjectTypeNum = 3
+st CSVname = "trainflatcar"
+
+[3903]
+l ObjectTypeNum = 3
+st CSVname = "traintanker"
+
+FITend

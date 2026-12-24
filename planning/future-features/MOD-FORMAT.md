@@ -90,6 +90,13 @@ folder onto the game folder, for reads:
   `tgl.fst` over stock's). An FST the mod does not carry stays stock's.
 - `mods/<id>/prefs.cfg`, `mc2res.dll`, `mc2xres.dll`: the mod's texture
   sizes and string table.
+- `mods/<id>/data/objects/movobj_add.fit` adds to the object types and
+  replaces nothing: the format of Omnitech's `movobj.fit` (a block per type
+  number: `l ObjectTypeNum`, `st CSVname`), read from every layer, the
+  highest first, for a number `movobj.fit` does not have. For a mod that
+  brings a few types of its own beside another mod's table (`mods/trains`,
+  `TRAINS.md`): pick numbers nobody uses (Omnitech's end at 2703, the table
+  at 4095).
 - Never from a mod: `options.cfg` (the player's settings, written by the
   game), `system.cfg`, and anything under `data/savegame/`. Writes are never
   redirected: they go to the game folder as today.

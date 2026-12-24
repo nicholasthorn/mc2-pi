@@ -1,0 +1,106 @@
+FITini
+
+// The train cars' stills (scripts/train_smoke.sh --stills, on the mission
+// campaigns/testbed/tb_train_cars.toml): the standing train and each of its
+// cars, then, once each ramming car has met its mech (they leave at 14 s,
+// frame 420) and the fires have died down, the four wrecks. Nothing is
+// gathered, so nobody fights; Pain is on because a ram that does no damage
+// wrecks nothing. Key: frame, x and y from the arena, tilt, yaw, distance.
+
+[Bench]
+st Mission = "tb_train_cars"
+l Frames = 1500
+f ArenaX = 2300.0
+f ArenaY = -1600.0
+l Gather = 0
+f LineGap = 1600.0
+b Follow = FALSE
+b Pain = TRUE
+f ScreenY = 0.42
+l NumSegments = 12
+
+[Segment0]
+st Name = "train"
+l Start = 0
+l Shot = 70
+l NumKeys = 1
+f[6] Key0 = 0, 0, 100, 32, 20, 520
+
+[Segment1]
+st Name = "train_side"
+l Start = 80
+l Shot = 150
+l NumKeys = 1
+f[6] Key0 = 80, 0, 100, 16, 0, 420
+
+[Segment2]
+st Name = "engine"
+l Start = 160
+l Shot = 230
+l NumKeys = 1
+f[6] Key0 = 160, 126, 100, 24, 35, 330
+
+[Segment3]
+st Name = "boxcar"
+l Start = 240
+l Shot = 310
+l NumKeys = 1
+f[6] Key0 = 240, 42, 100, 24, 35, 330
+
+[Segment4]
+st Name = "flatcar"
+l Start = 320
+l Shot = 390
+l NumKeys = 1
+f[6] Key0 = 320, -42, 100, 24, 35, 330
+
+[Segment5]
+st Name = "tanker"
+l Start = 400
+l Shot = 470
+l NumKeys = 1
+f[6] Key0 = 400, -126, 100, 24, 35, 330
+
+[Segment6]
+st Name = "couplers"
+l Start = 480
+l Shot = 550
+l NumKeys = 1
+f[6] Key0 = 480, 0, 100, 62, 0, 300
+
+[Segment7]
+st Name = "wrecks"
+l Start = 560
+l Shot = 1000
+l NumKeys = 1
+f[6] Key0 = 560, 30, -100, 32, 20, 520
+
+[Segment8]
+st Name = "wreck_engine"
+l Start = 1010
+l Shot = 1080
+l NumKeys = 1
+f[6] Key0 = 1010, -215, -100, 22, 35, 330
+
+[Segment9]
+st Name = "wreck_boxcar"
+l Start = 1090
+l Shot = 1160
+l NumKeys = 1
+f[6] Key0 = 1090, -55, -100, 22, 35, 330
+
+[Segment10]
+st Name = "wreck_flatcar"
+l Start = 1170
+l Shot = 1240
+l NumKeys = 1
+f[6] Key0 = 1170, 105, -100, 22, 35, 330
+
+[Segment11]
+st Name = "wreck_tanker"
+l Start = 1250
+l Shot = 1320
+l NumKeys = 1
+f[6] Key0 = 1250, 265, -100, 22, 35, 330
+
+FITend

@@ -1342,6 +1342,18 @@ and the Pi were not. With `MC2_LOAD_TIMES=1` each load writes `[LOADTIME]` lines
       the ground's shadows and tiles.
 - [ ] Pi 4 or 400: the first two runs, if the Pi's load time matters to anyone.
 
+## Train cars (`future-features/TRAINS.md`, section 4)
+
+The four cars of `mods/trains` were looked at only in headless stills (desktop GL, llvmpipe).
+Install: copy `mods/trains` into the game folder's `mods/`, build `tb_train_cars` and `tb_train`
+with `scripts/build_mission.py --mod mods/trains`, run with `MC2_MOD_DEPS=trains`.
+
+- [ ] PC, in a window, `tb_train_cars`: do the engine, boxcar, flat car and tanker read as a
+      train at the game's usual zoom? Are the wrecks (south of the standing train, after 15 s)
+      good enough? Do the cars cast shadows?
+- [ ] `tb_train`: does the moving train look coupled on the straight and at the corner?
+- [ ] Quest 2 (GLES): the same two missions; the cars' textures and wrecks draw as on the PC.
+
 ## Full-screen films keep their shape (`fix/film-fit-screen`, 2026-12-24)
 
 Checked from one picture of a headless screen and by arithmetic: nobody has watched.

@@ -82,7 +82,10 @@ TGA (or a `.ktx2` of the same name, `MOD-TEXTURES.md`) with the model.
   animated ones): the stock model is kept, and the log says why.
 - Gates, walls drawn as gates, turrets, bridges and other objects that are
   not plain buildings or trees: the record is not looked at.
-- Mechs and vehicles.
+- Mechs and vehicles. A new vehicle type's model is the stock kind, a 3ds
+  Max ASCII file (`.ase`) named by `data/tgl/<type>.ini`, which a mod can
+  carry as loose files: `mods/trains` (made by
+  `scripts/make_train_models.py`) is an example with wrecks and shadows.
 
 ## Checking it
 

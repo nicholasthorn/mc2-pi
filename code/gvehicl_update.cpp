@@ -297,8 +297,14 @@ long GroundVehicle::update (void)
 	QueryPerformanceCounter(startCk);
 	#endif
 
+	// A car of a train (code/train.h) does not drive: the train says where
+	// it stands. False for every vehicle of a mission without a train.
+	mc2::train::Pose railPose;
+	float railSpeed = 0.0f;
+	const bool onRails = mc2::train::carPose(this, railPose, railSpeed);
+
 	bool emergencyStop = false;
-	if (!isDisabled())
+	if (!isDisabled() && !onRails)
 		emergencyStop = crashAvoidanceSystem();
 
 	#ifdef MC_PROFILE
@@ -407,6 +413,14 @@ long GroundVehicle::update (void)
 		velMult = DistanceToWaypoint;
 	vel *= velMult * worldUnitsPerMeter;
 
+	if (onRails)
+	{
+		// this tick's step is whatever puts the car on its place on the track
+		rotation = railPose.rotation;
+		control.settings.groundVehicle.rotate = 0.0f;
+		vel = glm::vec3(railPose.at.x - position.x, railPose.at.y - position.y, 0.0f);
+	}
+
 	{
 		glm::vec3 newPosition;
 		newPosition = position + vel;
@@ -454,6 +468,10 @@ long GroundVehicle::update (void)
 	updateTurret(NewRotation);
 
 	updateDynamics();
+	// for the car's wheels: updateDynamics has just run the speed down to
+	// the throttle's, which a car does not use
+	if (onRails && !isDisabled())
+		velocityMag = fabs(railSpeed);
 
 	if (!isDisabled())
 		updatePathLock(true);
