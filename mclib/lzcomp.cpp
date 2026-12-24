@@ -21,6 +21,7 @@
 #endif
 
 #include <zlib.h>
+#include <utils/load_timer.h>
 #include "memfunc.h"
 
 // 128K and more cold be faster
@@ -530,6 +531,8 @@ CompressDone:
 // returns length of compressed image.
 size_t LZCompress (MemoryPtr dest, MemoryPtr src, size_t srcLen, int level)
 {
+    load_timer::Scope deflating(load_timer::Work::Deflate);
+    deflating.bytes(static_cast<int64_t>(srcLen));
     int ret, flush;
     unsigned have;
     z_stream strm;

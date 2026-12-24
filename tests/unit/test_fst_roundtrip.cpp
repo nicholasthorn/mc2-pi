@@ -197,6 +197,41 @@ TEST_CASE("an FST written on Windows (backslash names) is found with '/' paths")
 	remove(fstPath.c_str());
 }
 
+TEST_CASE("the first of two entries with one name is found, and each of two with one hash")
+{
+	// elfHash("aq") == elfHash("ba"), so with the same ending these collide.
+	const std::string fstPath = scratchPath("archive_index.fst");
+	const char* const names[] = { "zz_last.txt", "aq_same.txt", "twice.txt", "ba_same.txt", "twice.txt" };
+	REQUIRE(elfHash(names[1]) == elfHash(names[3]));
+	{
+		FastFile ff;
+		REQUIRE(ff.create(fstPath.c_str(), /*compressed=*/true) == NO_ERR);
+		REQUIRE(ff.reserve(5) == NO_ERR);
+		for (long i = 0; i < 5; ++i)
+		{
+			char payload[] = "entry 0 entry 0 entry 0";
+			REQUIRE(ff.writeFast(names[i], payload, (int)sizeof(payload)) == NO_ERR);
+		}
+		// an archive being written is searched as well
+		CHECK(ff.openFast(elfHash("twice.txt"), "twice.txt") == 2);
+		ff.close();
+	}
+	{
+		FastFile ff;
+		REQUIRE(ff.open(fstPath.c_str()) == NO_ERR);
+		CHECK(ff.openFast(elfHash("zz_last.txt"), "zz_last.txt") == 0);
+		CHECK(ff.openFast(elfHash("aq_same.txt"), "aq_same.txt") == 1);
+		CHECK(ff.openFast(elfHash("ba_same.txt"), "ba_same.txt") == 3);
+		CHECK(ff.openFast(elfHash("twice.txt"), "twice.txt") == 2);
+		CHECK(ff.openFast(elfHash("missing.txt"), "missing.txt") == -1);
+		// the right hash under another name is not a match
+		CHECK(ff.openFast(elfHash("twice.txt"), "missing.txt") == -1);
+		ff.close();
+		CHECK(ff.openFast(elfHash("twice.txt"), "twice.txt") == -1);
+	}
+	remove(fstPath.c_str());
+}
+
 TEST_CASE("a FIT stored in an FST opens through a FitIniFile parent")
 {
 	// How ObjectTypeManager hands a mod's type .fit to ObjectType::init when

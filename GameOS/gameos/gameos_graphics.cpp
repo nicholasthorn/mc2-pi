@@ -19,6 +19,7 @@
 
 #include "utils/shader_builder.h"
 #include "utils/gl_utils.h"
+#include "utils/load_timer.h"
 #include "utils/logging.h"
 #include "utils/Image.h"
 #include "utils/vec.h"
@@ -1223,6 +1224,7 @@ static gos_TextureFormat convertIfNecessary(Image& img, gos_TextureFormat gos_fo
 }
 
 bool gosTexture::createFromKtx2() {
+    load_timer::Scope decoding(load_timer::Work::Decode);
     std::string error;
     const auto file = ktx2::parse({ pcompdata_, size_ }, error);
     if(!file) {
@@ -1253,6 +1255,7 @@ bool gosTexture::createFromKtx2() {
         format_ = alpha ? gos_Texture_Alpha : gos_Texture_Solid;
     }
     opaque_swizzle_ = format_ == gos_Texture_Solid;
+    load_timer::Scope uploading(load_timer::Work::Upload);
     setTexture(createKtx2Texture(texture, opaque_swizzle_, pixels));
     return tex_.isValid();
 }
@@ -1290,9 +1293,12 @@ bool gosTexture::createHardwareTexture() {
         // TODO: this is texture from memory, so maybe do not load it from file eh?
 
         Image img;
-        if(!img.loadTGA(pcompdata_, size_)) {
-            SPEW(("DBG", "failed to load texture from data, filename: %s, texname: %s\n", filename_? filename_ : "NO FILENAME", texname_?texname_:"NO TEXNAME"));
-            return false;
+        {
+            load_timer::Scope decoding(load_timer::Work::Decode);
+            if(!img.loadTGA(pcompdata_, size_)) {
+                SPEW(("DBG", "failed to load texture from data, filename: %s, texname: %s\n", filename_? filename_ : "NO FILENAME", texname_?texname_:"NO TEXNAME"));
+                return false;
+            }
         }
 
         FORMAT img_fmt = img.getFormat();
@@ -1305,6 +1311,7 @@ bool gosTexture::createHardwareTexture() {
 
         format_ = convertIfNecessary(img, format_);
 
+        load_timer::Scope uploading(load_timer::Work::Upload);
         setTexture(create2DTexture(img.getWidth(), img.getHeight(), tf, img.getPixels()));
         return tex_.isValid();
     } else {

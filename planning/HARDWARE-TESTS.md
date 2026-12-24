@@ -1328,6 +1328,19 @@ pitches and reaches are first guesses, all in one table at the top of
       table have footsteps at all?
 - [ ] Omnitech and MC2X: steps sound the same as in the stock game.
 
+## Mission load times (`future-features/MISSION-PRELOAD.md`)
+
+Every figure so far is from a PC with Mesa llvmpipe, which says nothing about the Quest's
+storage, processor or driver. These runs decide whether loading in the background is worth
+building. With `MC2_LOAD_TIMES=1` each load writes `[LOADTIME]` lines to `mc2.log`.
+
+- [ ] Quest 2, `MC2_LOAD_TIMES=1` in `mc2args.txt`: restart the headset, then load `mc2_01`
+      and `mc2_14`, each twice. Keep the `[LOADTIME]` and `[GROUNDBAKE]` lines.
+- [ ] The same with `MC2_FAST_LOOKUP=0` as well: how much the cheaper lookups save there.
+- [ ] The same two runs with Omnitech.
+- [ ] Is anything drawn differently with the lookups on? Look at trees, buildings and mechs.
+- [ ] Pi 4 or 400: the first two runs, if the Pi's load time matters to anyone.
+
 ## Done
 
 Move items here with the date, the machine and the result.

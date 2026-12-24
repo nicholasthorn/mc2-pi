@@ -48,6 +48,7 @@
 #ifndef ABLDBUG_H
 #include"abldbug.h"
 #endif
+#include<utils/load_timer.h>
 #include<utils/str_bounded.h>
 
 //***************************************************************************
@@ -578,6 +579,8 @@ profile = true;
 //***************************************************************************
 
 int32_t ABLi_preProcess (const char* sourceFileName, long* numErrors, long* numLinesProcessed, long* numFilesProcessed, bool printLines) {
+
+	load_timer::Scope compiling(load_timer::Work::Script);
 
     char* source_fn = strdup(sourceFileName);
     source_fn = S_strlwr(source_fn);

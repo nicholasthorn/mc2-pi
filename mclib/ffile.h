@@ -24,6 +24,8 @@
 
 #include<sys/types.h>
 #include<sys/stat.h>
+#include<utility>
+#include<vector>
 //---------------------------------------------------------------------------
 #define MAX_FILENAME_SIZE		250
 
@@ -70,6 +72,10 @@ class FastFile
 
 		// used when creating fast file
 		int						numWrittenFiles;
+
+		// (hash, entry) of every entry, sorted, so that openFast need not go
+		// through them all. Empty while an archive is being written.
+		std::vector<std::pair<DWORD,DWORD>>	hashIndex;
 
 		long writeVersion(FILE* handle);
 		long writeNumFiles(FILE* handle, int num_files);

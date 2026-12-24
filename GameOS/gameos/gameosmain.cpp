@@ -24,6 +24,7 @@
 #include "utils/camera.h"
 #include "utils/shader_builder.h"
 #include "utils/gl_utils.h"
+#include "utils/load_timer.h"
 #include "utils/timing.h"
 #include "utils/frame_stats.h"
 #include "utils/tga_writer.h"
@@ -1062,6 +1063,8 @@ int main(int argc, char** argv)
         }
 		uint64_t swap_tick = timing::gettickcount();
         graphics::swap_window(win);
+        if(g_gameplay_started)
+            load_timer::end();      // the mission's first frame is on the screen
 		uint64_t swapped_tick = timing::gettickcount();
 
         g_exit |= gosExitGameOS() || gos_xr::exitRequested();

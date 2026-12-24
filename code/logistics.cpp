@@ -84,6 +84,7 @@ extern bool aborted;
 
 #include "../resource.h"
 #include<utils/str_bounded.h>
+#include "GameOS/gameos/utils/load_timer.h"
 #include "GameOS/gameos/utils/mc2log.h"
 void DEBUGWINS_print (const char* s, long window = 0);
 
@@ -704,6 +705,7 @@ int _stdcall Logistics::beginMission(void*, int, void*[])
 		commandersToLoad[0][2] = -1;
 	}
 
+	load_timer::begin("teardown");
 	if (mission)
 		mission->destroy();
 

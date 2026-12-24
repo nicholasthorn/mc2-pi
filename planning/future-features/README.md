@@ -20,7 +20,7 @@ Studies written so far: `VR-TABLETOP.md`, `SOUND-POSITIONAL.md`,
 `UI-SMOKE.md`, `OPEN-WORLD.md`, `MOBILE.md`, `AR-PHONE.md`,
 `MISSION-AUTHORING.md`, `REMASTER-ALIGNMENT.md`.
 `UI-SMOKE.md`, `OPEN-WORLD.md`, `MOBILE.md`, `AR-TABLETOP.md`,
-`FOOTSTEP-SOUND.md`.
+`FOOTSTEP-SOUND.md`, `MISSION-PRELOAD.md`.
 
 Candidates mentioned so far (no files yet): movie playback and compressed TGA
 loading (alariq `TODO` item 4).

@@ -21,6 +21,7 @@
 #endif
 
 #include <zlib.h>
+#include <utils/load_timer.h>
 
 typedef unsigned char* MemoryPtr;
 
@@ -457,8 +458,10 @@ size_t LZDecomp (MemoryPtr dest, MemoryPtr src, size_t srcLen, size_t destLen)
 {
 	if (!dest || !src)
 		return 0;
-	if (srcLen >= 2 && src[0] == 0 && (src[1] & 1))
-		return LZDecompOriginal(dest, src, srcLen, destLen);
-	return LZDecompZlib(dest, src, srcLen, destLen);
+	load_timer::Scope inflating(load_timer::Work::Inflate);
+	const bool original = srcLen >= 2 && src[0] == 0 && (src[1] & 1);
+	const size_t length = original ? LZDecompOriginal(dest, src, srcLen, destLen) : LZDecompZlib(dest, src, srcLen, destLen);
+	inflating.bytes(static_cast<int64_t>(length));
+	return length;
 }
 #endif // LINUX_BUILD
