@@ -25,16 +25,17 @@ inline unsigned loadThreads()
 	return (asked < 0) ? loadThreadsFor(std::thread::hardware_concurrency()) : static_cast<unsigned>(std::min(asked, 16));
 }
 
-// Calls job(first, last) until 0 .. count-1 is done, a few pieces a thread, on
-// this thread and helpers more; back when all of it is. The order is not
-// fixed, so no piece may depend on another.
+// Calls job(i) for 0 .. count-1, on this thread and helpers more; back when all
+// are done. The order is not fixed, so none may depend on another.
 template <class Job> void parallelFor(unsigned helpers, int count, const Job& job)
 {
+	// a few pieces a thread, so that a slow one does not hold up the rest
 	const int piece = std::max(1, count / (static_cast<int>(helpers + 1) * 8));
 	std::atomic<int> next{ 0 };
 	const auto work = [&] {
 		for (int first = next.fetch_add(piece); first < count; first = next.fetch_add(piece))
-			job(first, std::min(first + piece, count));
+			for (int i = first; i < std::min(first + piece, count); i++)
+				job(i);
 	};
 	std::vector<std::thread> threads;
 	if (count > piece) {

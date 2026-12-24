@@ -2,7 +2,6 @@
 
 #include "lz.h"
 
-#include <algorithm>
 #include <cstring>
 
 #include <zlib.h>
@@ -27,7 +26,6 @@ TexturePacker::~TexturePacker()
 
 void TexturePacker::work()
 {
-	std::vector<uint8_t> scratch;
 	std::unique_lock<std::mutex> lock(mutex_);
 	while (true) {
 		wake_.wait(lock, [this] { return stop_ || !queue_.empty(); });
@@ -35,31 +33,34 @@ void TexturePacker::work()
 			return;
 		const Id id = queue_.front();
 		queue_.pop_front();
-		run(lock, id, scratch);
+		run(lock, id);
 	}
 }
 
 // Compresses one job, already off the queue, with the lock let go meanwhile
-void TexturePacker::run(std::unique_lock<std::mutex>& lock, Id id, std::vector<uint8_t>& scratch)
+void TexturePacker::run(std::unique_lock<std::mutex>& lock, Id id)
 {
 	Job& job = jobs_.at(id);	// a map's elements stay where they are
 	job.state = State::Running;
 	lock.unlock();
 
-	scratch.resize(std::max(scratch.size(), size_t(compressBound(uLong(job.size)))));
+	// not kept for the next: a large image would leave one its size on every thread
+	const auto scratch = std::make_unique_for_overwrite<uint8_t[]>(compressBound(uLong(job.size)));
 	Packed packed;
-	packed.size = LZCompress(scratch.data(), job.raw.get(), job.size, LZ_COMPRESS_FAST);
+	packed.size = LZCompress(scratch.get(), job.raw.get(), job.size, LZ_COMPRESS_FAST);
 	packed.data.reset(static_cast<uint8_t*>(malloc(packed.size)));
 	if (packed.data)
-		memcpy(packed.data.get(), scratch.data(), packed.size);
+		memcpy(packed.data.get(), scratch.get(), packed.size);
 	job.raw.reset();
 
 	lock.lock();
 	waiting_ -= job.size;
+	if (job.state == State::Dropped) {
+		jobs_.erase(id);
+		return;
+	}
 	job.packed = std::move(packed);
 	job.state = State::Done;
-	if (job.dropped)
-		jobs_.erase(id);
 	done_.notify_all();
 }
 
@@ -79,7 +80,7 @@ TexturePacker::Id TexturePacker::add(std::unique_ptr<uint8_t[]> raw, size_t size
 	while (!queue_.empty() && (threads_.empty() || (waiting_ > limit_))) {
 		const Id oldest = queue_.front();
 		queue_.pop_front();
-		run(lock, oldest, scratch_);
+		run(lock, oldest);
 	}
 	return id;
 }
@@ -92,7 +93,7 @@ TexturePacker::Packed TexturePacker::take(Id id)
 	Job& job = jobs_.at(id);
 	if (job.state == State::Queued) {
 		std::erase(queue_, id);
-		run(lock, id, scratch_);
+		run(lock, id);
 	}
 	done_.wait(lock, [&job] { return job.state == State::Done; });
 	Packed packed = std::move(job.packed);
@@ -107,7 +108,7 @@ void TexturePacker::drop(Id id)
 		return;
 	Job& job = jobs_.at(id);
 	if (job.state == State::Running) {
-		job.dropped = true;	// run() erases it
+		job.state = State::Dropped;	// run() erases it
 		return;
 	}
 	if (job.state == State::Queued) {

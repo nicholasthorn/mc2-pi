@@ -43,6 +43,8 @@
 
 #include"platform_windows.h"
 #include<filesystem>
+#include<string>
+#include<string_view>
 
 //---------------------------------------------------------------------------
 // Static Globals
@@ -627,36 +629,50 @@ long TerrainTextures::initTexture (long typeNum)
 }	
 
 //---------------------------------------------------------------------------
-// The tiles a transition is painted from: read when the first one needs them, as
+// Reads one of the images a transition is painted from: folder is what follows
+// the size in its folder's name. fitWidth sizes the buffer by the file's own width.
+enum class TileKind { Colour, Mask };
+
+static MemoryPtr readTile (std::string_view folder, std::string_view name, long mipSize, TileKind kind, bool fitWidth = false)
+{
+	char mipPath[512];
+	snprintf(mipPath,sizeof(mipPath),"%s%ld%.*s" PATH_SEPARATOR,texturePath,mipSize,(int)folder.size(),folder.data());
+	FullPathFileName fileName;
+	fileName.init(mipPath,std::string(name).c_str(),".tga");
+
+	File tgaFile;
+	tgaFile.open(fileName);
+
+	if (fitWidth)
+	{
+		struct TGAFileHeader header = {};
+		tgaFile.read((MemoryPtr)&header,sizeof(TGAFileHeader));
+
+		// the buffer below is sized by this, before anything reads the file
+		if (tgaWidthIsPlausible(header.width,tgaFile.fileSize()))
+			mipSize = header.width;
+		tgaFile.seek(0);
+	}
+
+	MemoryPtr ourRAM = (MemoryPtr)malloc(mipSize * mipSize * ((kind == TileKind::Mask) ? sizeof(BYTE) : sizeof(DWORD)));
+	gosASSERT(ourRAM != NULL);
+	if (kind == TileKind::Mask)
+		loadTGAMask(&tgaFile,ourRAM,mipSize,mipSize);
+	else
+		loadTGATexture(&tgaFile,ourRAM,mipSize,mipSize);
+	return ourRAM;
+}
+
+//---------------------------------------------------------------------------
+// The tiles, masks and overlays, each read when a transition first needs it, as
 // many maps need few or none. NULL in a quick load, whose transitions are cached.
 MemoryPtr TerrainTextures::typeTile (long typeNum, long mipLevel)
 {
 	if (!types[typeNum].textureData)
 		return NULL;
 	MemoryPtr& tile = types[typeNum].textureData[mipLevel];
-	if (tile || (quickLoad && !InEditor))
-		return tile;
-
-	long mipSize = TERRAIN_TXM_SIZE >> mipLevel;
-	char mipPath[512];
-	snprintf(mipPath,sizeof(mipPath),"%s%ld" PATH_SEPARATOR,texturePath,mipSize);
-	FullPathFileName fileName;
-	fileName.init(mipPath,types[typeNum].terrainName,".tga");
-
-	File tgaFile;
-	tgaFile.open(fileName);
-
-	struct TGAFileHeader header = {};
-	tgaFile.read((MemoryPtr)&header,sizeof(TGAFileHeader));
-
-	// the buffer below is sized by this, before anything reads the file
-	if (tgaWidthIsPlausible(header.width,tgaFile.fileSize()) && mipSize != header.width)
-		mipSize = header.width;
-	tgaFile.seek(0);
-
-	tile = (MemoryPtr)malloc(mipSize * mipSize * sizeof(DWORD));
-	gosASSERT(tile != NULL);
-	loadTGATexture(&tgaFile,tile,mipSize,mipSize);
+	if (!tile && !quickLoad)
+		tile = readTile("",types[typeNum].terrainName,TERRAIN_TXM_SIZE >> mipLevel,TileKind::Colour,true);
 	return tile;
 }
 
@@ -666,22 +682,12 @@ MemoryPtr TerrainTextures::typeMask (long typeNum, long maskNum, long mipLevel)
 	if (!types[typeNum].maskData)
 		return NULL;
 	MemoryPtr& mask = types[typeNum].maskData[maskNum + (mipLevel * MC_MASK_NUM)];
-	if (mask || quickLoad)
-		return mask;
-
-	const long mipSize = TERRAIN_TXM_SIZE >> mipLevel;
-	char mipPath[512];
-	snprintf(mipPath,sizeof(mipPath),"%s%ldmask" PATH_SEPARATOR,texturePath,mipSize);
-	char maskName[512];
-	snprintf(maskName,sizeof(maskName),"%s%04ld",types[typeNum].maskName,maskNum);
-	FullPathFileName fileName;
-	fileName.init(mipPath,maskName,".tga");
-
-	File tgaFile;
-	tgaFile.open(fileName);
-	mask = (MemoryPtr)malloc(mipSize * mipSize * sizeof(BYTE));
-	gosASSERT(mask != NULL);
-	loadTGAMask(&tgaFile,mask,mipSize,mipSize);
+	if (!mask && !quickLoad)
+	{
+		char name[512];
+		snprintf(name,sizeof(name),"%s%04ld",types[typeNum].maskName,maskNum);
+		mask = readTile("mask",name,TERRAIN_TXM_SIZE >> mipLevel,TileKind::Mask);
+	}
 	return mask;
 }
 
@@ -689,23 +695,13 @@ MemoryPtr TerrainTextures::typeMask (long typeNum, long maskNum, long mipLevel)
 MemoryPtr TerrainTextures::overlayTile (long overlayNum, long txmNum)
 {
 	MemoryPtr& tile = overlays[overlayNum].overlayData[txmNum];
-	if (tile || (quickLoad && !InEditor))
-		return tile;
-
-	// one slot a texture: the smallest mip level's, as when all were read here
-	const long mipSize = TERRAIN_TXM_SIZE >> (MC_MAX_MIP_LEVELS - 1);
-	char mipPath[512];
-	snprintf(mipPath,sizeof(mipPath),"%s%ldOverlays" PATH_SEPARATOR,texturePath,mipSize);
-	char tileName[512];
-	snprintf(tileName,sizeof(tileName),"%s%04ld",overlays[overlayNum].overlayName,txmNum);
-	FullPathFileName fileName;
-	fileName.init(mipPath,tileName,".tga");
-
-	File tgaFile;
-	tgaFile.open(fileName);
-	tile = (MemoryPtr)malloc(mipSize * mipSize * sizeof(DWORD));
-	gosASSERT(tile != NULL);
-	loadTGATexture(&tgaFile,tile,mipSize,mipSize);
+	if (!tile && !quickLoad)
+	{
+		// one slot a texture: the smallest mip level's, as when all were read here
+		char name[512];
+		snprintf(name,sizeof(name),"%s%04ld",overlays[overlayNum].overlayName,txmNum);
+		tile = readTile("Overlays",name,TERRAIN_TXM_SIZE >> (MC_MAX_MIP_LEVELS - 1),TileKind::Colour);
+	}
 	return tile;
 }
 

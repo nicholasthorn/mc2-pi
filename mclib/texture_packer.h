@@ -42,18 +42,17 @@ public:
 	void drop(Id id);	// not wanted any more; nothing to wait for
 
 private:
-	enum class State : uint8_t { Queued, Running, Done };
+	enum class State : uint8_t { Queued, Running, Dropped, Done };
 	struct Job
 	{
 		std::unique_ptr<uint8_t[]> raw;
 		size_t size = 0;
 		Packed packed;
 		State state = State::Queued;
-		bool dropped = false;
 	};
 
 	void work();
-	void run(std::unique_lock<std::mutex>& lock, Id id, std::vector<uint8_t>& scratch);
+	void run(std::unique_lock<std::mutex>& lock, Id id);
 
 	const size_t limit_;
 	std::mutex mutex_;
@@ -64,7 +63,6 @@ private:
 	size_t waiting_ = 0;		// raw bytes queued or being compressed
 	Id last_ = 0;
 	bool stop_ = false;
-	std::vector<uint8_t> scratch_;	// the calling thread's
 	std::vector<std::thread> threads_;
 };
 

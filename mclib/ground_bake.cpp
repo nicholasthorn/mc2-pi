@@ -53,19 +53,18 @@ void boxPass(const Field& src, Field& dst, int radius, const Rect& rect, unsigne
     const Rect rows = clip(src, Rect{rect.c0, rect.r0 - radius, rect.c1, rect.r1 + radius});
     const int width = rect.c1 - rect.c0;
     std::vector<float> strip(static_cast<size_t>(width) * static_cast<size_t>(rows.r1 - rows.r0));
-    parallelFor(helpers, rows.r1 - rows.r0, [&](int first, int last) {
-    for (int r = rows.r0 + first; r < rows.r0 + last; r++)
+    parallelFor(helpers, rows.r1 - rows.r0, [&](int row) {
         for (int c = rect.c0; c < rect.c1; c++) {
             const int a = std::max(c - radius, 0);
             const int b = std::min(c + radius, src.side - 1);
             float sum = 0.0f;
-            for (int k = a; k <= b; k++) sum += src.at(k, r);
-            strip[static_cast<size_t>(r - rows.r0) * static_cast<size_t>(width) + static_cast<size_t>(c - rect.c0)] =
+            for (int k = a; k <= b; k++) sum += src.at(k, rows.r0 + row);
+            strip[static_cast<size_t>(row) * static_cast<size_t>(width) + static_cast<size_t>(c - rect.c0)] =
                 sum / static_cast<float>(b - a + 1);
         }
     });
-    parallelFor(helpers, rect.r1 - rect.r0, [&](int first, int last) {
-    for (int r = rect.r0 + first; r < rect.r0 + last; r++)
+    parallelFor(helpers, rect.r1 - rect.r0, [&](int row) {
+        const int r = rect.r0 + row;
         for (int c = rect.c0; c < rect.c1; c++) {
             const int a = std::max(r - radius, rows.r0);
             const int b = std::min(r + radius, rows.r1 - 1);
@@ -131,8 +130,7 @@ Field shapeAo(const Field& heights, unsigned helpers)
         const float a = static_cast<float>(k) * mc2::math::TwoPi / kDirections;
         dirs[k] = {std::cos(a), std::sin(a)};  // in samples: columns, rows
     }
-    parallelFor(helpers, heights.side, [&](int first, int last) {
-    for (int r = first; r < last; r++)
+    parallelFor(helpers, heights.side, [&](int r) {
         for (int c = 0; c < heights.side; c++) {
             const float fc = static_cast<float>(c), fr = static_cast<float>(r);
             const float h0 = heights.at(c, r);

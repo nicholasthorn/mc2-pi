@@ -356,11 +356,9 @@ void bake(std::string_view missionName)
 
     gatherCasters(*b);
     if (b->sunShadows)
-        mc2::parallelFor(helpers, static_cast<int>(b->casters.size()), [b](int first, int last) {
-            for (int i = first; i < last; i++) {
-                Caster& c = b->casters[static_cast<size_t>(i)];
-                c.shadow = castShadow(*b, c);
-            }
+        mc2::parallelFor(helpers, static_cast<int>(b->casters.size()), [b](int i) {
+            Caster& c = b->casters[static_cast<size_t>(i)];
+            c.shadow = castShadow(*b, c);
         });
     for (const Caster& c : b->casters)
         if (c.foot) footprint(footAo, c);
@@ -373,8 +371,7 @@ void bake(std::string_view missionName)
     // (TerrainQuad::drawWater), so the shoreline is drawn from there
     const float water = Terrain::waterElevation - MapData::alphaDepth;
     b->texels.resize(static_cast<size_t>(b->side) * static_cast<size_t>(b->side));
-    mc2::parallelFor(helpers, b->side, [&](int first, int last) {
-    for (int r = first; r < last; r++)
+    mc2::parallelFor(helpers, b->side, [&](int r) {
         for (int c = 0; c < b->side; c++) {
             const glm::vec2 w = b->cover.world(c, r);
             const glm::vec3 n = gb::normalAt(b->heights, w.x, w.y);

@@ -237,69 +237,45 @@ File::~File (void)
 //---------------------------------------------------------------------------
 // readLine and readLineEx took a whole buffer from the disk for every line, then
 // moved back to the line's end: hundreds of thousands of reads in a mission load
-// from loose files (MISSION-PRELOAD.md). They now copy from an image of the file,
-// read once. linePosition stands for the handle's position meanwhile, and
-// syncHandle puts the handle there before anything else uses it.
-bool File::openLineImage (void)
+// from loose files (MISSION-PRELOAD.md). The first line now reads the whole file,
+// and every read after it copies from that image. linePosition is where the
+// handle would be; the handle itself stays put until dropLineImage.
+void File::openLineImage (void)
 {
-	if (lineImage)
-		return true;
-
 	const unsigned long maxLineImage = 16ul << 20;
 	const unsigned long size = getLength();
-	if (linesFromDisk || parent || (fileMode != READ) || (size == 0) || (size > maxLineImage))
-		return false;
+	if (lineImage || linesFromDisk || parent || (fileMode != READ) || (size == 0) || (size > maxLineImage))
+		return;
 
-	const long position = _lseek(handle,0,SEEK_CUR);
-	MemoryPtr image = (MemoryPtr)malloc(size);
-	if (image && (position >= 0) && (_lseek(handle,0,SEEK_SET) == 0) && (timedRead(handle,image,size) == (long)size))
-	{
-		lineImage = image;
-		linePosition = position;
-		return true;
-	}
-	free(image);
-	linesFromDisk = true;
-	if (position >= 0)
-		_lseek(handle,position,SEEK_SET);
-	return false;
+	linePosition = _lseek(handle,0,SEEK_CUR);
+	lineImage = (MemoryPtr)malloc(size);
+	if (!lineImage || (linePosition < 0) || (_lseek(handle,0,SEEK_SET) != 0) || (timedRead(handle,lineImage,size) != (long)size))
+		dropLineImage();
 }
 
-void File::closeLineImage (void)
-{
-	free(lineImage);
-	lineImage = NULL;
-	linePosition = -1;
-	linesFromDisk = false;
-}
-
-void File::syncHandle (void)
+// From here on the handle is read, and stands where the reads had come to
+void File::dropLineImage (void)
 {
 	if (linePosition >= 0)
 		_lseek(handle,linePosition,SEEK_SET);
+	free(lineImage);
+	lineImage = NULL;
 	linePosition = -1;
-}
-
-long File::readForLine (MemoryPtr buffer, long maxLength)
-{
-	if (!openLineImage())
-		return readFromDisk(buffer,maxLength);
-
-	if (linePosition < 0)
-		linePosition = _lseek(handle,0,SEEK_CUR);
-	const long left = (long)getLength() - linePosition;
-	const long count = (left < maxLength) ? left : maxLength;
-	if (count <= 0)
-		return 0;
-	memcpy(buffer,lineImage + linePosition,count);
-	linePosition += count;
-	return count;
+	linesFromDisk = true;
 }
 
 int File::readFromDisk (void* buffer, unsigned int bytes)
 {
-	syncHandle();
-	return timedRead(handle,buffer,bytes);
+	if (!lineImage)
+		return timedRead(handle,buffer,bytes);
+
+	const long left = (long)getLength() - linePosition;
+	if (left <= 0)
+		return 0;
+	const unsigned int count = ((unsigned long)left < bytes) ? (unsigned int)left : bytes;
+	memcpy(buffer,lineImage + linePosition,count);
+	linePosition += count;
+	return count;
 }
 
 //---------------------------------------------------------------------------
@@ -668,7 +644,7 @@ long File::open (FilePtr _parent, unsigned long fileSize, long numChild)
 			}
 			else
 			{
-				result = readFromDisk(fileImage,fileSize);
+				result = timedRead(handle,fileImage,fileSize);
 				if (result != fileSize)
 					lastError = errno;
 			}
@@ -735,9 +711,7 @@ long File::createWithCase(const char* fName )
 long File::addChild (FilePtr child)
 {
 	// it reads through our handle, and moves it
-	syncHandle();
-	closeLineImage();
-	linesFromDisk = true;
+	dropLineImage();
 
 	if (maxChildren)
 	{
@@ -792,7 +766,10 @@ void File::close (void)
 
 	fileName = NULL;
 	length = 0;
-	closeLineImage();
+	free(lineImage);
+	lineImage = NULL;
+	linePosition = -1;
+	linesFromDisk = false;
 
 	if (isOpen())
 	{
@@ -966,14 +943,15 @@ long File::seek (long pos, long from)
 		}
 		else
 		{
-			const long target = pos + ((from == SEEK_CUR) ? linePosition : ((from == SEEK_END) ? (long)getLength() : 0));
-			if ((linePosition >= 0) && (target >= 0))
-				newPosition = linePosition = target;
-			else
+			if (lineImage)
 			{
-				syncHandle();
-				newPosition = _lseek(handle,pos,from);
+				const long target = pos + ((from == SEEK_CUR) ? linePosition : ((from == SEEK_END) ? (long)getLength() : 0));
+				newPosition = (target >= 0) ? target : -1;		// refused, as _lseek does
+				if (target >= 0)
+					linePosition = target;
 			}
+			else
+				newPosition = _lseek(handle,pos,from);
 		}
 
 		if (newPosition == -1)
@@ -1389,7 +1367,8 @@ long File::readLine (MemoryPtr buffer, long maxLength)
 		if (isOpen())
 		{
 			long bytesread;
-			bytesread = readForLine(buffer,maxLength);
+			openLineImage();
+			bytesread = readFromDisk(buffer,maxLength);
 			if( maxLength > bytesread )
 				maxLength=bytesread;
 
@@ -1481,7 +1460,8 @@ long File::readLineEx (MemoryPtr buffer, long maxLength)
 	{
 		if (isOpen())
 		{
-			long bytesread = readForLine(buffer,maxLength);
+			openLineImage();
+			long bytesread = readFromDisk(buffer,maxLength);
 			if( maxLength > bytesread )
 				maxLength=bytesread;
 

@@ -151,7 +151,7 @@ class File
 		MemoryPtr				fileImage;
 
 		MemoryPtr				lineImage;		// a disk file's bytes, once a line has been read from it
-		long					linePosition;	// where the handle should be; -1: where it is
+		long					linePosition;	// where the handle would be; -1 with no image
 		bool					linesFromDisk;	// no image for this file
 
 	public:
@@ -165,10 +165,8 @@ class File
 
 			void setup (void);
 			void releaseStaleName (void);
-			bool openLineImage (void);
-			void closeLineImage (void);
-			void syncHandle (void);
-			long readForLine (MemoryPtr buffer, long maxLength);
+			void openLineImage (void);
+			void dropLineImage (void);
 			int readFromDisk (void* buffer, unsigned int bytes);
 
 		public:

@@ -24,10 +24,7 @@ TEST_CASE("every index is visited once, whatever the threads")
 			CAPTURE(helpers);
 			CAPTURE(count);
 			std::vector<int> visits(static_cast<size_t>(count), 0);
-			mc2::parallelFor(helpers, count, [&](int first, int last) {
-				for (int i = first; i < last; i++)
-					visits[static_cast<size_t>(i)]++;
-			});
+			mc2::parallelFor(helpers, count, [&](int i) { visits[static_cast<size_t>(i)]++; });
 			CHECK(std::count(visits.begin(), visits.end(), 1) == count);
 		}
 }
