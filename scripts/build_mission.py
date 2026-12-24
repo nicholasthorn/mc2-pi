@@ -631,6 +631,10 @@ def _trains(specs, parts):
         acceleration = _number(t, 'acceleration', 0, where)
         if spacing <= 0 or acceleration < 0:
             raise SpecError('%s: spacing must be above 0 and acceleration not below it' % where)
+        length = sum(math.hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(track, track[1:]))
+        if (len(cars) - 1) * spacing > length:
+            raise SpecError('%s: %d cars %g apart take more room than its track has (%g)'
+                            % (where, len(cars), spacing, length))
         depart = t.get('depart')
         if depart is not None and _number(t, 'depart', 0, where) < 0:
             raise SpecError('%s: depart is seconds from the start of the mission' % where)

@@ -405,6 +405,7 @@ class Trains(unittest.TestCase):
         self.fails('track = [[0, 0], [500, 0], [500, 250.5]]', 'track = [[0, 0]]', '2 to 1024 points')
         self.fails('track = [[0, 0], [500, 0], [500, 250.5]]', 'track = [[5, 5], [5, 5]]', 'no length')
         self.fails('spacing = 80', 'spacing = 0', 'spacing must be above 0')
+        self.fails('spacing = 80', 'spacing = 800', 'more room than its track has')
         self.fails('acceleration = 2', 'acceleration = 2\n\n[[train]]\ncars = "cars"\ntrack = [[0, 0], [1, 1]]',
                    'already a train')
 

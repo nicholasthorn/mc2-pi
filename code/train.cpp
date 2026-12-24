@@ -148,6 +148,13 @@ void load(FitIniFile& missionFile, bool fromSave) {
             continue;
         }
         const bool saved = fromSave && train.spec.running;
+        Consist whole;
+        whole.cars = static_cast<int>(train.spec.parts.size());
+        whole.spacing = train.spec.spacing;
+        if (tailLength(whole) > train.track.length()) {
+            PAUSE(("Train %ld: its cars take more room than its track has. Train left out", number));
+            continue;
+        }
         if (!resolveCars(train, number, saved))
             continue;
         train.wanted = train.spec.speed;

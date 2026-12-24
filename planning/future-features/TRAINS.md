@@ -241,6 +241,9 @@ unit type per MC1 car type, so swapping the models later is a table change.
 - Multiplayer (above).
 - `scripts/validate_campaign.py` does not check a `[Trains]` block (the
   engine logs and leaves out a train it cannot use).
+- A saved speed keeps six decimals (the FIT writer's), so a train saved
+  while it accelerates may differ from an unbroken run in the last bits.
+  The 300-tick comparison after a load passes.
 - A fuzz target for the block reader: it reads bounded numbers through the
   FIT reader, which has one.
 

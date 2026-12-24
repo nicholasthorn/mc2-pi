@@ -41,15 +41,23 @@ class Track {
 public:
     Track() = default;
 
-    // Points that repeat the one before, or are not numbers, are left out.
+    // Points that are not numbers are left out, and so is one that adds no
+    // length a float can hold (a repeat of the point before, or a step too
+    // small beside the track so far) or more than it can hold: every leg kept
+    // has a length above 0.
     explicit Track(const std::vector<Point>& points) {
         for (const Point& p : points) {
             if (!std::isfinite(p.x) || !std::isfinite(p.y))
                 continue;
-            if (!points_.empty() && points_.back().x == p.x && points_.back().y == p.y)
+            if (points_.empty()) {
+                points_.push_back(p);
+                starts_.push_back(0.0f);
                 continue;
-            if (!points_.empty())
-                length_ += std::hypot(p.x - points_.back().x, p.y - points_.back().y);
+            }
+            const float longer = length_ + std::hypot(p.x - points_.back().x, p.y - points_.back().y);
+            if (!std::isfinite(longer) || !(longer > length_))
+                continue;
+            length_ = longer;
             points_.push_back(p);
             starts_.push_back(length_);
         }

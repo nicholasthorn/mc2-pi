@@ -61,6 +61,21 @@ TEST_SUITE("TrainTrack")
         CHECK(t.length() == doctest::Approx(50.0f));
     }
 
+    TEST_CASE("a step too small to lengthen the track, or too long to measure, is dropped")
+    {
+        // 0.0005 beside 20000 is below a float's step: the leg would have no length
+        const tr::Track t({{0.0f, 0.0f}, {20000.0f, 0.0f}, {20000.0f, 0.0005f}});
+        CHECK(t.points().size() == 2);
+        const tr::Pose end = t.poseAt(t.length());
+        CHECK(end.at.x == doctest::Approx(20000.0f));
+        CHECK(end.at.y == doctest::Approx(0.0f));
+        CHECK(end.rotation == doctest::Approx(90.0f));
+
+        const tr::Track far({{-3.0e38f, 0.0f}, {3.0e38f, 0.0f}, {3.0e38f, 10.0f}});
+        CHECK(std::isfinite(far.length()));
+        CHECK(std::isfinite(far.poseAt(far.length()).at.x));
+    }
+
     TEST_CASE("length is the sum of the legs")
     {
         CHECK(corner().length() == doctest::Approx(150.0f));

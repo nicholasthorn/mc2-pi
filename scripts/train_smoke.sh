@@ -3,9 +3,9 @@
 # has one (campaigns/testbed/tb_train.toml) and run it headless three ways
 # with scripts/smoke.sh: plain, twice with a fixed step and seed (the end
 # states must match), and saved and loaded mid-run. Then check the [TRAIN]
-# lines of the plain run: the train loaded, the mission script started it, and
-# it ran to the end of its line and stopped there; and that the loaded save
-# brought it back.
+# lines: the train loaded and the mission script started it (plain run), it
+# ran to the end of its line and stopped there (fixed step), and the loaded
+# save brought it back.
 #
 # usage: scripts/train_smoke.sh --game-dir DIR --src-data DIR --catalogue FILE [options]
 #   --game-dir DIR    built stock game data; not written to
@@ -41,12 +41,26 @@ if [ -z "$work" ]; then
     made="$work"
 fi
 mkdir -p "$work" || exit 1
-play="$work/game"
+game="$(cd "$game" && pwd -P)" || exit 2
+work="$(cd "$work" && pwd -P)" || exit 1
+# the copy is removed and made again each run: only one this script made,
+# and never with the stock game dir inside or above it
+play="$work/train-smoke-game"
+case "$game/" in "$play"/*) echo "train_smoke: --game-dir is inside the work dir's copy" >&2; exit 2 ;; esac
+case "$play/" in "$game"/*) echo "train_smoke: --work-dir is inside the game dir" >&2; exit 2 ;; esac
+if [ -e "$play" ] && [ ! -e "$play/.train-smoke" ]; then
+    echo "train_smoke: $play exists and is not this script's: remove it or pick another --work-dir" >&2
+    exit 2
+fi
 rm -rf "${play:?}"
 # files as links, so the stock game dir is neither copied nor changed; -L
 # because a game dir may itself link its directories, and a linked directory
 # kept as a link would put the mission into the stock data
-cp -rsL "$(cd "$game" && pwd)" "$play" || exit 1
+cp -rsL "$game" "$play" || exit 1
+touch "$play/.train-smoke"
+# a stock dir that already has this mission would be written through its links
+rm -f "$play"/data/missions/tb_train.* "$play"/data/missions/purchase_tb_train.fit \
+    "$play"/data/missions/warriors/tb_train_*.abl
 # smoke.sh writes these: they must be the copy's own
 for f in options.cfg mc2 libmc2res_64.so; do
     if [ -L "$play/$f" ]; then cp --remove-destination "$(readlink -f "$play/$f")" "$play/$f"; fi
@@ -74,8 +88,9 @@ want() {    # want <log dir> <text>
 run plain
 want plain "[TRAIN] 0 loaded: 3 cars"
 want plain "[TRAIN] 0 speed set to 10.0"
-want plain "[TRAIN] 0 stopped at the end of the line"
 
+# only here: a plain run's 1200 frames are as much game time as the machine
+# is slow, a fixed step's are always 40 seconds, and the run takes 25
 run deterministic --deterministic
 want deterministic "[TRAIN] 0 stopped at the end of the line"
 
