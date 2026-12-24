@@ -2128,7 +2128,7 @@ void __stdcall TerminateGameEngine()
 		{
             // sebi: destroy is called from destructor anyway, and
             // by calling it here before destructor, we a are causing memory leak:
-            // lzBuffer1 & lzBuffer2 will not be freed because
+            // lzBuffer2 will not be freed because
             // textureCacheHeap will be NULL
 			//mcTextureManager->destroy();
 

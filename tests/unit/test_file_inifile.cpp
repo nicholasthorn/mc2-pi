@@ -17,6 +17,7 @@
 #include "inifile.h"
 #include "packet.h"
 
+#include <algorithm>
 #include <cstdio>
 #include <cstring>
 #include <string>
@@ -441,6 +442,101 @@ TEST_CASE("FitIniFile whole numbers past 32 bits read the same on every platform
 	CHECK(u == 0xFF000000u);
 	fit.close();
 	remove(path);
+}
+
+// Lines come from an image of the file. The reference is what they were before:
+// a read of the whole buffer at the position, then a seek to the line's end.
+TEST_CASE("disk lines read as they did one buffer at a time, mixed with other reads")
+{
+	const std::string path = scratchPath("lines.txt");
+	const std::string texts[] = {
+		"one\r\ntwo\r\n\r\nfour\r\n", "one\ntwo\n\nfour\n", "no newline at the end", "a\r\nlast",
+		"\r", "\n", "ends in cr\r", "mixed\nends\r\nand a line much longer than the buffer\r\nx\n",
+	};
+	for (const std::string& text : texts)
+		for (const long size : { 4L, 9L, 64L })
+			for (const bool ex : { false, true })
+			{
+				CAPTURE(text);
+				CAPTURE(size);
+				CAPTURE(ex);
+				{
+					File out;
+					REQUIRE(out.create(path.c_str()) == NO_ERR);
+					out.write((MemoryPtr)text.data(), text.size());
+				}
+				File file;
+				REQUIRE(file.open(path.c_str()) == NO_ERR);
+				const long length = (long)text.size();
+				long position = 0;		// the logical one
+				long handleAt = 0;		// the handle's: they part at the end of the file
+				for (int step = 0; step < 12; step++)
+				{
+					CAPTURE(step);
+					std::vector<unsigned char> got(80, 0x5a), want(80, 0x5a);
+					if (step % 4 == 3)
+					{
+						// a plain read between lines carries on from the same place
+						const long count = file.read(got.data(), 2);
+						const long expected = std::min(2L, length - handleAt);
+						REQUIRE(count == expected);
+						memcpy(want.data(), text.data() + handleAt, expected);
+						position += expected;
+						handleAt += expected;
+					}
+					else if (step == 6)
+					{
+						REQUIRE(file.seek(1) == NO_ERR);
+						position = handleAt = 1;
+					}
+					else
+					{
+						const long most = ex ? size - 2 : size;
+						const long count = std::min(most, length - handleAt);
+						memcpy(want.data(), text.data() + handleAt, count);
+						long i = 0;
+						while ((i < count) && (want[i] != '\n') && (ex || (want[i] != '\r')))
+							i++;
+						const long skip = (!ex && (i < count) && (want[i] == '\r')) ? 1 : 0;
+						if (ex)
+							i++;
+						want[i++] = 0;
+						position += ex ? i - 1 : i + skip;
+						// a seek past the end is refused: the handle stays where the read stopped
+						handleAt = (position <= length) ? position : handleAt + count;
+						CHECK((ex ? file.readLineEx(got.data(), size) : file.readLine(got.data(), size)) == i);
+					}
+					CHECK(got == want);
+					CHECK((long)file.getLogicalPosition() == position);
+				}
+			}
+	remove(path.c_str());
+}
+
+TEST_CASE("a child opened after lines were read starts where they stopped")
+{
+	const std::string path = scratchPath("lines_child.txt");
+	{
+		File out;
+		REQUIRE(out.create(path.c_str()) == NO_ERR);
+		out.write((MemoryPtr)"head\nchild\ntail\n", 16);
+	}
+	File file;
+	REQUIRE(file.open(path.c_str()) == NO_ERR);
+	unsigned char line[32] = {};
+	file.readLine(line, 31);
+	CHECK(std::string((char*)line) == "head");
+	{
+		File child;
+		REQUIRE(child.open(&file, 6) == NO_ERR);
+		child.readLine(line, 6);
+		CHECK(std::string((char*)line) == "child");
+	}
+	file.seek(11);
+	file.readLine(line, 31);
+	CHECK(std::string((char*)line) == "tail");
+	file.close();
+	remove(path.c_str());
 }
 
 TEST_CASE("File::getMemoryView is NULL for a disk file")

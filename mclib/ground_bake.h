@@ -55,7 +55,8 @@ glm::vec3 normalAt(const Field& heights, float x, float y);
 // lower in hollows): from each sample, the highest horizon in 8 directions out
 // to 16 samples, measured against the local slope in that direction, weighted
 // down with distance. A plane, flat or tilted, is 1 everywhere.
-Field shapeAo(const Field& heights);
+// helpers: threads to share the rows with (load_threads.h); the result is the same.
+Field shapeAo(const Field& heights, unsigned helpers = 0);
 
 // How much of the sun the ground at (x, y) sees past the terrain's relief:
 // 1 lit, 0 in shadow, with a soft edge where the sun is within softAngle
@@ -111,7 +112,7 @@ void meanInto(Field& f, const Field& fine, const Rect& rect, int factor);
 // A box filter applied twice (a tent) of the given radius in samples, from src
 // into dst inside rect only, reading the samples around it: the penumbra.
 // scratch (src's size) holds the first pass; dst and src must differ.
-void tentBlur(const Field& src, Field& dst, Field& scratch, int radius, const Rect& rect);
+void tentBlur(const Field& src, Field& dst, Field& scratch, int radius, const Rect& rect, unsigned helpers = 0);
 
 // A darker ring on the ground round a building's foot: at the footprint's
 // edge 1 - strength, fading to 1 over width (quadratically). Under the

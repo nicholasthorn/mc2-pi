@@ -1,6 +1,7 @@
 // mclib/ground_bake.cpp: the ground bake's arithmetic (ground_bake.h).
 #include "ground_bake.h"
 
+#include "load_threads.h"
 #include "math/mc2_math.h"
 
 #include <algorithm>
@@ -46,22 +47,24 @@ float cross2(glm::vec2 a, glm::vec2 b) { return a.x * b.y - a.y * b.x; }
 
 // One box pass of the given radius, from src into dst, over rect; the window
 // is clamped at the field's edges and averaged over the samples it holds.
-void boxPass(const Field& src, Field& dst, int radius, const Rect& rect)
+void boxPass(const Field& src, Field& dst, int radius, const Rect& rect, unsigned helpers)
 {
     // horizontal sums into a strip, then vertical
     const Rect rows = clip(src, Rect{rect.c0, rect.r0 - radius, rect.c1, rect.r1 + radius});
     const int width = rect.c1 - rect.c0;
     std::vector<float> strip(static_cast<size_t>(width) * static_cast<size_t>(rows.r1 - rows.r0));
-    for (int r = rows.r0; r < rows.r1; r++)
+    parallelFor(helpers, rows.r1 - rows.r0, [&](int row) {
         for (int c = rect.c0; c < rect.c1; c++) {
             const int a = std::max(c - radius, 0);
             const int b = std::min(c + radius, src.side - 1);
             float sum = 0.0f;
-            for (int k = a; k <= b; k++) sum += src.at(k, r);
-            strip[static_cast<size_t>(r - rows.r0) * static_cast<size_t>(width) + static_cast<size_t>(c - rect.c0)] =
+            for (int k = a; k <= b; k++) sum += src.at(k, rows.r0 + row);
+            strip[static_cast<size_t>(row) * static_cast<size_t>(width) + static_cast<size_t>(c - rect.c0)] =
                 sum / static_cast<float>(b - a + 1);
         }
-    for (int r = rect.r0; r < rect.r1; r++)
+    });
+    parallelFor(helpers, rect.r1 - rect.r0, [&](int row) {
+        const int r = rect.r0 + row;
         for (int c = rect.c0; c < rect.c1; c++) {
             const int a = std::max(r - radius, rows.r0);
             const int b = std::min(r + radius, rows.r1 - 1);
@@ -70,6 +73,7 @@ void boxPass(const Field& src, Field& dst, int radius, const Rect& rect)
                 sum += strip[static_cast<size_t>(k - rows.r0) * static_cast<size_t>(width) + static_cast<size_t>(c - rect.c0)];
             dst.at(c, r) = sum / static_cast<float>(b - a + 1);
         }
+    });
 }
 
 }  // namespace
@@ -115,7 +119,7 @@ glm::vec3 normalAt(const Field& heights, float x, float y)
     return glm::normalize(glm::vec3(-dx, -dy, 1.0f));
 }
 
-Field shapeAo(const Field& heights)
+Field shapeAo(const Field& heights, unsigned helpers)
 {
     // distances in samples, out to 16; the remaster's set
     static constexpr float kSteps[] = {1.0f, 2.0f, 3.0f, 4.0f, 6.0f, 8.0f, 12.0f, 16.0f};
@@ -126,7 +130,7 @@ Field shapeAo(const Field& heights)
         const float a = static_cast<float>(k) * mc2::math::TwoPi / kDirections;
         dirs[k] = {std::cos(a), std::sin(a)};  // in samples: columns, rows
     }
-    for (int r = 0; r < heights.side; r++)
+    parallelFor(helpers, heights.side, [&](int r) {
         for (int c = 0; c < heights.side; c++) {
             const float fc = static_cast<float>(c), fr = static_cast<float>(r);
             const float h0 = heights.at(c, r);
@@ -147,6 +151,7 @@ Field shapeAo(const Field& heights)
             }
             ao.at(c, r) = 1.0f - occlusion / kDirections;
         }
+    });
     return ao;
 }
 
@@ -257,7 +262,7 @@ void meanInto(Field& f, const Field& fine, const Rect& rect, int factor)
         }
 }
 
-void tentBlur(const Field& src, Field& dst, Field& scratch, int radius, const Rect& rect)
+void tentBlur(const Field& src, Field& dst, Field& scratch, int radius, const Rect& rect, unsigned helpers)
 {
     const Rect inner = clip(src, rect);
     if (inner.empty()) return;
@@ -268,8 +273,8 @@ void tentBlur(const Field& src, Field& dst, Field& scratch, int radius, const Re
     }
     // the first pass also covers the margin the second reads
     const Rect outer = clip(src, Rect{inner.c0 - radius, inner.r0 - radius, inner.c1 + radius, inner.r1 + radius});
-    boxPass(src, scratch, radius, outer);
-    boxPass(scratch, dst, radius, inner);
+    boxPass(src, scratch, radius, outer, helpers);
+    boxPass(scratch, dst, radius, inner, helpers);
 }
 
 Rect footprintAo(Field& ao, const Footprint& fp)

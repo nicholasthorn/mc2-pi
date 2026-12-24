@@ -150,6 +150,10 @@ class File
 		bool					inRAM;
 		MemoryPtr				fileImage;
 
+		MemoryPtr				lineImage;		// a disk file's bytes, once a line has been read from it
+		long					linePosition;	// where the handle would be; -1 with no image
+		bool					linesFromDisk;	// no image for this file
+
 	public:
 
 		static bool				logFileTraffic;
@@ -161,6 +165,9 @@ class File
 
 			void setup (void);
 			void releaseStaleName (void);
+			void openLineImage (void);
+			void dropLineImage (void);
+			int readFromDisk (void* buffer, unsigned int bytes);
 
 		public:
 

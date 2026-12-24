@@ -19,6 +19,7 @@ P("MC2_FUZZ_REPLAY_MUTANTS", Int, 150, "tests", "", "Unit tests: mutants per see
 P("MC2_GATE_TRACE", Int, 0, "code", "", "Every N turns, log the mission script's gates (mission.cpp traceGates); 0 is off.", verified),
 L(Lead1, "MC2_KTX2_DECODE", Bool, false, "gameos", "", "=1: decode BC1-BC7 textures even where the driver takes them, to compare the two paths (utils/gl_utils.cpp).", verified),
 P("MC2_LOAD_AT", Int, 0, "code", "", "At this turn, once, load the in-mission save as the pause menu does (mission.cpp); 0 is off.", verified),
+P("MC2_LOAD_THREADS", Int, -1, "mclib", "", "Threads that help while a mission loads: compressing textures, baking the ground (load_threads.h). Negative: by the number of cores; 0: none.", verified),
 L(Lead1, "MC2_LOAD_TIMES", Bool, false, "gameos", "", "=1: log where the time goes when a mission loads, as [LOADTIME] lines (load_timer.h, MISSION-PRELOAD.md).", verified),
 G("MC2_LOG", String, "", "gameos", "", "Log levels and topics per category, cat:level,cat=topic+topic (utils/mc2log.cpp). Unset: everything at info, nothing quiet.", verified),
 L(Lead1, "MC2_LOG_DECORATE", Bool, false, "gameos", "", "=1: free-form log lines start with [level category] (utils/mc2log.cpp). The remaster reads it the same way from a String row.", verified),

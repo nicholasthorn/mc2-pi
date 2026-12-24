@@ -1330,15 +1330,16 @@ pitches and reaches are first guesses, all in one table at the top of
 
 ## Mission load times (`future-features/MISSION-PRELOAD.md`)
 
-Every figure so far is from a PC with Mesa llvmpipe, which says nothing about the Quest's
-storage, processor or driver. These runs decide whether loading in the background is worth
-building. With `MC2_LOAD_TIMES=1` each load writes `[LOADTIME]` lines to `mc2.log`.
+A Quest 3 was timed on 2026-12-24 (the figures are in that file, under "Steps"). The Quest 2
+and the Pi were not. With `MC2_LOAD_TIMES=1` each load writes `[LOADTIME]` lines to `mc2.log`.
 
 - [ ] Quest 2, `MC2_LOAD_TIMES=1` in `mc2args.txt`: restart the headset, then load `mc2_01`
       and `mc2_14`, each twice. Keep the `[LOADTIME]` and `[GROUNDBAKE]` lines.
-- [ ] The same with `MC2_FAST_LOOKUP=0` as well: how much the cheaper lookups save there.
+- [ ] The same with `MC2_LOAD_THREADS=0` as well: how much the threads save there, and does the
+      loading picture stay steady in the headset with them on?
 - [ ] The same two runs with Omnitech.
-- [ ] Is anything drawn differently with the lookups on? Look at trees, buildings and mechs.
+- [ ] Is anything drawn differently from an older build? Look at trees, buildings, mechs, and
+      the ground's shadows and tiles.
 - [ ] Pi 4 or 400: the first two runs, if the Pi's load time matters to anyone.
 
 ## Done

@@ -147,7 +147,9 @@ class TerrainTextures
 	protected:
 
 		long initTexture (long typeNum);
-		void initMask (long typeNum);
+		MemoryPtr typeTile (long typeNum, long mipLevel);
+		MemoryPtr typeMask (long typeNum, long maskNum, long mipLevel);
+		MemoryPtr overlayTile (long overlayNum, long txmNum);
 		bool readTransitionList (const char *listPath);
 		long initDetail (long typeNum, long detailNum);
 		long initOverlay (long overlayNum, long txmNum, char *txmName);

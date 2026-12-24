@@ -159,6 +159,8 @@ struct MC_TextureNode
 														//This value can be NULL if texture is on card.  
 														//Should only be alloced when we need to cache.
 														//This will keep system memory usage to a minimum.
+		DWORD				packing;					//textureData is still being compressed (texture_packer.h).  0 if not.
+
 		MC_VertexArrayNode 	*vertexData;				//This holds the vertex draw data.  NULL if not used.
 		MC_VertexArrayNode	*vertexData2;
 		MC_VertexArrayNode	*vertexData3;
@@ -174,6 +176,7 @@ struct MC_TextureNode
 		numUsers = 0;
 		nodeName = NULL;
 		textureData = NULL;
+		packing = 0;
 		lastUsed = -1;							//NEVER been used.
 		key = gos_Texture_Solid;
 		hints = gosHint_DisableMipmap;
@@ -199,6 +202,8 @@ struct MC_TextureNode
 
 	void markBlock (DWORD blockNum);
 	
+	void finishPacking (void);						//Waits for textureData, if it is still being compressed.
+
 	DWORD get_gosTextureHandle (void);				//If texture is not in VidRAM, cache a texture out and cache this one in.
 
 	// Rough GPU size, for the log: a cached texture's width holds its
@@ -331,10 +336,9 @@ class MC_TextureManager
 		static gos_VERTEXManager		*gvManager;					//Stores arrays of vertices for draw.
 		static gos_RenderShapeManager<TG_RenderShape>	*rsManager;					//Stores arrays of shapes for draw.
 
-		static MemoryPtr				lzBuffer1;					//Used to compress/decompress textures from cache.
-		static MemoryPtr				lzBuffer2;					//Used to compress/decompress textures from cache.
-		/* iBufferRefCount is used to help determine if lzBuffer1&2 are valid. The assumption
-		is that if there are no valid MC_TextureManagers then lzBuffer1&2 are not valid. */
+		static MemoryPtr				lzBuffer2;					//Used to decompress textures from cache.
+		/* iBufferRefCount is used to help determine if lzBuffer2 is valid. The assumption
+		is that if there are no valid MC_TextureManagers then lzBuffer2 is not valid. */
 		static int				iBufferRefCount;
 		
 		WORD							*indexArray;				//Master Vertex Index array.
@@ -1116,6 +1120,8 @@ class MC_TextureManager
 		// DO NOT want to implement a priority system at all.
 		// Returns FALSE if no texture can be cached out this frame. 
 		bool flushCache (void);
+
+		void finishPacking (void);			// Every texture still being compressed (texture_packer.h): at the end of a load.
 		void logFullCache (void);
 		
 		//-----------------------------------------------------------------------

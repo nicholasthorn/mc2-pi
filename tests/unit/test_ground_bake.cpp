@@ -186,6 +186,22 @@ TEST_CASE("the tent blur softens an edge and keeps flat areas") {
     CHECK(g.at(9, 10) == doctest::Approx(0.0f));
 }
 
+TEST_CASE("threads do not change a bit of the AO or the blur") {
+    const Field hills = heights(97, 128.0f, [](float x, float y) {
+        return 300.0f * std::sin(x * 0.0031f) * std::cos(y * 0.0047f) + 0.05f * x;
+    });
+    const Field alone = shapeAo(hills);
+    CHECK(shapeAo(hills, 4).v == alone.v);
+
+    Field scratch = hills;
+    for (const Rect rect : {Rect{0, 0, 97, 97}, Rect{13, 40, 61, 90}}) {
+        Field one = hills, shared = hills;
+        tentBlur(hills, one, scratch, 3, rect);
+        tentBlur(hills, shared, scratch, 3, rect, 4);
+        CHECK(shared.v == one.v);
+    }
+}
+
 TEST_CASE("building-base AO: dark at the foot, fading out, nothing underneath") {
     Field ao(60, 0.0f, 0.0f, 2.0f, 1.0f);
     Footprint fp;
