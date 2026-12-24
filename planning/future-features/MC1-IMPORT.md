@@ -600,6 +600,50 @@ Three causes, each fixed in the converter:
 Also: an overlay the editor's table does not name is painted too (on
 mission 1 these are road junctions, which had left gaps in the road).
 
+### The other missions on 120-vertex maps (2026-12-24)
+
+26 of MC1's 42 missions are on 120-vertex maps (16 of the original
+campaign, 10 of the expansion). 25 now build into the campaign `mc1gold`,
+one a group, in MC1's order, and each loads and runs 1000 frames headless
+(desktop GL, llvmpipe); the campaign walk passes. What the sweep over
+them found, none of which mission 1 could show:
+
+- **Forest density.** Six trees a forest tile gave up to 31,000 trees on
+  a map and the Quest's frame rate suffered on mission 1 already. Decided
+  (user, 2026-12-24): forests stay closed, as MC1's missions are built
+  around them; trees stand four a tile on the rim of a wood (a tile with
+  open ground beside it) and one a tile inside. Mission 1: 3,234 trees;
+  the most on any map is now about 12,000.
+- **Purchase lists.** `build_mission.py` wants one stock purchase file
+  that sells every listed mech, and for 15 missions Omnitech has none.
+  The list is cut to what the best-matching Omnitech file sells, and
+  vehicles on the player's side are not on it (`mc1_purchase.py`).
+  MC1's own purchase lists per mission are still not read.
+- **`Patrol` is hidden.** Omnitech's core brain library has an order
+  named `patrol`, which hides the orders library's `Patrol` that MC1's
+  patrol brains call (the script compiler then reports incompatible
+  types). A copy of the function in the brain meets the same clash over
+  the `position` type. So the build adds one function to the game
+  directory's `orders.abx`, `m1Patrol`, which only calls the library's
+  own `Patrol`, and the converted brains call that. This is a change to
+  an Omnitech data file (one function added, nothing else touched).
+- **The expansion's named buildings** are in includes of other names, so
+  the brain tool found none: it now reads the extract's fully expanded
+  script.
+- **One catalogue per mission** for the campaign build: every mission is
+  on its own copy of one template, and `build_campaign.py` keys a map's
+  buildings by the map's name.
+- **Left out:** the expansion's operation 2 mission 2. Its enemies do not
+  exist at the start (the mission script brings them in) and its
+  objectives (capture salvage rigs) are not read, so nothing could win
+  it.
+- **Not done by these builds:** objectives are fully read on 7 missions
+  only; the others play, with "destroy all enemy forces" standing in
+  where no primary objective was read. Units the mission script creates
+  later are missing everywhere. Only the first operation's film is in.
+  The 16 missions on 180-vertex maps are not converted.
+- Size: about 28 MB of colour map a mission, 700 MB for the 25.
+
 ## Open questions
 
 - How the hex map spike lands: merged as tools plus a mergeable move-data

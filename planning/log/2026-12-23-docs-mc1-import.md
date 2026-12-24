@@ -43,3 +43,9 @@ MC1's orders library; mission 1 uses them. PR #397.
   evened out, seams softened, plain tiles turned at random, road
   junctions painted). The fuel truck was a false alarm: its trigger
   had not fired in that test.
+- 2026-12-24: the other missions on 120-vertex maps: 25 of 26 build
+  into the campaign and each runs 1000 frames headless. Forests thinned
+  to a dense rim and one tree a tile inside (the Quest's frame rate).
+  Found on the way: purchase lists Omnitech cannot sell, `Patrol` hidden
+  by the core brain library's order of the same name, the expansion's
+  named buildings.
