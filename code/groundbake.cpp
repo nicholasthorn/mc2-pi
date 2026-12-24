@@ -8,6 +8,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstring>
+#include <mutex>
 #include <optional>
 #include <unordered_set>
 #include <vector>
@@ -15,6 +16,7 @@
 
 #include "ground_bake.h"
 #include "ground_term.h"
+#include "load_threads.h"
 
 // legacy headers through the include path (-isystem), so the strict warnings
 // report this file only
@@ -158,7 +160,9 @@ bool changed(const Caster& c)
 
 // Lays c's shadow into raw; returns the samples it touched. Laid at
 // kSubsamples x kSubsamples points a texel, so a tree's needles darken their
-// texels by how much of them they cover.
+// texels by how much of them they cover. Safe on several threads at once, in any
+// order: raw keeps the darkest, and rawMutex covers it.
+std::mutex rawMutex;
 gb::Rect castShadow(Bake& b, const Caster& c)
 {
     const glm::mat4 m = shapeToWorld(c.position, 0.0f, c.rotation);
@@ -185,6 +189,7 @@ gb::Rect castShadow(Bake& b, const Caster& c)
         const float coverage = c.coverage * gb::longShadowOpacity(above, b.toSun);
         gb::rasterShadow(fine, tris[i], tris[i + 1], tris[i + 2], b.toSun, groundZ, coverage);
     }
+    const std::lock_guard<std::mutex> lock(rawMutex);
     gb::meanInto(b.raw, fine, rect, kSubsamples);
     return rect;
 }
@@ -318,6 +323,7 @@ void bake(std::string_view missionName)
     if (!land || !ObjectManager || Terrain::realVerticesMapSide < 2 || !gos_GroundTermAvailable()) return;
     const auto start = std::chrono::steady_clock::now();
 
+    const unsigned helpers = mc2::loadThreads();
     auto* b = new Bake;
     const float west = Terrain::mapTopLeft3d.x;
     const float north = Terrain::mapTopLeft3d.y;
@@ -331,7 +337,7 @@ void bake(std::string_view missionName)
     for (int r = 0; r < vs; r++)
         for (int c = 0; c < vs; c++)
             b->heights.at(c, r) = land->getVertexHeight(r * vs + c);
-    const gb::Field shapeAo = gb::shapeAo(b->heights);
+    const gb::Field shapeAo = gb::shapeAo(b->heights, helpers);
 
     // the light the colour map was lit with
     if (eye) {
@@ -349,20 +355,26 @@ void bake(std::string_view missionName)
     gb::Field footAo(b->side, west + half, north - half, step, 1.0f);
 
     gatherCasters(*b);
-    for (Caster& c : b->casters) {
-        if (b->sunShadows) c.shadow = castShadow(*b, c);
+    if (b->sunShadows)
+        mc2::parallelFor(helpers, static_cast<int>(b->casters.size()), [b](int first, int last) {
+            for (int i = first; i < last; i++) {
+                Caster& c = b->casters[static_cast<size_t>(i)];
+                c.shadow = castShadow(*b, c);
+            }
+        });
+    for (const Caster& c : b->casters)
         if (c.foot) footprint(footAo, c);
-    }
     b->cover = b->raw;
     b->scratch = b->raw;
-    gb::tentBlur(b->raw, b->cover, b->scratch, kBlurRadius, gb::Rect{0, 0, b->side, b->side});
+    gb::tentBlur(b->raw, b->cover, b->scratch, kBlurRadius, gb::Rect{0, 0, b->side, b->side}, helpers);
 
     // the depth below the water line a player sees: the stock water is
     // nearly clear (AlphaShallow) down to the mission's AlphaDepth
     // (TerrainQuad::drawWater), so the shoreline is drawn from there
     const float water = Terrain::waterElevation - MapData::alphaDepth;
     b->texels.resize(static_cast<size_t>(b->side) * static_cast<size_t>(b->side));
-    for (int r = 0; r < b->side; r++)
+    mc2::parallelFor(helpers, b->side, [&](int first, int last) {
+    for (int r = first; r < last; r++)
         for (int c = 0; c < b->side; c++) {
             const glm::vec2 w = b->cover.world(c, r);
             const glm::vec3 n = gb::normalAt(b->heights, w.x, w.y);
@@ -376,6 +388,7 @@ void bake(std::string_view missionName)
             b->texels[static_cast<size_t>(r) * static_cast<size_t>(b->side) + static_cast<size_t>(c)] =
                 gb::packTexel(objectMul, aoMul, 1.0f, water - b->heights.sample(w.x, w.y));
         }
+    });
 
     const DWORD packed = (static_cast<DWORD>(b->side) << 16) | static_cast<DWORD>(b->side);
     const DWORD tex = gos_NewEmptyTexture(gos_Texture_Alpha, "ground_term", packed, gosHint_DisableMipmap);

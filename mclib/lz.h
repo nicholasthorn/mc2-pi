@@ -9,6 +9,8 @@
 #ifndef LZ_H
 #define LZ_H
 
+#include <stddef.h>
+
 //---------------------------------------------------------------------------
 typedef unsigned char* MemoryPtr;
 // destLen bounds the output: if the data would decompress past it, nothing

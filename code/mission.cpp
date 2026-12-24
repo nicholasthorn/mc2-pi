@@ -3450,6 +3450,7 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, glm
 	missionFile->close();
 	delete missionFile;
 	missionFile = NULL;
+	mcTextureManager->finishPacking();
 	load_timer::stage("first frame");
 }
 
