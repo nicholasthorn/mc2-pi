@@ -66,6 +66,12 @@ def _span(data, table, i):
     return table[i] >> TYPE_SHIFT, start, end
 
 
+def packet_spans(data):
+    """(storage type, start, end) of every packet, checked against the file."""
+    table = _table(data)
+    return [_span(data, table, i) for i in range(len(table))]
+
+
 def packet_count(data):
     return len(_table(data))
 

@@ -102,11 +102,11 @@ TILES = 'Tile,0,dirt,dirt,null,0,0,0,0\nTile,1,grass,dirt,a,0,0,0,0\nnull,2,,,,,
 OBJECTS = '3,FIT ID,INI ID,Name,Category,Rotation,Spray,Slope,Terrain,Type\np,208,180,Big Tree,Landscape,NULL,1,2,l,NULL\n'
 
 
-def vertex(level, tile, overlay=mc1_extract.NO_OVERLAY):
+def vertex(level, tile, overlay):
     return mc1_extract.VERTEX.pack(level, 0, 0, tile, overlay)
 
 
-def make_game(root, pack=True):
+def make_game(root):
     """A 4 x 4 vertex map in four blocks, block b's vertices at level b + 1."""
     blocks = [b''.join(vertex(b + 1, 1 if v == 0 else 0, 50 if (b, v) == (3, 3) else mc1_extract.NO_OVERLAY)
                        for v in range(4)) for b in range(4)]
@@ -116,10 +116,10 @@ def make_game(root, pack=True):
         'data\\missions\\t01.fit': MISSION.encode(),
         'data\\missions\\mechcmdr1.fit': b'FITini\n[Scenarios]\nul numScenarios = 3\nul LastScenario = 1\n'
                                          b'st Scenario0 = "T01"\nst Scenario1 = "T02"\nst Scenario2 = "TEST"\n',
-    }, pack={'data\\missions\\t01.fit'} if pack else ())
+    }, pack={'data\\missions\\t01.fit'})
     mc1_formats.write_fst(os.path.join(root, 'TERRAIN.FST'), {
         'data\\terrain\\tmap.fit': TERRAIN.encode(),
-        'data\\terrain\\tmap.elv': mc1_formats.write_packets(blocks, pack=pack),
+        'data\\terrain\\tmap.elv': mc1_formats.write_packets(blocks, pack=True),
         'data\\terrain\\tmap.obj': mc1_formats.write_packets(objs),
         # every tile shut but the second, whose cells 0 and 8 are open
         'data\\terrain\\tmap.dat': struct.pack('<iii', 4, 4, 1) + b''.join(
@@ -190,6 +190,10 @@ class Containers(unittest.TestCase):
             self.assertEqual(got[3], packets[3])
         with self.assertRaises(mc1_formats.FormatError):
             mc1_formats.read_packets(b'\0' * 4)
+        # a packet that starts past the end of the file
+        table = struct.pack('<III', mc1_formats.PACKET_FILE_VERSION, 12, 400)
+        with self.assertRaises(mc1_formats.FormatError):
+            mc1_formats.read_packets(table + b'abcd')
 
 
 class Fit(unittest.TestCase):
@@ -270,6 +274,43 @@ class Extract(unittest.TestCase):
         with open(os.path.join(self.dir.name, 'data', 'missions', 't01.fit'), 'w') as f:
             f.write(MISSION.replace('"TMAP"', '"OTHER"'))
         self.assertEqual(mc1_extract.read_mission(self.game, 't01')['terrain'], 'other')
+
+    def loose(self, name, data):
+        path = os.path.join(self.dir.name, 'data', os.path.dirname(name))
+        os.makedirs(path, exist_ok=True)
+        with open(os.path.join(path, os.path.basename(name)), 'wb') as f:
+            f.write(data)
+
+    def test_a_drop_zone_has_the_slots_it_counts(self):
+        # MC1's files carry four offsets whatever NumSlots says
+        self.loose('missions/t01.fit', MISSION.replace('f Rotation1 = 45', 'f Rotation1 = 45\nf OffsetX2 = 9\n'
+                                                       'f OffsetY2 = 9\nf Rotation2 = 0').encode())
+        self.assertEqual(len(mc1_extract.read_mission(self.game, 't01')['drop_zones'][0]['slots']), 2)
+
+    def test_a_part_the_tool_cannot_place_is_an_error(self):
+        for change in (('ul ControlDataType = 2', 'ul ControlDataType = 9'), ('c TeamID = 0', 'c TeamID = 5'),
+                       ('[Part2]', '[Spare]')):
+            self.loose('missions/t01.fit', MISSION.replace(*change).encode())
+            with self.assertRaises(mc1_formats.FormatError, msg=change):
+                mc1_extract.read_mission(self.game, 't01')
+
+    def test_a_map_without_its_size_is_an_error(self):
+        self.loose('terrain/tmap.fit', b'FITini\n[TerrainData]\nl VerticesBlockSide=2\n')
+        with self.assertRaises(mc1_formats.FormatError):
+            mc1_extract.read_terrain(self.game, 'tmap')
+
+    def test_a_block_of_objects_must_be_whole_records(self):
+        t = mc1_extract.read_terrain(self.game, 'tmap')
+        self.loose('terrain/tmap.obj', mc1_formats.write_packets([mc1_extract.OBJECT.pack(208, 0, 0, 1, 1, 0) + b'x']))
+        with self.assertRaises(mc1_formats.FormatError):
+            mc1_extract.read_objects(self.game, t)
+
+    def test_an_archive_that_could_not_be_read_is_named(self):
+        with open(os.path.join(self.dir.name, 'BROKEN.FST'), 'wb') as f:
+            f.write(struct.pack('<i', 1000))
+        with self.assertRaises(mc1_formats.FormatError) as e:
+            mc1_extract.Game(self.dir.name).read('data\\missions\\nope.fit')
+        self.assertIn('BROKEN.FST', str(e.exception))
 
     def test_campaign_order_stops_at_the_last_scenario(self):
         self.assertEqual(mc1_extract.campaign_missions(self.game), ['t01', 't02'])

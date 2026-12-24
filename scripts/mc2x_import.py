@@ -38,6 +38,9 @@ import zipfile
 import zlib
 from collections import namedtuple
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from mc1_formats import FormatError, lz_decompress  # noqa: E402
+
 Download = namedtuple('Download', 'key name size md5 kind folder')
 
 # The downloads this was tested with (ModDB's MD5s).
@@ -210,60 +213,12 @@ def extract_clickteam(path, out, chunk=1 << 22):
 # zlib, or the game's 12-bit LZW.
 
 def _lzw(src, size):
-    chain = [0] * 4096
-    suffix = [0] * 4096
-    out = bytearray()
-    pos = buf = count = 0
-    bits, limit, free = 9, 512, 258
-    started = False
-    old = old_first = 0
-    while True:
-        while count < bits:
-            if pos >= len(src):
-                return None
-            buf |= src[pos] << count
-            pos += 1
-            count += 8
-        code = buf & ((1 << bits) - 1)
-        buf >>= bits
-        count -= bits
-        if code == 257:
-            return bytes(out)
-        if code == 256:
-            bits, limit, free, started = 9, 512, 258, False
-            continue
-        if not started:
-            if code > 255:
-                return None
-            out.append(code)
-            old = old_first = code
-            started = True
-            continue
-        if code > free:
-            return None
-        stack = []
-        c = code
-        if code == free:
-            stack.append(old_first)
-            c = old
-        while c >= 258:
-            stack.append(suffix[c])
-            c = chain[c]
-        first = c
-        stack.append(first)
-        stack.reverse()
-        out += bytes(stack)
-        if len(out) > size:
-            return None
-        if free < 4096:
-            chain[free] = old
-            suffix[free] = first
-            free += 1
-        if free >= limit and bits < 12:
-            bits += 1
-            limit <<= 1
-        old = code
-        old_first = first
+    """The game's 12-bit LZW (mc1_formats.py has the decoder: MC1 and MC2
+    pack with the same one); None for a stream that does not decode."""
+    try:
+        return lz_decompress(src, size)
+    except FormatError:
+        return None
 
 
 def fst_files(path):

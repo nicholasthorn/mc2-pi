@@ -35,11 +35,17 @@ import struct
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from mc1_formats import FormatError, Fst, read_packets  # noqa: E402
+from mc1_formats import FormatError, Fst, normalize_name, read_packets  # noqa: E402
 
 VERTEX = struct.Struct('<BBhhh')    # elevation, tile group, editor's, tile, overlay
 OBJECT = struct.Struct('<hhhhhB')   # type, pixel x, pixel y, vertex, block, damage
-BUILDING = struct.Struct('<iiii')   # block, vertex, kind, destroyed
+DAT_HEADER = struct.Struct('<iii')  # height, width, unused
+DAT_TILE_WORDS = 2                  # a .dat tile is two words; the first holds its cells
+PASSABLE_SHIFT = 14                 # ... nine of them, from this bit up, every second bit
+# how the scripts number a commander's units: FIRST_PART_ID + commander *
+# PARTS_PER_COMMANDER + group * MATES_PER_GROUP + place in the group (the
+# script library's VehicleID; 32 groups of 12 a commander)
+FIRST_PART_ID, PARTS_PER_COMMANDER, MATES_PER_GROUP, MAX_COMMANDERS = 512, 384, 12, 8
 NO_OVERLAY = 41                     # what the editor writes for "none"
 SIXTY = math.radians(60.0)
 CONTROL = {1: 'player', 2: 'ai', 3: 'net'}
@@ -52,25 +58,23 @@ class Game:
 
     def __init__(self, root):
         self.root = root
-        self.archives = []
-        seen = set()
-        for path in sorted(glob.glob(os.path.join(root, '*'))):
-            if not path.lower().endswith('.fst') or path.lower() in seen:
-                continue
-            seen.add(path.lower())
-            try:
-                self.archives.append(Fst(path))
-            except FormatError:
-                continue        # another game's or a broken archive: not ours to read
         self.index = {}
-        for fst in self.archives:
+        self.unread = []        # another game's archives, or broken ones
+        for path in sorted(glob.glob(os.path.join(root, '*'))):
+            if not path.lower().endswith('.fst'):
+                continue
+            try:
+                fst = Fst(path)
+            except FormatError as e:
+                self.unread.append(str(e))
+                continue
             for name in fst.names():
                 self.index.setdefault(name, fst)
         if not self.index and not os.path.isdir(os.path.join(root, 'data')):
             raise FormatError('%s: no MechCommander data here' % root)
 
     def has(self, name):
-        name = name.lower().replace('/', '\\')
+        name = normalize_name(name)
         return name in self.index or self._loose(name) is not None
 
     def _loose(self, name):
@@ -88,13 +92,14 @@ class Game:
         return path if os.path.isfile(path) else None
 
     def read(self, name):
-        name = name.lower().replace('/', '\\')
+        name = normalize_name(name)
         loose = self._loose(name)
         if loose:
             with open(loose, 'rb') as f:
                 return f.read()
         if name not in self.index:
-            raise FormatError('%s is not in the game folder or its archives' % name)
+            raise FormatError('%s is not in the game folder or its archives%s' % (
+                name, ''.join('\n  not read: ' + why for why in self.unread)))
         return self.index[name].read(name)
 
     def text(self, name):
@@ -153,14 +158,16 @@ def _fit_value(kind, value):
 
 
 def load_tiles(game):
-    """{tile or overlay id: (what, class a, class b)} from the editor's table."""
+    """{tile or overlay id: its class} from the editor's table. A tile may
+    blend two classes: the first names the corner the vertex is on, which is
+    all a per-vertex grid can hold."""
     if not game.has('teditor\\tiles.csv'):
         return {}
     out = {}
     for row in csv.reader(io.StringIO(game.text('teditor\\tiles.csv'))):
         if len(row) < 4 or not row[1].strip().isdigit() or row[0].lower() == 'null':
             continue
-        out[int(row[1])] = (row[0].lower(), row[2].strip().lower(), row[3].strip().lower())
+        out[int(row[1])] = row[2].strip().lower()
     return out
 
 
@@ -178,12 +185,19 @@ def load_object_names(game):
     return out
 
 
+def terrain_header(game, name):
+    """A map's [TerrainData], and its vertices a block side and blocks a side."""
+    head = parse_fit(game.text('data\\terrain\\%s.fit' % name)).get('TerrainData', {})
+    try:
+        return head, int(head['VerticesBlockSide']), int(head['BlocksMapSide'])
+    except (KeyError, ValueError):
+        raise FormatError('%s.fit: no map size in its [TerrainData]' % name) from None
+
+
 def read_terrain(game, name, tiles=None):
     """A map: its header numbers and, per vertex, rows north to south, the
     elevation level, tile and overlay (and their classes, given `tiles`)."""
-    head = parse_fit(game.text('data\\terrain\\%s.fit' % name)).get('TerrainData', {})
-    block_side = int(head.get('VerticesBlockSide', 20))
-    blocks = int(head.get('BlocksMapSide', 0))
+    head, block_side, blocks = terrain_header(game, name)
     side = block_side * blocks
     packets = read_packets(game.read('data\\terrain\\%s.elv' % name))
     if blocks <= 0 or len(packets) < blocks * blocks:
@@ -210,8 +224,8 @@ def read_terrain(game, name, tiles=None):
     if game.has('data\\terrain\\%s.dat' % name):
         out['passable'] = read_passable(game.read('data\\terrain\\%s.dat' % name), side, name)
     if tiles:
-        out['ground'] = [[_ground(tiles.get(t)) for t in row] for row in tile]
-        out['cover'] = [[tiles[o][1] if o in tiles else '' for o in row] for row in overlay]
+        out['ground'] = [[tiles.get(t, '') for t in row] for row in tile]
+        out['cover'] = [[tiles.get(o, '') for o in row] for row in overlay]
     return out
 
 
@@ -220,22 +234,17 @@ def read_passable(data, side, name):
     movement cells MC1 lets units enter: nine bits, cell 0 lowest. MC1's
     screen shows a diamond of the square map, and marks the corners outside
     it impassable."""
-    if len(data) < 12:
+    if len(data) < DAT_HEADER.size:
         raise FormatError('%s.dat: too short' % name)
-    height, width, _ = struct.unpack_from('<iii', data, 0)
-    if height != side or width != side or len(data) < 12 + 8 * side * side:
+    height, width, _ = DAT_HEADER.unpack_from(data, 0)
+    row = struct.Struct('<%dI' % (DAT_TILE_WORDS * side))
+    if height != side or width != side or len(data) < DAT_HEADER.size + row.size * side:
         raise FormatError('%s.dat: %d x %d tiles, the map is %d a side' % (name, width, height, side))
     rows = []
     for r in range(side):
-        cells = struct.unpack_from('<%dI' % (2 * side), data, 12 + 8 * side * r)[0::2]
-        rows.append([sum(((c >> (14 + 2 * k)) & 1) << k for k in range(9)) for c in cells])
+        cells = row.unpack_from(data, DAT_HEADER.size + row.size * r)[0::DAT_TILE_WORDS]
+        rows.append([sum(((c >> (PASSABLE_SHIFT + 2 * k)) & 1) << k for k in range(9)) for c in cells])
     return rows
-
-
-def _ground(entry):
-    """One class for a tile that may blend two: the first names the corner
-    the vertex is on, which is all a per-vertex grid can hold."""
-    return entry[1] if entry else ''
 
 
 def vertex_world(terrain, block, vertex):
@@ -268,7 +277,9 @@ def read_objects(game, terrain, names=None):
     for packet in read_packets(data):
         if not packet:
             continue
-        for i in range(0, len(packet) - OBJECT.size + 1, OBJECT.size):
+        if len(packet) % OBJECT.size:
+            raise FormatError('%s.obj: a block of %d bytes is not whole objects' % (terrain['name'], len(packet)))
+        for i in range(0, len(packet), OBJECT.size):
             kind, px, py, vertex, block, damage = OBJECT.unpack_from(packet, i)
             if block < 0 or block >= terrain['blocks'] ** 2 or vertex < 0 or vertex >= terrain['block_side'] ** 2:
                 raise FormatError('%s.obj: object at block %d vertex %d is off the map'
@@ -295,32 +306,38 @@ def read_mission(game, name):
     for i in range(1, int(fit.get('Parts', {}).get('NumParts', 0)) + 1):
         p = fit.get('Part%d' % i)
         if p is None:
-            continue
+            raise FormatError('%s.fit: no [Part%d], of the %d it counts' % (name, i, fit['Parts']['NumParts']))
         pilot = warriors.get(int(p.get('Pilot', 0)), {})
+
+        def named(table, key, alt=None):
+            value = p.get(key, p.get(alt))
+            if value not in table:
+                raise FormatError('%s.fit: [Part%d] has %s = %r, which this tool does not know' % (name, i, key, value))
+            return table[value]
         parts.append({
             'part': i,
             'object': int(p.get('ObjectNumber', 0)),
             'profile': p.get('ObjectProfile', ''),
             'note': p.get(('ObjectProfile', 'comment'), ''),
-            'control': CONTROL.get(int(p.get('ControlType', 0)), 'ai'),
-            'kind': KIND.get(int(p.get('ControlDataType', 0)), 'mech'),
-            'team': TEAM.get(int(p.get('TeamID', p.get('TeamId', 0))), 'inner_sphere'),
+            'control': named(CONTROL, 'ControlType'),
+            'kind': named(KIND, 'ControlDataType'),
+            'team': named(TEAM, 'TeamID', 'TeamId'),
             'commander': int(p.get('CommanderID', p.get('CommanderId', 0))),
             'x': float(p.get('PositionX', 0.0)), 'y': float(p.get('PositionY', 0.0)),
             'rotation': float(p.get('Rotation', 0.0)),
             'active': bool(p.get('Active', 1)), 'exists': bool(p.get('Exists', 1)),
             'pilot': pilot.get('profile', ''), 'brain': pilot.get('brain', ''),
         })
-    # a commander's groups (the scripts' ClanStar(n), lances): each mate's
-    # id in the scripts is 512 + commander * 384 + group * 12 + its place
+    # a commander's groups (the scripts' ClanStar(n), lances)
     by_part = {p['part']: p for p in parts}
-    for commander in range(8):
+    for commander in range(MAX_COMMANDERS):
         group = 0
         while 'Commander%dGroup:%d' % (commander, group) in fit:
             mates = fit['Commander%dGroup:%d' % (commander, group)].get('Mates', [])
             for place, mate in enumerate(mates if isinstance(mates, list) else [mates]):
                 if mate in by_part:
-                    by_part[mate].update(group=group, part_id=512 + commander * 384 + group * 12 + place)
+                    by_part[mate].update(group=group, part_id=FIRST_PART_ID + commander * PARTS_PER_COMMANDER
+                                         + group * MATES_PER_GROUP + place)
             group += 1
     objectives = []
     for i in range(int(fit.get('Objectives', {}).get('NumObjectives', 0))):
@@ -334,7 +351,7 @@ def read_mission(game, name):
         x, y = float(d.get('PositionX', 0.0)), float(d.get('PositionY', 0.0))
         slots = [{'x': x + float(d.get('OffsetX%d' % s, 0.0)), 'y': y + float(d.get('OffsetY%d' % s, 0.0)),
                   'rotation': float(d.get('Rotation%d' % s, 0.0))}
-                 for s in range(4) if 'OffsetX%d' % s in d]
+                 for s in range(int(d.get('NumSlots', 4))) if 'OffsetX%d' % s in d]
         drops.append({'x': x, 'y': y, 'slots': slots})
     return {
         'name': name,
@@ -387,15 +404,14 @@ def main(argv=None):
                     continue
                 for name in campaign_missions(game, master):
                     m = read_mission(game, name)
-                    head = parse_fit(game.text('data\\terrain\\%s.fit' % m['terrain']))['TerrainData']
+                    _, block_side, blocks = terrain_header(game, m['terrain'])
                     print('%-10s %-8s map %-8s %3d vertices  %2d parts  %d objectives'
-                          % (master, name, m['terrain'], head['VerticesBlockSide'] * head['BlocksMapSide'],
-                             len(m['parts']), len(m['objectives'])))
+                          % (master, name, m['terrain'], block_side * blocks, len(m['parts']), len(m['objectives'])))
             return 0
         if not args.mission:
             ap.error('--mission or --list')
         text = json.dumps(extract(game, args.mission.lower()), separators=(',', ':'))
-    except (FormatError, OSError, KeyError) as e:
+    except (ValueError, OSError, KeyError) as e:     # FormatError is a ValueError
         print('mc1_extract: %s' % e, file=sys.stderr)
         return 1
     if args.out:

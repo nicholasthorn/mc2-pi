@@ -19,18 +19,26 @@ The LZ is mclib/lzdecomp.cpp's original codec: LZW, codes packed low bit
 first, 9 bits after a CLEAR (256), a bit wider each time the next free code
 reaches 512, 1024 and 2048, EOF (257), table codes from 258.
 """
+import os
 import struct
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import pakfile  # noqa: E402
+from pakfile import NUL, PACKET_FILE_VERSION, RAW, TYPE_SHIFT  # noqa: E402
 
 FST_ENTRY = struct.Struct('<iii250s')
-PACKET_FILE_VERSION = 0xFEEDFACE
-TYPE_SHIFT = 29
-OFFSET_MASK = (1 << TYPE_SHIFT) - 1
-RAW, FWF, LZ, HF, ZLIB, NUL = 0, 1, 2, 3, 4, 7
+LZ = 2      # a packet storage type MC2's own files no longer use
 CLEAR, EOF, FIRST_FREE, MAX_CODES = 256, 257, 258, 1 << 12
 
 
 class FormatError(ValueError):
     pass
+
+
+def normalize_name(name):
+    """A file's name as the archives are searched: lower case, backslashes."""
+    return name.lower().replace('/', '\\')
 
 
 def lz_decompress(src, expected=None):
@@ -146,7 +154,7 @@ class Fst:
         self.entries = {}
         for i in range(count):
             off, size, real, name = FST_ENTRY.unpack_from(self.data, 4 + i * FST_ENTRY.size)
-            name = name.split(b'\0', 1)[0].decode('latin-1').lower()
+            name = normalize_name(name.split(b'\0', 1)[0].decode('latin-1'))
             if off < 0 or size < 0 or real < 0 or off + size > len(self.data):
                 raise FormatError('%s: entry %s lies outside the file' % (path, name))
             self.entries[name] = (off, size, real)
@@ -155,7 +163,7 @@ class Fst:
         return list(self.entries)
 
     def read(self, name):
-        off, size, real = self.entries[name.lower().replace('/', '\\')]
+        off, size, real = self.entries[normalize_name(name)]
         raw = self.data[off:off + size]
         if size == real:
             return raw
@@ -180,22 +188,19 @@ def write_fst(path, files, pack=()):
 
 def read_packets(data):
     """The packets of a packet file, unpacked; None for a nul packet."""
-    if len(data) < 8:
-        raise FormatError('too short for a packet file')
-    first, = struct.unpack_from('<I', data, 4)
-    count = first // 4 - 2
-    if count < 0 or first > len(data):
-        raise FormatError('not a packet file')
-    table = struct.unpack_from('<%dI' % count, data, 8)
-    ends = [t & OFFSET_MASK for t in table[1:]] + [len(data)]
+    try:
+        spans = pakfile.packet_spans(data)
+    except pakfile.PakError as e:       # a seek table that runs backwards or past the file
+        raise FormatError(str(e)) from None
     out = []
-    for entry, end in zip(table, ends):
-        kind, off = entry >> TYPE_SHIFT, entry & OFFSET_MASK
-        if kind == NUL or end <= off:
+    for kind, off, end in spans:
+        if kind == NUL or end == off:
             out.append(None)
         elif kind == RAW:
             out.append(data[off:end])
         elif kind == LZ:
+            if end - off < 4:
+                raise FormatError('packet is too short for its size')
             size, = struct.unpack_from('<I', data, off)
             got = lz_decompress(data[off + 4:end], size)
             if len(got) != size:
