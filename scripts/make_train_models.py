@@ -546,18 +546,22 @@ CARS = [
     ('traintanker', 3903, build_tanker, paint_tanker, 14, 6, 2, 80.0, 21.0),
 ]
 VEHICLE_CLASS = 3       # GROUNDVEHICLE_TYPE, code/dobjtype.h
+# What a car is called under the pointer (code/vehicle_name.h).
+SHOWN = {'trainengine': 'Locomotive', 'trainboxcar': 'Boxcar', 'trainflatcar': 'Flat Car',
+         'traintanker': 'Tank Car'}
 
 
 def type_fit(name, armour, structure, tons):
     """The type in the stock vehicle format: no weapons, and the four
     components every stock vehicle carries. It has no DescIndex: the string
-    tables have no name for a train car, so it shows none."""
+    tables have no name for a train car, so it gives its name in words
+    (DisplayName, code/vehicle_name.h)."""
     out = ['FITini', '', '[ObjectClass]', 'l ObjectTypeNum = %d' % VEHICLE_CLASS, '',
            '[ObjectType]', 'st Name = "%s"' % name, 'st AppearanceName = "%s"' % name,
            'l ExplosionObject = 700', 'l DestroyedObject = 0', 'f ExtentRadius = 36.0', '',
            '[General]', 'uc Chassis = 0', 'b MineLayer = FALSE', 'b MineSweeper = FALSE',
            'l RefitPoints = 0', 'f ExplosionRadius = 0.0', 'f ExplosionDamage = 0.0',
-           'f CurTonnage = %g' % tons, 'c Status = 0', 'l BattleRating = 10', 'l IconIndex = 5', '',
+           'f CurTonnage = %g' % tons, 'st DisplayName = "%s"' % SHOWN[name], 'c Status = 0', 'l BattleRating = 10', 'l IconIndex = 5', '',
            '[InternalStructure]'] + ['uc %s = %d' % (s, structure) for s in ('Front', 'Rear', 'Left', 'Right', 'Turret')]
     out += ['', '[VehicleDynamics]', 'f MaxAccel = 5.0', 'f MaxVelocity = 45.0', 'l MaxTurretYawRate = 150',
             'l MaxTurretYaw = 360', 'l MaxVehicleYawRate = 720']

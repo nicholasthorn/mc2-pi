@@ -44,6 +44,14 @@ class Mod(unittest.TestCase):
             self.assertEqual(fit.get('ObjectType', 'AppearanceName'), name)
         self.assertEqual(sum(c[7] for c in mt.CARS) / len(mt.CARS), 80.0)
 
+    def test_every_car_gives_its_name_in_words(self):
+        shown = set()
+        for name, *_ in mt.CARS:
+            fit = vc.parse_fit(self.files['data/objects/%s.fit' % name].decode(), name)
+            self.assertIsNone(fit.get('General', 'DescIndex'))
+            shown.add(fit.get('General', 'DisplayName'))
+        self.assertEqual(shown, {'Locomotive', 'Boxcar', 'Flat Car', 'Tank Car'})
+
     def test_cars_at_their_spacing_stand_coupler_to_coupler(self):
         for name, _, build, *_ in mt.CARS:
             (x0, x1), (y0, y1), (z0, z1) = build().size()

@@ -287,8 +287,12 @@ MC2 or a mod is read), and committed as the script writes them:
 - **A car needs a `weapon_01` node** though it has no weapon: without one
   the engine makes its geometry again at every line of sight check, and
   sights the car from the ground. The node sits near the roof.
-- **Not done:** a name (the string tables have none for a train car, so a
-  car shows no name under the pointer), an icon of its own, lower levels of
+- **Names:** the string tables have none for a train car, so each type
+  gives its name in words, `st DisplayName` in its `[General]` block
+  (Locomotive, Boxcar, Flat Car, Tank Car; `code/vehicle_name.h`). Any
+  mod's vehicle type may do the same. English only: a table's string wins
+  where a type gives a `DescIndex` too.
+- **Not done:** an icon of its own, lower levels of
   detail, wheels that turn, rails. Not looked at in a window or on the
   Quest (`HARDWARE-TESTS.md`).
 - **Building with them:** `build_mission.py`, `build_campaign.py` and

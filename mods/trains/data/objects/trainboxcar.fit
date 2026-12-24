@@ -18,6 +18,7 @@ l RefitPoints = 0
 f ExplosionRadius = 0.0
 f ExplosionDamage = 0.0
 f CurTonnage = 80
+st DisplayName = "Boxcar"
 c Status = 0
 l BattleRating = 10
 l IconIndex = 5
