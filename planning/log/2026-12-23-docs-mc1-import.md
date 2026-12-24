@@ -49,3 +49,18 @@ MC1's orders library; mission 1 uses them. PR #397.
   Found on the way: purchase lists Omnitech cannot sell, `Patrol` hidden
   by the core brain library's order of the same name, the expansion's
   named buildings.
+- 2026-12-24: MC1's own mission scripts run, nearly as written, in all
+  25 missions: objectives through hidden buildings the script hands
+  over, units renumbered for this engine's 16 groups a commander, units
+  the script creates later parked asleep in the map's corner (the
+  engine's `objectCreate` cannot find a unit that does not exist), the
+  mission's own friendly units as allied units the script gives to the
+  player, MC1's objective tunes, alarms and Betty timer warnings. Each
+  mission runs 3000 frames headless on desktop GL; on mission 5 the
+  created units were seen to arrive. No mission has been played to its
+  end under its script; GLES and the headset not checked (pushed for
+  the user to try).
+- 2026-12-24: licence notes: the game is reported as freeware since
+  2006 but no terms from Microsoft were found, so converted content
+  stays local. Trains move in MC1 (two missions); real trains are a
+  separate piece of work.

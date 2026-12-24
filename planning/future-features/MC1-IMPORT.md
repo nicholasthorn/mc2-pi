@@ -663,6 +663,81 @@ them found, none of which mission 1 could show:
   The 16 missions on 180-vertex maps are not converted.
 - Size: about 28 MB of colour map a mission, 700 MB for the 25.
 
+### Mission scripts: MC1's own run (2026-12-24)
+
+**Each mission now runs MC1's own mission script**, nearly as written, so
+objectives, reinforcements, alarms and timers are MC1's and not a guess at
+them. All 25 missions on 120-vertex maps compile and run 3000 frames
+headless (desktop GL, llvmpipe) without a script error or an early end.
+
+Why it works: Omnitech still ships MC1's script library (`miscfunc.abx`:
+`isDead`, `inHotSpot`, `VehicleID` and the rest) and MC1's constants
+(`misconst.abi`), and this engine has nearly every MC1 built-in. What the
+translator (`mc1_script.py`, with `mc1_ids.py` and `mc1_apply.py`) changes:
+
+- **Objectives.** Here an objective is decided only by its own conditions
+  in the mission file: `setObjectiveStatus` writes an array nothing reads,
+  and a script has no other way in. So each MC1 objective is one "capture
+  this building" objective on a hidden building of the enemy's in the
+  map's corner, outside the playable area, with a second hidden building
+  as its failure condition. The script's
+  `setObjectiveStatus(n, SUCCESS or FAILED)` becomes "give that building to
+  the player". No engine change.
+- **Buildings.** `getTerrainObjectPartID(block, vertex)` becomes the
+  converted building's own cell. A building the script names that was not
+  converted reads as 0, which MC1's library takes as destroyed (below).
+- **Unit numbers.** MC1 counts 32 groups a commander, this engine 16, and
+  the player's lances start at 16, not 1. Unit ids in the script and the
+  brains are renumbered, and three library functions get twins that count
+  the engine's way. (The brains carried over earlier used MC1's numbers:
+  wrong until now.)
+- **Units created later.** The engine's `objectCreate` cannot work: it
+  looks the unit up through a search that passes over units that do not
+  exist. Every other call on such a unit fails the same way, so "alive
+  until created and killed" read as dead and a mission won at once. The
+  units are therefore in the mission from the start, asleep in the map's
+  corner, and "create" moves one to its place and wakes it. Data only; the
+  engine fault is noted under "Open questions".
+- **The mission's own units on the player's side** (an APC to escort, a
+  mech to link up with, allied convoys). A lance from the mech bay replaces
+  the mission file's player units, so these are allied units (team 2), and
+  the script gives each to the player once MC1 has it awake.
+- **Sound, music, voice.** MC1's two objective tunes play (tunes 44 and 45
+  here) and the mission's tune returns after 30 seconds. The alarm, orbital
+  gun and HPG sounds are at MC1's numbers in Omnitech's table; the alarm is
+  held to once in four seconds. Betty's timer warnings and "secondary
+  failed" are kept. Left to the engine, which does them itself: Betty on an
+  objective's end, and the tune at the mission's end (Omnitech's, not
+  MC1's). There are no scripted pilot lines to carry.
+- **Dropped:** potential contacts, building names and salvage lists (MC1's
+  numbers mean other things here), and trains.
+
+**Buildings a script names that have no converted building.** Checked one
+by one; none breaks a mission.
+
+- Not on MC1's own map, in 11 missions: leftovers of the mission editor
+  (mission 6 names a gate control and its gate where the map has neither).
+  MC1 reads a missing building as destroyed and so does this engine, so the
+  script takes the branch it always took.
+- On the map, not converted: a street lamp, two fountains, an ash vent
+  (their side is set, nothing more); five gates and a barrel stack that the
+  script destroys at the start (open gaps, as in MC1, but no wreckage is
+  drawn); and the extraction marker of operation 2 mission 1, which the
+  script only uses to reveal the map around it.
+- Two generator types and a repair bay had no name in the editor's table
+  and were skipped; scripts test them for "destroyed", so they are converted
+  now.
+
+**Trains.** MC1's trains move: an engine unit and cars that follow the
+railroad tiles, driven by `SetTrainSpeed`. Two missions have one: operation
+2 mission 5 (destroying it is the objective; a 180-vertex map) and
+operation 4 mission 1 (scenery that the script speeds up and stops). This
+engine has no trains. The user chose a real engine feature; it is specced
+and built separately (`TRAINS.md`).
+
+**Not verified:** a mission played through to its end with the script
+deciding it; GLES; the headset.
+
 ## Open questions
 
 - How the hex map spike lands: merged as tools plus a mergeable move-data
@@ -674,8 +749,14 @@ them found, none of which mission 1 could show:
   The converter must steepen cliff tiles or mark them some other way.
 - Minefields: 684 in the campaign. Whether Omnitech's mine objects can
   stand in has not been looked at.
-- Allied units: given to the player, or a third side added to
-  `build_mission.py`.
+- Allied units: answered for the mission's own units (the allied team,
+  joined to the player by the script). `build_mission.py` still has no
+  third side: `mc1_apply.py` edits the mission file after it.
+- `objectCreate` cannot create: `getObject` finds a unit through
+  `findByPartId`, which passes over units that do not exist, so the call
+  never finds the unit it is to create (`code/ablmc2_objects.cpp`). No
+  stock mission uses it. Worked round in the data; a fix in the engine is
+  the user's decision.
 - Turrets are linked to the nearest MC1 turret control within 2500 units;
   MC1's own links have not been read.
 - Whether MC1's rotation means the same angle in MC2 (units face as MC1's
