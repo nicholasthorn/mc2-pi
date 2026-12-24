@@ -954,3 +954,47 @@ void execGetMissionTuneId (void)
 {
 	ABLi_pushInteger(mission->getMissionTuneId());
 }
+
+//*****************************************************************************
+// Trains (code/train.h, planning/future-features/TRAINS.md). The train is the
+// number of its [Train<n>] block in the mission file; one that names no train
+// does nothing and reads 0.
+
+void execSetTrainSpeed (void) {
+
+	//		PARAMS:	integer				train
+	//				integer or real		speed wanted, metres a second (negative backs up)
+	//
+	//		Returns: nothing
+
+	long train = ABLi_popInteger();
+	float speed = ABLi_popIntegerReal();
+
+	mc2::train::setSpeed(train, speed);
+}
+
+//*****************************************************************************
+
+void execGetTrainSpeed (void) {
+
+	//		PARAMS:	integer		train
+	//
+	//		Returns: real (its speed now, metres a second)
+
+	long train = ABLi_popInteger();
+
+	ABLi_pushReal(mc2::train::speed(train));
+}
+
+//*****************************************************************************
+
+void execGetTrainCarsAlive (void) {
+
+	//		PARAMS:	integer		train
+	//
+	//		Returns: integer (its cars neither destroyed nor disabled; 0: the whole train is dead)
+
+	long train = ABLi_popInteger();
+
+	ABLi_pushInteger(mc2::train::carsAlive(train));
+}

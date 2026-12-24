@@ -1,0 +1,104 @@
+# tb_train, "Rail Line": a train for scripts/train_smoke.sh to run headless
+# (planning/future-features/TRAINS.md). An engine, a boxcar, a flat car and a
+# tanker, our own models (mods/trains, scripts/make_train_models.py; the game
+# runs with that mod), on mc2_01's map; the track is a straight kilometre of
+# open ground north of the player's start, with one corner near its end. The
+# train stands for a second, then the mission script starts it. A second
+# train, one boxcar on a short line south of the first, rams the tank
+# standing in its way; the blow wrecks the ramming car too, as in
+# MechCommander 1.
+
+[mission]
+id = "tb_train"
+name = "Testbed: Rail Line"
+map = "mc2_01"
+drop_weight = 190
+resource_points = 22000
+summary = "Testbed mission: a train runs along a line; destroy it."
+briefing = "A supply train runs north of the drop zone. Destroy every car."
+
+[[unit]]
+side = "player"
+unit = "Werewolf"
+pilot = "pmwflash"
+at = 0
+
+[[unit]]
+side = "player"
+unit = "Bushwacker"
+pilot = "pmwhacksaw"
+at = 1
+
+# the train: the engine first. Only the engine's position matters, and with
+# start given below not even that: the train stands its cars on the track.
+[[unit]]
+side = "enemy"
+unit = "trainengine"
+skill = "green"
+at = [2000, -1500]
+group = "train"
+brain = "idle"
+
+[[unit]]
+side = "enemy"
+unit = "trainboxcar"
+skill = "green"
+at = [2000, -1500]
+group = "train"
+brain = "idle"
+
+[[unit]]
+side = "enemy"
+unit = "trainflatcar"
+skill = "green"
+at = [2000, -1500]
+group = "train"
+brain = "idle"
+
+[[unit]]
+side = "enemy"
+unit = "traintanker"
+skill = "green"
+at = [2000, -1500]
+group = "train"
+brain = "idle"
+
+# the second train, and the tank in its way
+[[unit]]
+side = "enemy"
+unit = "trainboxcar"
+skill = "green"
+at = [2000, -1700]
+group = "rammer"
+brain = "idle"
+
+[[unit]]
+side = "enemy"
+unit = "Harasser"
+skill = "green"
+at = [2300, -1700]
+group = "blocker"
+brain = "idle"
+
+[[train]]
+cars = "train"
+track = [[2000, -1500], [2800, -1500], [2950, -1350]]
+spacing = 84
+speed = 10
+acceleration = 2
+depart = 1
+
+[[train]]
+cars = "rammer"
+track = [[2000, -1700], [2600, -1700]]
+speed = 10
+acceleration = 2
+depart = 1
+ram_damage = 190
+
+[[objective]]
+id = "train"
+title = "Destroy the train"
+description = "Destroy every car of the supply train."
+kind = "destroy_units"
+units = "train"

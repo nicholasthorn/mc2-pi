@@ -1,0 +1,165 @@
+# tb_train_cars, "Rail Yard": the four train cars of mods/trains
+# (scripts/make_train_models.py) set out to be looked at, for
+# scripts/train_smoke.sh --stills and bench/tb_train_cars.fit, which fly a camera
+# over them and save stills. A standing train shows each car whole, coupled
+# at 84 world units; south of it one car of each kind runs into a mech and
+# is wrecked by the blow, which shows its wreck.
+
+[mission]
+id = "tb_train_cars"
+name = "Testbed: Rail Yard"
+map = "mc2_01"
+drop_weight = 190
+resource_points = 22000
+summary = "Testbed mission: the train cars, whole and wrecked."
+briefing = "An engine, a boxcar, a flat car and a tanker stand in the yard."
+
+[[unit]]
+side = "player"
+unit = "Werewolf"
+pilot = "pmwflash"
+at = 0
+
+# the standing train, the engine first
+[[unit]]
+side = "enemy"
+unit = "trainengine"
+skill = "green"
+at = [2100, -1500]
+group = "train"
+brain = "idle"
+
+[[unit]]
+side = "enemy"
+unit = "trainboxcar"
+skill = "green"
+at = [2100, -1500]
+group = "train"
+brain = "idle"
+
+[[unit]]
+side = "enemy"
+unit = "trainflatcar"
+skill = "green"
+at = [2100, -1500]
+group = "train"
+brain = "idle"
+
+[[unit]]
+side = "enemy"
+unit = "traintanker"
+skill = "green"
+at = [2100, -1500]
+group = "train"
+brain = "idle"
+
+# one car of each kind, and the mech each runs into
+[[unit]]
+side = "enemy"
+unit = "trainengine"
+skill = "green"
+at = [2040, -1700]
+group = "ram1"
+brain = "idle"
+
+[[unit]]
+side = "enemy"
+unit = "trainboxcar"
+skill = "green"
+at = [2200, -1700]
+group = "ram2"
+brain = "idle"
+
+[[unit]]
+side = "enemy"
+unit = "trainflatcar"
+skill = "green"
+at = [2360, -1700]
+group = "ram3"
+brain = "idle"
+
+[[unit]]
+side = "enemy"
+unit = "traintanker"
+skill = "green"
+at = [2520, -1700]
+group = "ram4"
+brain = "idle"
+
+[[unit]]
+side = "enemy"
+unit = "Bushwacker"
+skill = "green"
+at = [2140, -1700]
+group = "blockers"
+brain = "idle"
+
+[[unit]]
+side = "enemy"
+unit = "Bushwacker"
+skill = "green"
+at = [2300, -1700]
+group = "blockers"
+brain = "idle"
+
+[[unit]]
+side = "enemy"
+unit = "Bushwacker"
+skill = "green"
+at = [2460, -1700]
+group = "blockers"
+brain = "idle"
+
+[[unit]]
+side = "enemy"
+unit = "Bushwacker"
+skill = "green"
+at = [2620, -1700]
+group = "blockers"
+brain = "idle"
+
+[[train]]
+cars = "train"
+track = [[2100, -1500], [2500, -1500]]
+spacing = 84
+start = 326
+speed = 0
+
+[[train]]
+cars = "ram1"
+track = [[2040, -1700], [2190, -1700]]
+speed = 10
+acceleration = 2
+depart = 14
+ram_damage = 190
+
+[[train]]
+cars = "ram2"
+track = [[2200, -1700], [2350, -1700]]
+speed = 10
+acceleration = 2
+depart = 14
+ram_damage = 190
+
+[[train]]
+cars = "ram3"
+track = [[2360, -1700], [2510, -1700]]
+speed = 10
+acceleration = 2
+depart = 14
+ram_damage = 190
+
+[[train]]
+cars = "ram4"
+track = [[2520, -1700], [2670, -1700]]
+speed = 10
+acceleration = 2
+depart = 14
+ram_damage = 190
+
+[[objective]]
+id = "train"
+title = "Look at the train"
+description = "Destroy the standing train to end the mission."
+kind = "destroy_units"
+units = "train"
