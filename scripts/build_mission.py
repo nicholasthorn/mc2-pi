@@ -230,6 +230,24 @@ def addon_units(text):
     return table
 
 
+MOD_HELP = ("a mod folder (mods/trains) whose data/objects/movobj_add.fit lists vehicle types the "
+            "missions' units may name; the game must run with that mod (-mod or MC2_MOD_DEPS)")
+
+
+def all_units(data, mods=()):
+    """unit_table and, over it, the add-on tables of these mod folders
+    (--mod): the units a spec may name."""
+    units = unit_table(data)
+    for mod in mods:
+        table = os.path.join(mod, 'data', 'objects', 'movobj_add.fit')
+        try:
+            with open(table, encoding='latin-1') as f:
+                units.update(addon_units(f.read()))
+        except OSError as e:
+            raise SpecError('--mod %s: %s' % (mod, e))
+    return units
+
+
 def _blocks(text):
     """[(name, [lines])] of a FIT text, in order; lines before the first
     block under the name None; the file's FITini and FITend left out (stock
@@ -2105,9 +2123,7 @@ def main(argv=None):
     ap.add_argument('--catalogue', required=True, help='maps.json from scripts/map_catalogue.py')
     ap.add_argument('--out', required=True, help='game directory (or a staging one) to write into')
     ap.add_argument('--autoplay', action='store_true', help='test only: the player units play the objectives')
-    ap.add_argument('--mod', action='append', default=[], metavar='DIR',
-                    help="a mod folder (mods/trains) whose data/objects/movobj_add.fit lists vehicle types "
-                         "the spec's units may name; the game must run with that mod (-mod or MC2_MOD_DEPS)")
+    ap.add_argument('--mod', action='append', default=[], metavar='DIR', help=MOD_HELP)
     args = ap.parse_args(argv)
 
     if not os.path.isfile(args.catalogue):
@@ -2119,17 +2135,8 @@ def main(argv=None):
         catalogue = {e['name'].lower(): e for e in json.load(f)}
     with open(args.spec) as f:
         spec_text = f.read()
-    units = unit_table(data)
-    for mod in args.mod:
-        table = os.path.join(mod, 'data', 'objects', 'movobj_add.fit')
-        try:
-            with open(table, encoding='latin-1') as f:
-                units.update(addon_units(f.read()))
-        except OSError as e:
-            print('build_mission: --mod %s: %s' % (mod, e), file=sys.stderr)
-            return 2
     try:
-        files, model = build(spec_text, data, catalogue, units, args.autoplay)
+        files, model = build(spec_text, data, catalogue, all_units(data, args.mod), args.autoplay)
     except SpecError as e:
         print('build_mission: %s: %s' % (args.spec, e), file=sys.stderr)
         return 2
