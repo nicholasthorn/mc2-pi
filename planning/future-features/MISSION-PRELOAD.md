@@ -1,7 +1,8 @@
 # Loading a mission faster, and in the background
 
-Status: step 1 built (2026-12-24, branch `feat/mission-preload`). The rest is not built and
-waits for Quest timings and the user's choice.
+Status: step 1 (branch `feat/mission-preload`) and steps 2 to 4 (branch
+`perf/texture-compress-threads`) built, 2026-12-24. Nothing is preloaded: on a Quest 3 the
+load itself came down from 8 to 9 s to about 3 s, and what is left is mostly not reading.
 
 ## Problem
 
@@ -152,15 +153,40 @@ terrain textures are (`mclib/terrain_cache.cpp`).
    838 to 1038 on `mc2_14`, and the whole load of `mc2_14` came down by 0.6 to 1.2 s. Omnitech's
    `a_0_1` went from about 170 to 25, little against its 4.5 to 6 s. `[STATEHASH]` is the same with it on
    and off, and `mc2_14` opens the same 1,104 files.
-2. **Time it on the Quest** (`HARDWARE-TESTS.md`, "Mission load times"). Everything below
-   depends on it.
-3. **C**, if deflate is as large there with Omnitech as here.
-4. **E**, if the ground bake is.
-5. **A or B**, only if reading and inflating turn out to be a large part on the Quest.
+2. **Timed on a Quest 3** (the user's; no Quest 2 was at hand), in a test copy of the app
+   with the user's options. Total ms:
+
+   | | after step 1 | after steps 3 and 4 |
+   |---|---|---|
+   | `mc2_14` | 2913 | 1979 |
+   | Omnitech `m1_0101` | 8300 to 8800 | 2426, 2405 |
+   | Omnitech `mw2_7_1` | 7648 to 8021 (3 loads, threads off) | 3303, 2922 |
+
+   Before step 1 `m1_0101` took 10.2 s and `mc2_01` 2.4 s (1.4 to 1.5 s after it). One load
+   each where one figure is given. The missions were picked by file size; not all of
+   Omnitech's were timed.
+3. **C, compress on several threads (built).** `mclib/texture_packer.h`: `loadTexture` and
+   `textureFromMemory` hand over the raw bytes, up to four threads compress them, and the load
+   waits for the last before the first frame. At most 32 MB wait at a time; past that the
+   loading thread helps. It took `mw2_7_1` from 7.8 to 3.9 s by itself.
+4. **E and less reading (built).**
+   - The ground bake shares its casters and rows out over the same number of threads
+     (`mclib/load_threads.h`): `m1_0101` 1430 to 440 ms, `mw2_7_1` 485 to 190, `mc2_14` 1059 to 344.
+   - `File::readLine` read a whole buffer from the disk for every line, then moved back. Lines
+     now come from an image of the file, read once: `mw2_7_1` 609,000 reads to 103,000.
+   - A mission that paints no transitions never gets a tile list, so each load read every
+     source tile and mask for nothing: 380 MB in `m1_0101`. They are read when a transition
+     first needs them.
+
+   `MC2_LOAD_THREADS=0` does the compression and the bake on the loading thread.
+5. **A or B**: not worth building on these figures. Reading and inflating are 0.25 to 0.4 s of
+   an Omnitech load on the Quest 3, and 0.65 s of `mc2_14`'s 2.0 s.
 
 ## Affected areas
 
 Step 1: engine (`mclib/ffile.*`, `mclib/txmmgr.cpp`), timers in GameOS, `mclib/` and `code/`.
+Steps 3 and 4: `mclib/txmmgr.*`, `mclib/file.*`, `mclib/terrtxm.*`, `mclib/ground_bake.*`,
+`code/groundbake.cpp`.
 No GL call or shader changes, so both renderers are treated alike.
 
 ## Verification
@@ -171,8 +197,8 @@ No GL call or shader changes, so both renderers are treated alike.
 
 ## Open questions
 
-- Does the Quest divide its time as the PC does? Path calls on its shared storage may cost
-  more, which would make step 1 worth more there. Not measured.
-- How many threads can a load use on the Quest 2 beside the VR compositor?
+- The Quest 2 has not been timed. Its processor is slower, so the threads should matter at
+  least as much, but whether four of them disturb its compositor during a load is not known.
+- What is left on the Quest 3 in `mw2_7_1`: one large image decoded (0.5 s), and "other" (1 s).
 - The timers miss the start of a load from a save and of a multiplayer game: those begin at
   "setup", without the teardown before it.
