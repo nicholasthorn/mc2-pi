@@ -52,6 +52,68 @@ std::vector<bool> aliveCars(const Train& train) {
     return alive;
 }
 
+bool isCar(unsigned long watchId) {
+    for (const Train& train : g_trains)
+        for (unsigned long id : train.watch)
+            if (id == watchId)
+                return true;
+    return false;
+}
+
+// One blow: the damage in parts, each where the engine's own collision rule
+// puts it, so a heavy blow goes over the whole unit as a salvo does and is
+// not spent on one arm.
+void strike(GameObject* target, GameObject* from, float damage) {
+    const float kPart = 20.0f;
+    while (damage > 0.0f && target->getExists() && !target->isDestroyed()) {
+        const float part = std::fmin(damage, kPart);
+        damage -= part;
+        WeaponShotInfo shot;
+        // no attacker: the mission's number is the damage, whatever the difficulty
+        shot.init(0, -1, part, target->calcHitLocation(from, -1, ATTACKSOURCE_COLLISION, 0),
+                  target->relFacingTo(from->getPosition()));
+        target->handleWeaponHit(&shot, false);
+    }
+}
+
+// The first unit a pulled car of this moving train runs into, if the train
+// rams (TrainSpec::ramDamage): the unit is pushed to the next open cell and
+// takes the train's ram damage, the car takes half the unit's tons, and the
+// train stops dead. It picks up speed again by itself. Wrecks, other cars and
+// units under 20 tons are passed through, as every unit is when the train
+// does not ram.
+void ram(Train& train, std::size_t number) {
+    if (!ObjectManager || !rams(train.spec.ramDamage, train.speedNow, kRamMinTons))
+        return;
+    for (int i = 0; i < train.pulled; ++i) {
+        GroundVehicle* car = carObject(train.watch[static_cast<std::size_t>(i)]);
+        if (!car)
+            continue;
+        const Pose pose = train.track.poseAt(train.distance[static_cast<std::size_t>(i)]);
+        const float carRadius = car->getExtentRadius();
+        for (long m = 0; m < ObjectManager->getNumMovers(); ++m) {
+            Mover* unit = ObjectManager->getMover(m);
+            if (!unit || !unit->getExists() || unit->isDestroyed() || unit->isDisabled())
+                continue;
+            const long kind = unit->getObjectClass();
+            if ((kind != BATTLEMECH && kind != GROUNDVEHICLE) || isCar(unit->getWatchID(false)))
+                continue;
+            const float tons = unit->getTonnage();
+            const glm::vec3 at = unit->getPosition();
+            if (!rams(train.spec.ramDamage, train.speedNow, tons) ||
+                !touching(pose.at, carRadius, {at.x, at.y}, unit->getExtentRadius()))
+                continue;
+            MC2_EVENT_NOVER_OUT(Smoke, "TRAIN", "{} car {} rammed a unit of {:.0f} tons: {:.0f} damage", number, i,
+                                static_cast<double>(tons), static_cast<double>(train.spec.ramDamage));
+            unit->bounceToAdjCell();
+            strike(unit, car, train.spec.ramDamage);
+            strike(car, unit, tons * 0.5f);
+            train.speedNow = 0.0f;
+            return;
+        }
+    }
+}
+
 Train* find(long number) {
     if (number < 0 || static_cast<std::size_t>(number) >= g_trains.size())
         return nullptr;
@@ -220,6 +282,7 @@ void update(float seconds) {
         train.speedNow = motion.speed / worldUnitsPerMeter;
         for (int i = 0; i < pulled; ++i)
             train.distance[static_cast<std::size_t>(i)] = carDistance(motion, i, consist.spacing);
+        ram(train, n);
 
         // once: a train held at the end has no speed the tick after
         if (wasMoving && motion.speed == 0.0f && atEnd(motion, train.track, consist))

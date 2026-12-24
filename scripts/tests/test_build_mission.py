@@ -389,6 +389,15 @@ class Trains(unittest.TestCase):
         self.assertIn('getTime >= 30.000000', script)
         self.assertIn('setTrainSpeed(0, 12.000000);', script)
 
+    def test_a_train_rams_only_when_told_to(self):
+        _, fit = self.fit()
+        self.assertIsNone(fit.get('Train0', 'RamDamage'))
+        _, fit = self.fit(TRAIN + 'ram_damage = 190\n')
+        self.assertEqual(fit.get('Train0', 'RamDamage'), '190.000000')
+        with self.assertRaises(bm.SpecError) as cm:
+            self.t.build(SPEC + TRAIN + 'ram_damage = -1\n')
+        self.assertIn('ram_damage', str(cm.exception))
+
     def test_the_built_mission_validates(self):
         files, _ = self.fit()
         out = self.t.write(files)

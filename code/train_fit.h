@@ -16,6 +16,8 @@
 //   f Speed = 0.0            metres a second at the start; setTrainSpeed changes it
 //   f Acceleration = 2.0     metres a second squared; 0 or absent: at once
 //   f Start = 120.0          optional: the engine's distance along the track
+//   f RamDamage = 190.0      optional: what a unit takes when the train rams
+//                            it; 0 or absent: the train passes through units
 //   l NumPoints = 2          the track, world units
 //   f Point0X = -1000.0
 //   f Point0Y = 500.0
@@ -50,6 +52,7 @@ struct TrainSpec {
     float speed = 0.0f;         // the speed asked for, metres a second
     float acceleration = 0.0f;  // metres a second squared
     float start = -1.0f;        // negative: where the engine's part stands
+    float ramDamage = 0.0f;     // 0: the train passes through units
 
     // only in a save
     bool running = false;         // the three below were read
@@ -100,6 +103,8 @@ inline TrainSpec readTrain(FitIniFile& fit) {
     spec.acceleration = std::fmax(finiteOr(spec.acceleration, 0.0f), 0.0f);
     if (fit.readIdFloat("Start", spec.start) != NO_ERR || !std::isfinite(spec.start))
         spec.start = -1.0f;
+    fit.readIdFloat("RamDamage", spec.ramDamage);
+    spec.ramDamage = std::fmax(finiteOr(spec.ramDamage, 0.0f), 0.0f);
 
     bool running = false;
     if (fit.readIdBoolean("Running", running) == NO_ERR && running) {
@@ -167,6 +172,8 @@ inline void writeTrains(FitIniFile& fit, const std::vector<TrainSpec>& trains) {
         fit.writeIdFloat("Speed", spec.speed);
         fit.writeIdFloat("Acceleration", spec.acceleration);
         fit.writeIdFloat("Start", spec.start);
+        if (spec.ramDamage > 0.0f)
+            fit.writeIdFloat("RamDamage", spec.ramDamage);
         fit.writeIdLong("NumPoints", static_cast<long>(spec.points.size()));
         for (std::size_t i = 0; i < spec.points.size(); ++i) {
             std::snprintf(key, sizeof(key), "Point%zuX", i);

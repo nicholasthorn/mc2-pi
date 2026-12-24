@@ -5,6 +5,7 @@
 #include "train_track.h"
 
 #include <cmath>
+#include <limits>
 #include <vector>
 
 namespace tr = mc2::train;
@@ -281,5 +282,42 @@ TEST_SUITE("TrainMotion")
         // no engine, no train
         CHECK(tr::pulledCars({false, true, true}) == 0);
         CHECK(tr::pulledCars({}) == 0);
+    }
+
+    TEST_CASE("touching: two circles on the ground")
+    {
+        CHECK(tr::touching({0.0f, 0.0f}, 10.0f, {15.0f, 0.0f}, 10.0f));
+        CHECK(tr::touching({0.0f, 0.0f}, 10.0f, {12.0f, 12.0f}, 10.0f));
+        // just apart, and exactly edge to edge, is not touching
+        CHECK_FALSE(tr::touching({0.0f, 0.0f}, 10.0f, {20.0f, 0.0f}, 10.0f));
+        CHECK_FALSE(tr::touching({0.0f, 0.0f}, 10.0f, {15.0f, 15.0f}, 10.0f));
+        // the same place touches even with no size on one side
+        CHECK(tr::touching({5.0f, 5.0f}, 0.0f, {5.0f, 5.0f}, 1.0f));
+        CHECK_FALSE(tr::touching({5.0f, 5.0f}, 0.0f, {5.0f, 5.0f}, 0.0f));
+    }
+
+    TEST_CASE("touching: sizes and places that are not numbers touch nothing")
+    {
+        const float nan = std::numeric_limits<float>::quiet_NaN();
+        const float inf = std::numeric_limits<float>::infinity();
+        CHECK_FALSE(tr::touching({0.0f, 0.0f}, nan, {1.0f, 0.0f}, 10.0f));
+        CHECK_FALSE(tr::touching({0.0f, 0.0f}, inf, {1.0f, 0.0f}, 10.0f));
+        CHECK_FALSE(tr::touching({nan, 0.0f}, 10.0f, {1.0f, 0.0f}, 10.0f));
+        CHECK_FALSE(tr::touching({0.0f, 0.0f}, -5.0f, {1.0f, 0.0f}, 10.0f));
+    }
+
+    TEST_CASE("rams: only a train told to, moving, and only a unit of 20 tons or more")
+    {
+        CHECK(tr::rams(190.0f, 8.0f, 20.0f));
+        CHECK(tr::rams(190.0f, -8.0f, 75.0f));
+        // off unless the mission sets a damage
+        CHECK_FALSE(tr::rams(0.0f, 8.0f, 75.0f));
+        CHECK_FALSE(tr::rams(-1.0f, 8.0f, 75.0f));
+        // light units do not count
+        CHECK_FALSE(tr::rams(190.0f, 8.0f, 19.9f));
+        // a standing or creeping train rams nothing
+        CHECK_FALSE(tr::rams(190.0f, 0.0f, 75.0f));
+        CHECK_FALSE(tr::rams(190.0f, 0.99f, 75.0f));
+        CHECK(tr::rams(190.0f, 1.0f, 75.0f));
     }
 }

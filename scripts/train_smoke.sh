@@ -92,6 +92,7 @@ want plain "[TRAIN] 0 speed set to 10.0"
 # only here: a plain run's 1200 frames are as much game time as the machine
 # is slow, a fixed step's are always 40 seconds, and the run takes 25
 run deterministic --deterministic
+want deterministic "[TRAIN] 1 car 0 rammed a unit"
 want deterministic "[TRAIN] 0 stopped at the end of the line"
 
 run restore --restore

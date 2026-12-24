@@ -157,6 +157,19 @@ TEST_SUITE("TrainFit")
         CHECK(trains[0].acceleration == 0.0f);
     }
 
+    TEST_CASE("RamDamage: absent is off, and a bad one is off")
+    {
+        REQUIRE(readText(kOneTrain).size() == 1);
+        CHECK(readText(kOneTrain)[0].ramDamage == 0.0f);
+        const std::string speed = "f Speed = 8.5\n";
+        auto trains = readText(replaced(kOneTrain, speed, speed + "f RamDamage = 190.0\n"));
+        REQUIRE(trains.size() == 1);
+        CHECK(trains[0].ramDamage == doctest::Approx(190.0f));
+        trains = readText(replaced(kOneTrain, speed, speed + "f RamDamage = -4.0\n"));
+        REQUIRE(trains.size() == 1);
+        CHECK(trains[0].ramDamage == 0.0f);
+    }
+
     TEST_CASE("writeTrains writes nothing for no trains")
     {
         CHECK(roundTrip({}).empty());
@@ -171,6 +184,7 @@ TEST_SUITE("TrainFit")
         t.speed = 12.0f;
         t.acceleration = 1.5f;
         t.start = 90.0f;
+        t.ramDamage = 175.5f;
         t.running = true;
         t.speedNow = 7.25f;
         t.distance = {400.5f, 355.5f, 120.0f};
@@ -189,6 +203,7 @@ TEST_SUITE("TrainFit")
         CHECK(b.speed == doctest::Approx(12.0f));
         CHECK(b.acceleration == doctest::Approx(1.5f));
         CHECK(b.start == doctest::Approx(90.0f));
+        CHECK(b.ramDamage == doctest::Approx(175.5f));
         CHECK(b.running);
         CHECK(b.speedNow == doctest::Approx(7.25f));
         REQUIRE(b.distance.size() == 3);

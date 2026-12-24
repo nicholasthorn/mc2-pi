@@ -98,7 +98,11 @@ campaigns/testbed/tb_01.toml):
               start (optional: the engine's distance along the track;
               default the place nearest its own position), depart
               (optional, seconds: it stands until the mission has run that
-              long, and the mission script then sets its speed)
+              long, and the mission script then sets its speed),
+              ram_damage (optional: what a mech or vehicle of 20 tons or
+              more takes when the moving train runs into it, the train
+              stopping dead and starting again; default 0: the train
+              passes through units)
               (planning/future-features/TRAINS.md)
   [purchase]  mechs, pilots
 
@@ -641,7 +645,10 @@ def _trains(specs, parts):
         start = t.get('start')
         if start is not None and _number(t, 'start', 0, where) < 0:
             raise SpecError('%s: start is a distance along the track' % where)
-        trains.append({'index': i, 'cars': cars, 'track': track, 'spacing': float(spacing),
+        ram = _number(t, 'ram_damage', 0, where)
+        if ram < 0:
+            raise SpecError('%s: ram_damage is not below 0' % where)
+        trains.append({'index': i, 'cars': cars, 'track': track, 'spacing': float(spacing), 'ram': float(ram),
                        'speed': float(_number(t, 'speed', 0, where)), 'acceleration': float(acceleration),
                        'start': start, 'depart': depart})
     return trains
@@ -1009,6 +1016,8 @@ def render_fit(model, map_text):
                 'f Acceleration = %s' % _f(t['acceleration'])]
         if t['start'] is not None:
             out.append('f Start = %s' % _f(t['start']))
+        if t['ram']:
+            out.append('f RamDamage = %s' % _f(t['ram']))
         out.append('l NumPoints = %d' % len(t['track']))
         for k, (x, y) in enumerate(t['track']):
             out += ['f Point%dX = %s' % (k, _f(x)), 'f Point%dY = %s' % (k, _f(y))]

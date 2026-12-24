@@ -128,6 +128,8 @@ f Spacing = 60.0         between cars, world units
 f Speed = 0.0            metres a second at the start
 f Acceleration = 2.0     metres a second squared; 0 or absent: at once
 f Start = 120.0          optional: the engine's distance along the track
+f RamDamage = 190.0      optional: what a unit the train rams takes; 0 or
+                         absent: the train passes through units
 l NumPoints = 2          the track, world units
 f Point0X = -1000.0
 f Point0Y = 500.0
@@ -188,13 +190,36 @@ train's position, and the cars' own move chunks describe paths a car does
 not have. To be done with the rest of multiplayer movement if a multiplayer
 map ever wants a train.
 
-**Units on the track (first batch).** Each car marks its cell as occupied as
-a standing vehicle does, so path finding routes other units around it, and
-the engine's ordinary rule applies when a unit and a car do overlap:
-nothing, unless one was ordered to ram the other. A train therefore passes
-through a unit that stands on the rails, without harm to either. MC1's
-behaviour (the train stops dead and the unit is all but destroyed) changes
-how the game plays and is decision 2 below.
+**Units on the track.** Each car marks its cell as occupied as a standing
+vehicle does, so path finding routes other units around it. What happens
+when a unit and a car do overlap is the mission's choice, per train
+(decision 2, taken 2026-12-24: ram as MC1, as a setting that is off unless
+the mission asks):
+
+- No `RamDamage` (the default): the engine's ordinary rule, which is
+  nothing unless one was ordered to ram the other. The train passes through
+  the unit without harm to either.
+- `RamDamage` above 0: a pulled car of a train moving at 1 m/s or more that
+  touches (extent radius against extent radius) a live mech or vehicle of 20
+  tons or more rams it. The unit is pushed to the next open cell and takes
+  `RamDamage`, the car takes half the unit's tons, and the train stops dead;
+  it picks up speed again by its own acceleration, and rams again if the
+  unit is still in the way. The damage is given in parts of 20, each placed
+  by the engine's collision hit table, so a heavy blow goes over the whole
+  unit and is not spent on one limb. It has no attacker, so the difficulty
+  setting does not scale it. One ram a train a tick.
+- Passed through either way: wrecks, cars of any train, units under 20
+  tons, and anything while the train is slower than 1 m/s (so a stopped
+  train starting again strikes a few times a second at most).
+
+A stand-in car is as fragile as its vehicle type: in the testbed mission a
+20 ton hover tank ramming another dies of the 10 damage it takes, which is
+MC1's outcome too (its cars die at 6 to 10), so a ram usually costs the
+train the car that rammed and everything behind it.
+
+Differences from MC1, kept small on purpose: the damage is the mission's
+number, not a fifth of the train's tons; the unit is not turned 90 degrees;
+buildings do not stop a train; cars do not path-lock three cells.
 
 ## 4. Models
 
@@ -221,13 +246,14 @@ unit type per MC1 car type, so swapping the models later is a table change.
 
 - Unit (`tests/unit/test_train_track.cpp`, `test_train_fit.cpp`): the
   polyline and pose, the rotation convention, acceleration, both ends of the
-  line, the wreck stop, which cars are pulled; reading, refusing and
-  round-tripping the blocks.
+  line, the wreck stop, which cars are pulled, when a train rams; reading,
+  refusing and round-tripping the blocks.
 - Headless (`scripts/train_smoke.sh`): builds the testbed mission with a
   train added (`campaigns/testbed/tb_train.toml`, a `[[train]]` table in
   `scripts/build_mission.py`), runs it with `scripts/smoke.sh`, twice with
   `--deterministic`, and checks the `[TRAIN]` lines: the engine moved along
-  the track and stopped at the end of the line, and the loaded save brought
+  the track and stopped at the end of the line, a second train rammed the
+  tank standing on its line, and the loaded save brought
   it back. `smoke.sh --play-on 300 --missions tb_train` on the built mission
   also passes: 300 ticks after a load match the same ticks without one.
 
@@ -238,6 +264,8 @@ unit type per MC1 car type, so swapping the models later is a table change.
   cars that roll on by themselves.
 - A running sound, smoke or sparks.
 - Bridges: a car on a destroyed bridge is not wrecked.
+- Buildings in a train's way: it passes through them. The unit a train
+  rams is not turned.
 - Multiplayer (above).
 - `scripts/validate_campaign.py` does not check a `[Trains]` block (the
   engine logs and leaves out a train it cannot use).
@@ -251,6 +279,8 @@ unit type per MC1 car type, so swapping the models later is a table change.
 
 - Write `[Trains]` as above: MC1's `Car<i>` part numbers carry over (after
   the converter's own part renumbering), `Spacing = 84`, `Acceleration = 5`,
+  `RamDamage` = a fifth of the cars' total tons (MC1's rule: about 175 to
+  210 for its two trains),
   and two points, from the engine's start along its heading to the end of
   the railroad column (the place MC1's script stops it, or the map edge the
   objective tests).
@@ -264,12 +294,10 @@ unit type per MC1 car type, so swapping the models later is a table change.
 1. **Which models?** Existing Omnitech vehicles as stand-ins now, and our
    own simple engine and car models later as a separate task.
    Recommendation: yes to both.
-2. **What happens to a unit on the track?** (a) As built: the train passes
-   through, no damage. (b) As MC1: the train stops dead and the unit takes
-   heavy ram damage and is pushed to the next cell. (c) The train stops and
-   waits until the track is clear, no damage. Recommendation: (b) for the
-   MC1 missions' sake, as a flag on the train (`RamDamage`) that defaults to
-   off, so a mission chooses.
+2. **What happens to a unit on the track?** Decided 2026-12-24: as MC1,
+   the train rams it. Built as a setting on the train (`RamDamage`) that is
+   off unless the mission sets it, so the MC1 missions get it and nothing
+   else changes.
 3. **How tough are the cars?** MC1's cars die at about 6 to 10 damage, a
    few shots. A stand-in vehicle has its own armour, often far more.
    Recommendation: the converter picks light vehicle types (or our own

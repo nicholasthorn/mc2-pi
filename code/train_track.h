@@ -187,4 +187,32 @@ inline int pulledCars(const std::vector<bool>& alive) {
     return pulled;
 }
 
+// ---- ramming (a train with RamDamage set)
+
+// MC1's rule: a unit of 20 tons or more stops a train; anything lighter does
+// not count.
+inline constexpr float kRamMinTons = 20.0f;
+// A train slower than this (metres a second, either way) rams nothing, so one
+// that was stopped by a unit and starts again strikes a few times a second at
+// most, not every tick.
+inline constexpr float kRamMinSpeed = 1.0f;
+
+// True when two circles on the ground meet. Nothing meets a radius or a
+// place that is not a number.
+inline bool touching(Point a, float radiusA, Point b, float radiusB) {
+    const float reach = radiusA + radiusB;
+    const float dx = a.x - b.x;
+    const float dy = a.y - b.y;
+    const float apart = dx * dx + dy * dy;
+    if (!std::isfinite(reach) || !std::isfinite(apart) || radiusA < 0.0f || radiusB < 0.0f)
+        return false;
+    return apart < reach * reach;
+}
+
+// True when a train moving at this speed (metres a second) rams a unit of
+// this weight that one of its cars touches.
+inline bool rams(float ramDamage, float speed, float tons) {
+    return ramDamage > 0.0f && std::fabs(speed) >= kRamMinSpeed && tons >= kRamMinTons;
+}
+
 }  // namespace mc2::train

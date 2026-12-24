@@ -11,3 +11,10 @@ without the block runs the code it ran before. Spec and the open decisions
 `[[train]]` table, and `scripts/train_smoke.sh` runs
 `campaigns/testbed/tb_train.toml` headless (plain, fixed step twice, save and
 load).
+
+Later the same day, on the user's decision (ram, as MC1): a train with
+`RamDamage` in its block rams a live mech or vehicle of 20 tons or more that
+one of its moving cars touches. The unit is pushed a cell and takes that
+damage, the car takes half the unit's tons, and the train stops dead and
+starts again. Off unless the mission sets it; `ram_damage` in the builder's
+`[[train]]`; the testbed mission now has a tank on the line.
