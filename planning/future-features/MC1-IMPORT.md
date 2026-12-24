@@ -54,6 +54,25 @@ port, and how much of each survives?
 - MC1 data is copyrighted. Nothing from it, and no text copied from it, goes
   in this repository, in CI or in a release. The tools read a copy the user
   supplies, as `scripts/mc2x_import.py` does for MC2X.
+- **Free is not the same as ours to pass on** (checked 2026-12-24).
+  MechCommander Gold is widely described as freeware since 2006: PC Gamer's
+  "Reinstall: MechCommander" says Microsoft released the original for free,
+  ModDB's pages say "freeware since 2006", and the download sites carry the
+  Gold ISO. Redux HD's own README says its download "includes MechCommander
+  Gold's files free of charge, with permission", next to "(c) 1999 Microsoft
+  Corporation. All rights reserved". What was not found: a statement or
+  licence text from Microsoft for the first game. The 2006 Shared Source
+  licence that this engine comes from covers MechCommander 2 only. So the
+  game is free to get, which is why the tools can ask every player to bring
+  a copy; nothing found gives anyone the right to pass on changed copies of
+  its maps, text, voices, films or music, and the rule above stands. Whether
+  converted missions could ship in a release is the user's decision, and
+  would want the terms of the 2006 release, or of Redux HD's permission, in
+  writing first.
+- The Redux and Redux HD code has no licence (their `licences.txt` covers
+  only the open-source libraries they use), and the HD pack is "free and for
+  non-commercial use only: it may not be sold". The HD textures, sounds and
+  films are therefore local only as well, and never in a release.
 - Converted missions stay on the user's machine, or in the private
   `nicholasthorn/mc2-campaigns` if the user says so.
 - Fix data, not the engine: no engine fallback for converted data. An engine
