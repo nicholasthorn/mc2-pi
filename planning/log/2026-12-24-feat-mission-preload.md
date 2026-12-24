@@ -5,9 +5,11 @@ the study, the timings and the options are in `future-features/MISSION-PRELOAD.m
 
 - `MC2_LOAD_TIMES=1` logs a load by stage and by kind of work (`utils/load_timer.h`).
 - Archives look an entry up by its hash instead of going through all of them, and each object
-  texture is looked for once per mission, not once per tree. On a PC the large `mc2_14` loads
-  about 0.6 to 1.2 s sooner of 2.9 to 3.5 s, the small `mc2_01` about 0.1 to 0.5 s.
+  texture is looked for once per mission, not once per tree. On a PC, finding
+  files took 0.8 to 1.6 s of the large `mc2_14`'s load and 0.2 to 0.3 s of the small `mc2_01`'s;
+  now 0.04 s at most.
   `MC2_FAST_LOOKUP=0` is the old way.
-- Omnitech's largest cost is another: compressing 211 MB of textures in memory, 3.9 of 5.8 s.
+- Omnitech's largest cost is another: compressing 211 MB of textures in memory,
+  3 to 4 s of a load of 4.5 to 6 s.
 
-PC with llvmpipe only. The Quest runs that decide the next step are in `HARDWARE-TESTS.md`.
+PR #398. PC with llvmpipe only. The Quest runs that decide the next step are in `HARDWARE-TESTS.md`.

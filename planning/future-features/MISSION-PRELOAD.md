@@ -44,20 +44,21 @@ file cache dropped. Medians of 3, in ms, before step 1 (`MC2_FAST_LOOKUP=0`):
 
 | | total | find files | read | inflate | deflate | upload | other |
 |---|---|---|---|---|---|---|---|
-| GL `mc2_01` cold | 1624 | 264 | 63 | 234 | 118 | 244 | 690 |
-| GL `mc2_01` warm | 1467 | 217 | 7 | 222 | 116 | 248 | 646 |
-| GL `mc2_14` cold | 3166 | 892 | 122 | 304 | 205 | 321 | 1365 |
-| GL `mc2_14` warm | 2879 | 838 | 14 | 287 | 197 | 302 | 1273 |
-| GLES `mc2_01` cold | 1823 | 307 | 62 | 246 | 130 | 298 | 727 |
-| GLES `mc2_01` warm | 1711 | 274 | 8 | 242 | 118 | 282 | 747 |
-| GLES `mc2_14` cold | 3523 | 1038 | 109 | 297 | 195 | 354 | 1478 |
-| GLES `mc2_14` warm | 2951 | 852 | 15 | 297 | 206 | 312 | 1279 |
+| GL `mc2_01` cold | 1964 | 300 | 60 | 276 | 121 | 358 | 844 |
+| GL `mc2_01` warm | 1898 | 321 | 9 | 295 | 138 | 346 | 780 |
+| GL `mc2_14` cold | 5048 | 1605 | 197 | 503 | 279 | 500 | 1890 |
+| GL `mc2_14` warm | 3876 | 1252 | 18 | 452 | 254 | 413 | 1426 |
+| GLES `mc2_01` cold | 1780 | 286 | 55 | 253 | 115 | 251 | 709 |
+| GLES `mc2_01` warm | 2099 | 314 | 10 | 326 | 155 | 390 | 858 |
+| GLES `mc2_14` cold | 4898 | 1506 | 235 | 538 | 281 | 500 | 1838 |
+| GLES `mc2_14` warm | 3722 | 1336 | 21 | 478 | 268 | 352 | 1298 |
 
-Image decoding is 3 ms and the script compiler about 10. An earlier set of runs, on a busier
-machine, was 20 to 40% slower throughout: compare within a table, not across them.
+Image decoding is 2 to 5 ms and the script compiler about 10. Other sessions were using the
+machine: the same runs in a quieter hour took 1.5 to 1.8 s (`mc2_01`) and 2.9 to 3.5 s
+(`mc2_14`). Compare rows with each other, and treat the totals as rough.
 
-Omnitech `a_0_1`, GL, warm, one run: 5842 in all, of which **deflate 3873**, upload 345,
-read 199, find 170, inflate 109, other 1048.
+Omnitech `a_0_1`, GL, warm, 5 runs: 4.5 to 6.0 s in all, of which **deflate 3.0 to 4.0 s**.
+In the last run, of 6004: deflate 3960, upload 308, inflate 290, find 217, read 206, other 930.
 
 **On the Quest 2** there is one older figure, from before these timers (`PROGRESS.md`,
 2026-11-13): Omnitech's `innersphere1` took about 11.8 s, against 3.0 s on the PC. Nothing
@@ -93,16 +94,16 @@ What the large parts are:
 
 **A. Warm the system's file cache.** A thread reads the mission's files during the briefing
 and throws the bytes away. A miss costs nothing. It helps only the first load after a start:
-cold minus warm is 0.1 to 0.6 s here. Omnitech's `a_0_1` makes 448 MB of reads.
+cold runs were from no slower at all to 1.2 s slower here. Omnitech's `a_0_1` makes 448 MB of reads.
 
 **B. Read and unpack into a cache of our own.** A worker with its own handles fills a map
 from file name to bytes, which `File::open` asks first. The most it can save on a stock
-mission is read plus inflate: 0.23 to 0.43 s here, of 1.2 to 2.4 s after step 1. It needs a
+mission is read plus inflate: 0.3 to 0.7 s here, of 1.4 to 3.2 s after step 1. It needs a
 list of the files a mission opens, a limit on memory, and care with the file layer.
 
 **C. Compress on several threads during the load.** No preloading: the main thread hands each
 tile to a few workers and carries on. Nothing for the player to change or cancel, and so
-nothing to throw away. It aims at 3.9 of Omnitech's 5.8 s, and at 0.1 to 0.2 s of a stock
+nothing to throw away. It aims at the 3 to 4 s that Omnitech spends on it, and at 0.1 to 0.3 s of a stock
 load. How much of that it wins depends on the processor, and is not measured.
 
 **D. Run the mission's setup early.** Would save the most, but the logistics screens and the
@@ -142,13 +143,14 @@ terrain textures are (`mclib/terrain_cache.cpp`).
 
    | | before | after | find files, before and after |
    |---|---|---|---|
-   | GL `mc2_01` cold / warm | 1624 / 1467 | 1490 / 1218 | 217 to 264, now 9 to 25 |
-   | GL `mc2_14` cold / warm | 3166 / 2879 | 2274 / 2070 | 838 to 892, now 14 to 32 |
-   | GLES `mc2_01` cold / warm | 1823 / 1711 | 1418 / 1216 | 274 to 307, now 9 to 16 |
-   | GLES `mc2_14` cold / warm | 3523 / 2951 | 2291 / 2361 | 852 to 1038, now 18 to 27 |
+   | GL `mc2_01` cold / warm | 1964 / 1898 | 1509 / 1375 | 300 / 321, now 33 / 9 |
+   | GL `mc2_14` cold / warm | 5048 / 3876 | 3024 / 2933 | 1605 / 1252, now 41 / 19 |
+   | GLES `mc2_01` cold / warm | 1780 / 2099 | 1647 / 1441 | 286 / 314, now 18 / 10 |
+   | GLES `mc2_14` cold / warm | 4898 / 3722 | 3188 / 2906 | 1506 / 1336, now 38 / 22 |
 
-   The find column is the reliable one: totals vary by 0.2 to 1 s between runs. Omnitech's
-   `a_0_1` went from 170 to 25, little against its 5.8 s. `[STATEHASH]` is the same with it on
+   The find column is the reliable one. In the quieter hour it was 217 to 307 on `mc2_01` and
+   838 to 1038 on `mc2_14`, and the whole load of `mc2_14` came down by 0.6 to 1.2 s. Omnitech's
+   `a_0_1` went from about 170 to 25, little against its 4.5 to 6 s. `[STATEHASH]` is the same with it on
    and off, and `mc2_14` opens the same 1,104 files.
 2. **Time it on the Quest** (`HARDWARE-TESTS.md`, "Mission load times"). Everything below
    depends on it.
@@ -172,5 +174,5 @@ No GL call or shader changes, so both renderers are treated alike.
 - Does the Quest divide its time as the PC does? Path calls on its shared storage may cost
   more, which would make step 1 worth more there. Not measured.
 - How many threads can a load use on the Quest 2 beside the VR compositor?
-- The timers miss the end of a load from a save and of a multiplayer start: those begin at
+- The timers miss the start of a load from a save and of a multiplayer game: those begin at
   "setup", without the teardown before it.
