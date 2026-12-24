@@ -123,9 +123,13 @@ def make_game(root):
         'data\\terrain\\tmap.fit': TERRAIN.encode(),
         'data\\terrain\\tmap.elv': mc1_formats.write_packets(blocks, pack=True),
         'data\\terrain\\tmap.obj': mc1_formats.write_packets(objs),
-        # every tile shut but the second, whose cells 0 and 8 are open
+        # every tile shut but the second, whose cells 0 and 8 are open; the Clans' mines on tile 6, the
+        # Inner Sphere's on tile 9, a mine that went off on tile 15 (and an overlay type and path locks,
+        # which are not mines)
         'data\\terrain\\tmap.dat': struct.pack('<iii', 4, 4, 1) + b''.join(
-            struct.pack('<II', (1 << 14) | (1 << 30) | 5 if t == 1 else 3, 0) for t in range(16)),
+            struct.pack('<II', (1 << 14) | (1 << 30) | 5 if t == 1 else 3,
+                        {6: (2 << 13) | 0x7f, 9: (2 << 11) | (1 << 15), 15: 3 << 13}.get(t, 0x1ff << 15))
+            for t in range(16)),
     })
     os.makedirs(os.path.join(root, 'teditor'))
     with open(os.path.join(root, 'teditor', 'Tiles.csv'), 'w') as f:
@@ -242,6 +246,7 @@ class Extract(unittest.TestCase):
         self.assertEqual(t['overlay'][0][0], -1)
         self.assertEqual(t['passable'][0], [0, 0b100000001, 0, 0])
         self.assertEqual(t['passable'][3], [0, 0, 0, 0])
+        self.assertEqual(t['mines'], {'inner_sphere': [[2, 1]], 'clan': [[1, 2]], 'spent': [[3, 3]]})
 
     def test_objects(self):
         t = mc1_extract.read_terrain(self.game, 'tmap')

@@ -42,6 +42,9 @@ OBJECT = struct.Struct('<hhhhhB')   # type, pixel x, pixel y, vertex, block, dam
 DAT_HEADER = struct.Struct('<iii')  # height, width, unused
 DAT_TILE_WORDS = 2                  # a .dat tile is two words; the first holds its cells
 PASSABLE_SHIFT = 14                 # ... nine of them, from this bit up, every second bit
+# ... the second its mines: two bits a side, 2 a laid mine field, 3 one that went off
+MINE_SHIFTS = (('inner_sphere', 11), ('clan', 13))
+MINE_LAID, MINE_SPENT = 2, 3
 # how the scripts number a commander's units: FIRST_PART_ID + commander *
 # PARTS_PER_COMMANDER + group * MATES_PER_GROUP + place in the group (the
 # script library's VehicleID; 32 groups of 12 a commander)
@@ -223,6 +226,7 @@ def read_terrain(game, name, tiles=None):
     }
     if game.has('data\\terrain\\%s.dat' % name):
         out['passable'] = read_passable(game.read('data\\terrain\\%s.dat' % name), side, name)
+        out['mines'] = read_mines(game.read('data\\terrain\\%s.dat' % name), side, name)
     if tiles:
         out['ground'] = [[tiles.get(t, '') for t in row] for row in tile]
         out['cover'] = [[tiles.get(o, '') for o in row] for row in overlay]
@@ -245,6 +249,31 @@ def read_passable(data, side, name):
         cells = row.unpack_from(data, DAT_HEADER.size + row.size * r)[0::DAT_TILE_WORDS]
         rows.append([sum(((c >> (PASSABLE_SHIFT + 2 * k)) & 1) << k for k in range(9)) for c in cells])
     return rows
+
+
+def read_mines(data, side, name):
+    """The mined tiles of a map, by the side that laid them: [row, col] of
+    each tile (the quad south-east of that vertex) with a mine field laid,
+    and under 'spent' those whose mine went off. A side's mines hurt the
+    other side's units: on five of the tile's nine cells, its corners and
+    its middle. A map with none gives empty lists."""
+    if len(data) < DAT_HEADER.size:
+        raise FormatError('%s.dat: too short' % name)
+    height, width, _ = DAT_HEADER.unpack_from(data, 0)
+    row = struct.Struct('<%dI' % (DAT_TILE_WORDS * side))
+    if height != side or width != side or len(data) < DAT_HEADER.size + row.size * side:
+        raise FormatError('%s.dat: %d x %d tiles, the map is %d a side' % (name, width, height, side))
+    out = {who: [] for who, _ in MINE_SHIFTS}
+    out['spent'] = []
+    for r in range(side):
+        for c, word in enumerate(row.unpack_from(data, DAT_HEADER.size + row.size * r)[1::DAT_TILE_WORDS]):
+            for who, shift in MINE_SHIFTS:
+                state = (word >> shift) & 3
+                if state == MINE_LAID:
+                    out[who].append([r, c])
+                elif state == MINE_SPENT and [r, c] not in out['spent']:
+                    out['spent'].append([r, c])
+    return out
 
 
 def vertex_world(terrain, block, vertex):

@@ -823,8 +823,17 @@ cleanly 18 times and passed four runs; the cause is not known.
 - Cliffs. MC1 closes cliff tiles by their type; MC2's move data closes
   ground by slope, and MC1's 22 units a level is far too gentle for that.
   The converter must steepen cliff tiles or mark them some other way.
-- Minefields: 684 in the campaign. Whether Omnitech's mine objects can
-  stand in has not been looked at.
+- Minefields: done in the spike (2026-12-24). MC1 keeps a field in the
+  map tile's second word (the 684 mine objects are the editor's record of
+  the same fields); `mc1_extract.py` reads it as `map.mines`, and the
+  converter sets the same move cells in the mission's `.pak`, where this
+  engine holds mines. 11 of the 42 missions have fields, 707 tiles, all
+  the Clans'. Decided 2026-12-24: they play by this engine's rules
+  (drawn for everyone, set off by either side's units over 35 tons, the
+  mod's damage). MC1 hides a Clan field until it goes off, spares the
+  Clans' own units and has no weight limit: matching that is engine work,
+  kept as a follow-up with the options in the spike's `NOTES-MINES.md`.
+  Mine layers under a script lay nothing in either game.
 - Allied units: answered for the mission's own units (the allied team,
   joined to the player by the script). `build_mission.py` still has no
   third side: `mc1_apply.py` edits the mission file after it.
@@ -861,7 +870,7 @@ Still to do, in this order unless a playtest says otherwise:
    of their own (draft PR 400, branch `feat/trains`, with its spec
    `TRAINS.md`); once it lands the converter writes the track and
    translates `SetTrainSpeed`.
-4. MC1's own purchase lists per mission, minefields, the other
+4. MC1's own purchase lists per mission, the other
    operations' films, the win and loss tunes.
 5. The converter out of the spike and into `scripts/`, with tests, once
    the hex map spike's back end has a home on `pi-port`.
