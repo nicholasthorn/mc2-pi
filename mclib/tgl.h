@@ -891,7 +891,7 @@ class TG_Shape
 
 		//This function creates the list of shadows and transforms them in preparation to drawing.
 		//
-		void MultiTransformShadows (const glm::vec3 *pos, const glm::mat4 *s2w, float rotation);
+		void MultiTransformShadows (const glm::vec3 *pos, const glm::mat4 *s2w);
 
 		//This function takes the current listOfVisibleFaces and draws them using
 		//gos_DrawTriangle.  Does clipping, too!

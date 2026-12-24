@@ -501,6 +501,16 @@ static void traceGates (void)
 // frameLength is the tick's in the sim part and the frame's in the frame
 // part. Returns true when the mission script ended the mission
 // (terminationResult 9999).
+// Room for every shape transformed to be drawn (initTGLForMission)
+static void resetTGLPools (void)
+{
+	colorPool->reset();
+	vertexPool->reset();
+	facePool->reset();
+	shadowPool->reset();
+	trianglePool->reset();
+}
+
 bool Mission::updatePass (bool runFrame, bool runSim)
 {
 	const float renderLength = frameLength;
@@ -840,6 +850,16 @@ bool Mission::updatePass (bool runFrame, bool runSim)
 		simPart();
 		static const int benchObjects = gos_BenchStageId("objects");
 		gos_BenchStageStart(benchObjects);
+		// Another tick in this frame is drawn in place of the one before, so it
+		// takes that one's room in the draw pools: with both in them the pools
+		// ran out, and shapes and shadows blinked on frames of two ticks
+		if (runFrame)
+			mcTextureManager->markCounts();
+		else
+		{
+			mcTextureManager->rewindCounts();
+			resetTGLPools();
+		}
 		mc2::sim::drawReplayBegin(turn);
 		// the dropships too: drawn again between ticks with the objects
 		missionInterface->updateVTol();
@@ -1210,6 +1230,8 @@ long Mission::update (void)
 	Host host = {this, std::chrono::steady_clock::now(), false};
 	const mc2::sim::TickRun run = mc2::sim::runTicks(simTickClock, due, gos_GetFixedFrameLength() > 0.0f, host);
 	gos_NoteSimTicks(run.ticks);
+	// on the turn that is drawn: the last tick's
+	BenchStage("camera",eye->updateDrawnShapes());
 	return host.ended ? terminationResult : scenarioResult;
 }
 
@@ -1290,11 +1312,7 @@ long Mission::render (void)
 		}
 		
 		//reset the TGL RAM pools.
-		colorPool->reset();
-		vertexPool->reset();
-		facePool->reset();
-		shadowPool->reset();
-		trianglePool->reset();
+		resetTGLPools();
 	}
 		
 	return scenarioResult;

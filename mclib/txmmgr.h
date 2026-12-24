@@ -36,6 +36,7 @@
 #include<span>
 #include<gameos.hpp>
 #include"draw_replay.h"
+#include"draw_count_mark.h"
 //----------------------------------------------------------------------
 enum MC_TextureKey
 {
@@ -355,6 +356,9 @@ class MC_TextureManager
 		MC_HardwareVertexArrayNode 		*hardwareVertexData3;		//This holds the vertex draw data for UNTEXTURED triangles!
 		MC_HardwareVertexArrayNode 		*hardwareVertexData4;		//This holds the vertex draw data for UNTEXTURED triangles!
 		MC_HardwareVertexArrayNode 		*hardwareVertexData5;		//This holds the vertex draw data for UNTEXTURED triangles!
+
+		mc2::sim::DrawCountMark<MC_VertexArrayNode,&MC_VertexArrayNode::numVertices> vertexCountMark;
+		mc2::sim::DrawCountMark<MC_HardwareVertexArrayNode,&MC_HardwareVertexArrayNode::numShapes> shapeCountMark;
 
         TG_HWSceneData*                 sceneData_;
 		gosBuffer						*sceneDataBuffer_;
@@ -1099,6 +1103,21 @@ class MC_TextureManager
 				rsManager->reset();
 		}
 		
+		// What is counted to draw so far (the terrain's), before a tick counts
+		// its objects; a further tick in the frame goes back to it
+		// (draw_count_mark.h)
+		void markCounts (void)
+		{
+			vertexCountMark.mark(masterVertexNodes,nextAvailableVertexNode);
+			shapeCountMark.mark(masterHardwareVertexNodes,nextAvailableHardwareVertexNode);
+		}
+
+		void rewindCounts (void)
+		{
+			vertexCountMark.rewind(masterVertexNodes,nextAvailableVertexNode);
+			shapeCountMark.rewind(masterHardwareVertexNodes,nextAvailableHardwareVertexNode);
+		}
+
 		//Sends down the triangle lists
 		void renderLists (void);
 

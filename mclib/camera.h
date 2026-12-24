@@ -585,6 +585,10 @@ class Camera
 		void updateDaylight (bool bInitialize = false);
 		
 		virtual long update (void);
+		// Shapes drawn from the camera itself (the compass, the sky), once a
+		// frame after its ticks: a shape is drawn only on the turn it was
+		// transformed, and every tick is a turn
+		virtual void updateDrawnShapes (void) {}
 		virtual void render (void);
 		void renderWorld (void);		//render() once, or once per eye side by side under -stereo
 

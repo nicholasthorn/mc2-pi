@@ -3067,7 +3067,7 @@ bool TG_Shape::PerPolySelect (float mouseX, float mouseY)
 //-------------------------------------------------------------------------------
 //This function creates the list of shadows and transforms them in preparation to drawing.
 //
-void TG_Shape::MultiTransformShadows (const glm::vec3 *pos, const glm::mat4 *s2w, float rotation)
+void TG_Shape::MultiTransformShadows (const glm::vec3 *pos, const glm::mat4 *s2w)
 {
 	if (!numVertices)		//WE are the root Shape which may have no shape or a helper shape which defintely has no shape!
 		return;
@@ -3121,8 +3121,11 @@ void TG_Shape::MultiTransformShadows (const glm::vec3 *pos, const glm::mat4 *s2w
 						// The Sun casts no shadows at night!!!
 						if (!eye->getIsNight())
 						{
-							glm::vec3 s_lightDir = s_rootLightDir[i];
-							RotateLight(s_lightDir,rotation);
+							// the sun's own direction. Not s_rootLightDir turned back by
+							// the shape's yaw: that is made from the tick's pose, and
+							// between ticks the shape is drawn in another, so the
+							// shadow of a turning unit shook
+							const glm::vec3 s_lightDir = mc2::math::localForwardInWorld(s_listOfLights[i]->lightToWorld);
 							
 							for (long j=0;j<numVertices;j++)
 							{

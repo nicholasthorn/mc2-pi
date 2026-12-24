@@ -169,7 +169,6 @@ namespace
 		glm::mat4 offsetInverse;
 		glm::mat4 drawOrigin;
 		glm::vec3 pos;
-		float yaw;
 	};
 
 	std::optional<DrawBlend> drawBlendFor (const TG_MultiShape* shape, const glm::vec3& pos, const glm::quat& rot)
@@ -192,7 +191,6 @@ namespace
 		blend.offsetInverse = mc2::math::invertRigid(blend.offset);
 		blend.drawOrigin = drawOrigin;
 		blend.pos = now.pos;
-		blend.yaw = mc2::math::eulerFromQuat(now.rot).yaw;
 		return blend;
 	}
 
@@ -2209,7 +2207,7 @@ long TG_MultiShape::TransformMultiShape (const glm::vec3 &pos, const glm::quat &
 
         if (useShadows && d_useShadows && !drawnModel)   // else the model casts it
         {
-            listOfShapes[i].node->MultiTransformShadows(blend ? &blend->pos : &pos, &(listOfShapes[i].drawToWorld), blend ? blend->yaw : yawRotation);
+            listOfShapes[i].node->MultiTransformShadows(blend ? &blend->pos : &pos, &(listOfShapes[i].drawToWorld));
         }
 
 #ifdef LAB_ONLY
