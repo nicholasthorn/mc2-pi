@@ -201,6 +201,10 @@ File::File (void)
 
 	fastFile = NULL;
 	fastFileHandle = -1;
+
+	lineImage = NULL;
+	linePosition = -1;
+	linesFromDisk = false;
 }
 			
 //---------------------------------------------------------------------------
@@ -228,6 +232,74 @@ inline void File::setup (void)
 File::~File (void)
 {
 	close();
+}
+
+//---------------------------------------------------------------------------
+// readLine and readLineEx took a whole buffer from the disk for every line, then
+// moved back to the line's end: hundreds of thousands of reads in a mission load
+// from loose files (MISSION-PRELOAD.md). They now copy from an image of the file,
+// read once. linePosition stands for the handle's position meanwhile, and
+// syncHandle puts the handle there before anything else uses it.
+bool File::openLineImage (void)
+{
+	if (lineImage)
+		return true;
+
+	const unsigned long maxLineImage = 16ul << 20;
+	const unsigned long size = getLength();
+	if (linesFromDisk || parent || (fileMode != READ) || (size == 0) || (size > maxLineImage))
+		return false;
+
+	const long position = _lseek(handle,0,SEEK_CUR);
+	MemoryPtr image = (MemoryPtr)malloc(size);
+	if (image && (position >= 0) && (_lseek(handle,0,SEEK_SET) == 0) && (timedRead(handle,image,size) == (long)size))
+	{
+		lineImage = image;
+		linePosition = position;
+		return true;
+	}
+	free(image);
+	linesFromDisk = true;
+	if (position >= 0)
+		_lseek(handle,position,SEEK_SET);
+	return false;
+}
+
+void File::closeLineImage (void)
+{
+	free(lineImage);
+	lineImage = NULL;
+	linePosition = -1;
+	linesFromDisk = false;
+}
+
+void File::syncHandle (void)
+{
+	if (linePosition >= 0)
+		_lseek(handle,linePosition,SEEK_SET);
+	linePosition = -1;
+}
+
+long File::readForLine (MemoryPtr buffer, long maxLength)
+{
+	if (!openLineImage())
+		return readFromDisk(buffer,maxLength);
+
+	if (linePosition < 0)
+		linePosition = _lseek(handle,0,SEEK_CUR);
+	const long left = (long)getLength() - linePosition;
+	const long count = (left < maxLength) ? left : maxLength;
+	if (count <= 0)
+		return 0;
+	memcpy(buffer,lineImage + linePosition,count);
+	linePosition += count;
+	return count;
+}
+
+int File::readFromDisk (void* buffer, unsigned int bytes)
+{
+	syncHandle();
+	return timedRead(handle,buffer,bytes);
 }
 
 //---------------------------------------------------------------------------
@@ -596,7 +668,7 @@ long File::open (FilePtr _parent, unsigned long fileSize, long numChild)
 			}
 			else
 			{
-				result = timedRead(handle,fileImage,fileSize);
+				result = readFromDisk(fileImage,fileSize);
 				if (result != fileSize)
 					lastError = errno;
 			}
@@ -662,6 +734,11 @@ long File::createWithCase(const char* fName )
 //---------------------------------------------------------------------------
 long File::addChild (FilePtr child)
 {
+	// it reads through our handle, and moves it
+	syncHandle();
+	closeLineImage();
+	linesFromDisk = true;
+
 	if (maxChildren)
 	{
 		for (long i=0;i < (long)maxChildren;i++)
@@ -715,6 +792,7 @@ void File::close (void)
 
 	fileName = NULL;
 	length = 0;
+	closeLineImage();
 
 	if (isOpen())
 	{
@@ -888,7 +966,14 @@ long File::seek (long pos, long from)
 		}
 		else
 		{
-			newPosition = _lseek(handle,pos,from);
+			const long target = pos + ((from == SEEK_CUR) ? linePosition : ((from == SEEK_END) ? (long)getLength() : 0));
+			if ((linePosition >= 0) && (target >= 0))
+				newPosition = linePosition = target;
+			else
+			{
+				syncHandle();
+				newPosition = _lseek(handle,pos,from);
+			}
 		}
 
 		if (newPosition == -1)
@@ -933,7 +1018,7 @@ long File::read (unsigned long pos, MemoryPtr buffer, long length)
 			if (logicalPosition != pos)
 				seek(pos);
 
-			result = timedRead(handle,buffer,length);
+			result = readFromDisk(buffer,length);
 			if (result != length)
 				lastError = errno;
 		}
@@ -966,7 +1051,7 @@ unsigned char File::readByte (void)
 	{
 		if (isOpen())
 		{
-			result = timedRead(handle,(&value),sizeof(value));
+			result = readFromDisk((&value),sizeof(value));
 			logicalPosition += sizeof(value);
 			
 			if (result != sizeof(value))
@@ -1001,7 +1086,7 @@ short File::readWord (void)
 	{
 		if (isOpen())
 		{
-			result = timedRead(handle,(&value),sizeof(value));
+			result = readFromDisk((&value),sizeof(value));
 			logicalPosition += sizeof(value);
 			
 			if (result != sizeof(value))
@@ -1042,7 +1127,7 @@ int File::readInt(void)
 	{
 		if (isOpen())
 		{
-			result = timedRead(handle,(void*)(&value),sizeof(value));
+			result = readFromDisk((void*)(&value),sizeof(value));
 			logicalPosition += sizeof(value);
 
 			if (result != sizeof(value))
@@ -1079,7 +1164,7 @@ long File::readLong (void)
 	{
 		if (isOpen())
 		{
-			result = timedRead(handle,(void*)(&value),sizeof(value));
+			result = readFromDisk((void*)(&value),sizeof(value));
 			logicalPosition += sizeof(value);
 
 			if (result != sizeof(value))
@@ -1130,7 +1215,7 @@ float File::readFloat( void )
 	{
 		if (isOpen())
 		{
-			result = timedRead(handle,(&value),sizeof(value));
+			result = readFromDisk((&value),sizeof(value));
 			logicalPosition += sizeof(value);
 
 			if (result != sizeof(value))
@@ -1206,7 +1291,7 @@ long File::read (MemoryPtr buffer, long length)
 	{
 		if (isOpen())
 		{
-			result = timedRead(handle,buffer,length);
+			result = readFromDisk(buffer,length);
 			if (result != length)
 				lastError = errno;
 			else
@@ -1304,7 +1389,7 @@ long File::readLine (MemoryPtr buffer, long maxLength)
 		if (isOpen())
 		{
 			long bytesread;
-			bytesread = timedRead(handle,buffer,maxLength);
+			bytesread = readForLine(buffer,maxLength);
 			if( maxLength > bytesread )
 				maxLength=bytesread;
 
@@ -1396,7 +1481,7 @@ long File::readLineEx (MemoryPtr buffer, long maxLength)
 	{
 		if (isOpen())
 		{
-			long bytesread = timedRead(handle,buffer,maxLength);
+			long bytesread = readForLine(buffer,maxLength);
 			if( maxLength > bytesread )
 				maxLength=bytesread;
 
