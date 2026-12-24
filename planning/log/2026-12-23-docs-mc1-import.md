@@ -35,3 +35,7 @@ MC1's orders library; mission 1 uses them. PR #397.
   Redux HD's pack (a reader for its `.hda` archives, each isometric tile
   laid back flat), 3072 pixels. Smoke 3000 frames and the campaign walk
   pass headless; not yet seen in the engine by anyone.
+- 2026-12-24: denser forests (six trees a tile, dark floor), real
+  cliffs (MC1's are two levels high and cliffs only by their picture, so
+  the step is sharpened and deepened), the waterline moved to where the
+  water is painted. Seen in headless engine screenshots.

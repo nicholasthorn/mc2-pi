@@ -546,6 +546,41 @@ HD's upscaled pack, laid back flat.
   smaller scale); `relief.hda` (normal maps, unused); tiles outside
   the diamond are painted too, then dimmed.
 
+### Forests, cliffs and the waterline, seen in the engine (2026-12-24)
+
+Looked at with headless screenshots (a bench scenario with fixed camera
+keys, `ArenaX`/`ArenaY` 0 so the keys are map positions).
+
+- **Forests.** Six trees a forest tile (it was two), one in each sixth
+  of the tile, and the forest floor painted dark green, so a wood reads
+  as one closed mass. Mission 1 has 6164 trees (it had 2740). Not
+  measured on the Quest: tree count is the first thing to cut if frame
+  time suffers.
+- **Cliffs.** MC1's cliff tiles rise two levels, as many ordinary slopes
+  do: they are cliffs by their picture and their closed cells, not by
+  height. So a faithful height map has no cliffs. Here the step is kept
+  sharp (no smoothing at cliff vertices), its top raised and its foot
+  dug in by 50 units each, fading over two vertices. A cliff tile now
+  rises about 157 units across its 128 (51 degrees; other tiles: median
+  15), and MC1's painted rock face lies on the drop.
+- **Relief shading.** MC1's tiles carry its own light but not this added
+  relief, so the painted map gets half the 3D shading.
+- **The waterline was a tile out.** Water is a tile's, heights are a
+  vertex's: a vertex is now under water only with water on all four
+  sides, and on the shore line with water on some, so the 3D water ends
+  where the painted water does.
+- **Units on closed ground.** An enemy unit MC1 parks on ground it
+  closes is moved to the nearest open tile.
+- **Slope closes nothing.** The rebuild runs with the cliff angle at 89
+  degrees: MC1's own passable bits are the only authority, and the
+  deeper cliffs close no cell MC1 leaves open.
+- **Open:** in the contact test the fuel truck no longer drives to its
+  place (it did before these changes). Not slope and not its start
+  cell; its brain's trigger has not been read yet.
+- A trap met: the spike engine binary the move-data rebuild needs draws
+  black with today's shaders. Screenshots and smoke use the current
+  engine; only the rebuild uses the spike's.
+
 ## Open questions
 
 - How the hex map spike lands: merged as tools plus a mergeable move-data
