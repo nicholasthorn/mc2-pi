@@ -574,12 +574,31 @@ keys, `ArenaX`/`ArenaY` 0 so the keys are map positions).
 - **Slope closes nothing.** The rebuild runs with the cliff angle at 89
   degrees: MC1's own passable bits are the only authority, and the
   deeper cliffs close no cell MC1 leaves open.
-- **Open:** in the contact test the fuel truck no longer drives to its
-  place (it did before these changes). Not slope and not its start
-  cell; its brain's trigger has not been read yet.
+- **The fuel truck** (it stayed put in one contact test): nothing was
+  wrong. Its brain waits for a player unit within 120 units of (322,
+  1150), then drives a route; with a mech started on that spot it
+  drives it as before. In that test nobody had stepped there.
 - A trap met: the spike engine binary the move-data rebuild needs draws
   black with today's shaders. Screenshots and smoke use the current
   engine; only the rebuild uses the spike's.
+
+### The painted map looked tiled (2026-12-24)
+
+Three causes, each fixed in the converter:
+
+- **Steps of brightness from tile to tile.** MC1 lights each tile by its
+  slope. Each tile is now brought to the smoothed brightness of the
+  tiles of its own ground around it, and the 3D shading (0.7 of it)
+  gives the slopes their light.
+- **Seams.** The ground is blurred a little across each tile edge (roads
+  are laid on afterwards and stay sharp).
+- **The same tile in rows.** A flat tile of one ground, with only its
+  own ground around it and no overlay, is turned or flipped at random.
+  Slopes, shores and road tiles have a right way round and are left.
+  Plus a slow drift of brightness over the map.
+
+Also: an overlay the editor's table does not name is painted too (on
+mission 1 these are road junctions, which had left gaps in the road).
 
 ## Open questions
 

@@ -39,3 +39,7 @@ MC1's orders library; mission 1 uses them. PR #397.
   cliffs (MC1's are two levels high and cliffs only by their picture, so
   the step is sharpened and deepened), the waterline moved to where the
   water is painted. Seen in headless engine screenshots.
+- 2026-12-24: the painted map no longer looks tiled (tile brightness
+  evened out, seams softened, plain tiles turned at random, road
+  junctions painted). The fuel truck was a false alarm: its trigger
+  had not fired in that test.
