@@ -606,13 +606,6 @@ long GameCamera::update (void)
 		globalFloatHelp->setFloatHelp(text,moveHere,SD_GREEN,SD_BLACK,1.0f,true,false,false,false);
 	}
 
-	if (!compass)	//Create it!
-	{
-		AppearanceType* appearanceType = appearanceTypeList->getAppearance( BLDG_TYPE << 24, "compass" );
-		compass = new BldgAppearance;
-		compass->init( appearanceType );
-	}
-
 	long result = Camera::update();
 	
 //	if ((day2NightTransitionTime > 0.0f) && !getIsNight() && (fabs(lastShadowLightPitch-lightPitch) > MAX_SHADOW_PITCH_CHANGE))
@@ -628,7 +621,20 @@ long GameCamera::update (void)
 	//Always TRUE for right now.  Debugging....
 	//-fs
 	//forceShadowRecalc = true;
-	
+
+	return result;
+}
+
+//---------------------------------------------------------------------------
+void GameCamera::updateDrawnShapes (void)
+{
+	if (!compass)	//Create it!
+	{
+		AppearanceType* appearanceType = appearanceTypeList->getAppearance( BLDG_TYPE << 24, "compass" );
+		compass = new BldgAppearance;
+		compass->init( appearanceType );
+	}
+
 	bool oldFog = useFog;
 	bool oldShadows = useShadows;
 	useFog = false;
@@ -686,8 +692,6 @@ long GameCamera::update (void)
   
 	useFog = oldFog;
 	useShadows = oldShadows;
-	
-	return result;
 }
 
 //---------------------------------------------------------------------------

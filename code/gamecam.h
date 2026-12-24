@@ -66,6 +66,7 @@ class GameCamera : public Camera
 		virtual long activate (void);
 		
 		virtual long update (void);
+		virtual void updateDrawnShapes (void);
 		virtual void moveLeft(float amount)
 		{
 			targetObject = NULL;

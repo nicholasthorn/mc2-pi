@@ -492,10 +492,20 @@ static void traceGates (void)
 	fflush(stdout);
 }
 
+// Room for every shape transformed to be drawn (initTGLForMission)
+static void resetTGLPools (void)
+{
+	colorPool->reset();
+	vertexPool->reset();
+	facePool->reset();
+	shadowPool->reset();
+	trianglePool->reset();
+}
+
 // One pass of the mission update (planning/future-features/SIM-TICK.md). Two
 // parts, in the order the update has always had:
 //   frame part: input, dev keys, interface, camera, terrain, weather,
-//     waypoints, terrain geometry, frame rate; at the frame's length;
+//     terrain geometry, frame rate; at the frame's length;
 //   sim part: ABL timers, mission clock, paths, objects, sensors,
 //     collisions, the mission script, the end of the mission; one tick.
 // frameLength is the tick's in the sim part and the frame's in the frame
@@ -786,8 +796,6 @@ bool Mission::updatePass (bool runFrame, bool runSim)
 		//ALWAYS update weather AFTER the camera.  May change the lights!
 		if (useNonWeaponEffects)
 			ProfileTime(MCTimeWeatherUpdate,weather->update());		//Should the rain fall during a pause?
-		
-		missionInterface->updateWaypoints();
 	}
 
 	if (runSim)
@@ -840,6 +848,16 @@ bool Mission::updatePass (bool runFrame, bool runSim)
 		simPart();
 		static const int benchObjects = gos_BenchStageId("objects");
 		gos_BenchStageStart(benchObjects);
+		// Another tick in this frame is drawn in place of the one before, so it
+		// takes that one's room in the draw pools: with both in them the pools
+		// ran out, and shapes and shadows blinked on frames of two ticks
+		if (runFrame)
+			mcTextureManager->markCounts();
+		else
+		{
+			mcTextureManager->rewindCounts();
+			resetTGLPools();
+		}
 		mc2::sim::drawReplayBegin(turn);
 		// the dropships too: drawn again between ticks with the objects
 		missionInterface->updateVTol();
@@ -1210,6 +1228,10 @@ long Mission::update (void)
 	Host host = {this, std::chrono::steady_clock::now(), false};
 	const mc2::sim::TickRun run = mc2::sim::runTicks(simTickClock, due, gos_GetFixedFrameLength() > 0.0f, host);
 	gos_NoteSimTicks(run.ticks);
+	// what the frame itself draws, on the turn that is drawn: the last tick's
+	// (a shape transformed in the frame part is missing when a tick follows)
+	BenchStage("camera",eye->updateDrawnShapes());
+	missionInterface->updateWaypoints();
 	return host.ended ? terminationResult : scenarioResult;
 }
 
@@ -1290,11 +1312,7 @@ long Mission::render (void)
 		}
 		
 		//reset the TGL RAM pools.
-		colorPool->reset();
-		vertexPool->reset();
-		facePool->reset();
-		shadowPool->reset();
-		trianglePool->reset();
+		resetTGLPools();
 	}
 		
 	return scenarioResult;
