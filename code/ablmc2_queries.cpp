@@ -952,12 +952,9 @@ void execGetUnitMates (void) {
 				numObjects = group->getMovers(moverList);
 		}
 	}
-	long numObjs = numObjects;
-	const long listMax = (listSize > 0) ? listSize / (long)sizeof(int) : numObjects;	// size unknown: as before
-	if (numObjs > listMax) {
-		fprintf(stderr, "getunitmates: unit %ld has %ld movers, the script's list holds %ld\n", objectId, numObjects, listMax);
-		numObjs = listMax;
-	}
+	const long numObjs = mc2::abl::listEntries(listSize, numObjects);
+	if (numObjs < numObjects)
+		fprintf(stderr, "getunitmates: unit %ld has %ld movers, the script's list holds %ld\n", objectId, numObjects, numObjs);
 	for (long i = 0; i < numObjs; i++)
 		mateList[i] = moverList[i]->getPartId();
 	ABLi_pushInteger(numObjs);		
@@ -993,8 +990,7 @@ void execGetTacOrder(void) {
 	long objectId = ABLi_popInteger();
 	float* time = ABLi_popRealPtr();
 	int* paramList = ABLi_popIntegerPtr();
-	// the list is 19 entries and the 2001 scripts pass an integer[15]: fill
-	// what the script's array holds (abl_list.h)
+	// fill what the script's array holds (abl_list.h)
 	const long listBytes = ABLi_lastPointerSize();
 	
 	long code = 0;

@@ -18,7 +18,8 @@ TEST_CASE("a script's array takes what it holds of a list") {
 TEST_CASE("an array of unknown size takes the whole list, as before") {
     CHECK(listEntries(0, 19) == 19);
     CHECK(listEntries(-4, 19) == 19);
-    CHECK(listEntries(60, 0) == 0);
+    CHECK(listEntries(60, 0) == 0);         // a unit with no movers
+    CHECK(listEntries(0, 0) == 0);
 }
 
 TEST_CASE("a fill of 19 entries stays inside a 15-entry array") {

@@ -15,7 +15,6 @@ namespace mc2::abl {
 // (0, a script variable ABL could not name) means the whole list, as the
 // game did before.
 inline long listEntries(long listBytes, long needed) {
-    if (needed <= 0) return 0;
     if (listBytes <= 0) return needed;
     return std::min(needed, listBytes / static_cast<long>(sizeof(int)));
 }
@@ -24,7 +23,7 @@ inline long listEntries(long listBytes, long needed) {
 // does, then gives the array back what it holds: the function sees the list
 // it expects, and the script's array is never written past its end.
 template <std::size_t N, class Fill>
-void fillBounded(int* scriptList, long listBytes, Fill&& fill) {
+void fillBounded(int* scriptList, long listBytes, Fill fill) {
     int full[N] = {};
     const std::size_t held = static_cast<std::size_t>(listEntries(listBytes, static_cast<long>(N)));
     std::memcpy(full, scriptList, held * sizeof(int));
