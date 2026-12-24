@@ -1,6 +1,6 @@
 # feat/train-models (2026-12-24)
 
-Train cars of our own, on `feat/trains` (PR 400): the mod `mods/trains` adds
+Train cars of our own (PR 401), on `feat/trains` (PR 400): the mod `mods/trains` adds
 four vehicle types (`trainengine`, `trainboxcar`, `trainflatcar`,
 `traintanker`, numbers 3900 to 3903), each with a model, a wreck and a shadow
 shape, all made by `scripts/make_train_models.py` from boxes and a cylinder
