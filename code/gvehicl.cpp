@@ -7,6 +7,7 @@
 
 #include "gvehicl_internal.h"
 #include "weapon_ranges.h"
+#include "vehicle_name.h"
 
 
 #define TURN_THRESHOLD		20.0
@@ -884,13 +885,23 @@ long GroundVehicle::init (FitIniFile* vehicleFile)
 	if (result != NO_ERR)
 		return(result);
 
+	// the name: the string table's, or the type's own words (vehicle_name.h)
+	char tableName[MAXLEN_MOVER_NAME];
+	tableName[0] = '\0';
 	result = vehicleFile->readIdInt("DescIndex", descID);
-	if (result != NO_ERR)
+	const bool hasDescIndex = (result == NO_ERR);
+	if (!hasDescIndex)
 		descID = -1;
-	else
+	// a string the table has is the name, even an empty one, as it always was
+	const bool fromTable = hasDescIndex && cLoadStringIfFits( descID, tableName, MAXLEN_MOVER_NAME );
+	char displayName[MAXLEN_MOVER_NAME];
+	if (vehicleFile->readIdString("DisplayName", displayName, MAXLEN_MOVER_NAME - 1) != NO_ERR)
+		displayName[0] = '\0';
+	const std::optional<std::string> shown =
+		fromTable ? std::optional<std::string>(tableName) : mc2::vehicleTypeName(hasDescIndex, "", displayName, typeName);
+	if (shown)
 	{
-		if (!cLoadStringIfFits( descID, name, MAXLEN_MOVER_NAME ))
-			copyBounded( name, sizeof(name), typeName );
+		copyBounded( name, sizeof(name), shown->c_str() );
 		char buffer[256];
 
 		cLoadString( IDS_MFDVEHICLE_PRINTSTRING, buffer, 256 );
