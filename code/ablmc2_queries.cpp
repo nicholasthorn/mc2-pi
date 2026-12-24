@@ -5,6 +5,18 @@
 
 //*****************************************************************************
 
+// A list function gave a script fewer entries than it had, because the
+// script's array is shorter: said once a function, these run every frame.
+void noteClippedList (bool& said, std::string_view function, long wanted, long given) {
+
+	if (said || (given >= wanted))
+		return;
+	said = true;
+	fprintf(stderr, "%.*s: %ld entries, the script's list holds %ld (said once)\n", static_cast<int>(function.size()), function.data(), wanted, given);
+}
+
+//*****************************************************************************
+
 void execGetId (void) {
 
 	//-----------------------------------------------------
@@ -196,10 +208,17 @@ void execGetContacts (void) {
 	//-----------------------------------------------------
 
 	int* contactList = ABLi_popIntegerPtr();
+	// some brains declare a 30 or 32-entry list and a team can have more contacts (abl_list.h)
+	const long listBytes = ABLi_lastPointerSize();
 	int contactCriteria = ABLi_popInteger();
 	int sortCriteria = ABLi_popInteger();
 	
-	long numContacts = CurObject->getContacts(contactList, contactCriteria, sortCriteria);
+	long wanted = 0;
+	long numContacts = mc2::abl::fillCounted<MAX_CONTACTS_PER_SENSOR>(contactList, listBytes, [&](int* list) {
+		return CurObject->getContacts(list, contactCriteria, sortCriteria);
+	}, &wanted);
+	static bool said = false;
+	noteClippedList(said, "getcontacts", wanted, numContacts);
 	ABLi_pushInteger(numContacts);
 
 	for (long i = 0; i < numContacts; i++) {
@@ -628,7 +647,10 @@ void execGetAlarmTriggers (void) {
 	//-----------------------------------------------------
 
 	int* triggerList = ABLi_popIntegerPtr();
-	ABLi_pushInteger(CurWarrior->getEventHistory(CurAlarm, triggerList));
+	const long listBytes = ABLi_lastPointerSize();
+	ABLi_pushInteger(mc2::abl::fillCounted<MAX_ALARM_TRIGGERS>(triggerList, listBytes, [&](int* list) {
+		return CurWarrior->getEventHistory(CurAlarm, list);
+	}));
 }
 
 //*****************************************************************************
@@ -739,11 +761,18 @@ void execGetAttackers (void) {
 
 
 	int* attackers = ABLi_popIntegerPtr();
+	const long listBytes = ABLi_lastPointerSize();
 	float seconds = ABLi_popReal();
 
 	long numAttackers = 0;
-	if (CurWarrior)
-		numAttackers = CurWarrior->getAttackers((unsigned int*)attackers, seconds);
+	if (CurWarrior) {
+		long wanted = 0;
+		numAttackers = mc2::abl::fillCounted<MAX_ATTACKERS>(attackers, listBytes, [&](int* list) {
+			return CurWarrior->getAttackers((unsigned int*)list, seconds);
+		}, &wanted);
+		static bool said = false;
+		noteClippedList(said, "getattackers", wanted, numAttackers);
+	}
 	ABLi_pushInteger(numAttackers);
 }
 

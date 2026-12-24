@@ -119,6 +119,7 @@
 #include"mc2xsupport.h"
 #include"msglines.h"
 #include<string>
+#include<string_view>
 #include<vector>
 
 // Globals defined in ablmc2.cpp (or elsewhere in the game) that the split pieces share.
@@ -308,6 +309,8 @@ void execSortWeapons (void);
 void execGetVisualRange (void);
 void execGetUnitMates (void);
 void execGetTacOrder(void);
+// a list function clipped its list to the script's array: logs it once (ablmc2_queries.cpp)
+void noteClippedList(bool& said, std::string_view function, long wanted, long given);
 void execGetLastTacOrder(void);
 void execTDebugString (void);
 void execMCPrint (void);

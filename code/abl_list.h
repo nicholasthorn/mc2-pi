@@ -31,4 +31,20 @@ void fillBounded(int* scriptList, long listBytes, Fill fill) {
     std::memcpy(scriptList, full, held * sizeof(int));
 }
 
+// The same for a function that writes a fresh list and returns its length
+// (contacts, attackers, weapons): N is the most it can write. The script gets
+// the entries its array holds and their number as the count, so it never
+// walks past what it was given. *wanted, when asked for, is the function's
+// own count. A count below one is passed on and nothing is written.
+template <std::size_t N, class Fill>
+long fillCounted(int* scriptList, long listBytes, Fill fill, long* wanted = nullptr) {
+    int full[N] = {};
+    const long count = fill(full);
+    if (wanted) *wanted = count;
+    if (count <= 0) return count;
+    const long given = listEntries(listBytes, std::min(count, static_cast<long>(N)));
+    std::memcpy(scriptList, full, static_cast<std::size_t>(given) * sizeof(int));
+    return given;
+}
+
 }  // namespace mc2::abl
