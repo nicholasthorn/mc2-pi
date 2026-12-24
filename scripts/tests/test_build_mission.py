@@ -424,6 +424,40 @@ class Trains(unittest.TestCase):
         self.assertIn('not a ground vehicle', str(cm.exception))
 
 
+class AddOnUnits(unittest.TestCase):
+    """--mod: the vehicle types of a mod's movobj_add.fit (code/movobj.h)."""
+
+    TABLE = """FITini
+
+[3900]
+l ObjectTypeNum = 3
+st CSVname = "TrainEngine"
+
+[3950]
+l ObjectTypeNum = 1
+st CSVname = "shed"
+
+[notes]
+st CSVname = "nothing"
+
+FITend
+"""
+
+    def test_vehicles_only_by_file_name(self):
+        self.assertEqual(bm.addon_units(self.TABLE), {'trainengine': ('TrainEngine', 3900, 2)})
+
+    def test_a_spec_names_one_as_a_unit(self):
+        t = Tree(self)
+        units = bm.unit_table(t.data)
+        units.update(bm.addon_units(self.TABLE))
+        spec = SPEC.replace('unit = "Harasser"', 'unit = "trainengine"', 1)
+        self.assertNotEqual(spec, SPEC)
+        files, _ = bm.build(spec, t.data, t.catalogue, units, False)
+        fit = files['data/missions/t1.fit']
+        self.assertIn('ul ObjectNumber = 3900', fit)
+        self.assertIn('st CSVFile = "TrainEngine"', fit)
+
+
 class Errors(unittest.TestCase):
     def setUp(self):
         self.t = Tree(self)

@@ -213,6 +213,21 @@ def unit_table(data):
     return table
 
 
+VEHICLE_CLASS = 3    # GROUNDVEHICLE_TYPE (code/dobjtype.h)
+
+
+def addon_units(text):
+    """The vehicle types of a mod's data/objects/movobj_add.fit (code/movobj.h),
+    as unit_table's entries: the type's file name is the unit's name."""
+    table = {}
+    fit = vc.parse_fit(text, 'movobj_add.fit')
+    for block in fit.blocks:
+        name = fit.get(block, 'CSVname')
+        if block.isdigit() and name and vc._int(fit.get(block, 'ObjectTypeNum')) == VEHICLE_CLASS:
+            table[name.lower()] = (name, int(block), VEHICLE_CONTROL)
+    return table
+
+
 def _blocks(text):
     """[(name, [lines])] of a FIT text, in order; lines before the first
     block under the name None; the file's FITini and FITend left out (stock
@@ -2088,6 +2103,9 @@ def main(argv=None):
     ap.add_argument('--catalogue', required=True, help='maps.json from scripts/map_catalogue.py')
     ap.add_argument('--out', required=True, help='game directory (or a staging one) to write into')
     ap.add_argument('--autoplay', action='store_true', help='test only: the player units play the objectives')
+    ap.add_argument('--mod', action='append', default=[], metavar='DIR',
+                    help="a mod folder (mods/trains) whose data/objects/movobj_add.fit lists vehicle types "
+                         "the spec's units may name; the game must run with that mod (-mod or MC2_MOD_DEPS)")
     args = ap.parse_args(argv)
 
     if not os.path.isfile(args.catalogue):
@@ -2099,8 +2117,17 @@ def main(argv=None):
         catalogue = {e['name'].lower(): e for e in json.load(f)}
     with open(args.spec) as f:
         spec_text = f.read()
+    units = unit_table(data)
+    for mod in args.mod:
+        table = os.path.join(mod, 'data', 'objects', 'movobj_add.fit')
+        try:
+            with open(table, encoding='latin-1') as f:
+                units.update(addon_units(f.read()))
+        except OSError as e:
+            print('build_mission: --mod %s: %s' % (mod, e), file=sys.stderr)
+            return 2
     try:
-        files, model = build(spec_text, data, catalogue, unit_table(data), args.autoplay)
+        files, model = build(spec_text, data, catalogue, units, args.autoplay)
     except SpecError as e:
         print('build_mission: %s: %s' % (args.spec, e), file=sys.stderr)
         return 2

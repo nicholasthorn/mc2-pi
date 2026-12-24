@@ -96,3 +96,6 @@ campaigns/maps-logs/
 .mc2-downloads/
 # ... and its SDL3 build (MC2_SDL3_DIR)
 .mc2-sdl3/
+# ours: the generated train cars (scripts/make_train_models.py), not game art
+!/mods/trains/data/
+!/mods/trains/data/tgl/128/*.tga

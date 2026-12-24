@@ -242,6 +242,54 @@ Recommended: 1 now (the test mission and the first converted missions), 3
 as its own task once the behaviour is agreed. The converter only names a
 unit type per MC1 car type, so swapping the models later is a table change.
 
+**Built (2026-12-24, branch `feat/train-models`): the mod `mods/trains`.**
+Four vehicle types of our own, made by `scripts/make_train_models.py` from
+boxes, prisms and a cylinder with painted flat textures (nothing of MC1,
+MC2 or a mod is read), and committed as the script writes them:
+
+| Type (the unit's name) | Number | Armour + structure a side | Tons |
+|---|---|---|---|
+| `trainengine` | 3900 | 8 + 2 | 80 |
+| `trainboxcar` | 3901 | 6 + 2 | 80 |
+| `trainflatcar` | 3902 | 5 + 2 | 80 |
+| `traintanker` | 3903 | 6 + 2 | 80 |
+
+- **Not `.glb`.** The mod model path (`MOD-MODELS.md`) draws a `.glb` in
+  place of a stock building or tree and skips vehicles. A vehicle's shape
+  is a 3ds Max ASCII file (`.ase`) named by `data/tgl/<type>.ini`, loose
+  files a mod can carry, so the script writes that: the car, its wreck
+  (`<type>dam.ase`, the same car crushed, leaning and burnt) and a few
+  boxes that cast its shadow (`<type>x.ase`). 66 to 216 triangles a car.
+- **Size.** A model's units are world units. A body is 72 long and 16 wide,
+  and the couplers reach 42 from the centre, so cars at `Spacing = 84`
+  (MC1's) stand coupler to coupler. Closer they overlap; at 90 there is a
+  visible gap. Tops are 12 (flat car's deck load 17.6) to 23.6 high.
+- **Toughness and weight.** A car dies of 7 to 10 damage on one side (MC1:
+  about 6 to 10). All four weigh 80 tons: MC1's ram is a fifth of the cars'
+  tons, 175 for its eleven cars and 210 for its thirteen, which is 80 a
+  car, so `RamDamage` = 16 a car reproduces it.
+- **Numbers.** The types are listed in `data/objects/movobj_add.fit`, a
+  table every mod layer may have, read for a number `movobj.fit` does not
+  know (`code/movobj.cpp`). `movobj.fit` itself is one file, so a mod's
+  would hide Omnitech's: this way the cars sit beside Omnitech's types (to
+  2703) or beside none. No stock or Omnitech data file is changed.
+- **Using them.** Copy `mods/trains` into the game folder's `mods/` and run
+  with `MC2_MOD_DEPS=trains` (or name `trains` in the campaign mod's
+  `dependencies`). `scripts/build_mission.py --mod mods/trains` lets a spec
+  name the types as units. `scripts/train_smoke.sh` does both for the test
+  mission, and with `--stills DIR` saves stills of each car whole and
+  wrecked (`campaigns/testbed/tb_train_cars.toml`, `bench/tb_train_cars.fit`).
+  Stills from that run: `media/train-cars.jpg`, `media/train-wrecks.jpg`.
+- **A car needs a `weapon_01` node** though it has no weapon: without one
+  the engine makes its geometry again at every line of sight check, and
+  sights the car from the ground. The node sits near the roof.
+- **Not done:** a name (the string tables have none for a train car, so a
+  car shows no name under the pointer), an icon of its own, lower levels of
+  detail, wheels that turn, rails. `scripts/build_campaign.py` and
+  `build_media.py` do not read `movobj_add.fit` yet, so only
+  `build_mission.py --mod` can build a spec that names a car. Not looked at in a window or on the
+  Quest (`HARDWARE-TESTS.md`).
+
 ## 5. Tests
 
 - Unit (`tests/unit/test_train_track.cpp`, `test_train_fit.cpp`): the
@@ -293,7 +341,9 @@ unit type per MC1 car type, so swapping the models later is a table change.
 
 1. **Which models?** Existing Omnitech vehicles as stand-ins now, and our
    own simple engine and car models later as a separate task.
-   Recommendation: yes to both.
+   Recommendation: yes to both. The models are built (section 4, the mod
+   `mods/trains`); open: whether they are good enough to use, and whether
+   the mod ships with the game.
 2. **What happens to a unit on the track?** Decided 2026-12-24: as MC1,
    the train rams it. Built as a setting on the train (`RamDamage`) that is
    off unless the mission sets it, so the MC1 missions get it and nothing
@@ -301,7 +351,8 @@ unit type per MC1 car type, so swapping the models later is a table change.
 3. **How tough are the cars?** MC1's cars die at about 6 to 10 damage, a
    few shots. A stand-in vehicle has its own armour, often far more.
    Recommendation: the converter picks light vehicle types (or our own
-   models get MC1-like low armour); no engine rule.
+   models get MC1-like low armour); no engine rule. Our own cars have it:
+   7 to 10 damage on a side.
 4. **Must the cars behind a wreck still be shot?** As built, and as in MC1,
    they stop but stay alive, and "destroy the train" means every car.
    Recommendation: keep.

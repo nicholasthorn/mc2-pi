@@ -1,0 +1,9 @@
+{
+  "schema": "mc2-mod/1",
+  "id": "trains",
+  "name": "Train cars",
+  "version": "1",
+  "type": "dependency",
+  "dependencies": [],
+  "description": "An engine, a boxcar, a flat car and a tanker for a mission's trains. Made by scripts/make_train_models.py."
+}

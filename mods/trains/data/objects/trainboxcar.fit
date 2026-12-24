@@ -1,0 +1,81 @@
+FITini
+
+[ObjectClass]
+l ObjectTypeNum = 3
+
+[ObjectType]
+st Name = "trainboxcar"
+st AppearanceName = "trainboxcar"
+l ExplosionObject = 700
+l DestroyedObject = 0
+f ExtentRadius = 36.0
+
+[General]
+uc Chassis = 0
+b MineLayer = FALSE
+b MineSweeper = FALSE
+l RefitPoints = 0
+f ExplosionRadius = 0.0
+f ExplosionDamage = 0.0
+f CurTonnage = 80
+c Status = 0
+l BattleRating = 10
+l IconIndex = 5
+
+[InternalStructure]
+uc Front = 2
+uc Rear = 2
+uc Left = 2
+uc Right = 2
+uc Turret = 2
+
+[VehicleDynamics]
+f MaxAccel = 5.0
+f MaxVelocity = 45.0
+l MaxTurretYawRate = 150
+l MaxTurretYaw = 360
+l MaxVehicleYawRate = 720
+
+[Front]
+uc CurInternalStructure = 2
+uc MaxArmorPoints = 6
+uc CurArmorPoints = 6
+
+[Left]
+uc CurInternalStructure = 2
+uc MaxArmorPoints = 6
+uc CurArmorPoints = 6
+
+[Right]
+uc CurInternalStructure = 2
+uc MaxArmorPoints = 6
+uc CurArmorPoints = 6
+
+[Rear]
+uc CurInternalStructure = 2
+uc MaxArmorPoints = 6
+uc CurArmorPoints = 6
+
+[Turret]
+uc CurInternalStructure = 2
+uc MaxArmorPoints = 6
+uc CurArmorPoints = 6
+
+[InventoryInfo]
+uc NumOther = 4
+uc NumWeapons = 0
+uc NumAmmo = 0
+
+[Item:0]
+uc MasterID = 1
+
+[Item:1]
+uc MasterID = 6
+
+[Item:2]
+uc MasterID = 35
+
+[Item:3]
+uc MasterID = 36
+
+FITend

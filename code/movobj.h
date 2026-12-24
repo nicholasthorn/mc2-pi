@@ -14,10 +14,13 @@ class FitIniFile;
 class PacketFile;
 
 // Looks objTypeNum up in movobj.fit (opened on first use): its class and its
-// lowercased CSV / .fit name. False if there is no movobj.fit or no entry.
+// lowercased CSV / .fit name. A number movobj.fit does not have is looked up
+// in each mod layer's data/objects/movobj_add.fit, the highest layer first:
+// the same format, for a mod that adds types beside another's table rather
+// than replacing it (mods/trains). False if no table has the number.
 bool findMovObjType (long objTypeNum, long& typeClass, char* name, long nameSize);
 
-// Closes movobj.fit; the next lookup reopens it.
+// Closes movobj.fit and the add-on tables; the next lookup reopens them.
 void closeMovObjFile (void);
 
 // Opens the type FIT a vehicle, elemental or building reads its profile
