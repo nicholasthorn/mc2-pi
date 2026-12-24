@@ -73,3 +73,9 @@ MC1's orders library; mission 1 uses them. PR #397.
   game: the same 42-mission list, and every other field of all 42
   extracts unchanged. The spec's status and order of work brought up to
   date.
+- 2026-12-24: the 16 missions on 180-vertex maps convert and run 1500
+  frames headless on desktop GL (a session of its own, local spike
+  branch): 41 of 42 missions in the campaign. No engine change. Allied
+  units are on the player's team in this engine, so scripts' tests on
+  the allied side are rewritten per unit (the user's decision). The
+  train mission runs without its train. Written into the spec.

@@ -1,10 +1,10 @@
 # Importing MechCommander 1 campaigns
 
 Written 2026-12-23 as a feasibility study. Status (2026-12-24): **route
-decided; 25 of the 42 missions (the ones on 120-vertex maps, less one) are
-converted for Omnitech, each on its own map, with MC1's own unit brains and
-mission scripts, and run headless. None has been played to its end under
-its script. The 16 on 180-vertex maps are not converted yet.**
+decided; 41 of the 42 missions are converted for Omnitech, each on its
+own map, with MC1's own unit brains and mission scripts, and run headless.
+None has been played to its end under its script. One mission (`m1x0202`)
+is left out, and the train mission runs without its train.**
 
 What is in this repository is this document and the extractor
 (`scripts/mc1_extract.py`, `scripts/mc1_formats.py`, with tests). The
@@ -745,6 +745,75 @@ and built separately (`TRAINS.md`).
 **Not verified:** a mission played through to its end with the script
 deciding it; GLES; the headset.
 
+### The 16 missions on 180-vertex maps (2026-12-24)
+
+All 16 convert, build into the campaign and run 1500 frames headless
+(desktop GL under llvmpipe) under their own MC1 scripts, with no objective
+decided at the start and no script error. The campaign file lists 41
+missions in MC1's order. Done in a session of its own on a local branch
+cut from the spike; its tools join the spike.
+
+**The engine takes a 180-vertex map as it is.** No engine change.
+
+- `terrain.cpp` logs "This map size NO longer supported" for 180, but
+  that is a log line only and the map loads. Omnitech ships two 180 maps
+  of its own, and one of them is the template `.pak`.
+- The colour map must be a multiple of 256 pixels.
+- Limits checked against the 16: special areas, global map areas and
+  doors all have room (440 to 732 areas, 480 to 660 doors, against
+  10,000). 180 is the largest side the cell grid allows (720 cells).
+
+**What in the tools assumed 120:** the template `.pak` (now picked by map
+side), the parking spot for units the script creates later (now worked out
+from the map side), and folder names written into the build scripts (now
+taken from the environment, so two sessions can build side by side).
+
+**Found on the way:**
+
+- **Allied units are on the player's team in this engine.** Stock 2001
+  code in `Mission::init` moves every team-2 unit to team 0 in single
+  player, so MC1's allied side is always empty here and every script test
+  on it answered wrongly ("all dead" true at the start). Decided (user,
+  2026-12-24): the engine stays as it is and the scripts are rewritten,
+  each test on the allied side becoming the same test over the allied
+  units' own ids. Three of the first 25 missions change for this
+  (`m1_0304`, `m1_0501`, `m1x0102`); every other converted file of the 25
+  is byte-identical to before. Left as differences: tests on the player's
+  side now take in the allied units, a unit that fled the map is not told
+  from a live one, and the engine treats allied units as the player's for
+  targeting and fog.
+- **More than 16 groups a side.** MC1 allows 32 groups a commander, the
+  engine 16; `m1_0505` has 21 enemy groups. The converter folds the
+  highest-numbered groups into the smallest ones with room, records it,
+  and stops if a script or brain addresses units by group (none of the 16
+  does).
+- **Four unit type constants** the scripts name were not translated
+  (mobile artillery, light transport, salvage rig, salvage truck); one
+  failed an objective at the start.
+- **The train mission (`m1_0205`)** is converted without its train. Its
+  script's tests on the cars are held open, so the mission loads and runs
+  but its destroy objective cannot complete until trains are wired in.
+- `m1_0503`'s script names 112 buildings that have no name in MC1's
+  table, and `m1_0507`'s names 292 objects not on the map; neither is
+  converted. A few overlay tiles on three maps were not found.
+
+**For the Quest.** A 180 map has 2.25 times the area of a 120 one.
+
+- The colour map stays at 3072 pixels (17 a tile, against 25.6 at 120),
+  so texture memory and file size match the 25. At 4608 the gain in
+  side-by-side crops was modest for 2.25 times the memory; not run in the
+  engine.
+- Trees, planted as on the 120 maps: 7,300 a map on average and 16,787
+  on `m1_0203`, more than the headset has run. Four maps are above
+  10,000.
+- The 16 add about 560 MB of game data (the 25 are 785 MB).
+
+**Not verified:** GLES, the headset (being pushed for the user to try),
+any mission played to its end, starting a mission from the campaign
+screen, and the build with music, voices and films for the 16. `m1_0302`
+crashed once while loading (signal 11, no useful backtrace), then loaded
+cleanly 18 times and passed four runs; the cause is not known.
+
 ## Open questions
 
 - How the hex map spike lands: merged as tools plus a mergeable move-data
@@ -775,8 +844,8 @@ deciding it; GLES; the headset.
 
 Done: the extractor (`scripts/mc1_formats.py`, `scripts/mc1_extract.py`,
 tests in `scripts/tests/test_mc1_extract.py`), the survey, the first
-mission on stock data and again for Omnitech; then, in the spike, the 25
-missions on 120-vertex maps with walls, gates, bridges, cliffs, ground
+mission on stock data and again for Omnitech; then, in the spike, 41 of
+the 42 missions (25 on 120-vertex maps, 16 on 180) with walls, gates, bridges, cliffs, ground
 detail, the colour map from MC1's own tiles, briefing text, voice, music
 and films, MC1's unit brains and MC1's mission scripts (the sections
 above).
@@ -785,7 +854,9 @@ Still to do, in this order unless a playtest says otherwise:
 
 1. The user plays converted missions on the Quest; what they see ranks
    the rest. No mission has been played to its end under its script.
-2. The 16 missions on 180-vertex maps.
+2. The one mission left out (`m1x0202`), and the trees on the four
+   180-vertex maps with more than 10,000 if the Quest's frame rate
+   suffers.
 3. Trains (two missions): the engine has none. They are a piece of work
    of their own (draft PR 400, branch `feat/trains`, with its spec
    `TRAINS.md`); once it lands the converter writes the track and
