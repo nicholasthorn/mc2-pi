@@ -984,14 +984,16 @@ static void moveMoverToForce (MoverPtr mover, long teamId, long commanderId) {
 		mover->getPilot()->clearAlarms();
 		mover->getPilot()->clearCurTacOrder();
 	}
+	// CONTROL_AI on either side, as every unit a mission file loads, the
+	// player's own included: it runs the pilot's brain and the player's
+	// orders. CONTROL_PLAYER is the 2001 keyboard debug mode, which runs
+	// neither, so a unit under it never moves.
+	mover->setControl(CONTROL_AI);
 	if (commanderId == Commander::home->getId()) {
-		mover->setControl(CONTROL_PLAYER);
 		mover->setLocalMoverId(0);
 		mission->missionInterface->addMover(mover);
 		mover->setOnGUI(true);
 	}
-	else
-		mover->setControl(CONTROL_AI);
 }
 
 void execAddMoverToPlayer (void) {
