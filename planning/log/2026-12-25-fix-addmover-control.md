@@ -1,6 +1,6 @@
 # Units that join the player take orders (2026-12-25)
 
-Branch `fix/addmover-control`.
+Branch `fix/addmover-control`, PR #409.
 
 A unit handed to the player by a mission script (`addmovertoplayer`, an Omnitech
 ABL command) joined the force bar but never moved. `moveMoverToForce`
