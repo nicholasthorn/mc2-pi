@@ -968,6 +968,13 @@ static void moveMoverToForce (MoverPtr mover, long teamId, long commanderId) {
 		(teamId < 0) || (teamId >= Team::numTeams) || !Team::teams[teamId] ||
 		(commanderId < 0) || (commanderId >= Commander::numCommanders))
 		return;
+	// Its target goes while it is still on its old side. A pilot under the
+	// home commander counts itself among its target's attackers
+	// (MechWarrior::setLastTarget), so one that changed sides with a target
+	// would later take off a count it never added (an Assert: the game
+	// ends), or leave one it did.
+	if (mover->getPilot())
+		mover->getPilot()->setLastTarget(nullptr);
 	// ControlGui only takes the home commander's units off the force bar
 	mission->missionInterface->removeMover(mover);
 	mover->setSelected(false);
@@ -984,14 +991,16 @@ static void moveMoverToForce (MoverPtr mover, long teamId, long commanderId) {
 		mover->getPilot()->clearAlarms();
 		mover->getPilot()->clearCurTacOrder();
 	}
+	// CONTROL_AI on either side, as every unit a mission file loads, the
+	// player's own included: it runs the pilot's brain and the player's
+	// orders. CONTROL_PLAYER is the 2001 keyboard debug mode, which runs
+	// neither, so a unit under it never moves.
+	mover->setControl(CONTROL_AI);
 	if (commanderId == Commander::home->getId()) {
-		mover->setControl(CONTROL_PLAYER);
 		mover->setLocalMoverId(0);
 		mission->missionInterface->addMover(mover);
 		mover->setOnGUI(true);
 	}
-	else
-		mover->setControl(CONTROL_AI);
 }
 
 void execAddMoverToPlayer (void) {
