@@ -1,0 +1,1 @@
+`campaigns/testbed/media/voice.py` reads an optional `pron.txt` next to `lines.txt` (`word or phrase | how to say it`), for the voice only: Kokoro has no word list, and respelling a name in `lines.txt` also changed the subtitles. Unit tested; no entry judged by ear yet (PR #410).

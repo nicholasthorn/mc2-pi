@@ -50,5 +50,35 @@ class Tables(unittest.TestCase):
             self.assertIn(speaker, cast, lid)
 
 
+class Pronunciation(unittest.TestCase):
+    def pron(self, text):
+        f = tempfile.NamedTemporaryFile('w', suffix='.txt', delete=False, encoding='utf-8')
+        f.write(text)
+        f.close()
+        self.addCleanup(os.remove, f.name)
+        return voice.read_pron(f.name)
+
+    def test_no_file_changes_nothing(self):
+        self.assertEqual(voice.read_pron('no-such-pron.txt'), [])
+        self.assertEqual(voice.respell('Hold at Kaio.', []), 'Hold at Kaio.')
+
+    def test_whole_words_in_any_case(self):
+        pron = self.pron('# word | say\nKaio | Kye-oh\n')
+        self.assertEqual(voice.respell('Kaio, KAIO and Kaioken.', pron), 'Kye-oh, Kye-oh and Kaioken.')
+
+    def test_the_longest_entry_wins(self):
+        pron = self.pron('Haru | Hah-roo\nAkodo Haru | Ah-koh-doh Hah-roo\n')
+        self.assertEqual(voice.respell('Captain Akodo Haru. Haru is here.', pron),
+                         'Captain Ah-koh-doh Hah-roo. Hah-roo is here.')
+
+    def test_a_respelling_is_not_respelt(self):
+        pron = self.pron('Mech | Meck\nMeck | wrong\n')
+        self.assertEqual(voice.respell('One Mech.', pron), 'One Meck.')
+
+    def test_an_empty_side_is_an_error(self):
+        with self.assertRaises(SystemExit):
+            self.pron('Kaio |\n')
+
+
 if __name__ == '__main__':
     unittest.main()
