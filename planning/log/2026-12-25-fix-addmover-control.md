@@ -20,3 +20,11 @@ GLES and Windows only built by CI.
 Left: a save made in such a mission before this fix keeps the unit's old
 control type (it is part of the saved mover), so the unit stays stuck in
 that save; restarting the mission clears it.
+
+Also: a unit that changed sides while it had a target ended the game with
+"GameObject.decrementAttackers: neg" (on `pi-port` too): a pilot under the
+home commander counts itself among its target's attackers, and the joined
+pilot took off a count it had never added. `moveMoverToForce` now drops the
+target while the unit is still on its old side. Same test mission with the
+two units on a guard brain, joined at frame 150 in the middle of the fight:
+STOP before, runs to the end after.
