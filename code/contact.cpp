@@ -96,7 +96,7 @@ void SensorSystem::init (void) {
 		sortList = new SortList;
 		if (!sortList)
 			Fatal(0, " Unable to create Contact::sortList ");
-		sortList->init(MAX_MOVERS);
+		sortList->init(MAX_CONTACTS_PER_SENSOR);
 	}
 }
 
@@ -891,6 +891,10 @@ long TeamSensorSystem::getContacts (GameObjectPtr looker, int* contactList, int 
 	}
 
 	if ((numValidContacts > 0) && (sortType != CONTACT_SORT_NONE)) {
+		// the sort list keeps its 200: sort() orders all of it, so a larger one could
+		// reorder ties. setId drops what does not fit and getId does not check.
+		if (numValidContacts > MAX_CONTACTS_PER_SENSOR)
+			numValidContacts = MAX_CONTACTS_PER_SENSOR;
 		//---------------------------------------------------------
 		// BIG ASSUMPTION HERE: That a mech will not have more than
 		// MAX_CONTACTS_PER_SENSOR contacts.
@@ -898,7 +902,7 @@ long TeamSensorSystem::getContacts (GameObjectPtr looker, int* contactList, int 
 			SensorSystem::sortList = new SortList;
 			if (!SensorSystem::sortList)
 				Fatal(0, " Unable to create Contact sortList ");
-			SensorSystem::sortList->init(MAX_MOVERS);
+			SensorSystem::sortList->init(MAX_CONTACTS_PER_SENSOR);
 		}
 		bool descendSort = true;
 		if (sortType == CONTACT_SORT_DISTANCE)

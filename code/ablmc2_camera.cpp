@@ -67,6 +67,11 @@ long getMoversWithinRadius (MoverPtr* moverList, glm::vec3 center, float radius,
 			}
 	}
 
+	// setId drops what does not fit the sort list, and getId does not check. The list
+	// keeps its size: sort() orders all of it, so a larger one could reorder ties.
+	if (numValidMovers > Team::sortList->getNumItems())
+		numValidMovers = Team::sortList->getNumItems();
+
 	if (numValidMovers > 0) {
 		Team::sortList->sort(sortDescending);
 		for (long i = 0; i < numValidMovers; i++)
