@@ -13,6 +13,11 @@ Setup, once (WSL or Linux; about 340 MB):
     curl -LO https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/voices-v1.0.bin
     (both into ~/kokoro)
 
+pron.txt (optional, next to lines.txt): word or phrase | how to say it
+Kokoro has no word list: a name it says wrongly is respelt here ("Kaio |
+Kye-oh"), for the voice only. lines.txt keeps the real spelling, which the
+subtitles show. Whole words, any case; the longest entry wins.
+
 Each sentence is spoken on its own and the sentences joined with a short
 pause (--gap): Kokoro reading two sentences in one breath stresses words
 oddly ("While we DO, Blucher...").
@@ -54,6 +59,34 @@ def read_cast(path):
     return cast
 
 
+def read_pron(path):
+    """[(pattern, respelling)], longest entry first; none when there is no file"""
+    if not os.path.isfile(path):
+        return []
+    rows = sorted(table(path, 2), key=lambda r: -len(r[0]))
+    for word, say in rows:
+        if not word or not say:
+            sys.exit('%s: %r: a word and how to say it' % (path, word or say))
+    return [(re.compile(r'(?<!\w)%s(?!\w)' % re.escape(word), re.I), say) for word, say in rows]
+
+
+def respell(text, pron):
+    """text as it is given to the voice: each entry's word replaced, once"""
+    if not pron:
+        return text
+    # one pass over the original text, so a respelling is never respelt again
+    spans = []
+    for pattern, say in pron:
+        for m in pattern.finditer(text):
+            if all(m.end() <= a or m.start() >= b for a, b, _ in spans):
+                spans.append((m.start(), m.end(), say))
+    out, at = [], 0
+    for a, b, say in sorted(spans):
+        out += [text[at:a], say]
+        at = b
+    return ''.join(out) + text[at:]
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--kokoro', default=os.path.expanduser('~/kokoro'),
@@ -68,6 +101,7 @@ def main():
 
     cast = read_cast(os.path.join(args.dir, 'cast.txt'))
     lines = table(os.path.join(args.dir, 'lines.txt'), 3)
+    pron = read_pron(os.path.join(args.dir, 'pron.txt'))
     for lid, speaker, _ in lines:
         if speaker not in cast:
             sys.exit('lines.txt: %s: no %s in cast.txt' % (lid, speaker))
@@ -87,6 +121,7 @@ def main():
         voice, speed = cast[speaker]
         # the b* voices are British: speak them with British phonemes
         lang = 'en-gb' if voice.startswith('b') else 'en-us'
+        text = respell(text, pron)
         parts = re.split(r'(?<=[.!?])\s+', text) if args.gap > 0 else [text]
         parts = [p for p in parts if p] or [text]
         spoken = []

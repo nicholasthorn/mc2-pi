@@ -152,7 +152,9 @@ still can be replaced by a file.
 
 To redo a line: change `media/lines.txt` or `media/cast.txt` and run
 `media/voice.py` (setup in its header; `--only radio2` for one line), or drop
-a recording in as `media/voice/<id>.wav`. To add art: make the image from its
+a recording in as `media/voice/<id>.wav`. A name Kokoro says wrongly is respelt
+for the voice in `media/pron.txt` (`word | how to say it`), so `lines.txt` and
+the subtitles keep the real spelling. To add art: make the image from its
 prompt in `media/shots.txt`, save it as `media/art/<shot>.png`. Then
 `install.sh --media`.
 
