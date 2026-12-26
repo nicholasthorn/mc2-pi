@@ -850,6 +850,21 @@ long TacticalOrder::getGroup (long commanderID, MoverPtr* moverList, MoverPtr* p
 
 //---------------------------------------------------------------------------
 
+// A captured vehicle changes team. setTeamId(..., false) takes a mover off its
+// old team (sensor network, roster, its pilot's team) and puts it on no new
+// one, so a vehicle that had a team was left with a sensor that has no
+// master and a pilot with no team: the next getContacts from its brain
+// stopped the game (a captured enemy mobile HQ, 2026-12-26). Such a vehicle
+// now joins its captor's team's sensors, and its pilot that team. A vehicle
+// of no team is captured as shipped: it was on no
+// sensor network before either. Neither joins a roster or changes commander.
+static void captureVehicle (GameObjectPtr target, long capturingTeamId) {
+
+	target->setTeamId(capturingTeamId, target->getTeamId() > -1);
+}
+
+//---------------------------------------------------------------------------
+
 long TacticalOrder::execute (MechWarriorPtr warrior, long& message) {
 
 	if (attackParams.alpha) {
@@ -1298,7 +1313,7 @@ long TacticalOrder::execute (MechWarriorPtr warrior, long& message) {
 						{
 							int cellRow, cellCol;
 							target->getCellPosition(cellRow, cellCol);
-							target->setTeamId(warrior->getTeam()->getId(),false);
+							captureVehicle(target, warrior->getTeam()->getId());
 							result = TACORDER_SUCCESS;
 							warrior->radioMessage(RADIO_CAPTURED_VEHICLE, true);
 						}
@@ -1925,7 +1940,7 @@ long TacticalOrder::status (MechWarriorPtr warrior) {
 						{
 							int cellRow, cellCol;
 							target->getCellPosition(cellRow, cellCol);
-							target->setTeamId(warrior->getTeam()->getId(),false);
+							captureVehicle(target, warrior->getTeam()->getId());
 							result = TACORDER_SUCCESS;
 							warrior->radioMessage(RADIO_CAPTURED_VEHICLE, true);
 						}
