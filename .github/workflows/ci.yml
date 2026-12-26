@@ -3,15 +3,7 @@ name: CI
 on:
   push:
     branches: [pi-port]
-  # A PR that only touches docs never needs the build. A docs-only push to a
-  # PR that also changes code is caught by the "changes" job below instead.
   pull_request:
-    paths-ignore:
-      - "**.md"
-      - "planning/**"
-      - ".claude/**"
-      - "docs"
-      - "devdoc.txt"
   workflow_dispatch:
 
 permissions:
@@ -24,9 +16,9 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # Skips every other job when, since a commit that already passed CI, this
+  # Skip the builds for docs-only PRs or when, since a green run, this
   # push changed only docs or only merged the PR's base branch in
-  # (scripts/ci_skip.sh). Skipped jobs count as passed. Pull requests are
+  # (scripts/ci_skip.sh). Updates to PRs with code changes are
   # judged per push, not on their whole diff.
   changes:
     name: Code changed?
@@ -45,10 +37,17 @@ jobs:
         id: gate
         env:
           GH_TOKEN: ${{ github.token }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
           BEFORE: ${{ github.event.before }}
           AFTER: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
-          if [ "${{ github.event_name }}" = push ]; then
+          set -o pipefail
+          # Keep the workflow running so docs-only PRs also report CI Required.
+          if [ -n "$PR_BASE" ] && git diff --quiet "$PR_BASE...$AFTER" -- . \
+              ':(exclude)*.md' ':(exclude)planning' ':(exclude).claude' \
+              ':(exclude)docs' ':(exclude)devdoc.txt'; then
+            echo skip=true | tee -a "$GITHUB_OUTPUT"
+          elif [ "${{ github.event_name }}" = push ]; then
             git fetch -q --no-tags origin "$BEFORE" "$AFTER" 2>/dev/null || true
             bash scripts/ci_skip.sh "$BEFORE" "$AFTER" --workflow ci.yml | tee -a "$GITHUB_OUTPUT"
           elif [ "${{ github.event.action }}" = synchronize ]; then
@@ -379,3 +378,28 @@ jobs:
         # zlib1.dll etc. come from the extracted 3rdparty tree; the SDL3 DLLs
         # are copied next to mc2.exe, which the tests do not need
         run: PATH="$GITHUB_WORKSPACE/3rdparty/lib/x64:$PATH" ctest --test-dir build64 -C RelWithDebInfo --output-on-failure
+
+  required:
+    name: CI Required
+    needs: [changes, shaders, ratchet, cppcheck, sanitizers, linux, macos, windows]
+    if: always()
+    runs-on: ubuntu-24.04
+    permissions: {}
+    steps:
+      - name: Verify all build and test results
+        shell: python
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          import json
+          import os
+
+          jobs = json.loads(os.environ["RESULTS"])
+          gate = jobs.pop("changes")
+          skip = gate["outputs"].get("skip")
+          if gate["result"] != "success" or skip not in ("true", "false"):
+              raise SystemExit("Code changed? did not return a valid decision")
+          expected = "skipped" if skip == "true" else "success"
+          for name, job in jobs.items():
+              if job["result"] != expected:
+                  raise SystemExit(f"{name} returned {job['result']}, expected {expected}")
