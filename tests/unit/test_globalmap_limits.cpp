@@ -127,3 +127,17 @@ TEST_CASE("a special area holds at most 49 cells")
 	CHECK_FALSE(gm::specialAreaCellFits(gm::kMaxCellsPerSpecialArea));
 	CHECK_FALSE(gm::specialAreaCellFits(-1));
 }
+
+TEST_CASE("a save's door table is a copy: the map in play keeps its search values")
+{
+	struct Door { long parent, fromAreaIndex; unsigned long flags; long g, hPrime, fPrime; long area; };
+	const Door doors[] = {{4, 1, 2, 10, 20, 30, 5}};
+
+	const auto savedDoors = gm::doorsForSave(std::span<const Door>(doors));
+	REQUIRE(savedDoors.size() == 1);
+	CHECK(savedDoors[0].parent == 0);
+	CHECK(savedDoors[0].flags == 0);
+	CHECK(savedDoors[0].fPrime == 0);
+	CHECK(savedDoors[0].area == 5);
+	CHECK(doors[0].g == 10);
+}

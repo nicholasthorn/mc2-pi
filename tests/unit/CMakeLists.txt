@@ -57,6 +57,7 @@ set(_mc2_new_code
     ${MC2_SRC}/code/netsession.cpp
     ${MC2_SRC}/code/netwire.cpp
     ${MC2_SRC}/code/pilotname.cpp
+    ${MC2_SRC}/code/campaignsavecheck.cpp
     ${MC2_SRC}/code/savecheck.cpp
     ${MC2_SRC}/code/scriptstate.cpp
     ${MC2_SRC}/code/typename.cpp
@@ -224,8 +225,29 @@ mc2_source_slice(objective_changed code/objective.cpp
     "bool CObjective::StatusChangedSuccess (void)" "EString CObjective::LocalizedTitle() const {")
 mc2_source_slice(objective_capture_failure code/objective.cpp
     "static bool CapturedFromStart (" "objective_status_type CDeadOrFledAllEnemyUnits::Status() {")
+mc2_source_slice(objective_capture_status code/objective.cpp
+    "objective_status_type CCaptureOrDestroySpecificEnemyUnit::Status()"
+    "bool CCaptureOrDestroySpecificStructure::Read( FitIniFile* missionFile )")
+mc2_source_slice(objective_fled_status code/objective.cpp
+    "objective_status_type CDeadOrFledSpecificEnemyUnit::Status()"
+    "bool CCaptureUnit::Read( FitIniFile* missionFile )")
+mc2_source_slice(objective_guard_status code/objective.cpp
+    "objective_status_type CGuardSpecificUnit::Status()"
+    "objective_status_type CGuardSpecificStructure::Status()")
 mc2_source_slice(best_target code/ablmc2_camera.cpp
     "GameObjectPtr calcBestTarget (MoverPtr attacker" "void execSetMovieMode (void)")
+mc2_source_slice(leg_status code/mech.cpp
+    "long BattleMech::calcLegStatus (void)" "long BattleMech::calcTorsoStatus (void)")
+mc2_source_slice(gate_collision code/gate.cpp
+    "bool GateType::handleCollision (GameObjectPtr collidee" "bool GateType::handleDestruction (GameObjectPtr collidee")
+mc2_source_slice(lost_refit_buddy code/warrior.cpp
+    "void MechWarrior::releaseLostRefitBuddy (void)" "long MechWarrior::mainDecisionTree (void)")
+mc2_source_slice(no_move_path code/warrior.cpp
+    "long MechWarrior::handleNoMovePath (void)" "long MechWarrior::handleGateClosing (void)")
+mc2_source_slice(trigger_class code/trigger.h "#define	MAX_TRIGGER_AREAS" "// End of TriggerAreaManager")
+mc2_source_slice(trigger_areas code/trigger.cpp
+    "void TriggerAreaManager::destroy (void)" "void DEBUGWINS_print (char* s")
+mc2_source_slice(shot_info code/gameobj.h "typedef struct _WeaponShotInfo" "typedef struct _SalvageItem")
 # a part of BattleMech::loadGameSystem (markers without ";", a CMake list separator)
 mc2_source_slice(mech_class_weights code/mech.cpp
     "result = mechFile->seekBlock(\"Mech:Class\")" "result = mechFile->seekBlock(\"Mech:Movement\")")

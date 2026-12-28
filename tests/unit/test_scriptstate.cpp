@@ -49,6 +49,7 @@ TEST_CASE("what is written comes back") {
 	for (long i = 0; i < 12; ++i)		// Done1 is not Done10
 		state.ordersDone.push_back({i, i % 3, 1u << i});
 	state.ordersDone.push_back({40, 1, 0x80000001u});
+	state.triggers = {{1, 2, 0, {30, 40, 60, 80}, true}, {15, 1, 517, {-3, 0, 900, 12}, false}};
 	const std::optional<ScriptState> back = readBack([&state](FitIniFile& fit) { mc2::save::writeScriptState(fit, state); });
 	REQUIRE(back);
 	CHECK(back->invulnerable);
@@ -57,6 +58,7 @@ TEST_CASE("what is written comes back") {
 	CHECK(back->artilleryPiece == -1);
 	CHECK(back->deployer == 1);
 	CHECK(back->timers == state.timers);
+	CHECK(back->triggers == state.triggers);
 	CHECK(back->ordersDone == state.ordersDone);
 }
 
@@ -71,6 +73,8 @@ TEST_CASE("what cannot be meant is left out") {
 		fit.writeIdString("Timer0", "2 nan");
 		fit.writeIdString("Timer1", "-4 3");
 		fit.writeIdString("Timer2", "3 4.5");
+		fit.writeIdString("Trigger0", "1 2 0 30 40");
+		fit.writeIdString("Trigger1", "4 2 0 30 40 60 80 1");
 		fit.writeIdString("Done0", "nothing");
 		fit.writeIdString("Done1", "-1 0 5");
 		fit.writeIdString("Done2", "6 0 5");
@@ -79,6 +83,7 @@ TEST_CASE("what cannot be meant is left out") {
 	CHECK(back->salvageCraft == -1);
 	CHECK(back->repairTruck == -1);
 	CHECK(back->timers == std::vector<ScriptState::Timer>{{3, 4.5f}});
+	CHECK(back->triggers == std::vector<ScriptState::Trigger>{{4, 2, 0, {30, 40, 60, 80}, true}});
 	CHECK(back->ordersDone == std::vector<ABLOrdersDone>{{6, 0, 5u}});
 }
 

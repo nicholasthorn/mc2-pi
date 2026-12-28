@@ -1261,8 +1261,10 @@ glm::vec3 Turret::getPositionFromHS (long nodeId)
 {
 	//-----------------------------------------------------
 	// Need to get this working with SITE code when done!
+	if (nodeId >= 0)
+		return(appearance->getWeaponNodePosition(nodeId));	// the muzzle asked for (remaster 5dc68215e)
 	glm::vec3 nodePos = appearance->getHitNode();
-	if (mc2::math::closeEnough(nodePos, position) || (nodeId != -1))
+	if (mc2::math::closeEnough(nodePos, position))
 		nodePos = appearance->getWeaponNodePosition(0);
 
 	return(nodePos);
@@ -1402,7 +1404,6 @@ void Turret::fireWeapon (GameObjectPtr target, long weaponId) {
 	if (currentWeaponNode != -1) 
 	{
 		glm::vec3 pos = appearance->getWeaponNodePosition(currentWeaponNode);
-		appearance->setWeaponNodeUsed(currentWeaponNode);
 		
 		//Check if this is an indirect Fire weapon.
 		bool indirectFireWeapon = false;
@@ -1440,6 +1441,7 @@ void Turret::fireWeapon (GameObjectPtr target, long weaponId) {
 	long attackChance = (float)calcAttackChance(target,&range,weaponId);
 	if (attackChance == -1.0)
 		return;
+	appearance->setWeaponNodeUsed(currentWeaponNode);	// it fires: the next shot takes the next muzzle
 		
 	long hitRoll = RandomNumber(100);
 	

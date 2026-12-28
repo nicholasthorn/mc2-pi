@@ -4155,7 +4155,7 @@ bool MechWarrior::movementDecisionTree (void) {
 						case GROUNDVEHICLE:
 							if (weaponsStatusResult == 0) {
 								if ((target && !myVehicle->lineOfSight(target)) ||
-									(!target && !myVehicle->lineOfSight(target))) {
+									(!target && !myVehicle->lineOfSight(targetPosition))) {
 										recalcPath = true;
 										moveParams = MOVEPARAM_SOMEWHERE_ELSE;
 									}
@@ -4897,11 +4897,38 @@ void MechWarrior::updateActions (void) {
 //extern long		 srWAblUpd;
 //---------------------------------------------------------------------------
 
+// A mech shut down for a repair wakes when its repair truck is lost, and a
+// truck forgets a mech that is (remaster d2288650f). A repair bay frees itself
+// (Building::update).
+void MechWarrior::releaseLostRefitBuddy (void) {
+
+	MoverPtr self = getVehicle();
+	if (!self || !self->refitBuddyWID)
+		return;
+	GameObjectPtr buddy = ObjectManager->getByWatchID(self->refitBuddyWID);
+	if (buddy && ((buddy->getObjectClass() == BUILDING) || !buddy->isDisabled()))
+		return;
+
+	if (self->getObjectClass() == GROUNDVEHICLE) {
+		self->refitBuddyWID = 0;
+		static_cast<GroundVehiclePtr>(self)->refitting = false;
+		}
+	else if (getVehicleStatus() != OBJECT_STATUS_SHUTTING_DOWN) {	// else once it is down
+		self->refitBuddyWID = 0;
+		if (getVehicleStatus() == OBJECT_STATUS_SHUTDOWN)
+			orderPowerUp(false, ORDER_ORIGIN_SELF);
+	}
+}
+
+//---------------------------------------------------------------------------
+
 long MechWarrior::mainDecisionTree (void) {
 
     // sebi: WTF??? path is an array of2 elements => comparison always true
 	//Assert(moveOrders.path != NULL, 0, " bad warrior path ");
 	Assert(moveOrders.path[0] != NULL, 0, " bad warrior path ");
+
+	releaseLostRefitBuddy();
 
 	if ((teamId == -1) || !brainsEnabled[teamId]) {
 		clearCurTacOrder(false);
@@ -7167,6 +7194,15 @@ long MechWarrior::handlePlayerOrder (void) {
 long MechWarrior::handleNoMovePath (void) {
 	if (getCurTacOrder()->code == TACTICAL_ORDER_GETFIXED)
 	{
+		// the bay is free for the next one (remaster 889c27431)
+		MoverPtr me = getVehicle();
+		if (me && me->refitBuddyWID)
+		{
+			GameObjectPtr bay = ObjectManager->getByWatchID(me->refitBuddyWID);
+			if (bay && (bay->getObjectClass() == BUILDING))
+				static_cast<BuildingPtr>(bay)->refitBuddyWID = 0;
+			me->refitBuddyWID = 0;
+		}
 		clearCurTacOrder();
 		radioMessage(RADIO_MOVE_BLOCKED);
 	}

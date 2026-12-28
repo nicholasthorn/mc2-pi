@@ -21,6 +21,10 @@
 #include"dstd.h"
 //#endif
 
+#include"scriptstate.h"
+
+#include<vector>
+
 //---------------------------------------------------------------------------
 
 #define	MAX_TRIGGER_AREAS			16
@@ -80,7 +84,18 @@ class TriggerAreaManager {
 		bool isHit (long areaHandle);
 
 		void setHit (MoverPtr mover);
+
+		// The areas for a save, and back: each under its own number, as the
+		// scripts know it. One with a number or type outside the table is left out.
+		std::vector<mc2::save::ScriptState::Trigger> areas (void) const;
+
+		void restore (const std::vector<mc2::save::ScriptState::Trigger>& saved);
+
+	private:
+
+		void fillMap (const long dim[4], long areaHandle);
 };
+// End of TriggerAreaManager
 
 
 //---------------------------------------------------------------------------

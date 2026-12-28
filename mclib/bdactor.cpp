@@ -466,7 +466,8 @@ void BldgAppearanceType::setAnimation (TG_MultiShapePtr shape, DWORD animationNu
 // class BldgAppearance
 void BldgAppearance::setWeaponNodeUsed (long weaponNode)
 {
-	weaponNode -= appearType->numWeaponNodes;
+	// (the count was taken off the number, so no node was ever marked used and
+	// a turret fired every shot from its first barrel: remaster 5dc68215e)
    	if ((weaponNode >= 0) && (weaponNode < appearType->numWeaponNodes))
 	{
 		nodeUsed[weaponNode]++;
@@ -516,6 +517,25 @@ glm::vec3 BldgAppearance::getHitNode (void)
 }
 
 //-----------------------------------------------------------------------------
+// The table always has MAX_WEAPON_NODES rows: the ones the model has no node
+// for would fire from the building's base. Asked of the type's shape, which
+// stays the same whatever detail or damage is drawn.
+static bool hasWeaponNode (BldgAppearanceType *type, long node)
+{
+	TG_TypeMultiShapePtr shape = type->bldgShape[0];
+	const char *name = type->nodeData[node].nodeId;
+	if (!shape || !name)
+		return false;
+	for (long i=0;i<shape->GetNumShapes();i++)
+	{
+		const char *nodeId = shape->GetNodeId(i);
+		if (nodeId && (S_stricmp(nodeId,name) == 0))
+			return true;
+	}
+	return false;
+}
+
+//-----------------------------------------------------------------------------
 long BldgAppearance::getWeaponNode (long weaponType)
 {
 	//------------------------------------------------
@@ -524,7 +544,7 @@ long BldgAppearance::getWeaponNode (long weaponType)
 	long bestNode = -1;
 	for (long i=0;i<appearType->numWeaponNodes;i++)
 	{
-		if (nodeUsed[i] < leastUsed)
+		if ((nodeUsed[i] < leastUsed) && hasWeaponNode(appearType,i))
 		{
 			leastUsed = nodeUsed[i];
 			bestNode = i;
@@ -532,7 +552,7 @@ long BldgAppearance::getWeaponNode (long weaponType)
 	}
 		
    	if ((bestNode < 0) || (bestNode >= appearType->numWeaponNodes))
-   		return -1;
+   		return (appearType->numWeaponNodes > 0) ? 0 : -1;
 
  	return bestNode;
 }

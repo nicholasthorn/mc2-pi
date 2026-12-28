@@ -1832,26 +1832,10 @@ long GlobalMap::write (PacketFilePtr packetFile, long whichPacket) {
 
 	//----------------------------------
 	// Write out the areas themselves...
-	DoorInfoPtr doorInfoSave[MAX_GLOBALMAP_AREAS];
-	for (int i = 0; i < numAreas; i++) {
-		//-------------------------
-		// clear it for the save...
-		//doorInfoSave[i] = areas[i].doors;
-		//areas[i].doors = NULL;
-		doorInfoSave[i] = areas_doors[i];
-		areas_doors[i] = NULL;
-
-		areas[i].ownerWID = 0;
-		areas[i].teamID = -1;
-		//areas[i].offMap = false;
-		areas[i].open = true;
-	}
+	// ... as they are. Every area was opened and lost its owner here, in the save
+	// and in the battle that went on: a gate put its own back, a wall never did.
+	// (The remaster, 78955b333, spares the battle only.)
 	result = packetFile->writePacket(whichPacket++, (unsigned char*)areas, sizeof(GlobalMapArea) * numAreas);
-	for (int i = 0; i < numAreas; i++) {
-		//---------------------
-		// restore the doors...
-		areas_doors[i] = doorInfoSave[i];
-	}
 	if (result <= 0)
 		Fatal(result, " GlobalMap.write: Unable to write areas packet ");
 
@@ -1882,29 +1866,8 @@ long GlobalMap::write (PacketFilePtr packetFile, long whichPacket) {
 		}
 	Assert(numDoorInfosWritten == numDoorInfos, 0, " GlobalMap.write: Error in writing DoorInfos ");
 
-	DoorLinkPtr doorLinkSave[MAX_GLOBALMAP_DOORS][2];
-	for (int i = 0; i < numDoors + NUM_DOOR_OFFSETS; i++) {
-		//-------------------------
-		// clear it for the save...
-		doorLinkSave[i][0] = doors_links[i][0];
-		doorLinkSave[i][1] = doors_links[i][1];
-		//doors[i].cost = 0;
-		doors_links[i][0] = NULL;
-		doors_links[i][1] = NULL;
-		doors[i].parent = 0;
-		doors[i].fromAreaIndex = 0;
-		doors[i].flags = 0;
-		doors[i].g = 0;
-		doors[i].hPrime = 0;
-		doors[i].fPrime = 0;
-	}
-	result = packetFile->writePacket(whichPacket++, (unsigned char*)doors, sizeof(GlobalMapDoor) * (numDoors + NUM_DOOR_OFFSETS));
-	for (int i = 0; i < (numDoors + NUM_DOOR_OFFSETS); i++) {
-		//---------------------
-		// restore the links...
-		doors_links[i][0] = doorLinkSave[i][0];
-		doors_links[i][1] = doorLinkSave[i][1];
-	}
+	const std::vector<GlobalMapDoor> savedDoors = mc2::globalmap::doorsForSave(std::span<const GlobalMapDoor>(doors, numDoors + NUM_DOOR_OFFSETS));
+	result = packetFile->writePacket(whichPacket++, (unsigned char*)savedDoors.data(), sizeof(GlobalMapDoor) * (numDoors + NUM_DOOR_OFFSETS));
 	if (result <= 0)
 		Fatal(result, " GlobalMap.write: Unable to write doors packet ");
 

@@ -623,8 +623,8 @@ bool CCaptureOrDestroySpecificEnemyUnit::Save( FitIniFile* file )
 objective_status_type CCaptureOrDestroySpecificEnemyUnit::Status() 
 {
 	MoverPtr m_pUnit = (MoverPtr)ObjectManager->getByWatchID(m_pUnitWID);
-	assert(m_pUnit);
-	if (MoverIsDeadOrDisabled(m_pUnit)|| MoverIsCaptured(m_pUnit, Alignment())/*redundant?*/) {
+	// a script may have removed the unit (remaster 5657fbc9d)
+	if (m_pUnit && (MoverIsDeadOrDisabled(m_pUnit)|| MoverIsCaptured(m_pUnit, Alignment())/*redundant?*/)) {
 		return OS_SUCCESSFUL;
 	} else {
 		return OS_UNDETERMINED;
@@ -758,8 +758,7 @@ objective_status_type CDeadOrFledNumberOfEnemyUnits::Status() {
 objective_status_type CDeadOrFledSpecificEnemyUnit::Status() 
 {
 	MoverPtr m_pUnit = (MoverPtr)ObjectManager->getByWatchID(m_pUnitWID);
-	assert(m_pUnit);
-	if (MoverIsDeadOrDisabledOrFled(m_pUnit)) {
+	if (m_pUnit && MoverIsDeadOrDisabledOrFled(m_pUnit)) {
 		return OS_SUCCESSFUL;
 	} else {
 		return OS_UNDETERMINED;
@@ -908,7 +907,9 @@ objective_status_type CGuardSpecificUnit::Status()
 {
 	Mover *m_pUnit = (Mover *)ObjectManager->getByWatchID(m_pUnitWID);
 
-	if (m_pUnit->isDestroyed()) {
+	if (!m_pUnit) {
+		return OS_UNDETERMINED;
+	} else if (m_pUnit->isDestroyed()) {
 		return OS_FAILED;
 	} else if (  m_pUnit->getTeamId() != Alignment() ) {
 		return OS_FAILED;
@@ -2492,9 +2493,8 @@ bool CNumberOfUnitsObjectiveCondition::Save( FitIniFile* file )
 
 bool CSpecificUnitObjectiveCondition::Save( FitIniFile* file )
 {
-	if (ObjectManager->getByWatchID(m_pUnitWID) == NULL)
-		STOP(("Tried to save specific unit objective with NULL unit"));
-
+	// a unit a script removed is saved by its number all the same: this was a
+	// STOP, which ended the game (remaster 5657fbc9d)
 	file->writeIdLong( "MoverWID", m_pUnitWID );
 
 	return true;

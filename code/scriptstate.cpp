@@ -33,6 +33,12 @@ void writeScriptState(FitIniFile& fit, const ScriptState& state)
 	for (size_t i = 0; i < state.timers.size(); ++i)
 		fit.writeIdString(mc2::fmt::format("Timer{}", i).c_str(),
 			mc2::fmt::format("{} {:.9g}", state.timers[i].number, state.timers[i].left).c_str());
+	for (size_t i = 0; i < state.triggers.size(); ++i)
+	{
+		const ScriptState::Trigger& t = state.triggers[i];
+		fit.writeIdString(mc2::fmt::format("Trigger{}", i).c_str(),
+			mc2::fmt::format("{} {} {} {} {} {} {} {}", t.area, t.type, t.param, t.dim[0], t.dim[1], t.dim[2], t.dim[3], t.hit ? 1 : 0).c_str());
+	}
 	for (size_t i = 0; i < state.ordersDone.size(); ++i)
 	{
 		const ABLOrdersDone& done = state.ordersDone[i];
@@ -59,6 +65,16 @@ std::optional<ScriptState> readScriptState(FitIniFile& fit)
 		ScriptState::Timer timer;
 		if (sscanf(text, "%ld %f", &timer.number, &timer.left) == 2 && timer.number >= 0 && std::isfinite(timer.left))
 			state.timers.push_back(timer);
+	}
+	for (long i = 0; fit.readIdString(mc2::fmt::format("Trigger{}", i).c_str(), text, sizeof(text) - 1) == NO_ERR; ++i)
+	{
+		ScriptState::Trigger t;
+		int hit = 0;
+		if (sscanf(text, "%ld %ld %ld %ld %ld %ld %ld %d", &t.area, &t.type, &t.param,
+				&t.dim[0], &t.dim[1], &t.dim[2], &t.dim[3], &hit) != 8)
+			continue;
+		t.hit = hit != 0;
+		state.triggers.push_back(t);
 	}
 	for (long i = 0; fit.readIdString(mc2::fmt::format("Done{}", i).c_str(), text, sizeof(text) - 1) == NO_ERR; ++i)
 	{

@@ -4,6 +4,7 @@ set(VIEWER_SOURCES
     "../code/logisticscomponent.cpp"
     "../code/logisticsdata.cpp"
     "../code/logistics_files.cpp"
+    "../code/campaignsavecheck.cpp"
     "../code/campaignstart.cpp"
     "../code/logisticsmech.cpp"
     "../code/logisticsmissioninfo.cpp"

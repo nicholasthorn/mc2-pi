@@ -98,6 +98,16 @@ typedef struct _WeaponShotInfo {
 
 	void setEntryAngle (float _entryAngle);
 
+	// For a save's record: its damage has had the difficulty factor, which
+	// init() would apply again (remaster ed1f849e6).
+	void copyExact (const _WeaponShotInfo& copy) {
+		attackerWID = copy.attackerWID;
+		masterId = copy.masterId;
+		damage = copy.damage;
+		hitLocation = copy.hitLocation;
+		entryAngle = copy.entryAngle;
+	}
+
 	void operator = (_WeaponShotInfo copy) {
 		init(copy.attackerWID, copy.masterId, copy.damage, copy.hitLocation, copy.entryAngle);
 	}

@@ -231,6 +231,8 @@ static mc2::save::ScriptState currentScriptState (void)
 	for (long i = 0; i < MAX_TIMERS; i++)
 		if (timerManager->getTimer(i)->getCurrentTime() > 0.0f)
 			state.timers.push_back({i, timerManager->getTimer(i)->getCurrentTime()});
+	if (Mover::triggerAreaMgr)
+		state.triggers = Mover::triggerAreaMgr->areas();
 	state.ordersDone = ABLi_getOrdersDone();
 	return state;
 }
@@ -884,6 +886,10 @@ bool Mission::load (const char *loadFileName)
 	Mover::triggerAreaMgr = new TriggerAreaManager;
 	if (Mover::triggerAreaMgr == NULL)
 		STOP(("Mission.Load: unable to init triggerAreaMgr "));
+	// The scripts' areas, and which have been entered: they were lost, so a
+	// mission waiting for one waited for ever (remaster 90298b5a9)
+	if (settings.scripts)
+		Mover::triggerAreaMgr->restore(settings.scripts->triggers);
 
 	//-----------------------------------------
 	// Startup the Crater Manager.

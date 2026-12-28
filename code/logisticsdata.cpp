@@ -29,6 +29,7 @@ LogisticsData.cpp			: Implementation of the LogisticsData component.
 #include"utils/mc2log.h"
 #include"economy_rules.h"
 #include"missionoutcome.h"
+#include"campaignsavecheck.h"
 #include"weapon_supply.h"
 #include"movesavebounds.h"
 
@@ -1172,6 +1173,20 @@ void LogisticsData::clearVariants()
 			iter--;
 	}
 		
+}
+
+std::string LogisticsData::saveRefused( FitIniFile& file )
+{
+	return mc2::save::campaignSaveRefused( file, SaveGameVersionNumber, [this]( std::string_view chassis )
+	{
+		// as loadVariant looks for it
+		for ( VARIANT_LIST::EIterator iter = variants.Begin(); !iter.IsDone(); iter++ )
+		{
+			if ( (*iter)->getFileName().Compare( std::string( chassis ).c_str(), 0 ) == 0 )
+				return true;
+		}
+		return false;
+	} );
 }
 
 long	LogisticsData::load( FitIniFile& file )

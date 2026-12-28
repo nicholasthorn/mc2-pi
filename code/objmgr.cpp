@@ -3599,6 +3599,11 @@ long GameObjectManager::Load (PacketFilePtr file, long packetNum)
 				obj->Load(&data);
 				obj->setDamage(data.damage);
 				obj->setRotation(data.rotation);
+				// A path search opens the ground of the gates its team may use, and
+				// each gate shuts it again as it updates: but not in the first ticks
+				// after a load, when another unit would find the way open
+				if (!obj->opened)
+					obj->closeSubAreas();
 
 				if (data.blockNumber != oldBlockNum)
 				{

@@ -25,6 +25,7 @@ MainMenu.h			: Interface for the MainMenu component.
 #include"game_picker.h"
 #include<optional>
 #include<string>
+#include<string_view>
 
 
 class OptionsScreenWrapper;
@@ -91,6 +92,7 @@ class MainMenu: public LogisticsScreen
 
 	private:
 		void	closeSaveDialog();
+		void	refuseSave( std::string_view name, std::string_view why );
 		friend class UiSmokeDriver;	// -uismoke reads which screen is up
 
 		MainMenu& operator=( const MainMenu& ainMenu );

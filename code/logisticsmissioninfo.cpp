@@ -16,6 +16,7 @@ LogisticsMissionInfo.cpp			: Implementation of the LogisticsMissionInfo componen
 #include"logisticserrors.h"
 #include"multplyr.h"
 #include"movesavebounds.h"
+#include<algorithm>
 
 extern char missionName[1024];
 
@@ -403,7 +404,7 @@ long LogisticsMissionInfo::load( FitIniFile& file )
 {
 	// read the campaign file name
 	char path[1024];
-	char fileName[64];
+	char fileName[64] = "";
 	long result = file.seekBlock( "General" );
 	Assert( result == NO_ERR, 0, "couldn't find general block in campaign file" );
 
@@ -431,11 +432,10 @@ long LogisticsMissionInfo::load( FitIniFile& file )
 	// set the current mission group
 	file.readIdLong( "Group", currentStage );
 
-	if ( currentStage >= groupCount )
-		currentStage = groupCount-1;
+	currentStage = std::clamp( currentStage, 0L, (std::max)( groupCount-1, 0L ) );
 
 	// set completed missions
-	long count;
+	long count = 0;
 	file.readIdLong( "CompletedMissions", count );
 
 	char header[32];
@@ -450,7 +450,10 @@ long LogisticsMissionInfo::load( FitIniFile& file )
 	{
 		long cnt = 0;
 		sprintf( header, "Mission%d", i );
-		file.readIdLong( header, cnt );
+		if ( NO_ERR != file.readIdLong( header, cnt ) )
+			break;
+		if ( cnt < 0 || cnt >= (long)pGroup->infos.Count() )
+			continue;	// a damaged save, or a campaign that has changed since
 
 		MissionInfo* pInfo = pGroup->infos[(unsigned long)cnt];
 
