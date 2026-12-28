@@ -1,10 +1,17 @@
 # Aligning with the Vulkan remaster (keeping the GL path)
 
-Status: in progress; the table below is the summary (updated 2026-12-14). Written 2026-12-13 from a read of
+Status: in progress; the table below is the summary (updated 2026-12-28). Written 2026-12-13 from a read of
 `ThranduilsRing/mc2-vulkan-remastered` at `c5bc87466` (checked out as
 `../mc2-vulkan-remastered`) against `pi-port`.
 
-## Where it stands (2026-12-16)
+## Where it stands (2026-12-28)
+
+Their `main` was last read on 2026-12-27, at `8f8195664` (0.2.1). What was
+worth taking from it is in four groups, a PR each: saving and loading with
+repairs and combat (`fix/remaster-batch-5`); then menus and sound; then
+hardening against broken mods. Their changes to how the stock game plays (AI
+target choice, pivot direction, wrecks that count as salvage, destroyed
+buildings that open paths) are left out: the user's decision.
 
 | Item | State | Landed | Open |
 |---|---|---|---|
@@ -26,7 +33,7 @@ Status: in progress; the table below is the summary (updated 2026-12-14). Writte
 | 17 ImGui | landed: the overlay (`gos_overlay`), GAME RULES, MORE OPTIONS and the MODS window with each game's campaigns (`OPTIONS-AND-PICKER.md`); hardware checks not run | #288, #291, #300, #301 | |
 | 18 KTX2 and glTF | landed: spec (`KTX2-GLTF.md`), the KTX2 reader, cooked KTX2 textures on both renderers (`MOD-TEXTURES.md`) and glTF static props (`MOD-MODELS.md`); hardware checks not run | #299, #302, #305 | |
 | 19 Movies, crash reporter, editors | crash bundle built (`CRASH-BUNDLE.md`, #312), with a stall dump (`STALL-DUMP.md`); hardware checks not run; FFmpeg movies declined (ours play everywhere through `pl_mpeg`); editors deferred | | |
-| 20 Graphics options | group 1 (`GRAPHICS-OPTIONS.md`): the options table, anisotropic filtering and mip bias, brightness and gamma (#322, landed); procedural beams, lit particles, missile models and trails (#323); upscaled movies assessed and left out by the user (`HD-MOVIES.md`). Group 2 (`GRAPHICS-TERRAIN.md`) in its own session. Hardware checks not run | | #322, #323 |
+| 20 Graphics options | group 1 (`GRAPHICS-OPTIONS.md`): the options table, anisotropic filtering and mip bias, brightness and gamma (#322, landed); procedural beams, lit particles, missile models and trails (#323); upscaled movies assessed and left out by the user (`HD-MOVIES.md`). Group 2 (`GRAPHICS-TERRAIN.md`), landed: baked ground shadows and AO, impact decals, shoreline, sky dome, valley fog. Hardware checks not run | #322, #323, #328, #332, #334, #335, #338 | |
 
 Related, not a numbered item: one Quest app for stock, Omnitech and MC2X,
 with a MODS picker and saves per mod (#224, landed). SDL3 has run on the

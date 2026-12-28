@@ -1363,6 +1363,16 @@ Checked from one picture of a headless screen and by arithmetic: nobody has watc
 - [ ] Desktop or Quest, Omnitech (menus at 1280x1024), a campaign with a `PreVideo`: the film
       is as wide as the screen and people in it are not stretched.
 
+## Saves, repairs and combat from the remaster (`fix/remaster-batch-5`, 2026-12-28)
+
+Checked by unit tests and headless saves and loads only; nobody has played these.
+
+- [ ] Main menu, Load, a campaign save whose campaign is not installed (rename the campaign's
+      `.fit` for the test): a dialog says why, and the campaign in play is still there.
+- [ ] Order a mech to a repair truck, then destroy the truck during the repair: the mech powers
+      up again. Destroy a mech in a repair bay: the bay takes the next one.
+- [ ] A turret with two or more barrels: the shots leave the barrels in turn, none from its base.
+
 ## Done
 
 Move items here with the date, the machine and the result.
