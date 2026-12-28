@@ -21,7 +21,12 @@ void TriggerAreaManager::destroy (void) {
 
 // Keeps a trigger area's tile range inside the map array: the old bounds
 // checks were gosASSERTs, off in release builds.
-static void clampTileDims (long tileDims[4]) {
+static void areaTileDims (const long dim[4], long tileDims[4]) {
+
+	tileDims[0] = dim[0] / 3;
+	tileDims[1] = dim[1] / 3 + 1;
+	tileDims[2] = dim[2] / 3;
+	tileDims[3] = dim[3] / 3 + 1;
 	for (long i = 0; i < 4; i++) {
 		if (tileDims[i] < 0)
 			tileDims[i] = 0;
@@ -35,11 +40,7 @@ static void clampTileDims (long tileDims[4]) {
 void TriggerAreaManager::fillMap (const long dim[4], long areaHandle) {
 
 	long tileDims[4];
-	tileDims[0] = dim[0] / 3;
-	tileDims[1] = dim[1] / 3 + 1;
-	tileDims[2] = dim[2] / 3;
-	tileDims[3] = dim[3] / 3 + 1;
-	clampTileDims(tileDims);
+	areaTileDims(dim, tileDims);
 	for (long r = tileDims[0]; r < tileDims[2]; r++)
 		for (long c = tileDims[1]; c < tileDims[3]; c++) {
 			//assert((map[r][c] == 0) || (map[r][c] == i), i," Duplicate Trigger ");
@@ -87,11 +88,7 @@ void TriggerAreaManager::remove (long areaHandle) {
 		return;
 
 	long tileDims[4];
-	tileDims[0] = triggerAreas[areaHandle].dim[0] / 3;
-	tileDims[1] = triggerAreas[areaHandle].dim[1] / 3 + 1;
-	tileDims[2] = triggerAreas[areaHandle].dim[2] / 3;
-	tileDims[3] = triggerAreas[areaHandle].dim[3] / 3 + 1;
-	clampTileDims(tileDims);
+	areaTileDims(triggerAreas[areaHandle].dim, tileDims);
 	for (long r = tileDims[0]; r < tileDims[2]; r++)
 		for (long c = tileDims[1]; c < tileDims[3]; c++)
 			if (map[r][c] == areaHandle)

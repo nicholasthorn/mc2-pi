@@ -886,24 +886,7 @@ long TacticalOrder::execute (MechWarriorPtr warrior, long& message) {
 	long result = TACORDER_FAILURE;
 	message = -1;
 
-	if (warrior->getVehicle()->refitBuddyWID)	// am I in a refitting operation? if is, point my and my refit
-	{												// buddy to NULL, taking us out of the operation
-		GameObjectPtr refitBuddy = ObjectManager->getByWatchID(warrior->getVehicle()->refitBuddyWID);
-		MoverPtr vehicle = warrior->getVehicle();
-		// turn off refitting (may not be on, but make sure)
-		if (vehicle->getObjectClass() == GROUNDVEHICLE)
-			((GroundVehiclePtr) vehicle)->refitting = false;
-		if (refitBuddy) {
-			if (refitBuddy->getObjectClass() == GROUNDVEHICLE)
-				((GroundVehiclePtr)refitBuddy)->refitting = false;
-
-			if (refitBuddy->isMover())
-				((MoverPtr)refitBuddy)->refitBuddyWID = 0;
-			else if (refitBuddy->getObjectClass() == BUILDING)
-				((BuildingPtr)refitBuddy)->refitBuddyWID = 0;
-		}
-		warrior->getVehicle()->refitBuddyWID = 0;
-	}
+	warrior->releaseRefitBuddy();	// a new order takes us out of a refitting operation
 
 	if (warrior->getVehicle()->recoverBuddyWID)	{
 		GameObjectPtr recoverBuddy = ObjectManager->getByWatchID(warrior->getVehicle()->recoverBuddyWID);
@@ -1583,8 +1566,7 @@ long TacticalOrder::status (MechWarriorPtr warrior) {
 							{
 								// five seconds without a path: give up, and leave
 								// the mech free for another truck (remaster 3bb9d9342)
-								((MoverPtr)target)->refitBuddyWID = 0;
-								warrior->getVehicle()->refitBuddyWID = 0;
+								warrior->releaseRefitBuddy();
 								warrior->radioMessage(RADIO_MOVE_BLOCKED);
 								result = TACORDER_SUCCESS;
 							}

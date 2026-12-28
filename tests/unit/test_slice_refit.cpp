@@ -42,6 +42,7 @@ struct GameObject
 	int getObjectClass() const { return kind; }
 	bool isDestroyed() const { return status == OBJECT_STATUS_DESTROYED; }
 	bool isDisabled() const { return status == OBJECT_STATUS_DISABLED || isDestroyed(); }
+	bool isMover() const { return kind != BUILDING; }
 	long getTeamId() const { return team; }
 	glm::vec3 getPosition() const { return position; }
 };
@@ -84,6 +85,7 @@ struct MechWarrior
 	void radioMessage(int) { ++messages; }
 	void triggerAlarm(int, int) {}
 	void releaseLostRefitBuddy(void);
+	void releaseRefitBuddy(void);
 	long handleNoMovePath(void);
 };
 

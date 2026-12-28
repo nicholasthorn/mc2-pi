@@ -12,8 +12,10 @@ long GroundVehicle::update (void)
 		return(1);
 	}
 
-	if (refitBuddyWID && !ObjectManager->getByWatchID(refitBuddyWID))
+	if (refitBuddyWID && !ObjectManager->getByWatchID(refitBuddyWID)) {
 		refitBuddyWID = 0;
+		refitting = false;
+	}
 	if (recoverBuddyWID && !ObjectManager->getByWatchID(recoverBuddyWID))
 		recoverBuddyWID = 0;
 

@@ -46,6 +46,8 @@
 // BldgAppearanceType
 //
 //***********************************************************************
+#define MAX_BLDG_WEAPON_NODES		4
+
 class BldgAppearanceType : public AppearanceType
 {
 	public:
@@ -78,6 +80,7 @@ class BldgAppearanceType : public AppearanceType
 		
 		long						numWeaponNodes;
 		NodeData					*nodeData;
+		bool						hasWeaponNode[MAX_BLDG_WEAPON_NODES] = {};	//the model has the node, set with nodeData
 
 		ModelOverrideShapes			modelOverride;			//a mod's models, drawn in place of bldgShape and bldgDmgShape
 		

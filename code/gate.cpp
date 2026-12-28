@@ -204,15 +204,15 @@ bool GateType::handleCollision (GameObjectPtr collidee, GameObjectPtr collider)
 			// So if gate closes and Im too close.  BOOM
 			// (this is called once for each: compare with the one the gate has,
 			// remaster 5dc68215e)
+			auto underGate = [](MoverPtr mover) { return !mover->isDisabled() && !mover->isJumping(); };
+			MoverPtr mover = (MoverPtr)collider;
 			MoverPtr kept = gate->closestObject;
-			bool closer = true;
-			if (kept && !kept->isDisabled() && !kept->isDestroyed() && !kept->isJumping())
+			if (underGate(mover))
 			{
-				const glm::vec3 keptRange = gate->getPosition() - kept->getPosition();
-				closer = colliderRange < (keptRange.x * keptRange.x + keptRange.y * keptRange.y);
+				const glm::vec3 keptRange = kept ? gate->getPosition() - kept->getPosition() : glm::vec3(0.0f);
+				if (!kept || !underGate(kept) || (colliderRange < (keptRange.x * keptRange.x + keptRange.y * keptRange.y)))
+					gate->closestObject = mover;
 			}
-			if (closer && (!collider->isDisabled() && !collider->isDestroyed()) && !((MoverPtr)collider)->isJumping())
-				gate->closestObject = (MoverPtr)collider;
 		}
 		break;
 	}

@@ -4922,6 +4922,28 @@ void MechWarrior::releaseLostRefitBuddy (void) {
 
 //---------------------------------------------------------------------------
 
+// Ends a refit for both sides: this unit and its truck, bay or mech.
+void MechWarrior::releaseRefitBuddy (void) {
+
+	MoverPtr self = getVehicle();
+	if (!self || !self->refitBuddyWID)
+		return;
+	GameObjectPtr buddy = ObjectManager->getByWatchID(self->refitBuddyWID);
+	if (self->getObjectClass() == GROUNDVEHICLE)
+		static_cast<GroundVehiclePtr>(self)->refitting = false;
+	if (buddy) {
+		if (buddy->getObjectClass() == GROUNDVEHICLE)
+			static_cast<GroundVehiclePtr>(buddy)->refitting = false;
+		if (buddy->isMover())
+			static_cast<MoverPtr>(buddy)->refitBuddyWID = 0;
+		else if (buddy->getObjectClass() == BUILDING)
+			static_cast<BuildingPtr>(buddy)->refitBuddyWID = 0;
+	}
+	self->refitBuddyWID = 0;
+}
+
+//---------------------------------------------------------------------------
+
 long MechWarrior::mainDecisionTree (void) {
 
     // sebi: WTF??? path is an array of2 elements => comparison always true
@@ -7195,14 +7217,7 @@ long MechWarrior::handleNoMovePath (void) {
 	if (getCurTacOrder()->code == TACTICAL_ORDER_GETFIXED)
 	{
 		// the bay is free for the next one (remaster 889c27431)
-		MoverPtr me = getVehicle();
-		if (me && me->refitBuddyWID)
-		{
-			GameObjectPtr bay = ObjectManager->getByWatchID(me->refitBuddyWID);
-			if (bay && (bay->getObjectClass() == BUILDING))
-				static_cast<BuildingPtr>(bay)->refitBuddyWID = 0;
-			me->refitBuddyWID = 0;
-		}
+		releaseRefitBuddy();
 		clearCurTacOrder();
 		radioMessage(RADIO_MOVE_BLOCKED);
 	}

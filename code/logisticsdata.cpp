@@ -1179,10 +1179,11 @@ std::string LogisticsData::saveRefused( FitIniFile& file )
 {
 	return mc2::save::campaignSaveRefused( file, SaveGameVersionNumber, [this]( std::string_view chassis )
 	{
+		const std::string name( chassis );
 		// as loadVariant looks for it
 		for ( VARIANT_LIST::EIterator iter = variants.Begin(); !iter.IsDone(); iter++ )
 		{
-			if ( (*iter)->getFileName().Compare( std::string( chassis ).c_str(), 0 ) == 0 )
+			if ( (*iter)->getFileName().Compare( name.c_str(), 0 ) == 0 )
 				return true;
 		}
 		return false;

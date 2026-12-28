@@ -86,7 +86,6 @@ extern bool MLRVertexLimitReached;
 
 #define SPINRATE					90.0f
 #define BASE_NODE_RECYCLE_TIME		0.25f
-#define MAX_WEAPON_NODES			4
 //-----------------------------------------------------------------------------
 // class BldgAppearanceType
 void BldgAppearanceType::init (const char * fileName)
@@ -359,10 +358,10 @@ void BldgAppearanceType::init (const char * fileName)
 	result = iniFile.seekBlock("WeaponNode");
 	if (result == NO_ERR)
 	{
-		nodeData = (NodeData *)malloc(sizeof(NodeData)*(MAX_WEAPON_NODES));
+		nodeData = (NodeData *)malloc(sizeof(NodeData)*(MAX_BLDG_WEAPON_NODES));
 		gosASSERT(nodeData != NULL);
 		
-		for (int i=0;i<MAX_WEAPON_NODES;i++)
+		for (int i=0;i<MAX_BLDG_WEAPON_NODES;i++)
 		{
 			char blockId[512];
 			sprintf(blockId,"WeaponNodeId%d",i);
@@ -379,6 +378,14 @@ void BldgAppearanceType::init (const char * fileName)
 				
 			strcpy(nodeData[i].nodeId,weaponName);
 			nodeData[i].weaponType = 0;
+			// The table always has MAX_BLDG_WEAPON_NODES rows: one the model has no
+			// node for would fire from the building's base.
+			hasWeaponNode[i] = false;
+			for (long n=0;bldgShape[0] && (n<bldgShape[0]->GetNumShapes());n++)
+			{
+				if (S_stricmp(bldgShape[0]->GetNodeId(n),weaponName) == 0)
+					hasWeaponNode[i] = true;
+			}
 			numWeaponNodes++;
  		}
 	}
@@ -517,25 +524,6 @@ glm::vec3 BldgAppearance::getHitNode (void)
 }
 
 //-----------------------------------------------------------------------------
-// The table always has MAX_WEAPON_NODES rows: the ones the model has no node
-// for would fire from the building's base. Asked of the type's shape, which
-// stays the same whatever detail or damage is drawn.
-static bool hasWeaponNode (BldgAppearanceType *type, long node)
-{
-	TG_TypeMultiShapePtr shape = type->bldgShape[0];
-	const char *name = type->nodeData[node].nodeId;
-	if (!shape || !name)
-		return false;
-	for (long i=0;i<shape->GetNumShapes();i++)
-	{
-		const char *nodeId = shape->GetNodeId(i);
-		if (nodeId && (S_stricmp(nodeId,name) == 0))
-			return true;
-	}
-	return false;
-}
-
-//-----------------------------------------------------------------------------
 long BldgAppearance::getWeaponNode (long weaponType)
 {
 	//------------------------------------------------
@@ -544,7 +532,7 @@ long BldgAppearance::getWeaponNode (long weaponType)
 	long bestNode = -1;
 	for (long i=0;i<appearType->numWeaponNodes;i++)
 	{
-		if ((nodeUsed[i] < leastUsed) && hasWeaponNode(appearType,i))
+		if ((nodeUsed[i] < leastUsed) && appearType->hasWeaponNode[i])
 		{
 			leastUsed = nodeUsed[i];
 			bestNode = i;
