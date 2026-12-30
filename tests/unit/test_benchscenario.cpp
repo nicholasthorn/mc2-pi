@@ -249,6 +249,28 @@ TEST_CASE("the shipped mc2_19 scenario loads, each shot inside its segment")
 			CHECK(s.segmentAt(s.segments[i].shot) == i);
 }
 
+TEST_CASE("the daylight town benchmark stages a full battle with one shot per segment")
+{
+	BenchScenario s;
+	char err[128] = "";
+	FitIniFile fit;
+	REQUIRE(fit.open(MC2_TEST_FIXTURE_DIR "/bench/mc2_22_day.fit") == 0);
+	REQUIRE_MESSAGE(s.load(fit, err, sizeof(err)), err);
+	fit.close();
+
+	CHECK(std::strcmp(s.mission, "mc2_22") == 0);
+	CHECK(s.hasArena);
+	CHECK(s.gather == 20);
+	CHECK(s.frames == 1800);
+	REQUIRE(s.numSegments == 3);
+	for (long i = 0; i < s.numSegments; ++i) {
+		CHECK(s.segments[i].start == i * 600);
+		CHECK(s.segments[i].shot >= 0);
+		CHECK(s.segmentAt(s.segments[i].shot) == i);
+	}
+	CHECK(s.segments[2].strikeEvery > 0);
+}
+
 TEST_CASE("camera keys are sorted by frame across segments")
 {
 	// segment 0's second key comes after segment 1's only key

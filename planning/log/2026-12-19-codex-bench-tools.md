@@ -1,0 +1,1 @@
+- #341: Compare benchmark runs by segment and plot frame times to spot spikes. Added a repeatable daylight battle around the mc2_22 palace alongside the night forest benchmark.

@@ -34,6 +34,20 @@ the display period, so about 30 ticks run for 72 frames; rows without a tick
 repeat the last `state` and show `ticks` 0, so a VR run does not line up row
 by row with a flat run of the same scenario.
 
+## Daylight town
+
+Run `bash scripts/bench.sh --game-dir ../game --scenario bench/mc2_22_day.fit`
+with the build under test. Use a fresh output directory per build and
+[compare runs](compare.md). The stock palace district gives a daylight
+counterpart to the night forest in `mc2_19.fit`. The director gathers 20
+enemies and the player lance. One orbit lasts 1,800 frames at 30 Hz.
+
+| Frames | Segment | View |
+| --- | --- | --- |
+| 0-599 | skyline | High pass over the palace, trees and terrain |
+| 600-1199 | streets | Descend to the fight alongside the buildings |
+| 1200-1799 | barrage | Pull back as artillery lands every 25 frames |
+
 ## Format
 
 FIT, read with the engine's own parser. Distances are world units, angles
