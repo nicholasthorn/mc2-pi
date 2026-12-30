@@ -249,6 +249,28 @@ TEST_CASE("the shipped mc2_19 scenario loads, each shot inside its segment")
 			CHECK(s.segmentAt(s.segments[i].shot) == i);
 }
 
+TEST_CASE("audit flyovers settle before two equal fixed-camera passes")
+{
+	for (const char* path : {MC2_TEST_FIXTURE_DIR "/bench/audit_fog.fit",
+	                         MC2_TEST_FIXTURE_DIR "/bench/audit_shore.fit",
+	                         MC2_TEST_FIXTURE_DIR "/bench/audit_terrain.fit"}) {
+		CAPTURE(path);
+		BenchScenario s;
+		char err[128] = "";
+		FitIniFile fit;
+		REQUIRE(fit.open(path) == 0);
+		REQUIRE_MESSAGE(s.load(fit, err, sizeof(err)), err);
+		fit.close();
+		CHECK_FALSE(s.follow);
+		REQUIRE(s.numSegments == 3);
+		CHECK(s.frames == 690);
+		for (int i = 1; i < 3; ++i) {
+			CHECK(s.segments[i].start == 90 + (i - 1) * 300);
+			CHECK(s.segments[i].shot == s.segments[i].start + 150);
+		}
+	}
+}
+
 TEST_CASE("camera keys are sorted by frame across segments")
 {
 	// segment 0's second key comes after segment 1's only key

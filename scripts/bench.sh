@@ -39,6 +39,7 @@
 #                      --frames. Each segment gets a row per run in
 #                      segments.csv, and the screenshots it asks for are saved
 #                      as logs/*.frames_<segment>.tga.
+#   --gpu-timing      collect GPU frame, world and UI queries where supported
 #   --fov DEG          force the camera's field of view (-benchfov; the game
 #                      uses 40, a headset about 100). Name it in --label: the
 #                      per-stage times (<stage>_ms, bench/README.md) are in
@@ -86,6 +87,7 @@ PERF=0
 PERF_FREQ=999
 CALL_GRAPH=fp
 SCENARIO=""
+GPU_TIMING=0
 FOV=""
 MISSIONS_SET=0
 FRAMES_SET=0
@@ -99,6 +101,7 @@ while [ $# -gt 0 ]; do
         --renderers) RENDERERS="$2"; shift 2 ;;
         --frames)    FRAMES="$2"; FRAMES_SET=1; shift 2 ;;
         --scenario)  SCENARIO="$2"; shift 2 ;;
+        --gpu-timing) GPU_TIMING=1; shift ;;
         --fov)       FOV="$2"; shift 2 ;;
         --runs)      RUNS="$2"; shift 2 ;;
         --vsync)     VSYNC="$2"; shift 2 ;;
@@ -167,6 +170,9 @@ if [ -n "$SCENARIO" ]; then
     f=$(sed -n 's/^l Frames = \([0-9]*\).*/\1/p' "$SCENARIO" | head -1)
     [ $MISSIONS_SET = 0 ] && [ -n "$m" ] && MISSIONS="$m"
     [ $FRAMES_SET = 0 ] && [ -n "$f" ] && FRAMES="$f"
+fi
+if [ "$GPU_TIMING" = 1 ]; then
+    SCENARIO_ARGS+=(-benchgpu 1)
 fi
 if [ -n "$FOV" ]; then
     if ! [[ "$FOV" =~ ^[0-9]+([.][0-9]+)?$ ]]; then
