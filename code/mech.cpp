@@ -3651,9 +3651,11 @@ long BattleMech::calcLegStatus (void)
 		}
 		else
 		{
+			// the status follows the damage: only the message is once-only
+			// (remaster 5dc68215e)
+			legStatus = LEG_STATUS_IMPAIRED_RIGHT;
 			if (!sentCrippledMsg && !inRecoverUpdate)
 			{
-				legStatus = LEG_STATUS_IMPAIRED_RIGHT;
 				// init calls this before a pilot is set (remaster cad7a17e3)
 				if (pilot)
 				{
@@ -3665,9 +3667,9 @@ long BattleMech::calcLegStatus (void)
 	}
 	else if (body[MECH_BODY_LOCATION_LLEG].damageState == IS_DAMAGE_DESTROYED)
 	{
+		legStatus = LEG_STATUS_IMPAIRED_LEFT;
 		if (!sentCrippledMsg && !inRecoverUpdate)
 		{
-			legStatus = LEG_STATUS_IMPAIRED_LEFT;
 			if (pilot)
 			{
 				pilot->radioMessage(RADIO_CRIPPLED);

@@ -19,6 +19,9 @@
 #ifndef GLOBALMAP_LIMITS_H
 #define GLOBALMAP_LIMITS_H
 
+#include <span>
+#include <vector>
+
 namespace mc2::globalmap
 {
 inline constexpr long kMaxCellsPerSide = 3072;
@@ -79,6 +82,24 @@ inline const char* rejectHeaderCounts (const HeaderCounts& c)
 	if (c.numDoorLinks < 0 || c.numDoorLinks > (c.numDoors + kDoorScratchLinks) * 2 * kMaxLinksPerDoorSide)
 		return "numDoorLinks";
 	return nullptr;
+}
+
+// The door table as a save has it: a copy without a path search's
+// working values, so that saving leaves the map in play alone (remaster 78955b333).
+template <class Door>
+std::vector<Door> doorsForSave (std::span<const Door> doors)
+{
+	std::vector<Door> copy(doors.begin(), doors.end());
+	for (Door& door : copy)
+	{
+		door.parent = 0;
+		door.fromAreaIndex = 0;
+		door.flags = 0;
+		door.g = 0;
+		door.hPrime = 0;
+		door.fPrime = 0;
+	}
+	return copy;
 }
 } // namespace mc2::globalmap
 

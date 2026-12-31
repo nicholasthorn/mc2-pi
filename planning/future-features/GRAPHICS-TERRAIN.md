@@ -1,6 +1,7 @@
 # Ground, water and sky: baked shadows and AO, decals, shoreline, sky, valley fog
 
-Status: spec (2026-12-18), not built. Graphics group 2 of the remaster
+Status: built, all five items (#328, #332, #334, #335, #338, landed
+2026-12-19); hardware checks not run. Spec of 2026-12-18. Graphics group 2 of the remaster
 alignment (`REMASTER-ALIGNMENT.md`); group 1 (anisotropic filtering, gamma,
 weapon VFX) is a separate spec and branch, and writes the shared options table.
 

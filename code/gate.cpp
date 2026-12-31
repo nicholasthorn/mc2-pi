@@ -172,8 +172,6 @@ bool GateType::handleCollision (GameObjectPtr collidee, GameObjectPtr collider)
 	//---------------------------------------------------------------
 	// OK.  This handleCollision will open the gate if the
 	// Mech or Vehicle is of the correct alignment and close enough.
-	float closestRange = 119999999.99f;
-
 	GatePtr gate = (GatePtr)collidee;
 	//----------------------------------------------
 	// On my side.  Close Enough to Open?
@@ -204,10 +202,16 @@ bool GateType::handleCollision (GameObjectPtr collidee, GameObjectPtr collider)
 			//------------------------------------------------
 			// Regardless of alignment, if I'm closest, mark me
 			// So if gate closes and Im too close.  BOOM
-			if ((colliderRange < closestRange) && (!collider->isDisabled() && !collider->isDestroyed()) && !((MoverPtr)collider)->isJumping())
+			// (this is called once for each: compare with the one the gate has,
+			// remaster 5dc68215e)
+			auto underGate = [](MoverPtr mover) { return !mover->isDisabled() && !mover->isJumping(); };
+			MoverPtr mover = (MoverPtr)collider;
+			MoverPtr kept = gate->closestObject;
+			if (underGate(mover))
 			{
-				gate->closestObject = (MoverPtr)collider;
-				closestRange = colliderRange * colliderRange;
+				const glm::vec3 keptRange = kept ? gate->getPosition() - kept->getPosition() : glm::vec3(0.0f);
+				if (!kept || !underGate(kept) || (colliderRange < (keptRange.x * keptRange.x + keptRange.y * keptRange.y)))
+					gate->closestObject = mover;
 			}
 		}
 		break;

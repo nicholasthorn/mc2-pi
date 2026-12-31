@@ -438,6 +438,7 @@ void Mover::tradeRefresh (void) {
 //	if (statusChunk.ejectOrderGiven)
 //		PAUSE(("whoops"));
 	statusChunk.ejectOrderGiven = false;
+	refitBuddyWID = 0;
 }
 
 //---------------------------------------------------------------------------

@@ -15,6 +15,7 @@ LogisticsData.h			: Interface for the LogisticsData component.  This thing holds
 #include"logisticscomponent.h"
 #include"logisticspilot.h"
 #include"game_rules.h"
+#include<string>
 #include<vector>
 
 class FitIniFile;
@@ -112,6 +113,9 @@ public:
 
 	long				save( FitIniFile& file );
 	long				load( FitIniFile& file );
+	// why load() would give up on this save, which it finds out only once the
+	// campaign in play is gone; empty when it would not
+	std::string			saveRefused( FitIniFile& file );
 
 	void				setResourcePoints(long rp) {resourcePoints = rp; rpJustAdded = 0;}
 	int					getResourcePoints() { return resourcePoints; }

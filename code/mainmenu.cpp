@@ -32,6 +32,7 @@ struct DDSURFACEDESC2 {
 #include"gamepickerscreen.h"
 #include"campaign_list.h"
 #include<utils/mc2log.h>
+#include"mc2format.h"
 #include<utils/str_bounded.h>
 #include<string>
 #include<utility>
@@ -266,6 +267,21 @@ void MainMenu::closeSaveDialog()
 		beginAnim.begin();
 		endAnim.end();
 	}
+}
+
+// Back to the menu, with the reason: the campaign in play stays as it was.
+void MainMenu::refuseSave( std::string_view name, std::string_view why )
+{
+	MC2_LOG( Io, Warn, "{} not loaded: {}", name, why );
+	LogisticsSaveDialog::instance()->end();
+	bSave = bLoad = bLoadCampaign = 0;
+	beginAnim.begin();
+	endAnim.end();
+
+	LogisticsOneButtonDialog::instance()->setText( IDS_PLAYER_LEFT, IDS_DIALOG_OK, IDS_DIALOG_OK );
+	LogisticsOneButtonDialog::instance()->setText( mc2::fmt::format( "This saved game cannot be loaded. {}", why ).c_str() );
+	LogisticsOneButtonDialog::instance()->begin();
+	bHostLeftDlg = true;	// the menu's one-button dialog, whatever it says
 }
 
 int	MainMenu::handleMessage( unsigned long what, unsigned long who )
@@ -674,14 +690,14 @@ void MainMenu::update()
 			else
 			{
 				const bool do_not_make_lower = true;
-				if ( NO_ERR != file.open( name, READ, 50, do_not_make_lower ) )
+				const std::string refused = ( NO_ERR != file.open( name, READ, 50, do_not_make_lower ) )
+					? "It cannot be opened." : LogisticsData::instance->saveRefused( file );
+				if ( !refused.empty() )
 				{
-					char errorStr[1024];
-					sprintf( errorStr, "couldn't open the file %s", name );
-					Assert( 0, 0, errorStr );
+					refuseSave( name, refused );
+					return;
 				}
-				else
-					LogisticsData::instance->load( file );
+				LogisticsData::instance->load( file );
 				LogisticsSaveDialog::instance()->end();
 				bSave = bLoad = 0;
 				status = RESTART;

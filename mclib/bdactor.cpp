@@ -86,7 +86,6 @@ extern bool MLRVertexLimitReached;
 
 #define SPINRATE					90.0f
 #define BASE_NODE_RECYCLE_TIME		0.25f
-#define MAX_WEAPON_NODES			4
 //-----------------------------------------------------------------------------
 // class BldgAppearanceType
 void BldgAppearanceType::init (const char * fileName)
@@ -359,10 +358,10 @@ void BldgAppearanceType::init (const char * fileName)
 	result = iniFile.seekBlock("WeaponNode");
 	if (result == NO_ERR)
 	{
-		nodeData = (NodeData *)malloc(sizeof(NodeData)*(MAX_WEAPON_NODES));
+		nodeData = (NodeData *)malloc(sizeof(NodeData)*(MAX_BLDG_WEAPON_NODES));
 		gosASSERT(nodeData != NULL);
 		
-		for (int i=0;i<MAX_WEAPON_NODES;i++)
+		for (int i=0;i<MAX_BLDG_WEAPON_NODES;i++)
 		{
 			char blockId[512];
 			sprintf(blockId,"WeaponNodeId%d",i);
@@ -379,6 +378,14 @@ void BldgAppearanceType::init (const char * fileName)
 				
 			strcpy(nodeData[i].nodeId,weaponName);
 			nodeData[i].weaponType = 0;
+			// The table always has MAX_BLDG_WEAPON_NODES rows: one the model has no
+			// node for would fire from the building's base.
+			hasWeaponNode[i] = false;
+			for (long n=0;bldgShape[0] && (n<bldgShape[0]->GetNumShapes());n++)
+			{
+				if (S_stricmp(bldgShape[0]->GetNodeId(n),weaponName) == 0)
+					hasWeaponNode[i] = true;
+			}
 			numWeaponNodes++;
  		}
 	}
@@ -466,7 +473,8 @@ void BldgAppearanceType::setAnimation (TG_MultiShapePtr shape, DWORD animationNu
 // class BldgAppearance
 void BldgAppearance::setWeaponNodeUsed (long weaponNode)
 {
-	weaponNode -= appearType->numWeaponNodes;
+	// (the count was taken off the number, so no node was ever marked used and
+	// a turret fired every shot from its first barrel: remaster 5dc68215e)
    	if ((weaponNode >= 0) && (weaponNode < appearType->numWeaponNodes))
 	{
 		nodeUsed[weaponNode]++;
@@ -524,7 +532,7 @@ long BldgAppearance::getWeaponNode (long weaponType)
 	long bestNode = -1;
 	for (long i=0;i<appearType->numWeaponNodes;i++)
 	{
-		if (nodeUsed[i] < leastUsed)
+		if ((nodeUsed[i] < leastUsed) && appearType->hasWeaponNode[i])
 		{
 			leastUsed = nodeUsed[i];
 			bestNode = i;
@@ -532,7 +540,7 @@ long BldgAppearance::getWeaponNode (long weaponType)
 	}
 		
    	if ((bestNode < 0) || (bestNode >= appearType->numWeaponNodes))
-   		return -1;
+   		return (appearType->numWeaponNodes > 0) ? 0 : -1;
 
  	return bestNode;
 }

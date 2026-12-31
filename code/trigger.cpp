@@ -21,13 +21,31 @@ void TriggerAreaManager::destroy (void) {
 
 // Keeps a trigger area's tile range inside the map array: the old bounds
 // checks were gosASSERTs, off in release builds.
-static void clampTileDims (long tileDims[4]) {
+static void areaTileDims (const long dim[4], long tileDims[4]) {
+
+	tileDims[0] = dim[0] / 3;
+	tileDims[1] = dim[1] / 3 + 1;
+	tileDims[2] = dim[2] / 3;
+	tileDims[3] = dim[3] / 3 + 1;
 	for (long i = 0; i < 4; i++) {
 		if (tileDims[i] < 0)
 			tileDims[i] = 0;
 		if (tileDims[i] > TRIGGER_MAP_TILES)
 			tileDims[i] = TRIGGER_MAP_TILES;
 	}
+}
+
+//---------------------------------------------------------------------------
+
+void TriggerAreaManager::fillMap (const long dim[4], long areaHandle) {
+
+	long tileDims[4];
+	areaTileDims(dim, tileDims);
+	for (long r = tileDims[0]; r < tileDims[2]; r++)
+		for (long c = tileDims[1]; c < tileDims[3]; c++) {
+			//assert((map[r][c] == 0) || (map[r][c] == i), i," Duplicate Trigger ");
+			map[r][c] = areaHandle;
+		}
 }
 
 //---------------------------------------------------------------------------
@@ -47,17 +65,7 @@ long TriggerAreaManager::add (long ULrow, long ULcol, long LRrow, long LRcol, lo
 		triggerAreas[i].param = param;
 		triggerAreas[i].hit = false;
 
-		long tileDims[4];
-		tileDims[0] = ULrow / 3;
-		tileDims[1] = ULcol / 3 + 1;
-		tileDims[2] = LRrow / 3;
-		tileDims[3] = LRcol / 3 + 1;
-		clampTileDims(tileDims);
-		for (long r = tileDims[0]; r < tileDims[2]; r++)
-			for (long c = tileDims[1]; c < tileDims[3]; c++) {
-				//assert((map[r][c] == 0) || (map[r][c] == i), i," Duplicate Trigger ");
-				map[r][c] = i;
-			}
+		fillMap(triggerAreas[i].dim, i);
 		return(i);
 	}
 	return(0);
@@ -80,11 +88,7 @@ void TriggerAreaManager::remove (long areaHandle) {
 		return;
 
 	long tileDims[4];
-	tileDims[0] = triggerAreas[areaHandle].dim[0] / 3;
-	tileDims[1] = triggerAreas[areaHandle].dim[1] / 3 + 1;
-	tileDims[2] = triggerAreas[areaHandle].dim[2] / 3;
-	tileDims[3] = triggerAreas[areaHandle].dim[3] / 3 + 1;
-	clampTileDims(tileDims);
+	areaTileDims(triggerAreas[areaHandle].dim, tileDims);
 	for (long r = tileDims[0]; r < tileDims[2]; r++)
 		for (long c = tileDims[1]; c < tileDims[3]; c++)
 			if (map[r][c] == areaHandle)
@@ -111,6 +115,37 @@ bool TriggerAreaManager::isHit (long areaHandle) {
 	if (triggerAreas[areaHandle].type == TRIGGER_AREA_NONE)
 		return(false);
 	return(triggerAreas[areaHandle].hit);
+}
+
+//---------------------------------------------------------------------------
+
+std::vector<mc2::save::ScriptState::Trigger> TriggerAreaManager::areas (void) const {
+
+	std::vector<mc2::save::ScriptState::Trigger> saved;
+	for (long i = 1; i < MAX_TRIGGER_AREAS; i++) {
+		const TriggerArea& area = triggerAreas[i];
+		if (area.type != TRIGGER_AREA_NONE)
+			saved.push_back({i, area.type, area.param, {area.dim[0], area.dim[1], area.dim[2], area.dim[3]}, area.hit});
+	}
+	return(saved);
+}
+
+//---------------------------------------------------------------------------
+
+void TriggerAreaManager::restore (const std::vector<mc2::save::ScriptState::Trigger>& saved) {
+
+	init();
+	for (const mc2::save::ScriptState::Trigger& from : saved) {
+		if (!triggerHandleValid(from.area) || (from.type <= TRIGGER_AREA_NONE) || (from.type >= NUM_TRIGGER_AREA_TYPES))
+			continue;
+		TriggerArea& area = triggerAreas[from.area];
+		area.type = from.type;
+		area.param = from.param;
+		for (long d = 0; d < 4; d++)
+			area.dim[d] = from.dim[d];
+		area.hit = from.hit;
+		fillMap(area.dim, from.area);
+	}
 }
 
 //---------------------------------------------------------------------------

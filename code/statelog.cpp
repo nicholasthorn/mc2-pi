@@ -19,6 +19,7 @@
 #include <logisticsdata.h>
 #include <game_rules.h>
 #include <timing.h>
+#include <trigger.h>
 #include <mc2format.h>
 #include "Gates/gate_cold.h"
 #include "sim_tick_clock.h"
@@ -133,6 +134,10 @@ void missionState(std::string_view point, int chance)
 		("calledShots", rules.calledShots)("combatMovement", rules.combatMovement)
 		("damageScale", rules.damageScale)("ammoExplosions", rules.ammoExplosions)
 		("pilotSkillWeight", rules.pilotSkillWeight);
+
+	if (Mover::triggerAreaMgr)
+		for (const mc2::save::ScriptState::Trigger& area : Mover::triggerAreaMgr->areas())
+			Line(point, mc2::fmt::format("trigger.{}", area.area))("type", area.type)("param", area.param)("hit", area.hit);
 
 	Line timers(point, "timers");
 	for (long i = 0; timerManager && timerManager->getTimer(i); ++i)

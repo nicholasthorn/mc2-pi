@@ -25,6 +25,18 @@ struct ScriptState
 		bool operator==(const Timer&) const = default;
 	};
 
+	// An area that tells the scripts when a unit enters it (addtriggerarea):
+	// they hold its number and ask by it, so it comes back under the same one.
+	struct Trigger
+	{
+		long area = 0;
+		long type = 0;		// TriggerAreaType
+		long param = 0;		// the unit, team, group or commander it is for
+		long dim[4] = {};	// cells: top row, left column, bottom row, right column
+		bool hit = false;
+		bool operator==(const Trigger&) const = default;
+	};
+
 	bool invulnerable = false;
 	// -1 as the campaign says, else 0 or 1 (LogisticsData's overrides)
 	long salvageCraft = -1;
@@ -32,6 +44,7 @@ struct ScriptState
 	long artilleryPiece = -1;
 	long deployer = -1;
 	std::vector<Timer> timers;
+	std::vector<Trigger> triggers;
 	std::vector<ABLOrdersDone> ordersDone;
 };
 

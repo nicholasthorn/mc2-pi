@@ -109,6 +109,14 @@ bool MoverIsDeadOrDisabled(const MoverPtr mover)
 {
 	return mover->destroyed;
 }
+bool MoverIsDeadOrDisabledOrFled(const MoverPtr mover)
+{
+	return mover->destroyed;
+}
+bool MoverIsCaptured(const MoverPtr mover, const long teamID)
+{
+	return !mover->destroyed && mover->team == teamID;
+}
 
 struct CObjectiveCondition
 {
@@ -133,8 +141,21 @@ struct CCaptureOrDestroySpecificEnemyUnit : CObjectiveCondition
 	long m_pUnitWID = 0;
 	long m_startTeam = -1;
 	condition_species_type Species() override { return CAPTURE_OR_DESTROY_SPECIFIC_ENEMY_UNIT; }
-	objective_status_type Status() override { return OS_UNDETERMINED; }
+	objective_status_type Status() override;
 	objective_status_type FailureStatus() override;
+};
+
+struct CDeadOrFledSpecificEnemyUnit
+{
+	long m_pUnitWID = 0;
+	objective_status_type Status();
+};
+
+struct CGuardSpecificUnit
+{
+	long m_pUnitWID = 0;
+	long Alignment() const { return 0; }
+	objective_status_type Status();
 };
 
 struct CCaptureOrDestroySpecificStructure : CObjectiveCondition
@@ -196,6 +217,9 @@ struct CObjective : List<CObjectiveCondition*>
 #include "objective_status.inc"
 #include "objective_changed.inc"
 #include "objective_capture_failure.inc"
+#include "objective_capture_status.inc"
+#include "objective_fled_status.inc"
+#include "objective_guard_status.inc"
 
 // A protected unit of team 0 (watch ID 1), as the failure condition of a
 // team 0 objective whose own condition is still open.
@@ -352,4 +376,25 @@ TEST_CASE("objective: a capture-or-destroy failure condition with no object behi
 	CCaptureOrDestroySpecificEnemyUnit unit;
 	unit.m_pUnitWID = 41;
 	CHECK(unit.FailureStatus() == OS_UNDETERMINED);
+}
+
+TEST_CASE("objective: a unit a script has removed leaves its conditions open")
+{
+	objects.clear();
+	CCaptureOrDestroySpecificEnemyUnit take;
+	CDeadOrFledSpecificEnemyUnit chase;
+	CGuardSpecificUnit guard;
+	take.m_pUnitWID = chase.m_pUnitWID = guard.m_pUnitWID = 9;
+	CHECK(take.Status() == OS_UNDETERMINED);
+	CHECK(chase.Status() == OS_UNDETERMINED);
+	CHECK(guard.Status() == OS_UNDETERMINED);
+
+	Mover unit;
+	unit.team = 1;
+	unit.destroyed = true;
+	objects = {{9, &unit}};
+	CHECK(take.Status() == OS_SUCCESSFUL);
+	CHECK(chase.Status() == OS_SUCCESSFUL);
+	CHECK(guard.Status() == OS_FAILED);
+	objects.clear();
 }

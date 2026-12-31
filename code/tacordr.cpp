@@ -886,24 +886,7 @@ long TacticalOrder::execute (MechWarriorPtr warrior, long& message) {
 	long result = TACORDER_FAILURE;
 	message = -1;
 
-	if (warrior->getVehicle()->refitBuddyWID)	// am I in a refitting operation? if is, point my and my refit
-	{												// buddy to NULL, taking us out of the operation
-		GameObjectPtr refitBuddy = ObjectManager->getByWatchID(warrior->getVehicle()->refitBuddyWID);
-		MoverPtr vehicle = warrior->getVehicle();
-		// turn off refitting (may not be on, but make sure)
-		if (vehicle->getObjectClass() == GROUNDVEHICLE)
-			((GroundVehiclePtr) vehicle)->refitting = false;
-		if (refitBuddy) {
-			if (refitBuddy->getObjectClass() == GROUNDVEHICLE)
-				((GroundVehiclePtr)refitBuddy)->refitting = false;
-
-			if (refitBuddy->isMover())
-				((MoverPtr)refitBuddy)->refitBuddyWID = 0;
-			else if (refitBuddy->getObjectClass() == BUILDING)
-				((BuildingPtr)refitBuddy)->refitBuddyWID = 0;
-		}
-		warrior->getVehicle()->refitBuddyWID = 0;
-	}
+	warrior->releaseRefitBuddy();	// a new order takes us out of a refitting operation
 
 	if (warrior->getVehicle()->recoverBuddyWID)	{
 		GameObjectPtr recoverBuddy = ObjectManager->getByWatchID(warrior->getVehicle()->recoverBuddyWID);
@@ -1577,9 +1560,20 @@ long TacticalOrder::status (MechWarriorPtr warrior) {
 							if (warrior->getVehicle()->distanceFrom(target->getPosition()) < Mover::refitRange)
 							{
 								stage++;
+								time = 0;
+							}
+							else if ((time != 0) && (scenarioTime > time + 5))
+							{
+								// five seconds without a path: give up, and leave
+								// the mech free for another truck (remaster 3bb9d9342)
+								warrior->releaseRefitBuddy();
+								warrior->radioMessage(RADIO_MOVE_BLOCKED);
+								result = TACORDER_SUCCESS;
 							}
 							else
 							{
+								if (time == 0)
+									time = scenarioTime;
 								int cellRow, cellCol;
 								glm::vec3		destination;
 								land->worldToCell(target->getPosition(), cellRow, cellCol);
@@ -1590,6 +1584,8 @@ long TacticalOrder::status (MechWarriorPtr warrior) {
 								result = warrior->orderMoveToPoint(unitOrder, false, origin, destination, selectionIndex, params);
 							}
 						}
+						else if (warrior->getMovePath()->numStepsWhenNotPaused > 0)
+							time = 0;	// on its way
 						break;
 					case 2: // power-down (or other cool animation...)
 						if (time == 0)

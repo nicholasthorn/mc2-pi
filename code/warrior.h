@@ -1936,6 +1936,10 @@ class MechWarrior {
 
 		void updateActions (void);
 
+		void releaseLostRefitBuddy (void);
+
+		void releaseRefitBuddy (void);
+
 		long mainDecisionTree (void);
 
 		void setDebugFlags (unsigned long flags) {
