@@ -337,6 +337,7 @@ TEST_CASE("an animation cut anywhere stays inside its text")
 	const std::string text = seed("two-materials.ase");
 	ase_peek::Model model;
 	REQUIRE(model.ParseASEText(text, "test.ase"));
+	const ase_peek::QuietAssets quiet;
 	for (size_t length = text.find("*TM_ANIMATION"); length < text.size(); length++)
 	{
 		const std::vector<char> exact(text.begin(), text.begin() + length);
