@@ -758,6 +758,11 @@ bool Mission::updatePass (bool runFrame, bool runSim)
 	{
 		framePart();
 		mcTextureManager->clearArrays();
+		// Here, not after the draw: a mission started from the menus updates
+		// twice before its first draw (Logistics::beginMission), each time with
+		// every object on the map (turn < 3, GameObjectManager::update), and the
+		// two together ran out of room
+		resetTGLPools();
 		
 		BenchStage("interface",ProfileTime(MCTimeInterfaceUpdate,missionInterface->update()));
 
@@ -1311,8 +1316,6 @@ long Mission::render (void)
 			eye->ambientBlue = tempAmbientLight[2];
 		}
 		
-		//reset the TGL RAM pools.
-		resetTGLPools();
 	}
 		
 	return scenarioResult;
