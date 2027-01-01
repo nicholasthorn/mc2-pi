@@ -1009,7 +1009,7 @@ int			LogisticsVariant::getOptimalRangeString( uint32_t& color ) const
 	
 }
 
-bool		LogisticsVariant::allComponentsAvailable() const
+bool		LogisticsVariant::allComponentsAvailable( bool weaponsCovered ) const
 {
 
 	// 06/05/01 hack, we wan't to hide this atlas for the whole game.
@@ -1018,7 +1018,7 @@ bool		LogisticsVariant::allComponentsAvailable() const
 
 	for ( int i = 0; i < componentCount; i++ )
 	{
-		if ( !components[i].component->isAvailable() )
+		if ( !components[i].component->isAvailable() && !( weaponsCovered && components[i].component->isWeapon() ) )
 			return false;
 	}
 
@@ -1074,7 +1074,8 @@ void LogisticsVehicle::init( FitIniFile& file )
 	unsigned char pts;
 	for ( int i = 0; i < 5; i++ )
 	{
-		file.seekBlock( parts[i] );
+		if ( NO_ERR != file.seekBlock( parts[i] ) )
+			continue;	// no such part: do not count the one before it again
 		file.readIdUChar( "MaxArmorPoints", pts );
 		baseArmor += pts;
 		file.readIdUChar( "CurInternalStructure", pts );

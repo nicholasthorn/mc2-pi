@@ -173,7 +173,7 @@ int LogisticsComponent::init( char* dataLine )
 
 	// now read in icon info
 	extractString( pLine, pBuffer, 1024 );
-	if ( *pBuffer && (pBuffer[0] != '0') )
+	if ( *pBuffer && ( strcmp( pBuffer, "0" ) != 0 ) )
 	{
 		iconFileName = new char[strlen( pBuffer ) + 1];
 		strcpy( iconFileName, pBuffer );

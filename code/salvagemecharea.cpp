@@ -270,6 +270,8 @@ void SalvageMechScreen::update()
 		if ( curAmount > 0 )
 			color = 0xffa21600;
 	}
+	else
+		curCount = 0;	// done: a shorter frame later must not start it again
 
 
 	char cBillText[32];

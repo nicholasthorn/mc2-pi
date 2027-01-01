@@ -388,7 +388,8 @@ void MechListBoxItem::update()
 			animations[bOrange][i].setState( aAnimGroup::NORMAL );
 	}
 
-	if ( userInput->isLeftDoubleClick() && isInside && state != aListItem::DISABLED && isShowing() )
+	if ( userInput->isLeftDoubleClick() && isInside && state != aListItem::DISABLED && isShowing()
+		&& ownerList && ownerList->pointInside( userInput->getMouseX(), userInput->getMouseY() ) )
 		doAdd();
 
 	aObject::update();
@@ -493,6 +494,7 @@ long MechListBox::AddItem(aListItem* itemString)
 		// pItem is NULL when itemString is not a MechListBoxItem
 		EString addedName = pItem->getMech()->getChassisNameText();
 
+		pItem->ownerList = this;
 		pItem->bOrange = bOrange;
 		pItem->bIncludeForceGroup = bIncludeForceGroup;
 

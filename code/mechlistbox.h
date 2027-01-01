@@ -73,6 +73,7 @@ private:
 	bool		bIncludeForceGroup;
 
 	LogisticsMech* pMech;
+	aListBox* ownerList = nullptr;	// the list that shows this row: a click outside it is not for the row
 
 	long mechCount;
 

@@ -188,7 +188,7 @@ void MissionBriefingScreen::update()
 		bClicked = true;
 		for ( int i = 0; i < MAX_OBJECTIVES; i++ )
 		{
-			if ( objectiveButtons[i] && 
+			if ( objectiveButtons[i] && objectiveButtons[i]->isShowing() &&
 				objectiveButtons[i]->pointInside( userInput->getMouseX(), userInput->getMouseY () ) )
 			{
 				// find the item that has this objective
@@ -269,25 +269,19 @@ void MissionBriefingScreen::update()
 				objectiveButtons[ID]->setColor( 0xffffffff );
 		}
 	
-		selItem++;
-		
-		// wrap if necessary
-		if ( selItem >= missionListBox.GetItemCount() )
-			selItem = 0;
-
-		// find next viable item
-		while( true )
+		// find the next viable item, past the end if necessary
+		const int rows = missionListBox.GetItemCount();
+		int next = selItem + 1;
+		selItem = -1;
+		for ( int left = rows; left > 0; left--, next++ )
 		{
-			if ( selItem >= missionListBox.GetItemCount() )
+			if ( next >= rows )
+				next = 0;
+			if ( missionListBox.GetItem(next)->getID() != -1 )
 			{
-				selItem = -1;
+				selItem = next;
 				break;
 			}
-			else if ( missionListBox.GetItem(selItem)->getID() == -1 )
-				selItem++;
-		
-			else
-				break;
 		}
 
 		missionListBox.SelectItem( selItem );
@@ -550,8 +544,8 @@ void MissionBriefingScreen::begin()
 	char blurb[4096];
 	readBriefingText( fitFile, "Blurb", blurb, sizeof( blurb ) );
 
-
-	addLBItem( blurb, 0xff005392, -1 );
+	if ( blurb[0] )
+		addLBItem( blurb, 0xff005392, -1 );
 
 	// MechCommander Omnitech continues a long briefing in Blurb3 and adds
 	// panes for Blurb4, Blurb5 and Blurb2, colored as its MCORel.exe does

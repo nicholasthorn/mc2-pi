@@ -196,7 +196,8 @@ protected:
 		int			getSensorID() const { return chassis->getSensorID(); }
 		int			getECM() const { return chassis->getECM(); }
 
-		bool		allComponentsAvailable() const;
+		// weaponsCovered: weapons the campaign does not sell count as available
+		bool		allComponentsAvailable( bool weaponsCovered = false ) const;
 
 		int			getFileID() const { return fileID; }
 

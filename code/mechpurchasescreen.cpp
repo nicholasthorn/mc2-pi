@@ -181,8 +181,8 @@ void MechPurchaseScreen::update()
 		setMech( pCurBuy );
 		
 	}
-	else if ( pCurSell )
-		setMech( pCurSell );
+	else
+		setMech( pCurSell );	// nothing selected: the last mech sold does not stay on show
 
 	buttons[1].disable( pCurBuy ? 0 : 1 );
 	if ( !pCurBuy &&

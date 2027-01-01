@@ -961,6 +961,8 @@ void LogisticsSaveDialog::updateMissionInfo()
 		cLoadString( IDS_DIALOG_TIME, tmp2, 255 );
 		snprintf(tmp,sizeof(tmp), tmp2, dateStr, timeStr  );
 		strcat( real, tmp );
+		delete [] timeStr;
+		delete [] dateStr;
 
 
 		textObjects[2].setText( real );
@@ -1892,8 +1894,8 @@ void LogisticsMapInfoDialog::setMap( const char* pFileName )
 
 			textObjects[1].setText( totalText );
 
-			char blurb[1024];
-			long result = file.readIdString("Blurb2", blurb, 1023 );
+			char blurb[4096] = {};
+			long result = file.readIdString("Blurb2", blurb, sizeof( blurb ) );
 
 			bool tmpBool = false;
 			result = file.readIdBoolean("Blurb2UseResourceString", tmpBool);
@@ -1903,7 +1905,7 @@ void LogisticsMapInfoDialog::setMap( const char* pFileName )
 				result = file.readIdULong("Blurb2ResourceStringID", tmpInt);
 				if (NO_ERR == result)
 				{
-					cLoadString( tmpInt, blurb, 1024 );
+					cLoadString( tmpInt, blurb, sizeof( blurb ) );
 				}
 			}
 

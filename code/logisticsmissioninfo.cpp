@@ -616,7 +616,7 @@ long LogisticsMissionInfo::getAvailableMissions( const char** missions, int& num
 	MISSION_LIST::EIterator iter = pGroup->infos.Begin();
 	while( !iter.IsDone() )
 	{
-		if ( !(*iter)->completed )
+		if ( !(*iter)->completed && !(*iter)->hidden )
 		{
 			if ( count < maxOut )
 			{
@@ -746,7 +746,7 @@ long LogisticsMissionInfo::setNextMission( const char* missionName )
 		MISSION_LIST::EIterator iter = pGroup->infos.Begin();
 		while( !iter.IsDone() )
 		{
-			if ( S_stricmp( (*iter)->fileName, missionName ) == 0 )
+			if ( !(*iter)->hidden && ( S_stricmp( (*iter)->fileName, missionName ) == 0 ) )
 			{
 				bFound = 1;
 			
@@ -841,13 +841,9 @@ void LogisticsMissionInfo::setSingleMission( const char* missionFileName )
 
 	readMissionInfo( missionFile, pInfo );
 
-	float fTmp;
-	long result = missionFile.readIdFloat( "DropWeightLimit", fTmp );
-	pInfo->dropWeight = fTmp;
-
-	result = missionFile.readIdLong("AdditionalCBills", pInfo->additionalCBills );
-	if ( result != NO_ERR || !pInfo->additionalCBills )
-		pInfo->additionalCBills = 1200 * fTmp + 100000;
+	// readMissionInfo read both, or gave the drop weight a campaign mission gets
+	if ( !pInfo->additionalCBills )
+		pInfo->additionalCBills = 1200 * pInfo->dropWeight + 100000;
 	CBills = pInfo->additionalCBills;
 	
 }
@@ -961,7 +957,21 @@ void LogisticsMissionInfo::setMissionComplete( )
 
 	if ( currentStage < groupCount )
 	{
-		currentMissionName = groups[currentStage].infos[currentMission]->fileName;
+		// a hidden mission cannot be chosen: one that can, if there is one
+		MissionGroup& next = groups[currentStage];
+		if ( next.infos[currentMission]->hidden )
+		{
+			long index = 0;
+			for ( MISSION_LIST::EIterator open = next.infos.Begin(); !open.IsDone(); open++, index++ )
+			{
+				if ( !(*open)->hidden && !(*open)->completed )
+				{
+					currentMission = index;
+					break;
+				}
+			}
+		}
+		currentMissionName = next.infos[currentMission]->fileName;
 	}
 }
 
