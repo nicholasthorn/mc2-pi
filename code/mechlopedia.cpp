@@ -295,6 +295,19 @@ void Mechlopedia::MechScreen::init()
 
 }
 
+// Whether the list has this name (its entries are upper case). A mod can give
+// one name to several units, and the entry finds the first of them.
+static bool listHasName( aListBox* list, const char* name )
+{
+	for ( int i = 0; i < list->GetItemCount(); i++ )
+	{
+		const aTextListItem* item = static_cast<aTextListItem*>( list->GetItem( i ) );
+		if ( S_stricmp( name, item->getText() ) == 0 )
+			return true;
+	}
+	return false;
+}
+
 void Mechlopedia::MechScreen::begin()
 {
 	// need to fill that list box
@@ -309,30 +322,14 @@ void Mechlopedia::MechScreen::begin()
 		int copterCount = 256;
 		LogisticsData::instance->getHelicopters( pCopters, copterCount );
 
-		for ( int i = 1; i < count; ++i )
-		{
-			const LogisticsVehicle* cur = pVehicles[i];
-			for ( int j = 0; j < i; ++j )
-			{
-				if ( cur->getNameID() == pVehicles[j]->getNameID() && j != i )
-				{
-					pVehicles[i] = pVehicles[j];
-					pVehicles[j] = cur;
-					break;
-				}
-			}
-		}
-
-		
-
-		
-
 		groupListBox->removeAllItems( true );
 		for (int i = 0; i < count; i++ )
 		{
-			MechlopediaListItem* pEntry = new MechlopediaListItem();
 			char name[256];
 			cLoadString( pVehicles[i]->getNameID(), name, 255 );
+			if ( listHasName( groupListBox, name ) )
+				continue;
+			MechlopediaListItem* pEntry = new MechlopediaListItem();
 			EString text = name;
 			text.MakeUpper();
 			pEntry->setText( text );
@@ -354,6 +351,8 @@ void Mechlopedia::MechScreen::begin()
 		}
 		for (int i = 0; i < copterCount; i++ )
 		{
+			if ( listHasName( groupListBox, pCopters[i]->getName() ) )
+				continue;
 			MechlopediaListItem* pEntry = new MechlopediaListItem();
 			EString text = pCopters[i]->getName();
 			text.MakeUpper();

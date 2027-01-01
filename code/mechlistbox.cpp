@@ -136,6 +136,9 @@ int MechListBox::init()
 //-------------------------------------------------------------------------------------------------
 bool	MechListBoxItem::pointInside(long xPos, long yPos) const
 {
+	// the part of a row that the list does not show is not there to click on
+	if ( ownerList && !ownerList->pointInside( xPos, yPos ) )
+		return false;
 
 	int minX = location[0].x + outline.globalX();
 	int minY = location[0].y + outline.globalY();
@@ -493,6 +496,7 @@ long MechListBox::AddItem(aListItem* itemString)
 		// pItem is NULL when itemString is not a MechListBoxItem
 		EString addedName = pItem->getMech()->getChassisNameText();
 
+		pItem->ownerList = this;
 		pItem->bOrange = bOrange;
 		pItem->bIncludeForceGroup = bIncludeForceGroup;
 

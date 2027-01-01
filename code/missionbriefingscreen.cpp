@@ -188,7 +188,7 @@ void MissionBriefingScreen::update()
 		bClicked = true;
 		for ( int i = 0; i < MAX_OBJECTIVES; i++ )
 		{
-			if ( objectiveButtons[i] && 
+			if ( objectiveButtons[i] && objectiveButtons[i]->isShowing() &&
 				objectiveButtons[i]->pointInside( userInput->getMouseX(), userInput->getMouseY () ) )
 			{
 				// find the item that has this objective
@@ -269,25 +269,14 @@ void MissionBriefingScreen::update()
 				objectiveButtons[ID]->setColor( 0xffffffff );
 		}
 	
-		selItem++;
-		
-		// wrap if necessary
-		if ( selItem >= missionListBox.GetItemCount() )
-			selItem = 0;
-
-		// find next viable item
-		while( true )
+		// find the next viable item, past the end if necessary
+		const int rows = missionListBox.GetItemCount();
+		const int from = selItem;
+		selItem = -1;
+		for ( int i = 1; i <= rows && selItem == -1; i++ )
 		{
-			if ( selItem >= missionListBox.GetItemCount() )
-			{
-				selItem = -1;
-				break;
-			}
-			else if ( missionListBox.GetItem(selItem)->getID() == -1 )
-				selItem++;
-		
-			else
-				break;
+			if ( missionListBox.GetItem( (from + i) % rows )->getID() != -1 )
+				selItem = (from + i) % rows;
 		}
 
 		missionListBox.SelectItem( selItem );
@@ -397,7 +386,7 @@ long	MissionBriefingScreen::getMissionTGA( const char* missionName )
 }
 
 // Reads a briefing text and its resource string flag; false when it has no text
-static bool readBriefingText( FitIniFile& fitFile, const char* key, char* text, unsigned long textSize )
+bool MissionBriefingScreen::readBriefingText( FitIniFile& fitFile, const char* key, char* text, unsigned long textSize )
 {
 	text[0] = 0;
 	fitFile.readIdString( key, text, textSize - 1 );
@@ -550,8 +539,8 @@ void MissionBriefingScreen::begin()
 	char blurb[4096];
 	readBriefingText( fitFile, "Blurb", blurb, sizeof( blurb ) );
 
-
-	addLBItem( blurb, 0xff005392, -1 );
+	if ( blurb[0] )
+		addLBItem( blurb, 0xff005392, -1 );
 
 	// MechCommander Omnitech continues a long briefing in Blurb3 and adds
 	// panes for Blurb4, Blurb5 and Blurb2, colored as its MCORel.exe does

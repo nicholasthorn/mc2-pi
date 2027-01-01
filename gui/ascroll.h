@@ -55,7 +55,8 @@ protected:
 	aAnimButton			bottomButton;
 	mcScrollButton		scrollTab;
 
-	long			lastY;
+	long			lastY;					// while the tab is dragged, 1 + the position it had
+	float			repeatPixels = 0.f;		// a held arrow: the part of a step left over from the last frame
 	long			scrollInc;
 	long			pageInc;
 	unsigned long   color;

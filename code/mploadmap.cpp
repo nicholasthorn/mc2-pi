@@ -13,6 +13,8 @@ MPLoadMap.cpp			: Implementation of the MPLoadMap component.
 #include "../resource.h"
 #include"platform_windows.h"
 #include"missionbriefingscreen.h"
+#include<algorithm>
+#include<vector>
 
 #ifndef GAMESOUND_H
 #include"gamesound.h"
@@ -312,21 +314,15 @@ void MPLoadMap::seedFromCampaign()
 
 					 if ( NO_ERR == tmpFile.seekBlock( "General" ) )
 					 {
-						 long group, missions;
+						 long group = 0, missions = 0;
 
-						tmpFile.readIdLong( "Group ", group );
-						if ( group > groupCount )
+						tmpFile.readIdLong( "Group", group );
+						tmpFile.readIdLong( "CompletedMissions", missions );
+						// the furthest save, whatever order the files come in
+						if ( group > groupCount || ( group == groupCount && missions > missionCount ) )
 						{
 							groupCount = group;
-							tmpFile.readIdLong( "CompletedMissions", missions );
 							missionCount = missions;
-							newestFile = findResult.cFileName;
-						}
-						else if ( group == groupCount )
-						{
-							tmpFile.readIdLong( "CompletedMissions", missions );
-							if ( missions > missionCount )
-								missionCount = missions;
 							newestFile = findResult.cFileName;
 						}
 					 }
@@ -346,14 +342,24 @@ void MPLoadMap::seedFromCampaign()
 			 FitIniFile file;
 			 long group = 0;		// stay 0 if the file or block is missing
 			 long missions = 0;
+			 std::vector<long> completed;	// the missions done in the save's own group
 			 char campaignFileName[256];
 			 campaignFileName[0] = 0;
 			 if ( NO_ERR == file.open( findPath, READ, 50, do_not_make_lower ) )
 			 {
 				 if ( NO_ERR == file.seekBlock( "General" ) )
 				 {
-					file.readIdLong( "Group ", group );
+					file.readIdLong( "Group", group );
 					file.readIdLong( "CompletedMissions", missions );
+					for ( long j = 0; j < missions; j++ )
+					{
+						char header[32];
+						long index = -1;
+						snprintf( header, sizeof( header ), "Mission%ld", j );
+						if ( NO_ERR != file.readIdLong( header, index ) )
+							break;
+						completed.push_back( index );
+					}
 					file.readIdString( "CampaignFile", campaignFileName, 255 );
 				 }
 			 }
@@ -369,14 +375,13 @@ void MPLoadMap::seedFromCampaign()
 						sprintf( blockName,  "Group%d", i );
 						if ( NO_ERR == campaignFile.seekBlock( blockName ) )
 						{
-							long count = missions;
-							if ( i < group )
-							{
-								campaignFile.readIdLong( "MissionCount", count );
-							}
+							long count = 0;
+							campaignFile.readIdLong( "MissionCount", count );
 
 							for ( int j = 0; j < count; j++ )
 							{
+								if ( i == group && std::find( completed.begin(), completed.end(), j ) == completed.end() )
+									continue;
 								sprintf( blockName, "Group%dMission%d", i, j );
 								if ( NO_ERR == campaignFile.seekBlock( blockName ) )
 								{
@@ -471,6 +476,8 @@ void MPLoadMap::render()
 
 int	MPLoadMap::handleMessage( unsigned long message, unsigned long who)
 {
+	if ( who == YES && bIsSingle && !selMapName.Length() )
+		return 1;	// nothing selected: the list stays up
 
 	status = who;
 	end();
@@ -599,22 +606,8 @@ void MPLoadMap::updateMapInfo()
 				textObjects[2].setText( "" );
 			}
 
-			char blurb[1024];
-			blurb[0] = 0;
-			long result = file.readIdString("Blurb2", blurb, 1023 );
-
-			bool tmpBool = false;
-			result = file.readIdBoolean("Blurb2UseResourceString", tmpBool);
-			if (NO_ERR == result && tmpBool )
-			{
-				unsigned long tmpInt = 0;
-				result = file.readIdULong("Blurb2ResourceStringID", tmpInt);
-				if (NO_ERR == result)
-				{
-					cLoadString( tmpInt, blurb, 1024 );
-				}
-			}
-
+			char blurb[4096];
+			MissionBriefingScreen::readBriefingText( file, "Blurb2", blurb, sizeof( blurb ) );
 			textObjects[5].setText( blurb );
 
   

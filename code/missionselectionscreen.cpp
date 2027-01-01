@@ -241,6 +241,16 @@ void MissionSelectionScreen::begin()
 
 
 	
+	//If there is one already here, cause we loaded a savegame or something,
+	// Toss it to prevent leaking from the system Heap!
+	// (Also when this mission has no video: the last one's played on.)
+	if (bMovie)
+	{
+		bMovie->stop();
+		delete bMovie;
+		bMovie = NULL;
+	}
+
 	str = LogisticsData::instance->getCurrentVideoFileName();
 	if ( str && strlen( str ) )
 	{
@@ -256,15 +266,6 @@ void MissionSelectionScreen::begin()
 			movieRect.right = movieRect.left + rects[VIDEO_RECT].width()-2;
 			movieRect.bottom = movieRect.top + rects[VIDEO_RECT].height()-2;
 		
-			//If there is one already here, cause we loaded a savegame or something,
-			// Toss it to prevent leaking from the system Heap!
-			if (bMovie)
-			{
-				bMovie->stop();
-				delete bMovie;
-				bMovie = NULL;
-			}
-
 			bMovie = new MC2Movie;
 			bMovie->init(videoName,movieRect,true);
 

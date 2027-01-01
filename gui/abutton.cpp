@@ -768,8 +768,8 @@ void aAnimButton::update( const aAnimation& animData )
 	else
 		aButton::render();
 
-
-
+	// the offset is from where the button belongs, not from the last frame
+	move( -xPos, -yPos );
 }
 
 void aButton::move( float offsetX, float offsetY )

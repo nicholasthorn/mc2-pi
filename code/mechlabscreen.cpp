@@ -299,7 +299,11 @@ void MechLabScreen::begin()
 				// mech, or any on MechCommander Omnitech data, which sells mechs
 				// with components not yet available
 				const bool bOwn = pVar[i]->getName().Compare( pVariant->getName() ) == 0;
-				if ( bOwn || pVar[i]->allComponentsAvailable() )
+				// and the player's own design when recovered weapons cover what
+				// the campaign does not sell (WEAPON-SUPPLY.md)
+				if ( bOwn || pVar[i]->allComponentsAvailable()
+					|| ( !pVar[i]->isDesignerMech() && LogisticsData::instance->getRules().weaponSupply
+						&& pVar[i]->allComponentsAvailable( true ) && LogisticsData::instance->settleWeaponSupply( pVar[i], false ) ) )
 				{
 					variantList.AddItem( pVar[i]->getName(), rects[1].getColor() );
 					if ( bOwn )
@@ -1579,9 +1583,10 @@ void MechLabScreen::endDrag( )
 				selJ = y;
 				pSelectedComponent = pDragComponent;
 			}
-			if ( bDragLeft ) // put it bag, if we didn't drag far enough away
+			else if ( bDragLeft ) // put it bag, if we didn't drag far enough away
 			{
-				if ( NO_ERR == addComponent( pDragComponent, selI, selJ) )
+				// without the rules for a new part: the mech may already be over its heat limit
+				if ( pVariant->addComponent( pDragComponent->getID(), selI, selJ ) )
 				{
 					componentListBox.SelectItem( -1 );
 					pSelectedComponent = pDragComponent;

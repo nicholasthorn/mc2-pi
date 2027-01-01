@@ -658,7 +658,8 @@ bool aEdit::handleFormattingKeys(int keycode)
 		case KEY_RIGHT:
 			if (gos_GetKeyStatus(KEY_LSHIFT) != KEY_FREE)
 			{
-				nInsertion2 += charLength(nInsertion2);
+				if (nInsertion2 < text.Length())
+					nInsertion2 += charLength(nInsertion2);
 			}
 			else
 			{

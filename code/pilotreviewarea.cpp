@@ -260,7 +260,7 @@ void PilotReviewScreen::render()
 
 int	PilotReviewScreen::handleMessage( unsigned long message, unsigned long who)
 {
-	if ( who == aMSG_DONE && entryAnim.isDone() )
+	if ( who == aMSG_DONE && entryAnim.isDone() && !bDone )
 	{
 		bDone = true;
 		exitAnim.begin();

@@ -32,6 +32,7 @@ LogisticsData.cpp			: Implementation of the LogisticsData component.
 #include"campaignsavecheck.h"
 #include"weapon_supply.h"
 #include"movesavebounds.h"
+#include<algorithm>
 
 #ifndef VIEWER
 #include"multplyr.h"
@@ -424,7 +425,7 @@ int	LogisticsData::getAllComponents( LogisticsComponent** pComps, int& maxCount 
 				++i;
 		}
 
-	maxCount = components.Count();
+	maxCount = std::min<int>( i, maxCount );	// what the array has
 
 	return retVal; 
 }
@@ -455,6 +456,7 @@ int LogisticsData::getPurchasableMechs( LogisticsVariant** array, int& count )
 		}
 	}
 
+	count = std::min<int>( count, arraySize );	// what the array has
 	return retVal;
 
 }
@@ -1187,6 +1189,16 @@ std::string LogisticsData::saveRefused( FitIniFile& file )
 				return true;
 		}
 		return false;
+	}, [this]( std::string_view variant )
+	{
+		const std::string name( variant );
+		// as loadMech looks for it, once the load has cleared the player's own
+		for ( VARIANT_LIST::EIterator iter = variants.Begin(); !iter.IsDone(); iter++ )
+		{
+			if ( (*iter)->isDesignerMech() && ( (*iter)->getName().Compare( name.c_str(), 0 ) == 0 ) )
+				return true;
+		}
+		return false;
 	} );
 }
 
@@ -1472,12 +1484,16 @@ void	LogisticsData::settleMission( const mc2::MissionOutcome& outcome )
 		LogisticsMech* pMech = getMech( unit.name.c_str(), pilotName );
 		LogisticsPilot* pPilot = getPilot( pilotName );
 
+		// the very design it went out with: another can have the same name
+		LogisticsVariant* pVariant = pMech ? pMech->getVariant() : nullptr;
+		if ( !pVariant || ( pVariant->getName().Compare( unit.variant.c_str(), 0 ) != 0 ) )
+			pVariant = getVariant( unit.variant.c_str() );
+
 		if ( pMech )
 			removeMechFromInventory( pMech->getName(), pilotName );
 
 		if ( !unit.lost )
 		{
-			LogisticsVariant* pVariant = getVariant( unit.variant.c_str() );
 			if ( !pVariant && !pMech )	// recovered during the mission
 			{
 				Assert( 0, 0, "couldn't find the variant of a salvaged mech" );
@@ -2586,6 +2602,9 @@ bool				LogisticsData::startNewCampaign( const char* fileName )
 	hiredPilots.Clear();
 	initPilots();
 
+	// its first results screen is explained again, as a first campaign's is
+	MissionResults::FirstTimeResults = true;
+
 	// hasFirstMission let it through, but init also wants a campaign name
 	if ( missionInfo->init( file ) != NO_ERR )
 	{
@@ -2601,7 +2620,8 @@ bool				LogisticsData::startNewCampaign( const char* fileName )
 	const char* missionNames[32];
 	missionInfo->getAvailableMissions( missionNames, count );
 
-	setCurrentMission( missionNames[0] );
+	if ( count > 0 )	// a first group can have hidden missions only
+		setCurrentMission( missionNames[0] );
 
 	soundSystem->setMusicVolume( prefs.MusicVolume );
 	soundSystem->playDigitalMusic(missionInfo->getCurrentLogisticsTuneId());
@@ -2741,6 +2761,7 @@ int		LogisticsData::getEncyclopediaMechs( const LogisticsVariant** pChassis, int
 
 	}
 
+	count = std::min<int>( count, maxCount );	// what the array has
 	return retVal;
 }
 
@@ -2765,6 +2786,7 @@ int	LogisticsData::getHelicopters( const LogisticsVariant** pChassis, int& count
 
 	}
 
+	count = std::min<int>( count, maxCount );	// what the array has
 	return retVal;
 }
 
@@ -2787,6 +2809,7 @@ int		LogisticsData::getVehicles( const LogisticsVehicle** pChassis, int& count )
 
 	}
 
+	count = std::min<int>( count, maxCount );	// what the array has
 	return retVal;
 }
 
@@ -2929,6 +2952,7 @@ int					LogisticsData::getBuildings( Building** bdgs, int& count )
 	}
 
 
+	count = std::min<int>( count, maxCount );	// what the array has
 	return retVal;
 	
 }
@@ -3030,6 +3054,11 @@ void	LogisticsData::setSingleMission( const char* pName )
 	missionInfo->setRules( prefs.gameRules );
 	clearVariants();
 	clearInventory();
+	// nothing of the last campaign's
+#ifndef VIEWER
+	campaignglobals::reset();
+#endif
+	hiredPilots.Clear();
 	initPilots(); // reset pilotsb
 	updateAvailability();
 }

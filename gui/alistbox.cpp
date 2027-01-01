@@ -269,8 +269,7 @@ void aListBox::resize(long w, long h)
 
 void aListBox::setScrollPos( int pos )
 {
-	scroll( pos - scrollBar->GetScrollPos() );
-	scrollBar->SetScroll( pos );
+	scrollBar->SetScroll( pos );	// moves the rows too (aMSG_SCROLLTO)
 }
 
 
@@ -508,6 +507,12 @@ long	aListBox::RemoveItem( aListItem* item, bool bDelete )
 	if ( bFound )
 	{
 		itemCount --;
+		// as AddItem: the bar covers the rows that are left
+		const int total = itemCount ? items[itemCount-1]->bottom() - items[0]->top() + skipAmount : 0;
+		const float scrollLimit = total > scrollBar->height() ? total - scrollBar->height() : 0.f;
+		if ( scrollBar->GetScrollPos() > scrollLimit )
+			scrollBar->SetScroll( (long)scrollLimit );
+		scrollBar->SetScrollMax( scrollLimit );
 		if ( itemSelected != -1 )
 			SelectItem( itemSelected );
 	}

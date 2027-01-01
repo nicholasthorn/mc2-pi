@@ -127,21 +127,12 @@ void aScrollBar::update()
 
 		if ( userInput->isLeftDrag() && lastY ) // dragging the little tab
 		{
-			int tmpLastY = mouseY; 
-			tmpLastY -= userInput->getMouseDragY();
-			tmpLastY += lastY;
-
-			float finalPos = (float)tmpLastY;
-			// figure out what this translates to
-			float physicalRange = height() - topButton.height() - bottomButton.height() - scrollTab.height() -  2.f;
-			float RealRange = scrollMax;
-			if ( !physicalRange )
-				physicalRange = RealRange;
-
-			//Check for what if both of the above are zero.  Probably nothing to scroll to, eh?
-			if ((fabs(physicalRange) > Stuff::SMALL) && (fabs(RealRange) > Stuff::SMALL))
+			// the travel ResizeAreas draws the tab over
+			const float physicalRange = height() - topButton.height() - bottomButton.height() - scrollTab.height() - 6.f;
+			if ( physicalRange > Stuff::SMALL && scrollMax > Stuff::SMALL )
 			{
-				float newScrollPos = .5 + (finalPos)*RealRange/physicalRange;
+				const float delta = mouseY - userInput->getMouseDragY();
+				float newScrollPos = .5f + (lastY - 1) + delta * scrollMax / physicalRange;
 				if ( newScrollPos < 0 )
 					newScrollPos = 0;
 				if ( newScrollPos > scrollMax )
@@ -160,7 +151,7 @@ void aScrollBar::update()
 			{
 				lastY = 0;
 				if ( scrollTab.pointInside( mouseX, mouseY ) && !userInput->leftMouseReleased()  )
-					lastY = scrollTab.top() - topButton.bottom();
+					lastY = 1 + (long)scrollPos;	// 0 is no drag
 				else if ( getParent() )
 				{
 					if ( !topButton.pointInside( mouseX, mouseY )
@@ -216,18 +207,23 @@ void aScrollBar::update()
 
 int aScrollBar::handleMessage( unsigned long message, unsigned long who )
 {
-	switch (who )
+	if ( who != aMSG_SCROLLUP && who != aMSG_SCROLLDOWN )
+		return getParent()->handleMessage( who, who );
+
+	// a held arrow repeats 60 times a second, not once a frame
+	long steps = 1;
+	if ( message == aMSG_LEFTMOUSEHELD )
 	{
-		case aMSG_SCROLLUP:
-			SetScrollPos( scrollPos - scrollInc );
-			break;
-
-		case aMSG_SCROLLDOWN:
-			SetScrollPos( scrollPos + scrollInc );
-			break;
+		repeatPixels += frameLength * 60.f;
+		steps = (long)repeatPixels;
+		repeatPixels -= steps;
 	}
+	else
+		repeatPixels = 0.f;
 
-	return getParent()->handleMessage( who, who );
+	if ( steps )
+		SetScroll( (long)scrollPos + (who == aMSG_SCROLLUP ? -steps : steps) * scrollInc );
+	return 0;
 }
 
 void aScrollBar::ResizeAreas(void)

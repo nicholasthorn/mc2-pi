@@ -292,8 +292,8 @@ long LogisticsPilotListBox::AddItem( aListItem* pNewItem )
 			if ( pTmpItem )
 			{
 
-				// do not put in twice.
-				if ( pPilot->getName().Compare( pTmpItem->getPilot()->getName() ) == 0 )
+				// do not put in twice. (A mod's pilots can share a name.)
+				if ( pPilot == pTmpItem->getPilot() )
 				{
 					delete pItem;
 					return -1;

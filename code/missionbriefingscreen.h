@@ -54,6 +54,8 @@ class MissionBriefingScreen: public LogisticsScreen
 
 
 	static long	getMissionTGA( const char* missionName );
+	// A briefing text, or the resource string its flag names; false when there is none
+	static bool	readBriefingText( FitIniFile& fitFile, const char* key, char* text, unsigned long textSize );
 
 
 

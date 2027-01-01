@@ -477,7 +477,10 @@ void MechPurchaseScreen::endDrag( )
 static bool sellLastStored( LogisticsMech* pMech )
 {
 	const int oldCount = LogisticsData::instance->getVariantsInInventory( pMech->getVariant(), false );
-	return NO_ERR == LogisticsData::instance->sellMech( pMech ) && ( oldCount < 2 );
+	if ( NO_ERR != LogisticsData::instance->sellMech( pMech ) || oldCount >= 2 )
+		return false;
+	MechPurchaseScreen::instance()->setMech( NULL );	// it does not stay on show
+	return true;
 }
 
 int	MechPurchaseScreen::handleMessage( unsigned long what, unsigned long who )

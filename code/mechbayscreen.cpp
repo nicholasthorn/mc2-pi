@@ -213,6 +213,7 @@ void MechBayScreen::begin()
 
 	if ( !pCurMech || !bCurMechIsValid )
 	{
+		setMech( NULL );	// a mech that is gone: its stats and loadout go too
 		if ( !selectFirstFGItem() )
 		{
 			if ( !selectFirstViableLBMech() )
@@ -571,7 +572,9 @@ void MechBayScreen::update()
 	removeWeightAnim.update();
 
 	LogisticsMech* pTmp = mechListBox.getCurrentMech();
-	if ( !pTmp )
+	if ( pTmp && pTmp->getForceGroup() )
+		pTmp = LogisticsData::instance->getMechWithoutForceGroup( pTmp );	// the row stands for the stored ones
+	else if ( !pTmp )
 	{
 		pTmp = getFGSelMech();
 	}
