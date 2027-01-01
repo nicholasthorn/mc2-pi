@@ -1069,7 +1069,7 @@ int Mover::calcMovePath (MovePathPtr path,
 			if (moveParams & MOVEPARAM_JUMP)
 				moveParams |= 0;
 			PathFindMap[SECTOR_PATHMAP]->setMover(getWatchID(), getTeamId(), isLayingMines());
-			PathFindMap[SECTOR_PATHMAP]->setUp(sectorULr,
+			const long ready = PathFindMap[SECTOR_PATHMAP]->setUp(sectorULr,
 							   sectorULc,
 							   SECTOR_DIM * 2,
 							   SECTOR_DIM * 2,
@@ -1089,7 +1089,9 @@ int Mover::calcMovePath (MovePathPtr path,
 			// Set up debug info...
 			DebugMovePathType = pathType;
 
-			if (numOffsets > 8)
+			if (ready != NO_ERR)
+				result = 0;	// it starts outside the two sectors: no path
+			else if (numOffsets > 8)
 				result = PathFindMap[SECTOR_PATHMAP]->calcPathJUMP(path, NULL, goalCell);
 			else
 				result = PathFindMap[SECTOR_PATHMAP]->calcPath(path, NULL, goalCell);

@@ -3533,7 +3533,11 @@ void MissionInterfaceManager::doMove(const glm::vec3& pos)
 	TacticalOrder tacOrder;
 	if ( controlGui.getJump() )
 	{
+		// to the point asked for: on the small map it is not the one under the cursor
+		const glm::vec3 underCursor = wPos;
+		wPos = pos;
 		doJump();
+		wPos = underCursor;
 		return;
 	}
 	else
@@ -6511,6 +6515,7 @@ void MissionInterfaceManager::Load (FitIniFilePtr file)
 		}
 
 		paintingVtol[commanderID] = 1;
+		paintingMyVtol = true;	// no other support until it has left
 		vTolSpeed = -75.f;
 
 		vehicleDropped[commanderID] = false;

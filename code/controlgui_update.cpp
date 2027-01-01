@@ -250,11 +250,11 @@ void ControlGui::update( bool bPaused, bool bLOS )
 	// upate all the orders	
 	if ( curOrder != WALK && bMover && !isSelectingInfoObject())
 	{
-		if ( curOrder == JUMP )
+		if ( getJump() )
 			getButton( JUMP_COMMAND )->press( true );
-		else if ( curOrder == GUARD )
+		if ( getGuard() )
 			getButton( GUARD_COMMAND )->press( true );
-		else if ( curOrder == RUN )
+		if ( getRun() )
 			getButton( RUN_COMMAND )->press( true );
 	}
 

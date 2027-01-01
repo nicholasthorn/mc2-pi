@@ -3119,6 +3119,18 @@ long MechWarrior::calcMovePath (long selectionIndex, unsigned long moveParams) {
 		}
 	else if (moveOrders.pathType == MOVEPATH_COMPLEX) {
 		moveOrders.curGlobalStep++;
+		// The first leg again, from outside its area (the unit was pushed out
+		// of it): the route does not start here any more, so plan a new one.
+		if ((moveOrders.curGlobalStep == 0) && (moveOrders.numGlobalSteps > 0) && (startArea != moveOrders.globalPath[0].thruArea)) {
+			moveOrders.pathType = MOVEPATH_UNDEFINED;
+			moveOrders.newGoal = true;
+			moveOrders.nextUpdate = 0.0;
+			moveOrders.numGlobalSteps = 0;
+			moveOrders.curGlobalStep = 0;
+			clearMovePath(0);
+			clearMovePath(1);
+			return(LastMoveCalcErr = NO_ERR);
+		}
 	}
 
 	if (moveOrders.pathType == MOVEPATH_COMPLEX) {
@@ -4975,11 +4987,16 @@ long MechWarrior::mainDecisionTree (void) {
 	//---------------------------------------
 	// Is the current tac order accomplished?
 	if ((curTacOrder.code != TACTICAL_ORDER_NONE) && (curTacOrder.status(this) == TACORDER_SUCCESS)) {
-		bool playerOrderQueued = false;
-		if ((orderState == ORDERSTATE_PLAYER) && tacOrderQueueExecuting) {
+		// An order the player gave since the last update still waits: it goes
+		// before the queue, and clearing the finished one does not drop it.
+		// After an alarm, clearCurTacOrder starts it itself.
+		bool playerOrderQueued = newTacOrderReceived[ORDERSTATE_PLAYER];
+		if ((orderState == ORDERSTATE_PLAYER) && tacOrderQueueExecuting && !playerOrderQueued) {
 			executeTacOrderQueue();
 			playerOrderQueued = newTacOrderReceived[ORDERSTATE_PLAYER];
 		}
+		if (orderState == ORDERSTATE_ALARM)
+			playerOrderQueued = false;
 		clearCurTacOrder();
 		newTacOrderReceived[ORDERSTATE_PLAYER] = playerOrderQueued;
 	}
@@ -7765,6 +7782,9 @@ long MechWarrior::calcTacOrder (long goalAction,
 			STOP(("Mechwarrior.calcTacOrder: vehicle cannot capture")); //currentAction = GOAL_ACTION_ATTACK;
 
 	newTacOrder.init(ORDER_ORIGIN_COMMANDER, TACTICAL_ORDER_NONE);
+	// what it was to attack or capture is gone: the goal is over
+	if (!currentTarget && ((currentAction == GOAL_ACTION_ATTACK) || (currentAction == GOAL_ACTION_CAPTURE)))
+		return(1);
 	if (currentAction == GOAL_ACTION_MOVE) {
 		GlobalPathStep globalPath[MAX_GLOBAL_PATH];
 		long numSteps = 0;
