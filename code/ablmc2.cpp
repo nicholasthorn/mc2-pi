@@ -305,6 +305,9 @@ void ablFatalCallback (long code, const char* s) {
 
 void ablEndlessStateCallback (UserFile* log) {
 
+	if (!CurWarrior || !CurWarrior->getVehicle())	// a mission script
+		return;
+
 	char s[256];
 	sprintf(s, "Mover = %s (%ld)", CurWarrior->getVehicle()->getName(), CurWarrior->getVehicle()->getPartId());
 	log->write(s);

@@ -105,6 +105,7 @@
 #endif
 
 #include"groundbake.h"
+#include"objectblock.h"
 #include<algorithm>
 #include<vector>
 #include "impactdecals.h"
@@ -851,6 +852,8 @@ void GameObjectManager::countTerrainObjects (PacketFile* terrainFile, long first
 		objData = NULL;
 	}
 	
+	int numMoved = 0;		// placed off the map
+	int firstMoved = 0;
 	ObjDataLoader *data = objData;
 	for ( int i = 0; i < totalObjCount; ++i )
 	{
@@ -875,18 +878,18 @@ void GameObjectManager::countTerrainObjects (PacketFile* terrainFile, long first
 
 		land->worldToTile( data->vector, tileRow, tileCol );
 
-		int blockI = tileCol/20;
-		int blockJ = tileRow/20;
-		
-		data->blockNumber = blockJ * land->blocksMapSide + blockI;
-		tileCol -= blockI * 20;
-		tileRow -= blockJ * 20;
-		
-		data->vertexNumber = tileRow * 20 + tileCol;
+		const mc2::ObjectBlock place = mc2::objectBlock(tileRow, tileCol, land->blocksMapSide);
+		if (place.moved && (numMoved++ == 0))
+			firstMoved = i;
+		data->blockNumber = place.block;
+		data->vertexNumber = place.vertex;
 		countObject(data);
 		
 		data++;
 	}
+	if (numMoved)
+		PAUSE(("%d objects are placed off the map, the first is object %d (type %d) at %f, %f", numMoved, firstMoved,
+			(int)objData[firstMoved].objTypeNum, objData[firstMoved].vector.x, objData[firstMoved].vector.y));
 
 	// fix up handles
 	long curHandle = firstHandle;

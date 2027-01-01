@@ -1024,6 +1024,7 @@ void getNumber (void) {
 	if ((curChar == 'E') || (curChar == 'e')) {
 		curLiteral.type = LIT_REAL;
 		putTokenChar(curChar);
+		getChar();
 
 		//-------------------
 		// Any exponent sign?

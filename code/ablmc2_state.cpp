@@ -1035,7 +1035,7 @@ void execOrderCapture (void) {
 	if (CurObject && CurObject->isMover())
 		target = getObject(targetId);
 
-	if (target)
+	if (target && currentObjectPilot())
 		CurObject->getPilot()->orderCapture(ORDER_ORIGIN_COMMANDER, target, -1, params);
 }
 

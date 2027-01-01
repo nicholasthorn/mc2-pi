@@ -103,8 +103,9 @@ void execSetAttackRadius (void) {
 	//-----------------------------------------------------
 
 	float radius = ABLi_peekReal();
-	ABLi_pokeReal(CurWarrior->getAttackRadius());
-	CurWarrior->setAttackRadius(radius);
+	ABLi_pokeReal(CurWarrior ? CurWarrior->getAttackRadius() : 0.0f);
+	if (CurWarrior)
+		CurWarrior->setAttackRadius(radius);
 }
 
 //*****************************************************************************

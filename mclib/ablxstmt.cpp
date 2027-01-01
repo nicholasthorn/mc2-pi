@@ -679,10 +679,7 @@ void execTransStatement (void) {
 
 void execTransBackStatement (void) {
 
-	SymTableNodePtr prevState = CurModule->getPrevState();
-	if (!prevState)
-		runtimeError(ABL_ERR_RUNTIME_NULL_PREVSTATE);
-	transState(prevState);
+	transState(CurModule->getPrevState());
 	getCodeToken();
 }
 

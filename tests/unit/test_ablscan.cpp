@@ -342,6 +342,65 @@ TEST_CASE("literals compiled from source text")
 	CHECK(half->defn.info.constant.value.real == doctest::Approx(1.5f));
 }
 
+// Ported from the Vulkan remaster (0d36d681c8): the E was never stepped over,
+// so a number with an exponent was a syntax error.
+TEST_CASE("a real literal can have an exponent")
+{
+	AblCompiled c(
+		"module M : integer;\n"
+		"\tconst\n"
+		"\t\tBIG = 2.5e3;\n"
+		"\t\tSMALLER = 25E-1;\n"
+		"\t\tPLUS = 1e+2;\n"
+		"\tcode\n"
+		"\t\treturn(0);\n"
+		"endmodule.\n");
+	REQUIRE(c.handle >= 0);
+	const struct { const char* name; double value; } wanted[] = {{"big", 2500.0}, {"smaller", 2.5}, {"plus", 100.0}};
+	for (const auto& [name, value] : wanted)
+	{
+		CAPTURE(name);
+		SymTableNodePtr constant = findConstant(c.handle, name);
+		REQUIRE(constant != nullptr);
+		CHECK(constant->defn.info.constant.value.real == doctest::Approx(value));
+	}
+}
+
+TEST_CASE("an exponent with no digits is an error")
+{
+	CHECK(AblCompiled("module M : integer;\n\tcode\n\t\treturn(1e);\nendmodule.\n").handle == -1);
+}
+
+// Ported from the Vulkan remaster (a06868d686): the first ran the missing
+// state's code through NULL, the second ended the game, and the third (ours)
+// read past the module's states.
+TEST_CASE("a state machine with nowhere to go stays in its state")
+{
+	for (const char* statement : {"trans nowhere;", "transback;", "setstate(99);"})
+	{
+		CAPTURE(statement);
+		const std::string source = std::string(
+			"fsm M;\n"
+			"\tvar\n"
+			"\t\tstatic integer visits;\n"
+			"state START;\n"
+			"\tcode\n"
+			"\t\tvisits = visits + 1;\n"
+			"\t\t") + statement + "\n"
+			"endstate;\n"
+			"endfsm.\n";
+		AblCompiled c(source.c_str());
+		REQUIRE(c.handle >= 0);
+		ABLModule m;
+		REQUIRE(m.init(c.handle) == 0);
+		const SymTableNodePtr start = m.getState();
+		CHECK(fuzzGuarded([&m] { m.execute(); m.execute(); }));
+		CHECK(m.getState() == start);
+		CHECK(m.getStaticInteger((char*)"visits") == 2);
+		m.destroy();
+	}
+}
+
 TEST_CASE("a call with no return value is the wrong type in an assignment or value parameter")
 {
 	// both read the missing type through NULL at compile time before

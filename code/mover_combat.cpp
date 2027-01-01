@@ -710,7 +710,7 @@ void Mover::setTeleportPosition (glm::vec3& newPos) {
 
 long Mover::getInventoryDamage (long itemIndex) {
 
-	if (itemIndex < (numOther + numWeapons + numAmmos))
+	if (hasInventoryItem(itemIndex))
 		return (MasterComponent::masterList[inventory[itemIndex].masterID].getHealth() - inventory[itemIndex].health);
 	return(0);
 }
@@ -726,7 +726,7 @@ float Mover::getVisualRange (void) {
 
 void Mover::setChallenger (GameObjectPtr challenger) {
 
-	challengerWID = challenger->getWatchID();
+	challengerWID = challenger ? challenger->getWatchID() : 0;
 }
 
 //------------------------------------------------------------------------------------------

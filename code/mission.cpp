@@ -3277,8 +3277,11 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, glm
 	}
 
 	if (NumDisableAtStart) {
-		for (long i = 0; i < NumDisableAtStart; i++)
-			ObjectManager->getByWatchID(parts[DisableAtStart[i]].objectWID)->setDebugFlag(OBJECT_DFLAG_DISABLE, true);
+		for (long i = 0; i < NumDisableAtStart; i++) {
+			GameObjectPtr part = getPartObject(DisableAtStart[i]);
+			if (part)
+				part->setDebugFlag(OBJECT_DFLAG_DISABLE, true);
+		}
 	}
 
 	//----------------------------------------------
@@ -3323,17 +3326,18 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, glm
 
 		sprintf(headingStr, "Commander%ldGroup:%ld", curCommanderId, numGroups);
 		result = missionFile->seekBlock(headingStr);
-		while (result == NO_ERR) {
+		while ((result == NO_ERR) && (numGroups < MAX_MOVERGROUPS)) {
 			//---------------------------
 			// Read in the Group Mates...
 			bool pointSet = FALSE;
-			long groupMates[MAX_MOVERGROUP_COUNT_START];
+			long groupMates[MAX_MOVERGROUP_COUNT_START] = {};
 			result = missionFile->readIdLongArray("Mates", groupMates, MAX_MOVERGROUP_COUNT_START);
 			Assert(result == NO_ERR, result, " could not find Mates in Group in Scenario File ");
 			for (long curMate = 0; curMate < MAX_MOVERGROUP_COUNT_START; curMate++) {
-				if ((groupMates[curMate] > 0) && parts[groupMates[curMate]].objectWID) {
-					ObjectManager->setPartId(ObjectManager->getByWatchID(parts[groupMates[curMate]].objectWID), commandersToLoad[curCommanderId][0], numGroups, curMate);
-					Commander::commanders[commandersToLoad[curCommanderId][0]]->getGroup(numGroups)->add((MoverPtr)ObjectManager->getByWatchID(parts[groupMates[curMate]].objectWID));
+				GameObjectPtr mate = getPartObject(groupMates[curMate]);
+				if (mate) {
+					ObjectManager->setPartId(mate, commandersToLoad[curCommanderId][0], numGroups, curMate);
+					Commander::commanders[commandersToLoad[curCommanderId][0]]->getGroup(numGroups)->add((MoverPtr)mate);
 					if (!pointSet) {
 						Commander::commanders[commandersToLoad[curCommanderId][0]]->getGroup(numGroups)->selectPoint(true);
 						pointSet = true;

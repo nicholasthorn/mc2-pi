@@ -845,7 +845,8 @@ void TerrainColorMap::burnInShadows (bool doBumpPass, const char *fileName)
 	}
 	
 	//Smooth out the shadow map to make shadows better.
-	for (long i=pixelWidth;i<((pixelWidth * pixelWidth)-pixelWidth);i++)
+	// The first and last pixel looked at have all eight around them in the map.
+	for (long i=pixelWidth+1;i<((pixelWidth * pixelWidth)-pixelWidth-1);i++)
 	{
 		if (shadowMap[i] == -1.0f)
 		{
@@ -903,10 +904,13 @@ void TerrainColorMap::burnInShadows (bool doBumpPass, const char *fileName)
 				lightFactor = 0.0f;
 			}
 			
-			DWORD lightr, lightg, lightb;
-			lightr = eye->getLightRed(lightFactor);
-			lightg = eye->getLightGreen(lightFactor);
-			lightb = eye->getLightBlue(lightFactor);
+			DWORD lightr = 255, lightg = 255, lightb = 255;
+			if (eye)
+			{
+				lightr = eye->getLightRed(lightFactor);
+				lightg = eye->getLightGreen(lightFactor);
+				lightb = eye->getLightBlue(lightFactor);
+			}
 			
 			DWORD currentColor = *cMap;
 			

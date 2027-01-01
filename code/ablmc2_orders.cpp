@@ -163,7 +163,8 @@ void execOrderWait (void) {
 	}
 
 	long result = TACORDER_FAILURE;
-	result = CurWarrior->orderWait(false, ORDER_ORIGIN_COMMANDER, double2long(seconds), clearLastTarget);
+	if (CurWarrior)
+		result = CurWarrior->orderWait(false, ORDER_ORIGIN_COMMANDER, double2long(seconds), clearLastTarget);
 	ABLi_pokeInteger(result);
 }
 
@@ -206,7 +207,8 @@ void execOrderMoveTo (void) {
 	if (run)
 		params |= TACORDER_PARAM_RUN;
 
-	result = CurWarrior->orderMoveToPoint(false, true, ORDER_ORIGIN_COMMANDER, location, -1, params);
+	if (CurWarrior)
+		result = CurWarrior->orderMoveToPoint(false, true, ORDER_ORIGIN_COMMANDER, location, -1, params);
 
 	ABLi_pushInteger(result);
 }
@@ -248,7 +250,9 @@ void execOrderMoveToObject (void) {
 		}
 	else {
 		object = getObject(objectId);
-		if (object)
+		if (!CurWarrior)
+			result = TACORDER_FAILURE;
+		else if (object)
 			result = CurWarrior->orderMoveToObject(false, true, ORDER_ORIGIN_COMMANDER, object, -1, -1, run);
 	}
 
@@ -283,7 +287,7 @@ void execOrderMoveToContact (void) {
 	long result = TACORDER_FAILURE;
 	//---------------------------------------------------------------
 	// First, get the contact's object ID and its current location...
-	if (CurContact) {
+	if (CurContact && CurWarrior) {
 		//------------------------------------------------------------
 		// Now, set up the tactical order, and pass it to the pilot...
 		result = CurWarrior->orderMoveToObject(false, true, ORDER_ORIGIN_COMMANDER, CurContact, -1, -1, run);
@@ -314,7 +318,7 @@ void execOrderPowerDown (void) {
 		return;
 	}
 
-	ABLi_pushInteger(CurWarrior->orderPowerDown(false, TacOrderOrigin));
+	ABLi_pushInteger(CurWarrior ? CurWarrior->orderPowerDown(false, TacOrderOrigin) : TACORDER_FAILURE);
 }
 
 //*****************************************************************************
@@ -339,7 +343,7 @@ void execOrderPowerUp (void) {
 		return;
 	}
 
-	ABLi_pushInteger(CurWarrior->orderPowerUp(false, TacOrderOrigin));
+	ABLi_pushInteger(CurWarrior ? CurWarrior->orderPowerUp(false, TacOrderOrigin) : TACORDER_FAILURE);
 }
 
 //*****************************************************************************
@@ -388,7 +392,7 @@ void execOrderAttackObject (void) {
 		else {
 			if (objectId > 0)
 				object = ObjectManager->findByPartId(objectId);
-			result = CurWarrior->orderAttackObject(false, ORDER_ORIGIN_COMMANDER, object, attackType, attackMethod, attackRange, -1, -1, params);
+			result = !CurWarrior ? TACORDER_FAILURE : CurWarrior->orderAttackObject(false, ORDER_ORIGIN_COMMANDER, object, attackType, attackMethod, attackRange, -1, -1, params);
 		}
 	}
 
@@ -429,7 +433,7 @@ void execOrderAttackContact (void) {
 		if (pursue)
 			params |= TACORDER_PARAM_PURSUE;
 		result = -2;
-		if (CurContact)
+		if (CurContact && CurWarrior)
 			result = CurWarrior->orderAttackObject(false, ORDER_ORIGIN_COMMANDER, CurContact, attackType, attackMethod, attackRange, -1, -1, params);
 	}
 

@@ -3613,9 +3613,8 @@ static void applyHostBatch (MultiPlayer* player, const netwire::ChunkBatch& batc
 					mover->addWeaponFireChunks(CHUNK_RECEIVE, buffer, (long)count);
 				}
 			else if ((batch.subject >= NET_TURRET_SUBJECT) && ((batch.subject - NET_TURRET_SUBJECT) < ObjectManager->getNumTurrets())) {
-				TurretPtr turret = ObjectManager->getTurret(batch.subject - NET_TURRET_SUBJECT);
-				if ((turret->numWeaponFireChunks[CHUNK_RECEIVE] + (long)count) < MAX_WEAPONFIRE_CHUNKS)
-					turret->addWeaponFireChunks(CHUNK_RECEIVE, buffer, (long)count);
+				// takes what its list has room for
+				ObjectManager->getTurret(batch.subject - NET_TURRET_SUBJECT)->addWeaponFireChunks(CHUNK_RECEIVE, buffer, (long)count);
 			}
 			break;
 		}

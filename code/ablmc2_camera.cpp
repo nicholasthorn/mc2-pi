@@ -1055,7 +1055,7 @@ void execRequestHelp (void) {
 	float enemyRadius = ABLi_popReal();
 	long priority = ABLi_popInteger();
 
-	if (CurWarrior->getTeam()) {
+	if (CurWarrior && CurWarrior->getTeam()) {
 		glm::vec3 friendlyPos;
 		friendlyPos.x = friendlyCenter[0];
 		friendlyPos.y = friendlyCenter[1];
@@ -1126,7 +1126,7 @@ void execRequestShelter (void) {
 	long numBuildings = ObjectManager->getNumBuildings();
 	for (long i = 0; i < numBuildings; i++) {
 		BuildingPtr building = ObjectManager->getBuilding(i);
-		if (CurObject->distanceFrom(building->getPosition()) < range) {
+		if (CurObject && CurObject->distanceFrom(building->getPosition()) < range) {
 			validBuildings[numValidBuildings++] = building;
 			if (numValidBuildings == MAX_SHELTERS)
 				break;

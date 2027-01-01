@@ -3877,9 +3877,17 @@ long Mech3DAppearance::update (bool animate)
 		// Get mech flying toward targetPosition.
 		jumpVelocity = jumpDestination - position;
 					
-		float velMag = glm::length(jumpVelocity) / ((landingFrame - takeoffFrame) / 30.0f);
-		jumpVelocity = glm::normalize(jumpVelocity);
-		jumpVelocity *= velMag;
+		// A jump to where it stands, or a jump with no frames in the air,
+		// has no direction or speed: it goes straight up.
+		const float jumpDistance = glm::length(jumpVelocity);
+		if ((jumpDistance > 0.0f) && (landingFrame > takeoffFrame))
+		{
+			float velMag = jumpDistance / ((landingFrame - takeoffFrame) / 30.0f);
+			jumpVelocity = glm::normalize(jumpVelocity);
+			jumpVelocity *= velMag;
+		}
+		else
+			jumpVelocity = glm::vec3(0.0f);
 		
 		//---------------------------------------------
 		// Jump Velocity is now a velocity vector which 
