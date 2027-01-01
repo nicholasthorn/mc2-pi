@@ -1190,6 +1190,20 @@ void OptionsHotKeys::render()
 	}
 }
 
+// True when a command with no row in the list already does command's job on
+// this key: both would run in one frame, and a toggle would undo itself.
+static bool hiddenKeyDoesTheSame( long command, long key )
+{
+	const MissionInterfaceManager::Command* commands = MissionInterfaceManager::getCommands();
+	for ( int i = 0; i < MAX_COMMAND; i++ )
+	{
+		if ( i != command && commands[i].hotKeyDescriptionText == -1 && commands[i].key == key
+			&& commands[i].function == commands[command].function )
+			return true;
+	}
+	return false;
+}
+
 void OptionsHotKeys::update()
 {
 
@@ -1280,6 +1294,31 @@ void OptionsHotKeys::update()
 
 				if ( 0 != makeInputKeyString( tmpKey, hotKeyString ) )
 					return;
+
+				// not onto a hidden key for the same thing, nor the command this
+				// one would change places with (to its default key if that is free)
+				bool duplicate = hiddenKeyDoesTheSame( pItem->getCommand(), tmpKey );
+				for ( int i = 0; i < hotKeyList.GetItemCount() && !duplicate; i++ )
+				{
+					HotKeyListItem* pOther = (HotKeyListItem*)hotKeyList.GetItem( i );
+					if ( pOther->getHotKey() != tmpKey || pOther == pItem )
+						continue;
+					long otherKey = MissionInterfaceManager::getOldKeys()[pOther->getCommand()];
+					for ( int j = 0; j < hotKeyList.GetItemCount(); j++ )
+					{
+						if ( ((HotKeyListItem*)hotKeyList.GetItem( j ))->getHotKey() == otherKey )
+						{
+							otherKey = pItem->getHotKey();
+							break;
+						}
+					}
+					duplicate = hiddenKeyDoesTheSame( pOther->getCommand(), otherKey );
+				}
+				if ( duplicate )
+				{
+					soundSystem->playDigitalSample( INVALID_GUI );
+					return;
+				}
 
 				curHotKey = tmpKey;
 				// check and see if anyone else is using this one...

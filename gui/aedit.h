@@ -69,7 +69,7 @@ class aEdit: public aObject
 			if ( bReadOnly )
 				dwStyleFlags |= ES_EDITREADONLY; 
 			else 
-				dwStyleFlags ^= ES_EDITREADONLY;
+				dwStyleFlags &= ~ES_EDITREADONLY;
 		};
 
 		void setNoBlank( bool bNoBlank )
@@ -77,7 +77,7 @@ class aEdit: public aObject
 			if ( bNoBlank )
 				dwStyleFlags |= ES_EDITNOBLANK; 
 			else 
-				dwStyleFlags ^= ES_EDITNOBLANK;
+				dwStyleFlags &= ~ES_EDITNOBLANK;
 		}
 
 		void setNumeric( bool bNoAlpha )
@@ -85,7 +85,7 @@ class aEdit: public aObject
 			if ( bNoAlpha )
 				dwStyleFlags |= ES_EDITNUM; 
 			else 
-				dwStyleFlags ^= ES_EDITNUM;
+				dwStyleFlags &= ~ES_EDITNUM;
 		}
 
 		int getFont() { return font.getFontID(); }
