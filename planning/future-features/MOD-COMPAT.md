@@ -363,6 +363,11 @@ lowercased. Run: `scripts/smoke.sh --game-dir ~/gd-mco --missions innersphere1`.
    UTF-16 to Windows-1252, unit tested). Nothing of Omnitech's is copied
    into the repo, and stock text is never replaced. Only 30000 is still
    missing; Omnitech's own DLL lacks it too.
+   Since 2027-01-01 the DLL's text wins over the game's table, as
+   `mc2xres.dll`'s does: Omnitech gives 228 stock ids other text (its
+   pilots Lynx and Hunter, its weapons, its specialist skills in another
+   order), and stock's text showed there
+   (`planning/log/2027-01-01-fix-mod-text-table-wins.md`).
    A mod install therefore needs `mc2res.dll` in the game folder, as well
    as its `TerrainTextureRes`.
 9. **In play (2026-10-31).** Clan Wars mission 1 under `-bench` with a

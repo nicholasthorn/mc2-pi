@@ -156,11 +156,9 @@ bool isPlaceholderString(const char* text)
     return *text == '\0' || *text == '_';
 }
 
-const char* chooseResourceString(const char* tableText, const char* extraText,
-                                 bool extraReplacesTable)
+const char* chooseResourceString(const char* tableText, const char* extraText)
 {
-    const bool tableHasText = tableText && !isPlaceholderString(tableText);
-    if (!extraText || (tableHasText && !extraReplacesTable))
+    if (!extraText)
         return tableText;
     // a placeholder never replaces real text
     if (tableText && isPlaceholderString(extraText))

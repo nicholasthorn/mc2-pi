@@ -330,8 +330,8 @@ no `detail textures` folder), and the one bad `tgl.fst` entry. No
     `metropolitan`. What the play found, all fixed:
     - **Long texts as mech names, MC2X's wording missing:** `mc2xres.dll`
       is MC2X's whole string table and reuses stock ids; its text now
-      wins over the game's table (Omnitech's `mc2res.dll` still only
-      fills gaps).
+      wins over the game's table (Omnitech's `mc2res.dll` only filled
+      gaps until 2027-01-01; it wins too now).
     - **Wrong mech icons:** `mc2x_mechicons.tga` is 512 wide, 20 a row.
     - **No pilot portraits:** they are `mc2x_<pilot>.tga`.
     - **White square on pilot ready:** MC2X's layout has a mission map

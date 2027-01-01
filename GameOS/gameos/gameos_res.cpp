@@ -117,18 +117,17 @@ void __stdcall gos_CloseResourceDLL(HSTRRES handle)
     delete pstrres;
 }
 
-// Strings the game's own table lacks or only has a placeholder for, from a
-// Windows resource DLL in the game folder: mc2res.dll (MechCommander Omnitech
-// keeps the names and descriptions of its new units there) or, failing that,
-// mc2xres.dll (wolfman-MC2X's name for it). Read on the first lookup. Real
-// text in the game's table wins over mc2res.dll, so stock text is never
-// replaced; mc2xres.dll is MC2X's whole table, which gives some stock ids
-// other text (a mech's name where stock has a weapon's description), so its
-// text wins (*replacesTable). chooseResourceString applies the rule.
-static const char* getExtraString(DWORD id, bool* replacesTable)
+// A mod's own text, from a Windows resource DLL in the game folder: mc2res.dll
+// (MechCommander Omnitech) or, failing that, mc2xres.dll (wolfman-MC2X's name
+// for it). Each is its game's whole string table, so its text wins over the
+// game's table: besides the names of its new units, Omnitech gives 228 stock
+// ids other text (its pilots' callsigns, its weapons, its specialist skills in
+// another order), and stock's text there named the wrong thing (the pilot
+// Lynx was "Unassigned"). The game's table still fills what the DLL lacks.
+// Read on the first lookup. chooseResourceString applies the rule.
+static const char* getExtraString(DWORD id)
 {
     static std::map<uint32_t, std::string>* extra = NULL;
-    static bool mc2xTable = false;
     if (!extra) {
         extra = new std::map<uint32_t, std::string>();
         static const char* const names[] = { "mc2res.dll", "mc2xres.dll" };
@@ -148,13 +147,10 @@ static const char* getExtraString(DWORD id, bool* replacesTable)
                 extra->clear();
                 continue;
             }
-            mc2xTable = (strcmp(name, "mc2xres.dll") == 0);
-            fprintf(stderr, "gos_res: %u strings from %s %s\n", (unsigned)extra->size(), name,
-                    mc2xTable ? "over the game's table" : "for ids the game's table lacks");
+            fprintf(stderr, "gos_res: %u strings from %s over the game's table\n", (unsigned)extra->size(), name);
             break;
         }
     }
-    *replacesTable = mc2xTable;
     std::map<uint32_t, std::string>::const_iterator it = extra->find(id);
     return it == extra->end() ? NULL : it->second.c_str();
 }
@@ -174,9 +170,7 @@ const char* __stdcall gos_GetResourceString(HSTRRES handle, DWORD id)
     }
     gos_StringRes* pstrres = (gos_StringRes*)(handle);
     const char* str = pstrres->getStringByIdFptr(id);
-    bool replacesTable = false;
-    const char* extra = getExtraString(id, &replacesTable);
-    str = chooseResourceString(str, extra, replacesTable);	// pe_strings.h
+    str = chooseResourceString(str, getExtraString(id));	// pe_strings.h
 
     if(NULL == str) {
         fprintf(stderr, "Requested string id: %u not found, return dummy string\n", id);
