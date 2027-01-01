@@ -942,8 +942,10 @@ void GameObjectManager::countObject( ObjDataLoader *data)
 			case BRIDGE:
 				numTerrainObjects++;
 				break;
-			default:
-				Fatal(objType->getObjectClass(), " GameObjectManager.countTerrainObjects: bad object type ");
+			default:	// a mod's type number can be a mover's: addObject passes over it too
+				PAUSE(("The map places an object of type %d, which is not a building, tree, turret, gate or bridge (class %d). It is left out",
+					(int)data->objTypeNum, (int)objType->getObjectClass()));
+				return;
 		}
 		Terrain::objBlockInfo[data->blockNumber].numObjects++;
 }
@@ -1206,7 +1208,7 @@ void GameObjectManager::addObject (ObjDataLoader *objData, long& curTerrainObjec
 			case BRIDGE:
 				break;
 			default:
-				Fatal(objType->getObjectClass(), " GameObjectManager.countTerrainObjects: bad object type ");
+				return;		// countObject has said so
 		}
 
 		if (obj) {
@@ -2874,15 +2876,21 @@ WeaponBoltPtr GameObjectManager::createWeaponBolt (long effectId)
 
 ArtilleryPtr GameObjectManager::createArtillery (long artilleryType, glm::vec3& position) 
 {
+	static long strikeObjectId[NUM_ARTILLERY_TYPES] =
+	{
+		SMALL_ARTLRY, BIG_ARTLRY, SENSOR_ARTLRY
+	};
+
+	if ((artilleryType < 0) || (artilleryType >= NUM_ARTILLERY_TYPES))
+		return(NULL);
+	// a mod's object file can have no such type, or another kind under its number
+	ObjectTypePtr objectType = getObjectType(strikeObjectId[artilleryType]);
+	if (!objectType || (objectType->getObjectTypeClass() != ARTILLERY_TYPE))
+		return(NULL);
+
 	ArtilleryPtr artillery = getArtillery();
 	if (artillery) 
 	{
-		static long strikeObjectId[NUM_ARTILLERY_TYPES] = 
-		{
-			SMALL_ARTLRY, BIG_ARTLRY, SENSOR_ARTLRY
-		};
-		
- 		ObjectTypePtr objectType = getObjectType(strikeObjectId[artilleryType]);
 		artillery->init(false, objectType);
 		artillery->setPosition(position);
 		artillery->setExists(true);

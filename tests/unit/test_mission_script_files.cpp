@@ -99,6 +99,33 @@ TEST_CASE("the files are the ones the ABL compiler opens")
 	CHECK(scanned == compiled);
 }
 
+// An include is beside the file that names it, not beside the mission's script.
+TEST_CASE("an include in a subfolder finds its own there, for both readers")
+{
+	const Scratch scratch(kFolder, {});
+	const MissionFolder folder;
+	write(kFolder + "map.fit", mission("main"));
+	write(kFolder + "main.abl",
+	      "module Main : integer;\n"
+	      "\tconst\n"
+	      "\t\t#include_ \"sub/a.abi\"\n"
+	      "\tcode\n"
+	      "\t\treturn(ONE);\n"
+	      "endmodule.\n");
+	write(kFolder + "sub/a.abi", "\t\tONE = 1;\n\t\t#include_ \"b.abi\"\n");
+	write(kFolder + "sub/b.abi", "\t\tTWO = 2;\n");
+
+	const Names wanted{ kFolder + "main.abl", kFolder + "sub/a.abi", kFolder + "sub/b.abi" };
+	CHECK(mc2::missionScriptFiles(kFolder + "map.fit") == wanted);
+	const long handle = ablTestCompileFile((kFolder + "main.abl").c_str());
+	REQUIRE(handle >= 0);
+	Names compiled;
+	for (long i = 0; i < ModuleRegistry[handle].numSourceFiles; i++)
+		compiled.emplace_back(ModuleRegistry[handle].sourceFiles[i]);
+	ablTestClose();
+	CHECK(compiled == wanted);
+}
+
 TEST_CASE("a name with its folder or extension already on it gets neither twice")
 {
 	const MissionFolder folder;

@@ -2601,7 +2601,7 @@ int findTextBreak(const char* text, const int count, const gosFont* font, const 
 
         int cur_width = 0;
         for(int j=0;j<break_pos;++j) {
-            cur_width += font->getCharAdvance(text[pos + j]);
+            cur_width += font->getCharAdvance(static_cast<unsigned char>(text[pos + j]));
         }
 
         // if next possible break will not fit, then return now
@@ -2772,7 +2772,7 @@ void gosRenderer::drawText(const char* text) {
 
         for(int i=0; i<num_chars; ++i) {
 
-            const char c = text[i + pos];
+            const unsigned char c = static_cast<unsigned char>(text[i + pos]);
 
             const gosGlyphMetrics& gm = font->getGlyphMetrics(c);
             int char_off_x = gm.minx;
@@ -3953,7 +3953,7 @@ void __stdcall gos_TextStringLength( DWORD* Width, DWORD* Height, const char *fm
             max_width = max_width > cur_width ? max_width : cur_width;
             cur_width = 0;
         } else {
-            const int cw = font->getCharAdvance(*txtptr);
+            const int cw = font->getCharAdvance(static_cast<unsigned char>(*txtptr));
             cur_width += cw;
         }
         txtptr++;

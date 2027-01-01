@@ -1577,7 +1577,8 @@ void Mission::createPartObject (long partIndex, MoverPtr mover) {
 		switch (mover->getObjectClass()) 
 		{
 			case BATTLEMECH: 
-				mover->init(parts[partIndex].variantNum);		
+				if (mover->init(parts[partIndex].variantNum) != NO_ERR)
+					PAUSE(("Mission.createPartObject: no data for the mech of part %ld, type %lu", partIndex, parts[partIndex].objNumber));
 				break;
 
 			case GROUNDVEHICLE:
@@ -1691,7 +1692,8 @@ void Mission::createPartObject (long partIndex, MoverPtr mover) {
 
 		if (parts[partIndex].destroyed) 
 		{
-			if (mover->getCommanderId() == Commander::home->getId())
+			// in multiplayer "home" is another commander on each machine
+			if (!MPlayer && (mover->getCommanderId() == Commander::home->getId()))
 			{
 				mover->setStatus(OBJECT_STATUS_SHUTDOWN);
 				mover->startDisabled = false;
@@ -1726,17 +1728,7 @@ long Mission::addMover (MoverInitData* moverSpec) {
 	FullPathFileName pilotFullFileName;
 	pilotFullFileName.init(warriorPath, moverSpec->pilotFileName, ".fit");
 			
-	FitIniFile* pilotFile = new FitIniFile;
-	gosASSERT(pilotFile != NULL);
-		
-	long result = pilotFile->open(pilotFullFileName);
-	gosASSERT(result == NO_ERR);
-	result = pilot->init(pilotFile);
-	gosASSERT(result == NO_ERR);
-
-	pilotFile->close();
-	delete pilotFile;
-	pilotFile = NULL;
+	pilot->initFromFile(pilotFullFileName);
 
 	//Copy logistics data to pilot AFTER loading old data.
 	// ONLY if we overrode the data in logistics!!
@@ -1820,7 +1812,13 @@ typedef struct _MoverInitData {
 			// Must also load Ground Vehicles the OLDen WAY until further notice.
 			switch (mover->getObjectClass()) {
 				case BATTLEMECH: 
-					mover->init(moverSpec->variant);		
+					if (mover->init(moverSpec->variant) != NO_ERR)
+					{
+						PAUSE(("Mission.addMover: no data for the mech of type %ld; it is left out", moverSpec->objNumber));
+						MechWarrior::freeWarrior(pilot);
+						ObjectManager->freeMover(mover);
+						return(0);
+					}
 					break;
 				case GROUNDVEHICLE:
 				case ELEMENTAL:	
@@ -2786,22 +2784,12 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, glm
 			FullPathFileName pilotFullFileName;
 			pilotFullFileName.init(warriorPath, warriorFile, ".fit");
 			
-			FitIniFile* pilotFile = new FitIniFile;
-			gosASSERT(pilotFile != NULL);
-		
-			long result = pilotFile->open(pilotFullFileName);
-			gosASSERT(result == NO_ERR);
-			result = pilot->init(pilotFile);
-			gosASSERT(result == NO_ERR);
-			
-			pilotFile->close();
-			delete pilotFile;
-			pilotFile = NULL;
+			pilot->initFromFile(pilotFullFileName);
 			
 			//----------------------------
 			// Read in the Brain module...
 			char moduleName[128];
-			result = missionFile->readIdString("Brain", moduleName, 127);
+			long result = missionFile->readIdString("Brain", moduleName, 127);
 			gosASSERT(result == NO_ERR);
 			
 			//------------------------------------------------------------

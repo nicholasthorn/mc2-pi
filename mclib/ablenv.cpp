@@ -287,25 +287,11 @@ long UserFile::open (const char* fileName) {
 
 void UserFile::write (const char* s) {
 
-	static char buffer[MAX_USER_FILE_LINELEN];
-	
 	if (numLines == MAX_USER_FILE_LINES)
 		dump();
-	
-    //sebi !NB
-	//if (strlen(s) > (MAX_USER_FILE_LINELEN - 1))
-	//	s[MAX_USER_FILE_LINELEN - 1] = '\0';
 
-	//sprintf(buffer, "%s\n", s);
-	S_snprintf(buffer, MAX_USER_FILE_LINELEN - 1, "%s\n", s);
-	
-    //sebi 
-    if (strlen(s) > (MAX_USER_FILE_LINELEN - 1))
-        buffer[MAX_USER_FILE_LINELEN - 1] = '\0';
-    //
-
-	strncpy(lines[numLines], buffer, MAX_USER_FILE_LINELEN - 1);
-	lines[numLines][MAX_USER_FILE_LINELEN - 1] = '\0';
+	// a line that is too long is cut, and keeps its newline
+	S_snprintf(lines[numLines], MAX_USER_FILE_LINELEN, "%.*s\n", MAX_USER_FILE_LINELEN - 2, s);
 
 	numLines++;
 	totalLines++;

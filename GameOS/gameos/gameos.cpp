@@ -514,7 +514,7 @@ __int64 __stdcall gos_GetDriveFreeSpace( char* Path )
         return 0;
     }
 
-    return s.f_bsize * s.f_bfree;
+    return static_cast<__int64>(s.f_frsize) * static_cast<__int64>(s.f_bavail);	// what a user may fill, in the unit it is counted in
 #else
 	ULARGE_INTEGER freeBytesAvailable;
 	GetDiskFreeSpaceEx(NULL, &freeBytesAvailable, NULL, NULL);

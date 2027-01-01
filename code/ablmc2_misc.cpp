@@ -643,7 +643,8 @@ void execSetDebugWindow (void) {
 	//
 	// SetDebugWindow:	Sets the game object for the specified debug window.
 	//
-	//		PARAMS:	integer			debug window id (0 thru 3)
+	//		PARAMS:	integer			debug window id (0 thru 2), or -1: the
+	//								first, the others move up one
 	//
 	//				integer			object id
 	//
@@ -655,7 +656,7 @@ void execSetDebugWindow (void) {
 	long objectID = ABLi_popInteger();
 	
 	GameObjectPtr obj = getObject(objectID);
-	if (obj)
+	if (obj && (windowIndex >= -1) && (windowIndex < 3))
 		DEBUGWINS_setGameObject(windowIndex, obj);
 	else
 		objectID = 0;

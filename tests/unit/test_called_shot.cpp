@@ -37,3 +37,13 @@ TEST_CASE("called shot/applyFloor lifts to the floor, never above the unaimed ch
     CHECK(applyFloor(6.0f, 20.0f, 30.0f) == 20.0f);    // capped by the unaimed chance
     CHECK(applyFloor(45.0f, 90.0f, 30.0f) == 45.0f);   // already above the floor
 }
+
+TEST_CASE("called shot/a mech location on a vehicle is one of its sides") {
+    using called_shot::vehicleLocation;
+    for (long location = -1; location < 5; ++location)
+        CHECK(vehicleLocation(location, 5) == location);
+    for (long location = 5; location <= 11; ++location) {
+        CHECK(vehicleLocation(location, 5) >= 0);
+        CHECK(vehicleLocation(location, 5) < 4);
+    }
+}

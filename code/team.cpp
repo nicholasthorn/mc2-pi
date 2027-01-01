@@ -364,7 +364,8 @@ bool Team::isTargeting (GameObjectWatchID targetWID, GameObjectWatchID exceptWID
 			if (roster[i] == exceptWID)
 				continue;
 			MoverPtr mover = dynamic_cast<MoverPtr>(ObjectManager->getByWatchID(roster[i]));
-			Assert(mover != NULL, roster[i], " Team.isTargeting: NULL mover ");
+			if (!mover)		// with the watch IDs used up, a roster entry has no mover
+				continue;
 			MechWarriorPtr pilot = mover->getPilot();
 			if (pilot) {
 				GameObjectPtr target = pilot->getCurrentTarget();
@@ -375,7 +376,8 @@ bool Team::isTargeting (GameObjectWatchID targetWID, GameObjectWatchID exceptWID
 	else
 		for (long i = 0; i < rosterSize; i++) {
 			MoverPtr mover = dynamic_cast<MoverPtr>(ObjectManager->getByWatchID(roster[i]));
-			Assert(mover != NULL, roster[i], " Team.isTargeting: NULL mover ");
+			if (!mover)		// with the watch IDs used up, a roster entry has no mover
+				continue;
 			MechWarriorPtr pilot = mover->getPilot();
 			if (pilot) {
 				GameObjectPtr target = pilot->getCurrentTarget();
@@ -395,7 +397,8 @@ bool Team::isCapturing (GameObjectWatchID targetWID, GameObjectWatchID exceptWID
 			if (roster[i] == exceptWID)
 				continue;
 			MoverPtr mover = dynamic_cast<MoverPtr>(ObjectManager->getByWatchID(roster[i]));
-			Assert(mover != NULL, roster[i], " Team.isTargeting: NULL mover ");
+			if (!mover)		// with the watch IDs used up, a roster entry has no mover
+				continue;
 			MechWarriorPtr pilot = mover->getPilot();
 			if (pilot && (pilot->getCurTacOrder()->code == TACTICAL_ORDER_CAPTURE)) {
 				GameObjectPtr target = pilot->getCurTacOrder()->getTarget();
@@ -406,7 +409,8 @@ bool Team::isCapturing (GameObjectWatchID targetWID, GameObjectWatchID exceptWID
 	else
 		for (long i = 0; i < rosterSize; i++) {
 			MoverPtr mover = dynamic_cast<MoverPtr>(ObjectManager->getByWatchID(roster[i]));
-			Assert(mover != NULL, roster[i], " Team.isTargeting: NULL mover ");
+			if (!mover)		// with the watch IDs used up, a roster entry has no mover
+				continue;
 			MechWarriorPtr pilot = mover->getPilot();
 			if (pilot && (pilot->getCurTacOrder()->code == TACTICAL_ORDER_CAPTURE)) {
 				GameObjectPtr target = pilot->getCurTacOrder()->getTarget();
@@ -729,7 +733,8 @@ void Team::statusCount (int* statusTally) {
 	for (long i = 0; i < rosterSize; i++) 
 	{
 		MoverPtr obj = (MoverPtr)ObjectManager->getByWatchID(roster[i]);
-		Assert(obj != NULL, i, " Team.statusCount: NULL roster object ");
+		if (!obj)
+			continue;
 		MechWarriorPtr pilot = obj->getPilot();
 		if (!obj->getExists())
 			statusTally[8]++;
@@ -783,7 +788,7 @@ bool Team::teamLineOfSight (glm::vec3 tPos, float extRad)
 	for (long i = 0; i < rosterSize; i++) 
 	{
 		MoverPtr obj = (MoverPtr)ObjectManager->getByWatchID(roster[i]);
-		if (!obj->isDisabled() && !obj->isDestroyed() && (obj->getStatus() != OBJECT_STATUS_SHUTDOWN))
+		if (obj && !obj->isDisabled() && !obj->isDestroyed() && (obj->getStatus() != OBJECT_STATUS_SHUTDOWN))
 		{
 			glm::vec3 distance;
 			distance = tPos - obj->getPosition();

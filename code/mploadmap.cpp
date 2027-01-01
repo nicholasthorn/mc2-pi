@@ -20,6 +20,8 @@ MPLoadMap.cpp			: Implementation of the MPLoadMap component.
 #include"gamesound.h"
 #endif
 
+#include"fit_name.h"
+
 #define CHECK_BUTTON 200
 
 static int connectionType = 0;
@@ -166,7 +168,7 @@ void MPLoadMap::seedDialog( bool bSeedSingle )
 	updateMapInfo();
 }
 
-void MPLoadMap::addFile( const char* pFileName, bool bSeedSingle )
+void MPLoadMap::addFile( char* pFileName, bool bSeedSingle )
 {
 
 	FitIniFile tmp;
@@ -182,13 +184,7 @@ void MPLoadMap::addFile( const char* pFileName, bool bSeedSingle )
 			if ( (result == NO_ERR) && (bSingleResult == bSeedSingle) )
 			{
 
-				char* pExt = (char*)strstr( pFileName, ".fit" );
-				if ( !pExt  )
-				{
-					pExt = (char*)(strstr( pFileName, ".FIT" ) );
-				}
-				if ( pExt )
-					*pExt = '\0';
+				mc2::dropFitExtension( pFileName );
 
 				// a network game sends the map's file name in missionSettings.map:
 				// one too long for it is left off the list (setMission refuses it too)
@@ -237,7 +233,7 @@ void MPLoadMap::addFile( const char* pFileName, bool bSeedSingle )
 					{
 						aLocalizedListItem* pHeaderEntry = new aLocalizedListItem();
 						*pHeaderEntry = templateItem;
-						pHeaderEntry->setText( 	IDS_MP_LM_TYPE0 + type );
+						pHeaderEntry->setText( missionTypeText( type ) );
 						pHeaderEntry->resize( mapList.width() - mapList.getScrollBarWidth() - 30, pHeaderEntry->height());
 						pHeaderEntry->sizeToText();
 						pHeaderEntry->setID( IDS_MP_LM_TYPE0 + type );
@@ -587,7 +583,7 @@ void MPLoadMap::updateMapInfo()
 				file.readIdULong( "MissionType", type );
 				cLoadString( IDS_MP_LM_MAP_LIST_TYPE, text, 255 );
 				char mType[128];
-				cLoadString( IDS_MP_LM_TYPE0 + type, mType, 127 );
+				cLoadString( missionTypeText( type ), mType, 127 );
 				
 				sprintf( text2, text, mType );
 				textObjects[4].setText( text2 );

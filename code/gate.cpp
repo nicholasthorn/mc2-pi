@@ -280,17 +280,15 @@ long Gate::update (void)
 		}
 	}
 	
+	// the two move maps can have a different number of areas under one gate
+	const long areaTeam = (status == OBJECT_STATUS_DESTROYED) ? -1 : teamId;
 	for (long i = 0; i < numSubAreas0; i++) {
 		GlobalMoveMap[0]->setAreaOwnerWID(subAreas0[i], getWatchID());
+		GlobalMoveMap[0]->setAreaTeamID(subAreas0[i], areaTeam);
+	}
+	for (long i = 0; i < numSubAreas1; i++) {
 		GlobalMoveMap[1]->setAreaOwnerWID(subAreas1[i], getWatchID());
-		if (status == OBJECT_STATUS_DESTROYED) {
-			GlobalMoveMap[0]->setAreaTeamID(subAreas0[i], -1);
-			GlobalMoveMap[1]->setAreaTeamID(subAreas1[i], -1);
-			}
-		else {
-			GlobalMoveMap[0]->setAreaTeamID(subAreas0[i], teamId);
-			GlobalMoveMap[1]->setAreaTeamID(subAreas1[i], teamId);
-		}
+		GlobalMoveMap[1]->setAreaTeamID(subAreas1[i], areaTeam);
 	}
 
 	//-------------------------------------------------------------------------

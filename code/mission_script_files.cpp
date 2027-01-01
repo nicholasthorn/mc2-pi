@@ -32,7 +32,7 @@ std::string textOf(const std::string& path)
 }
 
 // The file a line includes, as the ABL compiler opens it (languageDirective in
-// ablscan.cpp): #include_ "x" from the script's folder, #include "x" as written.
+// ablscan.cpp): #include_ "x" from that file's folder, #include "x" as written.
 std::string includedBy(std::string_view line, std::string_view folder)
 {
 	line = line.substr(0, line.find("//"));
@@ -74,8 +74,8 @@ std::vector<std::string> missionScriptFiles(std::string_view missionFitPath)
 	if (files.empty())
 		return files;
 
-	const std::string folder = files[0].substr(0, files[0].rfind(PATH_SEPARATOR_AS_CHAR) + 1);
 	for (std::size_t i = 0; i < files.size(); i++) {
+		const std::string folder = files[i].substr(0, files[i].find_last_of("/\\") + 1);
 		const std::string text = textOf(files[i]);
 		for (std::size_t start = 0; start < text.size() && files.size() < kMostFiles;) {
 			const std::size_t end = std::min(text.find('\n', start), text.size());

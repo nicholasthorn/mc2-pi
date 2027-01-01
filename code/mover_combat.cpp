@@ -225,17 +225,7 @@ void Mover::loadPilot (const char* pilotFileName, const char* brainFileName, Log
 	FullPathFileName pilotFullFileName;
 	pilotFullFileName.init(warriorPath, pilotFileName, ".fit");
 			
-	FitIniFile* pilotFile = new FitIniFile;
-	gosASSERT(pilotFile != NULL);
-		
-	long result = pilotFile->open(pilotFullFileName);
-	gosASSERT(result == NO_ERR);
-	result = pilot->init(pilotFile);
-	gosASSERT(result == NO_ERR);
-			
-	pilotFile->close();
-	delete pilotFile;
-	pilotFile = NULL;
+	pilot->initFromFile(pilotFullFileName);
 
 	//Copy logistics data to pilot AFTER loading old data.
 	// ONLY if we overrode the data in logistics!!
@@ -820,7 +810,7 @@ long Mover::getWeaponsLocked (int* list, int listSize) {
 	// Make sure list is >= the number of locked
 	// weapons!
 
-	GameObjectPtr target = pilot->getCurrentTarget();
+	GameObjectPtr target = pilot ? pilot->getCurrentTarget() : NULL;
 	if (!target)
 		return(-2);
 
@@ -850,7 +840,7 @@ long Mover::getWeaponsInRange (int* list, int listSize, float fireRangeOrder) {
 	//------------------------------------------
 	// Make sure list is >= the number of locked
 	// weapons!
-	GameObjectPtr target = pilot->getCurrentTarget();
+	GameObjectPtr target = pilot ? pilot->getCurrentTarget() : NULL;
 	if (!target)
 		return(-2);
 
@@ -887,8 +877,13 @@ long Mover::getWeaponShots (long weaponIndex) {
 	//--------------------------------------------------------------------
 	// All ammo, as listed in the Master Component Table, is a fixed index
 	// greater than the weapon itself.
-	if (MasterComponent::masterList[inventory[weaponIndex].masterID].getWeaponAmmoType())
-		return(ammoTypeTotal[inventory[weaponIndex].ammoIndex].curAmount);
+	if (MasterComponent::masterList[inventory[weaponIndex].masterID].getWeaponAmmoType()) {
+		// -1 when calcAmmoTotals kept no total for its ammo
+		const long ammoIndex = inventory[weaponIndex].ammoIndex;
+		if ((ammoIndex < 0) || (ammoIndex >= (long)numAmmoTypes))
+			return(0);
+		return(ammoTypeTotal[ammoIndex].curAmount);
+	}
 
 	//--------------------------------------------------------------------------
 	// If no ammotype, then it has unlimited ammo (energy weapons, for example).
@@ -937,6 +932,9 @@ float Mover::getWeaponAmmoLevel (long weaponIndex) {
 
 	if (!isWeaponIndex(weaponIndex))
 		return(-1.0);
+
+	if ((inventory[weaponIndex].ammoIndex < 0) || (inventory[weaponIndex].ammoIndex >= (long)numAmmoTypes))
+		return(0.0);
 
 	return((float)(ammoTypeTotal[inventory[weaponIndex].ammoIndex].curAmount) / (float)(ammoTypeTotal[inventory[weaponIndex].ammoIndex].maxAmount));
 }
@@ -1059,6 +1057,11 @@ void Mover::calcAmmoTotals (void)
 		if (numAmmoTypes > MAX_AMMO_TYPES)
 		{
 			PAUSE(("Mech %s has %ld ammo types, more than %d. Only the first are kept",name,static_cast<long>(numAmmoTypes),MAX_AMMO_TYPES));
+			// The energy weapons' unlimited total is always one of them: it
+			// takes the last place. Weapons of the others have no shots.
+			for (long curAmmo = MAX_AMMO_TYPES; curAmmo < (long)numAmmoTypes; curAmmo++)
+				if (totalList[curAmmo].masterId == 0)
+					totalList[MAX_AMMO_TYPES - 1] = totalList[curAmmo];
 			numAmmoTypes = MAX_AMMO_TYPES;
 		}
 		memcpy(ammoTypeTotal, totalList, sizeof(AmmoTally) * numAmmoTypes);
@@ -1391,7 +1394,7 @@ long Mover::sortWeapons (int* weaponList, long* valueList, long listSize, long s
 	//------------------------------------------
 	// Make sure list is >= the number of locked
 	// weapons!
-	GameObjectPtr target = pilot->getCurrentTarget();
+	GameObjectPtr target = pilot ? pilot->getCurrentTarget() : NULL;
 	if (!target)
 		return(-2);
 

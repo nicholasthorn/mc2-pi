@@ -155,7 +155,7 @@ void SalvageMechScreen::init(FitIniFile* file)
 	for (int i = 0; i < ObjectManager->numMechs; i++ )
 	{
 		BattleMech* pMech = ObjectManager->getMech( i );
-		if ( pMech->isDisabled() && !pMech->isDestroyed() && pMech->moveLevel != 2 )
+		if ( pMech->getExists() && pMech->isDisabled() && !pMech->isDestroyed() && pMech->moveLevel != 2 ) // don't put copters in the list
 			pSortedMechs[count++] = pMech;
 	}
 
@@ -163,14 +163,9 @@ void SalvageMechScreen::init(FitIniFile* file)
 
 	for (int i = 0; i < count; i++ )
 	{
-		BattleMech* pMech = pSortedMechs[i];
-		if ( pMech->isDisabled() && !pMech->isDestroyed() && pMech->moveLevel != 2 ) // don't put copters in the list
-		{
-			SalvageListItem* pItem = new SalvageListItem( pMech );
-			salvageListBox.AddItem( pItem );
-			pItem->setParent( this );
-		}
-
+		SalvageListItem* pItem = new SalvageListItem( pSortedMechs[i] );
+		salvageListBox.AddItem( pItem );
+		pItem->setParent( this );
 	}
 
 

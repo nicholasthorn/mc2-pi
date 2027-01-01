@@ -160,6 +160,13 @@ class MouseCursorData
 			return 0;
 		}
 
+		// 0 when the picture is missing, or narrower than the cursor
+		long getFramesPerRow (long state)
+		{
+			const float width = cursorInfos[state].width();
+			return (width > 0.0f) ? static_cast<long>(cursorInfos[state].textureWidth / width) : 0;
+		}
+
 		char getMouseHSX (long state)
 		{
 			if ((state >= 0) && (state < numCursors))

@@ -33,10 +33,47 @@
 #include"paths.h"
 
 #include<gameos.hpp>
+#include<optional>
 
 //---------------------------------------------------------------------------
 // static Globals
 AppearanceTypeListPtr appearanceTypeList = NULL;
+
+//---------------------------------------------------------------------------
+// The extents a designer gave an object. None, which leaves the bounds to the
+// shape, when there is no such block or one of the six is missing.
+struct DesignerBounds { glm::vec3 upperLeft; glm::vec3 lowerRight; };
+
+static std::optional<DesignerBounds> readDesignerBounds (FitIniFile& iniFile, const char* iniName)
+{
+	if (iniFile.seekBlock("3DBounds") != NO_ERR)
+		return std::nullopt;
+
+	DesignerBounds result = {};
+	const struct { const char* name; float& value; } bounds[] = {
+		{ "UpperLeftX", result.upperLeft.x },
+		{ "UpperLeftY", result.upperLeft.y },
+		{ "UpperLeftZ", result.upperLeft.z },
+		{ "LowerRightX", result.lowerRight.x },
+		{ "LowerRightY", result.lowerRight.y },
+		{ "LowerRightZ", result.lowerRight.z }
+	};
+	bool found = true;
+	for (const auto& bound : bounds)
+	{
+		long number = 0;
+		if (iniFile.readIdLong(bound.name,number) == NO_ERR)
+			bound.value = number;
+		else
+		{
+			PAUSE(("Cant find %s type bounds in %s; the shape's are used",bound.name,iniName));
+			found = false;
+		}
+	}
+	if (!found)
+		return std::nullopt;
+	return result;
+}
 
 //---------------------------------------------------------------------------
 // Class AppearanceType
@@ -46,59 +83,7 @@ void AppearanceType::init (const char *fileName)
 	name = (char *)malloc(strlen(fileName)+1);
 	strcpy(name,fileName);
 
-	//Dig out the Type Bounds here for selections
-	FullPathFileName iniName;
-	iniName.init(tglPath,fileName,".ini");
-
-	FitIniFile iniFile;
-	long result = iniFile.open(iniName);
-	if (result != NO_ERR)
-		STOP(("Could not find appearance INI file %s",iniName));
-		
-	result = iniFile.seekBlock("3DBounds");
-	if (result == NO_ERR)
-	{
-		designerTypeBounds = true;
-		
-		long tmpy;
-		result = iniFile.readIdLong("UpperLeftX",tmpy);
-		if (result != NO_ERR)
-			STOP(("Cant find upperleftX type bounds in %s",iniName));
-		else
-			typeUpperLeft.x = tmpy;
-			
-		result = iniFile.readIdLong("UpperLeftY",tmpy);
-		if (result != NO_ERR)
-			STOP(("Cant find upperleftX type bounds in %s",iniName));
-		else
-			typeUpperLeft.y = tmpy;
-  			
-		result = iniFile.readIdLong("UpperLeftZ",tmpy);
-		if (result != NO_ERR)
-			STOP(("Cant find upperleftX type bounds in %s",iniName));
-		else
-			typeUpperLeft.z = tmpy;
-			
-  		result = iniFile.readIdLong("LowerRightX",tmpy);
-		if (result != NO_ERR)
-			STOP(("Cant find upperleftX type bounds in %s",iniName));
- 		else
-			typeLowerRight.x = tmpy;
-    		
-		result = iniFile.readIdLong("LowerRightY",tmpy);
-		if (result != NO_ERR)
-			STOP(("Cant find upperleftX type bounds in %s",iniName));
- 		else
-			typeLowerRight.y = tmpy;
-			
-		result = iniFile.readIdLong("LowerRightZ",tmpy);
-		if (result != NO_ERR)
-			STOP(("Cant find upperleftX type bounds in %s",iniName));
- 		else
-			typeLowerRight.z = tmpy;
-    }
- 
-	iniFile.close();   
+	AppearanceType::reinit();
 }	
 
 //---------------------------------------------------------------------------
@@ -113,48 +98,13 @@ void AppearanceType::reinit (void)
 	if (result != NO_ERR)
 		STOP(("Could not find appearance INI file %s",iniName));
 		
-	result = iniFile.seekBlock("3DBounds");
-	if (result == NO_ERR)
+	const auto designerBounds = readDesignerBounds(iniFile, iniName);
+	designerTypeBounds = designerBounds.has_value();
+	if (designerBounds)
 	{
-		designerTypeBounds = true;
-		
-		long tmpy;
-		result = iniFile.readIdLong("UpperLeftX",tmpy);
-		if (result != NO_ERR)
-			STOP(("Cant find upperleftX type bounds in %s",iniName));
-		else
-			typeUpperLeft.x = tmpy;
-			
-		result = iniFile.readIdLong("UpperLeftY",tmpy);
-		if (result != NO_ERR)
-			STOP(("Cant find upperleftX type bounds in %s",iniName));
-		else
-			typeUpperLeft.y = tmpy;
-  			
-		result = iniFile.readIdLong("UpperLeftZ",tmpy);
-		if (result != NO_ERR)
-			STOP(("Cant find upperleftX type bounds in %s",iniName));
-		else
-			typeUpperLeft.z = tmpy;
-			
-  		result = iniFile.readIdLong("LowerRightX",tmpy);
-		if (result != NO_ERR)
-			STOP(("Cant find upperleftX type bounds in %s",iniName));
- 		else
-			typeLowerRight.x = tmpy;
-    		
-		result = iniFile.readIdLong("LowerRightY",tmpy);
-		if (result != NO_ERR)
-			STOP(("Cant find upperleftX type bounds in %s",iniName));
- 		else
-			typeLowerRight.y = tmpy;
-			
-		result = iniFile.readIdLong("LowerRightZ",tmpy);
-		if (result != NO_ERR)
-			STOP(("Cant find upperleftX type bounds in %s",iniName));
- 		else
-			typeLowerRight.z = tmpy;
-    }
+		typeUpperLeft = designerBounds->upperLeft;
+		typeLowerRight = designerBounds->lowerRight;
+	}
  
 	iniFile.close();   
 }	

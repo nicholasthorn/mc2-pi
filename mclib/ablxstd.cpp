@@ -11,6 +11,7 @@
 #include<stdlib.h>
 #include<string.h>
 #include<cassert>
+#include<string>
 #include"platform_str.h"
 #include<utils/str_bounded.h>
 #include<math.h>
@@ -926,7 +927,9 @@ void execStdGetStateHandle (void) {
 
 	char* name = ABLi_popCharPtr();
 
-    int stateHandle = CurFSM->findStateHandle(S_strlwr(name));
+	// a copy: the name may be the script's own variable
+	std::string lowered(name);
+	int stateHandle = CurFSM ? CurFSM->findStateHandle(S_strlwr(lowered.data())) : 0;
 	ABLi_pushInteger(stateHandle);
 }
 

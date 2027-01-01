@@ -489,6 +489,7 @@ void TerrainColorMap::burnInShadows (bool doBumpPass, const char *fileName)
 				}
 				
 				//Now create Height Map in Floating Point Space.				
+				const float mapRange = (mapMax > mapMin) ? (mapMax - mapMin) : 1.0f;
 				if (heightMapInfo.pixel_depth == 24)
 				{
 					//24-Bit color means we must skip to every third color data.
@@ -501,7 +502,7 @@ void TerrainColorMap::burnInShadows (bool doBumpPass, const char *fileName)
 						float h = Terrain::userMin;
 						if (0.0 != mapMax)
 						{
-							h += (val - mapMin)/mapMax * ( Terrain::userMax - Terrain::userMin );
+							h += (val - mapMin)/mapRange * ( Terrain::userMax - Terrain::userMin );
 							*hMap = h * ShadowEnhance;
    						
 							if (highPoint < *hMap)
@@ -523,7 +524,7 @@ void TerrainColorMap::burnInShadows (bool doBumpPass, const char *fileName)
 						float h = Terrain::userMin;
 						if (0.0 != mapMax)
 						{
-							h += (val - mapMin)/mapMax * ( Terrain::userMax - Terrain::userMin );
+							h += (val - mapMin)/mapRange * ( Terrain::userMax - Terrain::userMin );
 							*hMap = h * ShadowEnhance;
 							
 							if (highPoint < *hMap)

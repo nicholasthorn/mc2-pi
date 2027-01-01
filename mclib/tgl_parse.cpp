@@ -351,6 +351,9 @@ bool TG_TypeShape::ParseASEFile (std::string_view text, std::string_view fileNam
 	const Reader textureVertices = node.after(ASE_NUM_TVERTEX);
 	const Reader colourFaces = node.after(ASE_NUM_CVFACES);
 	const Reader colourVertices = node.after(ASE_NUM_CVERTEX);
+	// a count of 0 is the same as no list: every face has the defaults
+	const bool hasTexture = textureFaces && textureVertices && (Reader(textureFaces).whole() != 0);
+	const bool hasColour = colourFaces && colourVertices && (Reader(colourFaces).whole() != 0);
 	const long numMaterials = numTextures / 2;		//Divided by two: each has a shadow texture as well.
 
 	for (int i=0;i<numFaces;i++)
@@ -386,7 +389,7 @@ bool TG_TypeShape::ParseASEFile (std::string_view text, std::string_view fileNam
 		//---------------------------------------------------------------------
 		// UVData for the face.
 		// This should be nummies!
-		if (textureFaces && textureVertices)
+		if (hasTexture)
 		{
 			const auto corner = threeWhole(record(textureFaces,ASE_MESH_TFACE_ID,i));
 			if (!corner)
@@ -413,7 +416,7 @@ bool TG_TypeShape::ParseASEFile (std::string_view text, std::string_view fileNam
 		//---------------------------------------------------------------------
 		// Color Data for the face.
 		std::array<DWORD,3> light = { 0xff000000, 0xff000000, 0xff000000 };
-		if (colourFaces && colourVertices)
+		if (hasColour)
 		{
 			const auto colour = threeWhole(record(colourFaces,ASE_MESH_CFACE_ID,i));
 			if (!colour)

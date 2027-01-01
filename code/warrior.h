@@ -1001,6 +1001,8 @@ class MechWarrior {
 
 		long init (FitIniFile* warriorFile);
 
+		void initFromFile (const char* fileName);
+
 		void clear (void);
 
 		void update (void);

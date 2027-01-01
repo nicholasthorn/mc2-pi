@@ -492,7 +492,7 @@ void initABL (void) {
 	ABLi_addFunction("getterrainobjectpartid", false, "ii", "i", execGetTerrainObjectPartID);
 	ABLi_addFunction("objectremove", false, "i", "i", execObjectRemove);
 	ABLi_addFunction("inarea", false, "iRri", "b", execInArea);
-	ABLi_addFunction("createinfantry", false, "Ri", "i", execCreateInfantry);
+	ABLi_addFunction("createinfantry", false, "iiRi", "i", execCreateInfantry);
 	ABLi_addFunction("getsensorsworking", false, "i", "i", execGetSensorsWorking);
 	ABLi_addFunction("getcurrentbrvalue", false, "i", "i", execGetCurrentBRValue);
 	ABLi_addFunction("setcurrentbrvalue", false, "ii", NULL, execSetCurrentBRValue);

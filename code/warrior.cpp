@@ -1385,6 +1385,8 @@ void MechWarrior::clear (void) {
 	status = WARRIOR_STATUS_NORMAL;
 	escapesThruEjection = false;
 	radioLog.lastMessage = -1;
+	radioLog.lastMessageType = RADIO_MESSAGE_COUNT;
+	radioLog.lastMessageTime = -1000.0f;
 	radioLog.lastUnderFire = -1000.0;
 	radioLog.weaponsIneffective = false;
 	radioLog.weaponsOut = false;
@@ -2153,7 +2155,9 @@ long MechWarrior::runBrain (void) {
 			if (tacOrder.code != TACTICAL_ORDER_NONE) {
 				if (getCommander() == Commander::home)
 					setPlayerTacOrder(tacOrder);
-				else
+				// The plan's move is its stored goal again, not a new order: written
+				// over the script's withdraw every brain turn, it kept the unit on the map.
+				else if ((curTacOrder.code != TACTICAL_ORDER_WITHDRAW) || (tacOrder.code != TACTICAL_ORDER_MOVETO_POINT))
 					setGeneralTacOrder(tacOrder);
 			}
 			}
@@ -4595,6 +4599,7 @@ long MechWarrior::getEventHistory (long alarmCode, int* paramList) {
 		case PILOT_ALARM_COLLISION:
 		case PILOT_ALARM_TARGET_OF_WEAPONFIRE:
 		case PILOT_ALARM_FIRED_WEAPON:
+		case PILOT_ALARM_NEW_MOVER:
 		{
 			for (long i = 0; i < alarmHistory[alarmCode].numTriggers; i++) 
 			{
@@ -4693,7 +4698,17 @@ long MechWarrior::handleAlarm (long alarmCode, unsigned long triggerId) {
 		CurContact = NULL;
 		CurAlarm = alarmCode;
 
-		brain->execute(NULL, brainAlarmCallback[alarmCode]);
+		if (alarmCode == PILOT_ALARM_VEHICLE_INCAPACITATED) {
+			// Called at once, not through triggerAlarm, so the history the
+			// script reads the cause from has to be filled here.
+			PilotAlarm history = alarmHistory[alarmCode];
+			alarmHistory[alarmCode].numTriggers = 1;
+			alarmHistory[alarmCode].trigger[0] = triggerId;
+			brain->execute(NULL, brainAlarmCallback[alarmCode]);
+			alarmHistory[alarmCode] = history;
+			}
+		else
+			brain->execute(NULL, brainAlarmCallback[alarmCode]);
 		
 		CurGroup = NULL;
 		CurObject = NULL;
@@ -7596,10 +7611,27 @@ MechWarrior* MechWarrior::newWarrior (void) {
 }
 
 //---------------------------------------------------------------------------
+// A pilot with no file, or a bad one, keeps the defaults for what it lacks.
+void MechWarrior::initFromFile (const char* fileName) {
+
+	FitIniFile pilotFile;
+	const long openResult = pilotFile.open(fileName);
+	if (!pilotFile.isOpen())
+	{
+		PAUSE(("The pilot file %s does not open", fileName));
+		return;
+	}
+	if ((init(&pilotFile) != NO_ERR) || (openResult != NO_ERR))
+		PAUSE(("The pilot file %s is malformed", fileName));
+	pilotFile.close();
+}
+
+//---------------------------------------------------------------------------
 
 void MechWarrior::freeWarrior (MechWarrior* warrior) {
 
-	warrior->clear();
+	if (warrior)
+		warrior->clear();
 }
 
 void MechWarrior::changeAttackRange( long newRange )

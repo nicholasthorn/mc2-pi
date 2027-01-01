@@ -119,6 +119,24 @@ int MPPrefs::init( FitIniFile& file )
 	return 0;
 }
 
+// A mod's layout can be without the base or the stripe button.
+static void pressIfThere( aButton* pButton, bool bPress )
+{
+	if ( pButton )
+		pButton->press( bPress );
+}
+
+static void disableIfThere( aButton* pButton, bool bDisable )
+{
+	if ( pButton )
+		pButton->disable( bDisable );
+}
+
+static bool isPressedIfThere( aButton* button )
+{
+	return button && button->isPressed();
+}
+
 void MPPrefs::begin()
 {
 	status = RUNNING;
@@ -217,15 +235,15 @@ void MPPrefs::begin()
 
 	if ( !bMostSenior )
 	{
-		getButton( MP_PREFS_BASE )->press( 0 );
-		getButton( MP_PREFS_BASE )->disable( true );
-		getButton( MP_PREFS_STRIPE )->press( true );
+		pressIfThere( getButton( MP_PREFS_BASE ), 0 );
+		disableIfThere( getButton( MP_PREFS_BASE ), true );
+		pressIfThere( getButton( MP_PREFS_STRIPE ), true );
 	}
 	else
 	{
-		getButton( MP_PREFS_BASE )->disable( false );
-		getButton( MP_PREFS_BASE )->press( true );
-		getButton( MP_PREFS_STRIPE )->press( 0 );
+		disableIfThere( getButton( MP_PREFS_BASE ), false );
+		pressIfThere( getButton( MP_PREFS_BASE ), true );
+		pressIfThere( getButton( MP_PREFS_STRIPE ), 0 );
 	}
 
 	
@@ -265,10 +283,10 @@ void MPPrefs::update()
 
 	if ( !bMostSenior )
 	{
-		getButton( MP_PREFS_BASE )->disable( true );
+		disableIfThere( getButton( MP_PREFS_BASE ), true );
 	}
 	else
-		getButton( MP_PREFS_BASE )->disable( false );
+		disableIfThere( getButton( MP_PREFS_BASE ), false );
 	
 
 	if ( !ChatWindow::instance()->pointInside(userInput->getMouseX(), userInput->getMouseY()) )
@@ -332,7 +350,7 @@ void MPPrefs::update()
 			{
 				// OK, figure out if this is remotely viable....
 				// x out colors that are already taken
-				if ( getButton(MP_PREFS_BASE )->isPressed() )
+				if ( isPressedIfThere( getButton( MP_PREFS_BASE ) ) )
 				{
 
 					setColor( rects[j].getColor() );
@@ -407,7 +425,7 @@ char MPPrefs::getColorIndex( unsigned long color )
 void MPPrefs::updateBaseColors( const MC2Player* players, long playerCount, bool bDrawRect )
 {
 
-	if ( getButton(MP_PREFS_BASE )->isPressed() )
+	if ( isPressedIfThere( getButton( MP_PREFS_BASE ) ) )
 	{
 		for( int i = 0; i < playerCount; i++ )
 		{
@@ -451,7 +469,7 @@ void MPPrefs::updateBaseColors( const MC2Player* players, long playerCount, bool
 
 void MPPrefs::updateStripeColors(const MC2Player* players, long playerCount, bool bDrawRect)
 {
-	if ( getButton(MP_PREFS_STRIPE )->isPressed() )
+	if ( isPressedIfThere( getButton( MP_PREFS_STRIPE ) ) )
 	{
 		for( int i = 0; i < playerCount; i++ )
 		{
@@ -552,9 +570,9 @@ int			MPPrefs::handleMessage( unsigned long message, unsigned long who )
 	case MP_PREFS_BASE:
 	case MP_PREFS_STRIPE:
 		{
-			getButton( MP_PREFS_BASE )->press( 0 );
-			getButton( MP_PREFS_STRIPE )->press( 0 );
-			getButton( who )->press( 1 );
+			pressIfThere( getButton( MP_PREFS_BASE ), 0 );
+			pressIfThere( getButton( MP_PREFS_STRIPE ), 0 );
+			pressIfThere( getButton( who ), 1 );
 
 		}
 		break;

@@ -299,7 +299,9 @@ void GameSoundSystem::update (void)
 	
 	SoundSystem::update();
 
-	if (GeneralAlarm && (generalAlarmTimer < ALARM_TIME))
+	if (!GeneralAlarm)
+		generalAlarmTimer = 0.0f;		// the next alarm sounds again
+	else if (generalAlarmTimer < ALARM_TIME)
 	{
 		playDigitalSample(BUZZER1);
 		generalAlarmTimer += frameLength;

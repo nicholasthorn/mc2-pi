@@ -26,4 +26,7 @@ inline float weightSkill(float skill, long pct) {
 	if (pct == 100) return skill;
 	return skill * (static_cast<float>(pct) / 100.0f);
 }
+// A mech's location (an arm, a leg) aimed at on a vehicle is one of its four sides: front, left,
+// right or rear. No random number is drawn for it.
+inline long vehicleLocation(long location, long numLocations) { return location >= numLocations ? location % 4 : location; }
 } // namespace called_shot

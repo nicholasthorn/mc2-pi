@@ -305,14 +305,11 @@ void Mover::ammoExplosion (long ammoIndex) {
 
 	//-------------------------------------------------------------------
 	// Make sure the ammoTypeTotal list, in which we track total ammo for
-	// all of the ammo types this mover uses, is adjusted...
-	if (inventory[ammoIndex].ammoIndex == -1)
-		Fatal(-1," Bad Ammo Index in Ammo Explosion ");
-
-	Assert(inventory[ammoIndex].ammoIndex < numAmmoTypes,inventory[ammoIndex].ammoIndex," Too Many Ammo Types ");
-	Assert(inventory[ammoIndex].ammoIndex >= 0,inventory[ammoIndex].ammoIndex," not enough Ammo Types ");
-
-	ammoTypeTotal[inventory[ammoIndex].ammoIndex].curAmount -= remainingAmmo;
+	// all of the ammo types this mover uses, is adjusted... A bin with no
+	// weapon for it, or of a type past MAX_AMMO_TYPES, is in no total: -1.
+	const long ammoPool = inventory[ammoIndex].ammoIndex;
+	if ((ammoPool >= 0) && (ammoPool < (long)numAmmoTypes))
+		ammoTypeTotal[ammoPool].curAmount -= remainingAmmo;
 
 	//------------------------------------------------------------------------
 	// We can use the bodyLocation as the hitLocation since the location codes

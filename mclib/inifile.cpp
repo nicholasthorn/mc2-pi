@@ -1331,7 +1331,7 @@ long FitIniFile::readIdFloatArray (const char *varName, float *result, unsigned 
 
 	//--------------------------------------
 	// Get number of elements in array.
-	char elementString[10];
+	char elementString[sizeof(line)];
 	unsigned long actualElements;
 	
 	fSearch += 2;												//Move pointer to first number in brackets.
@@ -1360,7 +1360,7 @@ long FitIniFile::readIdFloatArray (const char *varName, float *result, unsigned 
 		// Now, loop until we reach the end of block or we've read in all of the elements
 		while (elementsRead < actualElements)
 		{
-			long errorCode = getNextWord(equalSign,elementString,9);
+			long errorCode = getNextWord(equalSign,elementString,sizeof(elementString) - 1);
 			if (errorCode == GET_NEXT_LINE)
 			{
 				if (logicalPosition >= endOfBlock)
@@ -1429,7 +1429,7 @@ long FitIniFile::readIdIntArray (const char *varName, int *result, unsigned int 
 
 	//--------------------------------------
 	// Get number of elements in array.
-	char elementString[10];
+	char elementString[sizeof(line)];
 	unsigned long actualElements;
 	
 	fSearch += 2;												//Move pointer to first number in brackets.
@@ -1458,7 +1458,7 @@ long FitIniFile::readIdIntArray (const char *varName, int *result, unsigned int 
 		// Now, loop until we reach the end of block or we've read in all of the elements
 		while (elementsRead < actualElements)
 		{
-			long errorCode = getNextWord(equalSign,elementString,9);
+			long errorCode = getNextWord(equalSign,elementString,sizeof(elementString) - 1);
 			if (errorCode == GET_NEXT_LINE)
 			{
 				if (logicalPosition >= endOfBlock)
@@ -1526,7 +1526,7 @@ long FitIniFile::readIdLongArray (const char *varName, long *result, unsigned lo
 
 	//--------------------------------------
 	// Get number of elements in array.
-	char elementString[10];
+	char elementString[sizeof(line)];
 	unsigned long actualElements;
 	
 	fSearch += 2;												//Move pointer to first number in brackets.
@@ -1555,7 +1555,7 @@ long FitIniFile::readIdLongArray (const char *varName, long *result, unsigned lo
 		// Now, loop until we reach the end of block or we've read in all of the elements
 		while (elementsRead < actualElements)
 		{
-			long errorCode = getNextWord(equalSign,elementString,9);
+			long errorCode = getNextWord(equalSign,elementString,sizeof(elementString) - 1);
 			if (errorCode == GET_NEXT_LINE)
 			{
 				if (logicalPosition >= endOfBlock)
@@ -1623,7 +1623,7 @@ long FitIniFile::readIdULongArray (const char *varName, unsigned long *result, u
 
 	//--------------------------------------
 	// Get number of elements in array.
-	char elementString[10];
+	char elementString[sizeof(line)];
 	unsigned long actualElements;
 	
 	fSearch += 3;												//Move pointer to first number in brackets.
@@ -1652,7 +1652,7 @@ long FitIniFile::readIdULongArray (const char *varName, unsigned long *result, u
 		// Now, loop until we reach the end of block or we've read in all of the elements
 		while (elementsRead < actualElements)
 		{
-			long errorCode = getNextWord(equalSign,elementString,9);
+			long errorCode = getNextWord(equalSign,elementString,sizeof(elementString) - 1);
 			if (errorCode == GET_NEXT_LINE)
 			{
 				if (logicalPosition >= endOfBlock)
@@ -1720,7 +1720,7 @@ long FitIniFile::readIdShortArray (const char *varName, short *result, unsigned 
 
 	//--------------------------------------
 	// Get number of elements in array.
-	char elementString[10];
+	char elementString[sizeof(line)];
 	unsigned long actualElements;
 	
 	fSearch += 2;												//Move pointer to first number in brackets.
@@ -1749,7 +1749,7 @@ long FitIniFile::readIdShortArray (const char *varName, short *result, unsigned 
 		// Now, loop until we reach the end of block or we've read in all of the elements
 		while (elementsRead < actualElements)
 		{
-			long errorCode = getNextWord(equalSign,elementString,9);
+			long errorCode = getNextWord(equalSign,elementString,sizeof(elementString) - 1);
 			if (errorCode == GET_NEXT_LINE)
 			{
 				if (logicalPosition >= endOfBlock)
@@ -1817,7 +1817,7 @@ long FitIniFile::readIdUShortArray (const char *varName, unsigned short *result,
 
 	//--------------------------------------
 	// Get number of elements in array.
-	char elementString[10];
+	char elementString[sizeof(line)];
 	unsigned long actualElements;
 	
 	fSearch += 3;												//Move pointer to first number in brackets.
@@ -1846,7 +1846,7 @@ long FitIniFile::readIdUShortArray (const char *varName, unsigned short *result,
 		// Now, loop until we reach the end of block or we've read in all of the elements
 		while (elementsRead < actualElements)
 		{
-			long errorCode = getNextWord(equalSign,elementString,9);
+			long errorCode = getNextWord(equalSign,elementString,sizeof(elementString) - 1);
 			if (errorCode == GET_NEXT_LINE)
 			{
 				if (logicalPosition >= endOfBlock)
@@ -1914,7 +1914,7 @@ long FitIniFile::readIdCharArray (const char *varName, char *result, unsigned lo
 
 	//--------------------------------------
 	// Get number of elements in array.
-	char elementString[10];
+	char elementString[sizeof(line)];
 	unsigned long actualElements;
 	
 	fSearch += 2;												//Move pointer to first number in brackets.
@@ -1943,7 +1943,7 @@ long FitIniFile::readIdCharArray (const char *varName, char *result, unsigned lo
 		// Now, loop until we reach the end of block or we've read in all of the elements
 		while (elementsRead < actualElements)
 		{
-			long errorCode = getNextWord(equalSign,elementString,9);
+			long errorCode = getNextWord(equalSign,elementString,sizeof(elementString) - 1);
 			if (errorCode == GET_NEXT_LINE)
 			{
 				if (logicalPosition >= endOfBlock)
@@ -2011,7 +2011,7 @@ long FitIniFile::readIdUCharArray (const char *varName, unsigned char *result, u
 
 	//--------------------------------------
 	// Get number of elements in array.
-	char elementString[10];
+	char elementString[sizeof(line)];
 	unsigned long actualElements;
 	
 	fSearch += 3;												//Move pointer to first number in brackets.
@@ -2040,7 +2040,7 @@ long FitIniFile::readIdUCharArray (const char *varName, unsigned char *result, u
 		// Now, loop until we reach the end of block or we've read in all of the elements
 		while (elementsRead < actualElements)
 		{
-			long errorCode = getNextWord(equalSign,elementString,9);
+			long errorCode = getNextWord(equalSign,elementString,sizeof(elementString) - 1);
 			if (errorCode == GET_NEXT_LINE)
 			{
 				if (logicalPosition >= endOfBlock)

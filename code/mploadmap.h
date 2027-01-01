@@ -13,6 +13,7 @@ MPLoadMap.h			: Interface for the MPLoadMap component.
 #include"logisticsdialog.h"
 #endif
 
+#include"../resource.h"
 #include"asystem.h"
 #include"alistbox.h"
 #include"attributemeter.h"
@@ -23,6 +24,12 @@ MPLoadMap.h			: Interface for the MPLoadMap component.
 #endif
 
 class aButton;
+
+// The text of a map's kind of game: a mod's number for one there is not is the first.
+inline long missionTypeText( unsigned long type )
+{
+	return IDS_MP_LM_TYPE0 + ((type <= IDS_MP_LM_TYPE9 - IDS_MP_LM_TYPE0) ? type : 0);
+}
 
 
 
@@ -69,7 +76,7 @@ private:
 
 	void	updateMapInfo();
 	void	seedFromFile( const char* pFileName );
-	void	addFile( const char* pFileName, bool bSeedSingle );
+	void	addFile( char* pFileName, bool bSeedSingle );
 
 
 

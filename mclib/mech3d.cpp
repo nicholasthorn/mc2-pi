@@ -214,6 +214,17 @@ void Mech3DAppearanceType::init (const char * fileName)
 		result = mechFile.seekBlock(blockId);
 		// sebi
 		//gosASSERT(result == NO_ERR);
+		if (result != NO_ERR)
+		{
+			// the file is still at the last gesture's block: do not read that again
+			PAUSE(("Mech %s has no %s block",fileName,blockId));
+			gestures[i].startVel = gestures[i].endVel = 0.0f;
+			gestures[i].frameStart = 0;
+			gestures[i].reverse = false;
+			gestures[i].rightFootDownFrame0 = gestures[i].rightFootDownFrame1 = 99999;
+			gestures[i].leftFootDownFrame0 = gestures[i].leftFootDownFrame1 = 99999;
+			continue;
+		}
 
 		result = mechFile.readIdFloat("StartVel",gestures[i].startVel);
 		//sebi
@@ -313,6 +324,11 @@ void Mech3DAppearanceType::init (const char * fileName)
 		gvName.init(tglPath,aseFileName,".ase");
 	
 		mechShadowShape->LoadTGMultiShapeFromASE(gvName);
+		if (!mechShadowShape->GetNumShapes())
+		{
+			delete mechShadowShape;
+			mechShadowShape = NULL;
+		}
 	}
 
 	//------------------------------------

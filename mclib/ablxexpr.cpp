@@ -8,6 +8,7 @@
 //***************************************************************************
 
 #include<string.h>
+#include<stdint.h>
 
 #ifndef ABLGEN_H
 #include"ablgen.h"
@@ -275,7 +276,7 @@ TypePtr execFactor (void) {
 		case TKN_STRING: {
 			SymTableNodePtr nodePtr = getCodeSymTableNodePtr();
 			long length = strlen(nodePtr->name);
-			if (length > 1) {
+			if (length != 1) {
 				//-----------------------------------------------------------------------
 				// Remember, the double quotes are on the back and front of the string...
 				pushAddress(nodePtr->info);
@@ -332,7 +333,15 @@ TypePtr execTerm (void) {
 		operand1Ptr = tos - 1;
 		operand2Ptr = tos;
 
-		if (op == TKN_AND) {
+		if (((op == TKN_FSLASH) || (op == TKN_DIV) || (op == TKN_MOD)) &&
+			(resultTypePtr == IntegerTypePtr) && (type2Ptr == IntegerTypePtr) &&
+			(operand1Ptr->integer == INT32_MIN) && (operand2Ptr->integer == -1)) {
+			// The quotient does not fit, and x64 ends the process on it. Answer
+			// as arm64 does: the quotient wraps to the same number, no remainder.
+			if (op == TKN_MOD)
+				operand1Ptr->integer = 0;
+			}
+		else if (op == TKN_AND) {
 			operand1Ptr->integer = operand1Ptr->integer && operand2Ptr->integer;
 			resultTypePtr = BooleanTypePtr;
 			}
@@ -565,9 +574,32 @@ TypePtr execExpression (void) {
 			}
 			}
 		else if ((resultTypePtr->form == FRM_ARRAY) && (resultTypePtr->info.array.elementTypePtr == CharTypePtr)) {
-			//----------------------------------------
-			// Strings. For now, always return true...
-			result = true;
+			//---------------------------------------------------------------
+			// Strings. The compiler only lets arrays of one size through, and
+			// one that is filled to its last byte has no terminator...
+			int order = 0;
+			if (operand1Ptr->address && operand2Ptr->address)
+				order = strncmp(operand1Ptr->address, operand2Ptr->address, resultTypePtr->info.array.elementCount);
+			switch (op) {
+				case TKN_EQUALEQUAL:
+					result = order == 0;
+					break;
+				case TKN_LT:
+					result = order < 0;
+					break;
+				case TKN_GT:
+					result = order > 0;
+					break;
+				case TKN_NE:
+					result = order != 0;
+					break;
+				case TKN_LE:
+					result = order <= 0;
+					break;
+				case TKN_GE:
+					result = order >= 0;
+					break;
+			}
 			}
 		else if ((resultTypePtr == RealTypePtr) || (type2Ptr == RealTypePtr)) {
 			promoteOperandsToReal(operand1Ptr, resultTypePtr, operand2Ptr, type2Ptr);

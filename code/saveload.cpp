@@ -157,6 +157,7 @@ void closeABL (void);
 
 extern bool CantTouchThis;
 extern bool invulnerableON;
+extern bool GeneralAlarm;
 extern bool neverEndingStory;
 extern GameObjectPtr DebugGameObject[];
 extern bool force64MB;			   
@@ -228,6 +229,10 @@ static mc2::save::ScriptState currentScriptState (void)
 	state.repairTruck = campaign->repairTruckOverride;
 	state.artilleryPiece = campaign->artilleryPieceOverride;
 	state.deployer = campaign->deployerOverride;
+	state.generalAlarm = GeneralAlarm;
+	for (long i = 0; i < MAX_GLOBAL_MISSION_VALUES; i++)
+		if (globalMissionValues[i] != 0.0f)
+			state.values.push_back({i, globalMissionValues[i]});
 	for (long i = 0; i < MAX_TIMERS; i++)
 		if (timerManager->getTimer(i)->getCurrentTime() > 0.0f)
 			state.timers.push_back({i, timerManager->getTimer(i)->getCurrentTime()});
@@ -246,6 +251,15 @@ static void applyScriptSettings (const mc2::save::ScriptState &state)
 	campaign->repairTruckOverride = state.repairTruck;
 	campaign->artilleryPieceOverride = state.artilleryPiece;
 	campaign->deployerOverride = state.deployer;
+	if (state.generalAlarm)
+	{
+		GeneralAlarm = *state.generalAlarm;
+		for (long i = 0; i < MAX_GLOBAL_MISSION_VALUES; i++)
+			globalMissionValues[i] = 0.0f;
+		for (const mc2::save::ScriptState::Value &value : state.values)
+			if (value.number < MAX_GLOBAL_MISSION_VALUES)
+				globalMissionValues[value.number] = value.value;
+	}
 	timerManager->init();
 	for (const mc2::save::ScriptState::Timer &timer : state.timers)
 		if (TimerPtr running = timerManager->getTimer(timer.number))
@@ -614,7 +628,7 @@ void Part::Load (FitIniFilePtr file, long partNum)
 	if (result != NO_ERR)
 		STOP(("Part %d CommanderId missing from In-Mission Save",partNum));
 
-	result = file->readIdChar("SquadId",squadId);
+	result = file->readIdInt("SquadId",squadId);
 	if (result != NO_ERR)
 		STOP(("Part %d SquadId missing from In-Mission Save",partNum));
 

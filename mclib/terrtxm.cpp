@@ -37,6 +37,8 @@
 #include"terrain_cache.h"
 #endif
 
+#include"filecount.h"
+
 #ifndef TERRAIN_H
 #include"terrain.h"
 #endif
@@ -203,6 +205,13 @@ long TerrainTextures::init (const char *fileName, const char *baseName)
 	result = textureFile.readIdLong("MaxTerrainDetails",numDetails);
 	gosASSERT(result == NO_ERR);
 
+	// They size the tables below. Type 0 is what a missing type copies, so there
+	// is always one; community campaigns reserve 6000 textures.
+	numTxms = mc2::fileCount(numTxms, 0, 65536, txmFileName, "MaxTerrainTextures");
+	numTypes = mc2::fileCount(numTypes, 1, 4096, txmFileName, "MaxTerrainTypes");
+	numOverlays = mc2::fileCount(numOverlays, 0, 4096, txmFileName, "MaxTerrainOverlays");
+	numDetails = mc2::fileCount(numDetails, 0, 4096, txmFileName, "MaxTerrainDetails");
+
 	//result = textureFile.readIdLong("MaxTerrainTransitions",numTransitions);
 	//gosASSERT(result == NO_ERR);
 	numTransitions = MAX_MC2_TRANSITIONS;
@@ -248,19 +257,21 @@ long TerrainTextures::init (const char *fileName, const char *baseName)
 		char blockName[512];
 		sprintf(blockName,"TerrainType%d",i);
 
+		// a block with no name is no type, as if it were not there
+		char tmpy[2048];
 		result = textureFile.seekBlock(blockName);
+		if (result == NO_ERR)
+			result = textureFile.readIdString("TerrainName",tmpy,2047);
 		if (result == NO_ERR)
 		{
 			result = textureFile.readIdLong("TerrainId",types[i].terrainId);
 			gosASSERT(result == NO_ERR);
 	
-			char tmpy[2048];
-			result = textureFile.readIdString("TerrainName",tmpy,2047);
-			gosASSERT(result == NO_ERR);
 			types[i].terrainName = (char *)malloc(strlen(tmpy)+1);
 			gosASSERT(types[i].terrainName != NULL);
 			strcpy(types[i].terrainName,tmpy);
 	
+			tmpy[0] = '\0';		// a failed read leaves it as it was
 			result = textureFile.readIdString("MaskName",tmpy,2047);
 			gosASSERT(result == NO_ERR);
 			types[i].maskName = (char *)malloc(strlen(tmpy)+1);
@@ -344,7 +355,7 @@ long TerrainTextures::init (const char *fileName, const char *baseName)
 		result = textureFile.readIdLong("OverlayId",overlays[i].overlayId);
 		gosASSERT(result == NO_ERR);
 
-		char tmpy[2048];
+		char tmpy[2048] = {0};
 		result = textureFile.readIdString("OverlayName",tmpy,2047);
 		gosASSERT(result == NO_ERR);
 		overlays[i].overlayName = (char *)malloc(strlen(tmpy)+1);
@@ -353,6 +364,7 @@ long TerrainTextures::init (const char *fileName, const char *baseName)
 
 		result = textureFile.readIdLong("NumOverlays",overlays[i].numTextures);
 		gosASSERT(result == NO_ERR);
+		overlays[i].numTextures = mc2::fileCount(overlays[i].numTextures, 0, 4096, txmFileName, "NumOverlays");
 
 		result = textureFile.readIdLong("OldOverlayNum",overlays[i].oldOverlayId);
 		gosASSERT(result == NO_ERR);
@@ -400,7 +412,7 @@ long TerrainTextures::init (const char *fileName, const char *baseName)
 		result = textureFile.readIdLong("DetailId",details[i].detailId);
 		gosASSERT(result == NO_ERR);
 
-		char tmpy[2048];
+		char tmpy[2048] = {0};
 		result = textureFile.readIdString("DetailName",tmpy,2047);
 		gosASSERT(result == NO_ERR);
 		details[i].detailName = (char *)malloc(strlen(tmpy)+1);
@@ -409,6 +421,7 @@ long TerrainTextures::init (const char *fileName, const char *baseName)
 
 		result = textureFile.readIdLong("NumDetails",details[i].numDetails);
 		gosASSERT(result == NO_ERR);
+		details[i].numDetails = mc2::fileCount(details[i].numDetails, 0, 4096, txmFileName, "NumDetails");
 
 		result = textureFile.readIdFloat("FrameRate",details[i].frameRate);
 		gosASSERT(result == NO_ERR);
@@ -1445,10 +1458,14 @@ long TerrainTextures::setTexture (DWORD typeInfo, DWORD overlayInfo)
 	BYTE v2Type = typeInfo >> 16;
 	BYTE v3Type = typeInfo >> 24;
 
-	gosASSERT(v0Type < numTypes);
-	gosASSERT(v1Type < numTypes);
-	gosASSERT(v2Type < numTypes);
-	gosASSERT(v3Type < numTypes);
+	// They are bytes of the map file: one past the table is type 0.
+	if ((v0Type >= numTypes) || (v1Type >= numTypes) || (v2Type >= numTypes) || (v3Type >= numTypes))
+	{
+		for (BYTE* vType : { &v0Type, &v1Type, &v2Type, &v3Type })
+			if (*vType >= numTypes)
+				*vType = 0;
+		typeInfo = v0Type | (v1Type << 8) | (v2Type << 16) | ((DWORD)v3Type << 24);
+	}
 
 	if ((v0Type == v1Type) && (v2Type == v3Type) && (v1Type == v3Type) && (overlayInfo == 0xffff))
 	{

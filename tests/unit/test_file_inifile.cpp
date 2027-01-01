@@ -620,6 +620,26 @@ TEST_CASE("FitIniFile reads an array and a string on the last line of a file")
 		CHECK(pos[2] == 3.0f);
 		fit.close();
 	}
+	// 400404e97b (Vulkan remaster): nine characters were the most an element had
+	SUBCASE("array elements longer than nine characters")
+	{
+		FILE* fp = fopen(path, "wb");
+		REQUIRE(fp != nullptr);
+		fputs("FITini\n[B]\nf[2] Pos = -1234.56789012, 2.5\nl[2] Ids = -2147483647, 4\n", fp);
+		fclose(fp);
+
+		FitIniFile fit;
+		REQUIRE(fit.open(path) == NO_ERR);
+		REQUIRE(fit.seekBlock("B") == NO_ERR);
+		float pos[2] = {0.0f, 0.0f};
+		CHECK(fit.readIdFloatArray("Pos", pos, 2) == NO_ERR);
+		CHECK(pos[0] == doctest::Approx(-1234.56789));
+		CHECK(pos[1] == 2.5f);
+		long ids[2] = {0, 0};
+		CHECK(fit.readIdLongArray("Ids", ids, 2) == NO_ERR);
+		CHECK(ids[0] == -2147483647L);
+		fit.close();
+	}
 	SUBCASE("array that continues past the end is still refused")
 	{
 		FILE* fp = fopen(path, "wb");

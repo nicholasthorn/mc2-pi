@@ -28,6 +28,7 @@
 #endif
 
 #include<gameos.hpp>
+#include"filecount.h"
 //----------------------------------------------------------------------------------
 DWORD **colorRGBLookup = NULL;
 long numColorRGBTables = 0;
@@ -48,6 +49,7 @@ void initColorTables (void)
 
 	result = colorFile.readIdLong("NumTables",numColorRGBTables);
 	gosASSERT(result == NO_ERR);
+	numColorRGBTables = mc2::fileCount(numColorRGBTables, 0, 1024, colorPath, "NumTables");
 
 	colorRGBLookup = (DWORD **)malloc(sizeof(DWORD *) * numColorRGBTables);
 	gosASSERT(colorRGBLookup != NULL);

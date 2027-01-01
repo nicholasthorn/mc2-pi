@@ -138,14 +138,14 @@ long CSVFile::getNextWord (char *&line, char *buffer, unsigned long bufLen)
 		
 	//------------------------------------------
 	// Find start of word from current location
-	while ((*line != '\0') && ((*line == ' ') || (*line == '\t') || (*line == ',')))
+	while ((*line == ' ') || (*line == '\t'))
 	{
 		line++;
 	}
 	
 	//--------------------------------------------------
-	// Check to see if we are at end of line
-	if (*line == '\0')
+	// Check to see if we are at end of line, or the column was only blanks
+	if ((*line == '\0') || (*line == ','))
 		return(-1);
 		
 	//--------------------------------------------------
