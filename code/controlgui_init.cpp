@@ -560,11 +560,7 @@ void ControlGui::swapResolutions( int resolutionX, int resolutionY )
 	initRects( buttonFile );
 
 	// a mod's layout can have fewer statics: no cover icon then
-	StaticInfo* pCoverIcon = staticCount > 20 ? &staticInfos[20] : nullptr;
-	forceGroupBar.init( buttonFile, pCoverIcon );
-
-	if ( pCoverIcon )
-		pCoverIcon->showGUIWindow( 0 );
+	forceGroupBar.init( buttonFile, staticCount > 20 ? &staticInfos[20] : nullptr );
 
 	
 	pauseWnd->init( buttonFile );

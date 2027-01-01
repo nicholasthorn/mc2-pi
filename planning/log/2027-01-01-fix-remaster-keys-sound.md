@@ -6,14 +6,16 @@ Their `main` read at 1d95a99dd3.
 **Keys and mouse**
 
 - A command's release runs only after its own press: letting go of a key pressed
-  with Ctrl no longer ends another command (part of 5f1ff67891).
+  with Ctrl no longer ends another command (part of 5f1ff67891). It also runs
+  when the key came up while the mission was not updating, as in a cut.
 - Force fire follows its whole key, with Shift, Ctrl or Alt; the waypoint and
   jump cursors say no where the order would be refused; the run and jump cursors
   end at their last frame (6b5d40f373).
 - Alpha strike without a target takes the one of an attack order on a live enemy,
   not the friend a mech guards (a5cf06576e).
-- An aimed shot is refused with both arms gone (9da4a8bbf7).
-- Escape answers the quit question, and does not also resume (86ae72e84a). The
+- An aimed shot is refused with both arms gone (9da4a8bbf7), or the head gone.
+- Escape answers the quit question, and does not also resume (86ae72e84a); a
+  click on it does not reach the pause menu's buttons under it. The
   key list releases only a pause it made (5b8b43c7dd).
 - Two commands that change keys keep their waypoint versions (aef1325306).
 - A fast double right click, and the first middle click of a session, are single
@@ -42,7 +44,9 @@ Their `main` read at 1d95a99dd3.
 **Sound**
 
 - Sounds come from the side they are on when the camera is turned (f9163288cb).
-- The volume sliders act on what is playing (49e855df7c).
+- The volume sliders act on what is playing (49e855df7c), music included; a tune
+  that is fading keeps its fade. A pilot message that has started is the
+  exception: the next one has the new volume.
 - The airstrike warning is heard when every channel is busy (805e3e2dd9,
   40d4f4f195).
 - A third tune asked for during a cross-fade starts after it (b3069b5922); a tune

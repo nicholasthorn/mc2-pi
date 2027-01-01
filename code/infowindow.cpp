@@ -407,8 +407,9 @@ void InfoWindow::render()
 
 		if ( buttonHeight < SCROLLBUTTONHEIGHT )
 			buttonHeight = SCROLLBUTTONHEIGHT;
-		if ( buttonHeight > buttons[1].location[0].y - SCROLLMIN - 3.f )	// room to move
-			buttonHeight = buttons[1].location[0].y - SCROLLMIN - 3.f;
+		const float maxHeight = buttons[1].location[0].y - SCROLLMIN - 3.f;	// room to move
+		if ( buttonHeight > maxHeight )
+			buttonHeight = maxHeight;
 
 		SCROLLMAX = buttons[1].location[0].y - buttonHeight - 2;
 		

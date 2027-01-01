@@ -1966,11 +1966,12 @@ int MissionInterfaceManager::update( bool leftClickedClick, bool rightClickedCli
 				terrainLineChanged = turn;
 			}	
 		}
-		else if ( gos_GetKeyStatus( gosEnum_KeyIndex(key & 0x000fffff) ) == KEY_RELEASED 
-			&& commands[i].releaseFunction && commandActive[i] )
+		else if ( commandActive[i] )
 		{
-			commandActive[i] = false;	// only for a press that started it: Ctrl and the key is another command
-			if ( (this->*commands[i].releaseFunction)() )
+			// only for a press that started it: Ctrl and the key is another command.
+			// The frame the key came up in can be one without an update, as in a cut
+			commandActive[i] = false;
+			if ( commands[i].releaseFunction && (this->*commands[i].releaseFunction)() )
 				bRetVal = 1;
 		}
 	}
@@ -2486,6 +2487,11 @@ int MissionInterfaceManager::aimHead()
 		
 		if ( pMech && pMech->getMoveType() == MOVETYPE_GROUND)
 		{
+			if ( pMech->body[MECH_BODY_LOCATION_HEAD].damageState == IS_DAMAGE_DESTROYED )
+			{
+				userInput->setMouseCursor( mState_DONT );
+				return 1;		
+			}
 			if (anySelectedWithoutAreaEffect() && commandClicked )
 			{
 				TacticalOrder tacOrder;
@@ -2507,11 +2513,6 @@ int MissionInterfaceManager::aimHead()
 			else if (!anySelectedWithoutAreaEffect())
 			{
 				//Can't aim shot.  No weapon which is not area effect available!
-				userInput->setMouseCursor( mState_DONT );
-				return 1;		
-			}
-			else if ( pMech->body[MECH_BODY_LOCATION_HEAD].damageState == IS_DAMAGE_DESTROYED )
-			{
 				userInput->setMouseCursor( mState_DONT );
 				return 1;		
 			}
@@ -6103,7 +6104,9 @@ int MissionInterfaceManager::toggleHotKeys()
 	{
 		keyboardRef->reseed( commands );
 
-		hotKeysPaused = !isPaused() && togglePauseWithoutMenu() == 1;
+		hotKeysPaused = !isPaused();
+		if ( hotKeysPaused )
+			togglePauseWithoutMenu();
 	}
 	else if ( hotKeysPaused && isPausedWithoutMenu() )	// not a pause it found
 		togglePauseWithoutMenu();

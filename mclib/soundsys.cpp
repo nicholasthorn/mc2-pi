@@ -981,12 +981,17 @@ long SoundSystem::playDigitalSample (unsigned long sampleId, glm::vec3 pos, bool
 			
 		long ourChannel = findOpenChannel(1,SUPPORT_CHANNEL);
 		// with every channel busy, the warning of an airstrike takes one
-		const bool takeChannel = ourChannel == -1 && sampleId == INCOMING_AIRSTRIKE
-			&& sounds[sampleId].biteData && sounds[sampleId].resourceHandle;
-		for (long i = 1; takeChannel && i < SUPPORT_CHANNEL && ourChannel == -1; i++)
+		bool takeChannel = false;
+		if (ourChannel == -1 && sampleId == INCOMING_AIRSTRIKE && sounds[sampleId].biteData && sounds[sampleId].resourceHandle)
 		{
-			if (channelSampleId[i] != INCOMING_AIRSTRIKE)
-				ourChannel = i;
+			for (long i = 1; i < SUPPORT_CHANNEL && !takeChannel; i++)
+			{
+				if (channelSampleId[i] != INCOMING_AIRSTRIKE)
+				{
+					ourChannel = i;
+					takeChannel = true;
+				}
+			}
 		}
 	
 		if (ourChannel != -1)
@@ -1108,7 +1113,8 @@ void SoundSystem::stopBettySample (void)
 
 
 //---------------------------------------------------------------------------
-// A changed volume is for the sounds and the speech already playing too.
+// A changed volume is for the sounds, the speech and the music already playing
+// too. update() gives it to a tune that is fading, at the level it has reached.
 void SoundSystem::refreshActiveGains (void)
 {
 	for (long i = 1; i < MAX_DIGITAL_SAMPLES; i++)
@@ -1123,6 +1129,11 @@ void SoundSystem::refreshActiveGains (void)
 		gosAudio_SetChannelSlider(BETTY_CHANNEL, gosAudio_Volume, digitalMasterVolume * bettyVolume);
 	if (supportHandle)
 		gosAudio_SetChannelSlider(SUPPORT_CHANNEL, gosAudio_Volume, digitalMasterVolume * bettyVolume);
+
+	if (useMusic && stream1Active && stream1Handle && (stream1Time == 0.0))
+		gosAudio_SetChannelSlider(STREAM1CHANNEL, gosAudio_Volume, digitalMasterVolume * musicVolume * digitalMusicVolume[stream1Id]);
+	if (useMusic && stream2Active && stream2Handle && (stream2Time == 0.0))
+		gosAudio_SetChannelSlider(STREAM2CHANNEL, gosAudio_Volume, digitalMasterVolume * musicVolume * digitalMusicVolume[stream2Id]);
 }
 
 //---------------------------------------------------------------------------
@@ -1197,17 +1208,7 @@ void SoundSystem::setMusicVolume(unsigned char volume)
 	{
 		MusicVolume = volume;
 		musicVolume = float(MusicVolume) / 256.0f;
-		if (useMusic)
-		{
-			if (stream1Active && stream1Handle)
-			{
-				gosAudio_SetChannelSlider( STREAM1CHANNEL,gosAudio_Volume, (digitalMasterVolume * musicVolume * digitalMusicVolume[stream1Id]) );
-			}
-			if (stream2Active && stream2Handle)
-			{
-				gosAudio_SetChannelSlider( STREAM2CHANNEL,gosAudio_Volume, (digitalMasterVolume * musicVolume * digitalMusicVolume[stream2Id]) );
-			}
-		}
+		refreshActiveGains();
 	}
 }
 

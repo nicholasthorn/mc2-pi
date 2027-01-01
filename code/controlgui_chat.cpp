@@ -300,18 +300,12 @@ void ControlGui::renderChatText()
     int i;
 	for (i = MAX_CHAT_COUNT - 1; i > -1; i-- )
 	{
-		if ( chatInfos[i].messageLength && curTime - chatInfos[i].time < CHAT_DISPLAY_TIME )
-		{
-			lineCount += chatInfos[i].messageLength;
-		}
-
-		if ( lineCount > MAX_CHAT_COUNT || curTime - chatInfos[i].time > CHAT_DISPLAY_TIME )
+		// one that does not fit is not counted: that hid the newest one
+		if ( curTime - chatInfos[i].time > CHAT_DISPLAY_TIME || lineCount + chatInfos[i].messageLength > MAX_CHAT_COUNT )
 			break;
-	}
 
-	// the message that did not fit is not drawn: counting it hid the newest one
-	if ( i >= 0 && lineCount > MAX_CHAT_COUNT )
-		lineCount -= chatInfos[i].messageLength;
+		lineCount += chatInfos[i].messageLength;
+	}
 
 	i++;
 

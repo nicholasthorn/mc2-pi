@@ -1400,6 +1400,9 @@ Checked by unit tests and headless runs only; nobody has seen or heard these.
       stay lit, and a click on one of our units guards it at a run.
 - [ ] **A quick load** (PR 421): the camera's place, turn and tilt and the music are as
       they were at the save.
+- [ ] Any renderer: in Options, move the volume sliders while the music changes:
+      the old tune still fades out. Pause, choose Exit, then click where Restart
+      and Save are: nothing happens until the question is answered.
 
 ## Done
 

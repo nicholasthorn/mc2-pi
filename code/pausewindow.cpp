@@ -96,7 +96,8 @@ void PauseWindow::update()
 			if ( LogisticsOKDialog::instance()->isDone() )
 				bPromptToQuit = bPromptToAbort = 0;
 		}		
-		
+
+		return;		// the click is for the question, not for a button under it
 	}
 	
 	long mouseX = userInput->getMouseX();
