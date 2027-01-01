@@ -1,6 +1,7 @@
 // GroundVehicle: update, render and shadows, save / load and refit.
 // Declared in the class headers; shared names in gvehicl_internal.h.
 #include "gvehicl_internal.h"
+#include "vehicle_name.h"
 
 //---------------------------------------------------------------------------
 long GroundVehicle::update (void)
@@ -747,6 +748,16 @@ void GroundVehicle::renderShadows (void)
 
 //----------------------------------------------------------------------------------
 
+// The label of a sensor contact known only by its weight.
+static long sensorVehicleClassId (float tonnage)
+{
+	if (tonnage <= 40)
+		return IDS_SENSOR_LIGHT_VEHICLE;
+	if (tonnage <= 65)
+		return IDS_SENSOR_MEDIUM_VEHICLE;
+	return IDS_SENSOR_HEAVY_VEHICLE;
+}
+
 void GroundVehicle::render (void) 
 {
 	if (Terrain::IsGameSelectTerrainPosition(position))
@@ -793,13 +804,7 @@ void GroundVehicle::render (void)
 				appearance->setBarColor(SB_RED);
 				appearance->render();
 	
-				long resourceID = 0;
-				if (tonnage <= 40)
-					resourceID = IDS_SENSOR_LIGHT_VEHICLE;
-				else if (tonnage <= 65)
-					resourceID = IDS_SENSOR_MEDIUM_VEHICLE;
-				else
-					resourceID = IDS_SENSOR_HEAVY_VEHICLE;
+				const long resourceID = sensorVehicleClassId( tonnage );
 					
 				Stuff::Vector4D labelPos = appearance->getEyeScreenPos();
 				if ( appearance->canBeSeen() )
@@ -812,7 +817,11 @@ void GroundVehicle::render (void)
 	
 				Stuff::Vector4D labelPos = appearance->getEyeScreenPos();
 				if ( appearance->canBeSeen() )
-					drawSensorTextHelp (labelPos.x, labelPos.y+20.0f,descID,SD_RED,false);
+				{
+					// a type with no name (descID -1) is labelled by its weight, not by string -1
+					const long labelID = mc2::sensorContactLabelId( descID, sensorVehicleClassId( tonnage ) );
+					drawSensorTextHelp (labelPos.x, labelPos.y+20.0f,labelID,SD_RED,false);
+				}
 			}
 			else if (alphaValue != 0x0)	//What if we are out of LOS and NOT on sensors!!!  Let 'em fade out.
 			{
@@ -975,6 +984,8 @@ void GroundVehicle::Load (GroundVehicleData *data)
 	battleRating 			 = data->battleRating;        	
 													 
 	descID 					 = data->descID;              		
+	// an id given at run time is another run's count, and an old save has -1: ask by the name
+	descID = static_cast<int32_t>( mc2::restoredVehicleNameId( descID, name ) );
 													 
 	timeInCurrent 			 = data->timeInCurrent;       		
 													 

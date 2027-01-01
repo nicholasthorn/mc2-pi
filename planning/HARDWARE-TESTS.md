@@ -1353,6 +1353,12 @@ with `scripts/build_mission.py --mod mods/trains`, run with `MC2_MOD_DEPS=trains
       good enough? Do the cars cast shadows?
 - [ ] `tb_train`: does the moving train look coupled on the straight and at the corner?
 - [ ] Quest 2 (GLES): the same two missions; the cars' textures and wrecks draw as on the PC.
+- [ ] **Quest (GLES), `m1_0401`, a train car as a sensor contact** (fix/train-car-name-id). With a
+      pilot who is a sensor specialist of Elite or Ace rank in the lance (how it was reproduced
+      headless; the lance of the 2026-12-31 run was not looked at), play until the train is in sensor range but out of sight: each car should carry
+      a red label with its name ("Locomotive", "Boxcar"), and pointing at a car in sight should
+      show the same name. Load a save made before this fix and look again. Then
+      `grep -c "string id: 4294967295" mc2.log` must say 0 (it said 143,478).
 
 ## Full-screen films keep their shape (`fix/film-fit-screen`, 2026-12-24)
 
