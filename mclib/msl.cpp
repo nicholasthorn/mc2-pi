@@ -51,6 +51,7 @@
 
 #include<toolos.hpp>
 #include"msl_text.h"
+#include"ase_reader.h"
 
 
 #include "../ARM/Microsoft.Xna.Arm.h"
@@ -73,10 +74,6 @@
 using namespace Microsoft::Xna::Arm;
 
 //-------------------------------------------------------------------------------
-extern void GetNumberData (char *rawData, char *result);
-extern void GetNameData (char *rawData, char *result);
-extern void GetWordData (char *rawData, char *result);
-
 extern int ObjectTextureSize;
 
 #define CURRENT_SHAPE_VERSION		0xBAFDECAF
@@ -549,13 +546,6 @@ void mc2::sim::drawReplayCheck (long turn)
 		replayRecord(turn, true);
 }
 
-//-------------------------------------------------------------------------------
-// stops at the terminator and cuts a long line to the 1024-byte buffer the
-// callers pass (remaster a72da200f)
-void GetNextLine (char *rawData, char *result)
-{
-	mslNextLineAfterFirstNewline(rawData, result);
-}
 	
 //-------------------------------------------------------------------------------
 bool useSlerping = false;
@@ -936,86 +926,14 @@ long TG_TypeMultiShape::LoadTGMultiShapeFromASE (const char *fileName, bool forc
 	}
 	else
 	{
-		//------------------------------------------
-		// Check if exists 
-		if (!gos_FileExists(fileName))
+		// A broken file is left as a missing one is: no shapes.
+		const std::optional<std::string> aseText = loadASEText(fileName);
+		if (!aseText)
 			return(-1);
-
-		long aseFileSize = gos_FileSize(fileName);
-	
-		//---------------------------------------
-		// Create Buffer to read entire file into
-		BYTE *aseContents = (BYTE *)malloc(aseFileSize+1);
-		gosASSERT(aseContents != NULL);
-	
-		//---------------------------------------
-		// Open File and read it and close it
-		HGOSFILE aseFile;
-		gos_OpenFile(&aseFile,fileName,READONLY);
-	
-#ifdef _DEBUG
-		long dataRead = 
-#endif
-		gos_ReadFile(aseFile,aseContents,aseFileSize);
-		gosASSERT(dataRead == aseFileSize);
-	
-		gos_CloseFile(aseFile);
-	
-		aseContents[aseFileSize] = 0;
-	
-		//----------------------------------------
-		// Check for valid ASE Header data.
-		if (S_strnicmp(ASE_HEADER,(char *)aseContents,strlen(ASE_HEADER)) != 0)
-			return(-1);
-		
-		//---------------------------------------
-		// Texture Data Next.
-		//If the Material Class is Standard, ONLY one texture possible.
-		//If the Material Class is Sub-Object, Multiple textures possible.
-		char textureId[256];
-		char *textureData;
-	
-		char numberData[256];
-		sprintf(textureId,ASE_MATERIAL_COUNT);
-		textureData = strstr((char *)aseContents,textureId);
-		if (!textureData)
-			return(-1);
-	
-		textureData += strlen(ASE_MATERIAL_COUNT)+1;
-		GetNumberData(textureData,numberData);
-		long numMaterials = atol(numberData);
-	
-		numTextures = 0;
-		unsigned char *aseBuffer = aseContents;
-		for (long nmt=0;nmt<numMaterials;nmt++)
+		if (!ParseASEText(*aseText,fileName))
 		{
-			sprintf(textureId,ASE_MATERIAL_CLASS);
-			textureData = strstr((char *)aseBuffer,textureId);
-			if (!textureData)
-				return(-1);
-	
-			textureData += strlen(ASE_MATERIAL_CLASS)+1;
-			GetWordData(textureData,numberData);
-	
-			if (strstr(numberData,"Standard"))
-			{
-				numTextures++;
-			}
-			else if (strstr(numberData,"Multi"))
-			{
-				//----------------------------------------------------
-				//NOT SUPPORTED YET!  Multiple Textures per building!
-				// Support NOW!  Must have trees!
-				textureData = strstr(textureData,ASE_SUBMATERIAL_COUNT);
-				gosASSERT(textureData != NULL);
-	
-				textureData += strlen(ASE_SUBMATERIAL_COUNT);
-				GetNumberData(textureData,numberData);
-	
-				numTextures += atol(numberData);
-			}
-	
-			aseBuffer = (unsigned char *)textureData;
+			destroy();
+			return(-1);
 		}
 
 		IProviderAssetPtr armAssetPtr = NULL;
@@ -1024,338 +942,49 @@ long TG_TypeMultiShape::LoadTGMultiShapeFromASE (const char *fileName, bool forc
 			armAssetPtr = armProvider->OpenAsset(fileName, 
 				AssetType_Physical, ProviderType_Primary);
 			armAssetPtr->AddProperty("Type", "Shape");
-		}
-	
-		if (numTextures)
-		{
-			numTextures *= 2;
-			listOfTextures = (TG_TexturePtr)malloc(sizeof(TG_Texture) * numTextures);
-			gosASSERT(listOfTextures != NULL);
-			memset(listOfTextures,0x0,sizeof(TG_Texture) * numTextures);
 
-			char *txmData = (char *)aseContents;
+			// the textures the file names: their shadows follow them in the list
 			for (int i=0;i<(numTextures/2);i++)
 			{
-				//-------------------------------------------------------------------------------
-				// Get and store texture Name.  Will need multiple for Multi-Sub if implemented
-				char textId[256];
-                // sebi: looks like if there is only one texture then ASE_MATERIAL_BITMAP_ID has no index
-				// anyway original code is incorrect, because it passes i but has no format specifier for it
-				//sprintf(textId,"%s",ASE_MATERIAL_BITMAP_ID,i);
-				sprintf(textId, "%s", ASE_MATERIAL_BITMAP_ID);
-		
-				char *txmTemp = txmData;
-				txmData = strstr(txmData,textId);
-				
-				if (txmData == NULL)
+				if (strcmp(listOfTextures[i].textureName, "NULLTXM") == 0)
+					continue;
+
+				// The filenames refer to art files on some share (\\aas1), just get the base filename
+				// and assume it's in the "Data\TGL\128\" directory
+				char * baseFilename = strrchr(listOfTextures[i].textureName, PATH_SEPARATOR_AS_CHAR);
+
+				if (baseFilename)
 				{
-#ifdef _DEBUG
-					if (!silentMode)
-						PAUSE(("WARNING: Material ID %d in Shape %s has no Texture Bitmap!!",(i+1),fileName));
-#endif						
-					txmData = txmTemp;
-					strcpy(listOfTextures[i].textureName,"NULLTXM");
+					char localFilename[1024] = "Data" PATH_SEPARATOR "TGL" PATH_SEPARATOR "128" PATH_SEPARATOR;
+					strcat(localFilename, baseFilename+1);
+					armAssetPtr->AddRelationship("Texture", localFilename);
 				}
 				else
 				{
-					txmData += strlen(textId);
-					GetNameData(txmData,listOfTextures[i].textureName);
+					armAssetPtr->AddRelationship("Texture", listOfTextures[i].textureName);
 				}
-				
-				if (listOfTextures[i].textureName[0] == 0)
-				{
-					strcpy(listOfTextures[i].textureName,"NULLTXM");
-				}
-				
-				// ARM
-				if (armAssetPtr && strcmp(listOfTextures[i].textureName, "NULLTXM") != 0) 
-				{				
-					// The filenames refer to art files on some share (\\aas1), just get the base filename
-					// and assume it's in the "Data\TGL\128\" directory
-					char * baseFilename = strrchr(listOfTextures[i].textureName, PATH_SEPARATOR_AS_CHAR);
-					
-					if (baseFilename)
-					{
-						char localFilename[1024] = "Data" PATH_SEPARATOR "TGL" PATH_SEPARATOR "128" PATH_SEPARATOR;
-						strcat(localFilename, baseFilename+1);
-						armAssetPtr->AddRelationship("Texture", localFilename);
-					}
-					else
-					{
-						armAssetPtr->AddRelationship("Texture", listOfTextures[i].textureName);
-					}
-				}
+			}
 
-				listOfTextures[i].mcTextureNodeIndex = 0xffffffff;
-				listOfTextures[i].gosTextureHandle = 0xffffffff;
-				listOfTextures[i].textureAlpha = false;
-			}
-			
-   			for (int i=(numTextures/2);i<numTextures;i++)
-   			{
-   				//-------------------------------------------------------------------------------
-   				// add the word Shadow the texture name so we can load shadows if we need to!
-   				strncpy(listOfTextures[i].textureName,listOfTextures[i-(numTextures/2)].textureName,strlen(listOfTextures[i-(numTextures/2)].textureName)-4);
-   				strcat(listOfTextures[i].textureName,"X.tga");
-   				listOfTextures[i].mcTextureNodeIndex = 0xffffffff;
-				listOfTextures[i].gosTextureHandle = 0xffffffff;
-   				listOfTextures[i].textureAlpha = true;
-   			}
-
-			for (int i=0;i<numTextures;i++)
-			{
-				// Try to touch all of the textures we need.
-				char txmName[1024];
-				GetTextureName(i,txmName,256);
-		
-				FullPathFileName textureName;
-				objectTextureName(textureName,txmName);
-
-				if( fileExists(textureName) == 1 )
-				{
-					File *touchTexture = new File();
-					touchTexture->open(textureName);
-					touchTexture->close();
-					delete touchTexture;
-				}
-			}
-		}
-		else
-			listOfTextures = NULL;
-	
-		//------------------------------------------------------------
-		// FIRST PASS.  Count number of GEOMObjects & HelperObjects
-		numTG_TypeShapes = 0;
-		char *aseScan = (char *)aseContents;
-		aseScan = strstr(aseScan,ASE_OBJECT);
-		while (aseScan != NULL)
-		{
-			numTG_TypeShapes++;
-			aseScan += strlen(ASE_OBJECT)+1;
-			aseScan = strstr(aseScan,ASE_OBJECT);
-		}
-	
-		aseScan = (char *)aseContents;
-		aseScan = strstr(aseScan,ASE_HELP_OBJECT);
-		while (aseScan != NULL)
-		{
-			//--------------------------------------------------------
-			// Check if NodeName is handle_ or WORLD.  These are bad!
-			// Do not count them!
-			aseScan = strstr(aseScan,ASE_NODE_NAME);
-			gosASSERT(aseScan != NULL);								//Node must have a NAME, right?
-			aseScan += strlen(ASE_NODE_NAME)+1;
-	
-			char chkWord[512];
-			GetWordData(aseScan,chkWord);
-	
-			if (strstr(chkWord,"handle_") == NULL && strstr(chkWord,"World") == NULL)
-			{
-				numTG_TypeShapes++;
-			}
-	
-			aseScan += strlen(ASE_HELP_OBJECT)+1;
-			aseScan = strstr(aseScan,ASE_HELP_OBJECT);
-		}
-	
-		listOfTypeShapes = (TG_TypeNodePtr *)malloc(sizeof(TG_TypeNodePtr) * (numTG_TypeShapes+1));
-		gosASSERT(listOfTypeShapes != NULL);
-	
-		memset(listOfTypeShapes,0,sizeof(TG_TypeNodePtr) * (numTG_TypeShapes+1));
-	
-		//------------------------------------------------------------
-		// SECOND PASS.  Load HelperObjects.
-		long startIndex = 0;
-	
-		aseScan = (char *)aseContents;
-		aseScan = strstr(aseScan,ASE_HELP_OBJECT);
-		while (aseScan != NULL)
-		{
-			listOfTypeShapes[startIndex] = new TG_TypeNode;
-			listOfTypeShapes[startIndex]->init();
-	
-			//---------------------------------------------------
-			// Calling from top will load just first HELPEROBJECT!
-			// We now make the "top" the start of each HELPEROBJECT!
-			// DO NOT LOAD handle_ helpers and WORLD halpers.
-			// Decrement number of shapes accordingly.
-			char *aseEnd = aseScan + strlen(ASE_HELP_OBJECT)+1;
-			aseEnd = strstr(aseEnd,ASE_HELP_OBJECT);
-	
-			if (aseEnd)
-			{
-				char *aseData = (char *)malloc(aseFileSize+1);
-				ZeroMemory(aseData, aseFileSize+1);
-				memcpy(aseData,aseScan,aseEnd - aseScan);
-	
-				//--------------------------------------------------------
-				// Check if NodeName is handle_ or WORLD.  These are bad!
-				// Do not count them!
-				aseScan = strstr(aseScan,ASE_NODE_NAME);
-				gosASSERT(aseScan != NULL);								//Node must have a NAME, right?
-				aseScan += strlen(ASE_NODE_NAME)+1;
-	
-				char chkWord[512];
-				GetWordData(aseScan,chkWord);
-	
-				//-------------------------------------------------------------------
-				// Is this a forbidden helper object?
-				if ((strstr(chkWord,"handle") == NULL) && (strstr(chkWord,"World") == NULL))
-				{
-					long parseResult = listOfTypeShapes[startIndex]->MakeFromHelper((unsigned char *)aseData,fileName);
-					if (parseResult != 0)
-						return(parseResult);
-	
-					startIndex++;
-				}
-	
-				free(aseData);
-			}
-			else
-			{
-				//--------------------------------------------------------
-				// Check if NodeName is handle_ or WORLD.  These are bad!
-				// Do not count them!
-				char *scanStart = aseScan;
-				scanStart = strstr(scanStart,ASE_NODE_NAME);
-				gosASSERT(scanStart != NULL);								//Node must have a NAME, right?
-				scanStart += strlen(ASE_NODE_NAME)+1;
-	
-				char chkWord[512];
-				GetWordData(scanStart,chkWord);
-	
-				//-------------------------------------------------------------------
-				// Is this a forbidden helper object?
-				if ((strstr(chkWord,"handle") == NULL) && (strstr(chkWord,"World") == NULL))
-				{
-					//-------------------------------------------------------------------
-					long parseResult = listOfTypeShapes[startIndex]->MakeFromHelper((unsigned char *)aseScan,fileName);
-					if (parseResult != 0)
-						return(parseResult);
-	
-					startIndex++;
-				}
-			}
-	
-			aseScan += strlen(ASE_HELP_OBJECT);
-			aseScan = strstr(aseScan,ASE_HELP_OBJECT);
-		}
-	
-		//------------------------------------------------------------
-		// THIRD PASS.  Load GeomObjects.
-		aseScan = (char *)aseContents;
-		aseScan = strstr(aseScan,ASE_OBJECT);
-		while (aseScan != NULL)
-		{
-			listOfTypeShapes[startIndex] = new TG_TypeShape;
-			listOfTypeShapes[startIndex]->init();
-			listOfTypeShapes[startIndex]->CreateListOfTextures(listOfTextures,numTextures);
-	
-			//---------------------------------------------------
-			// Calling from top will load just first GEOMOBJECT!
-			// We now make the "top" the start of each GEOMOBJECT!
-			char *aseEnd = aseScan + strlen(ASE_OBJECT)+1;
-			aseEnd = strstr(aseEnd,ASE_OBJECT);
-	
-			if (aseEnd)
-			{
-				char *aseData = (char *)malloc(aseFileSize+1);
-				ZeroMemory(aseData, aseFileSize+1);
-				memcpy(aseData,aseScan,aseEnd - aseScan);
-				
-				long parseResult = listOfTypeShapes[startIndex]->ParseASEFile((unsigned char *)aseData,fileName);
-				if (parseResult != 0)
-					return(parseResult);
-	
-				free(aseData);
-			}
-			else
-			{
-				long parseResult = listOfTypeShapes[startIndex]->ParseASEFile((unsigned char *)aseScan,fileName);
-				if (parseResult != 0)
-					return(parseResult);
-			}
-	
-			startIndex++;
-			aseScan += strlen(ASE_OBJECT)+1;
-			aseScan = strstr(aseScan,ASE_OBJECT);
-		}
-	
- 		//------------------------------------------------------------------
-		// FOURTH PASS.  Setup Heirarchy ALWAYS or NO Shape BOUNDS!!!
-		{
-			aseScan = (char *)aseContents;
-			for (long i=0;i<numTG_TypeShapes;i++)
-			{
-				//----------------------------------------------------------------------------------
-				// For each shape, look for another node whose NodeId matches this shape's parentId
-				TG_TypeNodePtr parentNode = NULL;
-				for (long j=0;j<numTG_TypeShapes;j++)
-				{
-					if (strcmp(listOfTypeShapes[i]->getParentId(),listOfTypeShapes[j]->getNodeId()) == 0)
-					{
-						parentNode = listOfTypeShapes[j];
-						break;
-					}
-				}
-	
-				listOfTypeShapes[i]->movePosRelativeCenterNode();
-	
-				if (parentNode)
-					listOfTypeShapes[i]->MoveNodeCenterRelative(parentNode->GetNodeCenter());
-					
-				//--------------------------------------------------------
-				//ONLY use nodes which are not spotlight or _PAB or LOS_
-				if ((S_strnicmp(listOfTypeShapes[i]->getNodeId(),"_PAB",4) != 0) &&
-					(S_strnicmp(listOfTypeShapes[i]->getNodeId(),"LOS_",4) != 0) && 
-					(S_strnicmp(listOfTypeShapes[i]->getNodeId(),"SpotLight",9) != 0))
-				{
-				
-					//------------------------------------------------------------------
-					// Scan list of vertices and create minBox, maxBox and extentRadius
-					for (int j=0;j<listOfTypeShapes[i]->GetNumTypeVertices();j++)
-					{
-						glm::vec3 relNodeCenter;
-						relNodeCenter = listOfTypeShapes[i]->GetRelativeNodeCenter();
-						
-						TG_TypeShapePtr typeShape = (TG_TypeShapePtr)listOfTypeShapes[i];
-						if (minBox.x > typeShape->listOfTypeVertices[j].position.x + relNodeCenter.x)
-							minBox.x = typeShape->listOfTypeVertices[j].position.x + relNodeCenter.x;
-													 
-						if (maxBox.x < typeShape->listOfTypeVertices[j].position.x + relNodeCenter.x)
-							maxBox.x = typeShape->listOfTypeVertices[j].position.x + relNodeCenter.x;
-													 
-						if (minBox.y > typeShape->listOfTypeVertices[j].position.y + relNodeCenter.y)
-							minBox.y = typeShape->listOfTypeVertices[j].position.y + relNodeCenter.y;
-													 
-						if (maxBox.y < typeShape->listOfTypeVertices[j].position.y + relNodeCenter.y)
-							maxBox.y = typeShape->listOfTypeVertices[j].position.y + relNodeCenter.y;
-													 
-						if (minBox.z > typeShape->listOfTypeVertices[j].position.z + relNodeCenter.z)
-							minBox.z = typeShape->listOfTypeVertices[j].position.z + relNodeCenter.z;
-													 
-						if (maxBox.z < typeShape->listOfTypeVertices[j].position.z + relNodeCenter.z)
-							maxBox.z = typeShape->listOfTypeVertices[j].position.z + relNodeCenter.z;
-					}
-				}
-			}
-		
-			float minBoxLength = glm::length(minBox);
-			float maxBoxLength = glm::length(maxBox);
-			if (minBoxLength > extentRadius)
-				extentRadius = minBoxLength;
-				
-			if (maxBoxLength > extentRadius)
-				extentRadius = maxBoxLength;
-		}
-
-		if (armAssetPtr != NULL)
-		{
 			armAssetPtr->Close();
 		}
-	
-		free(aseContents);
-		aseContents = NULL;
+
+		for (int i=0;i<numTextures;i++)
+		{
+			// Try to touch all of the textures we need.
+			char txmName[1024];
+			GetTextureName(i,txmName,256);
+
+			FullPathFileName textureName;
+			objectTextureName(textureName,txmName);
+
+			if( fileExists(textureName) == 1 )
+			{
+				File *touchTexture = new File();
+				touchTexture->open(textureName);
+				touchTexture->close();
+				delete touchTexture;
+			}
+		}
 
 		//LoadBinaryCopy makes these; a shape parsed from its ASE file needs
 		//them too, or the shader draw path (VR) draws nothing for it
@@ -2686,6 +2315,8 @@ void TG_AnimateShape::destroy (void)
 			
 		listOfAnimation = NULL;
 	}
+
+	count = actualCount = 0;		// SetAnimationState goes through count of them
 }	
 
 FilePtr tglLogFile = (FilePtr)NULL;
@@ -2761,326 +2392,18 @@ long TG_AnimateShape::LoadTGMultiShapeAnimationFromASE (const char *fileName, TG
 		//
 		shapeIdsSet = false;
 	
-		//------------------------------------------
-		// Check if exists 
-		if (!gos_FileExists(fileName))
+		const std::optional<std::string> aseText = loadASEText(fileName);
+		if (!aseText)
 			return(-1);
-		
-		long aseFileSize = gos_FileSize(fileName);
-	
-		//---------------------------------------
-		// Create Buffer to read entire file into
-		BYTE *aseContents = (BYTE *)malloc(aseFileSize+1);
-		gosASSERT(aseContents != NULL);
-	
-		//---------------------------------------
-		// Open File and read it and close it
-		HGOSFILE aseFile;
-		gos_OpenFile(&aseFile,fileName,READONLY);
-	
-	#ifdef _DEBUG
-		long dataRead = 
-	#endif
-		gos_ReadFile(aseFile,aseContents,aseFileSize);
-		gosASSERT(dataRead == aseFileSize);
-	
-		gos_CloseFile(aseFile);
-	
-		aseContents[aseFileSize] = 0;
-	
-		//----------------------------------------
-		// Check for valid ASE Header data.
-		if (S_strnicmp(ASE_HEADER,(char *)aseContents,strlen(ASE_HEADER)) != 0)
-			return(-1);
-	
-		//------------------------------------------
-		// Get first frame of animation from header
-		long firstFrame, lastFrame;
-		char *frameId = strstr((char *)aseContents,ASE_ANIM_FIRST_FRAME);
-		gosASSERT(frameId != NULL);
-		frameId += strlen(ASE_ANIM_FIRST_FRAME)+1;
-	
-		char numData[512];
-		GetNumberData(frameId,numData);
-		firstFrame = atol(numData);
-	
-		frameId = strstr((char *)aseContents,ASE_ANIM_LAST_FRAME);
-		gosASSERT(frameId != NULL);
-	
-		frameId += strlen(ASE_ANIM_LAST_FRAME)+1;
-	
-		GetNumberData(frameId,numData);
-		lastFrame = atol(numData);
-	
-		//gosASSERT(firstFrame == 0);
-		gosASSERT(firstFrame <= lastFrame);
-	
-		//if (firstFrame == lastFrame)
-			//No Animation data at all. Possible?
-	
-		long numFrames = (lastFrame - firstFrame) + 1;
-	
-		frameId = strstr((char *)aseContents,ASE_ANIM_FRAME_SPEED);
-		gosASSERT(frameId != NULL);
-	
-		frameId += strlen(ASE_ANIM_FRAME_SPEED)+1;
-	
-		GetNumberData(frameId,numData);
-		float frameRate = (float)atof(numData);
-	
-		frameId = strstr((char *)aseContents,ASE_ANIM_TICKS_FRAME);
-		gosASSERT(frameId != NULL);
-	
-		frameId += strlen(ASE_ANIM_TICKS_FRAME)+1;
-	
-		GetNumberData(frameId,numData);
-		float tickRate = (float)atof(numData);
-	
-		//----------------------------------------------------------------------------
-		// For each TG_Shape in MultiShape passed in, find any and all animation Data
-		count = shape->GetNumShapes();
-		listOfAnimation = (TG_AnimationPtr)malloc(sizeof(TG_Animation) * shape->GetNumShapes());
-		gosASSERT(listOfAnimation != NULL);
-	
-		//----------------------------------------------------------------------------
-		// Scan the Nodes.
-		actualCount = 0;
-		bool countUp = false;
-		for (long i=0;i<count;i++)
-		{
-			char *nodeId = shape->GetNodeId(i);
-			gosASSERT(nodeId != NULL);
-		
-			char *animScan = (char *)aseContents;
-			animScan = strstr(animScan,ASE_ANIMATION);
-	
-			char nodeName[512];
-			sprintf(nodeName,"*NODE_NAME \"%s\"",nodeId);
-			while (animScan != NULL)
-			{
-				animScan += strlen(ASE_ANIMATION)+1;
-	
-				//------------------------------------------------------
-				// We found a TM_ANIMATION Section.
-				// Check if the VERY NEXT LINE is the correct NodeName
-				char nextLine[1024];
-				GetNextLine(animScan,nextLine);
-	
-				if (strstr(nextLine,nodeName) == NULL)
-				{
-					animScan = strstr(animScan,ASE_ANIMATION);
-				}
-				else
-				{
-					animScan += strlen(nodeName)+1;
-					break;
-				}
-			}
-	
-			if (animScan == NULL)
-			{
-				//No Animation Data for this Node.
-				strcpy(listOfAnimation[i].nodeId,"NONE");
-				listOfAnimation[i].numFrames = numFrames;
-				listOfAnimation[i].frameRate = frameRate;
-				listOfAnimation[i].tickRate = tickRate;
-				listOfAnimation[i].quat = NULL;
-				listOfAnimation[i].pos = NULL;
-				listOfAnimation[i].shapeId = 0xffffffff;
-			}
-			else
-			{
-				//Start with No Animation Data for this Node.
-				strcpy(listOfAnimation[i].nodeId,"NONE");
-				listOfAnimation[i].numFrames = numFrames;
-				listOfAnimation[i].frameRate = frameRate;
-				listOfAnimation[i].tickRate = tickRate;
-				listOfAnimation[i].quat = NULL;
-				listOfAnimation[i].pos = NULL;
-				listOfAnimation[i].shapeId = 0xffffffff;
 
-				//---------------------------------
-				// Check for positional data first!
-				char* scanStart = animScan;
-	
-				char numData[512];
-				char nextLine[1024];
-				float timeStamp = firstFrame * tickRate;
-	
-				//----------------------------------------------------
-				// Then the very NEXT LINE most be POS_TRACK data OR
-				// there is ONLY rotational Data for this node.
-				GetNextLine(animScan,nextLine);
-				if (strstr(nextLine,ASE_ANIM_POS_HEADER) != NULL)
-				{
-					animScan = strstr(animScan,ASE_ANIM_POS_HEADER);
-					if (animScan)
-					{
-						countUp = true;
-						actualCount++;
-						animScan += strlen(ASE_ANIM_POS_HEADER);
-		
-						//-----------------------------------------------------------
-						// We have positional data at least.  Store everything off.
-						listOfAnimation[i].pos = (glm::vec3 *)malloc(sizeof(glm::vec3) * numFrames);
-		
-						strcpy(listOfAnimation[i].nodeId,nodeId);
-						listOfAnimation[i].numFrames = numFrames;
-						listOfAnimation[i].frameRate = frameRate;
-						listOfAnimation[i].tickRate = tickRate;
-						listOfAnimation[i].shapeId = 0xffffffff;
-		
-						glm::vec3 thisOffset = shape->GetNodeCenter(i);
-		
-						char LineData[1024];
-						GetNextLine(animScan,LineData);
-						animScan += strlen(LineData)+1;
-		
-						for (long j=0;j<listOfAnimation[i].numFrames;j++)
-						{
-							char *scanData;
-							sprintf(nodeName,"%s %d",ASE_ANIM_POS_SAMPLE,(int)timeStamp);
-							scanData = strstr(LineData,nodeName);
-		
-							if (scanData)
-							{
-								scanData += strlen(nodeName)+1;
-		
-								GetNumberData(scanData,numData);
-								thisOffset.x = -(float)atof(numData);
-								scanData += strlen(numData)+1;
-		
-								GetNumberData(scanData,numData);
-								thisOffset.z = (float)atof(numData);
-								scanData += strlen(numData)+1;
-		
-								GetNumberData(scanData,numData);
-								thisOffset.y = (float)atof(numData);
-								scanData += strlen(numData)+1;
-		
-								GetNextLine(animScan,LineData);
-								animScan += strlen(LineData)+1;
-							}
-							else
-							{
-								//Otherwise Node Center did not move.  Use last Node Center
-							}
-		
-							listOfAnimation[i].pos[j] = thisOffset;
-							timeStamp += tickRate;
-						}
-					}
-				}
-											   
-				//-------------------------------------------------------------
-				// Check for rotational data. Again, use nextLine.
-				
-				//----------------------------------------------------
-				// Then the very NEXT LINE most be POS_TRACK data OR
-				// there is ONLY rotational Data for this node.
-				GetNextLine(animScan,nextLine);
-				if (strstr(nextLine,ASE_ANIM_ROT_HEADER) != NULL)
-				{
-					animScan = scanStart;
-					timeStamp = firstFrame * tickRate;
-		
-					animScan = strstr(animScan,ASE_ANIM_ROT_HEADER);
-		
-					if (animScan)
-					{
-						countUp = true;
-						actualCount++;
-						animScan += strlen(ASE_ANIM_ROT_HEADER);
-		
-						//-----------------------------------------------------------
-						// We have rotational data at least.  Store everything off.
-						listOfAnimation[i].quat = (glm::quat *)malloc(sizeof(glm::quat) * numFrames);
-						gosASSERT(listOfAnimation[i].quat != NULL);
-		
-						//-------------------------------------------
-						// Setup basic variables.  May do this twice.
-						strcpy(listOfAnimation[i].nodeId,nodeId);
-						listOfAnimation[i].numFrames = numFrames;
-						listOfAnimation[i].frameRate = frameRate;
-						listOfAnimation[i].tickRate = tickRate;
-		
-						char LineData[1024];
-						GetNextLine(animScan,LineData);
-						animScan += strlen(LineData)+1;
-			
-						for (long j=0;j<listOfAnimation[i].numFrames;j++)
-						{
-							char *scanData;
-							sprintf(nodeName,"%s %d",ASE_ANIM_ROT_SAMPLE,(int)timeStamp);
-							scanData = strstr(LineData,nodeName);
-		
-							glm::quat thisFrame;
-	
-							float b=0.0f,c=0.0f,d=0.0f,phi=0.0f;
-		
-							if (scanData)
-							{
-								scanData += strlen(nodeName)+1;
-		
-								GetNumberData(scanData,numData);
-								b = (float)atof(numData);
-								scanData += strlen(numData)+1;
-		
-								GetNumberData(scanData,numData);
-								c = (float)atof(numData);
-								scanData += strlen(numData)+1;
-		
-								GetNumberData(scanData,numData);
-								d = (float)atof(numData);
-								scanData += strlen(numData)+1;
-		
-								GetNumberData(scanData,numData);
-								phi = (float)atof(numData);
-		
-								GetNextLine(animScan,LineData);
-								animScan += strlen(LineData)+1;
-			
-								//--------------------------------------------
-								// MAX Writes out Quaternions as Angle, Axis.
-								// Must Convert to real quaternion here.
-								thisFrame.w = (float)cos(phi / 2.0f);
-								thisFrame.x = b * (float)sin(phi / 2.0f);
-								thisFrame.y = d * (float)sin(-phi / 2.0f);
-								thisFrame.z = c * (float)sin(-phi / 2.0f);
-							}
-							else
-							{
-								//Otherwise rotation is 0.
-								thisFrame.w = 1.0f;
-								thisFrame.x = 0.0f;
-								thisFrame.y = 0.0f;
-								thisFrame.z = 0.0f;
-							}
-		
-							if (!j)
-							{
-								mc2::math::normalizeQuat(thisFrame);
-								listOfAnimation[i].quat[j] = thisFrame;
-							}
-							else
-							{
-								mc2::math::normalizeQuat(thisFrame);
-								listOfAnimation[i].quat[j] = mc2::math::composeQuat(listOfAnimation[i].quat[j-1],thisFrame);
-								mc2::math::normalizeQuat(listOfAnimation[i].quat[j]);
-							}
-		
-							timeStamp += tickRate;
-						}
-					}
-				}
-				
-				countUp = false;
-			}
+		// A broken file is left as a missing one is: no animation.
+		destroy();
+		if (!ParseASEText(*aseText,fileName,shape))
+		{
+			destroy();
+			return(-1);
 		}
-	
-		free(aseContents);
-		aseContents = NULL;
-		
+
 		SaveBinaryCopy(binaryFileName,fileName);
 	}
 

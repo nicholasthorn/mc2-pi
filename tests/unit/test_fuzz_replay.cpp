@@ -268,4 +268,14 @@ TEST_CASE("ABL compiler: corpus and mutations")
 		0x456789au);
 }
 
+TEST_CASE(".ase reader: corpus and mutations")
+{
+	replay("ase", fuzzAse,
+		{ "*GEOMOBJECT {\n", "*HELPEROBJECT {\n", "*TM_ANIMATION {\n", "*NODE_NAME \"", "*NODE_PARENT \"", "*TM_POS ",
+		  "*MATERIAL_COUNT ", "*MATERIAL_CLASS \"Multi", "*NUMSUBMTLS ", "*BITMAP \"", "*MESH_NUMVERTEX ", "*MESH_NUMFACES ",
+		  "*MESH_MTLID ", "*MESH_VERTEXNORMAL ", "*SCENE_LASTFRAME ", "*CONTROL_POS_TRACK {\n", "*CONTROL_ROT_SAMPLE 160\t",
+		  "-1", "99999999999", "1e39", "\"", "\n" },
+		0x89abcdeu);
+}
+
 } // TEST_SUITE("FuzzReplay")

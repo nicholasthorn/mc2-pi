@@ -1,8 +1,8 @@
 // tests/unit/fuzz/fuzz_targets.h
 //
 // Fuzz targets for the readers that take what a mod can change: FIT files,
-// CSV files, TGA and KTX2 images, .glb models and their models.json, and ABL
-// scripts. Each takes any bytes. A STOP, a
+// CSV files, TGA and KTX2 images, .glb models and their models.json, .ase
+// models and animations, and ABL scripts. Each takes any bytes. A STOP, a
 // Fatal or an ABL syntax error is how the game turns bad data down, so it is
 // a rejected input here; anything else must neither crash nor touch memory
 // outside its buffers (run them under ASan to see that).
@@ -25,6 +25,7 @@ int fuzzGltf(const uint8_t* data, size_t size);
 int fuzzModelsJson(const uint8_t* data, size_t size);
 int fuzzTga(const uint8_t* data, size_t size);
 int fuzzAblScript(const uint8_t* data, size_t size);
+int fuzzAse(const uint8_t* data, size_t size);
 
 // For unit tests (test_ablscan.cpp): compile source as fuzz.abl with the
 // target's setup (and its fuzzint, fuzzreal, fuzzname, fuzzorder, fuzznone

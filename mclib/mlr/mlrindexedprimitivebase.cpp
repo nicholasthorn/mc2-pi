@@ -3,6 +3,7 @@
 //===========================================================================//
 
 #include"mlrheaders.hpp"
+#include"meshchecks.h"
 
 //#############################################################################
 //#####################    MLRIndexedPrimitiveBase    #########################
@@ -83,6 +84,8 @@ MLRIndexedPrimitiveBase::MLRIndexedPrimitiveBase(
 		}
 		break;
 	}
+
+	index.SetLength(mlr_mesh::boundIndices({ index.GetData(), static_cast<size_t>(index.GetLength()) }, coords.GetLength()));
 
 	visibleIndexedVerticesKey = false;
 	visibleIndexedVertices.SetLength(coords.GetLength());

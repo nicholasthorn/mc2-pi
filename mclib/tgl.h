@@ -23,6 +23,7 @@
 #include<stuff/stuff.hpp>
 #include<gameos.hpp>
 #include"math/mc2_xform.h"
+#include<string_view>
 
 //-------------------------------------------------------------------------------
 // Structs used by layer.
@@ -450,37 +451,9 @@ class TG_TypeNode
 			return TYPE_NODE;
 		}
 		
-		//Function return 0 is OK.  -1 if file is not ASE Format or missing data.
-		//This function simply parses the ASE buffers handed to it.  This allows
-		//users to load the ase file themselves and manage their own memory for it.
-		//It allocates memory for internal Lists.  These are straight mallocs at present.
-		//
-		// NOTE: Only takes the first GEOMOBJECT from the ASE file.  Multi-object
-		// Files will require user intervention to parse!!
-		virtual long ParseASEFile (BYTE *aseBuffer, const char *filename)
-		{
-			return 0;
-		}
-
-		//Function return 0 is OK.  -1 if file is not ASE Format or missing data.
-		//This function simply parses the ASE buffers handed to it.  This allows
-		//users to load the ase file themselves and manage their own memory for it.
-		//It allocates memory for internal Lists.  These are straight mallocs at present.
-		//
-		// NOTE: Only takes the first HELPEROBJECT from the ASE file.  Multi-object
-		// Files will require user intervention to parse!!
-		virtual long MakeFromHelper (BYTE *aseBuffer, const char *filename);
-
-		//Function returns 0 if OK.  -1 if file not found or file not ASE Format.		
-		//This function loads the ASE file into the TG_Triangle and TG_Vertex lists.
-		//It allocates memory.  These are straight mallocs at present.
-		//
-		// NOTE: Only takes the first GEOMOBJECT from the ASE file.  Multi-object
-		// Files will require user intervention to parse!!
-		virtual int LoadTGShapeFromASE (const char *fileName)
-		{
-			return 0;
-		}
+		//The names and position of one HELPEROBJECT or GEOMOBJECT, from its text in
+		//an ASE file.  False, with a line in the log, if it is missing data.
+		bool MakeFromHelper (std::string_view text, std::string_view filename);	//filename for error reporting ONLY
 
 		//Function returns 0 if OK.  -1 if textureNum is out of range of numTextures.
 		//This function takes the gosTextureHandle passed in and assigns it to the
@@ -621,31 +594,10 @@ class TG_TypeShape : public TG_TypeNode
 			return numTypeVertices;
 		}
 		
- 		//Function return 0 is OK.  -1 if file is not ASE Format or missing data.
-		//This function simply parses the ASE buffers handed to it.  This allows
-		//users to load the ase file themselves and manage their own memory for it.
+		//One GEOMOBJECT, from its text in an ASE file.  False, with a line in the
+		//log, if it is missing data: what was read of it goes with destroy.
 		//It allocates memory for internal Lists.  These are straight mallocs at present.
-		//
-		// NOTE: Only takes the first GEOMOBJECT from the ASE file.  Multi-object
-		// Files will require user intervention to parse!!
-		virtual long ParseASEFile (BYTE *aseBuffer, const char *filename);	//filename for error reporting ONLY
-
-		//Function return 0 is OK.  -1 if file is not ASE Format or missing data.
-		//This function simply parses the ASE buffers handed to it.  This allows
-		//users to load the ase file themselves and manage their own memory for it.
-		//It allocates memory for internal Lists.  These are straight mallocs at present.
-		//
-		// NOTE: Only takes the first HELPEROBJECT from the ASE file.  Multi-object
-		// Files will require user intervention to parse!!
-		virtual long MakeFromHelper (BYTE *aseBuffer, const char *filename);
-
-		//Function returns 0 if OK.  -1 if file not found or file not ASE Format.		
-		//This function loads the ASE file into the TG_Triangle and TG_Vertex lists.
-		//It allocates memory.  These are straight mallocs at present.
-		//
-		// NOTE: Only takes the first GEOMOBJECT from the ASE file.  Multi-object
-		// Files will require user intervention to parse!!
-		virtual int LoadTGShapeFromASE (const char *fileName);
+		bool ParseASEFile (std::string_view text, std::string_view filename);	//filename for error reporting ONLY
 
 		//Function returns 0 if OK.  -1 if textureNum is out of range of numTextures.
 		//This function takes the gosTextureHandle passed in and assigns it to the
