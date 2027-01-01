@@ -39,6 +39,7 @@ set(SOURCES ${SOURCES}
     sortlist.cpp
     tgainfo.cpp
     tgl.cpp
+    tgl_parse.cpp
     timing.cpp
     txmmgr.cpp
     userinput.cpp
@@ -116,7 +117,8 @@ if(MC2_STRICT_WARNINGS)
     # use the engine's shapes and map, and the strict set fails on tgl.h, msl.h
     # and camera.h (groundcover.cpp's logic is ground_scatter.h, tested strict)
     set_source_files_properties(footstep_sound.cpp gltf_mesh.cpp ground_bake.cpp sky_dome.cpp valley_fog.cpp impact_decals.cpp json_value.cpp model_overrides.cpp scriptlog.cpp texture_packer.cpp PROPERTIES COMPILE_OPTIONS "${MC2_STRICT_WARNINGS}")
-    # valleyfog.cpp keeps the global flags too: it reads the terrain and the
+    # tgl_parse.cpp keeps the global flags too (tgl.h, msl.h; what it reads
+    # with is ase_reader.h, tested strict), and valleyfog.cpp: it reads the terrain and the
     # camera, and their headers (tgl.h, stuff/) fail the strict set; its math
     # is valley_fog.cpp, which has it. So does footsteps.cpp, for the same
     # reason; what it decides is footstep_sound.cpp, which has it

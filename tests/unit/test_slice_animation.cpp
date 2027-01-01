@@ -3,30 +3,20 @@
 // An animation's binary (.agl) is made from its .ase and the model it is loaded
 // for: the nodes to look for, and where one stands until its first sample. So
 // one written for a mod's model must never be read for another
-// (mclib/msl.cpp, compiled from a source slice).
+// (mclib/msl.cpp, compiled from a source slice in ase_shim.cpp).
 
 #include "doctest.h"
 
-#include "cident.h"
-#include "file.h"
-#include "gos_mods.h"
-#include "math/mc2_xform.h"
+#include "ase_peek.h"
 #include "mod_scratch.h"
-#include "msl_text.h"
 #include "paths.h"
-#include "platform_str.h"
-#include "toolos.hpp"
-#include "utils/str_bounded.h"
 
-#include <cmath>
-#include <cstdlib>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
 #include <map>
 #include <string>
-#include <vector>
 
 namespace fs = std::filesystem;
 using mod_scratch::Scratch;
@@ -35,64 +25,6 @@ using mod_scratch::write;
 
 namespace
 {
-
-// what the slice uses of tgl.h and msl.h
-
-#define TG_NODE_ID 25
-#define CURRENT_ANIM_VERSION 0xBADDECAF
-#include "ase_tags.inc"
-#include "animation_node.inc"
-
-struct Node
-{
-	std::string name;
-	glm::vec3 center;
-};
-
-struct TG_TypeMultiShape
-{
-	std::vector<Node> nodes;
-	long GetNumShapes() const { return static_cast<long>(nodes.size()); }
-	char* GetNodeId(long i) { return nodes[i].name.data(); }
-	glm::vec3 GetNodeCenter(long i) const { return nodes[i].center; }
-};
-typedef TG_TypeMultiShape* TG_TypeMultiShapePtr;
-
-struct TG_AnimateShape
-{
-	TG_AnimationPtr listOfAnimation = nullptr;
-	int count = 0;
-	int actualCount = 0;
-	bool shapeIdsSet = false;
-
-	~TG_AnimateShape() { destroy(); }
-	long LoadBinaryCopy(const char* fileName);
-	void SaveBinaryCopy(const char* fileName, const char* sourceName);
-	void destroy(void);
-	long LoadTGMultiShapeAnimationFromASE(const char* fileName, TG_TypeMultiShapePtr shape, bool skipIfBinary = false,
-	                                      bool forceMakeBinary = false);
-};
-
-void GetNextLine(char* rawData, char* result)
-{
-	mslNextLineAfterFirstNewline(rawData, result);
-}
-
-// 2001 code under the strict warnings of a test
-#ifdef __GNUC__
-#pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Wunused-but-set-variable"
-#pragma GCC diagnostic ignored "-Wsign-compare"
-#pragma GCC diagnostic ignored "-Wunused-variable"
-#ifndef __clang__
-#pragma GCC diagnostic ignored "-Wstringop-truncation"
-#endif
-#endif
-#include "ase_number.inc"
-#include "animation_load.inc"
-#ifdef __GNUC__
-#pragma GCC diagnostic pop
-#endif
 
 const std::string kFolder = "animtest/";
 
@@ -123,9 +55,12 @@ std::string animation(const std::string& height)
 // frame's numbers, as text.
 using Movement = std::map<std::string, std::string>;
 
-Movement load(TG_TypeMultiShape model)
+// A model is the text of its nodes.
+Movement load(const std::string& modelText)
 {
-	TG_AnimateShape shape;
+	ase_peek::Model model;
+	REQUIRE(model.ParseASEText(modelText, "model.ase"));
+	ase_peek::Movement shape;
 	REQUIRE(shape.LoadTGMultiShapeAnimationFromASE((kFolder + "walk.ase").c_str(), &model) == 0);
 	Movement movement;
 	for (int i = 0; i < shape.count; i++)
@@ -149,8 +84,14 @@ std::string bytesOf(const fs::path& path)
 	return std::string(std::istreambuf_iterator<char>(in), {});
 }
 
-const TG_TypeMultiShape kStockModel = { { { "torso", glm::vec3(0.0f) }, { "arm", glm::vec3(10.0f, 0.0f, 0.0f) } } };
-const TG_TypeMultiShape kModModel = { { { "arm", glm::vec3(77.0f, 0.0f, 0.0f) }, { "cannon", glm::vec3(1.0f) } } };
+std::string node(const std::string& name, const std::string& place)
+{
+	return "*HELPEROBJECT {\n\t*NODE_NAME \"" + name + "\"\n\t*TM_POS " + place + "\n}\n";
+}
+
+const std::string kMaterial = "*MATERIAL_COUNT 1\n*MATERIAL_CLASS \"Standard\"\n*BITMAP \"a.tga\"\n";
+const std::string kStockModel = kMaterial + node("torso", "0.0 0.0 0.0") + node("arm", "10.0 0.0 0.0");
+const std::string kModModel = kMaterial + node("arm", "77.0 0.0 0.0") + node("cannon", "1.0 1.0 1.0");
 
 } // namespace
 

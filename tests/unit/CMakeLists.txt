@@ -96,10 +96,12 @@ add_executable(mc2_tests
     ${_mc2_test_files}       # test_main.cpp owns DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
     ${_mc2_new_code}
     heap_shim.cpp
+    ase_shim.cpp             # the rest of tgl.cpp and msl.cpp, for mclib/tgl_parse.cpp
 
     # Fuzz targets (fuzz/fuzz_targets.h), replayed by test_fuzz_replay.cpp
     # and built as libFuzzer executables with MC2_FUZZ.
     fuzz/fuzz_support.cpp
+    fuzz/fuzz_ase.cpp
     fuzz/fuzz_fit.cpp
     fuzz/fuzz_csv.cpp
     fuzz/fuzz_ktx2.cpp
@@ -158,6 +160,7 @@ add_executable(mc2_tests
     ${MC2_SRC}/mclib/derived_file.cpp
     ${MC2_SRC}/mclib/film_source.cpp
     ${MC2_SRC}/mclib/terrain_cache.cpp
+    ${MC2_SRC}/mclib/tgl_parse.cpp
     ${MC2_SRC}/mclib/mc2xart.cpp
     ${MC2_SRC}/code/logisticsmissioninfo.cpp
 )
@@ -185,7 +188,7 @@ set_source_files_properties(
     ${_mc2_test_files}
     ${_mc2_new_code}
     heap_shim.cpp
-    fuzz/fuzz_support.cpp fuzz/fuzz_fit.cpp fuzz/fuzz_csv.cpp fuzz/fuzz_ktx2.cpp fuzz/fuzz_gltf.cpp fuzz/fuzz_tga.cpp
+    fuzz/fuzz_support.cpp fuzz/fuzz_ase.cpp fuzz/fuzz_fit.cpp fuzz/fuzz_csv.cpp fuzz/fuzz_ktx2.cpp fuzz/fuzz_gltf.cpp fuzz/fuzz_tga.cpp
     fuzz/fuzz_abl.cpp
     fuzz/libfuzzer_main.cpp fuzz/fuzz_gos_stubs.cpp
     PROPERTIES COMPILE_OPTIONS "${MC2_STRICT_WARNINGS}")
@@ -254,16 +257,16 @@ mc2_source_slice(mech_class_weights code/mech.cpp
 mc2_source_slice(vehicle_collision code/gvehicl.cpp
     "bool GroundVehicleType::handleCollision (GameObjectPtr collidee"
     "bool GroundVehicleType::handleDestruction (GameObjectPtr collidee")
-mc2_source_slice(ase_tags mclib/tgl.h "#define ASE_HEADER" "#define ASE_FACE_NORMAL_ID")
-mc2_source_slice(animation_node mclib/tgl.h "typedef struct _TG_Animation" "// TG_ShapeRec")
-mc2_source_slice(ase_number mclib/tgl.cpp
-    "void GetNumberData (char *rawData, char *result)" "void GetWordData (char *rawData, char *result)")
+# for ase_shim.cpp
+mc2_source_slice(node_destroy mclib/tgl.cpp "void TG_TypeNode::destroy (void)" "// This function creates an instance of a TG_Shape from a TG_TypeNode.")
+mc2_source_slice(shape_destroy mclib/tgl.cpp "void TG_TypeShape::destroy (void)" "void TG_Shape::destroy (void)")
+mc2_source_slice(multi_shape_destroy mclib/msl.cpp "void TG_TypeMultiShape::destroy (void)" "void TG_MultiShape::destroy (void)")
 mc2_source_slice(animation_load mclib/msl.cpp
     "void _TG_Animation::SaveBinaryCopy (File *binFile)" "//This function copies the pointers to the animation data")
 # the tests that include a slice
 set(_mc2_slice_tests ${_mc2_test_files})
 list(FILTER _mc2_slice_tests INCLUDE REGEX "^test_slice_")
-set_source_files_properties(${_mc2_slice_tests} PROPERTIES
+set_source_files_properties(${_mc2_slice_tests} ase_shim.cpp PROPERTIES
     INCLUDE_DIRECTORIES "${CMAKE_CURRENT_BINARY_DIR}/slices")
 
 # These include file.h from their own folder, so not as a SYSTEM header:
@@ -356,7 +359,7 @@ if(MC2_FUZZ)
     endforeach()
     # <target>:<function in fuzz_targets.h>
     foreach(_pair fit:fuzzFitFile csv:fuzzCsvFile ktx2:fuzzKtx2 gltf:fuzzGltf models:fuzzModelsJson tga:fuzzTga
-            abl:fuzzAblScript)
+            abl:fuzzAblScript ase:fuzzAse)
         string(REPLACE ":" ";" _pair "${_pair}")
         list(GET _pair 0 _target)
         list(GET _pair 1 _fn)

@@ -142,6 +142,11 @@ class TG_TypeMultiShape
 		//Second pass is load each one.
 		long LoadTGMultiShapeFromASE (const char *fileName, bool forceMakeBinary = false, Microsoft::Xna::Arm::IProviderEngine * armProvider = NULL);
 
+		//The textures, nodes and hierarchy out of an ASE file's text
+		//(tgl_parse.cpp).  False when it is not a whole model, with what was
+		//read of it left for destroy.
+		bool ParseASEText (std::string_view text, std::string_view fileName);
+
 		//The shape of a model from a mod's .glb, read by gltf::readGlb
 		//(model_override_shape.cpp). False if it has no triangles.
 		bool LoadFromGltf (const gltf::Mesh& mesh);
@@ -708,6 +713,10 @@ class TG_AnimateShape
 		//Node in the Multi-Shape can be loaded.
 		//It mallocs memory.
 		long LoadTGMultiShapeAnimationFromASE (const char *filename, TG_TypeMultiShapePtr shape, bool skipIfBinary = false, bool forceMakeBinary = false);
+
+		//The same, out of the file's text (tgl_parse.cpp).  False when it is not
+		//a whole animation, with what was read of it left for destroy.
+		bool ParseASEText (std::string_view text, std::string_view fileName, TG_TypeMultiShapePtr shape);
 
 		//This function copies the pointers to the animation data in this class to the
 		//TG_MultiShape being drawn.  Nothing else happens.
