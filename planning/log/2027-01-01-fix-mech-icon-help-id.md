@@ -7,4 +7,4 @@ slot of the mech bay asked for the help text of whatever was in memory, every fr
 constructor now sets it to 0 (no help text), before the copy. Shown on desktop GL under llvmpipe
 with a temporary print and `MALLOC_PERTURB_`: the template's id was the fill byte repeated
 (0x5A5A..., then 0xC3C3...). Nothing else reads the field, and the other item classes built from a
-template take their help id from `aObject`, which sets it.
+template take their help id from `aObject`, which sets it. PR #419.
