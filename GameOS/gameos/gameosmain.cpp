@@ -72,6 +72,9 @@ extern void gos_DestroyAudio();
 
 static bool g_exit = false;
 static bool g_focus_lost = false;
+
+bool __stdcall gos_WindowUnfocused() { return g_focus_lost; }
+
 // the game's logic ran since the last input sample (the screen keyboard
 // counts a field's missed updates only then)
 static bool g_logic_since_sample = true;

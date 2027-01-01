@@ -304,7 +304,8 @@ bool ForceGroupBar::inRegion( int x, int y )
 
 void ForceGroupBar::render()
 {	
-	s_coverIcon->setColor( 0 );
+	if ( s_coverIcon )
+		s_coverIcon->setColor( 0 );
 		
 	int maxUnits = 16;
 

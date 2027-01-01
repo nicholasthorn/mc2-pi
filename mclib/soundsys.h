@@ -99,6 +99,9 @@ class SoundSystem
 		bool				channelInUse[MAX_DIGITAL_SAMPLES];
 		long				channelSampleId[MAX_DIGITAL_SAMPLES];
 		bool				fadeDown[MAX_DIGITAL_SAMPLES];
+		float				channelBaseGain[MAX_DIGITAL_SAMPLES] = {};	// the sound's own, before the player's volumes
+		void				refreshActiveGains (void);
+		float				fadeDownTimeFrom (float streamTime) const;
 		
 		unsigned long		numSoundBites;
 		SoundBite			*sounds;
@@ -114,6 +117,7 @@ class SoundSystem
 		unsigned long		digitalStreamBitDepth;
 		unsigned long		digitalStreamChannels;
 		long				currentMusicId;
+		long				pendingMusicId = -1;					//Asked for while one tune faded into another: starts when a stream is free
 		
 		HGOSAUDIO			stream1Handle;
 		bool				stream1Active;

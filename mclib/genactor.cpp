@@ -400,8 +400,10 @@ void GenericAppearance::setObjStatus (long oStatus)
 					FullPathFileName textureName;
 					if (objectTextureName(textureName,txmName))
 					{
-						DWORD gosTextureHandle = mcTextureManager->loadTexture(textureName,gos_Texture_Solid,gosHint_DisableMipmap | gosHint_DontShrink);
+						const bool alpha = S_strnicmp(txmName,"a_",2) == 0;
+						DWORD gosTextureHandle = mcTextureManager->loadTexture(textureName,alpha ? gos_Texture_Alpha : gos_Texture_Solid,gosHint_DisableMipmap | gosHint_DontShrink);
 						genShape->SetTextureHandle(i,gosTextureHandle);
+						genShape->SetTextureAlpha(i,alpha);
 					}
 					else
 					{

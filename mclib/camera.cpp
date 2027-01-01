@@ -1494,6 +1494,10 @@ void Camera::updateLetterboxAndFade (void)
 			letterBoxTime = 0.0f;
 			inMovieMode = false;
 			startEnding = false;
+			// or the next film starts with this one's fade
+			inFadeMode = false;
+			fadeAlpha = 0;
+			fadeColor = 0;
 		}
 
 		const float letterBoxPercent = letterBoxTime / MaxLetterBoxTime;
@@ -1577,7 +1581,7 @@ long Camera::update (void)
 			}
 			else
 			{
-				nightFactor = (NIGHT_START_PITCH - lightPitch) / (NIGHT_START_PITCH - NIGHT_LIGHT_PITCH);
+				nightFactor = (NIGHT_START_PITCH - lightAltitude) / (NIGHT_START_PITCH - NIGHT_LIGHT_PITCH);
 			}
 		}
 	}

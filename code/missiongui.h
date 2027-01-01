@@ -161,6 +161,8 @@ public:
 		bool						bPausedWithoutMenu;
 		bool						bEnergyWeapons;
 		bool						bDrawHotKeys;
+		bool						hotKeysPaused = false;		// the key reference paused the game itself
+		bool						commandActive[MAX_COMMAND] = {};	// its key was pressed with the right Shift, Ctrl and Alt
         //sebi: make separate X, Y to account for resolution 
         //change where only one dimension changes
 		long						resolutionX;

@@ -21,6 +21,8 @@
 
 #include "platform_stdlib.h" // _splitpath
 
+#include <algorithm>
+
 //---------------------------------------------------------------------------
 // static globals
 bool useSound = TRUE;
@@ -300,6 +302,7 @@ void SoundSystem::update (void)
 	
 			gosAudio_SetChannelSlider(ourChannel,gosAudio_Panning, 0.0);
 			float vol = sounds[isRaining].volume;
+			channelBaseGain[ourChannel] = vol;
 			gosAudio_SetChannelSlider(ourChannel,gosAudio_Volume, (digitalMasterVolume * vol * SFXVolume));
 			channelSampleId[ourChannel] = isRaining;
 			channelInUse[ourChannel] = TRUE;
@@ -523,6 +526,13 @@ void SoundSystem::update (void)
 			currentMusicId = -1;
 	}
 
+	if (pendingMusicId >= 0 && (!stream1Active || !stream2Active))
+	{
+		const long musicId = pendingMusicId;
+		pendingMusicId = -1;
+		playDigitalMusic(musicId);
+	}
+
 	if (useSound)
 	{
 		//-----------------------------------------------
@@ -563,6 +573,16 @@ void SoundSystem::update (void)
 }
 
 //---------------------------------------------------------------------------
+// The time of a fade down for a stream whose time is streamTime: from the
+// volume it has now, if it was still fading up.
+float SoundSystem::fadeDownTimeFrom (float streamTime) const
+{
+	if (streamTime <= 0.0f)
+		return -streamFadeDownTime;
+	return std::min(streamTime - streamFadeDownTime, -0.001f);	// 0 is no fade
+}
+
+//---------------------------------------------------------------------------
 long SoundSystem::playDigitalMusic (long musicId)
 {
 	//-------------------------------------------------------------------
@@ -572,7 +592,10 @@ long SoundSystem::playDigitalMusic (long musicId)
 		if ((musicId >= 0) && (musicId < numDMS) && (strncmp(digitalMusicIds[musicId],"NONE",4) != 0))
 		{
 			if (musicId == currentMusicId)
+			{
+				pendingMusicId = -1;
 				return(-1);
+			}
 				
 			if (useSound)
 			{
@@ -616,11 +639,7 @@ long SoundSystem::playDigitalMusic (long musicId)
 							
 						gosAudio_CreateResource( &stream2Handle, gosAudio_StreamedFile, (const char *) digitalStream );
 						
-						//Need to check if stream1 ever got all the way faded up!
-						if (stream1Time > 0.0f)
-							stream1Time = -stream1Time;
-						else
-							stream1Time = -streamFadeDownTime;
+						stream1Time = fadeDownTimeFrom(stream1Time);
 
 						stream2Time = streamFadeDownTime;
 						
@@ -643,11 +662,7 @@ long SoundSystem::playDigitalMusic (long musicId)
 						
 						stream1Time = streamFadeDownTime;
 
-						//Need to check if stream2 ever got all the way faded up!
-						if (stream2Time > 0.0f)
-							stream2Time = -stream2Time;
-						else
-							stream2Time = -streamFadeDownTime;
+						stream2Time = fadeDownTimeFrom(stream2Time);
 
 						gosAudio_SetChannelSlider( STREAM1CHANNEL, gosAudio_Volume, 0.0f );
 						gosAudio_SetChannelSlider( STREAM1CHANNEL, gosAudio_Panning,0.0f );
@@ -658,6 +673,7 @@ long SoundSystem::playDigitalMusic (long musicId)
 					}
 					else
 					{
+						pendingMusicId = musicId;	// a later one takes its place
 						return(-1);
 					}
 				}
@@ -928,9 +944,11 @@ long SoundSystem::findOpenChannel (long start, long end)
 // point the camera looks at.
 static float panFor (glm::vec3 offset)
 {
-	OppRotate(offset,eye->getRotation().y);
+	// how far along the camera's own right (Camera::moveRight, which turns it
+	// by the camera's rotation): so turn the offset back by it
+	OppRotate(offset,-eye->getCameraRotation());
 
-	float panVolume = offset.x / (FALLOFF_DISTANCE * 0.5f);
+	float panVolume = (eye->usePerspective ? offset.x : -offset.x) / (FALLOFF_DISTANCE * 0.5f);
 	if (panVolume > 1.0f)
 		panVolume = 1.0f;
 	else if (panVolume < -1.0f)
@@ -962,6 +980,14 @@ long SoundSystem::playDigitalSample (unsigned long sampleId, glm::vec3 pos, bool
 			return(-1);
 			
 		long ourChannel = findOpenChannel(1,SUPPORT_CHANNEL);
+		// with every channel busy, the warning of an airstrike takes one
+		const bool takeChannel = ourChannel == -1 && sampleId == INCOMING_AIRSTRIKE
+			&& sounds[sampleId].biteData && sounds[sampleId].resourceHandle;
+		for (long i = 1; takeChannel && i < SUPPORT_CHANNEL && ourChannel == -1; i++)
+		{
+			if (channelSampleId[i] != INCOMING_AIRSTRIKE)
+				ourChannel = i;
+		}
 	
 		if (ourChannel != -1)
 		{
@@ -987,7 +1013,14 @@ long SoundSystem::playDigitalSample (unsigned long sampleId, glm::vec3 pos, bool
 			else if (vol <= 0.0f)		//No VOlume.  DON't PLAY!
 				return -1;
 
+			if (takeChannel)
+			{
+				gosAudio_SetChannelPlayMode(ourChannel, gosAudio_Stop);
+				fadeDown[ourChannel] = FALSE;
+			}
+
 			gosAudio_SetChannelSlider(ourChannel,gosAudio_Panning, panVolume);
+			channelBaseGain[ourChannel] = vol;
 			gosAudio_SetChannelSlider(ourChannel,gosAudio_Volume, (digitalMasterVolume * vol * SFXVolume)) ;
 			channelSampleId[ourChannel] = sampleId;
 			channelInUse[ourChannel] = TRUE;
@@ -1022,6 +1055,7 @@ void SoundSystem::stopDigitalSample (unsigned long sampleHandleNumber)
 //---------------------------------------------------------------------------
 void SoundSystem::stopDigitalMusic (void)
 {
+	pendingMusicId = -1;
 	if (useSound && useMusic)
 	{
 		if (stream1Active && stream1Handle)
@@ -1074,12 +1108,31 @@ void SoundSystem::stopBettySample (void)
 
 
 //---------------------------------------------------------------------------
+// A changed volume is for the sounds and the speech already playing too.
+void SoundSystem::refreshActiveGains (void)
+{
+	for (long i = 1; i < MAX_DIGITAL_SAMPLES; i++)
+	{
+		if (i != SUPPORT_CHANNEL && i != BETTY_CHANNEL && channelInUse[i] && !fadeDown[i])
+			gosAudio_SetChannelSlider(i, gosAudio_Volume, digitalMasterVolume * channelBaseGain[i] * SFXVolume);
+	}
+
+	if (stream3Handle)
+		gosAudio_SetChannelSlider(STREAM3CHANNEL, gosAudio_Volume, digitalMasterVolume * bettyVolume);
+	if (bettyHandle)
+		gosAudio_SetChannelSlider(BETTY_CHANNEL, gosAudio_Volume, digitalMasterVolume * bettyVolume);
+	if (supportHandle)
+		gosAudio_SetChannelSlider(SUPPORT_CHANNEL, gosAudio_Volume, digitalMasterVolume * bettyVolume);
+}
+
+//---------------------------------------------------------------------------
 void SoundSystem::setDigitalMasterVolume (byte volume)
 {
 	if (useSound)
 	{
 		DigitalMasterVolume = volume;
 		digitalMasterVolume = float(DigitalMasterVolume) / 256.0f;
+		refreshActiveGains();
 	}
 }
 
@@ -1101,6 +1154,7 @@ void SoundSystem::setSFXVolume(unsigned char volume)
 	{
 		sfxVolume = volume;
 		SFXVolume = float(sfxVolume) / 256.0f;
+		refreshActiveGains();
 	}
 }
 
@@ -1175,6 +1229,7 @@ void SoundSystem::setBettyVolume(unsigned char volume)
 	{
 		BettyVolume = volume;
 		bettyVolume = float(BettyVolume) / 256.0f;
+		refreshActiveGains();
 	}
 }
 

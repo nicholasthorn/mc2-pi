@@ -6622,7 +6622,7 @@ static long sensorMechClassId (float tonnage)
 {
 	if (tonnage < 40)
 		return IDS_SENSOR_LIGHT_MECH;
-	if (tonnage < 65)
+	if (tonnage < 60)	// gamesys.fit: a medium mech is 55 tons at most
 		return IDS_SENSOR_MEDIUM_MECH;
 	if (tonnage < 80)
 		return IDS_SENSOR_HEAVY_MECH;

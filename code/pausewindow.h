@@ -45,6 +45,7 @@ class PauseWindow
 		void handleClick( int ID );
 
 		bool inRect( int mouseX, int mouseY );
+		bool isAskingToQuit() const { return bPromptToQuit || bPromptToAbort; }
 
 		void begin(){ currentTime = 0.f; }
 		void end();

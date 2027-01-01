@@ -2072,7 +2072,7 @@ void aPlayerParams::update()
 			MPlayer->sendPlayerUpdate( 0, 5, commanderID );
 				
 			char text[256];
-			sprintf(text, "%ld", pInfo->cBills/5000 * (5) ); // need to round to nearest 5000
+			sprintf(text, "%ld", pInfo->cBills/1000 );
 			edit.setEntry( text );
 			MPParameterScreen::resetCheckBoxes();
 		}
@@ -2157,7 +2157,7 @@ void	aPlayerParams::setData( const _MC2Player* data)
 		textObjects[0].setColor( textColor );
 		textObjects[1].setColor( textColor );
 		char text[256];
-		sprintf(text, "%ld", data->cBills/5000 * 5 );
+		sprintf(text, "%ld", data->cBills/1000 );
 		if ( !edit.hasFocus() )
 			edit.setEntry( text );
 	}
@@ -2240,7 +2240,7 @@ int aPlayerParams::handleMessage( unsigned long message, unsigned long who )
 				MPlayer->sendPlayerUpdate( 0, 5, commanderID );
 				
 				char text[256];
-				sprintf(text, "%ld", pInfo->cBills/5000 * (5) ); // need to round to nearest 5000
+				sprintf(text, "%ld", pInfo->cBills/1000 );
 				edit.setEntry( text );
 				MPParameterScreen::resetCheckBoxes();
 				
@@ -2256,7 +2256,7 @@ int aPlayerParams::handleMessage( unsigned long message, unsigned long who )
 				MPlayer->sendPlayerUpdate( 0, 5, commanderID );
 
 				char text[256];
-				sprintf(text, "%ld", pInfo->cBills/5000 * (5) );
+				sprintf(text, "%ld", pInfo->cBills/1000 );
 				edit.setEntry( text );
 				MPParameterScreen::resetCheckBoxes();
 

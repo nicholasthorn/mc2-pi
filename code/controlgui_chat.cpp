@@ -13,6 +13,11 @@ void ControlGui::endPause()
 	pauseWnd->end();
 }
 
+bool ControlGui::isAskingToQuit() const
+{
+	return pauseWnd && pauseWnd->isAskingToQuit();
+}
+
 void ControlGui::switchTabs(int direction)
 {
 	int ID = TACMAP_TAB;
@@ -234,6 +239,8 @@ void ControlGui::setChatText( const char* playerName, const char* message, unsig
 
 	if ( chatInfos[i].messageLength > 1 )
 		chatInfos[i].messageLength --;
+	if ( chatInfos[i].messageLength > MAX_CHAT_COUNT )	// or it would never be drawn
+		chatInfos[i].messageLength = MAX_CHAT_COUNT;
 
 	if ( MPlayer && ChatWindow::instance() )
 	{
@@ -301,6 +308,10 @@ void ControlGui::renderChatText()
 		if ( lineCount > MAX_CHAT_COUNT || curTime - chatInfos[i].time > CHAT_DISPLAY_TIME )
 			break;
 	}
+
+	// the message that did not fit is not drawn: counting it hid the newest one
+	if ( i >= 0 && lineCount > MAX_CHAT_COUNT )
+		lineCount -= chatInfos[i].messageLength;
 
 	i++;
 

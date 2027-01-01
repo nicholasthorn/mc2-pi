@@ -2605,7 +2605,7 @@ int findTextBreak(const char* text, const int count, const gosFont* font, const 
         }
 
         // if next possible break will not fit, then return now
-        if(width + cur_width >= region_width) {
+        if(width + cur_width > region_width) {
 
             if(pos == 0) { // handle case when only one word in line and it does not fit it, just return whole line
                 width = cur_width;

@@ -1950,6 +1950,7 @@ int MissionInterfaceManager::update( bool leftClickedClick, bool rightClickedCli
 				continue;
 			
 			// got this far, call the command
+			commandActive[i] = true;
 			if ( commands[i].key != -1 )
 				userInput->setMouseCursor(bLOS ? commands[i].cursorLOS : commands[i].cursor);
 
@@ -1966,8 +1967,9 @@ int MissionInterfaceManager::update( bool leftClickedClick, bool rightClickedCli
 			}	
 		}
 		else if ( gos_GetKeyStatus( gosEnum_KeyIndex(key & 0x000fffff) ) == KEY_RELEASED 
-			&& commands[i].releaseFunction )
+			&& commands[i].releaseFunction && commandActive[i] )
 		{
+			commandActive[i] = false;	// only for a press that started it: Ctrl and the key is another command
 			if ( (this->*commands[i].releaseFunction)() )
 				bRetVal = 1;
 		}
@@ -2123,7 +2125,16 @@ int MissionInterfaceManager::alphaStrike()
 	{
 		Mover* pMover = pTeam->getMover( i );
 		if ( pMover->isSelected() && pMover->getCommander()->getId() == Commander::home->getId() && pMover->getPilot() )
-			alphaTarget = pMover->getPilot()->getCurTacOrder()->getTarget();
+		{
+			// only an attack on a live enemy: a guard order has a target too
+			TacticalOrder* pOrder = pMover->getPilot()->getCurTacOrder();
+			if ( pOrder->code != TACTICAL_ORDER_ATTACK_OBJECT )
+				continue;
+			GameObjectPtr pAttacked = pOrder->getTarget();
+			if ( pAttacked && !pAttacked->isDestroyed() && !pAttacked->isDisabled()
+				&& !Team::home->isFriendly( pAttacked->getTeam() ) )
+				alphaTarget = pAttacked;
+		}
 	}
 	// as doAttack: never at a friend
 	if ( !alphaTarget || alphaTarget->isDestroyed() || Team::home->isFriendly( alphaTarget->getTeam() ) )
@@ -2416,6 +2427,12 @@ int MissionInterfaceManager::aimArm()
 		
 	if ( pMech && pMech->getMoveType() == MOVETYPE_GROUND)
 	{
+		if ( pMech->body[MECH_BODY_LOCATION_LARM].damageState == IS_DAMAGE_DESTROYED 
+			&& pMech->body[MECH_BODY_LOCATION_RARM].damageState == IS_DAMAGE_DESTROYED )
+		{
+			userInput->setMouseCursor( mState_DONT );
+			return 1;		
+		}
 		if ( anySelectedWithoutAreaEffect() && commandClicked )
 		{
 			TacticalOrder tacOrder;
@@ -2440,12 +2457,6 @@ int MissionInterfaceManager::aimArm()
 		if (!anySelectedWithoutAreaEffect())
 		{
 			//Can't aim shot.  No weapon which is not area effect available!
-			userInput->setMouseCursor( mState_DONT );
-			return 1;		
-		}
-		else if ( pMech->body[MECH_BODY_LOCATION_LARM].damageState == IS_DAMAGE_DESTROYED 
-			&& pMech->body[MECH_BODY_LOCATION_RARM].damageState == IS_DAMAGE_DESTROYED )
-		{
 			userInput->setMouseCursor( mState_DONT );
 			return 1;		
 		}
@@ -3799,8 +3810,9 @@ bool MissionInterfaceManager::moveCameraAround( bool lineOfSight, bool passable,
 	}
 
 	// sebi: only scoll if not paused; and not where a finger last lifted, as a
-	// touch screen's cursor stays there (two fingers scroll instead)
-	if (!cameraClicked && !isPaused() && !gos_TouchPointer())
+	// touch screen's cursor stays there (two fingers scroll instead); nor while
+	// the window is in the background, where the cursor was last seen at an edge
+	if (!cameraClicked && !isPaused() && !gos_TouchPointer() && !gos_WindowUnfocused())
 	{
 		if ( mouseX <= (screenScrollLeft))
 			scrollLeft();
@@ -4455,7 +4467,7 @@ long MissionInterfaceManager::makeTargetCursor( bool lineOfSight, long moverCoun
 				//Check if forcing fire.  If so, shoot away.
 				// (fire from current position over a bridge is a move in
 				// formation across it, as over the ground: makeNoTargetCursor)
-				if ( gos_GetKeyStatus( (gosEnum_KeyIndex)commands[FORCE_FIRE_KEY].key ) == KEY_HELD )
+				if ( hotKeyIsPressed( FORCE_FIRE_KEY ) )
 				{
 					target->setTargeted(true);
 				}
@@ -4494,7 +4506,7 @@ long MissionInterfaceManager::makeTargetCursor( bool lineOfSight, long moverCoun
 			}
 			else if ( targetTeam && !controlGui.getGuard() &&
 				Team::home->isFriendly( targetTeam ) && 				
-				gos_GetKeyStatus( (gosEnum_KeyIndex)commands[FORCE_FIRE_KEY].key ) != KEY_HELD // not forcing fire
+				!hotKeyIsPressed( FORCE_FIRE_KEY ) // not forcing fire
 				&& controlGui.getCurrentRange() == FIRERANGE_OPTIMAL ) // range attacks now are force fire
 			{
 				return makeNoTargetCursor( false, lineOfSight, 0, 0, moverCount, nonMoverCount );
@@ -4522,7 +4534,7 @@ long MissionInterfaceManager::makeTargetCursor( bool lineOfSight, long moverCoun
 		if (target)
 			target->setTargeted(true);
 	}
-	else if ( gos_GetKeyStatus( (gosEnum_KeyIndex)commands[FORCE_FIRE_KEY].key ) == KEY_HELD
+	else if ( hotKeyIsPressed( FORCE_FIRE_KEY )
 		|| ( controlGui.getCurrentRange() != FIRERANGE_OPTIMAL && controlGui.getCurrentRange() != FIRERANGE_CURRENT ) )
 	{
 		currentCursor = makeRangeCursor( lineOfSight );
@@ -4586,7 +4598,7 @@ long MissionInterfaceManager::makeNoTargetCursor( bool passable, bool lineOfSigh
 
 	// fire from current position over the ground is a move in formation
 	// (handleOrders), so it keeps the move cursor
-	if ( gos_GetKeyStatus( (gosEnum_KeyIndex)commands[FORCE_FIRE_KEY].key ) == KEY_HELD ) // forcing fire
+	if ( hotKeyIsPressed( FORCE_FIRE_KEY ) ) // forcing fire
 	{
 		return makeRangeCursor( lineOfSight );
 	}
@@ -4646,6 +4658,9 @@ long MissionInterfaceManager::makeNoTargetCursor( bool passable, bool lineOfSigh
 
 		else
 		{
+			// as without the waypoint key: no cursor for a place it cannot go
+			if ( (!passable && !selectionIsHelicopters()) || (controlGui.getJump() && !canJumpTo( wPos )) )
+				return mState_DONT;
 			cursorType  = lineOfSight ? mState_WALKWAYPT_LOS : mState_WALKWAYPT;
 			if ( controlGui.getRun() )
 				cursorType  = lineOfSight ? mState_RUNWAYPT_LOS : mState_RUNWAYPT;
@@ -5202,6 +5217,11 @@ int MissionInterfaceManager::showObjectives(bool on)
 
 int MissionInterfaceManager::togglePause()
 {
+	// Escape answers the quit or restart question when it is let go: going on
+	// at the press left the question up for the next pause
+	if ( bPaused && !bPausedWithoutMenu && controlGui.isAskingToQuit() )
+		return 0;
+
 	if ( !bPausedWithoutMenu )
 	{
 		bPaused ^= 1;
@@ -5933,7 +5953,6 @@ int MissionInterfaceManager::loadHotKeys( FitIniFile& file )
 int MissionInterfaceManager::setHotKey( int whichCommand, gosEnum_KeyIndex newKey, bool bShift, bool bControl, bool bAlt )
 {
 	gosASSERT( whichCommand < MAX_COMMAND );
-	long oldKey = commands[whichCommand].key;
 	long key = newKey;
 	if ( bShift )
 		key |= SHIFT;
@@ -5949,8 +5968,10 @@ int MissionInterfaceManager::setHotKey( int whichCommand, gosEnum_KeyIndex newKe
 		// change corresponding waypoint keys
 		for ( int i = 0; i < MAX_COMMAND; i++ )
 		{
-			// the same key and Shift, Ctrl or Alt
-			if ( commands[i].key == (oldKey | WAYPT) )
+			// the same command, not the same key: when two commands change
+			// places, both have one key for a moment
+			if ( commands[i].key != -1 && (commands[i].key & WAYPT)
+				&& commands[i].function == commands[whichCommand].function )
 			{
 				commands[i].key = key | WAYPT;
 			}
@@ -6082,10 +6103,9 @@ int MissionInterfaceManager::toggleHotKeys()
 	{
 		keyboardRef->reseed( commands );
 
-		if ( !isPaused() )
-			togglePauseWithoutMenu();
+		hotKeysPaused = !isPaused() && togglePauseWithoutMenu() == 1;
 	}
-	else if ( !bDrawHotKeys && isPaused() && isPausedWithoutMenu() )
+	else if ( hotKeysPaused && isPausedWithoutMenu() )	// not a pause it found
 		togglePauseWithoutMenu();
 	return 1;
 }
@@ -6539,13 +6559,13 @@ void MissionInterfaceManager::updateRollovers()
 
 	long cursor = userInput->getMouseCursor();
 
-	if ( ( cursor >= mState_RUN1 && cursor <= mState_RUN1 + 64) )
+	if ( ( cursor >= mState_RUN1 && cursor < mState_RUN1 + 64) )
 	{
 		helpTextID = 0;
 		controlGui.setRolloverHelpText( IDS_RUN_CURSOR_LEFT_HELP );
 	}
 
-	else if ( ( cursor >= mState_JUMP1 && cursor <= mState_JUMP1 + 64 ) )
+	else if ( ( cursor >= mState_JUMP1 && cursor < mState_JUMP1 + 64 ) )
 	{
 		helpTextID = 0;
 		controlGui.setRolloverHelpText( IDS_JUMP_CURSOR_LEFT_HELP );
@@ -6606,7 +6626,7 @@ void MissionInterfaceManager::updateRollovers()
 			case mState_CURPOS_ATTACK:
 			case mState_CURPOS_ATTACK_LOS:
 				helpTextID = 0;
-				if ( gos_GetKeyStatus( (gosEnum_KeyIndex)commands[FORCE_FIRE_KEY].key ) == KEY_HELD )
+				if ( hotKeyIsPressed( FORCE_FIRE_KEY ) )
 					controlGui.setRolloverHelpText(  IDS_FORCE_FIRE_CURSOR_LEFT_HELP );
 				else
 					controlGui.setRolloverHelpText( IDS_FIRE_FROM_CURRENT_POSITION_CURSOR_LEFT_HELP );

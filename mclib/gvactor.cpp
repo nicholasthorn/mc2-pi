@@ -2385,11 +2385,10 @@ void GVAppearance::updateGeometry (void)
 		glm::vec3			tPosition;
 			
 		mc2::math::buildRotation(shapeOrigin, mc2::math::Euler(0.0f,0.0f,0.0f));
-		mc2::math::buildTranslation(shapeOrigin, tPosition);
-
 		tPosition.x = -position.x;
 		tPosition.y = position.z;
 		tPosition.z = position.y;
+		mc2::math::buildTranslation(shapeOrigin, tPosition);
 		
 		mc2::math::Obb boundingBox;
 		gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&shapeOrigin,&boundingBox);
