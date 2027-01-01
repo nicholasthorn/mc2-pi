@@ -17,7 +17,6 @@
 #include "mc2format.h"
 
 #include <utils/mc2log.h>
-#include <utils/str_bounded.h>
 
 #include <array>
 #include <cmath>
@@ -40,7 +39,7 @@ constexpr long kMaxShapeTextures = 4096;
 
 // A model's animation is some hundreds of frames (stock: 378), and the times
 // of its samples are whole numbers.
-constexpr long kMaxAnimationFrames = 100000;
+constexpr long kMaxAnimationFrames = 10000;
 constexpr double kMaxAnimationTime = 1.0e9;
 
 // What a debug build stops to say about a file it loads all the same.
@@ -132,15 +131,21 @@ std::vector<std::string_view> objects (std::string_view text, std::string_view k
 class Track
 {
 public:
-	explicit Track (const Reader& header) : text_(header)
+	Track (const Reader& header, std::string_view key, float firstTime, float timeStep)
+		: text_(header), key_(key), time_(firstTime), timeStep_(timeStep)
 	{
 		nextLine();
 	}
 
-	// The numbers of the sample at this time, if it is the next one.
-	template <size_t N> std::optional<std::array<float,N>> sample (std::string_view key, float time)
+	// The numbers of the next frame's sample, if the track has one.
+	template <size_t N> std::optional<std::array<float,N>> nextFrame (void)
 	{
-		Reader at = record(Reader(line_),key,static_cast<int>(time));
+		const float time = time_;
+		time_ += timeStep_;
+		if (!isSample_)
+			return std::nullopt;
+
+		Reader at = record(Reader(line_),key_,static_cast<int>(time));
 		if (!at)
 			return std::nullopt;
 
@@ -165,10 +170,15 @@ private:
 	{
 		line_ = text_.nextLine();
 		text_.skip(line_.size() + 1);
+		isSample_ = (line_.find(key_) != std::string_view::npos);
 	}
 
 	Reader text_;
+	std::string_view key_;
+	float time_;
+	float timeStep_;
 	std::string_view line_;
+	bool isSample_ = false;
 	bool cutShort_ = false;
 };
 
@@ -234,15 +244,6 @@ bool TG_TypeNode::MakeFromHelper (std::string_view text, std::string_view fileNa
 	nodeCenter = *center;
 
 	return true;
-}
-
-//-------------------------------------------------------------------------------
-//False if the text is missing data.
-bool TG_TypeShape::MakeFromHelper (std::string_view text, std::string_view fileName)
-{
-	numTypeVertices = 0;
-	numTypeTriangles = 0;
-	return TG_TypeNode::MakeFromHelper(text,fileName);
 }
 
 //-------------------------------------------------------------------------------
@@ -609,10 +610,8 @@ bool TG_TypeMultiShape::ParseASEText (std::string_view text, std::string_view fi
 	// those loaded: some helpers are not.
 	const std::vector<std::string_view> helpers = objects(text,ASE_HELP_OBJECT);
 	const std::vector<std::string_view> geometry = objects(text,ASE_OBJECT);
-	if (helpers.empty() && geometry.empty())
-		return refuse("has no objects");
 
-	listOfTypeShapes = static_cast<TG_TypeNodePtr*>(calloc(helpers.size() + geometry.size(),sizeof(TG_TypeNodePtr)));
+	listOfTypeShapes = static_cast<TG_TypeNodePtr*>(calloc(helpers.size() + geometry.size() + 1,sizeof(TG_TypeNodePtr)));
 	if (!listOfTypeShapes)
 		return refuse("has too many objects");
 	numTG_TypeShapes = 0;
@@ -624,11 +623,7 @@ bool TG_TypeMultiShape::ParseASEText (std::string_view text, std::string_view fi
 		//--------------------------------------------------------
 		// Check if NodeName is handle_ or WORLD.  These are bad!
 		// DO NOT LOAD handle_ helpers and WORLD halpers.
-		const Reader nodeName = Reader(helper).after(ASE_NODE_NAME);
-		if (!nodeName)
-			return refuse("has a helper with no name");
-
-		const std::string_view word = nodeName.word();
+		const std::string_view word = Reader(helper).after(ASE_NODE_NAME).word();
 		if ((word.find("handle") != std::string_view::npos) || (word.find("World") != std::string_view::npos))
 			continue;
 
@@ -724,6 +719,7 @@ bool TG_AnimateShape::ParseASEText (std::string_view text, std::string_view file
 		(std::abs(double(*firstFrame) * *tickRate) > kMaxAnimationTime) ||
 		(std::abs(double(*lastFrame) * *tickRate) > kMaxAnimationTime))
 		return refuse("has a frame range no animation has");
+	const float firstTime = *firstFrame * *tickRate;
 
 	//----------------------------------------------------------------------------
 	// For each TG_Shape in MultiShape passed in, find any and all animation Data
@@ -784,12 +780,11 @@ bool TG_AnimateShape::ParseASEText (std::string_view text, std::string_view file
 				return refuse("does not fit in memory");
 
 			// without a sample the node stays where it was last
-			Track track(animScan.after(ASE_ANIM_POS_HEADER));
+			Track track(animScan.after(ASE_ANIM_POS_HEADER),ASE_ANIM_POS_SAMPLE,firstTime,*tickRate);
 			glm::vec3 offset = shape->GetNodeCenter(i);
-			float timeStamp = *firstFrame * *tickRate;
 			for (DWORD j=0;j<animation.numFrames;j++)
 			{
-				if (const auto sample = track.sample<3>(ASE_ANIM_POS_SAMPLE,timeStamp))
+				if (const auto sample = track.nextFrame<3>())
 				{
 					offset.x = -(*sample)[0];
 					offset.z = (*sample)[1];
@@ -797,7 +792,6 @@ bool TG_AnimateShape::ParseASEText (std::string_view text, std::string_view file
 				}
 
 				animation.pos[j] = offset;
-				timeStamp += *tickRate;
 			}
 			if (track.cutShort())
 				return refuse("has a position sample that is cut short");
@@ -814,15 +808,12 @@ bool TG_AnimateShape::ParseASEText (std::string_view text, std::string_view file
 			if (!animation.quat)
 				return refuse("does not fit in memory");
 
-			Track track(animScan.after(ASE_ANIM_ROT_HEADER));
-			float timeStamp = *firstFrame * *tickRate;
+			Track track(animScan.after(ASE_ANIM_ROT_HEADER),ASE_ANIM_ROT_SAMPLE,firstTime,*tickRate);
 			for (DWORD j=0;j<animation.numFrames;j++)
 			{
 				// without a sample the rotation is 0
-				glm::quat thisFrame;
-				thisFrame.w = 1.0f;
-				thisFrame.x = thisFrame.y = thisFrame.z = 0.0f;
-				if (const auto sample = track.sample<4>(ASE_ANIM_ROT_SAMPLE,timeStamp))
+				glm::quat thisFrame = mc2::math::QuatIdentity;
+				if (const auto sample = track.nextFrame<4>())
 				{
 					//--------------------------------------------
 					// MAX Writes out Quaternions as Angle, Axis.
@@ -841,7 +832,6 @@ bool TG_AnimateShape::ParseASEText (std::string_view text, std::string_view file
 					mc2::math::normalizeQuat(thisFrame);
 				}
 				animation.quat[j] = thisFrame;
-				timeStamp += *tickRate;
 			}
 			if (track.cutShort())
 				return refuse("has a rotation sample that is cut short");

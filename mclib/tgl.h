@@ -451,26 +451,9 @@ class TG_TypeNode
 			return TYPE_NODE;
 		}
 		
-		//False if the text is missing data.
-		//This function simply parses the ASE text handed to it.  This allows
-		//users to load the ase file themselves and manage their own memory for it.
-		//It allocates memory for internal Lists.  These are straight mallocs at present.
-		//
-		// NOTE: Only takes the first GEOMOBJECT from the ASE file.  Multi-object
-		// Files will require user intervention to parse!!
-		virtual bool ParseASEFile (std::string_view text, std::string_view filename)
-		{
-			return true;
-		}
-
-		//False if the text is missing data.
-		//This function simply parses the ASE text handed to it.  This allows
-		//users to load the ase file themselves and manage their own memory for it.
-		//It allocates memory for internal Lists.  These are straight mallocs at present.
-		//
-		// NOTE: Only takes the first HELPEROBJECT from the ASE file.  Multi-object
-		// Files will require user intervention to parse!!
-		virtual bool MakeFromHelper (std::string_view text, std::string_view filename);
+		//The names and position of one HELPEROBJECT or GEOMOBJECT, from its text in
+		//an ASE file.  False, with a line in the log, if it is missing data.
+		bool MakeFromHelper (std::string_view text, std::string_view filename);	//filename for error reporting ONLY
 
 		//Function returns 0 if OK.  -1 if textureNum is out of range of numTextures.
 		//This function takes the gosTextureHandle passed in and assigns it to the
@@ -611,23 +594,10 @@ class TG_TypeShape : public TG_TypeNode
 			return numTypeVertices;
 		}
 		
- 		//False if the text is missing data.
-		//This function simply parses the ASE text handed to it.  This allows
-		//users to load the ase file themselves and manage their own memory for it.
+		//One GEOMOBJECT, from its text in an ASE file.  False, with a line in the
+		//log, if it is missing data: what was read of it goes with destroy.
 		//It allocates memory for internal Lists.  These are straight mallocs at present.
-		//
-		// NOTE: Only takes the first GEOMOBJECT from the ASE file.  Multi-object
-		// Files will require user intervention to parse!!
-		virtual bool ParseASEFile (std::string_view text, std::string_view filename);	//filename for error reporting ONLY
-
-		//False if the text is missing data.
-		//This function simply parses the ASE text handed to it.  This allows
-		//users to load the ase file themselves and manage their own memory for it.
-		//It allocates memory for internal Lists.  These are straight mallocs at present.
-		//
-		// NOTE: Only takes the first HELPEROBJECT from the ASE file.  Multi-object
-		// Files will require user intervention to parse!!
-		virtual bool MakeFromHelper (std::string_view text, std::string_view filename);
+		bool ParseASEFile (std::string_view text, std::string_view filename);	//filename for error reporting ONLY
 
 		//Function returns 0 if OK.  -1 if textureNum is out of range of numTextures.
 		//This function takes the gosTextureHandle passed in and assigns it to the

@@ -184,6 +184,7 @@ TEST_CASE("a model that is cut short is refused wherever the cut is")
 	const std::string text = seed("plain.ase");
 	const size_t firstFaceNormal = text.find("*MESH_FACENORMAL 1");
 	REQUIRE(firstFaceNormal != std::string::npos);
+	const ase_peek::QuietAssets quiet;
 	for (size_t length = 0; length < firstFaceNormal; length++)
 		REQUIRE_FALSE(loads(text.substr(0, length)));
 	// and one without its last vertex normals does without them

@@ -7,10 +7,21 @@
 
 #include "msl.h"
 
+#include "utils/mc2log.h"
+
+#include <atomic>
 #include <span>
 
 namespace ase_peek
 {
+
+// The reader says why it turns a file down: not thousands of times here.
+struct QuietAssets
+{
+	std::atomic<mc2::log::Level>& level = mc2::log::detail::g_threshold[static_cast<size_t>(mc2::log::Cat::Assets)];
+	const mc2::log::Level before = level.exchange(mc2::log::Level::Off);
+	~QuietAssets() { level = before; }
+};
 
 struct Model : TG_TypeMultiShape
 {
