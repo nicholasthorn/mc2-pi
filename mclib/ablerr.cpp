@@ -131,8 +131,7 @@ const char* runtimeErrorMessages[] = {
 	"Division by zero",
 	"Invalid function argument",
 	"Invalid case value",
-	"Abort",
-	"No Previous State"
+	"Abort"
 };
 
 //---------------------------------------------------------------------------

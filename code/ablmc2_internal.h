@@ -490,8 +490,17 @@ inline MechWarriorPtr getWarrior (long warriorIndex) {
 
 	if (warriorIndex == -1)
 		return(CurWarrior);
-	else
+	else if ((warriorIndex >= 0) && (warriorIndex < MAX_WARRIORS))
 		return(MechWarrior::warriorList[warriorIndex]);
+	return(NULL);
+}
+
+//---------------------------------------------------------------------------
+
+// NULL for no object, or one with no pilot: a script can select a building
+inline MechWarriorPtr currentObjectPilot (void) {
+
+	return(CurObject ? CurObject->getPilot() : NULL);
 }
 
 //---------------------------------------------------------------------------

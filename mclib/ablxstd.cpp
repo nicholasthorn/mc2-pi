@@ -52,7 +52,6 @@ extern ABLModulePtr		CurModule;
 extern ABLModulePtr		CurFSM;
 extern long	MaxLoopIterations;
 extern DebuggerPtr		debugger;
-extern bool				NewStateSet;
 
 //--------
 // GLOBALS
@@ -941,21 +940,9 @@ void execStdGetCurrentStateHandle (void) {
 
 //---------------------------------------------------------------------------
 
-extern ModuleEntryPtr ModuleRegistry;
-
-extern char	SetStateDebugStr[256];
-
 void execStdSetState (void) {
 
-	unsigned int stateHandle = ABLi_popInteger();
-
-	if (stateHandle > 0) {
-		SymTableNodePtr stateFunction = ModuleRegistry[CurFSM->getHandle()].stateHandles[stateHandle].state;
-		CurFSM->setPrevState(CurFSM->getState());
-		CurFSM->setState(stateFunction);
-		snprintf(SetStateDebugStr,sizeof(SetStateDebugStr), "%s:%s, line %d", CurFSM->getFileName(), stateFunction->name, execLineNumber);
-		NewStateSet = true;
-	}
+	ABLi_transState(ABLi_popInteger());
 }
 
 //---------------------------------------------------------------------------

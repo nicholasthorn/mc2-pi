@@ -84,6 +84,7 @@ static bool turretWeaponIdValid (long masterId)
 #include"game_rules.h"
 #include"weapon_ranges.h"
 #include "math/mc2_xform.h"
+#include<algorithm>
 //***************************************************************************
 
 //extern float worldUnitsPerMeter;
@@ -1143,8 +1144,10 @@ long Turret::clearWeaponFireChunks (long which) {
 
 long Turret::addWeaponFireChunk (long which, WeaponFireChunkPtr chunk) {
 
-	if (numWeaponFireChunks[which] == MAX_WEAPONFIRE_CHUNKS)
-		Fatal(0, " Turret::addWeaponFireChunk--Too many weaponfire chunks ");
+	// the turret's own list, shorter than a mover's: full, the other players
+	// do not see this shot
+	if (numWeaponFireChunks[which] >= MAX_TURRET_WEAPONFIRE_CHUNKS)
+		return(numWeaponFireChunks[which]);
 
 	chunk->pack(this);
 	weaponFireChunks[which][numWeaponFireChunks[which]++] = chunk->data;
@@ -1155,8 +1158,8 @@ long Turret::addWeaponFireChunk (long which, WeaponFireChunkPtr chunk) {
 
 long Turret::addWeaponFireChunks (long which, unsigned long* packedChunkBuffer, long numChunks) {
 
-	if ((numWeaponFireChunks[which] + numChunks) >= MAX_WEAPONFIRE_CHUNKS)
-		Fatal(0, " Turret::addWeaponFireChunks--Too many weaponfire chunks ");
+	// numChunks comes off the network
+	numChunks = std::min<long>(numChunks, MAX_TURRET_WEAPONFIRE_CHUNKS - numWeaponFireChunks[which]);
 
 #if 0
 	memcpy(&weaponFireChunks[which][numWeaponFireChunks[which]], packedChunkBuffer, 4 * numChunks);

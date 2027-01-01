@@ -1411,6 +1411,11 @@ class Mover : public GameObject {
 
 		virtual bool recover (void);
 
+		// the index of a part this unit does not have is 255
+		bool hasInventoryItem (long itemIndex) {
+			return((itemIndex >= 0) && (itemIndex < (numOther + numWeapons + numAmmos)));
+		}
+
 		long getInventoryDamage (long itemIndex);
 
 		long getInventoryMax (long itemIndex) {

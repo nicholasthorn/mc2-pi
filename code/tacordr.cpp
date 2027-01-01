@@ -385,6 +385,8 @@ long TacticalOrder::getParamData (float* timeOfOrder, int* paramList) {
 long TacticalOrder::pack (MoverGroupPtr group, MoverPtr point) {
 
 	long tempData = 0;
+	// an order at a target that is gone travels as no order
+	const long packedCode = targetIsGone() ? (long)TACTICAL_ORDER_NONE : (long)code;
 
 	//--------------------
 	// First data DWORD...
@@ -417,7 +419,7 @@ long TacticalOrder::pack (MoverGroupPtr group, MoverPtr point) {
 			tempData |= (unsigned long)TACORDERCHUNK_CODE_MASK;
 		}
 	else
-		tempData |= (long)code;
+		tempData |= packedCode;
 
 	data[0] = tempData;
 
@@ -430,7 +432,7 @@ long TacticalOrder::pack (MoverGroupPtr group, MoverPtr point) {
 	bool saveLocation = false;
 
 	GameObjectPtr curTarget = ObjectManager->getByWatchID(targetWID);
-	switch (code) {
+	switch (packedCode) {
 		case TACTICAL_ORDER_MOVETO_POINT:
 		case TACTICAL_ORDER_JUMPTO_POINT:
 			saveLocation = true;
@@ -1857,7 +1859,7 @@ long TacticalOrder::status (MechWarriorPtr warrior) {
 			break;
 
 		case TACTICAL_ORDER_CAPTURE:
-			if (stage != -1) 
+			if ((stage != -1) && target)	// gone: the order is over
 			{
 				float distanceToGoal = warrior->getVehicle()->distanceFrom(target->getPosition());
 				result = TACORDER_FAILURE;

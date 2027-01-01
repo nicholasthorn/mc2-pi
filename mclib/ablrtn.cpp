@@ -50,6 +50,7 @@
 #endif
 #include<utils/load_timer.h>
 #include<utils/str_bounded.h>
+#include<utils/mc2log.h>
 
 //***************************************************************************
 
@@ -1719,6 +1720,13 @@ extern char	SetStateDebugStr[256];
 
 void transState (SymTableNodePtr newState) {
 
+	// a state that was named and never written, or a transback with no state
+	// before this one: stay in this state
+	if (!newState || !newState->defn.info.routine.codeSegment) {
+		MC2_LOG_ONCE(Ai, Warn, "{}: trans to {}, line {} (said once)", CurModule->getFileName(),
+			newState ? newState->name : "the state before the first one", execLineNumber);
+		return;
+	}
 	if (CurFSM) {
 		CurFSM->setPrevState(CurFSM->getState());
 		CurFSM->setState(newState);

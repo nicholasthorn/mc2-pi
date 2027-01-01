@@ -122,7 +122,7 @@ void execGetWeapons (void) {
 
 	int weaponList[MAX_MOVER_INVENTORY_ITEMS] = {};
 	long numWpns = 0;
-	if (CurObject->isMover()) {
+	if (CurObject && CurObject->isMover()) {
 		MoverPtr mover = (MoverPtr)CurObject;
 		switch (infoType) {
 			case 0: {
@@ -160,10 +160,9 @@ void execGetWeaponsStatus (void) {
 	int* weaponList = ABLi_popIntegerPtr();
 
 	long status = 0;
-	if (CurObject && CurObject->isMover()) {
-		MoverPtr mover = (MoverPtr)CurObject;
-		status = mover->getPilot()->getWeaponsStatus(weaponList);
-	}
+	MechWarriorPtr pilot = currentObjectPilot();
+	if (pilot)
+		status = pilot->getWeaponsStatus(weaponList);
 	ABLi_pushInteger(status);
 }
 
@@ -174,7 +173,7 @@ void execSetMoveArea (void) {
 	float* center = ABLi_popRealPtr();
 	float radius = ABLi_popReal();
 
-	if (CurObject->isMover()) {
+	if (CurObject && CurObject->isMover()) {
 		glm::vec3 loc;
 		loc.x = center[0];
 		loc.y = center[1];
@@ -188,8 +187,9 @@ void execSetMoveArea (void) {
 
 void execClearTacOrder (void) {
 
-	if (CurObject)
-		CurObject->getPilot()->clearCurTacOrder();
+	MechWarriorPtr pilot = currentObjectPilot();
+	if (pilot)
+		pilot->clearCurTacOrder();
 }
 
 //*****************************************************************************
@@ -210,8 +210,9 @@ void execSetWillHelp (void) {
 
 	bool willHelp = ABLi_popBoolean();
 
-	bool wasHelping = CurWarrior->getWillHelp();
-	CurWarrior->setWillHelp(willHelp);
+	bool wasHelping = CurWarrior && CurWarrior->getWillHelp();
+	if (CurWarrior)
+		CurWarrior->setWillHelp(willHelp);
 
 	ABLi_pushInteger(wasHelping);
 }
@@ -220,7 +221,7 @@ void execSetWillHelp (void) {
 
 void execGetLastScan (void) {
 
-	GameObjectPtr lastScanTarget = ObjectManager->getByWatchID(CurWarrior->getCoreScanTargetWID());
+	GameObjectPtr lastScanTarget = CurWarrior ? ObjectManager->getByWatchID(CurWarrior->getCoreScanTargetWID()) : NULL;
 	long lastScanTargetID = 0;
 	if (lastScanTarget)
 		lastScanTargetID = lastScanTarget->getPartId();
@@ -267,11 +268,12 @@ void execSetGoalPlanning (void) {
 	bool setting = ABLi_popBoolean();
 
 	bool oldSetting = false;
-	if (CurObject) {
-		oldSetting = ((MoverPtr)CurObject)->getPilot()->getUseGoalPlan();
-		((MoverPtr)CurObject)->getPilot()->setUseGoalPlan(setting);
+	MechWarriorPtr pilot = currentObjectPilot();
+	if (pilot) {
+		oldSetting = pilot->getUseGoalPlan();
+		pilot->setUseGoalPlan(setting);
 		if (oldSetting != setting)
-			((MoverPtr)CurObject)->getPilot()->setMainGoal(GOAL_ACTION_NONE, NULL, NULL, -1.0);
+			pilot->setMainGoal(GOAL_ACTION_NONE, NULL, NULL, -1.0);
 	}
 	ABLi_pushBoolean(oldSetting);
 }
@@ -283,9 +285,10 @@ void execSetEject (void) {
 	bool setting = ABLi_popBoolean();
 
 	bool oldSetting = false;
-	if (CurObject) {
-		oldSetting = ((MoverPtr)CurObject)->getPilot()->getEscapesThruEjection();
-		((MoverPtr)CurObject)->getPilot()->setEscapesThruEjection(setting);
+	MechWarriorPtr pilot = currentObjectPilot();
+	if (pilot) {
+		oldSetting = pilot->getEscapesThruEjection();
+		pilot->setEscapesThruEjection(setting);
 	}
 	ABLi_pushBoolean(oldSetting);
 }
@@ -297,9 +300,10 @@ void execSetKeepMoving (void) {
 	bool setting = ABLi_popBoolean();
 
 	bool oldSetting = false;
-	if (CurObject) {
-		oldSetting = ((MoverPtr)CurObject)->getPilot()->getKeepMoving();
-		((MoverPtr)CurObject)->getPilot()->setKeepMoving(setting);
+	MechWarriorPtr pilot = currentObjectPilot();
+	if (pilot) {
+		oldSetting = pilot->getKeepMoving();
+		pilot->setKeepMoving(setting);
 	}
 	ABLi_pushBoolean(oldSetting);
 }

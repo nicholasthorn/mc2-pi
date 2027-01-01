@@ -1089,8 +1089,11 @@ float MapData::terrainAngle (const glm::vec3 &position, glm::vec3* normal)
 	
 	if (!Terrain::IsValidTerrainPosition(position))
 	{
-		normal->x = normal->y = 0.0f;
-		normal->z = 1.0f;
+		if (normal)
+		{
+			normal->x = normal->y = 0.0f;
+			normal->z = 1.0f;
+		}
 		return(0.0f);
 	}
 

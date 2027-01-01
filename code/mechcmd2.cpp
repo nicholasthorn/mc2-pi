@@ -2664,6 +2664,11 @@ void ParseCommandLine(const char *command_line)
 
 	while (tempCommandLine[index] != '\0')  // until we null out
 	{
+		if (n_args == sizeof(argv) / sizeof(argv[0]))
+		{
+			fprintf(stderr, "command line: only the first %d words are read\n", n_args);
+			break;
+		}
 		argv[n_args] = tempCommandLine + index;
 		n_args++;
 		while (tempCommandLine[index] != ' ' && tempCommandLine[index] != '\0')

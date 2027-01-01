@@ -203,7 +203,7 @@ void execGetContacts (void) {
 	int sortCriteria = ABLi_popInteger();
 	
 	int full[MAX_MOVERS] = {};	// a team's contacts: any mover
-	const long found = CurObject->getContacts(full, contactCriteria, sortCriteria);
+	const long found = CurObject ? CurObject->getContacts(full, contactCriteria, sortCriteria) : 0;
 	long numContacts = mc2::abl::giveList(contactList, listBytes, full, found);
 	if (numContacts < found)
 		MC2_LOG_ONCE(Ai, Warn, "getcontacts: {} contacts, the script's list holds {} (said once)", found, numContacts);
@@ -288,7 +288,7 @@ void execSelectContact (void) {
 	long id = ABLi_popInteger();
 
 	long code = -1;
-	if (CurObject->isMover()) {
+	if (CurObject && CurObject->isMover()) {
 		MoverPtr me = (MoverPtr)CurObject;
 		MoverPtr object = (MoverPtr)ObjectManager->findByPartId(id);
 		//-------------------------------------------------------
@@ -313,9 +313,9 @@ void execIsContact (void) {
 	long select = ABLi_popInteger();
 
 	long result = -1;
-	if (CurObject->isMover() && CurObject->getTeam()) {
+	if (CurObject && CurObject->isMover() && CurObject->getTeam()) {
 		GameObjectPtr object = getObject(objectId);
-		if (object->isMover() && (SensorManager->getTeamSensor(CurObject->getTeamId())->meetsCriteria(CurObject, (MoverPtr)object, criteria))) {
+		if (object && object->isMover() && (SensorManager->getTeamSensor(CurObject->getTeamId())->meetsCriteria(CurObject, (MoverPtr)object, criteria))) {
 			result = objectId;
 			if (select)
 				CurContact = object;
@@ -371,7 +371,7 @@ void execGetContactStatus (void) {
 	*contactTagged = 0;
 
 	long status = 0;
-	if (CurContact && CurObject->isMover())
+	if (CurContact && CurObject && CurObject->isMover())
 		status = ((MoverPtr)CurContact)->getContactStatus(CurObject->getTeamId(), true);
 	ABLi_pushInteger(status);
 }
@@ -459,8 +459,7 @@ void execGetTarget (void) {
 		GameObjectPtr object = getObject(objectId);
 		if (object && object->isMover()) {
 			MechWarriorPtr pilot = ((MoverPtr)object)->getPilot();
-			Assert(pilot != NULL, 0, " execHbGetTarget:No pilot in mover! ");
-			GameObjectPtr target = pilot->getCurrentTarget();
+			GameObjectPtr target = pilot ? pilot->getCurrentTarget() : NULL;
 			if (target)
 				partID = target->getPartId();
 		}
@@ -476,7 +475,7 @@ void execGetWeaponsReady (void) {
 	int listSize = ABLi_popInteger();
 
 	long numWeapons = 0;
-	if (CurObject->isMover())
+	if (CurObject && CurObject->isMover())
 		numWeapons = ((MoverPtr)CurObject)->getWeaponsReady(weaponList, listSize);
 
 	ABLi_pushInteger(numWeapons);
@@ -490,7 +489,7 @@ void execGetWeaponsLocked (void) {
 	int listSize = ABLi_popInteger();
 
 	long numWeapons = 0;
-	if (CurObject->isMover())
+	if (CurObject && CurObject->isMover())
 		numWeapons = ((MoverPtr)CurObject)->getWeaponsLocked(weaponList, listSize);
 
 	ABLi_pushInteger(numWeapons);
@@ -503,9 +502,9 @@ void execGetWeaponsInRange (void) {
 	int* weaponList = ABLi_popIntegerPtr();
 	int listSize = ABLi_popInteger();
 
-	GameObjectPtr target = CurWarrior->getCurrentTarget();
+	GameObjectPtr target = CurWarrior ? CurWarrior->getCurrentTarget() : NULL;
 	long numWeapons = 0;
-	if (CurObject->isMover() && target)
+	if (CurObject && CurObject->isMover() && target)
 		numWeapons = ((MoverPtr)CurObject)->getWeaponsInRange(weaponList, listSize, CurObject->distanceFrom(target->getPosition()));
 
 	ABLi_pushInteger(numWeapons);
@@ -518,7 +517,7 @@ void execGetWeaponShots (void) {
 	long weaponIndex = ABLi_popInteger();
 
 	long numShots = 0;
-	if (CurObject->isMover())
+	if (CurObject && CurObject->isMover())
 		numShots = ((MoverPtr)CurObject)->getWeaponShots(weaponIndex);
 
 	ABLi_pushInteger(numShots);
@@ -593,7 +592,7 @@ void execGetIntegerMemory (void) {
 	//-----------------------------------------------------
 
 	long memIndex = ABLi_peekInteger();
-	ABLi_pokeInteger(CurWarrior->getIntegerMemory(memIndex));
+	ABLi_pokeInteger(CurWarrior ? CurWarrior->getIntegerMemory(memIndex) : 0);
 }
 
 //*****************************************************************************
@@ -613,7 +612,7 @@ void execGetRealMemory (void) {
 	//-----------------------------------------------------
 
 	long memIndex = ABLi_peekInteger();
-	ABLi_pokeReal(CurWarrior->getRealMemory(memIndex));
+	ABLi_pokeReal(CurWarrior ? CurWarrior->getRealMemory(memIndex) : 0.0f);
 }
 
 //*****************************************************************************
@@ -637,7 +636,8 @@ void execGetAlarmTriggers (void) {
 	int* triggerList = ABLi_popIntegerPtr();
 	const long listBytes = ABLi_lastPointerSize();
 	int full[MAX_ALARM_TRIGGERS] = {};
-	ABLi_pushInteger(mc2::abl::giveList(triggerList, listBytes, full, CurWarrior->getEventHistory(CurAlarm, full)));
+	const long found = CurWarrior ? CurWarrior->getEventHistory(CurAlarm, full) : 0;
+	ABLi_pushInteger(mc2::abl::giveList(triggerList, listBytes, full, found));
 }
 
 //*****************************************************************************
@@ -842,7 +842,8 @@ void execSetIntegerMemory (void) {
 
 	long memIndex = ABLi_popInteger();
 	long memValue = ABLi_popInteger();
-	CurWarrior->setIntegerMemory(memIndex, memValue);
+	if (CurWarrior)
+		CurWarrior->setIntegerMemory(memIndex, memValue);
 }
 
 //***************************************************************************
@@ -851,7 +852,8 @@ void execSetRealMemory (void) {
 
 	long memIndex = ABLi_popInteger();
 	float memValue = ABLi_popReal();
-	CurWarrior->setRealMemory(memIndex, memValue);
+	if (CurWarrior)
+		CurWarrior->setRealMemory(memIndex, memValue);
 }
 
 //*****************************************************************************

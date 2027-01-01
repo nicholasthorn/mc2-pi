@@ -1595,6 +1595,13 @@ static bool omnitechData()
 	return LogisticsScreen::frontEndWidth() != 800;
 }
 
+// Whether a purchase file's list (255 ids) has this component. A mod's
+// component can have any id.
+static bool isOffered( const bool* available, long id )
+{
+	return (id >= 0) && (id < 255) && available[id];
+}
+
 // Whether a purchase file's "MechN" line sells this variant of its chassis.
 // Stock sells every variant whose components are all available (available:
 // the file's list, or NULL for what is available now). MechCommander Omnitech
@@ -1613,7 +1620,7 @@ static bool variantOnSale( LogisticsVariant* pVariant, long wantedVariant, const
 	pVariant->getComponents( componentCount, componentArray );
 	for ( int i = 0; i < componentCount; i++ )
 	{
-		bool bAvailable = available ? available[componentArray[i]]
+		bool bAvailable = available ? isOffered( available, componentArray[i] )
 			: LogisticsData::instance->getComponent( componentArray[i] )->isAvailable();
 		if ( !bAvailable )
 			return false;
@@ -1701,7 +1708,7 @@ long LogisticsData::updateAvailability()
 	// go through comonent list, and set 'em
 	for ( COMPONENT_LIST::EIterator cIter = components.Begin(); !cIter.IsDone(); cIter++ )
 	{
-		if ( available[(*cIter).getID()] || bAll )
+		if ( bAll || isOffered( available, (*cIter).getID() ) )
 		{
 			if ( !(*cIter).isAvailable() )
 				bNewWeapons = true;
@@ -1730,7 +1737,7 @@ long LogisticsData::updateAvailability()
 	// go through comonent list, and set 'em
 	for (COMPONENT_LIST::EIterator cIter = components.Begin(); !cIter.IsDone(); cIter++ )
 	{
-		if ( !available[(*cIter).getID()]  )
+		if ( !isOffered( available, (*cIter).getID() ) )
 		{
 			(*cIter).setAvailable( 0 );
 		}

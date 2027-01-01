@@ -3722,14 +3722,15 @@ void BattleMech::pilotingCheck (unsigned long situation, float modifier) {
 
 	//-----------------
 	// Is gyro damaged?
-	if (gyro >= (numOther+numWeapons+numAmmos))
-		STOP(("Gyro Was not loaded correctly and would have crashed here %d",gyro));
-
-	long gyroHealth = inventory[gyro].health;
-	if (gyroHealth == 0)
-		pilotRoll += 100.0;
-	else if (gyroHealth < getInventoryMax(gyro))
-		pilotRoll += 30.0;
+	// A mod's mech may have none: gyro stays 255, past the inventory.
+	if (hasInventoryItem(gyro))
+	{
+		long gyroHealth = inventory[gyro].health;
+		if (gyroHealth == 0)
+			pilotRoll += 100.0;
+		else if (gyroHealth < getInventoryMax(gyro))
+			pilotRoll += 30.0;
+	}
 
 	//---------------------------
 	// Leg actuator(s) destroyed?
@@ -3845,7 +3846,7 @@ void BattleMech::updateHeat (void)
 	long heatIndex = (long)heat;
 
 	if (!isDisabled()) {
-		if (inventory[lifeSupport].disabled) {
+		if (hasInventoryItem(lifeSupport) && inventory[lifeSupport].disabled) {
 			if (heatIndex >= HeatInjuryTable[1][0])
 				pilot->injure(HeatInjuryTable[1][1] * frameLength, true);
 			else if (heatIndex >= HeatInjuryTable[0][0])
@@ -8024,7 +8025,7 @@ long BattleMech::handleWeaponHit (WeaponShotInfoPtr shotInfo, bool addMultiplayC
 	//------------------------------------------------------
 	// Now, let's apply any remaining effects that should be
 	// applied as a result of this hit...
-	if (inventory[gyro].disabled)
+	if (hasInventoryItem(gyro) && inventory[gyro].disabled)
 	{
 		switch (hitType)
 		{
@@ -9380,7 +9381,7 @@ void BattleMech::Load (MechData *data)
 		static_cast<Mech3DAppearance *>(appearance)->copyFrom(&(data->apData));
 
 	// null when the sensor pool is used up (remaster cad7a17e3)
-	sensorSystem = SensorManager->newSensor();
+	sensorSystem = hasInventoryItem(sensor) ? SensorManager->newSensor() : NULL;
 	if (sensorSystem) {
 		sensorSystem->setOwner(this);
 		sensorSystem->setRange(MasterComponent::masterList[inventory[sensor].masterID].getSensorRange());

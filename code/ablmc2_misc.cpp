@@ -551,7 +551,7 @@ void execSetPilotState (void) {
 		}
 	else {
 		ABLi_resetOrders();
-		long prevState = CurWarrior->setBrainState(newStateHandle);
+		long prevState = CurWarrior ? CurWarrior->setBrainState(newStateHandle) : 0;
 		ABLi_pushInteger(prevState);
 	}
 }
@@ -570,7 +570,7 @@ void execGetPilotState (void) {
 	//
 	//-----------------------------------------------------
 
-	ABLi_pushInteger(CurWarrior->getBrainState());
+	ABLi_pushInteger(CurWarrior ? CurWarrior->getBrainState() : 0);
 }
 
 //*****************************************************************************
@@ -594,7 +594,8 @@ void execGetNextPilotEvent (void) {
 	
 	long eventID = -1;
 	mc2::abl::fillBounded<MAX_ALARM_TRIGGERS>(paramList, listBytes, [&](int* list) {
-		eventID = CurWarrior->getNextEventHistory(list);
+		if (CurWarrior)
+			eventID = CurWarrior->getNextEventHistory(list);
 	});
 
 	ABLi_pushInteger(eventID);
@@ -629,7 +630,7 @@ void execSetTargetPriority (void) {
 	long param2 = ABLi_popInteger();
 	long param3 = ABLi_popInteger();
 	
-	long err = CurWarrior->setTargetPriority(index, type, param1, param2, param3);
+	long err = CurWarrior ? CurWarrior->setTargetPriority(index, type, param1, param2, param3) : -1;
 	
 	ABLi_pushInteger(err);
 }
