@@ -334,8 +334,10 @@ void Mission::save (const char *saveFileName)
 	tempFile.writeBlock( "MissionSettings" );
 	tempFile.writeIdString( "MissionName"						, missionFileName);
 	tempFile.writeIdFloat( "TimeLimit"							, m_timeLimit );
-	tempFile.writeIdLong( "ResourcePoints"						, LogisticsData::instance->getResourcePoints() );
+	const long unspentPoints = missionInterface ? missionInterface->getControlGui()->supportCostPending() : 0;
+	tempFile.writeIdLong( "ResourcePoints"						, LogisticsData::instance->getResourcePoints() + unspentPoints );
 	tempFile.writeIdUChar( "scenarioTuneNum"					, missionTuneNum );
+	tempFile.writeIdLong( "Music"								, soundSystem->getCurrentMusicId() );
 
 	tempFile.writeIdLong("OperationId"							, operationId);
 	tempFile.writeIdLong("MissionId"							, missionId);
@@ -1345,7 +1347,14 @@ bool Mission::load (const char *loadFileName)
 	//-------------------------------------------------------------------------------------------
 	loadFile.close();
 
+	// activate() looks at the first unit, from the opening angle
+	const glm::vec3 savedPosition = eye->getPosition();
+	const float savedTilt = eye->getProjectionAngle();
+	const float savedRotation = eye->getCameraRotation();
 	eye->activate();
+	eye->setPosition(savedPosition, false);
+	eye->tiltValue(savedTilt);
+	eye->setCameraRotation(savedRotation, savedRotation);
 	eye->update();
 	loadProgress = 100.f;
 
@@ -1383,6 +1392,11 @@ bool Mission::load (const char *loadFileName)
 	// weapon nodes, so the models are put in place first.
 	ObjectManager->updateAppearancesOnly(false, true, false);
 	SensorManager->scanAll();
+
+	// The script that started the music does not start it again. A game resumed
+	// after Android closed it has none playing.
+	if (settings.music >= 0)
+		soundSystem->playDigitalMusic(settings.music);
 
 	BenchDirector::missionLoaded();
 	mc2::statelog::write("loaded");

@@ -140,6 +140,7 @@ class ControlGui
 		void initTacMap( unsigned char* data, int size ){ tacMap.init( data, size ); }
 		void initMechs();
 		void unPressAllVehicleButtons();
+		long supportCostPending();	// paid for, and not yet placed
 		void disableAllVehicleButtons();
 		void addMover (MoverPtr mover);
 		void removeMover (MoverPtr mover);

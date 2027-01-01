@@ -71,6 +71,8 @@ std::optional<MissionSettings> readSettings(SaveWalk& walk)
 		!need("DropZoneZ", fit.readIdFloat("DropZoneZ", s.dropZone[2])))
 		return std::nullopt;
 	s.missionName = name;
+	if (fit.readIdLong("Music", s.music) != NO_ERR)
+		s.music = -1;
 	if (fit.readIdFloat("HeldTime", s.heldTime) != NO_ERR)
 		s.heldTime = 0.0f;
 

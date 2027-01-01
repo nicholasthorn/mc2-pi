@@ -61,6 +61,8 @@ Bytes missionFit(const char* without = "")
 		out.writeIdFloat("TimeLimit", -1.0f);
 		out.writeIdLong("ResourcePoints", 7000);
 		out.writeIdUChar("scenarioTuneNum", 3);
+		if (std::strcmp(without, "Music") != 0)
+			out.writeIdLong("Music", 7);
 		out.writeIdLong("OperationId", 1);
 		out.writeIdLong("MissionId", 2);
 		out.writeIdLong("ABLScriptHandle", 5);
@@ -238,6 +240,7 @@ TEST_CASE("a whole save is accepted, and its settings read") {
 	CHECK(r.settings.timeLimit == -1.0f);
 	CHECK(r.settings.resourcePoints == 7000);
 	CHECK(r.settings.tuneNum == 3);
+	CHECK(r.settings.music == 7);
 	CHECK(r.settings.operationId == 1);
 	CHECK(r.settings.missionId == 2);
 	CHECK(r.settings.scriptHandle == 5);
@@ -350,6 +353,11 @@ TEST_CASE("mission data: what must be there, and what an older save lacks") {
 	const Result r = check(save);
 	CHECK(r.why == "");
 	CHECK(r.settings.heldTime == 0.0f);
+	// from before the music was kept
+	save[2] = missionFit("Music");
+	const Result silent = check(save);
+	CHECK(silent.why == "");
+	CHECK(silent.settings.music == -1);
 }
 
 TEST_CASE("a save whose mission, scripts or objects are not installed is refused") {

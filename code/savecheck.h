@@ -28,6 +28,7 @@ struct MissionSettings
 	float timeLimit = 0.0f;
 	long resourcePoints = 0;
 	unsigned char tuneNum = 0;
+	long music = -1;			// what was playing: -1 for nothing, and in saves from before it was kept
 	long operationId = 0;
 	long missionId = 0;
 	long scriptHandle = 0;

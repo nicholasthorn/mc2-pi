@@ -3064,6 +3064,8 @@ void GameObjectManager::updateAppearancesOnly( bool terrain, bool movers, bool o
 					bool selected = vehicles[i]->isSelected();
 					int teamID = vehicles[i]->getTeamId();
 					vehicles[i]->getAppearance()->setObjectParameters(pos, rot, vehicles[i]->drawFlags, teamID, Team::getRelation(teamID, Team::home->getId()));
+					// that turned the turret to the hull's heading
+					vehicles[i]->getAppearance()->setMoverParameters(vehicles[i]->turretRotation, vehicles[i]->dRot.x, vehicles[i]->dRot.z, !vehicles[i]->pathLocks);
 					showHeldMover(vehicles[i]);
 					vehicles[i]->getAppearance()->update( false );
 					vehicles[i]->getAppearance()->setInView( inView );
