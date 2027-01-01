@@ -47,6 +47,7 @@ TEST_CASE("what is written comes back") {
 	state.deployer = 1;
 	state.generalAlarm = true;
 	state.values = {{0, 1.0f}, {49, -2.5f}};
+	state.salvaged = {4, 117};
 	state.timers = {{1, 12.3456793f}, {8, 0.0333333351f}};
 	for (long i = 0; i < 12; ++i)		// Done1 is not Done10
 		state.ordersDone.push_back({i, i % 3, 1u << i});
@@ -61,6 +62,7 @@ TEST_CASE("what is written comes back") {
 	CHECK(back->deployer == 1);
 	CHECK(back->generalAlarm == std::optional(true));
 	CHECK(back->values == state.values);
+	CHECK(back->salvaged == state.salvaged);
 	CHECK(back->timers == state.timers);
 	CHECK(back->triggers == state.triggers);
 	CHECK(back->ordersDone == state.ordersDone);

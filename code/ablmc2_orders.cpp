@@ -240,7 +240,7 @@ void execOrderMoveToObject (void) {
 		return;
 	}
 
-	long result = 1;
+	long result = TACORDER_FAILURE;		// no pilot, or no such object
 	GameObjectPtr object = NULL;
 	if ((objectId >= MIN_UNIT_PART_ID) && (objectId <= MAX_UNIT_PART_ID)) {
 		//--------------------------------------------
@@ -250,9 +250,7 @@ void execOrderMoveToObject (void) {
 		}
 	else {
 		object = getObject(objectId);
-		if (!CurWarrior)
-			result = TACORDER_FAILURE;
-		else if (object)
+		if (CurWarrior && object)
 			result = CurWarrior->orderMoveToObject(false, true, ORDER_ORIGIN_COMMANDER, object, -1, -1, run);
 	}
 

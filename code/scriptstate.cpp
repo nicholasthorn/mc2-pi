@@ -36,6 +36,8 @@ void writeScriptState(FitIniFile& fit, const ScriptState& state)
 	for (size_t i = 0; i < state.values.size(); ++i)
 		fit.writeIdString(mc2::fmt::format("Value{}", i).c_str(),
 			mc2::fmt::format("{} {:.9g}", state.values[i].number, state.values[i].value).c_str());
+	for (size_t i = 0; i < state.salvaged.size(); ++i)
+		fit.writeIdLong(mc2::fmt::format("Salvaged{}", i).c_str(), state.salvaged[i]);
 	for (size_t i = 0; i < state.timers.size(); ++i)
 		fit.writeIdString(mc2::fmt::format("Timer{}", i).c_str(),
 			mc2::fmt::format("{} {:.9g}", state.timers[i].number, state.timers[i].left).c_str());
@@ -75,6 +77,9 @@ std::optional<ScriptState> readScriptState(FitIniFile& fit)
 		if (sscanf(text, "%ld %f", &value.number, &value.value) == 2 && value.number >= 0 && std::isfinite(value.value))
 			state.values.push_back(value);
 	}
+	long handle = 0;
+	for (long i = 0; fit.readIdLong(mc2::fmt::format("Salvaged{}", i).c_str(), handle) == NO_ERR; ++i)
+		state.salvaged.push_back(handle);
 	for (long i = 0; fit.readIdString(mc2::fmt::format("Timer{}", i).c_str(), text, sizeof(text) - 1) == NO_ERR; ++i)
 	{
 		ScriptState::Timer timer;

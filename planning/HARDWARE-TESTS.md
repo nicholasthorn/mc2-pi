@@ -1404,6 +1404,13 @@ Checked by unit tests and headless runs only; nobody has seen or heard these.
       the old tune still fades out. Pause, choose Exit, then click where Restart
       and Save are: nothing happens until the question is answered.
 
+## Stock play fixes from the remaster (`fix/remaster-stock-play`, 2027-01-01)
+
+- [ ] **Turning** (any renderer): send a mech backwards, then forwards past its left
+      side. It turns the short way to the path.
+- [ ] **A salvaged enemy counts** (any renderer): in mc2_09 salvage a mech, save, load
+      and go on. The goal to destroy a number of enemies is met with it counted.
+
 ## Done
 
 Move items here with the date, the machine and the result.
