@@ -233,7 +233,9 @@ void ForceGroupBar::update( )
 
 			if ( bSelect && !ControlGui::instance->infoButtonPressed() )
 			{
-				if ( !(ControlGui::instance->getRepair() && MissionInterfaceManager::instance()->canRepair(icons[i]->unit ) && !useLeftRightMouseProfile) )
+				// the unit to guard or repair is the order's target, not one more to order
+				if ( useLeftRightMouseProfile || (!ControlGui::instance->getGuard()
+					&& !(ControlGui::instance->getRepair() && MissionInterfaceManager::instance()->canRepair(icons[i]->unit ))) )
 					icons[i]->click( shiftDn ); 
 
 				ControlGui::instance->setInfoWndMover( icons[i]->unit );	

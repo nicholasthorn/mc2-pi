@@ -1865,7 +1865,13 @@ long TacticalOrder::status (MechWarriorPtr warrior) {
 				result = TACORDER_FAILURE;
 				GameObjectPtr blockerList[MAX_MOVERS];
 				long numBlockers = target->getCaptureBlocker(warrior->getVehicle(), blockerList);
-				if (target->getTeam() == warrior->getTeam()) {
+				if (target->isDestroyed()) {
+					// its wreck is still there, and was walked to for ever
+					statusCode = 1;
+					result = TACORDER_SUCCESS;
+					warrior->radioMessage(RADIO_CANNOT_CAPTURE, true);
+				}
+				else if (target->getTeam() == warrior->getTeam()) {
 					//--------------------------------
 					// our team already captured it...
 					result = TACORDER_SUCCESS;

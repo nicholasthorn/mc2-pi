@@ -91,7 +91,7 @@ void ControlGui::updateVehicleTab(int mouseX, int mouseY, bool bLOS )
 			{
 				vehicleButtons[i].disable( true );
 			}
-			else if ( ( addingArtillery || addingVehicle || addingSalvage ) && !( vehicleButtons[i].state & ControlButton::PRESSED ) )
+			else if ( supportBusy() && !( vehicleButtons[i].state & ControlButton::PRESSED ) )
 				vehicleButtons[i].disable( true );
 			else
 				vehicleButtons[i].disable( false );
@@ -247,7 +247,7 @@ void ControlGui::handleVehicleClick( int ID )
 	}
 
 	// nor once the host has been asked: it may have said yes, and taken the points
-	if ((ID == STOP_VEHICLE) && (paintingMyVtol || (MPlayer && MPlayer->supportRequestPending())))
+	if ((ID == STOP_VEHICLE) && (MissionInterfaceManager::instance()->isVtolBusy( Commander::home->getId() ) || (MPlayer && MPlayer->supportRequestPending())))
 	{
 		//You cannot stop it once the VTOL is in flight, no matter what the button looks like.
 		soundSystem->playDigitalSample(INVALID_GUI);
@@ -356,6 +356,29 @@ void ControlGui::unPressAllVehicleButtons()
 	addingVehicle = 0;
 	addingSalvage = 0;
 	mc2xPendingBlock = -1;
+}
+
+bool ControlGui::supportBusy()
+{
+	return addingArtillery || addingVehicle || addingSalvage || MissionInterfaceManager::instance()->isVtolBusy( Commander::home->getId() );
+}
+
+// What the support the player has bought and not yet placed cost: a loaded game
+// does not go on with the placing, so a save counts these points as unspent.
+long ControlGui::supportCostPending()
+{
+	if ( !( addingArtillery || addingVehicle || addingSalvage ) || MissionInterfaceManager::instance()->isVtolBusy( Commander::home->getId() ) )
+		return 0;
+
+	if ( mc2xPendingBlock >= 0 )
+		return mc2xsupport::costForBlock( mc2xPendingBlock );
+
+	for ( int i = 0; i < LAST_VEHICLE; i++ )
+	{
+		if ( ( vehicleButtons[i].ID != STOP_VEHICLE ) && ( vehicleButtons[i].state & ControlButton::PRESSED ) )
+			return vehicleCosts[i];
+	}
+	return 0;
 }
 
 void ControlGui::disableAllVehicleButtons()
@@ -891,7 +914,7 @@ void ControlGui::updateMC2XSupport( float mouseX, float mouseY )
 	}
 
 	const long resourcePoints = LogisticsData::instance->getResourcePoints();
-	const bool busy = addingArtillery || addingVehicle || addingSalvage;
+	const bool busy = supportBusy();
 	for ( int i = 0; i < mc2xsupport::kUnitCount; i++ )
 	{
 		ControlButton& button = mc2xSupportButtons[i];

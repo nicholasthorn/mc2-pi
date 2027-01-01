@@ -329,7 +329,7 @@ public:
 		static int lastForceGroup;
 		bool moveCameraAround( bool lineOfSight, bool passable, bool ctrl, bool bGui, long moverCount, long nonMoverCount );
 		bool canJump(); // selected units can jump
-		bool canJumpToWPos();
+		bool canJumpTo( const glm::vec3& pos );
 		void doDrag(bool bGui);
 		void updateVRDragOutline (void);
 
@@ -439,7 +439,7 @@ public:
 		void printDebugInfo();
 
 		void doAttack();
-		void doJump();
+		void doJump( const glm::vec3& pos );
 		void doGuardTower();
 		
 		void doSalvage();

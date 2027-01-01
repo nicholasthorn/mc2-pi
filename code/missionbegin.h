@@ -43,6 +43,7 @@ class MissionBegin
 		void render();
 
 		void begin();
+		void loadTutorial();
 		void end();
 		bool isDone(){ return bDone; }
 		bool readyToLoad() { return bReadyToLoad; }

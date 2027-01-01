@@ -140,6 +140,8 @@ class ControlGui
 		void initTacMap( unsigned char* data, int size ){ tacMap.init( data, size ); }
 		void initMechs();
 		void unPressAllVehicleButtons();
+		bool supportBusy();			// support being placed or on its way: no other until it has left
+		long supportCostPending();	// paid for, and not yet placed
 		void disableAllVehicleButtons();
 		void addMover (MoverPtr mover);
 		void removeMover (MoverPtr mover);

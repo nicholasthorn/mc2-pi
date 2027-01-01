@@ -121,11 +121,9 @@ bool MissionBegin::startAnimation (long bId, bool isButton, float scrollTime, lo
 	return true;
 }
 
-void MissionBegin::begin()
+// The tutorial script of the campaign's current stage, if it has one.
+void MissionBegin::loadTutorial()
 {
-	bReadyToLoad = 0;
-	initABL();
-
 	//-----------------------------------------------
 	// Tutorial Data
 	animationRunning = false;
@@ -133,6 +131,9 @@ void MissionBegin::begin()
 	targetButtonId = 0;
 	buttonNumFlashes = 0;
 	buttonFlashTime = 0.0f;
+
+	delete logisticsBrain;	// RESTART comes here with the last one still loaded
+	logisticsBrain = NULL;
 
 	//---------------------------------------------
 	//Load up the Logistics Brain for Tutorials.
@@ -164,6 +165,13 @@ void MissionBegin::begin()
 		logisticsScriptHandle = 0;
 		logisticsBrain = NULL;
 	}
+}
+
+void MissionBegin::begin()
+{
+	bReadyToLoad = 0;
+	initABL();
+	loadTutorial();
 
 	//---------------------------------------------
 	DWORD localRenderer = prefs.renderer;
@@ -469,7 +477,7 @@ long MissionBegin::getCurrentScreenId()
 
 	if ((screenId != 20) && inPurchase)
 		FirstTimePurchase = false;
-	else if ((screenId != 22) && inMechLab)
+	if ((screenId != 22) && inMechLab)
 		FirstTimeMechLab = false;
 
 	if ((screenId == 20) && !FirstTimePurchase)
@@ -494,6 +502,11 @@ const char* MissionBegin::update()
 				LogisticsScreen*		pCurScreen = screens[curScreenX][curScreenY];
 				if ( pCurScreen )
 					pCurScreen->end();
+				// the campaign just begun or loaded has its own; the end of the
+				// one before it closed ABL
+				if ( !ABLi_enabled() )
+					initABL();
+				loadTutorial();
 				int i;
 				for (i = 0; i < 5/*dim screen X*/; i+=1)
 				{

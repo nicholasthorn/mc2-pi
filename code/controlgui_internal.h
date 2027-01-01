@@ -52,7 +52,6 @@ extern long helpTextID;
 extern bool neverEndingStory;
 extern bool useLeftRightMouseProfile;
 extern bool drawGUIOn;				//Used to shut off GUI for Screen Shots and Movie Mode
-extern bool paintingMyVtol;
 #define TEXT_SKIP 5.f * Environment.screenHeight/600.f
 #define CHAT_DISPLAY_TIME 30
 int __cdecl sortStats( const void* pPlayer1, const void* pPlayer2 );
