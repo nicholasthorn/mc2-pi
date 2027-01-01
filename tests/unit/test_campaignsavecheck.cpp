@@ -21,6 +21,7 @@ struct SaveText
 	long variants = 1;
 	bool general = true;
 	long groups = 2;
+	const char* mech = "my bushwacker";	// the design of the one mech owned
 };
 
 std::string refused(const SaveText& s)
@@ -42,14 +43,19 @@ std::string refused(const SaveText& s)
 		out.writeBlock("General");
 		out.writeIdString("CampaignFile", s.campaign);
 		out.writeIdLong("VariantCount", s.variants);
+		out.writeIdLong("InventoryCount", 1);
 	}
 	out.writeBlock("Variant0");
 	out.writeIdString("Chassis", s.chassis);
+	out.writeIdString("VariantName", "My Bushwacker");
+	out.writeBlock("Inventory0");
+	out.writeIdString("Variant", s.mech);
 	out.close();
 
 	FitIniFile in;
 	REQUIRE(in.open(path) == NO_ERR);
-	const std::string why = mc2::save::campaignSaveRefused(in, 7, [](std::string_view chassis) { return chassis == "bushwacker"; });
+	const std::string why = mc2::save::campaignSaveRefused(in, 7, [](std::string_view chassis) { return chassis == "bushwacker"; },
+		[](std::string_view variant) { return variant == "Atlas Prime"; });
 	in.close();
 	std::remove(path);
 	std::remove(campaignPath);
@@ -62,6 +68,13 @@ TEST_CASE("campaign save: one this install can load is not refused")
 {
 	CHECK(refused({}) == "");
 	CHECK(refused({.variants = 9}) == "");	// a list cut short ends there, as in the load
+	CHECK(refused({.mech = "Atlas Prime"}) == "");
+}
+
+TEST_CASE("campaign save: one whose mech the load would lose is refused, by name")
+{
+	CHECK(refused({.mech = "Mad Cat Mk IV Prime"}).find("Mad Cat Mk IV Prime") != std::string::npos);
+	CHECK(refused({.variants = 0}).find("my bushwacker") != std::string::npos);	// the load reads no design
 }
 
 TEST_CASE("campaign save: what the load would give up on is refused first")

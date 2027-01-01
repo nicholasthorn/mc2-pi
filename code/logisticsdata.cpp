@@ -1187,6 +1187,16 @@ std::string LogisticsData::saveRefused( FitIniFile& file )
 				return true;
 		}
 		return false;
+	}, [this]( std::string_view variant )
+	{
+		const std::string name( variant );
+		// as loadMech looks for it, once the load has cleared the player's own
+		for ( VARIANT_LIST::EIterator iter = variants.Begin(); !iter.IsDone(); iter++ )
+		{
+			if ( (*iter)->isDesignerMech() && ( (*iter)->getName().Compare( name.c_str(), 0 ) == 0 ) )
+				return true;
+		}
+		return false;
 	} );
 }
 
@@ -1472,12 +1482,17 @@ void	LogisticsData::settleMission( const mc2::MissionOutcome& outcome )
 		LogisticsMech* pMech = getMech( unit.name.c_str(), pilotName );
 		LogisticsPilot* pPilot = getPilot( pilotName );
 
+		// the very design it went out with: another can have the same name
+		LogisticsVariant* pOwnVariant = pMech ? pMech->getVariant() : nullptr;
+		if ( pOwnVariant && ( pOwnVariant->getName().Compare( unit.variant.c_str(), 0 ) != 0 ) )
+			pOwnVariant = nullptr;
+
 		if ( pMech )
 			removeMechFromInventory( pMech->getName(), pilotName );
 
 		if ( !unit.lost )
 		{
-			LogisticsVariant* pVariant = getVariant( unit.variant.c_str() );
+			LogisticsVariant* pVariant = pOwnVariant ? pOwnVariant : getVariant( unit.variant.c_str() );
 			if ( !pVariant && !pMech )	// recovered during the mission
 			{
 				Assert( 0, 0, "couldn't find the variant of a salvaged mech" );
@@ -2586,6 +2601,9 @@ bool				LogisticsData::startNewCampaign( const char* fileName )
 	hiredPilots.Clear();
 	initPilots();
 
+	// its first results screen is explained again, as a first campaign's is
+	MissionResults::FirstTimeResults = true;
+
 	// hasFirstMission let it through, but init also wants a campaign name
 	if ( missionInfo->init( file ) != NO_ERR )
 	{
@@ -2601,7 +2619,8 @@ bool				LogisticsData::startNewCampaign( const char* fileName )
 	const char* missionNames[32];
 	missionInfo->getAvailableMissions( missionNames, count );
 
-	setCurrentMission( missionNames[0] );
+	if ( count > 0 )	// a first group can have hidden missions only
+		setCurrentMission( missionNames[0] );
 
 	soundSystem->setMusicVolume( prefs.MusicVolume );
 	soundSystem->playDigitalMusic(missionInfo->getCurrentLogisticsTuneId());
@@ -3030,6 +3049,11 @@ void	LogisticsData::setSingleMission( const char* pName )
 	missionInfo->setRules( prefs.gameRules );
 	clearVariants();
 	clearInventory();
+	// nothing of the last campaign's
+#ifndef VIEWER
+	campaignglobals::reset();
+#endif
+	hiredPilots.Clear();
 	initPilots(); // reset pilotsb
 	updateAvailability();
 }
