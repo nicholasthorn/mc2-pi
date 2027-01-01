@@ -132,6 +132,7 @@ TEST_CASE("a string keeps its slashes and number signs")
 		"\t\tstatic integer same;\n"
 		"\tcode\n"
 		"\t\ttext = \"a//b#c\";\n"
+		"\t\tbuilt = \"123456\";\n"		// for its terminator: a static starts as whatever memory held
 		"\t\tbuilt[0] = \"a\";\n"
 		"\t\tbuilt[1] = \"/\";\n"
 		"\t\tbuilt[2] = \"/\";\n"
