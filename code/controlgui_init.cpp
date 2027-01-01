@@ -559,9 +559,8 @@ void ControlGui::swapResolutions( int resolutionX, int resolutionY )
 	initStatics( buttonFile );
 	initRects( buttonFile );
 
-	forceGroupBar.init( buttonFile, &staticInfos[20] );
-
-	staticInfos[20].showGUIWindow( 0 );
+	// a mod's layout can have fewer statics: no cover icon then
+	forceGroupBar.init( buttonFile, staticCount > 20 ? &staticInfos[20] : nullptr );
 
 	
 	pauseWnd->init( buttonFile );

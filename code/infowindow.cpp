@@ -74,7 +74,8 @@ ControlButton InfoWindow::buttons[2] = {0};
 InfoWindow* InfoWindow::s_instance = NULL;
 
 
-#define SCROLLAMOUNT		3.f * Environment.screenWidth/640.f
+// by time, not by frame: the arrows are read every frame they are held
+#define SCROLLAMOUNT		(3.f * Environment.screenWidth/640.f * 60.f * frameLength)
 extern float WeaponRanges[NUM_WEAPON_RANGE_TYPES][2];
 
 // initialize statics
@@ -372,7 +373,6 @@ void InfoWindow::render()
 			buttons[i].render();
 	}
 	
-	long scrollBarLength = buttons[1].location[0].y - buttons[0].location[2].y - 4 - SCROLLBUTTONHEIGHT;
 
 	gos_VERTEX v[4];
 	for (int i = 0; i < 4; i++ )
@@ -387,7 +387,7 @@ void InfoWindow::render()
 //		v[i].u = ((float)SCROLLBUTTONU)/256.f + .1/256.f;
 //		v[i].v = ((float)SCROLLBUTTONV)/256.f + .1/256.f ;
 	}
-	if ( infoLength < scrollBarLength  || !pUnit )
+	if ( infoLength <= 0 || !pUnit )
 	{
 		buttons[0].disable( 1 );
 		buttons[1].disable( 1 );
@@ -407,6 +407,9 @@ void InfoWindow::render()
 
 		if ( buttonHeight < SCROLLBUTTONHEIGHT )
 			buttonHeight = SCROLLBUTTONHEIGHT;
+		const float maxHeight = buttons[1].location[0].y - SCROLLMIN - 3.f;	// room to move
+		if ( buttonHeight > maxHeight )
+			buttonHeight = maxHeight;
 
 		SCROLLMAX = buttons[1].location[0].y - buttonHeight - 2;
 		
@@ -537,15 +540,7 @@ void InfoWindow::update()
 
 
 		// if its in the thumbdrag thingie, save the y
-			float physicalRange = buttons[1].location[0].y - buttons[0].location[2].y;
-			float buttonHeight = SCROLLBUTTONHEIGHT;
-
-			float RealRange = infoLength;
-
-			buttonHeight =  physicalRange * physicalRange/(physicalRange + RealRange);
-
-			if ( buttonHeight < SCROLLBUTTONHEIGHT )
-				buttonHeight = SCROLLBUTTONHEIGHT;
+			float buttonHeight = buttons[1].location[0].y - SCROLLMAX - 2.f;	// as render drew it
 
 			if ( mouseY > scrollPos + SCROLLMIN && mouseY < scrollPos + SCROLLMIN + buttonHeight )
 			{
@@ -597,7 +592,7 @@ void InfoWindow::drawScrollingStuff()
 		return;
 
 	float offset = 0.f;
-	if ( infoLength )
+	if ( infoLength > 0 && SCROLLMAX > SCROLLMIN )
 	{
 		float increment = infoLength/(SCROLLMAX - SCROLLMIN );
 		offset = -increment * scrollPos;
@@ -908,12 +903,10 @@ void InfoWindow::drawScrollingStuff()
 			}
 		}
 	}
-	else
-		curY += 10 * SECTIONSKIP;
 
-
-	if ( infoLength == 0 )
-		infoLength = curY - SCROLLTOP - ( SCROLLBOTTOM - SCROLLTOP );
+	// how much of the list is below the box
+	if ( infoLength == 0 && curY > SCROLLBOXBOTTOM )
+		infoLength = curY - SCROLLBOXBOTTOM;
 }
 
 void InfoWindow::handleClick( int ID )
@@ -1001,7 +994,7 @@ void InfoWindow::drawSkillBar( int skill, float yVal, float height )
 	componentFont.render( buffer, SKILLRIGHT+2, yVal, SCROLLLEFT - SKILLRIGHT - 2, SKILLHEIGHT, 0xff005392, 0, 0 );
 }
 
-void InfoWindow::setScrollPos( int where )
+void InfoWindow::setScrollPos( float where )
 {
 	if ( where < 0 )
 		scrollPos = 0;

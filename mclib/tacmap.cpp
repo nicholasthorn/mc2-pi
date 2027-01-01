@@ -53,8 +53,7 @@ void TacMap::tacMapToWorld( const Stuff::Vector2DOf<long>& screen, int xSize, in
 	}
 	else
 	{
-		world.x = land->cellColToWorldCoord[cellX];
-		world.y = land->cellRowToWorldCoord[cellY];
+		land->cellToWorld( cellY, cellX, world );	// its centre
 
 		world.z = land->getTerrainElevation( world );
 	}

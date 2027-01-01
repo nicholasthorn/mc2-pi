@@ -302,10 +302,7 @@ bool ControlGui::isOverTacMap()
 		bMouseInsideTacArea = true; 
 	}
 
-	if ( getButton( TACMAP_TAB )->state & ControlButton::PRESSED )
-		return true;
-
-	return false;
+	return bMouseInsideTacArea && ( getButton( TACMAP_TAB )->state & ControlButton::PRESSED );
 }
 
 bool ControlGui::inRegion( int mouseX, int mouseY, bool bPaused )

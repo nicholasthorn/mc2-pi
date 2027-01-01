@@ -305,8 +305,7 @@ void UserInput::update (void)
 		// We just clicked down.  If mouseUpTime is < threshold, this was a double click
 		if (mouseRightUpTime && mouseRightUpTime < mouseDblClickThreshold)
 			rightDoubleClick = true;
-		else
-			rightClick = true;
+		rightClick = true;	// both: let go within the frame, the second press was lost
 
 		mouseDragX = lastMouseXPosition;
 		mouseDragY = lastMouseYPosition;
@@ -353,7 +352,7 @@ void UserInput::update (void)
 	{
 		//-------------------------------------------------------------------------------
 		// We just clicked down.  If mouseUpTime is < threshold, this was a double click
-		if (mouseMiddleUpTime < mouseDblClickThreshold)
+		if (mouseMiddleUpTime && mouseMiddleUpTime < mouseDblClickThreshold)
 			middleDoubleClick = true;
 		else
 			middleClick = true;

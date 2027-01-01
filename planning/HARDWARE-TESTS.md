@@ -1391,6 +1391,19 @@ Checked by unit tests and headless runs only; nobody has seen or heard these.
 - [ ] Salvage screen: the wreck in the picture has the colours it had in the mission.
 - [ ] A display wider than 1920 (2560, 3440): the loading screen and the F1 key list are not tiny.
 
+## Keys, HUD and sound from the remaster (`fix/remaster-keys-sound`, 2027-01-01)
+
+- [ ] **Sounds come from the side they are on** (any renderer, stereo or the Quest's
+      speakers). In a battle, turn the camera half way round: a unit firing on the left
+      of the screen is heard on the left before and after.
+- [ ] **RUN and GUARD together** (PR 421): with a unit selected press both. Both buttons
+      stay lit, and a click on one of our units guards it at a run.
+- [ ] **A quick load** (PR 421): the camera's place, turn and tilt and the music are as
+      they were at the save.
+- [ ] Any renderer: in Options, move the volume sliders while the music changes:
+      the old tune still fades out. Pause, choose Exit, then click where Restart
+      and Save are: nothing happens until the question is answered.
+
 ## Done
 
 Move items here with the date, the machine and the result.

@@ -154,6 +154,7 @@ class ControlGui
 
 		void startObjectives( bool bStart );
 		bool objectivesStarted() { return renderObjectives; }
+		bool isAskingToQuit() const;		// the pause window's quit or restart question is up
 
 		void setInfoWndMover( Mover* pMover );
 		void setVehicleCommand( bool );

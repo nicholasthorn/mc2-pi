@@ -96,24 +96,16 @@ void PauseWindow::update()
 			if ( LogisticsOKDialog::instance()->isDone() )
 				bPromptToQuit = bPromptToAbort = 0;
 		}		
-		
+
+		return;		// the click is for the question, not for a button under it
 	}
 	
 	long mouseX = userInput->getMouseX();
 	long mouseY = userInput->getMouseY();
 
-	gosEnum_KeyIndex key;
-	bool bShift, bCtrl, bAlt;
-	MissionInterfaceManager::instance()->getHotKey( OBJECTVIES_COMMAND_KEY, key, bShift, bCtrl, bAlt );
-
-	
-	// hack, mission gui message isn't getting here...
-	if ( gos_GetKeyStatus( key ) != KEY_HELD 
-		&& gos_GetKeyStatus( key ) == KEY_PRESSED )
-	{
-		buttons[OBJECTIVES].toggle(); // big big hack.
-	}
-
+	// the key can open and close the objectives without this window
+	if ( buttonCount > OBJECTIVES )
+		buttons[OBJECTIVES].press( ControlGui::instance->objectivesStarted() );
 
 	if ( currentTime != 0 )
 	{

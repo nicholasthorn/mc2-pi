@@ -71,7 +71,7 @@ class InfoWindow
 		void handleClick( int ID );
 		void drawDivider( float yVal );
 		void drawSkillBar( int skill, float yVal, float height );
-		void setScrollPos( int where );
+		void setScrollPos( float where );
 		void drawName( const char* name );
 
 		ForceGroupIcon* icon;

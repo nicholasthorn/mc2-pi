@@ -6,12 +6,15 @@ Status: in progress; the table below is the summary (updated 2026-12-28). Writte
 
 ## Where it stands (2027-01-01)
 
-Their `main` was last read on 2026-12-27, at `8f8195664` (0.2.1). What was
-worth taking from it is in four groups, a PR each: saving and loading with
-repairs and combat (#414, landed); menus and sound
-(`fix/remaster-menus-sound`); then hardening against broken mods. Their changes to how the stock game plays (AI
-target choice, pivot direction, wrecks that count as salvage, destroyed
-buildings that open paths) are left out: the user's decision.
+Their `main` was last read on 2027-01-01, at `1d95a99dd3`. It was force-pushed
+since the read before: the commit that one stopped at, `8f8195664`, is now
+`b5ac7963cb`. Of what came after it, the faults that the stock game or a
+working mod can meet are in four branches: orders and saves (#421), menus and
+campaign (#422), keys, HUD and sound (`fix/remaster-keys-sound`), scripts and
+mod data (`fix/remaster-mod-scripts`). Left out: what only a damaged file can
+set off, and their changes to how the stock game plays (AI target choice, pivot
+direction, wrecks that count as salvage, destroyed buildings that open paths):
+the user's decision.
 
 | Item | State | Landed | Open |
 |---|---|---|---|

@@ -413,6 +413,11 @@ void GameTacMap::render()
 				//Not on our side.  Draw by contact status
 				colorBlip = mover->getSelected() ? 0xffff3f3f : 0xffff0000;
 				colorRing = 0xffff0000;
+				if ( mover->getTeam() && mover->getTeam()->isNeutral( Team::home ) )	// as its sensor blip above
+				{
+					colorBlip = mover->getSelected() ? 0xff4c4cff : 0xff0000ff;
+					colorRing = 0xff0000ff;
+				}
 				
 			}
 			else

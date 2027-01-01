@@ -6632,11 +6632,12 @@ long BattleMech::update (void)
 // The label of a sensor contact known only by its weight.
 static long sensorMechClassId (float tonnage)
 {
-	if (tonnage < 40)
+	// gamesys.fit's heaviest mech of each class
+	if (tonnage <= MechClassWeights[MECH_CLASS_LIGHT])
 		return IDS_SENSOR_LIGHT_MECH;
-	if (tonnage < 65)
+	if (tonnage <= MechClassWeights[MECH_CLASS_MEDIUM])
 		return IDS_SENSOR_MEDIUM_MECH;
-	if (tonnage < 80)
+	if (tonnage <= MechClassWeights[MECH_CLASS_HEAVY])
 		return IDS_SENSOR_HEAVY_MECH;
 	return IDS_SENSOR_ASSAULT_MECH;
 }

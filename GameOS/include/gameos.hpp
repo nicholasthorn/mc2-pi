@@ -2095,6 +2095,8 @@ void __stdcall gos_GetWindowViewport( int vp[4] );
 // real mouse is used. It then rests where the last finger lifted, so mouse
 // only behaviour such as scrolling at the screen edge should not follow it.
 bool __stdcall gos_TouchPointer();
+// The window is in the background: the cursor stays where it was last seen
+bool __stdcall gos_WindowUnfocused();
 // The touch screen's command bar in a mission (utils/touch_bar.h), for the
 // game to draw: buttons as shares of the screen (0 to 1), with a label and
 // whether each is on. GameOS takes the fingers on it; the game only draws.

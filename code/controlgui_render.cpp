@@ -98,7 +98,7 @@ void ControlGui::render( bool bPaused )
 			float fTime = (float)mission->m_timeLimit - scenarioTime;	
 			int time = (int)fTime;
 	
-			if ( time <= 120  && !twoMinWarningPlayed )
+			if ( time > 30 && time <= 120 && !twoMinWarningPlayed )		// a save loaded later than that plays one warning
 			{
 				twoMinWarningPlayed = true;
 				soundSystem->playBettySample( BETTY_TWO_MIN_LEFT );

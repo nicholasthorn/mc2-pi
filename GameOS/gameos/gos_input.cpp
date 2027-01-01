@@ -78,8 +78,9 @@ void handleMouseMotion(const SDL_Event* event) {
     MouseInfo* mi = &g_mouse_info;
     mi->x_ = screen_fit::windowToDrawable((float)event->motion.x, ww, dw);
     mi->y_ = screen_fit::windowToDrawable((float)event->motion.y, wh, dh);
-    mi->rel_x_ = screen_fit::windowToDrawable((float)event->motion.xrel, ww, dw);
-    mi->rel_y_ = screen_fit::windowToDrawable((float)event->motion.yrel, wh, dh);
+    // every motion event of the frame: beginUpdateMouseState sets these to 0
+    mi->rel_x_ += screen_fit::windowToDrawable((float)event->motion.xrel, ww, dw);
+    mi->rel_y_ += screen_fit::windowToDrawable((float)event->motion.yrel, wh, dh);
 }
 
 void handleMouseButton(const SDL_Event* event) {
