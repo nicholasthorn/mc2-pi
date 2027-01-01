@@ -39,6 +39,7 @@ extern long renderer;
 
 void initABL (void);
 void closeABL (void);
+extern ModuleEntryPtr ModuleRegistry;	// NULL once ABL is closed
 
 //Tutorial
 // Please save these two flags with the saveGames!!
@@ -121,11 +122,9 @@ bool MissionBegin::startAnimation (long bId, bool isButton, float scrollTime, lo
 	return true;
 }
 
-void MissionBegin::begin()
+// The tutorial script of the campaign's current stage, if it has one.
+void MissionBegin::loadTutorial()
 {
-	bReadyToLoad = 0;
-	initABL();
-
 	//-----------------------------------------------
 	// Tutorial Data
 	animationRunning = false;
@@ -164,6 +163,13 @@ void MissionBegin::begin()
 		logisticsScriptHandle = 0;
 		logisticsBrain = NULL;
 	}
+}
+
+void MissionBegin::begin()
+{
+	bReadyToLoad = 0;
+	initABL();
+	loadTutorial();
 
 	//---------------------------------------------
 	DWORD localRenderer = prefs.renderer;
@@ -468,9 +474,9 @@ long MissionBegin::getCurrentScreenId()
 		inMechLab = true;
 
 	if ((screenId != 20) && inPurchase)
-		FirstTimePurchase = false;
-	else if ((screenId != 22) && inMechLab)
-		FirstTimeMechLab = false;
+		FirstTimePurchase = inPurchase = false;
+	if ((screenId != 22) && inMechLab)
+		FirstTimeMechLab = inMechLab = false;
 
 	if ((screenId == 20) && !FirstTimePurchase)
 		screenId = 0;
@@ -494,6 +500,11 @@ const char* MissionBegin::update()
 				LogisticsScreen*		pCurScreen = screens[curScreenX][curScreenY];
 				if ( pCurScreen )
 					pCurScreen->end();
+				// the campaign just begun or loaded has its own; the end of the
+				// one before it closed ABL
+				if ( !ModuleRegistry )
+					initABL();
+				loadTutorial();
 				int i;
 				for (i = 0; i < 5/*dim screen X*/; i+=1)
 				{
