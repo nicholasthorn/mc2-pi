@@ -16,6 +16,8 @@
 // - 3652dd0c8: StatusChangedSuccess and StatusChangedFailed each cleared the
 //   "status changed" flag whatever the outcome, so a script that asked about
 //   success first never heard about a failure (and the other way round).
+// - 999073b851: "destroy a number of enemies" lost a beaten enemy from its count
+//   when the player salvaged it, as it is on the player's team from then on.
 
 #include "doctest.h"
 
@@ -87,16 +89,22 @@ struct GameObject
 	long getTeamId() { return team; }
 	bool isDestroyed() { return destroyed; }
 };
+enum { OBJECT_FLAG_SALVAGED = 1 };
 struct Mover : GameObject
 {
+	bool salvaged = false;
+	bool getFlag(long flag) { return flag == OBJECT_FLAG_SALVAGED && salvaged; }
 };
 using MoverPtr = Mover*;
 struct Building : GameObject
 {
 };
 std::map<long, GameObject*> objects;
+std::vector<MoverPtr> movers;
 struct ObjectManagerStub
 {
+	long getNumMovers() { return static_cast<long>(movers.size()); }
+	MoverPtr getMover(long index) { return movers[static_cast<size_t>(index)]; }
 	GameObject* getByWatchID(long wid)
 	{
 		auto it = objects.find(wid);
@@ -148,6 +156,13 @@ struct CCaptureOrDestroySpecificEnemyUnit : CObjectiveCondition
 struct CDeadOrFledSpecificEnemyUnit
 {
 	long m_pUnitWID = 0;
+	objective_status_type Status();
+};
+
+struct CDestroyNumberOfEnemyUnits
+{
+	int m_num = 0;
+	long Alignment() const { return 0; }
 	objective_status_type Status();
 };
 
@@ -213,6 +228,7 @@ struct CObjective : List<CObjectiveCondition*>
 	bool StatusChangedFailed(void);
 };
 
+#include "objective_destroy_number.inc"
 #include "objective_destroy_unit.inc"
 #include "objective_status.inc"
 #include "objective_changed.inc"
@@ -397,4 +413,23 @@ TEST_CASE("objective: a unit a script has removed leaves its conditions open")
 	CHECK(chase.Status() == OS_SUCCESSFUL);
 	CHECK(guard.Status() == OS_FAILED);
 	objects.clear();
+}
+
+TEST_CASE("objective: a salvaged enemy still counts as one of a number destroyed")
+{
+	Mover own, ownLost, enemy, beaten;
+	ownLost.destroyed = true;
+	enemy.team = beaten.team = 1;
+	beaten.destroyed = true;
+	movers = {&own, &ownLost, &enemy, &beaten};
+	CDestroyNumberOfEnemyUnits one{1}, two{2};
+	CHECK(one.Status() == OS_SUCCESSFUL);
+	CHECK(two.Status() == OS_UNDETERMINED);	// not the player's own loss
+	beaten.team = 0;	// salvaged and repaired
+	beaten.destroyed = false;
+	beaten.salvaged = true;
+	CHECK(one.Status() == OS_SUCCESSFUL);
+	beaten.destroyed = true;	// and lost again
+	CHECK(one.Status() == OS_SUCCESSFUL);
+	movers.clear();
 }

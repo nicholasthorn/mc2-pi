@@ -133,6 +133,7 @@
 #include"game_rules.h"
 #include"weapon_ranges.h"
 #include"mover_health.h"
+#include"mover_sim_rules.h"
 #include"vehicle_name.h"
 #include"utils/mc2log.h"
 #include<algorithm>
@@ -4171,16 +4172,9 @@ bool BattleMech::pivotTo (void) {
 				control.settings.mech.throttle = 100;
 				float relFacingToWayPt = relFacingTo(wayPt);
 				if ((relFacingToWayPt < -5.0) || (relFacingToWayPt > 5.0)) {
-					float turnRate = -relFacingToWayPt;
-					float maxRate = tonnageTurnRate[long(tonnage)] * frameLength;
-					if (turnRate < 0.0f)
-						maxRate = -maxRate;
-					if (fabs(turnRate) > maxRate) {
-						if (turnRate > 0)
-							turnRate = maxRate;
-						else
-							turnRate = -maxRate;
-					}
+					const float maxRate = tonnageTurnRate[long(tonnage)] * frameLength;
+					// the short way round: a turn to the left went right (remaster 5b2f3da4da)
+					const float turnRate = mc2::mover_sim::clampPivotTurn(-relFacingToWayPt, maxRate);
 					control.settings.mech.rotate = turnRate;
 					control.settings.mech.pivot = true;
 

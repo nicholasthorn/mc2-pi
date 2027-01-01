@@ -223,6 +223,8 @@ mc2_source_slice(set_hot_key code/missiongui.cpp
     "int MissionInterfaceManager::setHotKey( int whichCommand" "int MissionInterfaceManager::getHotKey( int whichCommand")
 mc2_source_slice(audio_sliders GameOS/gameos/gameos_sound.cpp
     "static void setChannelFrequency(" "// Play, Loop, Stop, Pause, or Continue a particular channel")
+mc2_source_slice(order_move_to_object code/ablmc2_orders.cpp
+    "void execOrderMoveToObject (void) {" "void execOrderMoveToContact (void) {")
 mc2_source_slice(path_exists mclib/move.cpp
     "void GlobalMap::clearPathExistsTable (void)" "long GlobalMap::exitDirection (long doorIndex")
 mc2_source_slice(area_team mclib/move.cpp
@@ -230,6 +232,9 @@ mc2_source_slice(area_team mclib/move.cpp
 mc2_source_slice(objective_destroy_unit code/objective.cpp
     "objective_status_type CDestroySpecificEnemyUnit::Status() {"
     "EString CSpecificStructureObjectiveCondition::InstanceDescription() {")
+mc2_source_slice(objective_destroy_number code/objective.cpp
+    "objective_status_type CDestroyNumberOfEnemyUnits::Status() {"
+    "EString CSpecificUnitObjectiveCondition::InstanceDescription() {")
 mc2_source_slice(objective_status code/objective.cpp
     "objective_status_type CObjective::Status() {" "objective_status_type CObjective::Status(CObjectives &objectives) {")
 mc2_source_slice(objective_changed code/objective.cpp
