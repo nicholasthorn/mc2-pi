@@ -2,6 +2,8 @@
 // Declared in the class headers; shared names in mover_internal.h.
 #include "mover_internal.h"
 
+#include <iterator>
+
 //***************************************************************************
 // MOVECHUNK class
 //***************************************************************************
@@ -221,13 +223,13 @@ void DebugStatusChunk (MoverPtr mover, StatusChunkPtr chunk1, StatusChunkPtr chu
 		glm::vec3 targetPoint;
 		targetPoint = glm::vec3(0.0f);
 		bool isTargetPoint = false;
-		if (chunk1->targetType == STATUSCHUNK_TARGET_MOVER)
+		if (chunk2->targetType == STATUSCHUNK_TARGET_MOVER)
 			target = (GameObjectPtr)MPlayer->moverRoster[chunk2->targetId];
-		else if (chunk1->targetType == STATUSCHUNK_TARGET_TERRAIN)
+		else if (chunk2->targetType == STATUSCHUNK_TARGET_TERRAIN)
 			target = ObjectManager->findByPartId(chunk2->targetId);
-		else if (chunk1->targetType == STATUSCHUNK_TARGET_SPECIAL)
+		else if (chunk2->targetType == STATUSCHUNK_TARGET_SPECIAL)
 			target = ObjectManager->findByPartId(chunk2->targetId);
-		else if (chunk1->targetType == STATUSCHUNK_TARGET_LOCATION) {
+		else if (chunk2->targetType == STATUSCHUNK_TARGET_LOCATION) {
 			targetPoint.x = (float)chunk2->targetCellRC[1] * Terrain::worldUnitsPerCell + Terrain::worldUnitsPerCell / 2 - Terrain::worldUnitsMapSide / 2;
 			targetPoint.y = (Terrain::worldUnitsMapSide / 2) - ((float)chunk2->targetCellRC[0] * Terrain::worldUnitsPerCell) - Terrain::worldUnitsPerCell / 2;
 			targetPoint.z = (float)land->getTerrainElevation(targetPoint);
@@ -248,7 +250,7 @@ void DebugStatusChunk (MoverPtr mover, StatusChunkPtr chunk1, StatusChunkPtr chu
 			sprintf(outString, "target point = (%f, %f, %f)\n", targetPoint.x, targetPoint.y, targetPoint.z);
 			strcat(ChunkDebugMsg, outString);
 			}
-		else if (chunk1->targetType == STATUSCHUNK_TARGET_NONE) {
+		else if (chunk2->targetType == STATUSCHUNK_TARGET_NONE) {
 			sprintf(outString, "target = NONE\n");
 			strcat(ChunkDebugMsg, outString);
 			}
@@ -259,7 +261,7 @@ void DebugStatusChunk (MoverPtr mover, StatusChunkPtr chunk1, StatusChunkPtr chu
 				// If the TargetType is terrain, let's at least list all of the terrain
 				// objects in this Block/Vertex...
 				long numObjsInTile = 0;
-				long partId = chunk1->targetId - chunk2->targetItemNumber;
+				long partId = chunk2->targetId - chunk2->targetItemNumber;
 				for (long i = 0; i < MAX_TERRAIN_TILE_ITEMS; i++) {
 					GameObjectPtr curTarget = ObjectManager->findByPartId(partId + i);
 					if (curTarget) {
@@ -578,12 +580,10 @@ void Mover::updateDebugWindow (GameDebugWindow* debugWindow) {
 
 //---------------------------------------------------------------------------
 
-void Mover::printFireWeaponDebugInfo (GameObjectPtr target, glm::vec3* targetPoint, long chance, long aimLocation, long roll, WeaponShotInfo* shotInfo) {
+// A hit location by the kind of unit hit: a vehicle has armor sides.
+static const char* combatLocationName (GameObjectPtr target, long location) {
 
-	if (!CombatLog)
-		return;
-
-	static const char* locationStrings [] = {
+	static const char* const mechLocations [] = {
 		"head",
 		"center torso",
 		"left torso",
@@ -596,6 +596,51 @@ void Mover::printFireWeaponDebugInfo (GameObjectPtr target, glm::vec3* targetPoi
 		"rear left torso",
 		"rear right torso"
 	};
+	static const char* const vehicleLocations [] = {
+		"front",
+		"left",
+		"right",
+		"rear",
+		"turret"
+	};
+
+	if ((target->getObjectClass() == BATTLEMECH) && (location >= 0) && (location < static_cast<long>(std::size(mechLocations))))
+		return(mechLocations[location]);
+	if ((target->getObjectClass() == GROUNDVEHICLE) && (location >= 0) && (location < static_cast<long>(std::size(vehicleLocations))))
+		return(vehicleLocations[location]);
+	return("none");
+}
+
+//----------------------------------------------------------------------------
+
+static void logWeaponShot (GameObjectPtr target, const WeaponShotInfo* shotInfo) {
+
+	// below 0 it is not a weapon of the component table
+	const char* source = "unknown";
+	if (shotInfo->masterId == -2)
+		source = "mine";
+	else if (shotInfo->masterId == -3)
+		source = "artillery";
+	else if (shotInfo->masterId == -4)
+		source = "ammo explosion";
+	else if ((shotInfo->masterId >= 0) && (shotInfo->masterId < MasterComponent::numComponents))
+		source = MasterComponent::masterList[shotInfo->masterId].getName();
+
+	char s[1024];
+	sprintf(s, "     weapon = (%03ld)%s, hitLocation = (%ld)%s, damage = %.2f, angle = %.2f",
+		shotInfo->masterId, source,
+		shotInfo->hitLocation, combatLocationName(target, shotInfo->hitLocation),
+		shotInfo->damage,
+		shotInfo->entryAngle);
+	CombatLog->write(s);
+}
+
+//----------------------------------------------------------------------------
+
+void Mover::printFireWeaponDebugInfo (GameObjectPtr target, glm::vec3* targetPoint, long chance, long aimLocation, long roll, WeaponShotInfo* shotInfo) {
+
+	if (!CombatLog)
+		return;
 
 	if (roll < chance) {
 		if (target) {
@@ -608,14 +653,9 @@ void Mover::printFireWeaponDebugInfo (GameObjectPtr target, glm::vec3* targetPoi
 			CombatLog->write(s);
 			sprintf(s, "     chance = %03ld, roll = %03ld", chance, roll);
 			CombatLog->write(s);
-			sprintf(s, "     weapon = (%03ld)%s, hitLocation = (%ld)%s, damage = %.2f, angle = %.2f",
-				shotInfo->masterId, MasterComponent::masterList[shotInfo->masterId].getName(),
-				shotInfo->hitLocation, (shotInfo->hitLocation > -1) ? locationStrings[shotInfo->hitLocation] : "none",
-				shotInfo->damage,
-				shotInfo->entryAngle);
-			CombatLog->write(s);
+			logWeaponShot(target, shotInfo);
 			if (aimLocation != -1) {
-				sprintf(s, "     aimed shot = (%ld)%s", aimLocation, locationStrings[aimLocation]);
+				sprintf(s, "     aimed shot = (%ld)%s", aimLocation, combatLocationName(target, aimLocation));
 				CombatLog->write(s);
 			}
 			sprintf(s, "     attacker pilot = %s (team id = %ld)", getPilot()->getName(), getTeamId());
@@ -632,18 +672,13 @@ void Mover::printFireWeaponDebugInfo (GameObjectPtr target, glm::vec3* targetPoi
 			if (getObjectClass() == BATTLEMECH)
 				sprintf(s, "[%.2f] mech.fireWeapon MISS: (%05ld)%s @ (%05ld)%s", scenarioTime, getPartId(), name, target->getPartId(), targetName ? targetName : "unknown");
 			else
-				sprintf(s, "[%.2f] vehicle.fireWeapon HIT: (%05ld)%s @ (%05ld)%s", scenarioTime, getPartId(), name, target->getPartId(), targetName ? targetName : "unknown");
+				sprintf(s, "[%.2f] vehicle.fireWeapon MISS: (%05ld)%s @ (%05ld)%s", scenarioTime, getPartId(), name, target->getPartId(), targetName ? targetName : "unknown");
 			CombatLog->write(s);
 			sprintf(s, "     chance = %03ld, roll = %03ld", chance, roll);
 			CombatLog->write(s);
-			sprintf(s, "     weapon = (%03ld)%s, hitLocation = (%ld)%s, damage = %.2f, angle = %.2f",
-				shotInfo->masterId, MasterComponent::masterList[shotInfo->masterId].getName(),
-				shotInfo->hitLocation, (shotInfo->hitLocation > -1) ? locationStrings[shotInfo->hitLocation] : "none",
-				shotInfo->damage,
-				shotInfo->entryAngle);
-			CombatLog->write(s);
+			logWeaponShot(target, shotInfo);
 			if (aimLocation != -1) {
-				sprintf(s, "     aimed shot = (%ld)%s", aimLocation, locationStrings[aimLocation]);
+				sprintf(s, "     aimed shot = (%ld)%s", aimLocation, combatLocationName(target, aimLocation));
 				CombatLog->write(s);
 			}
 			sprintf(s, "     attacker pilot = %s (team id = %ld)", getPilot()->getName(), getTeamId());
@@ -663,20 +698,6 @@ void Mover::printHandleWeaponHitDebugInfo (WeaponShotInfo* shotInfo) {
 
 	if (!CombatLog)
 		return;
-
-	static const char* locationStrings [] = {
-		"head",
-		"center torso",
-		"left torso",
-		"right torso",
-		"left arm",
-		"right arm",
-		"left leg",
-		"right leg",
-		"rear center torso",
-		"rear left torso",
-		"rear right torso"
-	};
 
 	char s[1024];
 	char statusStr[32];		// was 15: " *** DESTROYED:" needs 16
@@ -715,12 +736,7 @@ void Mover::printHandleWeaponHitDebugInfo (WeaponShotInfo* shotInfo) {
 	else
 		sprintf(s, "     attacker = (%05d)<unknown WID>", shotInfo->attackerWID);
 	CombatLog->write(s);
-	sprintf(s, "     weapon = (%03ld)%s, hitLocation = (%ld)%s, damage = %.2f, angle = %.2f",
-		shotInfo->masterId, MasterComponent::masterList[shotInfo->masterId].getName(),
-		shotInfo->hitLocation, (shotInfo->hitLocation > -1) ? locationStrings[shotInfo->hitLocation] : "none",
-		shotInfo->damage,
-		shotInfo->entryAngle);
-	CombatLog->write(s);
+	logWeaponShot(this, shotInfo);
 	sprintf(s, "     num weaponhits = %d", numWeaponHitsHandled);
 	CombatLog->write(s);
 	CombatLog->write(" ");

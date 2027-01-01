@@ -37,12 +37,24 @@ struct ScriptState
 		bool operator==(const Trigger&) const = default;
 	};
 
+	// A value of a script's setglobalvalue that is not 0.
+	struct Value
+	{
+		long number = 0;
+		float value = 0.0f;
+		bool operator==(const Value&) const = default;
+	};
+
 	bool invulnerable = false;
 	// -1 as the campaign says, else 0 or 1 (LogisticsData's overrides)
 	long salvageCraft = -1;
 	long repairTruck = -1;
 	long artilleryPiece = -1;
 	long deployer = -1;
+	// None in a save from before it had this and the values: what the game has
+	// of both is then left as it is.
+	std::optional<bool> generalAlarm;
+	std::vector<Value> values;
 	std::vector<Timer> timers;
 	std::vector<Trigger> triggers;
 	std::vector<ABLOrdersDone> ordersDone;

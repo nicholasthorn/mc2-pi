@@ -750,8 +750,8 @@ glm::vec3 Mover::relativePosition (float angle, float distance, unsigned long fl
 	distance *= -worldUnitsPerMeter;
 	
 	//--------------------------------------------
-	// Absolute facing, based upon north facing...
-	glm::vec3 shiftVect(0.0, 1.0, 0.0);
+	// Absolute facing, based upon north facing (the distance is negative)...
+	glm::vec3 shiftVect(0.0, -1.0, 0.0);
 	if ((flags & RELPOS_FLAG_ABS) == 0) {
 		//----------------------------------------------------
 		// Create vector for facing, rotated to adjust for the

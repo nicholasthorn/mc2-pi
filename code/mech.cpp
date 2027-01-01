@@ -132,6 +132,7 @@
 #include"called_shot_floor.h"
 #include"game_rules.h"
 #include"weapon_ranges.h"
+#include"mover_health.h"
 #include"vehicle_name.h"
 #include"utils/mc2log.h"
 #include<algorithm>
@@ -1342,11 +1343,11 @@ float BattleMech::getStatusRating (void) {
 
 	//----------------
 	// Calculate armor
-	float armorHead = armor[MECH_ARMOR_LOCATION_HEAD].curArmor / armor[MECH_ARMOR_LOCATION_HEAD].maxArmor * 0.6 + 0.4;
+	float armorHead = mover_health::armorRatio(armor[MECH_ARMOR_LOCATION_HEAD].curArmor, armor[MECH_ARMOR_LOCATION_HEAD].maxArmor) * 0.6 + 0.4;
 
-	float armorCTorso = armor[MECH_ARMOR_LOCATION_CTORSO].curArmor / armor[MECH_ARMOR_LOCATION_CTORSO].maxArmor * 0.5 + 0.5;
+	float armorCTorso = mover_health::armorRatio(armor[MECH_ARMOR_LOCATION_CTORSO].curArmor, armor[MECH_ARMOR_LOCATION_CTORSO].maxArmor) * 0.5 + 0.5;
 	if (armor[MECH_ARMOR_LOCATION_CTORSO].curArmor > armor[MECH_ARMOR_LOCATION_RCTORSO].curArmor)
-		armorCTorso = armor[MECH_ARMOR_LOCATION_RCTORSO].curArmor / armor[MECH_ARMOR_LOCATION_RCTORSO].maxArmor * 0.5 + 0.5;
+		armorCTorso = mover_health::armorRatio(armor[MECH_ARMOR_LOCATION_RCTORSO].curArmor, armor[MECH_ARMOR_LOCATION_RCTORSO].maxArmor) * 0.5 + 0.5;
 				
 	float curTorso = armor[MECH_ARMOR_LOCATION_RLTORSO].curArmor +
 					 armor[MECH_ARMOR_LOCATION_LTORSO].curArmor +
@@ -1356,15 +1357,15 @@ float BattleMech::getStatusRating (void) {
 					 armor[MECH_ARMOR_LOCATION_LTORSO].maxArmor+
 					 armor[MECH_ARMOR_LOCATION_RRTORSO].maxArmor +
 					 armor[MECH_ARMOR_LOCATION_RTORSO].maxArmor;
-	float armorTorso = curTorso / maxTorso * 0.25 + 0.75;
+	float armorTorso = mover_health::armorRatio(curTorso, maxTorso) * 0.25 + 0.75;
 
 	float curArm = armor[MECH_ARMOR_LOCATION_LARM].curArmor + armor[MECH_ARMOR_LOCATION_RARM].curArmor;
 	float maxArm = armor[MECH_ARMOR_LOCATION_LARM].maxArmor + armor[MECH_ARMOR_LOCATION_RARM].maxArmor;
-	float armorArm = curArm / maxArm * 0.25 + 0.75;
+	float armorArm = mover_health::armorRatio(curArm, maxArm) * 0.25 + 0.75;
 
 	float curLeg = armor[MECH_ARMOR_LOCATION_LLEG].curArmor + armor[MECH_ARMOR_LOCATION_RLEG].curArmor;
 	float maxLeg = armor[MECH_ARMOR_LOCATION_LLEG].maxArmor + armor[MECH_ARMOR_LOCATION_RLEG].maxArmor;
-	float armorLeg = curLeg / maxLeg * 0.25 + 0.75;
+	float armorLeg = mover_health::armorRatio(curLeg, maxLeg) * 0.25 + 0.75;
 
 	float armorEffect = armorHead * armorCTorso * armorTorso * armorArm * armorLeg;
 				
@@ -1413,7 +1414,7 @@ long BattleMech::init (DWORD variantNum)
 	//--------------------------------------------------------------------
 	// CSV file open.  Variant Num controls offsets to data in the file.	
 	// Same rules as before,  Rows start at one.  Columns start at zero.
-	char thisMechName[128];
+	char thisMechName[128] = {0};
 	mechFile->readString(3,2,thisMechName,127);
 	strncpy(name, thisMechName, MAXLEN_MOVER_NAME - 1);
 	name[MAXLEN_MOVER_NAME-1] = '\0';
@@ -1441,6 +1442,7 @@ long BattleMech::init (DWORD variantNum)
 	mechFile->readUChar(7,5,speed);
 	maxMoveSpeed = (float)speed;
 
+	variantName[0] = '\0';		// an empty or unreadable name leaves it so
 	result = mechFile->readString( 23 + ( 97 * variantNum ), 2, variantName, 63 );
 	if (result == 1)
 	{
@@ -1746,8 +1748,11 @@ long BattleMech::init (DWORD variantNum)
 		body[curLocation].curInternalStructure = internalStructure;
 
 		//---------------------------------------------------------
-		// Now, determine the damage state for the body location...
-		float damageLevel = (float)body[curLocation].curInternalStructure / body[curLocation].maxInternalStructure;
+		// Now, determine the damage state for the body location (one with no
+		// structure at all is destroyed)...
+		float damageLevel = 0.0;
+		if (body[curLocation].maxInternalStructure > 0)
+			damageLevel = (float)body[curLocation].curInternalStructure / body[curLocation].maxInternalStructure;
 
 		if (damageLevel <= 0.0)
 			body[curLocation].damageState = IS_DAMAGE_DESTROYED;
@@ -2211,6 +2216,10 @@ void BattleMech::resetComponents (long totalComponents, long *componentList)
 	//Add Heidi's new Components to open locations.
 	for (long newItems = 0;newItems < totalComponents;newItems++)
 	{
+		// 255 is an empty place
+		if ((componentList[newItems] < 0) || (componentList[newItems] >= MasterComponent::numComponents) || (componentList[newItems] == 255))
+			continue;
+
 		switch (MasterComponent::masterList[componentList[newItems]].getForm())
 		{
 			case COMPONENT_FORM_HEATSINK:
@@ -3288,8 +3297,11 @@ long BattleMech::init (FitIniFile* mechFile) {
 			return(result);
 
 		//---------------------------------------------------------
-		// Now, determine the damage state for the body location...
-		float damageLevel = (float)body[curLocation].curInternalStructure / body[curLocation].maxInternalStructure;
+		// Now, determine the damage state for the body location (one with no
+		// structure at all is destroyed)...
+		float damageLevel = 0.0;
+		if (body[curLocation].maxInternalStructure > 0)
+			damageLevel = (float)body[curLocation].curInternalStructure / body[curLocation].maxInternalStructure;
 
 		if (damageLevel <= 0.0)
 			body[curLocation].damageState = IS_DAMAGE_DESTROYED;
@@ -9169,7 +9181,7 @@ float curTorso, maxTorso, armorTorso, pilotEffect;
 	{
 		maxHead = armor[MECH_ARMOR_LOCATION_HEAD].maxArmor;
 		curHead = armor[MECH_ARMOR_LOCATION_HEAD].curArmor;
-		armorHead = curHead / maxHead * 0.6 + (0.4);
+		armorHead = mover_health::armorRatio(curHead, maxHead) * 0.6 + (0.4);
 		
 		curCTorso = armor[MECH_ARMOR_LOCATION_CTORSO].curArmor;
 		maxCTorso = armor[MECH_ARMOR_LOCATION_CTORSO].maxArmor;
@@ -9178,7 +9190,7 @@ float curTorso, maxTorso, armorTorso, pilotEffect;
 			curCTorso = armor[MECH_ARMOR_LOCATION_RCTORSO].curArmor;
 			maxCTorso = armor[MECH_ARMOR_LOCATION_RCTORSO].maxArmor;
 		}
-		armorCTorso = curCTorso / maxCTorso * 0.5 + (0.5);
+		armorCTorso = mover_health::armorRatio(curCTorso, maxCTorso) * 0.5 + (0.5);
 		
 		curTorso = armor[MECH_ARMOR_LOCATION_RLTORSO].curArmor + 
 							armor[MECH_ARMOR_LOCATION_LTORSO].curArmor +
@@ -9188,15 +9200,15 @@ float curTorso, maxTorso, armorTorso, pilotEffect;
 							armor[MECH_ARMOR_LOCATION_LTORSO].maxArmor+
 							armor[MECH_ARMOR_LOCATION_RRTORSO].maxArmor +
 							armor[MECH_ARMOR_LOCATION_RTORSO].maxArmor;
-		armorTorso = curTorso / maxTorso * 0.25 + (0.75);
+		armorTorso = mover_health::armorRatio(curTorso, maxTorso) * 0.25 + (0.75);
 
 		curArm = armor[MECH_ARMOR_LOCATION_LARM].curArmor + armor[MECH_ARMOR_LOCATION_RARM].curArmor;
 		maxArm = armor[MECH_ARMOR_LOCATION_LARM].maxArmor + armor[MECH_ARMOR_LOCATION_RARM].maxArmor;
-		armorArm = curArm / maxArm * 0.25 + (0.75);
+		armorArm = mover_health::armorRatio(curArm, maxArm) * 0.25 + (0.75);
 
 		curLeg = armor[MECH_ARMOR_LOCATION_LLEG].curArmor + armor[MECH_ARMOR_LOCATION_RLEG].curArmor;
 		maxLeg = armor[MECH_ARMOR_LOCATION_LLEG].maxArmor + armor[MECH_ARMOR_LOCATION_RLEG].maxArmor;
-		armorLeg = curLeg / maxLeg * 0.4 + (0.6);
+		armorLeg = mover_health::armorRatio(curLeg, maxLeg) * 0.4 + (0.6);
 
 		armorEffect = armorHead * armorCTorso * armorTorso * armorArm * armorLeg;
 	}
@@ -9206,11 +9218,7 @@ float curTorso, maxTorso, armorTorso, pilotEffect;
 		1.0,0.95f,0.85f,0.75f,0.50f,0.30f,0.00
 	};
 	
-	unsigned long pilotWounds = float2long(getPilot()->getWounds());
-	if (pilotWounds > 6)
-		pilotWounds = 6;
-		
-	pilotEffect = pilotWoundTable[pilotWounds];
+	pilotEffect = pilotWoundTable[mover_health::woundIndex(getPilot() ? getPilot()->getWounds() : 0.0f)];
 	
 	result = weaponEffect * armorEffect * pilotEffect;
 	return result;

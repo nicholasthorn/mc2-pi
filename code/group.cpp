@@ -200,6 +200,8 @@ void MoverGroup::statusCount (int* statusTally) {
 
 	for (long i = 0; i < numMovers; i++) {
 		MoverPtr mover = getMover(i);
+		if (!mover)
+			continue;
 		MechWarriorPtr pilot = mover->getPilot();
 		if (!mover->getExists())
 			statusTally[8]++;

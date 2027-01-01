@@ -29,7 +29,13 @@ void writeScriptState(FitIniFile& fit, const ScriptState& state)
 	fit.writeIdLong("ArtilleryPiece", state.artilleryPiece);
 	fit.writeIdLong("Deployer", state.deployer);
 
+	if (state.generalAlarm)
+		fit.writeIdBoolean("GeneralAlarm", *state.generalAlarm);
+
 	// a list is a line for each, numbered from 0: numbers in a string
+	for (size_t i = 0; i < state.values.size(); ++i)
+		fit.writeIdString(mc2::fmt::format("Value{}", i).c_str(),
+			mc2::fmt::format("{} {:.9g}", state.values[i].number, state.values[i].value).c_str());
 	for (size_t i = 0; i < state.timers.size(); ++i)
 		fit.writeIdString(mc2::fmt::format("Timer{}", i).c_str(),
 			mc2::fmt::format("{} {:.9g}", state.timers[i].number, state.timers[i].left).c_str());
@@ -59,7 +65,16 @@ std::optional<ScriptState> readScriptState(FitIniFile& fit)
 	state.artilleryPiece = readOverride(fit, "ArtilleryPiece");
 	state.deployer = readOverride(fit, "Deployer");
 
+	if (bool alarm = false; fit.readIdBoolean("GeneralAlarm", alarm) == NO_ERR)
+		state.generalAlarm = alarm;
+
 	char text[128];
+	for (long i = 0; fit.readIdString(mc2::fmt::format("Value{}", i).c_str(), text, sizeof(text) - 1) == NO_ERR; ++i)
+	{
+		ScriptState::Value value;
+		if (sscanf(text, "%ld %f", &value.number, &value.value) == 2 && value.number >= 0 && std::isfinite(value.value))
+			state.values.push_back(value);
+	}
 	for (long i = 0; fit.readIdString(mc2::fmt::format("Timer{}", i).c_str(), text, sizeof(text) - 1) == NO_ERR; ++i)
 	{
 		ScriptState::Timer timer;

@@ -79,7 +79,7 @@ struct Part
 	char				alignment;			//Who do I fight for?
 	char				teamId;				//Which team am I on?
 	long				commanderID;		//Used when setting up multiplayer
-	char				squadId;				//Which team am I on?
+	int32_t				squadId;				//Which squad am I in?
 	char				myIcon;				//If set, start with Icon on Screen for this part.
 	unsigned long		controlType;		//How am I controlled?
 	unsigned long		controlDataType;	//What data do you need to control me?

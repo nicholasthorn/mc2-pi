@@ -1577,7 +1577,8 @@ void Mission::createPartObject (long partIndex, MoverPtr mover) {
 		switch (mover->getObjectClass()) 
 		{
 			case BATTLEMECH: 
-				mover->init(parts[partIndex].variantNum);		
+				if (mover->init(parts[partIndex].variantNum) != NO_ERR)
+					PAUSE(("Mission.createPartObject: no data for the mech of part %ld, type %lu", partIndex, parts[partIndex].objNumber));
 				break;
 
 			case GROUNDVEHICLE:
@@ -1691,7 +1692,8 @@ void Mission::createPartObject (long partIndex, MoverPtr mover) {
 
 		if (parts[partIndex].destroyed) 
 		{
-			if (mover->getCommanderId() == Commander::home->getId())
+			// in multiplayer "home" is another commander on each machine
+			if (!MPlayer && (mover->getCommanderId() == Commander::home->getId()))
 			{
 				mover->setStatus(OBJECT_STATUS_SHUTDOWN);
 				mover->startDisabled = false;
@@ -1715,6 +1717,20 @@ void Mission::createPartObject (long partIndex, MoverPtr mover) {
 }
 
 //---------------------------------------------------------------------------
+// A pilot with no file, or a bad one, keeps the defaults for what it lacks.
+static void initPilot (MechWarriorPtr pilot, FitIniFile& pilotFile, const char* fileName) {
+
+	const long openResult = pilotFile.open(fileName);
+	if (!pilotFile.isOpen())
+	{
+		PAUSE(("The pilot file %s does not open", fileName));
+		return;
+	}
+	if ((pilot->init(&pilotFile) != NO_ERR) || (openResult != NO_ERR))
+		PAUSE(("The pilot file %s is malformed", fileName));
+}
+
+//---------------------------------------------------------------------------
 long Mission::addMover (MoverInitData* moverSpec) {
 	
 	//--------------------------------------
@@ -1729,10 +1745,7 @@ long Mission::addMover (MoverInitData* moverSpec) {
 	FitIniFile* pilotFile = new FitIniFile;
 	gosASSERT(pilotFile != NULL);
 		
-	long result = pilotFile->open(pilotFullFileName);
-	gosASSERT(result == NO_ERR);
-	result = pilot->init(pilotFile);
-	gosASSERT(result == NO_ERR);
+	initPilot(pilot, *pilotFile, pilotFullFileName);
 
 	pilotFile->close();
 	delete pilotFile;
@@ -1820,7 +1833,13 @@ typedef struct _MoverInitData {
 			// Must also load Ground Vehicles the OLDen WAY until further notice.
 			switch (mover->getObjectClass()) {
 				case BATTLEMECH: 
-					mover->init(moverSpec->variant);		
+					if (mover->init(moverSpec->variant) != NO_ERR)
+					{
+						PAUSE(("Mission.addMover: no data for the mech of type %ld; it is left out", moverSpec->objNumber));
+						MechWarrior::freeWarrior(pilot);
+						ObjectManager->freeMover(mover);
+						return(0);
+					}
 					break;
 				case GROUNDVEHICLE:
 				case ELEMENTAL:	
@@ -2789,10 +2808,7 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, glm
 			FitIniFile* pilotFile = new FitIniFile;
 			gosASSERT(pilotFile != NULL);
 		
-			long result = pilotFile->open(pilotFullFileName);
-			gosASSERT(result == NO_ERR);
-			result = pilot->init(pilotFile);
-			gosASSERT(result == NO_ERR);
+			initPilot(pilot, *pilotFile, pilotFullFileName);
 			
 			pilotFile->close();
 			delete pilotFile;
@@ -2801,7 +2817,7 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, glm
 			//----------------------------
 			// Read in the Brain module...
 			char moduleName[128];
-			result = missionFile->readIdString("Brain", moduleName, 127);
+			long result = missionFile->readIdString("Brain", moduleName, 127);
 			gosASSERT(result == NO_ERR);
 			
 			//------------------------------------------------------------

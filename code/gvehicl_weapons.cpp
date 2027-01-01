@@ -3,6 +3,7 @@
 #include "gvehicl_internal.h"
 #include "called_shot_floor.h"
 #include "game_rules.h"
+#include "mover_health.h"
 
 //----------------------------------------------------------------------------------
 
@@ -321,6 +322,7 @@ long GroundVehicle::handleWeaponHit (WeaponShotInfoPtr shotInfo, bool addMultipl
 	//------------------------------------------------------------
 	// Since Multiplayer still needs this, preserve it and restore
 	// at the end of this function!
+	shotInfo->hitLocation = called_shot::vehicleLocation(shotInfo->hitLocation, NUM_GROUNDVEHICLE_LOCATIONS);
 	WeaponShotInfo startShotInfo = *shotInfo;
 	GameObjectPtr attacker = ObjectManager->getByWatchID(shotInfo->attackerWID);
 
@@ -1275,22 +1277,22 @@ float maxRear, curRear, armorRear, maxTurret, curTurret, armorTurret, armorEffec
 		//---------FRONT
 		maxFront = armor[GROUNDVEHICLE_LOCATION_FRONT].maxArmor;
 		curFront = armor[GROUNDVEHICLE_LOCATION_FRONT].curArmor;
-		armorFront = curFront / maxFront * 0.6 + (0.4);
+		armorFront = mover_health::armorRatio(curFront, maxFront) * 0.6 + (0.4);
 		
 		//---------LEFT
 		curLeft = armor[GROUNDVEHICLE_LOCATION_LEFT].curArmor;
 		maxLeft = armor[GROUNDVEHICLE_LOCATION_LEFT].maxArmor;
-		armorLeft = curLeft / maxLeft * 0.6 + (0.4);
+		armorLeft = mover_health::armorRatio(curLeft, maxLeft) * 0.6 + (0.4);
 		
 		//---------RIGHT
 		curRight = armor[GROUNDVEHICLE_LOCATION_RIGHT].curArmor;
 		maxRight = armor[GROUNDVEHICLE_LOCATION_RIGHT].maxArmor;
-		armorRight = curRight / maxRight * 0.6 + (0.4);
+		armorRight = mover_health::armorRatio(curRight, maxRight) * 0.6 + (0.4);
 		
 		//---------REAR
 		curRear = armor[GROUNDVEHICLE_LOCATION_REAR].curArmor;
 		maxRear = armor[GROUNDVEHICLE_LOCATION_REAR].maxArmor;
-		armorRear = curRear / maxRear * 0.6 + (0.4);
+		armorRear = mover_health::armorRatio(curRear, maxRear) * 0.6 + (0.4);
 		
 		//---------TURRET
 		curTurret = armor[GROUNDVEHICLE_LOCATION_TURRET].curArmor;
@@ -1309,7 +1311,7 @@ float maxRear, curRear, armorRear, maxTurret, curTurret, armorTurret, armorEffec
 			1.0,0.95f,0.85f,0.75f,0.50f,0.30f,0.00
 		};
 		
-		pilotEffect = pilotWoundTable[float2long(getPilot()->getWounds())];
+		pilotEffect = pilotWoundTable[mover_health::woundIndex(getPilot() ? getPilot()->getWounds() : 0.0f)];
 		
 
 		result = weaponEffect * armorEffect * pilotEffect * extraEffect;

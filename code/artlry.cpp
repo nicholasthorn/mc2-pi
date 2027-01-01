@@ -595,9 +595,11 @@ bool ArtilleryType::handleCollision (GameObjectPtr collidee, GameObjectPtr colli
 		}
 		
 		bool isMajorHit = (range <= artilleryType->nominalMajorRange);
-		long numHits = artilleryType->nominalMajorHits; 
-		if (!isMajorHit)
-			numHits = artilleryType->nominalMinorHits;
+		float nominalHits = isMajorHit ? artilleryType->nominalMajorHits : artilleryType->nominalMinorHits;
+		// mod data; the stock strikes have 3 at most
+		long numHits = 0;
+		if (nominalHits > 0.0f)
+			numHits = (nominalHits < 32.0f) ? float2long(nominalHits) : 32;
 			
 		for (long i = 0; i < numHits; i++) 
 		{

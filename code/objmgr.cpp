@@ -904,6 +904,27 @@ void GameObjectManager::countTerrainObjects (PacketFile* terrainFile, long first
 
 }
 
+// The kinds of object a map can place: countObject counts these, and addObject
+// makes them. Any other (a mod's type number can be a mover's) is left out by
+// both, before it has a handle.
+static bool isPlacedClass (ObjectClass objectClass) {
+
+	switch (objectClass) {
+		case TERRAINOBJECT:
+		case TREE:
+		case TURRET:
+		case GATE:
+		case BUILDING:
+		case TREEBUILDING:
+		case BRIDGE:
+			return(true);
+		default:
+			return(false);
+	}
+}
+
+//---------------------------------------------------------------------------
+
 void GameObjectManager::countObject( ObjDataLoader *data)
 {
 	ObjectTypePtr objType = objTypeManager->get(data->objTypeNum);
@@ -913,6 +934,12 @@ void GameObjectManager::countObject( ObjDataLoader *data)
 	if (!objType)
 		return;
 			//Fatal(objDataBlock[i].objTypeNum, " GameObjectManager.countTerrainObjects: bad objType ");
+	if (!isPlacedClass(objType->getObjectClass()))
+	{
+		PAUSE(("The map places an object of type %d, which is not a building, tree, turret, gate or bridge (class %d). It is left out",
+			(int)data->objTypeNum, (int)objType->getObjectClass()));
+		return;
+	}
 		switch (objType->getObjectClass()) 
 		{
 			case TERRAINOBJECT:
@@ -1108,6 +1135,8 @@ void GameObjectManager::addObject (ObjDataLoader *objData, long& curTerrainObjec
 		if (!objType)
 			return;
 			//Fatal();
+		if (!isPlacedClass(objType->getObjectClass()))
+			return;		// countObject has said so
 		
 		Stuff::Vector2DOf<long> numbers;
 		numbers.x = objData->vertexNumber;
@@ -2874,15 +2903,21 @@ WeaponBoltPtr GameObjectManager::createWeaponBolt (long effectId)
 
 ArtilleryPtr GameObjectManager::createArtillery (long artilleryType, glm::vec3& position) 
 {
+	static long strikeObjectId[NUM_ARTILLERY_TYPES] =
+	{
+		SMALL_ARTLRY, BIG_ARTLRY, SENSOR_ARTLRY
+	};
+
+	if ((artilleryType < 0) || (artilleryType >= NUM_ARTILLERY_TYPES))
+		return(NULL);
+	// a mod's object file can have no such type, or another kind under its number
+	ObjectTypePtr objectType = getObjectType(strikeObjectId[artilleryType]);
+	if (!objectType || (objectType->getObjectTypeClass() != ARTILLERY_TYPE))
+		return(NULL);
+
 	ArtilleryPtr artillery = getArtillery();
 	if (artillery) 
 	{
-		static long strikeObjectId[NUM_ARTILLERY_TYPES] = 
-		{
-			SMALL_ARTLRY, BIG_ARTLRY, SENSOR_ARTLRY
-		};
-		
- 		ObjectTypePtr objectType = getObjectType(strikeObjectId[artilleryType]);
 		artillery->init(false, objectType);
 		artillery->setPosition(position);
 		artillery->setExists(true);

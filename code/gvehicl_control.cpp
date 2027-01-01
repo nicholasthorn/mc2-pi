@@ -1,6 +1,7 @@
 // GroundVehicle: hot-spot position, disable, status rating, the vehicle pilot and the AI / network / player control updates.
 // Declared in the class headers; shared names in gvehicl_internal.h.
 #include "gvehicl_internal.h"
+#include "mover_health.h"
 
 //----------------------------------------------------------------------------------
 // END OF MOVEMENT UPDATE ROUTINES
@@ -58,10 +59,10 @@ float GroundVehicle::getStatusRating (void) {
 
 	//----------------
 	// Calculate armor
-	float armorFront = armor[GROUNDVEHICLE_LOCATION_FRONT].curArmor / armor[GROUNDVEHICLE_LOCATION_FRONT].maxArmor * 0.6 + 0.4;
-	float armorLeft = armor[GROUNDVEHICLE_LOCATION_LEFT].curArmor / armor[GROUNDVEHICLE_LOCATION_LEFT].maxArmor * 0.6 + 0.4;
-	float armorRight = armor[GROUNDVEHICLE_LOCATION_RIGHT].curArmor / armor[GROUNDVEHICLE_LOCATION_RIGHT].maxArmor * 0.6 + 0.4;
-	float armorRear = armor[GROUNDVEHICLE_LOCATION_REAR].curArmor / armor[GROUNDVEHICLE_LOCATION_REAR].maxArmor * 0.6 + 0.4;
+	float armorFront = mover_health::armorRatio(armor[GROUNDVEHICLE_LOCATION_FRONT].curArmor, armor[GROUNDVEHICLE_LOCATION_FRONT].maxArmor) * 0.6 + 0.4;
+	float armorLeft = mover_health::armorRatio(armor[GROUNDVEHICLE_LOCATION_LEFT].curArmor, armor[GROUNDVEHICLE_LOCATION_LEFT].maxArmor) * 0.6 + 0.4;
+	float armorRight = mover_health::armorRatio(armor[GROUNDVEHICLE_LOCATION_RIGHT].curArmor, armor[GROUNDVEHICLE_LOCATION_RIGHT].maxArmor) * 0.6 + 0.4;
+	float armorRear = mover_health::armorRatio(armor[GROUNDVEHICLE_LOCATION_REAR].curArmor, armor[GROUNDVEHICLE_LOCATION_REAR].maxArmor) * 0.6 + 0.4;
 	float armorEffect = armorFront * armorRear * armorLeft * armorRight;
 				
 	//-----------------------
@@ -126,6 +127,8 @@ void GroundVehicle::createVehiclePilot (void)
 
 		profileFile.close();
 	}
+	else
+		return;		// never set up: it must not go live
 				
 	vehiclePilot->setExists(true);
 	vehiclePilot->setAwake(true);
