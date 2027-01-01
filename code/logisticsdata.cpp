@@ -32,6 +32,7 @@ LogisticsData.cpp			: Implementation of the LogisticsData component.
 #include"campaignsavecheck.h"
 #include"weapon_supply.h"
 #include"movesavebounds.h"
+#include<algorithm>
 
 #ifndef VIEWER
 #include"multplyr.h"
@@ -424,7 +425,7 @@ int	LogisticsData::getAllComponents( LogisticsComponent** pComps, int& maxCount 
 				++i;
 		}
 
-	maxCount = components.Count();
+	maxCount = std::min<int>( i, maxCount );	// what the array has
 
 	return retVal; 
 }
@@ -455,6 +456,7 @@ int LogisticsData::getPurchasableMechs( LogisticsVariant** array, int& count )
 		}
 	}
 
+	count = std::min<int>( count, arraySize );	// what the array has
 	return retVal;
 
 }
@@ -1483,16 +1485,15 @@ void	LogisticsData::settleMission( const mc2::MissionOutcome& outcome )
 		LogisticsPilot* pPilot = getPilot( pilotName );
 
 		// the very design it went out with: another can have the same name
-		LogisticsVariant* pOwnVariant = pMech ? pMech->getVariant() : nullptr;
-		if ( pOwnVariant && ( pOwnVariant->getName().Compare( unit.variant.c_str(), 0 ) != 0 ) )
-			pOwnVariant = nullptr;
+		LogisticsVariant* pVariant = pMech ? pMech->getVariant() : nullptr;
+		if ( !pVariant || ( pVariant->getName().Compare( unit.variant.c_str(), 0 ) != 0 ) )
+			pVariant = getVariant( unit.variant.c_str() );
 
 		if ( pMech )
 			removeMechFromInventory( pMech->getName(), pilotName );
 
 		if ( !unit.lost )
 		{
-			LogisticsVariant* pVariant = pOwnVariant ? pOwnVariant : getVariant( unit.variant.c_str() );
 			if ( !pVariant && !pMech )	// recovered during the mission
 			{
 				Assert( 0, 0, "couldn't find the variant of a salvaged mech" );
@@ -2760,6 +2761,7 @@ int		LogisticsData::getEncyclopediaMechs( const LogisticsVariant** pChassis, int
 
 	}
 
+	count = std::min<int>( count, maxCount );	// what the array has
 	return retVal;
 }
 
@@ -2784,6 +2786,7 @@ int	LogisticsData::getHelicopters( const LogisticsVariant** pChassis, int& count
 
 	}
 
+	count = std::min<int>( count, maxCount );	// what the array has
 	return retVal;
 }
 
@@ -2806,6 +2809,7 @@ int		LogisticsData::getVehicles( const LogisticsVehicle** pChassis, int& count )
 
 	}
 
+	count = std::min<int>( count, maxCount );	// what the array has
 	return retVal;
 }
 
@@ -2948,6 +2952,7 @@ int					LogisticsData::getBuildings( Building** bdgs, int& count )
 	}
 
 
+	count = std::min<int>( count, maxCount );	// what the array has
 	return retVal;
 	
 }

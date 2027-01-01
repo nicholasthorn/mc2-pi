@@ -136,6 +136,9 @@ int MechListBox::init()
 //-------------------------------------------------------------------------------------------------
 bool	MechListBoxItem::pointInside(long xPos, long yPos) const
 {
+	// the part of a row that the list does not show is not there to click on
+	if ( ownerList && !ownerList->pointInside( xPos, yPos ) )
+		return false;
 
 	int minX = location[0].x + outline.globalX();
 	int minY = location[0].y + outline.globalY();
@@ -388,8 +391,7 @@ void MechListBoxItem::update()
 			animations[bOrange][i].setState( aAnimGroup::NORMAL );
 	}
 
-	if ( userInput->isLeftDoubleClick() && isInside && state != aListItem::DISABLED && isShowing()
-		&& ownerList && ownerList->pointInside( userInput->getMouseX(), userInput->getMouseY() ) )
+	if ( userInput->isLeftDoubleClick() && isInside && state != aListItem::DISABLED && isShowing() )
 		doAdd();
 
 	aObject::update();

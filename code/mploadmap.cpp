@@ -607,21 +607,7 @@ void MPLoadMap::updateMapInfo()
 			}
 
 			char blurb[4096];
-			blurb[0] = 0;
-			long result = file.readIdString("Blurb2", blurb, sizeof( blurb ) );
-
-			bool tmpBool = false;
-			result = file.readIdBoolean("Blurb2UseResourceString", tmpBool);
-			if (NO_ERR == result && tmpBool )
-			{
-				unsigned long tmpInt = 0;
-				result = file.readIdULong("Blurb2ResourceStringID", tmpInt);
-				if (NO_ERR == result)
-				{
-					cLoadString( tmpInt, blurb, sizeof( blurb ) );
-				}
-			}
-
+			MissionBriefingScreen::readBriefingText( file, "Blurb2", blurb, sizeof( blurb ) );
 			textObjects[5].setText( blurb );
 
   

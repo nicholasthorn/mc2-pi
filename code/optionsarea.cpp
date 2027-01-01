@@ -1204,6 +1204,19 @@ static bool hiddenKeyDoesTheSame( long command, long key )
 	return false;
 }
 
+// The key pOther gets when pItem takes the one it has: its default key if no
+// row has that, else pItem's.
+static long swappedKey( aListBox& list, HotKeyListItem* pOther, HotKeyListItem* pItem )
+{
+	const long defaultKey = MissionInterfaceManager::getOldKeys()[pOther->getCommand()];
+	for ( int i = 0; i < list.GetItemCount(); i++ )
+	{
+		if ( ((HotKeyListItem*)list.GetItem( i ))->getHotKey() == defaultKey )
+			return pItem->getHotKey();
+	}
+	return defaultKey;
+}
+
 void OptionsHotKeys::update()
 {
 
@@ -1222,7 +1235,6 @@ void OptionsHotKeys::update()
 
 				
 				long index = hotKeyList.GetSelectedItem();
-				long oldKey = -1;
 				
 				if ( index > -1 )
 				{
@@ -1234,23 +1246,7 @@ void OptionsHotKeys::update()
 						if ( pTmpItem->getHotKey() == curHotKey  && pTmpItem != pItemToSet )
 						{
 
-							// first we've got to see if we can set to the default
-							long*	defaultKeys = MissionInterfaceManager::getOldKeys();
-							int defaultKey = defaultKeys[pTmpItem->getCommand()];
-							for ( int j = 0; j < hotKeyList.GetItemCount(); j++ )
-							{
-								HotKeyListItem* pCheckItem = (HotKeyListItem*)hotKeyList.GetItem( j );
-								if ( pCheckItem->getHotKey() == defaultKey )
-								{
-									defaultKey = -1;
-									break;
-								}
-							}			 			
-
-							if ( defaultKey != -1 )
-								oldKey = defaultKey;
-							else if ( pItemToSet )
-								oldKey = pItemToSet->getHotKey();
+							const long oldKey = swappedKey( hotKeyList, pTmpItem, pItemToSet );
 
 							char tmpKeyStr[256];
 							tmpKeyStr[0] = 0;
@@ -1296,23 +1292,14 @@ void OptionsHotKeys::update()
 					return;
 
 				// not onto a hidden key for the same thing, nor the command this
-				// one would change places with (to its default key if that is free)
+				// one would change places with
 				bool duplicate = hiddenKeyDoesTheSame( pItem->getCommand(), tmpKey );
 				for ( int i = 0; i < hotKeyList.GetItemCount() && !duplicate; i++ )
 				{
 					HotKeyListItem* pOther = (HotKeyListItem*)hotKeyList.GetItem( i );
 					if ( pOther->getHotKey() != tmpKey || pOther == pItem )
 						continue;
-					long otherKey = MissionInterfaceManager::getOldKeys()[pOther->getCommand()];
-					for ( int j = 0; j < hotKeyList.GetItemCount(); j++ )
-					{
-						if ( ((HotKeyListItem*)hotKeyList.GetItem( j ))->getHotKey() == otherKey )
-						{
-							otherKey = pItem->getHotKey();
-							break;
-						}
-					}
-					duplicate = hiddenKeyDoesTheSame( pOther->getCommand(), otherKey );
+					duplicate = hiddenKeyDoesTheSame( pOther->getCommand(), swappedKey( hotKeyList, pOther, pItem ) );
 				}
 				if ( duplicate )
 				{

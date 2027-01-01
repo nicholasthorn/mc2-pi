@@ -21,8 +21,8 @@ player can see in the menus with the stock game, and those a mod's data shows.
 
 - Modifying a mech the store also has changes the stored one, not the deployed
   one (ff7a4e9b97). A mech that is gone, or the last one sold, does not stay on
-  show (e33df42490, e93a06487f, d2c1a4e8c9). A double-click beside the list does
-  not sell or add a mech (a5a5f1dede).
+  show (e33df42490, e93a06487f, d2c1a4e8c9). The part of a
+  row the list does not show cannot be clicked, dragged or sold (a5a5f1dede).
 - A component let go near where it was goes back, even in a mech over its heat
   limit (5c122c2cc7, 1b92fb6b43).
 - With the weapon supply rule, the player's own designs are listed when
@@ -52,7 +52,8 @@ player can see in the menus with the stock game, and those a mod's data shows.
 - Each vehicle name is listed once (8809ac8d0a, b3afefd17b). Stock has no
   doubles, Omnitech has five.
 - More than 256 mechs or vehicles, or 255 buildings, no longer overrun its
-  lists (02769c5fe9, e68b3f1cbb).
+  lists (02769c5fe9, e68b3f1cbb). Held where the lists are made, so the shop
+  and the component lists are safe too.
 - A vehicle file without one of its parts does not count the part before it
   twice (69526b685f).
 

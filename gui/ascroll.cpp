@@ -221,11 +221,8 @@ int aScrollBar::handleMessage( unsigned long message, unsigned long who )
 	else
 		repeatPixels = 0.f;
 
-	for ( ; steps > 0; steps-- )
-	{
-		SetScrollPos( scrollPos + (who == aMSG_SCROLLUP ? -scrollInc : scrollInc) );
-		getParent()->handleMessage( who, who );
-	}
+	if ( steps )
+		SetScroll( (long)scrollPos + (who == aMSG_SCROLLUP ? -steps : steps) * scrollInc );
 	return 0;
 }
 

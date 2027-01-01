@@ -961,12 +961,11 @@ void LogisticsMissionInfo::setMissionComplete( )
 		MissionGroup& next = groups[currentStage];
 		if ( next.infos[currentMission]->hidden )
 		{
-			long index = 0;
-			for ( MISSION_LIST::EIterator open = next.infos.Begin(); !open.IsDone(); open++, index++ )
+			for ( long i = 0; i < (long)next.infos.Count(); i++ )
 			{
-				if ( !(*open)->hidden && !(*open)->completed )
+				if ( !next.infos[i]->hidden && !next.infos[i]->completed )
 				{
-					currentMission = index;
+					currentMission = i;
 					break;
 				}
 			}

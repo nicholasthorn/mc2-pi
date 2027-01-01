@@ -181,8 +181,8 @@ void MechPurchaseScreen::update()
 		setMech( pCurBuy );
 		
 	}
-	else
-		setMech( pCurSell );	// nothing selected: the last mech sold does not stay on show
+	else if ( pCurSell )
+		setMech( pCurSell );
 
 	buttons[1].disable( pCurBuy ? 0 : 1 );
 	if ( !pCurBuy &&
@@ -477,7 +477,10 @@ void MechPurchaseScreen::endDrag( )
 static bool sellLastStored( LogisticsMech* pMech )
 {
 	const int oldCount = LogisticsData::instance->getVariantsInInventory( pMech->getVariant(), false );
-	return NO_ERR == LogisticsData::instance->sellMech( pMech ) && ( oldCount < 2 );
+	if ( NO_ERR != LogisticsData::instance->sellMech( pMech ) || oldCount >= 2 )
+		return false;
+	MechPurchaseScreen::instance()->setMech( NULL );	// it does not stay on show
+	return true;
 }
 
 int	MechPurchaseScreen::handleMessage( unsigned long what, unsigned long who )

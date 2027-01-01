@@ -13,7 +13,6 @@ Mechlopedia.cpp			: Implementation of the Mechlopedia component.
 #include"../resource.h"
 #include"prefs.h"
 #include"cmponent.h"
-#include<algorithm>
 
 #define ENCYCLO_MECHS	130
 #define ENCYCLO_BUILD	131
@@ -322,9 +321,6 @@ void Mechlopedia::MechScreen::begin()
 		const LogisticsVariant* pCopters[256];
 		int copterCount = 256;
 		LogisticsData::instance->getHelicopters( pCopters, copterCount );
-		// they count what did not fit too
-		count = std::min<int>( count, 256 );
-		copterCount = std::min<int>( copterCount, 256 );
 
 		groupListBox->removeAllItems( true );
 		for (int i = 0; i < count; i++ )
@@ -386,7 +382,6 @@ void Mechlopedia::MechScreen::begin()
 		int count = 256;
 		const LogisticsVariant* pChassis[256];
 		LogisticsData::instance->getEncyclopediaMechs( pChassis, count );
-		count = std::min<int>( count, 256 );
 
 		for ( int i = 1; i < count; ++i )
 		{
@@ -1136,7 +1131,6 @@ void Mechlopedia::BuildingScreen::begin()
 	LogisticsData::Building* pBldgs[256];
 	int count = 255;
 	LogisticsData::instance->getBuildings( pBldgs, count );
-	count = std::min<int>( count, 255 );
 	for (  int i = 0; i < count; i++ )
 	{
 		char tmp[256];

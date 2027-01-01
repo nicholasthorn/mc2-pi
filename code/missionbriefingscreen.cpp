@@ -271,17 +271,12 @@ void MissionBriefingScreen::update()
 	
 		// find the next viable item, past the end if necessary
 		const int rows = missionListBox.GetItemCount();
-		int next = selItem + 1;
+		const int from = selItem;
 		selItem = -1;
-		for ( int left = rows; left > 0; left--, next++ )
+		for ( int i = 1; i <= rows && selItem == -1; i++ )
 		{
-			if ( next >= rows )
-				next = 0;
-			if ( missionListBox.GetItem(next)->getID() != -1 )
-			{
-				selItem = next;
-				break;
-			}
+			if ( missionListBox.GetItem( (from + i) % rows )->getID() != -1 )
+				selItem = (from + i) % rows;
 		}
 
 		missionListBox.SelectItem( selItem );
@@ -391,7 +386,7 @@ long	MissionBriefingScreen::getMissionTGA( const char* missionName )
 }
 
 // Reads a briefing text and its resource string flag; false when it has no text
-static bool readBriefingText( FitIniFile& fitFile, const char* key, char* text, unsigned long textSize )
+bool MissionBriefingScreen::readBriefingText( FitIniFile& fitFile, const char* key, char* text, unsigned long textSize )
 {
 	text[0] = 0;
 	fitFile.readIdString( key, text, textSize - 1 );
