@@ -302,7 +302,7 @@ bool TG_TypeShape::ParseASEFile (std::string_view text, std::string_view fileNam
 	{
 		//------------------------------------------------
 		// First the Vertex Position
-		Reader vertexData = node.after(mc2::fmt::format("{}{:5d}",ASE_MESH_VERTEX_ID,i));
+		Reader vertexData = node.after(mc2::fmt::format("{}{: 5d}",ASE_MESH_VERTEX_ID,i));
 		const std::optional<glm::vec3> position = point(vertexData);
 		if (!position)
 			return refuse(ASE_MESH_VERTEX_ID);
@@ -359,7 +359,7 @@ bool TG_TypeShape::ParseASEFile (std::string_view text, std::string_view fileNam
 
 		//-----------------------------------------------
 		// First the Vertices for the face
-		Reader faceData = node.after(mc2::fmt::format("{}{:5d}:",ASE_MESH_FACE_ID,i));
+		Reader faceData = node.after(mc2::fmt::format("{}{: 5d}:",ASE_MESH_FACE_ID,i));
 		const std::string_view corners[3] = { "A:", "B:", "C:" };
 		for (int c=0;c<3;c++)
 		{

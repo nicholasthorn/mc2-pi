@@ -8,6 +8,7 @@
 
 #include "ase_peek.h"
 #include "ase_reader.h"
+#include "mc2format.h"
 
 #include <climits>
 #include <cmath>
@@ -176,6 +177,28 @@ TEST_CASE("a whole model")
 	// positions are from the node's own place
 	CHECK(same(shape.vertices[3].position, glm::vec3(2.0f, -2.5f, -3.0f)));
 	CHECK(model.maxBox.y == 0.5f);
+}
+
+// (as 3D Studio MAX writes them: "%4d", so nothing but a space stands before 10000)
+TEST_CASE("a model with over 10,000 vertices and faces")
+{
+	constexpr int kCount = 10001;
+	std::string text = "*MATERIAL_COUNT 1\n*MATERIAL_CLASS \"Standard\"\n*BITMAP \"a.tga\"\n*GEOMOBJECT {\n"
+		"*NODE_NAME \"big\"\n*TM_POS 0.0 0.0 0.0\n*MESH_NUMVERTEX 10001\n*MESH_NUMFACES 10001\n";
+	for (int i = 0; i < kCount; i++)
+		text += mc2::fmt::format("*MESH_VERTEX {:4d}\t{}\t0\t0\n", i, i);
+	for (int i = 0; i < kCount; i++)
+		text += mc2::fmt::format("*MESH_FACE {:4d}:A:{} B:1 C:2\n", i, i);
+	for (int i = 0; i < kCount; i++)
+		text += mc2::fmt::format("*MESH_FACENORMAL {}\t0\t0\t1\n", i);
+
+	ase_peek::Model model;
+	REQUIRE(model.ParseASEText(text, "test.ase"));
+	const ase_peek::Shape shape(model.listOfTypeShapes[0]);
+	REQUIRE(shape.vertices.size() == kCount);
+	REQUIRE(shape.triangles.size() == kCount);
+	CHECK(shape.vertices[10000].position.x == -10000.0f);
+	CHECK(shape.triangles[10000].Vertices[0] == 10000);
 }
 
 TEST_CASE("a model that is cut short is refused wherever the cut is")
