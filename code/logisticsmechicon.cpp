@@ -20,6 +20,10 @@ LogisticsMechIcon*	LogisticsMechIcon::s_pTemplateIcon = NULL;
 
 LogisticsMechIcon::LogisticsMechIcon( )
 {
+	// before the copy: the template is built by this constructor too, and every icon
+	// copies its help id. The mech bay never sets one, so it showed whatever was in memory
+	helpID = 0;
+
 	if( s_pTemplateIcon )
 		*this = *s_pTemplateIcon;
 
