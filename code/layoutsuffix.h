@@ -6,11 +6,14 @@
 
 #pragma once
 
+#include <iterator>
+
 namespace mc2
 {
 
 // The narrowest layout at least as wide as the screen; past the widest one
-// (2560, 3440, 3840...), that one, not the 640 one.
+// (2560, 3440, 3840...), that one, not the 640 one. The HUD rounds the other
+// way, as its art must fit the screen (hudLayoutWidth, mclib/hud_layout.h).
 constexpr const char* layoutSuffix(int screenWidth)
 {
 	struct Layout
@@ -25,7 +28,7 @@ constexpr const char* layoutSuffix(int screenWidth)
 		if (screenWidth <= layout.width)
 			return layout.suffix;
 	}
-	return "_1920";
+	return std::end(layouts)[-1].suffix;
 }
 
 } // namespace mc2

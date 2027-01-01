@@ -296,11 +296,7 @@ void InfoWindow::init( FitIniFile& file )
 
 InfoWindow::~InfoWindow()
 {
-	if ( icon )
-	{
-		icon->detachUnit();
-		delete icon;
-	}
+	delete icon;	// the units outlive the interface (Mission::destroy)
 	delete [] skillInfos;
 }
 

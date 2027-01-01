@@ -505,9 +505,6 @@ long MechListBox::AddItem(aListItem* itemString)
 		EString chassisName;
 		for ( int i = 0; i < itemCount; i++ )
 		{
-			// sold a moment ago, its row goes at the next update
-			if ( !((MechListBoxItem*)items[i])->pMech )
-				continue;
 
 			chassisName = ((MechListBoxItem*)items[i])->pMech->getChassisNameText();
 			if ( ((MechListBoxItem*)items[i])->pMech->getMaxWeight() < pItem->pMech->getMaxWeight() )
@@ -569,8 +566,7 @@ void MechListBox::disableItemsThatCostMoreThanRP()
 	bool bDisabledSel = 0;
 	for ( int i = 0; i < itemCount; i++ )
 	{
-		LogisticsMech* pRowMech = ((MechListBoxItem*)items[i])->pMech;
-		if ( !pRowMech || pRowMech->getCost() > LogisticsData::instance->getCBills() )
+		if ( ((MechListBoxItem*)items[i])->pMech->getCost() > LogisticsData::instance->getCBills() )
 		{
 			items[i]->setState( aListItem::DISABLED );
 			if ( itemSelected == i )
@@ -605,8 +601,7 @@ void MechListBox::disableItemsThatCanNotGoInFG()
 	bool bDisabledSel = 0;
 	for ( int i = 0; i < itemCount; i++ )
 	{
-		LogisticsMech* pRowMech = ((MechListBoxItem*)items[i])->pMech;
-		if ( !pRowMech || !LogisticsData::instance->canAddMechToForceGroup( pRowMech ) )
+		if ( !LogisticsData::instance->canAddMechToForceGroup( ((MechListBoxItem*)items[i])->pMech ) )
 		{
 			if ( itemSelected == i )
 				bDisabledSel = true;

@@ -471,6 +471,15 @@ void MechPurchaseScreen::endDrag( )
 
 //-------------------------------------------------------------------------------------------------
 
+// Sells one; true when it was the last one stored. Deployed mechs of the same
+// design do not count: they are never sold, and the row would keep the mech
+// this deletes.
+static bool sellLastStored( LogisticsMech* pMech )
+{
+	const int oldCount = LogisticsData::instance->getVariantsInInventory( pMech->getVariant(), false );
+	return NO_ERR == LogisticsData::instance->sellMech( pMech ) && ( oldCount < 2 );
+}
+
 int	MechPurchaseScreen::handleMessage( unsigned long what, unsigned long who )
 {
 	if ( status == RUNNING )
@@ -486,15 +495,8 @@ int	MechPurchaseScreen::handleMessage( unsigned long what, unsigned long who )
 						aListItem* pItem = inventoryListBox.GetItem( index );
 						if ( pItem )
 						{
-							LogisticsMech* pMech = ((MechListBoxItem*)pItem)->getMech();
-							if ( pMech )
-							{
-								// stored ones only: a deployed copy is never sold, and the
-								// row would keep the mech this deletes
-								int oldCount = LogisticsData::instance->getVariantsInInventory( pMech->getVariant(), false );
-								if ( NO_ERR == LogisticsData::instance->sellMech( pMech ) && ( oldCount < 2 ) )
-									((MechListBoxItem*)pItem)->resetMech( );
-							}
+							if ( sellLastStored( ((MechListBoxItem*)pItem)->getMech() ) )
+								((MechListBoxItem*)pItem)->resetMech( );
 						}                                    
 					}
 				}
@@ -562,8 +564,8 @@ void MechPurchaseScreen::addMech( LogisticsMech* pMech )
 
 		for ( int i = 0; i < inventoryListBox.GetItemCount(); i++ )
 		{
-			LogisticsMech* pRowMech = ((MechListBoxItem*)inventoryListBox.GetItem(i))->getMech();
-			if ( pRowMech && pRowMech->getVariant() == pMech->getVariant() )
+			if ( ((MechListBoxItem*)inventoryListBox.GetItem(i))->getMech()->getVariant()
+				== pMech->getVariant() )
 			{
 				return;
 			}
@@ -589,9 +591,7 @@ void MechPurchaseScreen::removeMech( LogisticsMech* pMech )
 	int index = inventoryListBox.GetSelectedItem();
 	aListItem* pItem = inventoryListBox.GetItem( index );
 
-	// stored ones only, as above
-	int oldCount = LogisticsData::instance->getVariantsInInventory( pMech->getVariant(), false );
-	if ( NO_ERR == LogisticsData::instance->sellMech( pMech ) && ( oldCount < 2 ) )
+	if ( sellLastStored( pMech ) )
 	{
 		inventoryListBox.RemoveItem( pItem, true );
 	}

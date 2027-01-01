@@ -1583,20 +1583,21 @@ int	LogisticsVariantDialog::handleMessage ( unsigned long what, unsigned long wh
 	if ( YES == who )
 	{
 		 edits[0].getEntry(selectedName);
-		 bool bFound = 0;
-
-		 // look and see if you are overwriting anything here...
+		 // look and see if you are overwriting anything here... the accept
+		 // dialog lists no saved designs, so ask for the design itself too
+		 bool bFound = !bTranscript && selectedName.Length() && LogisticsData::instance->getVariant( selectedName );
 		 for ( int i= 0; i < gameListBox.GetItemCount(); i++ )
 		 {
 			 if ( selectedName.Compare( ((aTextListItem*)gameListBox.GetItem( i ))->getText(), 0 ) == 0 )
 			 {
-				beginOverwritePrompt();
 				bFound = 1;
 				break;
 			 }
 		 }
 
-		 if ( !bFound )
+		 if ( bFound )
+			beginOverwritePrompt();
+		 else
 		 {
 			status = YES;
 			end();
@@ -1811,16 +1812,6 @@ int LogisticsAcceptVariantDialog::init( FitIniFile& file )
 
 int LogisticsAcceptVariantDialog::handleMessage( unsigned long p1, unsigned long p2)
 {
-	if ( YES == p2 )
-	{
-		// this dialog lists no saved designs for the base's check to find
-		edits[0].getEntry( selectedName );
-		if ( selectedName.Length() && LogisticsData::instance->getVariant( selectedName ) )
-		{
-			beginOverwritePrompt();
-			return 0;
-		}
-	}
 	return LogisticsVariantDialog::handleMessage( p1, p2); 
 }
 //-------------------------------------------------------------------------------------------------
