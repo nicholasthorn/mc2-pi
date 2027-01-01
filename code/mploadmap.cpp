@@ -16,6 +16,7 @@ MPLoadMap.cpp			: Implementation of the MPLoadMap component.
 
 #ifndef GAMESOUND_H
 #include"gamesound.h"
+#include"fit_name.h"
 #endif
 
 #define CHECK_BUTTON 200
@@ -164,7 +165,7 @@ void MPLoadMap::seedDialog( bool bSeedSingle )
 	updateMapInfo();
 }
 
-void MPLoadMap::addFile( const char* pFileName, bool bSeedSingle )
+void MPLoadMap::addFile( char* pFileName, bool bSeedSingle )
 {
 
 	FitIniFile tmp;
@@ -180,13 +181,7 @@ void MPLoadMap::addFile( const char* pFileName, bool bSeedSingle )
 			if ( (result == NO_ERR) && (bSingleResult == bSeedSingle) )
 			{
 
-				char* pExt = (char*)strstr( pFileName, ".fit" );
-				if ( !pExt  )
-				{
-					pExt = (char*)(strstr( pFileName, ".FIT" ) );
-				}
-				if ( pExt )
-					*pExt = '\0';
+				mc2::dropFitExtension( pFileName );
 
 				// a network game sends the map's file name in missionSettings.map:
 				// one too long for it is left off the list (setMission refuses it too)

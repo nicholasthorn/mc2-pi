@@ -144,6 +144,29 @@ TEST_CASE("CSV whole numbers past 32 bits read the same on every platform")
 	remove(path);
 }
 
+// 91a04a6a5b (Vulkan remaster): the blanks took the comma after them along, so
+// the next column was read instead
+TEST_CASE("a cell of only blanks is an empty cell")
+{
+	const char* path = "csv_blanks.csv";
+	FILE* fp = fopen(path, "wb");
+	REQUIRE(fp != nullptr);
+	fputs("A, \t,B,  C,End\nD,,E,F,End\n// end\n", fp);
+	fclose(fp);
+
+	CSVFile csv;
+	REQUIRE(csv.open(path) == NO_ERR);
+	char cell[8] = {0};
+	CHECK(csv.readString(1, 2, cell, sizeof(cell)) != NO_ERR);
+	CHECK(csv.readString(2, 2, cell, sizeof(cell)) != NO_ERR);
+	CHECK(csv.readString(1, 3, cell, sizeof(cell)) == NO_ERR);
+	CHECK(strcmp(cell, "B") == 0);
+	CHECK(csv.readString(1, 4, cell, sizeof(cell)) == NO_ERR);
+	CHECK(strcmp(cell, "C") == 0);
+	csv.close();
+	remove(path);
+}
+
 TEST_CASE("readString past the last record returns 1 (the initVariants break condition)")
 {
 	// logisticsdata.cpp scans rows until readString(i,4,...) != 0, so this

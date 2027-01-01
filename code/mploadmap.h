@@ -69,7 +69,7 @@ private:
 
 	void	updateMapInfo();
 	void	seedFromFile( const char* pFileName );
-	void	addFile( const char* pFileName, bool bSeedSingle );
+	void	addFile( char* pFileName, bool bSeedSingle );
 
 
 

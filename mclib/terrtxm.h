@@ -255,8 +255,7 @@ class TerrainTextures
 		
 		DWORD getTextureTypeRGB (long typeInfo)
 		{
-			gosASSERT(typeInfo < numTypes);
-			return types[typeInfo].terrainMapRGB;
+			return types[((typeInfo >= 0) && (typeInfo < numTypes)) ? typeInfo : 0].terrainMapRGB;
 		}
 
 		DWORD getOverlayTypeRGB (long overlayNum)
@@ -267,8 +266,7 @@ class TerrainTextures
 
 		long getTexturePriority (long typeInfo)
 		{
-			gosASSERT(typeInfo < numTypes);
-			return types[typeInfo].terrainPriority;
+			return types[((typeInfo >= 0) && (typeInfo < numTypes)) ? typeInfo : 0].terrainPriority;
 		}
 
 		DWORD getTexture (DWORD texture)

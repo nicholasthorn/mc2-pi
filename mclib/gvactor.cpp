@@ -1748,7 +1748,7 @@ bool GVAppearance::recalcBounds (void)
 						{
 							for (long i=1;i<MAX_LODS;i++)
 							{
-								if (appearType->gvShape[i] && (eyeDistance > LODSwitchDistance(appearType->lodDistance[i],i,currentLOD)))
+								if (appearType->gvShape[i] && appearType->gvShape[i]->GetNumShapes() && (eyeDistance > LODSwitchDistance(appearType->lodDistance[i],i,currentLOD)))
 								{
 									baseLOD = false;
 									selectLOD = i;
@@ -1757,7 +1757,7 @@ bool GVAppearance::recalcBounds (void)
 						}
 						else	//We always want to use the lowest LOD!!
 						{
-							if (appearType->gvShape[1])
+							if (appearType->gvShape[1] && appearType->gvShape[1]->GetNumShapes())
 							{
 								baseLOD = false;
 								selectLOD = 1;

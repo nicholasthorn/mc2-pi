@@ -38,6 +38,7 @@
 #endif
 
 #include"platform_windows.h"
+#include"filecount.h"
 
 #include<stuff/stuff.hpp>
 #include<math.h>
@@ -94,6 +95,7 @@ void MouseCursorData::initCursors (const char *cursorFileName)
 		cursorFile.readIdChar( "HotSpotX", mouseHS[i][0] );
 		cursorFile.readIdChar( "HotSpotY", mouseHS[i][1] );
 		cursorFile.readIdULong( "NumFrames", numFrames[i] );
+		numFrames[i] = mc2::fileCount(numFrames[i], 0, 256, cursorFile.getFilename(), "NumFrames");
 		cursorFile.readIdFloat( "FrameLength", frameLengths[i] );
 
 	}
@@ -399,7 +401,7 @@ void UserInput::update (void)
 		mc2MouseHeight = cursors->cursorInfos[mouseState].height();
 
 		DWORD totalMouseFrames = cursors->getNumFrames(mouseState);
- 		if ( totalMouseFrames > 1 )
+ 		if ( (totalMouseFrames > 1) && (cursors->cursorInfos[mouseState].width() > 0) && (cursors->cursorInfos[mouseState].textureWidth >= cursors->cursorInfos[mouseState].width()) )
 		{
 			long framesPerRow = cursors->cursorInfos[mouseState].textureWidth/cursors->cursorInfos[mouseState].width();
 			int iIndex = mouseFrame % framesPerRow;
@@ -861,7 +863,7 @@ void UserInput::render (void)						//Last thing rendered.  Draws Mouse.
 	
 			long totalMouseFrames = cursors->getNumFrames(mouseState);
 	
-			if ( totalMouseFrames > 1 )
+			if ( (totalMouseFrames > 1) && (cursors->cursorInfos[mouseState].width() > 0) && (cursors->cursorInfos[mouseState].textureWidth >= cursors->cursorInfos[mouseState].width()) )
 			{
 				long framesPerRow = cursors->cursorInfos[mouseState].textureWidth/cursors->cursorInfos[mouseState].width();
 				int iIndex = mouseFrame % framesPerRow;

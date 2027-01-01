@@ -297,7 +297,7 @@ bool Image::loadTGA(const TGAHeader* header, unsigned char* readPixels)
 					dest[0] = ((tempPixel >> 10) & 0x1F) << 3;
 					dest[1] = ((tempPixel >>  5) & 0x1F) << 3;
 					dest[2] = ((tempPixel      ) & 0x1F) << 3;
-					dest[3] = ((tempPixel >> 15) ? 0xFF : 0);
+					dest[3] = (((header->attrib & 0x0F) == 0) || (tempPixel >> 15)) ? 0xFF : 0;		// no alpha bits declared: opaque
 					dest += 4;
 					src += 2;
 				}

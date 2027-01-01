@@ -538,11 +538,13 @@ ObjectTypePtr ObjectTypeManager::load (ObjectTypeNumber objTypeNum, bool noCache
 		// Do NOT EVER cache this object type out.  FXs, etc.
 		// This means I'm preloading it!!
 		objType->makeLovable();
-		if (objType->getExplosionObject() > 0)
-			load(objType->getExplosionObject());
 	}
 		
 	table[objTypeNum] = objType;
+
+	// after it is in the table: its explosion can lead back to it
+	if (noCacheOut && (objType->getExplosionObject() > 0))
+		load(objType->getExplosionObject());
 
 	return(objType);
 }

@@ -38,8 +38,13 @@ void WeaponEffects::init (const char *effectCSVFileName)
 		
 	numEffects = effectFile.getNumLines() - 1;	//Always subtract one for the column headers
 
+	if (numEffects < 0)		//An empty file has no headers either
+		numEffects = 0;
+
 	effects = (EffectData *)malloc(sizeof(EffectData) * numEffects);
 	gosASSERT(effects != NULL);
+	if (numEffects > 0)		//A cell that is missing leaves its field as it was
+		memset(effects,0,sizeof(EffectData) * numEffects);
 	
 	for (long i=0;i<numEffects;i++)
 	{

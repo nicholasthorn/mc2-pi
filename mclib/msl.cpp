@@ -1923,7 +1923,7 @@ void TG_MultiShape::StopUsing (const char *nodeName)
 {
 	//First, find all shapes which are children of nodeName, including nodeName!
 	TG_ShapeRecPtr childChain[MAX_NODES];
-	TG_ShapeRecPtr detachables[MAX_NODES];
+	std::vector<TG_ShapeRecPtr> detachables(numTG_Shapes);
 	
 	long curShape = 0;
 	long i=0;
@@ -1975,7 +1975,7 @@ TG_MultiShapePtr TG_MultiShape::Detach (const char *nodeName)
 {
 	//First, find all shapes which are children of nodeName, including nodeName!
 	TG_ShapeRecPtr childChain[MAX_NODES];
-	TG_ShapeRecPtr detachables[MAX_NODES];
+	std::vector<TG_ShapeRecPtr> detachables(numTG_Shapes);
 	
 	long curShape = 0;
 	long i=0;
@@ -2114,7 +2114,7 @@ bool TG_MultiShape::isChildOf (const char *nodeName, const char* parentName)
 {
 	//First, find all shapes which are children of nodeName, including nodeName!
 	TG_ShapeRecPtr childChain[MAX_NODES];
-	TG_ShapeRecPtr detachables[MAX_NODES];
+	std::vector<TG_ShapeRecPtr> detachables(numTG_Shapes);
 	
 	long curShape = 0;
 	long i=0;

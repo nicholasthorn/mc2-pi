@@ -246,6 +246,28 @@ TEST_CASE("a model without texture coordinates or colours")
 	CHECK(shape.vertices[0].aRGBLight == 0xff000000u);
 }
 
+// 3ae3b5a14e (Vulkan remaster): a list with a count of 0 was looked up for each face
+TEST_CASE("a texture or colour face count of 0 is none")
+{
+	for (const char* key : { "*MESH_NUMTVFACES", "*MESH_NUMCVFACES" })
+	{
+		INFO(key);
+		std::string text = seed("two-materials.ase");
+		size_t count = 0;
+		for (size_t at = 0; (at = text.find(key, at)) != std::string::npos; ++count)
+		{
+			at += std::strlen(key);
+			const size_t digits = text.find_first_of("0123456789", at);
+			text.replace(digits, text.find_first_not_of("0123456789", digits) - digits, "0");
+		}
+		REQUIRE(count > 0);
+		for (const char* list : { "*MESH_TFACE ", "*MESH_CFACE " })
+			if ((list[6] == 'T') == (key[9] == 'T'))
+				text = withoutAny(text, list);
+		CHECK(loads(text));
+	}
+}
+
 TEST_CASE("a face of a vertex the shape has not got uses its first one")
 {
 	std::string text = seed("stray-vertex.ase");

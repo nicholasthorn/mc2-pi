@@ -116,6 +116,23 @@ TEST_CASE("RLE TGA whose run passes the end of the image is refused")
 	CHECK_FALSE(img.loadTGA(tga.data(), tga.size()));
 }
 
+// e13958c54f (Vulkan remaster): the top bit is alpha only where the header
+// says there is some; with none the whole image was transparent.
+TEST_CASE("16-bit TGA: with no alpha bits declared it is opaque")
+{
+	// two pixels, B5G5R5A1: red with the top bit clear, green with it set
+	std::vector<uint8_t> tga = makeTrueColour(2, 2, 1, 16, { 0x00, 0x7C, 0xE0, 0x83 });
+	Image img;
+	REQUIRE(img.loadTGA(tga.data(), tga.size()));
+	CHECK(img.getPixels()[0] == 0xF8);
+	CHECK(img.getPixels()[3] == 0xFF);
+	CHECK(img.getPixels()[7] == 0xFF);
+	tga[17] = 1;
+	REQUIRE(img.loadTGA(tga.data(), tga.size()));
+	CHECK(img.getPixels()[3] == 0);
+	CHECK(img.getPixels()[7] == 0xFF);
+}
+
 // The RLE reader decoded into a local that hid the member, so it gave no
 // image at all (and flip() then read through NULL). It now gives the same
 // pixels as the same image stored uncompressed.
