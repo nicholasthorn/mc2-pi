@@ -11,7 +11,7 @@
 namespace
 {
 
-constexpr bool TRUE = true, FALSE = false;
+constexpr bool FALSE = false;
 constexpr int MAX_DIGITAL_SAMPLES = 2;
 enum gosAudio_PlayMode { gosAudio_Stop, gosAudio_PlayOnce, gosAudio_Loop };
 enum { gosAudio_Volume };
