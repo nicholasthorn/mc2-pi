@@ -7601,6 +7601,22 @@ MechWarrior* MechWarrior::newWarrior (void) {
 }
 
 //---------------------------------------------------------------------------
+// A pilot with no file, or a bad one, keeps the defaults for what it lacks.
+void MechWarrior::initFromFile (const char* fileName) {
+
+	FitIniFile pilotFile;
+	const long openResult = pilotFile.open(fileName);
+	if (!pilotFile.isOpen())
+	{
+		PAUSE(("The pilot file %s does not open", fileName));
+		return;
+	}
+	if ((init(&pilotFile) != NO_ERR) || (openResult != NO_ERR))
+		PAUSE(("The pilot file %s is malformed", fileName));
+	pilotFile.close();
+}
+
+//---------------------------------------------------------------------------
 
 void MechWarrior::freeWarrior (MechWarrior* warrior) {
 

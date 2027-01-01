@@ -9,6 +9,7 @@ MPStats.cpp			: Implementation of the MPStats component.
 #include"mpstats.h"
 #include"../resource.h"
 #include"missionbriefingscreen.h"
+#include"mploadmap.h"
 #include"chatwindow.h"
 #include"mechbayscreen.h"
 #include"logisticsdialog.h"
@@ -124,7 +125,7 @@ void MPStats::begin()
 	unsigned long type = MPlayer->missionSettings.missionType ;
 	cLoadString( IDS_MP_LM_MAP_LIST_TYPE, text, 255 );
 	char mType[128];
-	cLoadString( IDS_MP_LM_TYPE0 + ((type <= IDS_MP_LM_TYPE9 - IDS_MP_LM_TYPE0) ? type : 0), mType, 127 );
+	cLoadString( missionTypeText( type ), mType, 127 );
 	
 	snprintf(text2,sizeof(text2), text, mType );
 	textObjects[6].setText( text2 );

@@ -401,9 +401,9 @@ void UserInput::update (void)
 		mc2MouseHeight = cursors->cursorInfos[mouseState].height();
 
 		DWORD totalMouseFrames = cursors->getNumFrames(mouseState);
- 		if ( (totalMouseFrames > 1) && (cursors->cursorInfos[mouseState].width() > 0) && (cursors->cursorInfos[mouseState].textureWidth >= cursors->cursorInfos[mouseState].width()) )
+		const long framesPerRow = cursors->getFramesPerRow(mouseState);
+ 		if ( (totalMouseFrames > 1) && (framesPerRow > 0) )
 		{
-			long framesPerRow = cursors->cursorInfos[mouseState].textureWidth/cursors->cursorInfos[mouseState].width();
 			int iIndex = mouseFrame % framesPerRow;
 			int jIndex = mouseFrame / framesPerRow;
 
@@ -862,10 +862,10 @@ void UserInput::render (void)						//Last thing rendered.  Draws Mouse.
 			cursors->cursorInfos[mouseState].setLocation( mouseX, mouseY );
 	
 			long totalMouseFrames = cursors->getNumFrames(mouseState);
+			const long framesPerRow = cursors->getFramesPerRow(mouseState);
 	
-			if ( (totalMouseFrames > 1) && (cursors->cursorInfos[mouseState].width() > 0) && (cursors->cursorInfos[mouseState].textureWidth >= cursors->cursorInfos[mouseState].width()) )
+			if ( (totalMouseFrames > 1) && (framesPerRow > 0) )
 			{
-				long framesPerRow = cursors->cursorInfos[mouseState].textureWidth/cursors->cursorInfos[mouseState].width();
 				int iIndex = mouseFrame % framesPerRow;
 				int jIndex = mouseFrame / framesPerRow;
 

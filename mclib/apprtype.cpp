@@ -83,24 +83,7 @@ void AppearanceType::init (const char *fileName)
 	name = (char *)malloc(strlen(fileName)+1);
 	strcpy(name,fileName);
 
-	//Dig out the Type Bounds here for selections
-	FullPathFileName iniName;
-	iniName.init(tglPath,fileName,".ini");
-
-	FitIniFile iniFile;
-	long result = iniFile.open(iniName);
-	if (result != NO_ERR)
-		STOP(("Could not find appearance INI file %s",iniName));
-		
-	const auto designerBounds = readDesignerBounds(iniFile, iniName);
-	designerTypeBounds = designerBounds.has_value();
-	if (designerBounds)
-	{
-		typeUpperLeft = designerBounds->upperLeft;
-		typeLowerRight = designerBounds->lowerRight;
-	}
- 
-	iniFile.close();   
+	AppearanceType::reinit();
 }	
 
 //---------------------------------------------------------------------------

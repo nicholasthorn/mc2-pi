@@ -1717,20 +1717,6 @@ void Mission::createPartObject (long partIndex, MoverPtr mover) {
 }
 
 //---------------------------------------------------------------------------
-// A pilot with no file, or a bad one, keeps the defaults for what it lacks.
-static void initPilot (MechWarriorPtr pilot, FitIniFile& pilotFile, const char* fileName) {
-
-	const long openResult = pilotFile.open(fileName);
-	if (!pilotFile.isOpen())
-	{
-		PAUSE(("The pilot file %s does not open", fileName));
-		return;
-	}
-	if ((pilot->init(&pilotFile) != NO_ERR) || (openResult != NO_ERR))
-		PAUSE(("The pilot file %s is malformed", fileName));
-}
-
-//---------------------------------------------------------------------------
 long Mission::addMover (MoverInitData* moverSpec) {
 	
 	//--------------------------------------
@@ -1742,14 +1728,7 @@ long Mission::addMover (MoverInitData* moverSpec) {
 	FullPathFileName pilotFullFileName;
 	pilotFullFileName.init(warriorPath, moverSpec->pilotFileName, ".fit");
 			
-	FitIniFile* pilotFile = new FitIniFile;
-	gosASSERT(pilotFile != NULL);
-		
-	initPilot(pilot, *pilotFile, pilotFullFileName);
-
-	pilotFile->close();
-	delete pilotFile;
-	pilotFile = NULL;
+	pilot->initFromFile(pilotFullFileName);
 
 	//Copy logistics data to pilot AFTER loading old data.
 	// ONLY if we overrode the data in logistics!!
@@ -2805,14 +2784,7 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, glm
 			FullPathFileName pilotFullFileName;
 			pilotFullFileName.init(warriorPath, warriorFile, ".fit");
 			
-			FitIniFile* pilotFile = new FitIniFile;
-			gosASSERT(pilotFile != NULL);
-		
-			initPilot(pilot, *pilotFile, pilotFullFileName);
-			
-			pilotFile->close();
-			delete pilotFile;
-			pilotFile = NULL;
+			pilot->initFromFile(pilotFullFileName);
 			
 			//----------------------------
 			// Read in the Brain module...

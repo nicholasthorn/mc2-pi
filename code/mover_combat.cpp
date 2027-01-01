@@ -225,17 +225,7 @@ void Mover::loadPilot (const char* pilotFileName, const char* brainFileName, Log
 	FullPathFileName pilotFullFileName;
 	pilotFullFileName.init(warriorPath, pilotFileName, ".fit");
 			
-	FitIniFile* pilotFile = new FitIniFile;
-	gosASSERT(pilotFile != NULL);
-		
-	long result = pilotFile->open(pilotFullFileName);
-	gosASSERT(result == NO_ERR);
-	result = pilot->init(pilotFile);
-	gosASSERT(result == NO_ERR);
-			
-	pilotFile->close();
-	delete pilotFile;
-	pilotFile = NULL;
+	pilot->initFromFile(pilotFullFileName);
 
 	//Copy logistics data to pilot AFTER loading old data.
 	// ONLY if we overrode the data in logistics!!

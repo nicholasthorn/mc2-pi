@@ -41,7 +41,7 @@ working mod can meet; what only a damaged file sets off is left out.
   a mod lacks does not happen (624d8e47ac).
 - Also: a position by compass direction is the right way round (251afa9760);
   missing pilots, roster entries and names (22ec1d5aeb, 1fdc9d7c71, e8226582be,
-  e9a54c8cfc, 9c97126e04, 3548ab9d8a, d3701025ce); the combat log names what was
+  e9a54c8cfc, 3548ab9d8a, d3701025ce); the combat log names what was
   hit (2520232da0, 4478c6a4d1, 98702c0377).
 
 **Missions**

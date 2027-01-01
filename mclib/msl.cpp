@@ -1923,9 +1923,7 @@ void TG_MultiShape::StopUsing (const char *nodeName)
 {
 	//First, find all shapes which are children of nodeName, including nodeName!
 	TG_ShapeRecPtr childChain[MAX_NODES];
-	std::vector<TG_ShapeRecPtr> detachables(numTG_Shapes);
 	
-	long curShape = 0;
 	long i=0;
 	for (i=0;i<numTG_Shapes;i++)
 	{
@@ -1951,19 +1949,12 @@ void TG_MultiShape::StopUsing (const char *nodeName)
 		{
 			if (S_stricmp(childChain[j]->node->getNodeName(),nodeName) == 0)
 			{
-				detachables[curShape] = childChain[0];
-				curShape++;
+				//Mark it with a "don't process me" flag. Keep the joint_xUARM so that the shoulder sparks work.
+				if (S_stricmp(childChain[0]->node->getNodeName(),nodeName) != 0)
+					childChain[0]->processMe = false;
 				break;
 			}
 		}	
-	}
-	
-	//Then, mark all of the shapes found with a "don't process me" flag
-	for (i=0;i<curShape;i++)
-	{
-		//Keep the joint_xUARM so that the shoulder sparks work.
-		if (S_stricmp(detachables[i]->node->getNodeName(),nodeName) != 0)
-			detachables[i]->processMe = false;
 	}
 }
 
@@ -2114,9 +2105,7 @@ bool TG_MultiShape::isChildOf (const char *nodeName, const char* parentName)
 {
 	//First, find all shapes which are children of nodeName, including nodeName!
 	TG_ShapeRecPtr childChain[MAX_NODES];
-	std::vector<TG_ShapeRecPtr> detachables(numTG_Shapes);
 	
-	long curShape = 0;
 	long i=0;
 	for (i=0;i<numTG_Shapes;i++)
 	{
@@ -2142,20 +2131,11 @@ bool TG_MultiShape::isChildOf (const char *nodeName, const char* parentName)
 		{
 			if (S_stricmp(childChain[j]->node->getNodeName(),parentName) == 0)
 			{
-				detachables[curShape] = childChain[0];
-				curShape++;
+				if (S_stricmp(childChain[0]->node->getNodeName(),nodeName) == 0)
+					return true;
 				break;
 			}
 		}	
-	}
-	
-	if (!curShape)
-		return false;
-		
-	for (i=0;i<curShape;i++)
-	{
-		if (S_stricmp(detachables[i]->node->getNodeName(), nodeName) == 0)
-			return true;
 	}
 	
 	return false;

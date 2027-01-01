@@ -16,6 +16,7 @@ LogisticsDialog.cpp			: Implementation of the LogisticsDialog component.
 #include"logisticsdata.h"
 #include<malloc.h>
 #include"missionbriefingscreen.h"
+#include"mploadmap.h"
 #include"sounds.h"
 #include"gamesound.h"
 #include<utils/str_bounded.h>
@@ -1869,7 +1870,7 @@ void LogisticsMapInfoDialog::setMap( const char* pFileName )
 			file.readIdULong( "MissionType", type );
 			cLoadString( IDS_MP_LM_MAP_LIST_TYPE, text, 255 );
 			char mType[128];
-			cLoadString( IDS_MP_LM_TYPE0 + ((type <= IDS_MP_LM_TYPE9 - IDS_MP_LM_TYPE0) ? type : 0), mType, 127 );
+			cLoadString( missionTypeText( type ), mType, 127 );
 			
 			sprintf( text2, text, mType );
 

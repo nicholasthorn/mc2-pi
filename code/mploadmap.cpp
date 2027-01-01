@@ -16,8 +16,9 @@ MPLoadMap.cpp			: Implementation of the MPLoadMap component.
 
 #ifndef GAMESOUND_H
 #include"gamesound.h"
-#include"fit_name.h"
 #endif
+
+#include"fit_name.h"
 
 #define CHECK_BUTTON 200
 
@@ -230,7 +231,7 @@ void MPLoadMap::addFile( char* pFileName, bool bSeedSingle )
 					{
 						aLocalizedListItem* pHeaderEntry = new aLocalizedListItem();
 						*pHeaderEntry = templateItem;
-						pHeaderEntry->setText( 	IDS_MP_LM_TYPE0 + type );
+						pHeaderEntry->setText( missionTypeText( type ) );
 						pHeaderEntry->resize( mapList.width() - mapList.getScrollBarWidth() - 30, pHeaderEntry->height());
 						pHeaderEntry->sizeToText();
 						pHeaderEntry->setID( IDS_MP_LM_TYPE0 + type );
@@ -575,7 +576,7 @@ void MPLoadMap::updateMapInfo()
 				file.readIdULong( "MissionType", type );
 				cLoadString( IDS_MP_LM_MAP_LIST_TYPE, text, 255 );
 				char mType[128];
-				cLoadString( IDS_MP_LM_TYPE0 + type, mType, 127 );
+				cLoadString( missionTypeText( type ), mType, 127 );
 				
 				sprintf( text2, text, mType );
 				textObjects[4].setText( text2 );

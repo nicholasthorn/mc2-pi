@@ -1373,7 +1373,7 @@ float BattleMech::getStatusRating (void) {
 	// Calculate pilot Wounds
 	float pilotWoundTable[7] = {1.00f, 0.95f, 0.85f, 0.75f, 0.50f, 0.30f, 0.00f};
 	// ABL's getStatusRating can ask about a unit with no pilot (remaster 3c6e11f6d)
-	float pilotEffect = getPilot() ? pilotWoundTable[(long)getPilot()->getWounds()] : 0.0f;
+	float pilotEffect = getPilot() ? pilotWoundTable[mover_health::woundIndex(getPilot()->getWounds())] : 0.0f;
 	if (isDestroyed() || isDisabled())
 		pilotEffect = 0.0;
 					

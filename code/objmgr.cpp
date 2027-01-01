@@ -904,27 +904,6 @@ void GameObjectManager::countTerrainObjects (PacketFile* terrainFile, long first
 
 }
 
-// The kinds of object a map can place: countObject counts these, and addObject
-// makes them. Any other (a mod's type number can be a mover's) is left out by
-// both, before it has a handle.
-static bool isPlacedClass (ObjectClass objectClass) {
-
-	switch (objectClass) {
-		case TERRAINOBJECT:
-		case TREE:
-		case TURRET:
-		case GATE:
-		case BUILDING:
-		case TREEBUILDING:
-		case BRIDGE:
-			return(true);
-		default:
-			return(false);
-	}
-}
-
-//---------------------------------------------------------------------------
-
 void GameObjectManager::countObject( ObjDataLoader *data)
 {
 	ObjectTypePtr objType = objTypeManager->get(data->objTypeNum);
@@ -934,12 +913,6 @@ void GameObjectManager::countObject( ObjDataLoader *data)
 	if (!objType)
 		return;
 			//Fatal(objDataBlock[i].objTypeNum, " GameObjectManager.countTerrainObjects: bad objType ");
-	if (!isPlacedClass(objType->getObjectClass()))
-	{
-		PAUSE(("The map places an object of type %d, which is not a building, tree, turret, gate or bridge (class %d). It is left out",
-			(int)data->objTypeNum, (int)objType->getObjectClass()));
-		return;
-	}
 		switch (objType->getObjectClass()) 
 		{
 			case TERRAINOBJECT:
@@ -969,8 +942,10 @@ void GameObjectManager::countObject( ObjDataLoader *data)
 			case BRIDGE:
 				numTerrainObjects++;
 				break;
-			default:
-				Fatal(objType->getObjectClass(), " GameObjectManager.countTerrainObjects: bad object type ");
+			default:	// a mod's type number can be a mover's: addObject passes over it too
+				PAUSE(("The map places an object of type %d, which is not a building, tree, turret, gate or bridge (class %d). It is left out",
+					(int)data->objTypeNum, (int)objType->getObjectClass()));
+				return;
 		}
 		Terrain::objBlockInfo[data->blockNumber].numObjects++;
 }
@@ -1135,8 +1110,6 @@ void GameObjectManager::addObject (ObjDataLoader *objData, long& curTerrainObjec
 		if (!objType)
 			return;
 			//Fatal();
-		if (!isPlacedClass(objType->getObjectClass()))
-			return;		// countObject has said so
 		
 		Stuff::Vector2DOf<long> numbers;
 		numbers.x = objData->vertexNumber;
@@ -1235,7 +1208,7 @@ void GameObjectManager::addObject (ObjDataLoader *objData, long& curTerrainObjec
 			case BRIDGE:
 				break;
 			default:
-				Fatal(objType->getObjectClass(), " GameObjectManager.countTerrainObjects: bad object type ");
+				return;		// countObject has said so
 		}
 
 		if (obj) {

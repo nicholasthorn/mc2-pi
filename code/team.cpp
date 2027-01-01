@@ -364,7 +364,7 @@ bool Team::isTargeting (GameObjectWatchID targetWID, GameObjectWatchID exceptWID
 			if (roster[i] == exceptWID)
 				continue;
 			MoverPtr mover = dynamic_cast<MoverPtr>(ObjectManager->getByWatchID(roster[i]));
-			if (!mover)		// a freed mover can leave its watch ID in the roster
+			if (!mover)		// with the watch IDs used up, a roster entry has no mover
 				continue;
 			MechWarriorPtr pilot = mover->getPilot();
 			if (pilot) {
@@ -376,7 +376,7 @@ bool Team::isTargeting (GameObjectWatchID targetWID, GameObjectWatchID exceptWID
 	else
 		for (long i = 0; i < rosterSize; i++) {
 			MoverPtr mover = dynamic_cast<MoverPtr>(ObjectManager->getByWatchID(roster[i]));
-			if (!mover)		// a freed mover can leave its watch ID in the roster
+			if (!mover)		// with the watch IDs used up, a roster entry has no mover
 				continue;
 			MechWarriorPtr pilot = mover->getPilot();
 			if (pilot) {
@@ -397,7 +397,7 @@ bool Team::isCapturing (GameObjectWatchID targetWID, GameObjectWatchID exceptWID
 			if (roster[i] == exceptWID)
 				continue;
 			MoverPtr mover = dynamic_cast<MoverPtr>(ObjectManager->getByWatchID(roster[i]));
-			if (!mover)		// a freed mover can leave its watch ID in the roster
+			if (!mover)		// with the watch IDs used up, a roster entry has no mover
 				continue;
 			MechWarriorPtr pilot = mover->getPilot();
 			if (pilot && (pilot->getCurTacOrder()->code == TACTICAL_ORDER_CAPTURE)) {
@@ -409,7 +409,7 @@ bool Team::isCapturing (GameObjectWatchID targetWID, GameObjectWatchID exceptWID
 	else
 		for (long i = 0; i < rosterSize; i++) {
 			MoverPtr mover = dynamic_cast<MoverPtr>(ObjectManager->getByWatchID(roster[i]));
-			if (!mover)		// a freed mover can leave its watch ID in the roster
+			if (!mover)		// with the watch IDs used up, a roster entry has no mover
 				continue;
 			MechWarriorPtr pilot = mover->getPilot();
 			if (pilot && (pilot->getCurTacOrder()->code == TACTICAL_ORDER_CAPTURE)) {
