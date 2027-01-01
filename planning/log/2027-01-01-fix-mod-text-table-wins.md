@@ -23,7 +23,10 @@ DLL, so stock is untouched.
 
 **Verified.** Unit test `chooseResourceString` rewritten for the one rule.
 `scripts/check.sh` on Linux x64 GCC, desktop GL. Run headless under
-Omnitech (llvmpipe): see the PR for what was seen. Not built locally: Clang,
+Omnitech (llvmpipe, a campaign start through the front end): the log says
+"4281 strings from mc2res.dll over the game's table" and the unit bar reads
+HAWK, HUNTER, LYNX with their pictures (before: DARKPRIEST, HAWK,
+Unassigned). Not built locally: Clang,
 arm64 GLES, MSVC (CI). Not run on the Quest.
 
 **Left.** On Windows the game's own library is also called `mc2res.dll`; it
