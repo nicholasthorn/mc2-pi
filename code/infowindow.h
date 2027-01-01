@@ -35,6 +35,8 @@ class InfoWindow
 
 		InfoWindow();
 		~InfoWindow();
+		InfoWindow( const InfoWindow& ) = delete;	// it owns its icon and skill bars
+		InfoWindow& operator=( const InfoWindow& ) = delete;
 
 		void setUnit( Mover* pNewUnit );
 		void update();

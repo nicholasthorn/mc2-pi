@@ -296,6 +296,7 @@ void SoundSystem::update (void)
 		if (isRaining && (isRaining < numSoundBites))
 		{
 			long ourChannel = FIRE_CHANNEL;
+			fadeDown[ourChannel] = FALSE;	// the last rain may still be fading out
 	
 			gosAudio_SetChannelSlider(ourChannel,gosAudio_Panning, 0.0);
 			float vol = sounds[isRaining].volume;
@@ -529,7 +530,8 @@ void SoundSystem::update (void)
 		for (long i=0;i<MAX_DIGITAL_SAMPLES;i++)
 		{
 			gosAudio_PlayMode sampleStatus = gosAudio_GetChannelPlayMode(i);
-			if (sampleStatus == gosAudio_PlayOnce)
+			// the rain is a loop: it fades out like the rest
+			if (sampleStatus == gosAudio_PlayOnce || (sampleStatus == gosAudio_Loop && fadeDown[i]))
 			{
 				if (fadeDown[i])
 				{
@@ -1145,11 +1147,11 @@ void SoundSystem::setMusicVolume(unsigned char volume)
 		{
 			if (stream1Active && stream1Handle)
 			{
-				gosAudio_SetChannelSlider( STREAM1CHANNEL,gosAudio_Volume, (digitalMasterVolume * musicVolume) );
+				gosAudio_SetChannelSlider( STREAM1CHANNEL,gosAudio_Volume, (digitalMasterVolume * musicVolume * digitalMusicVolume[stream1Id]) );
 			}
 			if (stream2Active && stream2Handle)
 			{
-				gosAudio_SetChannelSlider( STREAM2CHANNEL,gosAudio_Volume, (digitalMasterVolume * musicVolume) );
+				gosAudio_SetChannelSlider( STREAM2CHANNEL,gosAudio_Volume, (digitalMasterVolume * musicVolume * digitalMusicVolume[stream2Id]) );
 			}
 		}
 	}

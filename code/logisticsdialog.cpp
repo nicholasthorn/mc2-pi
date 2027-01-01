@@ -1379,21 +1379,7 @@ void LogisticsVariantDialog::update()
 
 	if ( bPromptOverwrite )
 	{
-		LogisticsOKDialog::instance()->update();
-		if ( LogisticsOKDialog::instance()->isDone() )
-		{
-			if ( YES == LogisticsOKDialog::instance()->getStatus() )
-			{
-				status = YES;
-				end();
-				bPromptOverwrite = 0;
-			}
-			else if ( NO == LogisticsOKDialog::instance()->getStatus() )
-			{
-				bPromptOverwrite = 0;
-			}
-		}
-
+		updateOverwritePrompt();
 		return;
 	}
 	else if ( bDeletePrompt )
@@ -1560,36 +1546,58 @@ void LogisticsVariantDialog::render()
 		
 }
 
+void LogisticsVariantDialog::beginOverwritePrompt()
+{
+	char str[256];
+	cLoadString( IDS_DIALOG_OVERWRITE_PROMPT, str, 255 );
+	char promptString[256];
+	snprintf(promptString,sizeof(promptString), str, (const char*)selectedName );
+	LogisticsOKDialog::instance()->setText( IDS_DIALOG_QUIT_PROMPT,
+		IDS_DIALOG_NO, IDS_DIALOG_YES );
+	LogisticsOKDialog::instance()->setText( promptString );
+	LogisticsOKDialog::instance()->begin();
+	bPromptOverwrite = true;
+}
+
+void LogisticsVariantDialog::updateOverwritePrompt()
+{
+	LogisticsOKDialog::instance()->update();
+	if ( LogisticsOKDialog::instance()->isDone() )
+	{
+		if ( YES == LogisticsOKDialog::instance()->getStatus() )
+		{
+			status = YES;
+			end();
+			bPromptOverwrite = 0;
+		}
+		else if ( NO == LogisticsOKDialog::instance()->getStatus() )
+		{
+			bPromptOverwrite = 0;
+		}
+	}
+}
+
 int	LogisticsVariantDialog::handleMessage ( unsigned long what, unsigned long who )
 {
 	
 	if ( YES == who )
 	{
 		 edits[0].getEntry(selectedName);
-		 bool bFound = 0;
-
-		 // look and see if you are overwriting anything here...
+		 // look and see if you are overwriting anything here... the accept
+		 // dialog lists no saved designs, so ask for the design itself too
+		 bool bFound = !bTranscript && selectedName.Length() && LogisticsData::instance->getVariant( selectedName );
 		 for ( int i= 0; i < gameListBox.GetItemCount(); i++ )
 		 {
 			 if ( selectedName.Compare( ((aTextListItem*)gameListBox.GetItem( i ))->getText(), 0 ) == 0 )
 			 {
-				 // do prompt here
-				 
-				char str[256];
-				cLoadString( IDS_DIALOG_OVERWRITE_PROMPT, str, 255 );
-				char promptString[256];
-				snprintf(promptString,sizeof(promptString), str, (const char*)selectedName );
-				LogisticsOKDialog::instance()->setText( IDS_DIALOG_QUIT_PROMPT,
-					IDS_DIALOG_NO, IDS_DIALOG_YES );
-				LogisticsOKDialog::instance()->setText( promptString );
-				LogisticsOKDialog::instance()->begin();
-				bPromptOverwrite = true;
 				bFound = 1;
 				break;
 			 }
 		 }
 
-		 if ( !bFound )
+		 if ( bFound )
+			beginOverwritePrompt();
+		 else
 		 {
 			status = YES;
 			end();
@@ -1648,24 +1656,18 @@ void LogisticsAcceptVariantDialog::end()
 }
 void LogisticsAcceptVariantDialog::update()
 {
+	// first: a click on the prompt must not reach the buttons under it
+	if ( bPromptOverwrite )
+	{
+		updateOverwritePrompt();
+		return;
+	}
+
 	LogisticsDialog::update();
 	
 	buttons[1].disable( 0 );
 
-	if ( bPromptOverwrite )
-	{
-		LogisticsOKDialog::instance()->update();
-		if ( YES == LogisticsOKDialog::instance()->getStatus() )
-		{
-			status = YES;
-			bPromptOverwrite = 0;
-		}
-		else if ( NO == LogisticsOKDialog::instance()->getStatus() )
-		{
-			bPromptOverwrite = 0;
-		}
-	}
-	else if ( bDeletePrompt )
+	if ( bDeletePrompt )
 	{
 		LogisticsOKDialog::instance()->update();
 		if ( YES == LogisticsOKDialog::instance()->getStatus() )
@@ -1744,8 +1746,8 @@ void LogisticsAcceptVariantDialog::render()
 
 	else if ( exitAnim.isAnimating() && !exitAnim.isDone() )
 	{
-		float time = enterAnim.getCurrentTime();
-		float endTime = enterAnim.getMaxTime();
+		float time = exitAnim.getCurrentTime();
+		float endTime = exitAnim.getMaxTime();
 		if ( endTime )
 		{
 			color = interpolateColor( 0x7f000000, 0x00000000, time/endTime );
@@ -1768,8 +1770,8 @@ void LogisticsAcceptVariantDialog::render()
 	}
 	else if ( exitAnim.isAnimating() )
 	{
-		xOffset = enterAnim.getXDelta();
-		yOffset = enterAnim.getYDelta();
+		xOffset = exitAnim.getXDelta();
+		yOffset = exitAnim.getYDelta();
 
 		if ( exitAnim.isDone() )
 			bDone = true;

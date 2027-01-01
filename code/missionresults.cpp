@@ -16,6 +16,7 @@ MissionResults.cpp			: Implementation of the MissionResults component.
 #include"salvagemecharea.h"
 #include"pilotreviewarea.h"
 #include"gamesound.h"
+#include<utils/mc2log.h>
 #include "../resource.h"
 
 bool MissionResults::FirstTimeResults = true;
@@ -144,6 +145,8 @@ void MissionResults::autosave()
 		path.init( savePath, fullName, ".fit" );
 		if ( NO_ERR == file.create( path ) )
 			LogisticsData::instance->save( file );
+		else
+			MC2_LOG( Io, Warn, "autosave: cannot write {}, the campaign's progress is not saved", (const char*)path );
 	}
 }
 

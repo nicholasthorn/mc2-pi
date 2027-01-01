@@ -40,7 +40,8 @@ public:
 	virtual void render();
 
 	LogisticsMech* getMech( ){ return pMech; }
-	void	resetMech( ) {pMech = NULL; }
+	// sold: the list's update removes the row right after its items' own
+	void	resetMech( ) {pMech = NULL; mechCount = 0; }
 	virtual bool		pointInside(long xPos, long yPos) const;
 
 	bool		bOrange;

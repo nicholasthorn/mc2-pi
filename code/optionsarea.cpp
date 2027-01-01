@@ -363,6 +363,11 @@ void OptionsXScreen::update()
 	{
 		LogisticsScreen::update();
 
+		// Cancel has just put the old settings back: the sound tab would
+		// copy its sliders over them
+		if ( bDone )
+			return;
+
 		tabAreas[curTab]->update();
 	}
 	
@@ -1344,7 +1349,9 @@ int OptionsHotKeys::makeInputKeyString( long& tmpKey, char* hotKeyString )
 		const char* pText = gos_DescribeKey( tmpKey & 0x0001ff00 );
 
 		long tmp = ( tmpKey >> 8 ) & 0x01ff;
-		if ( tmp == KEY_LSHIFT || tmp == KEY_LMENU || tmp == KEY_LCONTROL )
+		// 0 is a key the game has no name for; Alt comes as KEY_LALT or KEY_RALT
+		if ( tmp == 0 || tmp == KEY_LSHIFT || tmp == KEY_LMENU || tmp == KEY_LCONTROL
+			|| tmp == KEY_LALT || tmp == KEY_RALT || tmp == KEY_LWIN || tmp == KEY_RWIN )
 			return -1;
 
 		long hotKey = tmp;

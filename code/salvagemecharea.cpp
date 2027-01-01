@@ -487,7 +487,7 @@ void SalvageListItem::update()
 		{
 			if ( userInput->isLeftClick() )
 			{
-				SalvageMechArea::instance->setMech( pVariant, psBlue, psGreen, psRed  );	
+				SalvageMechArea::instance->setMech( pVariant, psRed, psGreen, psBlue );	
 				soundSystem->playDigitalSample( LOG_WRONGBUTTON );
 			}
 		}
@@ -500,7 +500,7 @@ void SalvageListItem::update()
 		{
 			if ( userInput->isLeftClick() )
 			{
-				SalvageMechArea::instance->setMech( pVariant, psBlue, psGreen, psRed  );	
+				SalvageMechArea::instance->setMech( pVariant, psRed, psGreen, psBlue );	
 			}
 		}
 	}
@@ -512,7 +512,7 @@ void SalvageListItem::update()
 		{
 			if ( userInput->isLeftClick() )
 			{
-				SalvageMechArea::instance->setMech( pVariant, psBlue, psGreen, psRed  );	
+				SalvageMechArea::instance->setMech( pVariant, psRed, psGreen, psBlue );	
 				pressedAnim.begin();
 			}
 			// here's where you'd do the highlight thing
@@ -535,7 +535,7 @@ void SalvageListItem::update()
 			if ( !pressedAnim.isAnimating() )
 			{
 				pressedAnim.begin();
-				SalvageMechArea::instance->setMech( pVariant, psBlue, psGreen, psRed );	
+				SalvageMechArea::instance->setMech( pVariant, psRed, psGreen, psBlue );	
 			}
 			pressedAnim.update();
 		}
@@ -667,7 +667,8 @@ void SalvageMechArea::setMech( LogisticsVariant* pMech, long red, long green, lo
 		fileName = fileName.Left( index );
 		index = fileName.ReverseFind( PATH_SEPARATOR_AS_CHAR );
 		fileName = fileName.Right( fileName.Length() - index - 1 );
-		mechCamera.setMech( fileName, red, green, blue );
+		// the base colour is the scheme's blue (SimpleCamera::setMech)
+		mechCamera.setMech( fileName, blue, red, green );
 
 		textObjects[NAME_TEXTID].setText( pMech->getName() );
 		char text[256];

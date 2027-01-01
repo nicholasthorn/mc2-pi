@@ -248,6 +248,9 @@ protected:
 
 		void	initVariantList();
 		void	initTranscript();
+		// asks before saving over selectedName; a yes ends the dialog
+		void	beginOverwritePrompt();
+		void	updateOverwritePrompt();
 
 
 		aAnimTextListItem templateItem;
