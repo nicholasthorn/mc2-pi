@@ -132,6 +132,7 @@
 #include"called_shot_floor.h"
 #include"game_rules.h"
 #include"weapon_ranges.h"
+#include"vehicle_name.h"
 #include"utils/mc2log.h"
 #include<algorithm>
 #include<climits>
@@ -6615,6 +6616,18 @@ long BattleMech::update (void)
 }
 
 //---------------------------------------------------------------------------
+// The label of a sensor contact known only by its weight.
+static long sensorMechClassId (float tonnage)
+{
+	if (tonnage < 40)
+		return IDS_SENSOR_LIGHT_MECH;
+	if (tonnage < 65)
+		return IDS_SENSOR_MEDIUM_MECH;
+	if (tonnage < 80)
+		return IDS_SENSOR_HEAVY_MECH;
+	return IDS_SENSOR_ASSAULT_MECH;
+}
+
 void BattleMech::render (void) 
 {
 	if (Terrain::IsGameSelectTerrainPosition(position))
@@ -6669,16 +6682,7 @@ void BattleMech::render (void)
 	
 				Stuff::Vector4D labelPos = appearance->getEyeScreenPos();
 				if ( appearance->canBeSeen() )
-				{
-					if (tonnage < 40)
-						drawSensorTextHelp (labelPos.x, labelPos.y+20.0f, IDS_SENSOR_LIGHT_MECH,SD_RED,false);
-					else if (tonnage < 65)
-						drawSensorTextHelp (labelPos.x, labelPos.y+20.0f, IDS_SENSOR_MEDIUM_MECH,SD_RED,false);
-					else if (tonnage < 80)
-						drawSensorTextHelp (labelPos.x, labelPos.y+20.0f, IDS_SENSOR_HEAVY_MECH,SD_RED,false);
-					else
-						drawSensorTextHelp (labelPos.x, labelPos.y+20.0f, IDS_SENSOR_ASSAULT_MECH,SD_RED,false);
-				}
+					drawSensorTextHelp (labelPos.x, labelPos.y+20.0f, sensorMechClassId( tonnage ),SD_RED,false);
 			}
 			else if (cStat == CONTACT_SENSOR_QUALITY_4)
 			{
@@ -6688,7 +6692,11 @@ void BattleMech::render (void)
 	
 				Stuff::Vector4D labelPos = appearance->getEyeScreenPos();
 				if ( appearance->canBeSeen() )
-					drawSensorTextHelp (labelPos.x, labelPos.y+20.0f,descID,SD_RED,false);
+				{
+					// a mech file with no DescIndex (descID -1) is labelled by its weight, not by string -1
+					const long labelID = mc2::sensorContactLabelId( descID, sensorMechClassId( tonnage ) );
+					drawSensorTextHelp (labelPos.x, labelPos.y+20.0f,labelID,SD_RED,false);
+				}
 			}
 		}
 		else

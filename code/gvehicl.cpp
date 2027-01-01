@@ -902,6 +902,7 @@ long GroundVehicle::init (FitIniFile* vehicleFile)
 	if (shown)
 	{
 		copyBounded( name, sizeof(name), shown->c_str() );
+		descID = static_cast<int32_t>( mc2::vehicleNameId( descID, fromTable, name ) );
 		char buffer[256];
 
 		cLoadString( IDS_MFDVEHICLE_PRINTSTRING, buffer, 256 );

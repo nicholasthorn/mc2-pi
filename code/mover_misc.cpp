@@ -7,6 +7,10 @@
 
 void Mover::drawSensorTextHelp (float screenX, float screenY, long resID, DWORD color, bool drawBOLD)
 {
+	// no string, no label: -1 is "no name", and the loader has nothing for it
+	if (resID < 0)
+		return;
+
 	DWORD width, height;
 	Stuff::Vector4D moveHere;
 	moveHere.x = screenX;
