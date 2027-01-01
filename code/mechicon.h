@@ -72,6 +72,9 @@ public:
 		ForceGroupIcon();
 		virtual ~ForceGroupIcon();
 
+		// the unit may be gone before the icon is
+		void detachUnit(){ unit = NULL; }
+
 		virtual void update() = 0;
 		virtual void render();
 		void renderUnitIcon( float left, float top, float right, float bottom );

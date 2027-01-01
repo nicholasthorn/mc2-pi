@@ -4,12 +4,12 @@ Status: in progress; the table below is the summary (updated 2026-12-28). Writte
 `ThranduilsRing/mc2-vulkan-remastered` at `c5bc87466` (checked out as
 `../mc2-vulkan-remastered`) against `pi-port`.
 
-## Where it stands (2026-12-28)
+## Where it stands (2027-01-01)
 
 Their `main` was last read on 2026-12-27, at `8f8195664` (0.2.1). What was
 worth taking from it is in four groups, a PR each: saving and loading with
-repairs and combat (`fix/remaster-batch-5`); then menus and sound; then
-hardening against broken mods. Their changes to how the stock game plays (AI
+repairs and combat (#414, landed); menus and sound
+(`fix/remaster-menus-sound`); then hardening against broken mods. Their changes to how the stock game plays (AI
 target choice, pivot direction, wrecks that count as salvage, destroyed
 buildings that open paths) are left out: the user's decision.
 

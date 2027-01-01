@@ -1771,20 +1771,17 @@ void Artillery::Load (ArtilleryData *data)
 	info = data->info;
 	effectId = data->effectId;
 
-	bombRunStarted = data->bombRunStarted;
+	// the bomber is a new one: it flies in again if the bombs are still to come
+	bombRunStarted = data->bombRunStarted && (data->info.strike.timeToImpact <= 0.0f);
 	inView = data->inView;
 	iFacePosition = data->iFacePosition;
 
 	// if we're not a true artillery round, we're a sensor probe.
 	// This checks to see if we've hit yet.
 	// If not, create the impact effect and move on.
+	// The saved effect is already the one for land or water (setJustCreated).
 	if ((data->info.strike.sensorRange != 0.0f) && (data->info.strike.timeToImpact <= 0.0) && !getFlag(OBJECT_FLAG_SENSORS_GOING))	
 	{
-		int cellR, cellC;
-		land->worldToCell(position,cellR, cellC);
-		if (GameMap->getDeepWater(cellR, cellC) || GameMap->getShallowWater(cellR, cellC))
-			effectId--;
-		
 		//Create the GOSFX here.
 		if (strcmp(weaponEffects->GetEffectName(effectId),"NONE") != 0)
 		{

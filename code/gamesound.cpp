@@ -251,6 +251,9 @@ long i;
 
 		if (queue[i]->priority > msgData->priority)	// if this messages priority higher (a lower number: 1 is top priority)
 		{											// push things down to make room.
+			// the last one makes room if the queue is full
+			if (queue[MAX_QUEUED_MESSAGES-1])
+				removeQueuedMessage(MAX_QUEUED_MESSAGES-1);
 			for (long j=MAX_QUEUED_MESSAGES-1;j>i;j--)
 			{
 				queue[j] = queue[j-1];
@@ -261,9 +264,6 @@ long i;
 	
 	if (i == MAX_QUEUED_MESSAGES)
 		return(-1);
-
-	if (queue[MAX_QUEUED_MESSAGES-1])
-		removeQueuedMessage(MAX_QUEUED_MESSAGES-1);
 
 	queue[i] = msgData;
 

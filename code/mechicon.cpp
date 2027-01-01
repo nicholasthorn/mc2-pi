@@ -180,7 +180,7 @@ void ForceGroupIcon::swapResolutions( bool bForce )
 ForceGroupIcon::~ForceGroupIcon()
 {
 
-	if (pilotVideoPilot && pilotVideoPilot == unit->getPilot() )
+	if (unit && pilotVideoPilot && pilotVideoPilot == unit->getPilot() )
 	{
 		if ( bMovie )
 		{

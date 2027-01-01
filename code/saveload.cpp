@@ -768,6 +768,10 @@ bool Mission::load (const char *loadFileName)
 
 	const std::string missionBefore = missionFileName;
 
+	// the old mission's voice line
+	if ( soundSystem )
+		soundSystem->stopSupportSample();
+
 	//Used to call this before the version check.  Wow.
 	destroy();
 

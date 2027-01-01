@@ -487,17 +487,21 @@ int	MechPurchaseScreen::handleMessage( unsigned long what, unsigned long who )
 						if ( pItem )
 						{
 							LogisticsMech* pMech = ((MechListBoxItem*)pItem)->getMech();
-							int oldCount = LogisticsData::instance->getVariantsInInventory( pMech->getVariant(), true );
-							if ( NO_ERR == LogisticsData::instance->sellMech( pMech ) && ( oldCount < 2 ) )
-								((MechListBoxItem*)pItem)->resetMech( );
-							soundSystem->playDigitalSample( LOG_SELECT );		
+							if ( pMech )
+							{
+								// stored ones only: a deployed copy is never sold, and the
+								// row would keep the mech this deletes
+								int oldCount = LogisticsData::instance->getVariantsInInventory( pMech->getVariant(), false );
+								if ( NO_ERR == LogisticsData::instance->sellMech( pMech ) && ( oldCount < 2 ) )
+									((MechListBoxItem*)pItem)->resetMech( );
+							}
 						}                                    
 					}
 				}
 
 				else
 					addSelectedMech();
-					soundSystem->playDigitalSample( LOG_SELECT );		
+				soundSystem->playDigitalSample( LOG_SELECT );
 				break;
 			case MB_MSG_REMOVE:
 				removeSelectedMech();
@@ -558,8 +562,8 @@ void MechPurchaseScreen::addMech( LogisticsMech* pMech )
 
 		for ( int i = 0; i < inventoryListBox.GetItemCount(); i++ )
 		{
-			if ( ((MechListBoxItem*)inventoryListBox.GetItem(i))->getMech()->getVariant()
-				== pMech->getVariant() )
+			LogisticsMech* pRowMech = ((MechListBoxItem*)inventoryListBox.GetItem(i))->getMech();
+			if ( pRowMech && pRowMech->getVariant() == pMech->getVariant() )
 			{
 				return;
 			}
@@ -585,7 +589,8 @@ void MechPurchaseScreen::removeMech( LogisticsMech* pMech )
 	int index = inventoryListBox.GetSelectedItem();
 	aListItem* pItem = inventoryListBox.GetItem( index );
 
-	int oldCount = LogisticsData::instance->getVariantsInInventory( pMech->getVariant(), true );
+	// stored ones only, as above
+	int oldCount = LogisticsData::instance->getVariantsInInventory( pMech->getVariant(), false );
 	if ( NO_ERR == LogisticsData::instance->sellMech( pMech ) && ( oldCount < 2 ) )
 	{
 		inventoryListBox.RemoveItem( pItem, true );

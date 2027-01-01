@@ -40,7 +40,7 @@ public:
 	virtual void render();
 
 	LogisticsMech* getMech( ){ return pMech; }
-	void	resetMech( ) {pMech = NULL; }
+	void	resetMech( ) {pMech = NULL; mechCount = 0; }
 	virtual bool		pointInside(long xPos, long yPos) const;
 
 	bool		bOrange;

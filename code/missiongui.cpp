@@ -5950,7 +5950,8 @@ int MissionInterfaceManager::setHotKey( int whichCommand, gosEnum_KeyIndex newKe
 		// change corresponding waypoint keys
 		for ( int i = 0; i < MAX_COMMAND; i++ )
 		{
-			if ( ((commands[i].key & 0x0000ffff) == oldKey)  && (commands[i].key & WAYPT) )
+			// the same key and Shift, Ctrl or Alt
+			if ( commands[i].key == (oldKey | WAYPT) )
 			{
 				commands[i].key = key | WAYPT;
 			}

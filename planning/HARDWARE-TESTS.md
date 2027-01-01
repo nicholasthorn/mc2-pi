@@ -1373,6 +1373,18 @@ Checked by unit tests and headless saves and loads only; nobody has played these
       up again. Destroy a mech in a repair bay: the bay takes the next one.
 - [ ] A turret with two or more barrels: the shots leave the barrels in turn, none from its base.
 
+## Menus and sound from the remaster (`fix/remaster-menus-sound`, 2027-01-01)
+
+Checked by unit tests and headless runs only; nobody has seen or heard these.
+
+- [ ] Options, Sound: move a slider, Cancel: the volume is the old one, now and on the next visit.
+- [ ] A mission with rain that ends: the rain sound fades out. Changing the music volume keeps
+      a quiet track quiet.
+- [ ] Mech shop with one design both deployed and stored: sell the stored one. Its row goes, and
+      one sound plays.
+- [ ] Salvage screen: the wreck in the picture has the colours it had in the mission.
+- [ ] A display wider than 1920 (2560, 3440): the loading screen and the F1 key list are not tiny.
+
 ## Done
 
 Move items here with the date, the machine and the result.

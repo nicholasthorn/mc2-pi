@@ -10,6 +10,7 @@ KeyboardRef.cpp			: Implementation of the KeyboardRef component.
 #include"mclib.h"
 #include "../resource.h"
 #include"missiongui.h"
+#include"layoutsuffix.h"
 #include"utilities.h"
 
 #define CTRL	0x10000000
@@ -38,33 +39,7 @@ int KeyboardRef::init()
 	clear();
 
 
-    //sebi:
-    const int resolutions[] = {     640,    1024,       1280,       1600,       1920};
-    const char* const str_resolutions[] = { "_640", "_1024",    "_1280",    "_1600",    "_1920"};
-    bool b_search_for_best_resolution = true;
-    int suitable_res = 0;
-
-    for(int i=0;i<sizeof(resolutions)/sizeof(resolutions[0]);++i) {
-        if(Environment.screenWidth == resolutions[i]) {
-            suitable_res = i;
-            b_search_for_best_resolution = false;
-            break;
-        }
-    }
-
-    if(b_search_for_best_resolution) {
-        int min_pos_dist = 10000;
-        SPEW(("GRAPHICS", "Not native resolution, selecting closest matching resolution for loading screens"));
-        for(int i=0;i<sizeof(resolutions)/sizeof(resolutions[0]);++i) {
-            int dst = resolutions[i] - Environment.screenWidth;
-            if(dst >=0 && dst < min_pos_dist) {
-                min_pos_dist = dst;
-                suitable_res = i;
-            }
-        }
-    }
-    const char* Appendix = str_resolutions[suitable_res];
-    //
+	const char* Appendix = mc2::layoutSuffix( Environment.screenWidth );
 
 	FullPathFileName path;
 

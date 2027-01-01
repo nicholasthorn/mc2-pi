@@ -210,6 +210,14 @@ mc2_source_slice(letterbox_fade mclib/camera.cpp
     "void Camera::updateLetterboxAndFade (void)" "long Camera::update (void)")
 mc2_source_slice(radio_playback code/gamesound.cpp
     "void GameSoundSystem::update (void)" "// End of radio playback")
+mc2_source_slice(radio_remove_queued code/gamesound.cpp
+    "void GameSoundSystem::removeQueuedMessage (long msgNumber)" "bool GameSoundSystem::checkMessage (")
+mc2_source_slice(radio_queue code/gamesound.cpp
+    "long GameSoundSystem::queueRadioMessage (RadioData" "void GameSoundSystem::update (void)")
+mc2_source_slice(sample_fade mclib/soundsys.cpp
+    "// Check all samples to see if one should end." "if (!gamePaused)")
+mc2_source_slice(set_hot_key code/missiongui.cpp
+    "int MissionInterfaceManager::setHotKey( int whichCommand" "int MissionInterfaceManager::getHotKey( int whichCommand")
 mc2_source_slice(audio_sliders GameOS/gameos/gameos_sound.cpp
     "static void setChannelFrequency(" "// Play, Loop, Stop, Pause, or Continue a particular channel")
 mc2_source_slice(path_exists mclib/move.cpp
