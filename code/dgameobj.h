@@ -72,6 +72,7 @@
 #define	OBJECT_FLAG_NEVER_REVEALED		0x08000000
 #define	OBJECT_FLAG_FACING_TARGET		0x10000000
 #define	OBJECT_FLAG_POP_NEUTRALS		0x20000000
+#define	OBJECT_FLAG_SALVAGED			0x40000000	//a mover that changed sides (saved with the rest)
 
 //Artillery flags
 #define	OBJECT_FLAG_BOOM				0x01000000

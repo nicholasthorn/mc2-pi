@@ -448,7 +448,6 @@ void Mover::init (bool create) {
 	if (initialize) {
 		killed = false;
 		lost = false;
-		salvaged = false;
 		appearance = NULL;
 		lowestWeaponNodeID = -2;
 		sensorSystem = NULL;

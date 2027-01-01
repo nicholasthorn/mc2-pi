@@ -660,7 +660,7 @@ void GameObjectManager::tradeMover (MoverPtr mover, long newTeamID, long newComm
 
 	if (newTeamID > -1) {
 		if (mover->teamId != newTeamID)
-			mover->salvaged = true;
+			mover->setFlag(OBJECT_FLAG_SALVAGED, true);
 		if (mover->getObjectClass() == BATTLEMECH) {
 			((BattleMech*)mover)->killed = false;
 			((BattleMech*)mover)->lost = false;

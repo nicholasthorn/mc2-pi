@@ -55,7 +55,6 @@ struct ScriptState
 	// of both is then left as it is.
 	std::optional<bool> generalAlarm;
 	std::vector<Value> values;
-	std::vector<long> salvaged;	// handles of the units that changed sides
 	std::vector<Timer> timers;
 	std::vector<Trigger> triggers;
 	std::vector<ABLOrdersDone> ordersDone;

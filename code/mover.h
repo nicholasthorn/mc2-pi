@@ -787,7 +787,6 @@ class Mover : public GameObject {
 
 		int32_t             attackRange;						// attack range
 
-		bool				salvaged;
 
 		// Armor
 		ArmorLocation		armor[MAX_MOVER_ARMOR_LOCATIONS];	// armor locations of this mover

@@ -409,7 +409,7 @@ objective_status_type CDestroyNumberOfEnemyUnits::Status() {
 		MoverPtr pMover = ObjectManager->getMover(i);
 		assert(pMover);
 		// a salvaged enemy is on this team now, and was beaten first
-		if ((pMover->getTeamId() != Alignment()) || pMover->salvaged)
+		if ((pMover->getTeamId() != Alignment()) || pMover->getFlag(OBJECT_FLAG_SALVAGED))
 			if (MoverIsDeadOrDisabled(pMover) || MoverIsCaptured(pMover, Alignment())) {
 				numDestroyed += 1;
 			}

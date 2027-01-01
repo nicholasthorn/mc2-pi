@@ -233,9 +233,6 @@ static mc2::save::ScriptState currentScriptState (void)
 	for (long i = 0; i < MAX_GLOBAL_MISSION_VALUES; i++)
 		if (globalMissionValues[i] != 0.0f)
 			state.values.push_back({i, globalMissionValues[i]});
-	for (long i = 0; i < ObjectManager->getNumMovers(); i++)
-		if (ObjectManager->getMover(i)->salvaged)
-			state.salvaged.push_back(ObjectManager->getMover(i)->getHandle());
 	for (long i = 0; i < MAX_TIMERS; i++)
 		if (timerManager->getTimer(i)->getCurrentTime() > 0.0f)
 			state.timers.push_back({i, timerManager->getTimer(i)->getCurrentTime()});
@@ -1215,14 +1212,6 @@ bool Mission::load (const char *loadFileName)
 	currentPacket = ObjectManager->Load( &loadFile, currentPacket );
 
 	ObjectManager->buildMoverLists();
-
-	// which units changed sides, for the objectives that count beaten enemies
-	if (settings.scripts)
-		for (long i = 0; i < ObjectManager->getNumMovers(); i++)
-		{
-			MoverPtr mover = ObjectManager->getMover(i);
-			mover->salvaged = std::ranges::find(settings.scripts->salvaged, mover->getHandle()) != settings.scripts->salvaged.end();
-		}
 
 	// the trains, now that their cars are back
 	mc2::train::load(missionFile, true);
