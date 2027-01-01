@@ -1867,7 +1867,6 @@ long TacticalOrder::status (MechWarriorPtr warrior) {
 				long numBlockers = target->getCaptureBlocker(warrior->getVehicle(), blockerList);
 				if (target->isDestroyed()) {
 					// its wreck is still there, and was walked to for ever
-					warrior->clearMoveOrders();
 					statusCode = 1;
 					result = TACORDER_SUCCESS;
 					warrior->radioMessage(RADIO_CANNOT_CAPTURE, true);

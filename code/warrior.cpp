@@ -3125,8 +3125,7 @@ long MechWarrior::calcMovePath (long selectionIndex, unsigned long moveParams) {
 			moveOrders.pathType = MOVEPATH_UNDEFINED;
 			moveOrders.newGoal = true;
 			moveOrders.nextUpdate = 0.0;
-			moveOrders.numGlobalSteps = 0;
-			moveOrders.curGlobalStep = 0;
+			setMoveGlobalPath(NULL, 0);
 			clearMovePath(0);
 			clearMovePath(1);
 			return(LastMoveCalcErr = NO_ERR);
@@ -4448,6 +4447,7 @@ void MechWarrior::clearCurTacOrder (bool updateTacOrder) {
 				alarmPriority = 0;
 				if (tacOrder[ORDERSTATE_PLAYER].code != TACTICAL_ORDER_NONE) {
 					newTacOrder = tacOrder[ORDERSTATE_PLAYER];
+					newTacOrderReceived[ORDERSTATE_PLAYER] = false;	// started below
 					orderState = ORDERSTATE_PLAYER;
 					}
 				else {
@@ -4989,16 +4989,9 @@ long MechWarrior::mainDecisionTree (void) {
 	if ((curTacOrder.code != TACTICAL_ORDER_NONE) && (curTacOrder.status(this) == TACORDER_SUCCESS)) {
 		// An order the player gave since the last update still waits: it goes
 		// before the queue, and clearing the finished one does not drop it.
-		// After an alarm, clearCurTacOrder starts it itself.
-		bool playerOrderQueued = newTacOrderReceived[ORDERSTATE_PLAYER];
-		if ((orderState == ORDERSTATE_PLAYER) && tacOrderQueueExecuting && !playerOrderQueued) {
+		if ((orderState == ORDERSTATE_PLAYER) && tacOrderQueueExecuting && !newTacOrderReceived[ORDERSTATE_PLAYER])
 			executeTacOrderQueue();
-			playerOrderQueued = newTacOrderReceived[ORDERSTATE_PLAYER];
-		}
-		if (orderState == ORDERSTATE_ALARM)
-			playerOrderQueued = false;
 		clearCurTacOrder();
-		newTacOrderReceived[ORDERSTATE_PLAYER] = playerOrderQueued;
 	}
 
 	//------------------------------------------------------

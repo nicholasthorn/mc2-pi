@@ -4513,7 +4513,7 @@ long MoveMap::setUp (long mapULr,
 	startRow -= ULr;
 	startCol -= ULc;
 	// A unit pushed out of this part of the map has no path in it.
-	if ((startRow < 0) || (startRow >= height) || (startCol < 0) || (startCol >= width))
+	if (!inMapBounds(startRow, startCol, height, width))
 		return(-1);
 	setStart(startPos, startRow, startCol);
 	if (FindingEscapePath) {
@@ -4753,7 +4753,7 @@ long MoveMap::setUp (long level,
 	startRow -= ULr;
 	startCol -= ULc;
 	// As above: the caller takes it for a blocked door, and plans again.
-	if ((startRow < 0) || (startRow >= height) || (startCol < 0) || (startCol >= width))
+	if (!inMapBounds(startRow, startCol, height, width))
 		return(-1);
 	setStart(startPos, startRow, startCol);
 	if (thruArea[1] == -1)

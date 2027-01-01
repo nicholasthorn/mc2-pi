@@ -261,7 +261,6 @@ extern bool CullPathAreas;
 extern bool ZeroHPrime;
 extern bool CalcValidAreaTable;
 extern bool EnemiesGoalPlan;
-bool paintingMyVtol = false;
 
 long			MissionInterfaceManager::OldKeys[MAX_COMMAND] = {-1};
 
@@ -1106,7 +1105,6 @@ void MissionInterfaceManager::updateVTol()
 {
 	//We're probably going to use this alot!
 	long commanderID = Commander::home->getId();
-	paintingMyVtol = paintingVtol[commanderID];
 	
 	for (long vtolNum = 0;vtolNum < MAX_TEAMS; vtolNum++)
 	{
@@ -2186,20 +2184,20 @@ int MissionInterfaceManager::stopJump()
 	return 1;
 
 }
-void MissionInterfaceManager::doJump()
+void MissionInterfaceManager::doJump( const glm::vec3& pos )
 {
 	bool passable = 0;
 
 	if ( !target )
 	{
-		if (Terrain::IsGameSelectTerrainPosition(wPos))
+		if (Terrain::IsGameSelectTerrainPosition(pos))
 		{
 			int cellR, cellC;
-			land->worldToCell(wPos, cellR, cellC);
+			land->worldToCell(pos, cellR, cellC);
 			passable = GameMap->getPassable(cellR,cellC);
 		}
 			
-		bool canJump = canJumpToWPos();	
+		bool canJump = canJumpTo( pos );	
 		if (canJump)
 		{
 			TacticalOrder tacOrder;
@@ -2207,7 +2205,7 @@ void MissionInterfaceManager::doJump()
 		
 			tacOrder.moveParams.wait = false;
 			tacOrder.moveParams.wayPath.mode[0] = TRAVEL_MODE_JUMP;
-			tacOrder.setWayPoint( 0, wPos );
+			tacOrder.setWayPoint( 0, pos );
 			tacOrder.pack(NULL, NULL);
 
 			handleOrders(tacOrder);
@@ -3534,10 +3532,7 @@ void MissionInterfaceManager::doMove(const glm::vec3& pos)
 	if ( controlGui.getJump() )
 	{
 		// to the point asked for: on the small map it is not the one under the cursor
-		const glm::vec3 underCursor = wPos;
-		wPos = pos;
-		doJump();
-		wPos = underCursor;
+		doJump( pos );
 		return;
 	}
 	else
@@ -3983,13 +3978,13 @@ bool MissionInterfaceManager::canJump()
 
 }
 
-bool MissionInterfaceManager::canJumpToWPos()
+bool MissionInterfaceManager::canJumpTo( const glm::vec3& pos )
 {
 	bool passable = 0;
-	if ( Terrain::IsGameSelectTerrainPosition( wPos ) )
+	if ( Terrain::IsGameSelectTerrainPosition( pos ) )
 	{
 		int cellR, cellC;
-		land->worldToCell(wPos, cellR, cellC);
+		land->worldToCell(pos, cellR, cellC);
 		passable = GameMap->getPassable(cellR,cellC);
 	}
 	
@@ -4015,7 +4010,7 @@ bool MissionInterfaceManager::canJumpToWPos()
 					else
 						lastWayPoint = lastQueuedTacOrder.getWayPoint(0);
 					glm::vec3 distance;
-					distance = lastWayPoint - wPos;
+					distance = lastWayPoint - pos;
 
 					//JUMP distance is always JUST horizontal.  NO Vertical!!
 					distance.z = 0.0f;
@@ -4665,7 +4660,7 @@ long MissionInterfaceManager::makeNoTargetCursor( bool passable, bool lineOfSigh
 
 	else if ( controlGui.getJump() )
 	{
-		if ( canJumpToWPos() )
+		if ( canJumpTo( wPos ) )
 		{	
 			if ( bCtrl )
 				cursorType = lineOfSight ? mState_JUMPWAYPT_LOS : mState_JUMPWAYPT;
@@ -6515,7 +6510,6 @@ void MissionInterfaceManager::Load (FitIniFilePtr file)
 		}
 
 		paintingVtol[commanderID] = 1;
-		paintingMyVtol = true;	// no other support until it has left
 		vTolSpeed = -75.f;
 
 		vehicleDropped[commanderID] = false;

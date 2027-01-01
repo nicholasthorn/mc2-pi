@@ -39,7 +39,6 @@ extern long renderer;
 
 void initABL (void);
 void closeABL (void);
-extern ModuleEntryPtr ModuleRegistry;	// NULL once ABL is closed
 
 //Tutorial
 // Please save these two flags with the saveGames!!
@@ -132,6 +131,9 @@ void MissionBegin::loadTutorial()
 	targetButtonId = 0;
 	buttonNumFlashes = 0;
 	buttonFlashTime = 0.0f;
+
+	delete logisticsBrain;	// RESTART comes here with the last one still loaded
+	logisticsBrain = NULL;
 
 	//---------------------------------------------
 	//Load up the Logistics Brain for Tutorials.
@@ -474,9 +476,9 @@ long MissionBegin::getCurrentScreenId()
 		inMechLab = true;
 
 	if ((screenId != 20) && inPurchase)
-		FirstTimePurchase = inPurchase = false;
+		FirstTimePurchase = false;
 	if ((screenId != 22) && inMechLab)
-		FirstTimeMechLab = inMechLab = false;
+		FirstTimeMechLab = false;
 
 	if ((screenId == 20) && !FirstTimePurchase)
 		screenId = 0;
@@ -502,7 +504,7 @@ const char* MissionBegin::update()
 					pCurScreen->end();
 				// the campaign just begun or loaded has its own; the end of the
 				// one before it closed ABL
-				if ( !ModuleRegistry )
+				if ( !ABLi_enabled() )
 					initABL();
 				loadTutorial();
 				int i;
