@@ -121,11 +121,11 @@ TEST_CASE("a name or a word is what is there, and is cut to its buffer")
 	CHECK(ase::Reader("[_^ 12 joint_a1").word() == "joint_a");
 	CHECK(ase::Reader(" 12").word().empty());
 
-	char small[6];
-	ase::copyName(small, "warehouse");
-	CHECK(std::strcmp(small, "wareh") == 0);
-	ase::copyName(small, "");
-	CHECK(small[0] == '\0');
+	char name[6];
+	ase::copyName(name, "warehouse");
+	CHECK(std::strcmp(name, "wareh") == 0);
+	ase::copyName(name, "");
+	CHECK(name[0] == '\0');
 }
 
 TEST_CASE("the line after this one")
@@ -273,10 +273,10 @@ TEST_CASE("a texture's name of any length")
 {
 	// too short to have an extension for its shadow's name to lose
 	std::string shortName = replaced(seed("plain.ase"), "\\\\art\\hull.tga", "x");
-	ase_peek::Model small;
-	REQUIRE(small.ParseASEText(shortName, "test.ase"));
-	CHECK(std::strcmp(small.listOfTextures[0].textureName, "x") == 0);
-	CHECK(std::strcmp(small.listOfTextures[1].textureName, "X.tga") == 0);
+	ase_peek::Model shortModel;
+	REQUIRE(shortModel.ParseASEText(shortName, "test.ase"));
+	CHECK(std::strcmp(shortModel.listOfTextures[0].textureName, "x") == 0);
+	CHECK(std::strcmp(shortModel.listOfTextures[1].textureName, "X.tga") == 0);
 
 	std::string text = replaced(seed("plain.ase"), "hull.tga", std::string(5000, 'n') + ".tga");
 	ase_peek::Model model;
