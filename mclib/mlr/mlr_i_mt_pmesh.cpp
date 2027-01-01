@@ -3,6 +3,7 @@
 //===========================================================================//
 
 #include"mlrheaders.hpp"
+#include<algorithm>
 
 #if defined(TRACE_ENABLED) && defined(MLR_TRACE)
 	BitTrace *MLR_I_MT_PMesh_Clip;
@@ -107,6 +108,11 @@ MLR_I_MT_PMesh::MLR_I_MT_PMesh(
 
 	*stream >> passes;
 
+	// more passes than there is room for are read past, as what follows the
+	// shape in the stream comes after them
+	const int streamPasses = passes;
+	passes = static_cast<unsigned char>(std::min<int>(streamPasses, Limits::Max_Number_Of_Multitextures));
+
 	for(int i=1;i<passes;i++)
 	{
 		multiReferenceState[i].Load(stream, version);	// was Save: desynced the stream
@@ -117,6 +123,15 @@ MLR_I_MT_PMesh::MLR_I_MT_PMesh(
 		MemoryStreamIO_Read(stream, multiTexCoords[i]);
 
 		multiTexCoordsPointers[i] = multiTexCoords[i]->GetData();
+	}
+
+	for(int i=passes;i<streamPasses;i++)
+	{
+		MLRState skippedState;
+		skippedState.Load(stream, version);
+
+		DynamicArrayOf<Vector2DScalar> skippedCoords;
+		MemoryStreamIO_Read(stream, &skippedCoords);
 	}
 
 	currentNrOfPasses = passes;

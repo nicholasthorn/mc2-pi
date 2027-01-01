@@ -3,6 +3,7 @@
 //===========================================================================//
 
 #include"mlrheaders.hpp"
+#include"meshchecks.h"
 
 #if defined(TRACE_ENABLED) && defined(MLR_TRACE)
 	BitTrace *MLR_I_PMesh_Clip;
@@ -83,6 +84,8 @@ MLR_I_PMesh::MLR_I_PMesh(
 	Check_Pointer(this);
 	Check_Pointer(stream);
 	Verify(gos_GetCurrentHeap() == Heap);
+
+	lengths.SetLength(mlr_mesh::wholePolygons({ lengths.GetData(), static_cast<size_t>(lengths.GetLength()) }, index.GetLength()));
 
 	facePlanes.SetLength(GetNumPrimitives());
 	testList.SetLength(GetNumPrimitives());
