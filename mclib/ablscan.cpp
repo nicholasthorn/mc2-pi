@@ -667,21 +667,18 @@ void languageDirective (void) {
 			// Now that we have the file name, let's include it...
 			long openErr = ABL_NO_ERR;
 
-			//---------------------------------------
-			// What's the current module's directory?
+			//---------------------------------------------------------------
+			// What's the directory of the file this is in? It may be a file
+			// that another one included, by a name with either separator...
 			char fullPath[255];
-			long curChar = strlen(SourceFiles[0]);
-#ifdef LINUX_BUILD
-            const char path_separator = '/';
-#else
-            const char path_separator = '\\';
-#endif
-			while ((curChar > -1) && (SourceFiles[0][curChar] != path_separator))
+			const char* includer = SourceFiles[(FileNumber >= 0) ? FileNumber : 0];
+			long curChar = strlen(includer);
+			while ((curChar > -1) && (includer[curChar] != '/') && (includer[curChar] != '\\'))
 				curChar--;
 			if (curChar == -1)
 				strcpy(fullPath, fileName);
 			else {
-				copyBounded(fullPath, SourceFiles[0]);
+				copyBounded(fullPath, includer);
 				fullPath[curChar + 1] = '\0';
 				appendBounded(fullPath, fileName);
 			}
@@ -1092,16 +1089,22 @@ void getString (void) {
 
 	char* stringPtr = curLiteral.value.string;
 	*tokenp = '\"';
+	// Every character as written: a // or a # in here starts no comment or directive.
+	const bool dumbGetCharWasOn = DumbGetCharOn;
+	DumbGetCharOn = true;
 	getChar();
 
 	while (curChar != CHAR_EOF) {
 		if (curChar == '\"')
 			break;
+		if ((curChar == '\t') || (curChar == '\n') || (curChar == '\r'))
+			curChar = ' ';	// as getChar gives them otherwise
 		putTokenChar(curChar);
 		*stringPtr = curChar;
 		stringPtr++;
 		getChar();
 	}
+	DumbGetCharOn = dumbGetCharWasOn;
 	curChar = ' ';
 
 	*tokenp = '\0';

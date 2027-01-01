@@ -538,7 +538,7 @@ void execGetObjectDmgPts (void) {
 
 void execGetObjectMaxDmg (void) {
 
-	//Returns the damage level of the object passed in
+	//Returns the damage the object passed in can take (not what it has taken)
 	//
 	//		PARAMS:	integer
 	//
@@ -551,7 +551,7 @@ void execGetObjectMaxDmg (void) {
 	ABLi_pokeInteger(0);
 	GameObjectPtr obj = getObject(objectNum);
 	if (obj) {
-		float damage = obj->getDamage();
+		float damage = obj->getDamageLevel();
 		ABLi_pokeInteger((long)damage);
 	}
 }	
@@ -629,7 +629,7 @@ void execSetGlobalValue (void) {
 	//		Returns: nothing
 
 	long variableNum = ABLi_popInteger();
-	float value = ABLi_popReal();
+	float value = ABLi_popIntegerReal();	// a script may pass a whole number for a real
 
 	//------------------------------------------------
 	// Code to make this work goes here
@@ -648,9 +648,9 @@ void execSetObjectivePos (void) {
 	//		Returns: nothing
 
 	long variableNum = ABLi_popInteger();
-	float X = ABLi_popReal();
-	float Y = ABLi_popReal();
-	float Z = ABLi_popReal();
+	float X = ABLi_popIntegerReal();
+	float Y = ABLi_popIntegerReal();
+	float Z = ABLi_popIntegerReal();
 
 	mission->setObjectivePos(variableNum, X, Y, Z);
 }	
@@ -892,7 +892,7 @@ void execSetRevealed (void) {
 	//		Returns: nothing
 	
 	long teamID = ABLi_popInteger();
-	float distance = ABLi_popReal();
+	float distance = ABLi_popIntegerReal();
 	float* coordList = ABLi_popRealPtr();
 	
 	glm::vec3 position2;
@@ -1239,7 +1239,8 @@ void execCallStrike (void) {
 	strikeLoc.z = ABLi_popReal();
 	bool clanStrike = ABLi_popBoolean();
 
-	GameObjectPtr target = getObject(targetId);
+	// -1 asks for the position, not for the unit whose brain makes the call
+	GameObjectPtr target = (targetId == -1) ? NULL : getObject(targetId);
 
 	if (target)
 		IfaceCallStrike(strikeType, NULL, target, false, clanStrike);
@@ -1300,7 +1301,8 @@ void execCallStrikeEx (void) {
 	if (timeToImpact < 0.0)
 		timeToImpact = 0.0;
 
-	GameObjectPtr target = getObject(targetId);
+	// -1 asks for the position, as in execCallStrike
+	GameObjectPtr target = (targetId == -1) ? NULL : getObject(targetId);
 
 	if (target)
 		IfaceCallStrike(strikeType, NULL, target, false, clanStrike, timeToImpact);

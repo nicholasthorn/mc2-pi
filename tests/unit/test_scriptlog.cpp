@@ -163,4 +163,35 @@ TEST_CASE("a script writes its log and nothing else")
 	CHECK(get(scratch.path / "logs" / "mine.log").starts_with("hello\n"));
 }
 
+// 5df0bcb75 (Vulkan remaster): a line that filled the buffer lost its newline,
+// and the next one ran on from it.
+TEST_CASE("a long line still ends")
+{
+	Scratch scratch;
+	const long handle = ablTestCompile((
+		"module M : integer;\n"
+		"\tvar\n"
+		"\t\tstatic integer log;\n"
+		"\tcode\n"
+		"\t\tlog = fileopen(\"long.log\");\n"
+		"\t\tfilewrite(log, \"" + std::string(220, 'x') + "\");\n"
+		"\t\tfilewrite(log, \"next\");\n"
+		"\t\tfileclose(log);\n"
+		"\t\treturn(0);\n"
+		"endmodule.\n").c_str());
+	REQUIRE(handle >= 0);
+	ABLi_setScriptLogFolder(scratch.path / "logs");
+	{
+		ABLModule m;
+		REQUIRE(m.init(handle) == 0);
+		m.execute();
+		m.destroy();
+	}
+	ABLi_setScriptLogFolder({});
+	ablTestClose();
+	const std::string text = get(scratch.path / "logs" / "long.log");
+	CHECK(text.starts_with(std::string(190, 'x')));
+	CHECK(text.find("x\nnext\n") != std::string::npos);
+}
+
 }
