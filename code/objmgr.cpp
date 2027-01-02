@@ -3529,6 +3529,11 @@ long GameObjectManager::Load (PacketFilePtr file, long packetNum)
 				obj->Load(&data);
 				obj->setDamage(data.damage);
 				obj->setRotation(data.rotation);
+				// A standing wall shuts its ground in the long-route map when a mission
+				// starts. Reading the map opens every area again, so a loaded battle
+				// planned routes through walls, and each cell search on them failed.
+				if ((objType->getSubType() == BUILDING_SUBTYPE_WALL) && (obj->getStatus() != OBJECT_STATUS_DESTROYED))
+					obj->closeSubAreas();
 
 				if (data.blockNumber != oldBlockNum)
 				{
