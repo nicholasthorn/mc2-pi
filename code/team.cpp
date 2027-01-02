@@ -799,17 +799,7 @@ bool Team::teamLineOfSight (glm::vec3 tPos, float extRad)
 			if (MapData::waterDepth < Terrain::userMin)
 				baseElevation = Terrain::userMin;
 		
-			float altitude = obj->getPosition().z - baseElevation;
-			float altitudeIntegerRange = (Terrain::userMax - baseElevation) * 0.00390625f;
-			long altLevel = 0;
-			if (altitudeIntegerRange > Stuff::SMALL)
-				altLevel = altitude / altitudeIntegerRange;
-			
-			if (altLevel < 0)
-				altLevel = 0;
-		
-			if (altLevel > 255)
-				altLevel = 255;
+			long altLevel = mc2::visualRangeRow(obj->getPosition().z, tPos.z, baseElevation, Terrain::userMax, mc2::visualRangeByHeightDifference);
 		
 			float radius = visualRangeTable[altLevel];
 			
@@ -852,17 +842,7 @@ bool Team::teamLineOfSight (glm::vec3 tPos, float extRad)
 				if (MapData::waterDepth < Terrain::userMin)
 					baseElevation = Terrain::userMin;
 			
-				float altitude = obj->getPosition().z - baseElevation;
-				float altitudeIntegerRange = (Terrain::userMax - baseElevation) * 0.00390625f;
-				long altLevel = 0;
-				if (altitudeIntegerRange > Stuff::SMALL)
-					altLevel = altitude / altitudeIntegerRange;
-				
-				if (altLevel < 0)
-					altLevel = 0;
-			
-				if (altLevel > 255)
-					altLevel = 255;
+				long altLevel = mc2::visualRangeRow(obj->getPosition().z, tPos.z, baseElevation, Terrain::userMax, mc2::visualRangeByHeightDifference);
 			
 				float radius = visualRangeTable[altLevel];
 				

@@ -21,6 +21,11 @@ struct GameSystem
 	float defaultAttackRange = 75.0f;
 	float baseSensorRange = 0.0f;
 	std::array<long, 256> visualRangeTable{};
+	// 0: a looker's row of VisualRangeTable is its height above the map's
+	// floor (as shipped). 1: its height above what it looks at, so row 0 is the
+	// range on level ground or uphill, and the rows after it the gain from
+	// looking down.
+	unsigned char visualRangeByHeightDifference = 0;
 	float baseHeadShotElevation = 1.0f;
 	long forestMoveCost = 0;
 	float maxExtractUnitDistance = 1280.0f;		// ten tiles
@@ -52,6 +57,15 @@ struct GameSystem
 
 // Reads them from the open gamesys.fit.
 GameSystem readGameSystem(FitIniFile& file);
+
+// The setting of the mission being played (loadGameSystem sets it).
+extern bool visualRangeByHeightDifference;
+
+// The row of VisualRangeTable for a looker at height lookerZ and something
+// at targetZ, on a map whose heights run from floorZ to ceilingZ in 256
+// steps. By height difference, the steps are counted from the target up to
+// the looker; otherwise from the floor up to the looker.
+long visualRangeRow(float lookerZ, float targetZ, float floorZ, float ceilingZ, bool byHeightDifference);
 
 } // namespace mc2
 

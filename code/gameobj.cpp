@@ -74,6 +74,8 @@
 #include"comndr.h"
 #endif
 
+#include"gamesystem.h"
+
 //---------------------------------------------------------------------------
 extern GameLog* CombatLog;
 
@@ -1929,17 +1931,7 @@ inline bool GameObject::lineOfSight (GameObjectPtr target, float startExtRad, bo
 	if (MapData::waterDepth < Terrain::userMin)
 		baseElevation = Terrain::userMin;
 
-	float altitude = getLOSBasePosition().z - baseElevation;
-	float altitudeIntegerRange = (Terrain::userMax - baseElevation) * 0.00390625f;
-	long altLevel = 0;
-	if (altitudeIntegerRange > Stuff::SMALL)
-		altLevel = altitude / altitudeIntegerRange;
-	
-	if (altLevel < 0)
-		altLevel = 0;
-
-	if (altLevel > 255)
-		altLevel = 255;
+	long altLevel = mc2::visualRangeRow(getLOSBasePosition().z, target->getPosition().z, baseElevation, Terrain::userMax, mc2::visualRangeByHeightDifference);
 
 	float radius = visualRangeTable[altLevel];
 	
