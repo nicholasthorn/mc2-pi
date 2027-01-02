@@ -1487,6 +1487,7 @@ mc2::GameSystem loadGameSystem()
 	DefaultAttackRange = s.defaultAttackRange;
 	baseSensorRange = s.baseSensorRange;
 	std::copy(s.visualRangeTable.begin(), s.visualRangeTable.end(), visualRangeTable);
+	mc2::visualRangeByHeightDifference = (s.visualRangeByHeightDifference != 0);
 	BaseHeadShotElevation = s.baseHeadShotElevation;
 	godMode = s.godMode;
 	footPrints = s.footPrints;
