@@ -64,7 +64,8 @@ extern bool visualRangeByHeightDifference;
 // The row of VisualRangeTable for a looker at height lookerZ and something
 // at targetZ, on a map whose heights run from floorZ to ceilingZ in 256
 // steps. By height difference, the steps are counted from the target up to
-// the looker; otherwise from the floor up to the looker.
+// the looker (a target under the floor counts as on it); otherwise from the
+// floor up to the looker.
 long visualRangeRow(float lookerZ, float targetZ, float floorZ, float ceilingZ, bool byHeightDifference);
 
 } // namespace mc2

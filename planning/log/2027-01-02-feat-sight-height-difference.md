@@ -12,6 +12,9 @@ plateau from as far as it sees the plain below.
   ground and uphill, a row more for each step down. The table, the 256 steps
   between the map's floor and `UserMax`, the scout's bonus and the sight line
   traced afterwards are as before.
+- A target under the map's floor (a point given with no height) counts as on
+  the floor, so the new rule never gives a longer range than the old one
+  would from the same spot.
 - `mc2::visualRangeRow` (`code/gamesystem.*`) is the one place the row is
   worked out; `GameObject::lineOfSight` and the two loops of
   `Team::teamLineOfSight` (movers, lookout towers) had a copy each. With the

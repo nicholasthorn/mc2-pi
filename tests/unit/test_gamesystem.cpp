@@ -81,6 +81,8 @@ TEST_CASE("sight row by height above the target") {
 	CHECK(mc2::visualRangeRow(2000.0f, 1895.0f, 0.0f, 2560.0f, true) == 10);
 	CHECK(mc2::visualRangeRow(1300.0f, 1195.0f, 1000.0f, 3560.0f, true) == 10);
 	CHECK(mc2::visualRangeRow(9000.0f, 0.0f, 0.0f, 2560.0f, true) == 255);
+	// a point under the floor is on it: no more rows than the old rule gives
+	CHECK(mc2::visualRangeRow(1300.0f, 0.0f, 1000.0f, 3560.0f, true) == 30);
 }
 
 TEST_CASE("a flat map has one sight row") {

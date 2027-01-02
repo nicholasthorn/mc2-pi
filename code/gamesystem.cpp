@@ -83,7 +83,9 @@ long visualRangeRow(float lookerZ, float targetZ, float floorZ, float ceilingZ, 
 {
 	// The arithmetic of the 2001 code, kept to the bit: a deterministic run
 	// must pick the same row as before.
-	const float height = lookerZ - (byHeightDifference ? targetZ : floorZ);
+	// A point with no height of its own (under the floor) is on the floor, so
+	// the difference is never more than the looker's own height.
+	const float height = lookerZ - (byHeightDifference ? std::max(targetZ, floorZ) : floorZ);
 	const float step = (ceilingZ - floorZ) * 0.00390625f;
 	if (step <= 1e-4f)		// Stuff::SMALL: a flat map has one row
 		return 0;
